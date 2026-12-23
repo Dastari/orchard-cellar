@@ -25,6 +25,7 @@ const WIND = [['#3e8948', '#8fdc6a'], ['#b86f50', '#feae34'], ['#a22633', '#f675
 /** A small drawing on the pack's fine grid, two dots to a pixel of the interface. */
 class Sketch {
   private readonly dots = new Map<number, string>();
+  /** The finished drawing as strips of one colour: x, y, length. */ private strips: (readonly [number, number, number, string])[] | null = null;
   /** `scale` enlarges what is drawn on it, not the dots. */
   constructor(readonly size: number, private readonly scale = 1) {}
   dot(x: number, y: number, colour: string): void { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.size && y < this.size) this.dots.set(y * this.size + x, colour); }
@@ -57,16 +58,38 @@ class Sketch {
   /** Draws it with its middle on (cx, cy). */
   paint(context: CanvasRenderingContext2D, cx: number, cy: number): void {
     const left = Math.round(cx * 2 - this.size / 2) / 2, top = Math.round(cy * 2 - this.size / 2) / 2;
-    for (const [at, colour] of this.dots) { context.fillStyle = colour; context.fillRect(left + (at % this.size) / 2, top + Math.floor(at / this.size) / 2, .5, .5); }
+    if (this.strips === null) {
+      const strips: [number, number, number, string][] = [];
+      for (let y = 0; y < this.size; y += 1) for (let x = 0; x < this.size; x += 1) {
+        const colour = this.dots.get(y * this.size + x), last = strips.at(-1);
+        if (colour === undefined) continue;
+        if (last?.[1] === y && last[0] + last[2] === x && last[3] === colour) last[2] += 1; else strips.push([x, y, 1, colour]);
+      }
+      this.strips = strips;
+    }
+    for (const [x, y, length, colour] of this.strips) { context.fillStyle = colour; context.fillRect(left + x / 2, top + y / 2, length / 2, .5); }
   }
 }
+/** The helm is painted with every picture of the game, so what does not change between two of them is kept. */
+const drawings = new Map<string, Sketch>();
+function kept(name: string, draw: () => Sketch): Sketch {
+  let drawing = drawings.get(name);
+  if (drawing === undefined) { if (drawings.size >= 256) drawings.clear(); drawings.set(name, drawing = draw()); }
+  return drawing;
+}
+/** Directions are drawn in steps of a 128th of a turn. */
+const step = (turn: number): number => Math.round((turn - Math.floor(turn)) * 128) % 128 / 128;
 const turned = (heading: number, middle: number) => (along: number, across: number): Dot => {
   const angle = heading * Math.PI * 2, sin = Math.sin(angle), cos = Math.cos(angle);
   return [middle + along * sin + across * cos, middle - along * cos + across * sin];
 };
 
 /** The ship from above, bow along its heading, with the sail it carries set to the side away from the wind. */
-function shipFromAbove(heading: number, sail: 0 | 1 | 2, windFrom: number, rudder: number): Sketch {
+const shipFromAbove = (heading: number, sail: 0 | 1 | 2, windFrom: number, rudder: number): Sketch => {
+  const bow = step(heading), wind = step(windFrom);
+  return kept(`ship ${bow} ${sail} ${wind} ${rudder}`, () => drawShip(bow, sail, wind, rudder));
+};
+function drawShip(heading: number, sail: 0 | 1 | 2, windFrom: number, rudder: number): Sketch {
   const sketch = new Sketch(96, 1.5), at = turned(heading, 31.5);
   const hull = (grow: number) => [[24 + grow, 0], [17 + grow, 5 + grow], [6, 8 + grow], [-12, 7.5 + grow], [-19 - grow, 5 + grow], [-19 - grow, -5 - grow], [-12, -7.5 - grow], [6, -8 - grow], [17 + grow, -5 - grow]].map(([a, b]) => at(a!, b!));
   sketch.line(at(-19, 0), at(-25, rudder * 5), WOOD[3], 2);
@@ -87,7 +110,8 @@ function shipFromAbove(heading: number, sail: 0 | 1 | 2, windFrom: number, rudde
   return sketch;
 }
 /** A mast with its sail: rolled up, half or full; or, for a thumb button, with an arrow for more or less of it. */
-function sailSketch(sail: 0 | 1 | 2, arrow: -1 | 0 | 1 = 0): Sketch {
+const sailSketch = (sail: 0 | 1 | 2, arrow: -1 | 0 | 1 = 0): Sketch => kept(`sail ${sail} ${arrow}`, () => drawSail(sail, arrow));
+function drawSail(sail: 0 | 1 | 2, arrow: -1 | 0 | 1): Sketch {
   const sketch = new Sketch(44, 1.25);
   sketch.line([16, 3], [16, 32], WOOD[4], 2); sketch.line([5, 8], [28, 8], WOOD[5], 2);
   const foot = [12, 19, 28][sail]!;
@@ -106,7 +130,8 @@ function sailSketch(sail: 0 | 1 | 2, arrow: -1 | 0 | 1 = 0): Sketch {
   return sketch;
 }
 
-function anchorSketch(chain: number): Sketch {
+const anchorSketch = (chain: number): Sketch => kept(`anchor ${chain}`, () => drawAnchor(chain));
+function drawAnchor(chain: number): Sketch {
   const sketch = new Sketch(44, 1.2), top = 5 + chain;
   for (let y = 0; y < top; y += 3) sketch.line([17, y], [17, y + 1], IRON[3], 2);
   sketch.line([17, top + 5], [17, top + 22], IRON[4], 3);
@@ -145,11 +170,13 @@ export function paintUiHelmCompass(context: CanvasRenderingContext2D, art: Art, 
 /** The wind as an arrowhead that blows inwards, `rim` dots from the middle. */
 function paintWind(context: CanvasRenderingContext2D, cx: number, cy: number, rim: number, windFrom: number, heading: number): void {
   // Wind from the stern or the side is fair, from ahead it is foul.
-  const against = Math.cos((windFrom - heading) * Math.PI * 2), [shade, face] = WIND[against > .85 ? 2 : against > .3 ? 1 : 0]!;
-  const pennant = new Sketch(160), at = turned(windFrom, 79.5);
-  pennant.shape([at(rim - 20, 0), at(rim + 3, 12), at(rim - 2, 0), at(rim + 3, -12)], face);
-  pennant.shape([at(rim - 20, 0), at(rim - 2, 0), at(rim + 3, -12)], shade);
-  pennant.outline(INK).paint(context, cx, cy);
+  const against = Math.cos((windFrom - heading) * Math.PI * 2), quality = against > .85 ? 2 : against > .3 ? 1 : 0, from = step(windFrom);
+  kept(`wind ${from} ${rim} ${quality}`, () => {
+    const [shade, face] = WIND[quality]!, pennant = new Sketch(160), at = turned(from, 79.5);
+    pennant.shape([at(rim - 20, 0), at(rim + 3, 12), at(rim - 2, 0), at(rim + 3, -12)], face);
+    pennant.shape([at(rim - 20, 0), at(rim - 2, 0), at(rim + 3, -12)], shade);
+    return pennant.outline(INK);
+  }).paint(context, cx, cy);
 }
 /** Without a compass: the own deck from above, bow always ahead, and where the wind meets it. No north and no course. */
 export function paintUiHelmDeck(context: CanvasRenderingContext2D, art: Art, r: UiRect, model: UiHelmModel): void {
@@ -163,12 +190,14 @@ export function paintUiHelmDeck(context: CanvasRenderingContext2D, art: Art, r: 
 const ANCHOR_CHAIN = { up: 0, raising: 2, dropping: 4, down: 5 } as const;
 
 /** The helm on a screen with keys: sail, compass or deck, anchor, and one line of words above. */
-export function uiHelm(options: { readonly model: () => UiHelmModel; readonly touch?: boolean }): UiElement {
-  const compass = 70, plaque = 32, gap = 3, width = options.touch ? 120 : compass + (plaque + gap) * 2, height = compass + 13;
-  return new UiElement({ id: 'hud.helm', kind: 'hud-helm', label: 'Helm', style: { width: uiFixed(width), height: uiFixed(height), shrink: 0 },
+export const uiHelmSize = (touch: boolean): { readonly width: number; readonly height: number } => ({ width: touch ? 120 : 140, height: 83 });
+export function uiHelm(options: { readonly model: () => UiHelmModel | null; readonly touch?: boolean }): UiElement {
+  const compass = 70, plaque = 32, gap = 3, { width, height } = uiHelmSize(options.touch === true);
+  return new UiElement({ id: options.touch ? 'hud.helm.touch' : 'hud.helm', kind: 'hud-helm', label: 'Helm', style: { width: uiFixed(width), height: uiFixed(height), shrink: 0 },
     paint(element, { context, art }) {
-      if (!art) return;
-      const r = element.rect, model = options.model(), left = r.x + Math.floor((r.width - compass) / 2), top = r.y + 13;
+      const model = options.model();
+      if (!art || model === null) return;
+      const r = element.rect, left = r.x + Math.floor((r.width - compass) / 2), top = r.y + 13;
       const wide = measurePixelText(model.words, 1, art.pixel.font);
       drawOutlinedPixelText(context, art.pixel, model.words, r.x + Math.round((r.width - wide) / 2), r.y + 1, { color: UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
       if (!options.touch) {
@@ -186,12 +215,21 @@ export function uiHelm(options: { readonly model: () => UiHelmModel; readonly to
     } });
 }
 
-/** The tiller under the left thumb: pulled to a side it turns the ship to that side, let go it springs back. */
-export function uiTouchTiller(options: { readonly pull: () => number }): UiElement {
-  const width = 104, height = 48;
-  return new UiElement({ kind: 'touch-tiller', label: 'Tiller', style: { width: uiFixed(width), height: uiFixed(height), shrink: 0 },
-    paint(element, { context }) {
-      const r = element.rect, cy = r.y + 24, radius = 18, a = r.x + radius + 1, b = r.x + width - radius - 2;
+/** The tiller under the left thumb: pulled to a side it turns the ship to that side, let go it springs back. `pull` paints one from outside. */
+export function uiTouchTiller(options: { readonly pull?: () => number; readonly width?: number }): UiElement & { readonly pull: number; release(): void } {
+  const wide = options.width ?? 104, height = 48, radius = 18;
+  let pointer: number | undefined, pull = 0;
+  const travel = (r: UiRect) => ({ a: r.x + radius + 1, b: r.x + r.width - radius - 2, cy: r.y + 24 });
+  const element = new UiElement({ kind: 'touch-tiller', label: 'Tiller', style: { width: uiFixed(wide), height: uiFixed(height), shrink: 0 },
+    onPointer(event, tiller) {
+      if (event.type === 'down' && event.button === 0 && pointer === undefined) { pointer = event.pointerId; event.capture(); }
+      if (pointer !== event.pointerId) return false;
+      if (event.type === 'up' || event.type === 'cancel') { pointer = undefined; pull = 0; event.release(); }
+      else { const { a, b } = travel(tiller.rect); pull = Math.max(-1, Math.min(1, (event.point.x - (a + b) / 2) / Math.max(1, (b - a) / 2))); }
+      return true;
+    },
+    paint(tiller, { context }) {
+      const r = tiller.rect, { a, b, cy } = travel(r);
       const pill = (inset: number, colour: string, drop = 0) => {
         context.fillStyle = colour;
         for (let y = -(radius - inset); y <= radius - inset; y += 1) { const half = Math.floor(Math.sqrt(Math.max(0, (radius - inset + .5) ** 2 - y * y))); context.fillRect(a - half, cy + y + drop, b - a + half * 2 + 1, 1); }
@@ -200,25 +238,35 @@ export function uiTouchTiller(options: { readonly pull: () => number }): UiEleme
       pill(0, 'rgba(24, 20, 37, 0.35)', 2); pill(0, INK); pill(1, '#b86f50'); pill(2, '#e4a672'); pill(3, '#743f39'); pill(4, '#33232e'); pill(6, '#3f2832', 1);
       context.restore();
       context.fillStyle = 'rgba(246, 202, 159, 0.9)';
-      for (const [x, way] of [[r.x + 10, -1], [r.x + width - 11, 1]] as const) for (let step = 0; step < 5; step += 1) context.fillRect(x + way * (2 - step), cy - step, 1, step * 2 + 1);
+      for (const [x, way] of [[r.x + 10, -1], [r.x + r.width - 11, 1]] as const) for (let at = 0; at < 5; at += 1) context.fillRect(x + way * (2 - at), cy - at, 1, at * 2 + 1);
       context.fillStyle = 'rgba(246, 202, 159, 0.35)'; context.fillRect(Math.round((a + b) / 2), cy - 10, 1, 21);
-      const x = (a + b) / 2 + Math.max(-1, Math.min(1, options.pull())) * ((b - a) / 2 - 1);
-      paintUiTouchKnob(context, x, cy + 1, 16);
+      paintUiTouchKnob(context, (a + b) / 2 + (options.pull?.() ?? pull) * ((b - a) / 2 - 1), cy + 1, 16);
     } });
+  return Object.defineProperty(Object.assign(element, { release: () => { pointer = undefined; pull = 0; } }), 'pull', { get: () => pull }) as UiElement & { readonly pull: number; release(): void };
 }
-/** A thumb button of the helm: more sail, less sail, or the anchor. */
-export function uiTouchHelmAction(options: { readonly label: string; readonly what: 'more' | 'less' | 'anchor'; readonly model: () => UiHelmModel; readonly size?: number }): UiElement {
-  const size = options.size ?? 40;
-  return new UiElement({ kind: 'button', label: options.label, focusable: true, style: { width: uiFixed(size), height: uiFixed(size), shrink: 0 },
-    paint(element, { context, art }) {
-      if (!art) return;
-      const model = options.model(), idle = options.what === 'more' ? model.sail === 2 : options.what === 'less' ? model.sail === 0 : Boolean(model.anchorRefused);
-      const tone: UiTouchTone = options.what === 'anchor' ? 'info' : 'primary';
+export type UiHelmThumb = 'more' | 'less' | 'anchor' | 'leave';
+/** A thumb button of the helm: more sail, less sail, the anchor, or tying up. It acts when the finger comes down, and knows how long it stays. */
+export function uiTouchHelmAction(options: { readonly label: string; readonly what: UiHelmThumb; readonly model: () => UiHelmModel | null; readonly size?: number; readonly onDown?: () => void }): UiElement & { readonly held: boolean; release(): void } {
+  const size = options.size ?? 40, { what } = options, fingers = new Set<number>();
+  const element = new UiElement({ kind: 'button', label: options.label, focusable: options.onDown === undefined, style: { width: uiFixed(size), height: uiFixed(size), shrink: 0 },
+    onPointer(event) {
+      if (event.type === 'down' && event.button === 0) { fingers.add(event.pointerId); event.capture(); options.onDown?.(); return true; }
+      if (!fingers.has(event.pointerId)) return false;
+      if (event.type === 'up' || event.type === 'cancel') { fingers.delete(event.pointerId); event.release(); }
+      return true;
+    },
+    paint(button, { context, art }) {
+      const model = options.model();
+      if (!art || model === null) return;
+      if (what === 'leave') { paintUiTouchDisc(context, art, button.rect, { tone: 'success', icon: 'touch.hand', key: options.label, pressed: fingers.size > 0 }); return; }
+      const idle = what === 'more' ? model.sail === 2 : what === 'less' ? model.sail === 0 : Boolean(model.anchorRefused);
+      const tone: UiTouchTone = what === 'anchor' ? 'info' : 'primary';
       context.save(); if (idle) context.globalAlpha *= .55;
-      const sunk = options.what === 'anchor' && model.anchor === 'down';
-      paintUiTouchDisc(context, art, element.rect, { tone, pressed: sunk });
-      const { x, y } = uiTouchDiscCentre(element.rect, sunk);
-      (options.what === 'anchor' ? anchorSketch(0) : sailSketch(options.what === 'more' ? 2 : 1, options.what === 'more' ? 1 : -1)).paint(context, x + .5, y);
+      const sunk = fingers.size > 0 || (what === 'anchor' && model.anchor === 'down');
+      paintUiTouchDisc(context, art, button.rect, { tone, pressed: sunk });
+      const { x, y } = uiTouchDiscCentre(button.rect, sunk);
+      (what === 'anchor' ? anchorSketch(0) : sailSketch(what === 'more' ? 2 : 1, what === 'more' ? 1 : -1)).paint(context, x + .5, y);
       context.restore();
     } });
+  return Object.defineProperty(Object.assign(element, { release: () => fingers.clear() }), 'held', { get: () => fingers.size > 0 }) as UiElement & { readonly held: boolean; release(): void };
 }

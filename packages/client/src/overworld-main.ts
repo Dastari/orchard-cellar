@@ -18,7 +18,7 @@ import type { SpellBarEntry } from '@orchard/ui';
 import { frozenPaths, SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudCharacterTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
+import { GameFeedback, GameHelm, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudCharacterTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -308,7 +308,7 @@ import {
 import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
-import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmLine, helmRow, seaWeather } from './ship-helm.js';
+import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmLine, helmModel, helmRow, seaWeather } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { ShipViews, type Boat } from './ship-view.js';
 import { groundPicturesWanted, startGroundPictures } from './terrain-picture-loader.js';
@@ -366,6 +366,7 @@ void audio.unlock().catch(() => undefined);
 
 const keys = new Set<string>();
 const touchControls = new TouchControls(kitArt, dispatchTouchControlAction);
+touchControls.onSail = direction => shipHelm.tap(direction);
 let touchControlPreferences = readTouchControlPreferences(localStorage);
 touchControls.setPreferences(touchControlPreferences);
 const worldTouchInput = new WorldTouchInput({
@@ -946,8 +947,16 @@ function helmedShip(snapshot: OverworldView): WorldNpc | null {
   return steeringChoice.use(ship?.id ?? null, readShipSteering()) ? ship : null;
 }
 const shipViews = new ShipViews();
+const gameHelm = new GameHelm(kitArt);
 let helmExplained = false;
 const helmWeather = (snapshot: OverworldView) => seaWeather(windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), sailingSkills(snapshot));
+/** Shows the helm of the ship this player steers, and gives the thumbs its controls. */
+function presentHelm(snapshot: OverworldView, width: number, height: number): void {
+  const { state, ship } = shipHelm;
+  const model = state === null || ship === null ? null : helmModel(state, ship, helmWeather(snapshot), hasCompass(carriedRows(snapshot)), shipHelm.anchorRefused);
+  touchControls.setHelm(model);
+  gameHelm.update(touchControlsBlocked() ? null : model, { width, height, touch: touchControls.available, preferences: controlPreferences(), hud: overworldUi.hudPlaces });
+}
 function useAnchor(): void {
   const down = shipHelm.state?.anchor === 'up', refusal = shipHelm.anchor();
   if (refusal !== null) setToast(ANCHOR_REFUSALS[refusal], 'failure');
@@ -1715,7 +1724,7 @@ const retainedPointers = new RetainedUiPointers(canvas, window, retainedUi, even
 });
 import.meta.hot?.dispose(() => {
   chart?.close(); travel.closeWindow();
-  gameFeedback.dispose(); touchControls.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
+  gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
   npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
@@ -2943,7 +2952,7 @@ function update(): void {
   });
   if (sailed?.state != null && !helmExplained) {
     helmExplained = true;
-    setToast(touchControls.available ? 'Push up or down to set the sails, left or right to steer' : 'W and S set the sails, A and D steer', 'info', 360);
+    setToast(touchControls.available ? 'Pull the tiller to steer, set the sails with the right thumb' : 'W and S set the sails, A and D steer', 'info', 360);
   }
   if (vessel !== null && shipHelm.tiedUp()) {
     showResult(network.interactEntity('npc', vessel.id, 'use'), 'Left boat', undefined, [['no_safe_dismount_position', 'Too far from land to step off here']]);
@@ -4712,7 +4721,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       : `[E] Ride ${horseLabel(target.npc)}`;
     case 'boat': {
       if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
-      const helm = shipHelm.state === null || shipHelm.ship === null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot), hasCompass(carriedRows(snapshot)))}  [R] Anchor  `;
+      const helm = shipHelm.state === null || shipHelm.ship === null || gameHelm.bounds !== null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot), hasCompass(carriedRows(snapshot)))}  [R] Anchor  `;
       if (!snapshot.shipHolds?.get(target.npc.id)) return `${helm}[E] Leave boat`;
       return `${helm}${touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo'}`;
     }
@@ -6956,9 +6965,10 @@ function renderFrame(alpha = 1): void {
       feedbackSpeech.push({ id: 'own-thought', text: thought.body, kind: 'thought', ...anchor });
     }
     gameFeedback.setBounds({ worldWidth: canvasUiWidth, worldHeight: canvasUiHeight, hudWidth: uiWidth, hudHeight: uiHeight });
+    presentHelm(snapshot, uiWidth, uiHeight);
     gameFeedback.update({ sessionKey: feedbackSessionKey(), reducedMotion: reducedMotionPreference.matches,
       world: { nameplates: feedbackNames, feedback: feedbackEntries, speech: feedbackSpeech, hint: feedbackHint, fishing: feedbackFishing },
-      hud: { ...feedbackHudProjection(feedbackNow, uiHeight),
+      hud: { ...gameHelm.keepClear(feedbackHudProjection(feedbackNow, uiHeight)),
         touchRewards: touchControls.available ? snapshot.outdoorRewards?.size : 0, touchPreferences: controlPreferences(),
         notice: skillPointNotice === null ? null : {
           id: currentSkillNoticeId(), track: skillPointNotice.track, points: skillPointNotice.points,
@@ -6971,6 +6981,7 @@ function renderFrame(alpha = 1): void {
     uiContext.translate(uiOriginX, uiOriginY);
     touchControls.draw(uiContext);
     overworldUi.drawHud(uiContext);
+    gameHelm.draw(uiContext);
     delve.drawRun(uiContext);
     questTracker.draw(uiContext);
     chatOverlay.draw(uiContext);

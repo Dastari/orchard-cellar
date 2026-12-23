@@ -359,7 +359,7 @@ function helmSheet(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewpo
     place(ui.flex({ direction: 'row', justify: 'center' }, [uiHelm({ model })]), { left: 0, right: 0, bottom: 44 })]);
   const wide = viewport === 'phone-landscape', foot = wide ? 8 : 168;
   const thumbs = ui.stack({ width: uiFixed(128), height: uiFixed(120) }, [
-    place(uiTouchAction({ label: 'Tie up', icon: 'touch.hand', tone: 'success', size: 44 }), { right: 0, bottom: 0 }),
+    place(uiTouchHelmAction({ label: 'Tie up', what: 'leave', model, size: 44 }), { right: 0, bottom: 0 }),
     place(uiTouchHelmAction({ label: 'Less sail', what: 'less', model, size: 42 }), { right: 50, bottom: 0 }),
     place(uiTouchHelmAction({ label: 'More sail', what: 'more', model, size: 42 }), { right: 50, bottom: 48 }),
     place(uiTouchHelmAction({ label: 'Anchor', what: 'anchor', model, size: 38 }), { right: 4, bottom: 52 })]);
