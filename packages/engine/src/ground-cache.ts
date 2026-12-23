@@ -947,7 +947,7 @@ export class GroundChunkCache {
     if (this.presentationContext !== null) inheritWorldAssetPresentation(this.presentationContext, context);
     context.imageSmoothingEnabled = false;
     if (terrain.roomPlan !== undefined) {
-      paintRoomPlanChunk(context, terrain.roomPlan, chunkX, chunkY, density, terrain.width);
+      paintRoomPlanChunk(context, terrain.roomPlan, chunkX, chunkY, density);
       return canvas;
     }
     const firstTileX = chunkX * SURVIVAL_CHUNK_TILES;

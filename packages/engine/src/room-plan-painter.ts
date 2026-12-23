@@ -254,15 +254,13 @@ export function nativeRoomPicture(picture: RoomPicture): RoomPicture {
 }
 
 /** Paints one ground chunk of a plan into a canvas of `density` pixels for one native pixel. */
-export function paintRoomPlanChunk(context: CanvasRenderingContext2D, plan: RoomPlan, chunkX: number, chunkY: number, density: number, sizeTiles: number): void {
+export function paintRoomPlanChunk(context: CanvasRenderingContext2D, plan: RoomPlan, chunkX: number, chunkY: number, density: number): void {
   const size = SURVIVAL_CHUNK_TILES * 16 * DENSITY, dense = paintRoomPlan(plan, chunkX * size, chunkY * size, size, size);
   const { width, height, pixels } = density > 1 ? dense : nativeRoomPicture(dense);
-  const image = context.createImageData(width, height), data = image.data, scale = width / (SURVIVAL_CHUNK_TILES * 16);
-  // Nothing is painted past the edge of the map, on no side: no light reaches there, so it would stand out from the dark round the rooms.
-  const right = (sizeTiles - chunkX * SURVIVAL_CHUNK_TILES) * 16 * scale, bottom = (sizeTiles - chunkY * SURVIVAL_CHUNK_TILES) * 16 * scale;
+  const image = context.createImageData(width, height), data = image.data;
   for (let index = 0; index < pixels.length; index++) {
-    if (index % width >= right || Math.floor(index / width) >= bottom) continue;
-    const colour = pixels[index]!, at = index * 4;
+    // Outside the walls it is black, like everything past the edge of the map: no light changes that, so there is one dark all round.
+    const own = pixels[index]!, colour = own === OUTSIDE ? 0 : own, at = index * 4;
     data[at] = colour >> 16; data[at + 1] = colour >> 8 & 255; data[at + 2] = colour & 255; data[at + 3] = 255;
   }
   context.putImageData(image, 0, 0);

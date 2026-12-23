@@ -4763,7 +4763,7 @@
     "pattern": [
       [
         null,
-        "item:ink",
+        "item:coal",
         null
       ],
       [
@@ -5169,7 +5169,7 @@
       ],
       [
         "item:plank",
-        "item:ink",
+        "item:grave_dust",
         "item:plank"
       ]
     ]
@@ -5197,7 +5197,7 @@
       ],
       [
         "item:plank",
-        "item:ink",
+        "item:grave_dust",
         "item:plank"
       ],
       [
@@ -5324,7 +5324,7 @@
     "pattern": [
       [
         "item:linen_cloth",
-        "item:ink",
+        "item:coal",
         "item:linen_cloth"
       ],
       [
@@ -5880,7 +5880,7 @@
       ],
       [
         "item:plank",
-        "item:ink",
+        "item:grave_dust",
         "item:plank"
       ]
     ]
@@ -6812,7 +6812,7 @@
       ],
       [
         "item:linen_cloth",
-        "item:ink",
+        "item:grave_dust",
         "item:linen_cloth"
       ],
       [
