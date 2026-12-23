@@ -1,8 +1,14 @@
 import { writeFile } from 'node:fs/promises';
+import { bootstrapContentRegistry } from '../packages/sim/src/index.js';
 import type { Stage, Traveller } from './travel-connected.js';
 
 /** What can be looked at in the disposable world; each scene leaves pictures behind. */
 const tag = Date.now().toString(36).slice(-4);
+/** Somebody in a large house of their own, in the evening. */
+const atHome = async (stage: Stage, name: string): Promise<Traveller> => {
+  const one = await stage.join(`${name}${tag}`); await one.lever('home', name, 60, 60); await stage.sleep(500); await one.lever('indoors', '', 8, 11);
+  await stage.sleep(2500); await one.until('indoors', `(document.querySelector('#loading-screen')?.hidden ?? true) === true`, 30_000); await one.settled(); await one.light(21); return one;
+};
 const beside = async (stage: Stage, who: Traveller, id: string): Promise<void> => { const stone = stage.stones.get(id)!; for (const aside of [0, 1, -1]) try { await who.to(stone.tileX + aside, stone.tileY + 2); return; } catch (error) { if (aside === -1 || !String(error).includes('blocked')) throw error; } };
 
 export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
@@ -140,5 +146,28 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     const at = (process.env['TRAVEL_HOVER'] ?? '').split(',').map(Number); if (at.length === 2) { await pia.page.mouse.move(at[0]!, at[1]!); await stage.sleep(700); await pia.shot('bag-label'); }
     await pia.key('Escape'); await pia.key('KeyK'); await stage.sleep(900); const press = async (x: number, y: number): Promise<void> => { await pia.page.mouse.move(x, y); await pia.page.mouse.down(); await stage.sleep(60); await pia.page.mouse.up(); await stage.sleep(700); };
     await press(295, 60); await pia.shot('skills'); for (const [i, at] of (process.env['TRAVEL_PRESS'] ?? '').split(';').filter(Boolean).entries()) { const [x = 0, y = 0] = at.split(',').map(Number); await press(x, y); await pia.shot(`skills-${i}`); }
+  },
+  /** The furniture of the mage tower in one's own house: every piece can be put down, and gem dust gives one another style. */
+  async tower(stage) {
+    const ivy = await atHome(stage, 'Ivy'), pieces = [...bootstrapContentRegistry().objects.keys()].filter(id => id.startsWith('object:furniture_tower_') && bootstrapContentRegistry().objects.get(id as never)!.components.placement).map(id => id.slice(7));
+    const refused: string[] = []; let house = 0; await ivy.lever('put', 'furniture_townhouse_side_table');
+    for (const piece of pieces) try { await ivy.lever('put', piece); } catch {
+      // This house is full: a picture of it, then the next.
+      await stage.sleep(500); await ivy.shot(`tower-all-${house += 1}`); await ivy.lever('clear'); await ivy.lever('put', 'furniture_townhouse_side_table'); try { await ivy.lever('put', piece); } catch (error) { refused.push(`${piece}: ${String(error).slice(0, 160)}`); }
+    }
+    await stage.sleep(500); await ivy.shot(`tower-all-${house + 1}`); console.log(`${pieces.length} pieces, refused: ${refused.join('; ') || 'none'}`);
+  },
+  /** One room of it, in all three styles. The first desk is tinted by hand: sapphire dust in the hand, F at the desk. */
+  async towerstyles(stage) {
+    const ivy = await atHome(stage, 'Isa'); await ivy.look(2);
+    for (const [piece, x, y] of [['bookcase', 17, 3], ['bottle_case', 24, 3], ['banner', 19, 2], ['star_chart', 20, 2], ['banner', 22, 2], ['rune_lamp', 23, 2], ['throne', 20, 4], ['guild_desk', 20, 6], ['candelabrum', 25, 5],
+      ['orrery', 24, 9], ['skull_candles', 16, 6], ['reading_table', 18, 11], ['chair_up', 18, 12], ['globe', 25, 11], ['lectern', 16, 12], ['crystal_cluster', 24, 12]] as const) await ivy.lever('put', `furniture_tower_${piece}`, x, y);
+    await ivy.lever('hotbar', 'sapphire_dust', 3, 6); await ivy.lever('indoors', '', 21, 8); await stage.sleep(1200); await ivy.key('KeyW', 500); await ivy.key('Digit7'); await stage.sleep(500);
+    const styles = `[...window.__orchardOverworld.snapshot().placeables.values()].filter(row => row.kind.includes('tower_')).map(row => JSON.parse(row.stateJson).style ?? 'tower').filter(style => style === 'frost').length`;
+    await ivy.key('KeyF'); await ivy.until('tinted', `${styles} === 1`, 5000); await stage.sleep(400); await ivy.shot('tower-room-one-tinted');
+    // Once more on the same desk changes nothing, and uses nothing up.
+    await ivy.key('KeyF'); await stage.sleep(700); console.log(`dust left: ${String(await ivy.page.evaluate(`[...window.__orchardOverworld.snapshot().playerCells.container('hotbar')].find(row => row.itemKind === 'sapphire_dust')?.quantity`))} of 3`);
+    await ivy.lever('indoors', '', 22, 8); await ivy.look(3); await ivy.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
+    for (const style of ['tower', 'grave', 'frost']) { await ivy.lever('restyle', style); await stage.sleep(1200); await ivy.shot(`tower-room-${style}`); }
   },
 };
