@@ -4,9 +4,11 @@
  */
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isStandingThing, pictureFacts, rampFaults, vividFaults, type BibleOffenders, type BibleRamps } from './assets/art-bible.js';
+import { hidingFaults, isStandingThing, pictureFacts, rampFaults, vividFaults, type BibleOffenders, type BibleRamps } from './assets/art-bible.js';
 import { assetsRoot, readJson } from './assets/load.js';
 import { decodePng } from './assets/png.js';
+import { hidingThings } from './bounds/hiding.js';
+import { SpritePixels } from './bounds/pixels.js';
 
 const offendersFile = new URL('art-bible/offenders.json', assetsRoot);
 const offenders = await readJson(offendersFile) as BibleOffenders;
@@ -23,14 +25,15 @@ for (const [folder, path] of folders) for (const file of (await readdir(path)).f
   if (facts.black > 0) faults.push(`${folder}/${file}: ${facts.black} pure black pixels; use the darkest step of the ramp`);
   if (isStandingThing(folder, name)) vivid.set(name, Math.max(vivid.get(name) ?? 0, facts.vivid));
 }
-const { faults: tooVivid, mended } = vividFaults(vivid, offenders);
-faults.push(...tooVivid);
+const { faults: tooVivid, mended: paler } = vividFaults(vivid, offenders), { faults: hiding, mended: cleared } = hidingFaults(hidingThings(new SpritePixels()), offenders);
+const mended = [...paler, ...cleared];
+faults.push(...tooVivid, ...hiding);
 if (process.argv.includes('--shrink') && mended.length > 0) {
-  await writeFile(offendersFile, `${JSON.stringify({ ...offenders, vivid: offenders.vivid.filter(name => !mended.includes(name)) }, null, 2)}\n`);
+  await writeFile(offendersFile, `${JSON.stringify({ ...offenders, vivid: offenders.vivid.filter(name => !paler.includes(name)), hides: offenders.hides.filter(name => !cleared.includes(name)) }, null, 2)}\n`);
   console.log(`Taken off the list: ${mended.join(', ')}`);
 } else faults.push(...mended.map(name => `${name} is mended or gone: take it off the list with npm run assets:bible -- --shrink`));
 
 if (faults.length > 0) {
   console.error(`Art Bible: ${faults.length} faults (https://wiki.orchard.dastari.net/Art/Art%20Bible/Checking%20New%20Art)\n${faults.map(fault => `  ${fault}`).join('\n')}`);
   process.exitCode = 1;
-} else console.log(`Art Bible: ${pictures} pictures and ${Object.keys(ramps).length} ramps checked; ${offenders.vivid.length - (process.argv.includes('--shrink') ? mended.length : 0)} old pictures still too vivid.`);
+} else console.log(`Art Bible: ${pictures} pictures and ${Object.keys(ramps).length} ramps checked; ${offenders.vivid.length - (process.argv.includes('--shrink') ? paler.length : 0)} old pictures still too vivid, ${offenders.hides.length - (process.argv.includes('--shrink') ? cleared.length : 0)} old things cover a whole player without stating their part above.`);

@@ -36,24 +36,3 @@ export function treeVariantFrame(asset: LoadedAsset, tileX: number, tileY: numbe
   const chosen = ((mixed ^ mixed >>> 12) >>> 0) % count;
   return chosen === 0 ? 'base' : `kind_${chosen + 1}`;
 }
-
-/** What stays solid of a tree with a faded crown: the foot of the trunk and the ground shadow, in rows above the lower edge of its tile. */
-export const SOLID_TRUNK_ROWS = 14;
-const FADED = 0.42, SOFT_EDGE = 8, TALL = 44, SHOULDERS = 5;
-
-/** Whether a sprite is a standing tree that can hide somebody. */
-export function isTallTree(asset: LoadedAsset): boolean {
-  return asset.anchor[1] >= TALL && (asset.name.startsWith('tree_cf_') || asset.name.startsWith('scenery_village_pine')
-    || asset.name === FULL_GROWN['ashwood'] || asset.name === FULL_GROWN['cactus']);
-}
-
-/** How solid the crown of a tree is while the player's feet are at `actor`. It clears as they walk behind it and
- * closes again behind them. All in world pixels as drawn; `foot` is the lower edge of the tree's tile. */
-export function crownOpacity(asset: LoadedAsset, foot: { readonly x: number; readonly y: number },
-  actor: { readonly x: number; readonly y: number } | undefined, scale = 1): number {
-  if (actor === undefined || !isTallTree(asset)) return 1;
-  const width = (asset.metadata.animations['base']?.[0]?.width ?? 0) * scale, aside = width * 0.44 + SHOULDERS - Math.abs(actor.x - foot.x);
-  const behind = foot.y - 4 - actor.y, below = actor.y - (foot.y - asset.anchor[1] * scale) - 4;
-  const inside = Math.max(0, Math.min(1, Math.min(aside, behind, below) / SOFT_EDGE));
-  return 1 - (1 - FADED) * inside;
-}

@@ -1,11 +1,13 @@
 /** Compares `packages/assets/content/object-bounds.json` with the drawings and with the objects that need it. */
 import {
   JOIN_BOUNDS, OBJECT_BOUNDS, OBJECT_BOUNDS_KINDS, bootstrapContentRegistry, connectedObjectCatalogue, connectedObjectDefinitionFamily,
-  hearthFurnitureShapeForPlaceable, objectBounds, objectBoundsForKind,
+  FIXED_UNITS_PER_PIXEL, HANG_POINTS, hearthFurnitureShapeForPlaceable, objectBounds, objectBoundsForKind, runtimeResourceObstacle,
   type ContentRegistry, type FootBox, type ObjectBounds,
 } from '@orchard/sim';
-import { isNaturalObjectProjection } from '@orchard/sim/content/natural-object';
+import { NATURAL_OBJECT_ASSET_ALIASES, isNaturalObjectProjection } from '@orchard/sim/content/natural-object';
 import machineDrawings from '../../../assets/props/automation_mapping.json' with { type: 'json' };
+import { framesForAsset } from '../assets/pixels.js';
+import { everyFrame } from './hiding.js';
 import { SpritePixels, drawnFoot, type DrawnFoot } from './pixels.js';
 
 /** A player's box, from their own foot line: 8 wide, 12 to 6 above it. */
@@ -25,6 +27,11 @@ export function boundsRuleProblems(name: string, bounds: ObjectBounds): readonly
     // North of the box a player's foot line is at most top + SOLE; south of it at least bottom + HEAD.
     if (top + SOLE >= bounds.line) problems.push(`${name}: a player north of ${box} is drawn in front of it; its top must be at most ${bounds.line - SOLE - 1}`);
     if (bottom + HEAD < bounds.line) problems.push(`${name}: a player south of ${box} is drawn behind it; its bottom must be at least ${bounds.line - HEAD}`);
+  }
+  if (bounds.under !== undefined) {
+    const [left, top, right, bottom] = bounds.under;
+    if (left >= right || top >= bottom) problems.push(`${name}: the part above, [${bounds.under.join(', ')}], is empty`);
+    else if (bottom > bounds.line - SOLE) problems.push(`${name}: the part above reaches down to ${bottom}; what stands on the ground stays solid`);
   }
   for (const [side, from, to] of bounds.use ?? []) {
     const reach = useReach(bounds.feet, side, from, to);
@@ -54,6 +61,45 @@ export function boundsFitProblems(name: string, bounds: ObjectBounds, foot: Draw
   if (Math.abs(bottom - foot.bottom) > FIT_PIXELS) problems.push(`${name}: the foot area ends at ${bottom}, the drawing stands at ${foot.bottom}`);
   if (top < foot.body.top) problems.push(`${name}: the foot area starts at ${top}, above the drawing at ${foot.body.top}`);
   return problems;
+}
+/** Where the part above people's heads and the drawing disagree, in all of its frames. */
+export function underFitProblems(name: string, bounds: ObjectBounds, bodies: readonly DrawnFoot['body'][]): readonly string[] {
+  if (bounds.under === undefined || bodies.length === 0) return [];
+  const [left, top, right] = bounds.under, drawn = [Math.min(...bodies.map(body => body.left)), Math.min(...bodies.map(body => body.top)), Math.max(...bodies.map(body => body.right))] as const;
+  return Math.max(Math.abs(left - drawn[0]), Math.abs(top - drawn[1]), Math.abs(right - drawn[2])) > FIT_PIXELS
+    ? [`${name}: the part above, ${left}..${right} from ${top}, does not fit the drawing, ${drawn[0]}..${drawn[2]} from ${drawn[1]}`] : [];
+}
+/** Fruit hangs in front of leaves, on every drawing of its tree. */
+export function hangProblems(name: string, bounds: ObjectBounds, pictures: SpritePixels): readonly string[] {
+  if (bounds.hang === undefined) return [];
+  const source = pictures.source(name), drawings = source === null ? [] : Object.keys(framesForAsset(source)), listed = Object.keys(bounds.hang);
+  if (drawings.join() !== listed.join()) return [`${name}: fruit hangs on the drawings ${listed.join(', ')}, but there are ${drawings.join(', ')}`];
+  return listed.flatMap(drawing => {
+    const points = bounds.hang![drawing]!, frame = pictures.frame({ asset: name, animation: drawing, frame: 0 })!, problems: string[] = [];
+    if (points.length !== HANG_POINTS) problems.push(`${name} ${drawing}: ${points.length} points for fruit; ${HANG_POINTS} are needed`);
+    for (const [x, y] of points) {
+      const at = (px: number, py: number) => frame.rgba[(Math.round((py + frame.anchor[1]) * frame.density) * frame.width + Math.round((px + frame.anchor[0]) * frame.density)) * 4 + 3] ?? 0;
+      if (bounds.under === undefined || y > bounds.under[3] || [[0, 0], [-3, 4], [3, 4], [0, 8]].some(([dx, dy]) => at(x + dx!, y + dy!) < 200)) problems.push(`${name} ${drawing}: fruit at ${x}, ${y} hangs in the air`);
+    }
+    return problems;
+  });
+}
+/** Trees and rocks collide by their own rows; the drawings of every stage must state the same ground. */
+export function resourceBoundsProblems(registry: ContentRegistry): readonly string[] {
+  return [...registry.resources.values()].flatMap(({ id, visual, retired }) => {
+    if (retired === true || visual.kind !== 'tree') return [];
+    const solid = runtimeResourceObstacle(registry, { kind: id.slice('resource:'.length) }, 0, 0);
+    if (solid === null) return [`${id}: a tree that blocks nothing`];
+    const blocked = [solid.left / FIXED_UNITS_PER_PIXEL - 8, solid.top / FIXED_UNITS_PER_PIXEL - 16, solid.right / FIXED_UNITS_PER_PIXEL - 7, solid.bottom / FIXED_UNITS_PER_PIXEL - 15];
+    const standing = Object.entries(visual.states ?? {}).flatMap(([state, drawing]) => (state.startsWith('depleted') || !drawing ? [] : [(drawing as readonly [string, number])[0]]));
+    const grown = visual.asset === 'tree_ashwood' ? 'resource_cf_hearth_ashwood' : (NATURAL_OBJECT_ASSET_ALIASES as Readonly<Record<string, string>>)[visual.asset] ?? visual.asset;
+    return [grown, ...standing].flatMap(asset => {
+      const bounds = objectBounds(asset);
+      if (bounds === null) return [`${id}: ${asset} has no entry in object-bounds.json`];
+      return bounds.feet.length === 1 && bounds.feet[0]!.every((edge, side) => Math.abs(edge - blocked[side]!) <= 1) ? []
+        : [`${id}: ${asset} states the feet [${bounds.feet.join('] [')}], but the tree blocks [${blocked.join(', ')}]`];
+    });
+  });
 }
 /** Solid objects of the content registry that state no foot area. */
 export function objectsWithoutBounds(registry: ContentRegistry): readonly string[] {
@@ -88,12 +134,14 @@ export function machinesWithoutBounds(registry: ContentRegistry, pictures: Sprit
   })));
 }
 export function objectBoundsProblems(registry = bootstrapContentRegistry(), pictures = new SpritePixels()): readonly string[] {
-  const problems: string[] = [...objectsWithoutBounds(registry), ...machinesWithoutBounds(registry, pictures)];
+  const problems: string[] = [...objectsWithoutBounds(registry), ...machinesWithoutBounds(registry, pictures), ...resourceBoundsProblems(registry)];
   for (const [name, bounds] of Object.entries(OBJECT_BOUNDS)) {
     problems.push(...boundsRuleProblems(name, bounds));
     const frame = pictures.frame({ asset: name, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame);
     if (foot === null) problems.push(`${name}: there is no such drawing`);
     else problems.push(...boundsFitProblems(name, bounds, foot));
+    problems.push(...hangProblems(name, bounds, pictures));
+    if (bounds.under !== undefined) problems.push(...underFitProblems(name, bounds, everyFrame(pictures, name).flatMap(each => drawnFoot(each)?.body ?? [])));
   }
   for (const [kind, asset] of Object.entries(OBJECT_BOUNDS_KINDS)) if (objectBounds(asset) === null) problems.push(`${kind}: names ${asset}, which has no entry`);
   for (const [family, { rail: [top, bottom], post: [left, right] }] of Object.entries(JOIN_BOUNDS)) {

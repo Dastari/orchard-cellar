@@ -10,7 +10,7 @@ import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from 
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
-import { lazyTreeArt, SOLID_TRUNK_ROWS, TREE_ART_NAMES, treeArtName } from './tree-art.js';
+import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
@@ -1421,14 +1421,6 @@ function drawAnchoredBand(
   restoreSpriteTransform(context, savedTransform);
 }
 
-/** What a tree on the map looks like besides its kind and stage. */
-export interface TreeLook {
-  /** The frame with the shape that grows on this tile (`treeVariantFrame`). */
-  readonly frame?: string;
-  /** How solid the crown is while somebody stands behind it (`crownOpacity`). */
-  readonly crown?: number;
-}
-
 function drawAnchoredTreeSway(
   context: CanvasRenderingContext2D,
   asset: LoadedAsset,
@@ -1439,47 +1431,50 @@ function drawAnchoredTreeSway(
   zoom: number,
   swayX: number,
   swayY: number,
-  { frame: shape = "base", crown = 1 }: TreeLook = {},
+  /** The shape that grows on this tile (`treeVariantFrame`). */
+  shape = "base",
 ): void {
   const selected = frame(asset, shape, 0) ?? frame(asset, "base", 0);
   if (selected === null) return;
   const source = worldAssetFrameSource(context, asset, selected);
   if (source === null) return;
-  const still = swayX === 0 && swayY === 0;
-  if (still && crown === 1) {
-    drawAnchored(context, asset, shape, 0, worldX, worldY, cameraX, cameraY, zoom);
+  if (swayX === 0 && swayY === 0) {
+    drawAnchored(
+      context,
+      asset,
+      shape,
+      0,
+      worldX,
+      worldY,
+      cameraX,
+      cameraY,
+      zoom,
+    );
     return;
   }
   const destinationX = Math.round((worldX - cameraX - asset.anchor[0]) * zoom);
   const destinationY = Math.round((worldY - cameraY - asset.anchor[1]) * zoom);
-  const savedTransform = saveSpriteTransform(context, !still);
-  if (!still) {
-    const pivotX = Math.round((worldX - cameraX) * zoom);
-    const pivotY = Math.round((worldY - cameraY) * zoom);
-    const horizontalShear = -swayX / Math.max(1, asset.anchor[1]);
-    // A faded crown keeps its height, so that its rows still meet the solid trunk on whole pixels.
-    const verticalScale = crown === 1 ? 1 - swayY / Math.max(1, asset.anchor[1]) : 1;
-    context.translate(pivotX, pivotY);
-    // One foot-anchored draw bends the crown while keeping every translucent pixel
-    // single-composited. This avoids the dark seams produced by overlapping bands.
-    context.transform(1, 0, horizontalShear, verticalScale, 0, 0);
-    context.translate(-pivotX, -pivotY);
-  }
-  const rows = (from: number, to: number): void => {
-    const top = destinationY + Math.round(from * zoom), bottom = destinationY + Math.round(to * zoom);
-    context.drawImage(source.image, source.x, source.y + from, source.width, to - from,
-      destinationX, top, source.width * zoom, bottom - top);
-  };
-  if (crown === 1) {
-    context.drawImage(source.image, source.x, source.y, source.width, source.height,
-      destinationX, destinationY, source.width * zoom, source.height * zoom);
-  } else {
-    const trunk = Math.max(0, Math.min(source.height, asset.anchor[1] - SOLID_TRUNK_ROWS)), alpha = context.globalAlpha;
-    context.globalAlpha = alpha * crown;
-    rows(0, trunk);
-    context.globalAlpha = alpha;
-    rows(trunk, source.height);
-  }
+  const pivotX = Math.round((worldX - cameraX) * zoom);
+  const pivotY = Math.round((worldY - cameraY) * zoom);
+  const horizontalShear = -swayX / Math.max(1, asset.anchor[1]);
+  const verticalScale = 1 - swayY / Math.max(1, asset.anchor[1]);
+  const savedTransform = saveSpriteTransform(context, true);
+  context.translate(pivotX, pivotY);
+  // One foot-anchored draw bends the crown while keeping every translucent pixel
+  // single-composited. This avoids the dark seams produced by overlapping bands.
+  context.transform(1, 0, horizontalShear, verticalScale, 0, 0);
+  context.translate(-pivotX, -pivotY);
+  context.drawImage(
+    source.image,
+    source.x,
+    source.y,
+    source.width,
+    source.height,
+    destinationX,
+    destinationY,
+    source.width * zoom,
+    source.height * zoom,
+  );
   restoreSpriteTransform(context, savedTransform);
 }
 
@@ -1688,12 +1683,12 @@ export function drawAuthoredResourceVisual(
   animationFrame = 0,
   swayX = 0,
   swayY = 0,
-  look?: TreeLook,
+  treeShape?: string,
 ): void {
   const resolved = authoredResourceVisual(art, visual, state, nodeClass, richness);
   if (resolved === null) return;
   if (visual.kind === 'tree' && resolved.scale === 1) {
-    drawAnchoredTreeSway(context, resolved.asset, x, y, cameraX, cameraY, zoom, swayX, swayY, look);
+    drawAnchoredTreeSway(context, resolved.asset, x, y, cameraX, cameraY, zoom, swayX, swayY, treeShape);
     return;
   }
   if (resolved.scale === 1) {

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
-import { crownOpacity, SOLID_TRUNK_ROWS, TREE_ART_NAMES, treeArtName, treeVariantFrame } from './tree-art.js';
+import { TREE_ART_NAMES, treeArtName, treeVariantFrame } from './tree-art.js';
 
 interface Sprite { readonly size: readonly [number, number]; readonly anchor: readonly [number, number]; readonly frames: Readonly<Record<string, readonly (readonly string[])[]>>; readonly sourcePalette: Readonly<Record<string, string>> }
 const path = (name: string): URL => new URL(`../../assets/${name.startsWith('resource_') ? 'props' : 'trees'}/${name}.sprite.json`, import.meta.url);
@@ -52,26 +52,5 @@ describe('trees at every stage', () => {
     }
     expect([...shapes.keys()].sort()).toEqual(['base', 'kind_2', 'kind_3']);
     for (const count of shapes.values()) expect(count).toBeGreaterThan(220);
-  });
-});
-
-describe('the crown over a player', () => {
-  const oak = loaded('tree_cf_oak_mature'), foot = { x: 100, y: 200 };
-  it('is solid until they walk behind it, and clears step by step', () => {
-    expect(crownOpacity(oak, foot, undefined)).toBe(1);
-    expect(crownOpacity(oak, foot, { x: 100, y: 205 })).toBe(1);
-    expect(crownOpacity(oak, foot, { x: 150, y: 170 })).toBe(1);
-    expect(crownOpacity(oak, foot, { x: 100, y: 100 })).toBe(1);
-    const walk = [44, 40, 36, 34, 30, 20, 0].map(dx => crownOpacity(oak, foot, { x: 100 + dx, y: 170 }));
-    expect(walk).toEqual([...walk].sort((a, b) => b - a));
-    expect(walk.at(-1)).toBeLessThan(0.5);
-    expect(walk.some(value => value > 0.5 && value < 1)).toBe(true);
-  });
-  it('leaves what hides nobody alone', () => {
-    for (const name of ['tree_cf_oak_sapling', 'tree_cf_oak_stump', 'tree_cf_palm_sapling']) {
-      expect(crownOpacity(loaded(name), foot, { x: 100, y: 185 })).toBe(1);
-    }
-    expect(crownOpacity({ ...oak, name: 'building_cf_barn' }, foot, { x: 100, y: 170 })).toBe(1);
-    expect(SOLID_TRUNK_ROWS).toBeGreaterThan(7);
   });
 });

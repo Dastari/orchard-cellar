@@ -8,7 +8,7 @@ import { cropGrowthAt } from '@orchard/sim/crops';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
-import { crownOpacity, treeVariantFrame } from '@orchard/engine/tree-art';
+import { treeVariantFrame } from '@orchard/engine/tree-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { treeSwayOffset } from '@orchard/engine/weather-effects';
@@ -126,7 +126,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'scale' | 'visualTickClock' | 'treeShakeRemaining' | 'resourceGlanceRemaining' | 'effectPhase' | 'drawSouthFacingReceiver' |
   'miningClassFromWire' | 'cropDefinitionForSnapshot' | 'renderAuthorityTick' | 'cropAutomaticallyWateredForSnapshot' | 'cropCalendarOffsetForSnapshot' |
   'cropGreenhouseProtectedForSnapshot' | 'collectLights' | 'lightVisible' | 'pointLights' |
-  'projectedLight' | 'objectPresentations' | 'localX' | 'projectedLocalY' | 'projectionAt'
+  'projectedLight' | 'objectPresentations'
 >;
 
 /** The tallest tree stands this far above its foot, beyond the margin that `visible` has. */
@@ -157,7 +157,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     scale, visualTickClock, treeShakeRemaining, resourceGlanceRemaining, effectPhase, drawSouthFacingReceiver,
     miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot, cropCalendarOffsetForSnapshot,
     cropGreenhouseProtectedForSnapshot, collectLights, lightVisible, pointLights,
-    projectedLight, objectPresentations, localX, projectedLocalY, projectionAt,
+    projectedLight, objectPresentations,
   } = input;
   if (!debugEntitiesHidden) {
     const resourceLists: readonly (readonly RenderWorldResource[])[] = [
@@ -250,14 +250,12 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         const shakeX = shaking ? (effectPhase < 2 ? -1 : 1) : 0;
         const tree = definition.visual.kind === 'tree' ? authoredResourceVisual(art, resolvedVisual)?.asset : undefined;
         const shape = tree === undefined ? 'base' : treeVariantFrame(tree, resource.tileX, resource.tileY);
-        const crown = tree === undefined || resource.depleted || localX === undefined ? 1
-          : crownOpacity(tree, { x: resourceX, y: resourceY - projectionAt(resourceX, resourceY) }, { x: localX, y: projectedLocalY });
         // A stump does not bend in the wind.
         const [swayX, swayY] = resource.depleted ? [0, 0] : sway;
         drawAuthoredResourceVisual(
           context, art, resolvedVisual, 'mature',
           resourceX + shakeX, resourceY, cameraX, cameraY, scale * visualScale,
-          'mixed', 1, 0, swayX, swayY, { frame: shape, crown },
+          'mixed', 1, 0, swayX, swayY, shape,
         );
       },
     }, resourceY, definition.visual.kind === 'fish' ? 'flat' : 'south');

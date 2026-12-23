@@ -4,21 +4,25 @@
  *   npx tsx scripts/object-bounds-sheet.ts --map=<live-map.json> --out=<folder> [--group=map-props,...] [--only=<part of id>]
  *   ... --save=<file.json>      writes the boxes and lines, to compare with later
  *   ... --compare=<file.json>   draws only what differs from that file, old and new side by side
+ *   npx tsx scripts/object-bounds-sheet.ts --assets=<name>,<name>,... --out=<folder> [--title=...] [--row=<cells in a row>] [--names=<label>,...]
+ *                              the check picture of a set (wiki: Art/Art Bible/Where You Stand); needs no map
  *
- * One cell shows the object (red: collision area, blue cross: anchor, yellow: the line at which an actor changes from behind
- * to in front), then a player at the nearest reachable place north, south, west and east, then at the four corners.
+ * One cell shows the object (red: blocked, blue: covers a player behind it, green: above people's heads; yellow: the
+ * line at which an actor changes from behind to in front; cross: anchor), then a player at the nearest reachable place north, south,
+ * west and east, then at the four corners. Whoever is covered shows through a round hole, about as in the game.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Canvas, createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
-import { playerHitboxBounds, FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import { objectBounds, playerHitboxBounds, FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import { coveredShare } from '../packages/tools/src/bounds/hiding.js';
 import { SpritePixels, type FramePixels } from '../packages/tools/src/bounds/pixels.js';
 import { objectBoundsSubjects, type Box, type Picture, type Subject } from './object-bounds-subjects.js';
 
 const option = (name: string) => process.argv.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const out = resolve(option('out') ?? 'output/object-bounds'), zoom = Number(option('zoom') ?? 3), width = Number(option('width') ?? 1800), maxHeight = Number(option('height') ?? 1500);
-const map = option('map');
-if (map === undefined) throw new Error('--map=<live-map.json> is needed');
+const map = option('map'), assets = option('assets')?.split(','), names = option('names')?.split(','), perRow = Number(option('row') ?? Infinity);
+if (map === undefined && assets === undefined) throw new Error('--map=<live-map.json> or --assets=<name>,... is needed');
 mkdirSync(out, { recursive: true });
 type Shape = Pick<Subject, 'boxes' | 'depth'>;
 const sprites = new SpritePixels(), canvases = new Map<string, { canvas: Canvas; frame: FramePixels } | null>();
@@ -37,12 +41,34 @@ function sprite(ref: Pick<Picture, 'asset' | 'animation' | 'frame'>) {
   }
   return entry;
 }
-function drawPicture(context: SKRSContext2D, p: Picture, x: number, y: number) {
+/** The drawing with its areas tinted: green above people's heads, blue where it covers whoever stands behind. */
+function tinted(p: Picture, frame: FramePixels, feet: number): Canvas {
+  const canvas = createCanvas(frame.width, frame.height), context = canvas.getContext('2d'), image = context.createImageData(frame.width, frame.height), under = objectBounds(p.asset)?.under;
+  image.data.set(frame.rgba);
+  for (let at = 0, y = 0; y < frame.height; y += 1) for (let x = 0; x < frame.width; x += 1, at += 4) {
+    if (image.data[at + 3]! < 200) continue;
+    const px = (x + 0.5) / frame.density - frame.anchor[0], py = (y + 0.5) / frame.density - frame.anchor[1];
+    const above = under !== undefined && px >= under[0] && px < under[2] && py >= under[1] && py < under[3];
+    if (!above && py >= feet) continue;
+    const tint = above ? [40, 230, 90] : [60, 130, 255];
+    for (let channel = 0; channel < 3; channel += 1) image.data[at + channel] = Math.round(image.data[at + channel]! * 0.5 + tint[channel]! * 0.5);
+  }
+  context.putImageData(image, 0, 0);
+  return canvas;
+}
+function drawPicture(context: SKRSContext2D, p: Picture, x: number, y: number, look: { readonly feet?: number; readonly holes?: readonly (readonly [number, number])[] } = {}) {
   const entry = sprite(p);
   if (!entry) return;
-  const { canvas, frame } = entry, s = zoom * p.scale;
+  const { frame } = entry, s = zoom * p.scale, canvas = look.feet === undefined ? entry.canvas : tinted(p, frame, look.feet);
   context.save(); context.translate(x + p.x * zoom, y + p.y * zoom); context.rotate((p.turns ?? 0) * Math.PI / 2); context.scale(p.flipX ? -1 : 1, 1);
-  context.drawImage(canvas, -frame.anchor[0] * s, -frame.anchor[1] * s, frame.width / frame.density * s, frame.height / frame.density * s);
+  const put = (): void => context.drawImage(canvas, -frame.anchor[0] * s, -frame.anchor[1] * s, frame.width / frame.density * s, frame.height / frame.density * s);
+  const holes = (look.holes ?? []).filter(([hx, hy]) => coveredShare([frame], hx, hy) > 1 / 3);
+  if (holes.length > 0) {
+    const ring = () => { context.beginPath(); for (const [hx, hy] of holes) { context.moveTo((hx + 15) * s, (hy - 17) * s); context.arc(hx * s, (hy - 17) * s, 15 * s, 0, Math.PI * 2); } };
+    context.save(); ring(); context.clip(); context.globalAlpha = 0.25; put(); context.restore();
+    ring(); context.rect(-4000, -4000, 8000, 8000); context.clip('evenodd');
+  }
+  put();
   context.restore();
 }
 // The player's own rig: its shoes end seven pixels above the anchor, so another figure would not show the true contact.
@@ -57,6 +83,11 @@ function standing(boxes: readonly Box[], reach: Box, dx: number, dy: number): re
   for (let step = 64; step > 0; step -= 1) if (touches(boxes, target[0] + dx * (step - 1), target[1] + dy * (step - 1))) return [target[0] + dx * step, target[1] + dy * step];
   return target;
 }
+/** As far behind as the part above still covers the head, or where one stands right behind if nothing is above. */
+function deep(subject: Subject, shape: Shape): readonly [number, number] {
+  const near = standing(shape.boxes, shape.boxes[0] ?? [-6, -8, 6, 0], 0, -1), under = objectBounds(subject.pictures.at(-1)!.asset)?.under;
+  return under === undefined ? near : [Math.round((under[0] + under[2]) / 2), Math.min(near[1], Math.round(under[1] * 0.55))];
+}
 function extent(subject: Subject, shapes: readonly Shape[]): Box {
   const box = [-10, -20, 10, 4];
   for (const p of subject.pictures) {
@@ -69,11 +100,13 @@ function extent(subject: Subject, shapes: readonly Shape[]): Box {
 }
 function panel(context: SKRSContext2D, subject: Subject, shape: Shape, x: number, y: number, places: readonly (readonly [number, number])[] | null) {
   const depth = shape.depth, foot: Box = shape.boxes.length === 0 ? [-6, -8, 6, 0] : [Math.min(...shape.boxes.map(b => b[0])), Math.min(...shape.boxes.map(b => b[1])), Math.max(...shape.boxes.map(b => b[2])), Math.max(...shape.boxes.map(b => b[3]))];
-  const actors = (places ?? []).map(([dx, dy]) => standing(shape.boxes, foot, dx, dy)).sort((a, b) => a[1] - b[1]);
+  const actors = (places ?? []).map(([dx, dy]) => (dx === 0 && dy === 0 ? deep(subject, shape) : standing(shape.boxes, foot, dx, dy))).sort((a, b) => a[1] - b[1]);
   const actor = ([ax, ay]: readonly [number, number]) => { for (const part of PLAYER) drawPicture(context, part, x + ax * zoom, y + ay * zoom); };
   // Equal lines: an object's name sorts before `player:`, so the player is drawn over it.
   for (const a of actors) if (depth !== null && a[1] < depth) actor(a);
-  for (const p of subject.pictures) drawPicture(context, p, x, y);
+  for (const p of subject.pictures) {
+    drawPicture(context, p, x, y, places === null ? { feet: shape.boxes.length === 0 ? -Infinity : Math.max(...shape.boxes.map(b => b[3])) } : { holes: actors.filter(a => depth !== null && a[1] < depth).map(([ax, ay]) => [ax - p.x, ay - p.y] as const) });
+  }
   for (const a of actors) if (depth === null || a[1] >= depth) actor(a);
   if (places !== null) return;
   context.fillStyle = 'rgba(255,0,0,0.38)'; context.strokeStyle = '#ff2020'; context.lineWidth = 1;
@@ -82,9 +115,15 @@ function panel(context: SKRSContext2D, subject: Subject, shape: Shape, x: number
   context.fillStyle = '#39c6ff'; context.fillRect(x - 4, y, 9, 1); context.fillRect(x, y - 4, 1, 9);
 }
 const SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const, CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+// The check picture of a set gives each place a panel of its own: right behind, deep behind (0, 0), beside, in front.
+const PANELS: readonly (readonly (readonly [number, number])[] | null)[] = assets === undefined ? [null, SIDES, CORNERS] : [null, [[0, -1]], [[0, 0]], [[-1, 0], [1, 0]], [[0, 1]]];
 
 const groups = option('group')?.split(','), only = option('only');
-const subjects = objectBoundsSubjects(map).filter(s => (groups === undefined || groups.includes(s.group)) && (only === undefined || new RegExp(only).test(s.id)));
+const listed = (assets ?? []).map((asset, index): Subject => {
+  const bounds = objectBounds(asset);
+  return { id: asset, group: option('title') ?? 'assets', label: names?.[index] ?? asset, pictures: [{ asset, animation: 'base', frame: 0, x: 0, y: 0, scale: 1 }], boxes: bounds?.feet ?? [], depth: bounds?.line ?? 0 };
+});
+const subjects = (assets === undefined ? objectBoundsSubjects(map!) : listed).filter(s => (groups === undefined || groups.includes(s.group)) && (only === undefined || new RegExp(only).test(s.id)));
 const save = option('save');
 if (save !== undefined) writeFileSync(save, `${JSON.stringify(Object.fromEntries(subjects.map(s => [s.id, { boxes: s.boxes, depth: s.depth }])), null, 0)}\n`);
 const compare = option('compare') === undefined ? null : JSON.parse(readFileSync(option('compare')!, 'utf8')) as Readonly<Record<string, Shape>>;
@@ -96,14 +135,14 @@ for (const subject of subjects) {
   if (compare !== null && old !== undefined && JSON.stringify(old.boxes) === JSON.stringify(subject.boxes) && old.depth === subject.depth) continue;
   const shapes: [string, Shape][] = compare === null || old === undefined ? [['', subject]] : [['before', old], ['after', subject]];
   const box = extent(subject, shapes.map(([, s]) => s));
-  const cell = { subject, shapes, box, w: Math.ceil((box[2] - box[0]) * 3 * zoom) + 8, h: Math.ceil((box[3] - box[1]) * zoom) * shapes.length + 18 };
+  const cell = { subject, shapes, box, w: Math.ceil((box[2] - box[0]) * PANELS.length * zoom) + 8, h: Math.ceil((box[3] - box[1]) * zoom) * shapes.length + 18 };
   byGroup.set(subject.group, [...(byGroup.get(subject.group) ?? []), cell]);
 }
 for (const [group, cells] of byGroup) {
   const pages: { cell: Cell; x: number; y: number }[][] = [[]];
   let x = 0, y = 0, row = 0;
-  for (const cell of cells) {
-    if (x > 0 && x + cell.w > width) { x = 0; y += row + 6; row = 0; }
+  for (const [at, cell] of cells.entries()) {
+    if (x > 0 && (x + cell.w > width || at % perRow === 0)) { x = 0; y += row + 6; row = 0; }
     if (y > 0 && y + cell.h > maxHeight) { pages.push([]); x = 0; y = 0; row = 0; }
     pages.at(-1)!.push({ cell, x, y }); x += cell.w + 6; row = Math.max(row, cell.h);
   }
@@ -112,15 +151,16 @@ for (const [group, cells] of byGroup) {
     context.fillStyle = '#2b2b33'; context.fillRect(0, 0, canvas.width, canvas.height); context.imageSmoothingEnabled = false;
     for (const { cell, x: cx, y: cy } of page) {
       const w = (cell.box[2] - cell.box[0]) * zoom, h = (cell.h - 18) / cell.shapes.length;
-      for (const [shapeIndex, [name, shape]] of cell.shapes.entries()) for (const [panelIndex, places] of [null, SIDES, CORNERS].entries()) {
+      for (const [shapeIndex, [name, shape]] of cell.shapes.entries()) for (const [panelIndex, places] of PANELS.entries()) {
         const px = cx + Math.round(panelIndex * w) + panelIndex * 2, py = cy + 18 + Math.round(shapeIndex * h);
         context.save(); context.beginPath(); context.rect(px, py, w, h - 2); context.clip();
         context.fillStyle = '#7f9a5c'; context.fillRect(px, py, w, h);
+        if (cell.w > 300 && assets !== undefined) { context.fillStyle = '#e8f0d8'; context.font = '11px sans-serif'; context.fillText(['blocked, behind, above', 'right behind', 'deep behind', 'beside', 'in front'][panelIndex]!, px + 4, py + 13); }
         panel(context, cell.subject, shape, px - cell.box[0] * zoom, py - cell.box[1] * zoom, places);
         if (name !== '' && panelIndex === 0) { context.fillStyle = '#ffffff'; context.font = '12px sans-serif'; context.fillText(name, px + 4, py + 13); }
         context.restore();
       }
-      context.fillStyle = '#ffffff'; context.font = '12px sans-serif'; context.fillText(cell.subject.label, cx + 2, cy + 13);
+      context.fillStyle = '#ffffff'; context.font = '14px sans-serif'; context.fillText(cell.subject.label, cx + 2, cy + 13);
     }
     const file = resolve(out, `${group}${pages.length > 1 ? `-${index + 1}` : ''}.png`);
     writeFileSync(file, canvas.toBuffer('image/png')); process.stdout.write(`${file}: ${page.map(({ cell }) => cell.subject.label).join(", ")}\n`);

@@ -31,11 +31,10 @@ const registry = bootstrapContentRegistry();
 const ripe = { id: 1n, kind: 'tree_apple', tileX: 10, tileY: 10, spaceId: 0,
   depleted: false, growthStage: 3, fruitReadyAtTick: 0n };
 type TestResource = Omit<typeof ripe, 'fruitReadyAtTick'> & { readonly fruitReadyAtTick?: bigint };
-function render(resource: TestResource = ripe, tick = 10n, sway = [0, 0],
-  player?: { readonly localX: number; readonly projectedLocalY: number }, alphas: number[] = []) {
+function render(resource: TestResource = ripe, tick = 10n, sway = [0, 0]) {
   weather.sway = sway;
   const queued: WorldDepthItem[] = [];
-  const context = { globalAlpha: 1, drawImage: vi.fn(() => { alphas.push(context.globalAlpha); }), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), transform: vi.fn() };
+  const context = { drawImage: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), transform: vi.fn() };
   enqueueGameplayResources({
     debugEntitiesHidden: false, snapshot: { content: { registry }, crops: [], worldItems: [] },
     worldResourcesIncludingPersonalQuest: () => [resource], homesteadSurroundingResources: () => [],
@@ -43,12 +42,12 @@ function render(resource: TestResource = ripe, tick = 10n, sway = [0, 0],
     visible: { left: 0, top: 0, right: 320, bottom: 320 }, windTrees: [], renderWeather: {}, weatherVisualTick: 0,
     enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => queued.push(item),
     context, art, cameraX: 7, cameraY: 9, scale: 2, treeShakeRemaining: new Map(), effectPhase: 0,
-    renderAuthorityTick: tick, projectionAt: () => 0, ...player,
+    renderAuthorityTick: tick,
   } as unknown as Parameters<typeof enqueueGameplayResources>[0]);
   expect(queued).toHaveLength(1);
   expect(queued[0]).toMatchObject({ footY: 176, tie: 'resource:1' });
   queued[0]!.draw();
-  if (player === undefined) expect(context.drawImage).toHaveBeenCalledOnce();
+  expect(context.drawImage).toHaveBeenCalledOnce();
   return context;
 }
 describe('authoritative fruit tree rendering', () => {
@@ -85,17 +84,6 @@ describe('authoritative fruit tree rendering', () => {
   });
   it('does not bend a stump in the wind', () => {
     expect(render({ ...ripe, depleted: true }, 10n, [2, 1]).transform).not.toHaveBeenCalled();
-  });
-  it('turns the crown faint while the player stands behind it, and keeps the trunk solid', () => {
-    const alphas: number[] = [];
-    const behind = render(ripe, 10n, [0, 0], { localX: 168, projectedLocalY: 176 - 24 }, alphas);
-    expect(behind.drawImage).toHaveBeenCalledTimes(2);
-    expect(alphas[0]).toBeLessThan(0.5);
-    expect(alphas[1]).toBe(1);
-    for (const [localX, projectedLocalY] of [[168, 190], [168 + 60, 152], [168, 60]] as const) {
-      expect(render(ripe, 10n, [0, 0], { localX, projectedLocalY }).drawImage).toHaveBeenCalledOnce();
-    }
-    expect(render({ ...ripe, depleted: true }, 10n, [0, 0], { localX: 168, projectedLocalY: 160 }).drawImage).toHaveBeenCalledOnce();
   });
   it('keeps the foot anchored and the same single-draw sway when fruit is absent', () => {
     const full = render(ripe, 10n, [2, 1]);
