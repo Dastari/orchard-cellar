@@ -75,7 +75,16 @@ export type QuestGoal = (QuestObjectiveDefinition | {
   readonly hidden?: boolean;
   /** Once done it stays done. Goals of an ordered stage always do. */
   readonly sticky?: boolean;
+  /** Only for a goal that counts. */
+  readonly ownResource?: QuestOwnResource;
 };
+
+/** A pool, a vein or a bush only this player sees. It holds as much as its goal still needs. */
+export interface QuestOwnResource {
+  readonly resourceId: bigint; readonly resourceKind: string; readonly spaceId: number; readonly tileX: number; readonly tileY: number; readonly itemKind: string;
+}
+/** Something small the first time a thing happens, once for each player and without moving the quest on. */
+export interface QuestMoment { readonly id: string; readonly event: 'water_crop'; readonly subjectKind: string; readonly effects: readonly QuestEffect[] }
 
 /** A counter as the statistics keep it. */
 export interface QuestCounter { readonly statisticKind: string; readonly subjectKind: string }
@@ -114,6 +123,7 @@ export interface QuestStage {
   readonly ordered?: boolean;
   readonly clockTicks?: number;
   readonly onEnter?: readonly QuestEffect[];
+  readonly moments?: readonly QuestMoment[];
   /** Tried from top to bottom; the first that fits is taken. */
   readonly lines: readonly QuestLine[];
 }

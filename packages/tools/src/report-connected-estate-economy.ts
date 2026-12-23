@@ -1,7 +1,7 @@
 /** Deterministic throughput lower bounds, not measured player acquisition time. */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { bootstrapContentRegistry, estateVintageTier, hearthResidenceExpansionQuote, AUTHORITY_HZ } from '@orchard/sim';
+import { bootstrapContentRegistry, estateVintageTier, hearthResidenceExpansionQuote, questContentRewards, AUTHORITY_HZ } from '@orchard/sim';
 
 const registry = bootstrapContentRegistry();
 const press = registry.processes.get('process:press_apple')!;
@@ -12,7 +12,7 @@ const bottlesPerBatch = ferment.outputs.find(output => output.item === 'item:bot
 const fruitPerBottle = mustPerBatch * press.input.count / mustPerPress / bottlesPerBatch;
 const baseBottle = registry.items.get('item:bottles')!.economy.sell;
 const appleCost = registry.items.get('item:apple')!.economy.buy!;
-const questGrant = registry.quests.get('quest:marlow_first_bottle')!.rewards.bronze;
+const questGrant = questContentRewards(registry.quests.get('quest:marlow_first_bottle')!)[0]!.bronze;
 const costs = [hearthResidenceExpansionQuote(0)!.costBronze, hearthResidenceExpansionQuote(1)!.costBronze];
 
 // Identical presses run continuously; a batch loads the next free cask as soon as

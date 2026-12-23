@@ -1,3 +1,4 @@
+import { questContentEffects, questContentGoals, questRewardItems } from '../content/quest-definition.js';
 import type { ContentRegistry } from '../content/registry.js';
 
 type Quantity = { readonly item: string; readonly count: number };
@@ -92,12 +93,12 @@ export function supplyGraph(registry: ContentRegistry) {
   for (const item of registry.items.values()) if (!item.retired && item.tags.includes('magic.marked_stone')) source(item.id, 'spell', 'spell:mark');
   for (const q of registry.quests.values()) {
     if (q.retired) continue;
-    if (q.world?.personalResource) source(q.world.personalResource.item, 'quest-resource', q.id);
-    for (const { item } of q.acceptItems ?? []) source(item, 'quest-grant', q.id);
-    for (const { item } of q.rewards.items) source(item, 'quest-reward', q.id);
-    for (const objective of q.objectives) {
-      if (objective.kind === 'collect') for (const { item } of objective.items) lookup(item).usedBy.push(q.id);
+    for (const { goal } of questContentGoals(q)) {
+      if (goal.kind === 'statistic' && goal.ownResource) source(goal.ownResource.item, 'quest-resource', q.id);
+      if (goal.kind === 'collect') for (const { item } of goal.items) lookup(item).usedBy.push(q.id);
     }
+    for (const { effect } of questContentEffects(q)) if (effect.kind === 'giveItems') for (const { item } of effect.items) source(item, 'quest-grant', q.id);
+    for (const item of questRewardItems(q)) source(item, 'quest-reward', q.id);
   }
   for (const shop of registry.shops.values()) {
     if (!shop.retired) for (const offer of shop.offers) source(offer.item, 'shop', shop.id);

@@ -1,4 +1,4 @@
-import { validateQuestDefinition } from '../quests.js';
+import { validateQuestObjective } from '../quest-objective-rules.js';
 import {
   MAX_QUEST_EFFECTS_PER_STEP, MAX_QUEST_GOALS_PER_STAGE, MAX_QUEST_LINES_PER_STAGE, MAX_QUEST_STAGES,
   type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage,
@@ -108,13 +108,13 @@ function checkGoal(goal: QuestGoal, world: QuestCheckWorld, add: Add, where: Whe
     if (world.countable?.(goal.counter) === false) add({ code: 'impossible_goal', ...where, message: `nothing in the game counts ${goal.counter.statisticKind}` });
     return;
   }
-  // The rules for a single goal are the ones that hold for the quests written as a flat list.
-  const problems = validateQuestDefinition({ id: 'q', title: 't', summary: 's', giverNpcId: 1n, objectives: [goal], rewards: { bronze: 0n, experience: [], items: [] } });
+  const problems = validateQuestObjective(goal);
   problems.forEach((message) => add({ code: 'invalid_goal', ...where, message }));
   if (goal.kind === 'collect') for (const { itemKind } of goal.items) {
     if (world.has?.('item', itemKind) === false) add({ code: 'missing_reference', ...where, message: `asks for item ${itemKind}, which is not there` });
     else if (world.obtainable?.(itemKind) === false) add({ code: 'impossible_goal', ...where, message: `nobody can get ${itemKind}` });
   }
+  if (goal.ownResource !== undefined && (goal.kind !== 'statistic' || goal.subjectKind !== goal.ownResource.itemKind)) add({ code: 'invalid_goal', ...where, message: 'has a resource of its own, but does not count what it gives' });
   if (goal.kind === 'talk') for (const npcId of goal.npcIds) {
     if (world.has?.('npc', npcId.toString()) === false) add({ code: 'missing_reference', ...where, message: `asks for person ${npcId}, who is not there` });
   }
@@ -150,7 +150,8 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
     if (new Set(stage.goals.map(({ id }) => id)).size !== stage.goals.length) add({ code: 'duplicate_id', at, message: 'has two goals with the same name' });
     if (stage.need !== undefined && (!Number.isInteger(stage.need) || stage.need < 0 || stage.need > required.length)) add({ code: 'impossible_goal', at, message: `needs ${stage.need} of ${required.length} goals` });
     stage.goals.forEach((goal) => checkGoal(goal, world, add, { at, goal: goal.id }));
-    checkEffects(stage.onEnter ?? [], world, add, { at });
+    checkEffects([...stage.onEnter ?? [], ...(stage.moments ?? []).flatMap((moment) => moment.effects)], world, add, { at });
+    if (new Set(stage.moments?.map(({ id }) => id)).size !== (stage.moments?.length ?? 0)) add({ code: 'duplicate_id', at, message: 'has two moments with the same name' });
     if (stage.clockTicks !== undefined && (!Number.isSafeInteger(stage.clockTicks) || stage.clockTicks <= 0)) add({ code: 'bad_clock', at, message: 'the clock must run for some time' });
     const timeouts = stage.lines.filter((line) => line.trigger.kind === 'timeout');
     if (stage.clockTicks === undefined && timeouts.length > 0) add({ code: 'bad_clock', at, line: timeouts[0]?.id ?? '', message: 'waits for a clock the stage does not have' });

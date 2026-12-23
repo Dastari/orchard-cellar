@@ -431,6 +431,7 @@ import {
   runtimeDialogueDefinition,
   questAcceptBaselines,
   runtimeQuestDefinition,
+  questContentGoals,
   questIsComplete,
   questLocationContains,
   npcFacingTowardPoint,
@@ -16138,7 +16139,7 @@ function executeAdminProgressionMutation(
   const questObjectiveIds = new Map(
     [...contentRegistry(ctx).quests.values()].map((definition) => [
       definition.id.slice('quest:'.length),
-      definition.objectives.map(({ id }) => id),
+      questContentGoals(definition).map(({ goal }) => goal.id),
     ] as const),
   );
   let plan: AdminProgressionPlan;
