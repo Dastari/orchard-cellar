@@ -13,7 +13,7 @@ export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'cri
 export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone'] as const;
 /** Rugs and pictures laid into a floor: round ones, and long ones that run along their longer side. */
 export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug'] as const;
-export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner'] as const;
+export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow'] as const;
 export type RoomWall = typeof ROOM_WALLS[number];
 export type RoomFloor = typeof ROOM_FLOORS[number];
 export type RoomRoundInlay = typeof ROOM_ROUND_INLAYS[number];
