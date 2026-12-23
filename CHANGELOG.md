@@ -2,6 +2,29 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.102.0 / Game 0.74.0 / World 0.49.0 / Sim 0.52.0 / Engine 0.43.0 / Assets 0.41.0 / UI 0.67.0 / Studio 0.27.1 — Fifteen spells, doors of light and hot work
+
+- Twelve more spells for those who go further along the roads. Nine of them are in the skill window:
+  - **Flame Burst** (Fire, level 18) opens a ring of fire where you aim and burns up to four enemies.
+  - **Ember Storm** (Fire, level 28) lets burning stones fall. Each shows its shadow before it lands, and an enemy that has moved on is not hit.
+  - **Thunderclap** (Storm, level 18) throws back everyone close to you, fells those who are wet and shakes ripe fruit from the trees.
+  - **Chain Lightning** (Storm, level 22) runs through four enemies, farther if they are wet.
+  - **Charge** (Storm, level 14) sends lightning into a storm jar.
+  - **Root Snare** (Rain, level 12) holds up to three enemies where they stand.
+  - **Ice Path** (Rain, level 16) freezes up to five tiles of a river or a lake in front of you. For 20 seconds you and others can walk across. It cracks before it goes, and if it melts under you, you swim to the nearest bank. It does not hold animals, carts or enemies, and the sea does not freeze.
+  - **Harvest Moon** (Rain, level 30) shines once a season, between nine in the evening and five in the morning. Every crop of yours within five tiles gives one more if you harvest it within a season.
+  - **Ward** (Light, level 8) takes the next blows for you or a friend, until it breaks.
+- Three spells are only in books, found on the island. The Standing Flame teaches **Flame Wall** (Magic level 24) and Of Black Clouds teaches **Thunderhead** (level 26). Both lie in the hardest camps of Cinderwake. The First Light teaches **Daybreak** (level 20), which harms the undead all round you. It waits at the entrance for everyone who beats the Cellar Delve and does not know it yet.
+- A book says which level it asks for. Below that level you keep it, or trade it.
+- New for the workshop: the Storm Jar. Build it from glass, a copper plate and an iron bar. Full, it turns a mill, a press or a sawmill beside it for 60 seconds, without water or coal, and it uses its storm only while the machine works. Charge fills one jar, a Thunderhead two of those under it.
+- **Mark** and **Recall**, one new skill at Magic level 12. Mark puts the place you stand on into a memory stone. Recall takes you back there after six seconds of standing still. Recall costs 60 Mana, 1 Essence and one journey of the stone.
+- Make a memory stone at a workbench from stone and 2 Essence. It holds one place and ten journeys, shows the land it leads to, and works only for whoever marked it. An awake lodestone fills it for 5 Essence or wipes it, so that you can give it away.
+- **Portal**, a new skill at Magic level 30, tears a door of light to any lodestone you have woken. It stands for 30 seconds and shows the other side. You and seven others can step through with the action key, also friends who have not woken that stone. It costs 80 Mana and 8 Essence, needs three awake lodestones and rests for 15 minutes. It dims and beats before it shuts.
+- Hot work: with a Forge Hearth within four steps of an anvil you can forge a weapon, tool or piece of armour hot. Pump the bellows until the metal is bright, then choose the blows the piece needs. Bright metal takes each blow twice, red metal once, and dark metal goes back to the fire. You choose, there is nothing to time, and nothing can be spoiled.
+- Finish a piece in two heats or fewer and it gives half as much experience again. Making it cold with one press stays possible.
+- New to build at the workbench: Bellows, the Forge Hearth and the Quench Trough. The trough cools a finished piece at once; without one it cools by itself in a few seconds.
+- A click on a machine casts the spell you have ready, and no longer opens the machine.
+
 ## Root 0.101.0 / Game 0.73.0 / World 0.48.1 / Sim 0.51.0 / Engine 0.42.0 / Assets 0.40.0 / UI 0.66.0 / Studio 0.27.0 — The main island, mended
 
 - Rivers on the main island run as one stream, and a new spring hill sends a real waterfall over its cliff.
