@@ -55,6 +55,7 @@ import {
   terrainProjectedSortOffset,
   terrainProjectedWorldYAtFoot,
   terrainVisualProjectionRowsPerLevel,
+  terrainContactWorldYForPlayer,
 } from '../packages/engine/src/terrain-sampling.js';
 import { CanvasWorldPassBackend } from '../packages/engine/src/world-pass-canvas.js';
 import { WebGLWorldPassBackend } from '../packages/engine/src/webgl/world-pass-webgl.js';
@@ -812,7 +813,7 @@ window.lookAt = async function ({ x, y, actors }) {
       enqueue(worldX, worldY, { footY: worldY, tie: actor.self ? 'player:bench' : `actor:${i}`, draw: () => {
         if (!drawWorldResident(context, look, worldX, worldY, facing, false, i, cameraX, cameraY, scale))
           drawOverworldMerchant(context, art, worldX, worldY, facing, false, i, cameraX, cameraY, scale, actor.kind, activity);
-      } });
+      } }, terrainContactWorldYForPlayer(worldY)); // the game asks for the level at the shoes, too
     }
   };
 };

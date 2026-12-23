@@ -99,12 +99,20 @@ export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { c
   }));
 }
 const lamps = new WeakMap<RoomPlan, readonly PointLight[]>();
+/** A lamp shines in the style of the room it is in, or, when it lights a wall, of the room below that wall. */
+function lampStyle(plan: RoomPlan, x: number, y: number): ArtStyle | undefined {
+  for (let down = 0; down <= 64; down += 4) {
+    const room = roomAt(plan, x, y + down);
+    if (room !== undefined && (down === 0 || 'height' in room && down <= room.height)) return room.style;
+  }
+  return undefined;
+}
 /** The light of a plan, as one field: `ambient` is there everywhere, and the lamps add to it. They burn steadily, so this is worked out once. */
 export function roomPlanLights(plan: RoomPlan, ambient: RgbColor): readonly PointLight[] {
   const known = lamps.get(plan);
   if (known !== undefined) return known;
   const list = (plan.lamps ?? []).map(({ at: [x, y], radius, light, strength = 1000, style }) =>
-    ({ x, y, radius, colour: roomLight(light, style ?? roomAt(plan, x, y)?.style).map(value => value * strength / 1000) as unknown as readonly [number, number, number] }));
+    ({ x, y, radius, colour: roomLight(light, style ?? lampStyle(plan, x, y)).map(value => value * strength / 1000) as unknown as readonly [number, number, number] }));
   if (list.length === 0) { lamps.set(plan, []); return []; }
   const snap = (value: number) => Math.floor(value / LIGHT_FIELD_TEXEL) * LIGHT_FIELD_TEXEL;
   const left = snap(Math.min(...list.map(lamp => lamp.x - lamp.radius))), top = snap(Math.min(...list.map(lamp => lamp.y - lamp.radius)));

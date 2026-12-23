@@ -66,6 +66,14 @@ describe('dressed pictures', () => {
     for (const style of [undefined, 'tower ', 'pink']) expect(placedPicture(slow, 'base', style, 1600)).toEqual({ asset: slow, animation: 'base', frame: 3 });
     expect(placedPicture(asset(), 'base', undefined, 1600).frame).toBe(12);
   });
+  it('looks a colour up before the wall shades it, so that bone stays bone and light stays light in every style', () => {
+    const bend = { radius: 40, offset: 25, middleY: 0 };
+    for (const style of ['grave', 'frost'] as const) for (const colour of [0xe6cda4, 0xd49c36, 0xffa214]) {
+      const flat = artStyleMap(style)(colour), plain = picture(9, 1, () => colour), { pixels } = dress(plain, { style, bend, foot: 1 }, 1), wizards = dress(plain, { style: 'tower', bend, foot: 1 }, 1).pixels;
+      const at = Array.from({ length: pixels.width * pixels.height }, (_, k) => k).find(k => pixels.data[k * 4 + 3] === 255)!;
+      for (const [channel, shift] of [16, 8, 0].entries()) expect(Math.abs(pixels.data[at * 4 + channel]! - (flat >> shift & 255) * (wizards.data[at * 4]! / (colour >> 16))), style).toBeLessThan(2);
+    }
+  });
   it('turns colours, lets shadows be and keeps light at full tone', () => {
     const lit = picture(2, 1, x => x === 0 ? 0xffa214 : 0x808080), bent = bendPixels(picture(9, 1, () => 0xffa214), { radius: 40, offset: 25, middleY: 0 }, 1);
     expect(shiningSpans(lit)).toEqual([0, 0, 1]);

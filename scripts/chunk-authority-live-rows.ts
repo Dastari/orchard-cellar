@@ -216,7 +216,8 @@ export interface MaterializedChunks {
  * loads the manifest and blobs it wrote.
  */
 export async function materializeLiveRows(rows: Pick<LiveRows, 'mapRow' | 'contentRows'>, workDir: string,
-  options: { readonly atlasIndex?: string; readonly assetRevision?: string } = {}): Promise<MaterializedChunks> {
+  options: { readonly atlasIndex?: string; readonly assetRevision?: string;
+    /** A materialized directory whose painted ground these chunks show too, where it fits the map. */ readonly picturesOf?: string } = {}): Promise<MaterializedChunks> {
   if (rows.mapRow === null) throw new Error('live_map_row_missing');
   await mkdir(workDir, { recursive: true, mode: 0o700 });
   await chmod(workDir, 0o700);
@@ -232,6 +233,7 @@ export async function materializeLiveRows(rows: Pick<LiveRows, 'mapRow' | 'conte
   // The same asset inputs as the candidate build, or its blob hashes (atlas pack ids) differ.
   if (options.atlasIndex !== undefined) args.push('--atlas-index', options.atlasIndex);
   if (options.assetRevision !== undefined) args.push('--asset-revision', options.assetRevision);
+  if (options.picturesOf !== undefined) args.push('--pictures-of', options.picturesOf);
   const started = performance.now();
   const { stdout } = await execFileAsync(process.execPath, args, { cwd: REPO_ROOT, maxBuffer: 16 * 1024 * 1024 });
   const materializeMs = Math.round(performance.now() - started);
