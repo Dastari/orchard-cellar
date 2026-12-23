@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { parseQuestDefinition, type QuestContentDefinition } from '@orchard/sim';
-import { openQuestRows, questSeals, sealQuest, type QuestWords } from '@orchard/sim/quest-engine';
+import { openQuestRows, questSeals, questTellingNames, sealQuest, type QuestWords } from '@orchard/sim/quest-engine';
 
 /**
  * Quests with talks of their own are written on the private wiki, whole, one file for each. This repository is public and
@@ -90,6 +90,8 @@ async function main(): Promise<void> {
   if (mode === 'check') {
     if (before !== after) throw new Error('quests.json is not what the folder says: run quest-letters seal');
   } else if (before !== after) await writeFile(PACK, after);
+  // These names stand in the open already, so they can be said here.
+  for (const quest of quests) for (const name of questTellingNames(quest)) console.warn(`${quest.id}: everybody can read the inner name ${name}, and it has a word of a letter. Call it a, b or c.`);
   console.log(`${quests.length} quests ${mode === 'check' ? 'agree' : before === after ? 'were sealed already' : 'sealed; now run scripts/pin-content.ts'}`);
 }
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

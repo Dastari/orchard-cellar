@@ -12,3 +12,4 @@ export { contentPlaces, questCheckWorld, questDefinitionIssues } from '../conten
 export type * from '../content/quest-definition.js';
 export { questContentTalks } from '../content/quest-definition.js';
 export * from '../content/quest-letters.js';
+export * from '../content/quest-open-names.js';
