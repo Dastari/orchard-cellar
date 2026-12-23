@@ -1,4 +1,4 @@
-import {BOUNDARY_SHEETS,boundaryAsset,boundaryCrop,type BoundaryFamily,TURF_BANK_CROPS} from '@orchard/sim';
+import {TURF_BANK_CROPS} from '@orchard/sim';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -8,11 +8,10 @@ import {decodePng,hexToRgba} from './assets/png.js';
 import type {AssetSource} from './assets/types.js';
 const root=resolve(import.meta.dirname,'../../..');
 const entries=[{name:'prop_cf_willow_waterfall',category:'props',x:0,y:0,visual:'flow',count:6},...WILLOWHARBOUR_PLOTS.map(plot=>({name:`building_cf_hearth_${plot.id.replaceAll('-','_')}`,category:'buildings',x:0,y:0,visual:'base',count:1})),
-  ...[['streetlamp',0,0],['stall_red',0,0],['stall_blue',96,0],['stall_gold',144,0],['bench',32,0],['hedge_horizontal',32,0],['hedge_vertical',0,16]]
+  ...[['streetlamp',0,0],['stall_red',0,0],['stall_blue',96,0],['stall_gold',144,0],['bench',32,0]]
     .map(([name,x,y])=>({name:`prop_cf_hearth_${name}`,category:'props',x:Number(x),y:Number(y),visual:'base',count:1})),
-  ...[['hedge_nw', 16, 16], ['hedge_ne', 48, 16], ['hedge_sw', 16, 48], ['hedge_se', 48, 48], ['hedge_end_left', 16, 0], ['hedge_end_right', 48, 0], ['hedge_end_top', 0, 0], ['hedge_end_bottom', 0, 32], ['picket', 32, 0], ['picket_left', 16, 0], ['picket_right', 48, 0], ['picket_vertical', 0, 16], ['cobble', 16, 16]].map(([name,x,y])=>({name:`prop_cf_willow_${name}`,category:'props',x:Number(x),y:Number(y),visual:'base',count:1})),
+  {name:'prop_cf_willow_cobble',category:'props',x:16,y:16,visual:'base',count:1},
   ...TURF_BANK_CROPS.map(([x,y],i)=>({name:`prop_cf_willow_bank_${i}`,category:'props',x,y,visual:'base',count:1})),
-  ...Object.keys(BOUNDARY_SHEETS).flatMap(family=>Array.from({length:16},(_,mask)=>{const crop=boundaryCrop(family as BoundaryFamily,mask);return crop?{name:boundaryAsset(family as BoundaryFamily,mask),category:'props',x:crop[0],y:crop[1],visual:'base',count:1}:null;}).filter((row):row is NonNullable<typeof row>=>row!==null)),
   {name:'prop_cf_hearth_streetlamp',category:'props',x:32,y:0,visual:'on',count:1},
   {name:'prop_cf_willow_wall_frame',category:'props',x:0,y:0,visual:'base',count:1},
   {name:'prop_cf_hearth_fountain',category:'props',x:0,y:0,visual:'flow',count:8}];
