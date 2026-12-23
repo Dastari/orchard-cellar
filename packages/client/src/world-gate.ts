@@ -1,7 +1,7 @@
 import type { UnifiedRenderer } from '@orchard/engine/renderer';
 import { campLoadingScreen, openedCamp, SLOW_LOADING_MS, type LoadedCamp, type LoadingScreenStage } from '@orchard/engine/loading-screen';
 import type { CampHero, MakeCampScreen } from '@orchard/ui/camp';
-import { readInterfaceSize } from '@orchard/ui/interface-size';
+import { readCampSize, readInterfaceSize } from '@orchard/ui/interface-size';
 import type { RecoveryWait } from './net/connection-recovery.js';
 import type { SignInAgain, SignInPlace } from './sign-in-card.js';
 import { recoveryCard, waitWords, type ConnectionRecoveryAction, type ConnectionRecoveryState, type TerrainWaitReason } from './world-gap.js';
@@ -56,7 +56,7 @@ export class WorldGate {
       if (this.seen) this.host.renderer.compositeWorld();
       again.open(place);
       this.asked = again;
-      this.present(`sign-in:${again.key}`, () => back => again.screen(back, place), now);
+      this.present(`sign-in:${again.key}`, () => back => again.screen(back, place), now, this.seen);
       return;
     }
     this.letGo();
@@ -65,14 +65,14 @@ export class WorldGate {
     if (this.seen) this.host.renderer.compositeWorld();
     this.present(`recovery:${state}:${waiting === null ? '' : Math.ceil(waiting.left / 250)}`, ({ camp }) => back => camp.cardScreen(back, {
       name: `recovery-${state}`, version: `Version ${version}`, bare: this.seen, ...(who && { hero: who }), ...recoveryCard(state, waiting, act),
-    }), now);
+    }), now, this.seen);
   }
   /** A healthy connection that catches up: the last picture of the world and a word, without a button, since asking
    * again would drop a working connection. */
   note(reason: TerrainWaitReason | undefined, now = performance.now()): void {
     this.host.renderer.compositeWorld();
     const [title, text] = NOTES[reason ?? 'resync'];
-    this.present(`note:${reason ?? ''}`, ({ camp }) => () => camp.noteScreen(title, text), now);
+    this.present(`note:${reason ?? ''}`, ({ camp }) => () => camp.noteScreen(title, text), now, true);
   }
   /** The world is there again. */
   close(): void {
@@ -107,11 +107,11 @@ export class WorldGate {
   private asked: SignInAgain | null = null;
   private letGo(): void { this.asked?.close(); this.asked = null; }
 
-  private present(key: string, make: (camp: LoadedCamp) => MakeCampScreen, now: number): void {
+  private present(key: string, make: (camp: LoadedCamp) => MakeCampScreen, now: number, overWorld = false): void {
     const { renderer } = this.host, { cssWidth, cssHeight } = renderer, camp = openedCamp();
     if (camp !== null) {
-      const { host } = camp.stage, dpr = Math.max(1, globalThis.devicePixelRatio || 1), size = `${cssWidth}x${cssHeight}@${dpr}:${readInterfaceSize()}`;
-      if (size !== this.sized) { this.sized = size; host.resize(cssWidth, cssHeight, dpr); }
+      const { host } = camp.stage, dpr = Math.max(1, globalThis.devicePixelRatio || 1), size = `${cssWidth}x${cssHeight}@${dpr}:${overWorld ? `world ${readInterfaceSize()}` : readCampSize()}`;
+      if (size !== this.sized) { this.sized = size; host.overWorld = overWorld; host.resize(cssWidth, cssHeight, dpr); }
       if (key !== this.shown) camp.stage.show(make(camp));
       if (now - this.lastTick >= camp.camp.CampHost.interval) { this.lastTick = now; host.tick(); }
     }

@@ -11,7 +11,6 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Walking on stairs feels like walking on level ground. You climb with your feet, at your usual pace, and no longer vanish behind the steps or shoot up at the edge.
 - Cliff walls run right up to the stairs. Dry grass has an olive edge on beaches and around an oasis instead of a green stripe or bare squares.
 - On an ultrawide window the camp shows all of its scene. Whoever stands in front no longer fills the height of the window.
-- Choose the size of the interface. The slider is under Video in Settings, and a small cog opens it on the sign-in and character screens too, with the sound volumes and reduced flashes. It only offers sizes that stay sharp and fit your window, and Auto looks as before.
 
 ## Root 0.99.0 / Game 0.71.0 / World 0.47.0 / Sim 0.49.0 — New Willowharbour, the Delve and a book of spells
 

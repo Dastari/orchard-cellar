@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  changeInterfaceSize, fittedUiScale, INTERFACE_SIZE_KEY, interfaceScale, interfaceSizeModel, interfaceSizes, MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH,
-  nearestSize, onInterfaceSize, readInterfaceSize, sizePlace, steppedInterfaceSize, type InterfaceView,
+  CAMP_SIZE_KEY, changeCampSize, changeInterfaceSize, fittedUiScale, INTERFACE_SIZE_KEY, interfaceScale, interfaceSizeModel, interfaceSizes, MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH,
+  nearestSize, onCampSize, onInterfaceSize, readCampSize, readInterfaceSize, sizePlace, steppedInterfaceSize, type InterfaceView,
 } from './interface-size.js';
 
 const owner: InterfaceView = { width: 4096, height: 1464, dpr: 1.25 };
@@ -9,7 +9,7 @@ const VIEWS: Readonly<Record<string, InterfaceView>> = {
   'an ultrawide at 125 %': owner, 'a desk': { width: 1920, height: 1080, dpr: 1 }, 'a laptop': { width: 1440, height: 800, dpr: 2 }, 'at 150 %': { width: 1707, height: 960, dpr: 1.5 }, 'a low window': { width: 900, height: 420, dpr: 1 },
   'a phone upright': { width: 390, height: 763, dpr: 3, touch: true }, 'a phone sideways': { width: 750, height: 369, dpr: 3, touch: true }, 'a tablet': { width: 1024, height: 768, dpr: 2, touch: true }, 'a tiny window': { width: 320, height: 240, dpr: 1 },
 };
-afterEach(() => { changeInterfaceSize(null); vi.unstubAllGlobals(); });
+afterEach(() => { changeInterfaceSize(null); changeCampSize(null); vi.unstubAllGlobals(); });
 
 describe('the size of the interface', () => {
   it('stays as it was on Auto', () => {
@@ -61,6 +61,15 @@ describe('the size of the interface', () => {
     for (const bad of ['', ' ', 'large', 'NaN', 'Infinity', '0', '-2', '1000', '{}']) { kept.set(INTERFACE_SIZE_KEY, bad); expect(readInterfaceSize(storage), bad).toBeNull(); }
     const broken = { getItem: (): string => { throw new Error('denied'); }, setItem: (): void => { throw new Error('denied'); } };
     expect(readInterfaceSize(broken)).toBeNull(); changeInterfaceSize(1.6, broken); expect(readInterfaceSize()).toBe(1.6);
+  });
+
+  it('is kept apart for the camp and the game', () => {
+    const kept = new Map<string, string>(), storage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); } };
+    const game = vi.fn(), camp = vi.fn(), stops = [onInterfaceSize(game), onCampSize(camp)], both = () => [readInterfaceSize(), readCampSize(), readInterfaceSize(storage), readCampSize(storage)];
+    changeInterfaceSize(2.4, storage); expect(both()).toEqual([2.4, null, 2.4, null]); expect([game, camp].map(({ mock }) => mock.calls.length)).toEqual([1, 0]);
+    changeCampSize(1.6, storage); expect(both()).toEqual([2.4, 1.6, 2.4, 1.6]); expect([game, camp].map(({ mock }) => mock.calls.length)).toEqual([1, 1]);
+    changeInterfaceSize(null, storage); expect(both()).toEqual([null, 1.6, null, 1.6]); expect([...kept]).toEqual([[INTERFACE_SIZE_KEY, 'auto'], [CAMP_SIZE_KEY, '1.6']]);
+    kept.set(CAMP_SIZE_KEY, 'large'); expect(readCampSize(storage)).toBeNull(); for (const stop of stops) stop();
   });
 
   it('tells who draws with it, once for each change', () => {

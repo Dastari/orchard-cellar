@@ -1,8 +1,8 @@
-/** How large the interface is drawn: the HUD, the windows and the camp read one saved size. It counts CSS pixels to a
- * logical pixel of the kit, so it means the same size on every display; each surface takes the nearest step that is
- * sharp there and fits the window. Nothing saved, or `null`, is Auto. */
+/** How large the interface is drawn. There are two saved sizes: one for the HUD and the windows of the game, one for
+ * the camp. A size counts CSS pixels to a logical pixel of the kit, so it means the same on every display; each surface
+ * takes the nearest step that is sharp there and fits the window. Nothing saved, or `null`, is Auto. */
 export type InterfaceSize = number | null;
-export const INTERFACE_SIZE_KEY = 'orchard.interface.size';
+export const INTERFACE_SIZE_KEY = 'orchard.interface.size', CAMP_SIZE_KEY = 'orchard.camp.size';
 
 export const UI_SCALE_LEVELS = [1, 2, 3] as const;
 export type UiScale = typeof UI_SCALE_LEVELS[number];
@@ -68,26 +68,34 @@ export const interfaceSizeModel = (view: InterfaceView, size = readInterfaceSize
 
 interface StorageAccess { getItem(key: string): string | null; setItem(key: string, value: string): void }
 const local = (): StorageAccess | undefined => typeof localStorage === 'undefined' ? undefined : localStorage;
-const listeners = new Set<() => void>();
-let choice: InterfaceSize | undefined;
 /** Anything that is not a sensible size is Auto. */
 function parsed(saved: string | null | undefined): InterfaceSize {
   const size = Number(saved ?? NaN);
   return Number.isFinite(size) && size >= .5 && size <= 12 ? size : null;
 }
-/** Asked for every picture, so storage is read once. */
-export function readInterfaceSize(storage?: StorageAccess): InterfaceSize {
-  if (storage === undefined && choice !== undefined) return choice;
-  let saved: InterfaceSize = null;
-  try { saved = parsed((storage ?? local())?.getItem(INTERFACE_SIZE_KEY)); } catch { /* Without storage the size still holds until the page closes. */ }
-  if (storage === undefined) choice = saved;
-  return saved;
+function savedSize(key: string) {
+  const listeners = new Set<() => void>();
+  let choice: InterfaceSize | undefined;
+  return {
+    /** Asked for every picture, so storage is read once. */
+    read(this: void, storage?: StorageAccess): InterfaceSize {
+      if (storage === undefined && choice !== undefined) return choice;
+      let saved: InterfaceSize = null;
+      try { saved = parsed((storage ?? local())?.getItem(key)); } catch { /* Without storage the size still holds until the page closes. */ }
+      if (storage === undefined) choice = saved;
+      return saved;
+    },
+    change(this: void, size: InterfaceSize, storage?: StorageAccess): void {
+      const next = size === null ? null : parsed(String(size)), before = choice;
+      choice = next;
+      try { (storage ?? local())?.setItem(key, next === null ? 'auto' : String(next)); } catch { /* as above */ }
+      if (next !== before) for (const listener of [...listeners]) listener();
+    },
+    /** Surfaces that do not draw every picture lay themselves out again. Answers how to stop. */
+    on(this: void, listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; },
+  };
 }
-export function changeInterfaceSize(size: InterfaceSize, storage?: StorageAccess): void {
-  const next = size === null ? null : parsed(String(size)), before = choice;
-  choice = next;
-  try { (storage ?? local())?.setItem(INTERFACE_SIZE_KEY, next === null ? 'auto' : String(next)); } catch { /* as above */ }
-  if (next !== before) for (const listener of [...listeners]) listener();
-}
-/** Surfaces that do not draw every picture lay themselves out again. Answers how to stop. */
-export function onInterfaceSize(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; }
+/** The size of the HUD and the windows, and of the camp's cards while they lie over the world. */
+export const { read: readInterfaceSize, change: changeInterfaceSize, on: onInterfaceSize } = savedSize(INTERFACE_SIZE_KEY);
+/** The size of the camp: its screens, and the account form in its card. */
+export const { read: readCampSize, change: changeCampSize, on: onCampSize } = savedSize(CAMP_SIZE_KEY);

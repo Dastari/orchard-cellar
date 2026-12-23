@@ -1,4 +1,4 @@
-import { changeInterfaceSize, interfacePercent, sizePlace, type InterfaceSizeModel } from '../../interface-size.js';
+import { changeCampSize, interfacePercent, sizePlace, type InterfaceSizeModel } from '../../interface-size.js';
 import { changeReducedFlashes, readReducedFlashes } from '../../reduced-flashes-setting.js';
 import { measureText } from './brush.js';
 import type { Backdrop } from './choose.js';
@@ -43,7 +43,7 @@ export class CampSettings {
   };
 
   private get buses(): readonly CampVolume[] { return this.silent ? ['master', 'music', 'sfx'] : ['music', 'sfx']; }
-  /** The panel hangs from its button, so that it stays under the hand when the interface changes its size. */
+  /** The panel hangs from its button, so that it stays under the hand when the camp changes its size. */
   box(c: CampUi): Box {
     const row = this.row(c), w = even(Math.min(WIDTH, c.width - 16)), h = even(beamHeight(c) + 10 + 22 + (this.sizes().sizes.length > 1 ? row : 24) + (this.buses.length + 1) * row + 12);
     return { x: even(Math.max(8, Math.min(c.width - w - 8, this.at.x + this.at.w - w))), y: even(Math.max(4, Math.min(c.height - h - 6, this.at.y + this.at.h + 8))), w, h };
@@ -57,17 +57,17 @@ export class CampSettings {
     let q = panel(c, x, y, w, h, { title: 'Settings', see: 1, beam: (right, top) => beamButton(c, right, top, { id: 'settings-close', label: 'Close settings', run: close }, 'Close', 'cross') }).y;
 
     const model = this.sizes(), { sizes } = model, last = sizes.length - 1, place = this.held ?? sizePlace(sizes, model.now), size = this.held === null ? model.now : sizes[this.held]!;
-    say(c, X, q + 3, 'Interface size', { face: 'bold' });
+    say(c, X, q + 3, 'Camp size', { face: 'bold' });
     say(c, X + W, q + 3, last > 0 ? `${interfacePercent(size)}%` : 'Auto', { colour: LOOK.gold, align: 'right' });
     q += 22;
     if (last > 0) {
-      const auto = 62, choose = (at: number): void => { this.held = null; changeInterfaceSize(sizes[Math.max(0, Math.min(last, at))]!); this.changed(); };
-      slider(c, { id: 'settings-size', label: `Interface size, ${interfacePercent(size)}%`, x: X, y: even(q), w: W - auto - 10, h: row,
+      const auto = 62, choose = (at: number): void => { this.held = null; changeCampSize(sizes[Math.max(0, Math.min(last, at))]!); this.changed(); };
+      slider(c, { id: 'settings-size', label: `Camp size, ${interfacePercent(size)}%`, x: X, y: even(q), w: W - auto - 10, h: row,
         // from an Auto between two steps to the very next one
         nudge: way => choose(way > 0 ? Math.floor(place + 1e-6) + 1 : Math.ceil(place - 1e-6) - 1),
         slide: (part, done) => { const at = part === null ? null : Math.round(part * last); if (done && at !== null) choose(at); else { this.held = done ? null : at; this.changed(); } },
       }, place / last, last);
-      quiet(c, { id: 'settings-auto', label: 'Automatic interface size', x: X + W - auto, y: even(q + 2), w: auto, h: row - 4, run: () => { changeInterfaceSize(null); this.changed(); } }, { words: 'Auto', see: .5, ...(model.auto && this.held === null && { line: LOOK.gold }) });
+      quiet(c, { id: 'settings-auto', label: 'Automatic camp size', x: X + W - auto, y: even(q + 2), w: auto, h: row - 4, run: () => { changeCampSize(null); this.changed(); } }, { words: 'Auto', see: .5, ...(model.auto && this.held === null && { line: LOOK.gold }) });
       q += row;
     } else { say(c, X, q + 4, 'Only this size fits the screen.', { colour: LOOK.muted }); q += 24; }
     for (const bus of this.buses) {

@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CampStage } from '@orchard/ui/camp';
 import * as campModule from '@orchard/ui/camp';
+import { changeCampSize, changeInterfaceSize } from '@orchard/ui/interface-size';
 import { campTestStage } from '../../ui/src/kit/lab/testing/camp.js';
 import { RECONNECT_GRACE_MS, WORLD_GAP_GRACE_MS, worldGapPresentation } from './world-gap.js';
 import { WorldGate } from './world-gate.js';
@@ -11,7 +12,7 @@ import { WorldGate } from './world-gate.js';
 const opened = vi.hoisted(() => ({ stage: null as unknown }));
 vi.mock('@orchard/engine/loading-screen', async original => ({ ...await original<typeof import('@orchard/engine/loading-screen')>(),
   openedCamp: () => opened.stage === null ? null : { camp: campModule, stage: opened.stage as CampStage } }));
-afterEach(() => { opened.stage = null; vi.unstubAllGlobals(); });
+afterEach(() => { opened.stage = null; changeCampSize(null); changeInterfaceSize(null); vi.unstubAllGlobals(); });
 
 // ---------- which of them stands before the world ----------
 const source = ts.createSourceFile('overworld-main.ts', readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -141,6 +142,13 @@ describe('the gate before the world', () => {
     world.close(); expect(again.close).toHaveBeenCalled(); world.recovery('sign-in-required', null); expect(again.open).toHaveBeenLastCalledWith({ at: 'world' }); expect(at.renderer.compositeWorld).toHaveBeenCalledOnce();
     // another state takes the card away
     again.close.mockClear(); world.recovery('reconnecting', null); expect(again.close).toHaveBeenCalled(); at.stage.dispose();
+  });
+  it('is as large as the camp on the way in, and as large as the game over the world', async () => {
+    const at = await gate(), loading = { title: 'Mapping', detail: '', progress: 92 }, density = () => at.stage.host.design.density;
+    vi.stubGlobal('devicePixelRatio', 1); Object.assign(at.renderer, { cssWidth: 2560, cssHeight: 1440 });
+    at.world.loading(loading); expect(density()).toBe(2); changeCampSize(2); at.world.loading(loading); expect(density()).toBe(1); changeInterfaceSize(4); at.world.recovery('reconnecting', null); expect(density()).toBe(1);
+    at.world.close(); at.world.recovery('reconnecting', null); expect(density()).toBe(2); at.world.note('terrain'); expect(density()).toBe(2);
+    changeInterfaceSize(2); at.world.note('terrain'); expect(density()).toBe(1); at.world.loading(loading); expect(density()).toBe(1); changeCampSize(4); at.world.loading(loading); expect(density()).toBe(2); at.stage.dispose();
   });
   it('draws a note over the world\'s last picture, each time anew', async () => {
     const at = await gate(); at.world.note('terrain'); at.world.note('terrain'); expect(at.events).toEqual(['world', 'begin', 'end', 'world', 'begin', 'end']); at.stage.dispose();

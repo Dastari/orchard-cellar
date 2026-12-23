@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { changeInterfaceSize, readInterfaceSize } from '../../interface-size.js';
+import { changeCampSize, changeInterfaceSize, readCampSize, readInterfaceSize } from '../../interface-size.js';
 import { changeReducedFlashes, readReducedFlashes } from '../../reduced-flashes-setting.js';
 import { campTestStage, type CampTestWindow } from '../lab/testing/camp.js';
 import { choose, chooseDeeds, faults, form, make, SCREENS, WINDOWS, written } from '../lab/testing/camp-screens.js';
@@ -25,14 +25,14 @@ function inside(stage: CampStage): string[] {
     ...all.slice(n + 1).filter(b => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 2 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 2).map(b => `${a.id} lies over ${b.id}`),
   ]);
 }
-afterEach(() => { changeInterfaceSize(null); changeReducedFlashes(false); });
+afterEach(() => { changeCampSize(null); changeInterfaceSize(null); changeReducedFlashes(false); });
 
 describe.each(Object.entries(WINDOWS))('the size of the camp on a %s', (_, window) => {
   it('keeps every screen, its button and the open settings inside the window at every size', async () => {
     const { stage } = await campTestStage(window), found: string[] = [];
     stage.offerSettings(sound(0));
     for (const size of [null, ...sizesOf(window)]) {
-      changeInterfaceSize(size); resized(stage, window);
+      changeCampSize(size); resized(stage, window);
       for (const [name, screen] of Object.entries(SCREENS)) {
         const at = `${name} at ${size ?? 'Auto'}`;
         stage.show(screen); found.push(...faults(stage.host).map(fault => `${at}: ${fault}`));
@@ -70,11 +70,24 @@ describe('the size of the camp', () => {
   it('changes at once, also on a window that is made smaller, and comes back', async () => {
     const window = WINDOWS['very wide']!, { stage } = await campTestStage(window); stage.offerSettings(sound()); stage.show(choose());
     stage.host.press('cog'); expect(stage.host.controls().some(({ id }) => id === 'settings-size')).toBe(true);
-    stage.host.press('settings-auto'); expect(readInterfaceSize()).toBeNull();
-    changeInterfaceSize(4.8); resized(stage, window); expect(stage.host.design.density).toBe(3);
+    stage.host.press('settings-auto'); expect(readCampSize()).toBeNull();
+    changeCampSize(4.8); resized(stage, window); expect(stage.host.design.density).toBe(3);
     // no larger size fits here: the slider leaves, the panel and its button stay
     resized(stage, { width: 520, height: 420, dpr: 1.25 }); expect(live(stage).map(({ id }) => id)).toEqual(['settings-close', 'settings-music', 'settings-sfx', 'settings-flashes']); expect(inside(stage)).toEqual([]);
-    resized(stage, window); expect(stage.host.design.density).toBe(3); stage.host.press('settings-auto'); expect(readInterfaceSize()).toBeNull();
+    resized(stage, window); expect(stage.host.design.density).toBe(3); stage.host.press('settings-auto'); expect(readCampSize()).toBeNull();
+    stage.dispose();
+  });
+});
+
+describe('the camp and the game', () => {
+  it('have a size each: neither moves the other, and cards over the world follow the game', async () => {
+    const window = WINDOWS['very wide']!, { stage } = await campTestStage(window), density = () => { resized(stage, window); return stage.host.design.density; };
+    stage.offerSettings(sound()); stage.show(choose()); stage.host.press('cog'); expect(density()).toBe(2);
+    changeInterfaceSize(4.8); expect(density()).toBe(2); expect(readCampSize()).toBeNull(); expect(stage.host.sizes()).toMatchObject({ auto: true, now: 3.2 });
+    stage.host.focus('settings-size'); stage.host.key({ key: 'ArrowLeft' }); expect([readCampSize(), readInterfaceSize(), density()]).toEqual([1.6, 4.8, 1]);
+    expect(stage.host.controls().find(({ id }) => id === 'settings-size')?.label).toBe('Camp size, 80%');
+    stage.host.overWorld = true; expect(density()).toBe(3); changeCampSize(3.2); expect(density()).toBe(3); changeInterfaceSize(null); expect(density()).toBe(2);
+    stage.host.overWorld = false; changeCampSize(4.8); expect(density()).toBe(3); stage.host.press('settings-auto'); expect([readCampSize(), readInterfaceSize()]).toEqual([null, null]);
     stage.dispose();
   });
 });
@@ -82,12 +95,12 @@ describe('the size of the camp', () => {
 describe('the settings at the camp', () => {
   const drag = (stage: CampStage, id: string, from: number, to: number, end: 'up' | 'cancel' = 'up') => {
     const { x, y, w, h } = stage.host.rectOf(id)!, at = (type: 'down' | 'move' | 'up' | 'cancel', part: number) => stage.host.pointer({ type, point: { x: (x + 8 + (w - 16) * part) / 2, y: (y + h / 2) / 2 }, pointerId: 1, button: 0 });
-    at('down', from); at('move', to); const before = readInterfaceSize(); at(end, to); return before;
+    at('down', from); at('move', to); const before = readCampSize(); at(end, to); return before;
   };
   it('sets the size when the slider is let go, the volumes while it moves, and the flashes', async () => {
     const { stage } = await campTestStage(WINDOWS['very wide']!), own = sound(); stage.offerSettings(own); stage.show(choose()); stage.host.press('cog');
-    expect(drag(stage, 'settings-size', .5, 0)).toBeNull(); expect(readInterfaceSize()).toBe(1.6);
-    drag(stage, 'settings-size', 0, 1, 'cancel'); expect(readInterfaceSize()).toBe(1.6);
+    expect(drag(stage, 'settings-size', .5, 0)).toBeNull(); expect(readCampSize()).toBe(1.6);
+    drag(stage, 'settings-size', 0, 1, 'cancel'); expect(readCampSize()).toBe(1.6);
     drag(stage, 'settings-music', .5, .25); expect(own.setVolume).toHaveBeenLastCalledWith('music', .25); expect(own.setVolume.mock.calls.length).toBeGreaterThan(1);
     drag(stage, 'settings-sfx', .5, 2); expect(own.setVolume).toHaveBeenLastCalledWith('sfx', 1);
     stage.host.press('settings-flashes'); expect(readReducedFlashes()).toBe(true); expect(stage.host.controls().find(({ id }) => id === 'settings-flashes')?.label).toBe('Reduced flashes, on');
@@ -100,7 +113,7 @@ describe('the settings at the camp', () => {
   it('works with the keyboard alone, and Escape leads back to the button', async () => {
     const { stage } = await campTestStage(WINDOWS['very wide']!), own = sound(), deeds = chooseDeeds(), { host } = stage, at = () => host.root.focus.current?.id;
     stage.offerSettings(own); stage.show(choose({}, deeds)); host.key({ key: 'Tab' }); host.focus('cog'); host.key({ key: 'Enter' }); expect(at()).toBe('settings-close');
-    host.key({ key: 'Tab' }); expect(at()).toBe('settings-size'); host.key({ key: 'ArrowLeft' }); expect(readInterfaceSize()).toBe(1.6);
+    host.key({ key: 'Tab' }); expect(at()).toBe('settings-size'); host.key({ key: 'ArrowLeft' }); expect(readCampSize()).toBe(1.6);
     host.focus('settings-music'); host.key({ key: 'ArrowRight' }); expect(own.setVolume).toHaveBeenLastCalledWith('music', .55);
     // nothing behind it hears the keys
     host.key({ key: 'ArrowDown' }); expect(at()).toBe('settings-sfx'); expect(deeds.select).not.toHaveBeenCalled(); expect(deeds.enter).not.toHaveBeenCalled();

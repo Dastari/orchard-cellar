@@ -1,5 +1,5 @@
 import { onArtDetailReady } from '../../art-density.js';
-import { MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH, nearestSize, onInterfaceSize, readInterfaceSize, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
+import { MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH, nearestSize, onCampSize, readCampSize, readInterfaceSize, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
 import { pixelTextRevision, setPixelTextDensity } from '../../pixel-ui.js';
 import type { UiKitArt } from '../components/art.js';
 import { uiButton } from '../components/button.js';
@@ -88,6 +88,8 @@ export class CampHost {
   frame = 0;
   /** One screen becomes the next instead of jumping: only where the canvas keeps what was drawn before. */
   fade = false;
+  /** Its cards lie over the world: there they are part of the game, and as large as the player made that. */
+  overWorld = false;
   private wrote = false;
   private size: CampSize = { width: 1280, height: 720, density: 1 };
   private page: readonly [cssWidth: number, cssHeight: number, dpr: number] = [1280, 720, 1];
@@ -117,11 +119,12 @@ export class CampHost {
   get writing(): boolean { return this.root.focus.current?.kind === 'input'; }
 
   resize(cssWidth: number, cssHeight: number, dpr: number): void {
-    this.page = [cssWidth, cssHeight, dpr]; this.auto = autoDensity(cssWidth, cssHeight, dpr); this.size = campSize(cssWidth, cssHeight, dpr, readInterfaceSize());
+    this.page = [cssWidth, cssHeight, dpr]; this.auto = autoDensity(cssWidth, cssHeight, dpr); this.size = campSize(cssWidth, cssHeight, dpr, this.chosen);
     this.root.resize(this.size.width, this.size.height, this.size.density); this.update();
   }
   /** The sizes this window has room for. */
-  sizes(): InterfaceSizeModel { return campSizeModel(...this.page, readInterfaceSize()); }
+  sizes(): InterfaceSizeModel { return campSizeModel(...this.page, this.chosen); }
+  private get chosen(): InterfaceSize { return this.overWorld ? readInterfaceSize() : readCampSize(); }
   /** Gives a control the keyboard. */
   focus(id: string): void { const element = this.elements.get(id); if (element) this.root.focus.set(element, 'keyboard'); }
   show(screen: CampScreen): void { this.screen = screen; this.update(); }
@@ -402,7 +405,7 @@ export function bindCampCanvas(host: CampHost, canvas: HTMLCanvasElement, { onKe
   canvas.addEventListener('pointerleave', () => host.root.input.clearHover(), { signal });
   window.addEventListener('keydown', event => { if (event.target === bridge.input) return; onKey?.(); if (host.key(event)) { event.preventDefault(); bridge.sync(); } }, { signal });
   window.addEventListener('blur', () => { held = false; host.root.input.cancelPointers(); }, { signal });
-  const stopSize = onInterfaceSize(resize);
+  const stopSize = onCampSize(resize);
   window.addEventListener('resize', resize, { signal }); window.visualViewport?.addEventListener('resize', resize, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (waiting !== null) cancelAnimationFrame(waiting); waiting = null; } else resize(); }, { signal });
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
