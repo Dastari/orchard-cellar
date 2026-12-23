@@ -47,7 +47,7 @@
     "building_village_farmhouse": { "line": 0, "height": 62, "feet": [[-24, -48, 41, 0]], "use": [["south", -8, 8]] },
     "building_village_river_cottage": { "line": 0, "height": 30, "feet": [[-24, -44, 56, 5]], "use": [["south", -8, 8]] },
     "building_village_river_hut": { "line": 0, "height": 40, "feet": [[-24, -48, 41, 0]], "use": [["south", -8, 8]] },
-    "building_willow_archive": { "line": 0, "height": [97, 54, 136], "feet": [[-32, -46, 32, 0], [-61, -42, -31, -10], [28, -36, 58, -6]], "use": [["south", -8, 8]], "differs": "the door step lies before the wall; people walk over it" },
+    "building_willow_archive": { "line": 0, "height": [97, 54, 138], "feet": [[-32, -46, 32, 0], [-61, -42, -31, -10], [28, -36, 58, -6]], "use": [["south", -8, 8]], "differs": "the door step lies before the wall; people walk over it" },
     "building_willow_inn": { "line": 0, "height": [96, 96], "feet": [[-97, -44, 97, -6], [-35, -44, 35, 0]], "use": [["south", -8, 8]], "differs": "the door step lies before the wall; people walk over it" },
     "nature_cf_rock_01": { "line": 0, "feet": [[-5, -10, 5, -3]] },
     "nature_cf_rock_04": { "line": 0, "feet": [[-7, -12, 7, -2]] },
