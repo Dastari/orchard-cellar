@@ -34,3 +34,10 @@ it('the fence of a farm and the wooden fence show the same picture for the same 
     expect(colours(asset, frame), `join ${mask}`).toEqual(colours(farm, mask));
   }
 });
+
+it.each([['wood_fence', 'wood_large'], ['wood_small_fence', 'wood'], ['white_fence', 'picket'], ['stone_fence', 'stone'], ['stone_large_fence', 'stone_large'], ['hedge', 'hedge']])('%s and the single pieces of %s show the same picture for the same neighbours', (family, single) => {
+  for (const mask of single === 'hedge' ? [1, 2, 3, 4, 5, 6, 8, 9, 10, 12] : MASKS) {
+    const { asset, frame } = joined(family, mask);
+    expect(colours(asset, frame), `join ${mask}`).toEqual(colours(load(`prop_cf_willow_boundary_${single}_${mask}`), 0));
+  }
+});

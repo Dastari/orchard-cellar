@@ -258,7 +258,7 @@
     "scenery_village_fish_trap": { "line": 0, "feet": [[-14, -12, 13, -1]] },
     "scenery_village_flower_cart": { "line": 0, "feet": [[-22, -12, 2, -1]] },
     "scenery_village_fruit_press": { "line": 0, "height": 36, "feet": [[-24, -22, 8, 0]] },
-    "scenery_village_garden_arch": { "line": 0, "height": 32, "feet": [[-22, -12, -18, -1], [2, -12, 6, -1]], "under": [[-18, -43, 2, -23]] },
+    "scenery_village_garden_arch": { "line": 0, "height": 42, "feet": [[-22, -12, -18, -1], [2, -12, 6, -1]], "under": [[-18, -54, 2, -34]] },
     "scenery_village_giant_log": { "line": 0, "height": 24, "feet": [[-50, -14, 44, -4]], "differs": "the ends of the log curve up from the ground" },
     "scenery_village_giant_stump": { "line": 0, "feet": [[-25, -12, 10, -2]] },
     "scenery_village_kiln": { "line": 0, "height": 33, "feet": [[-23, -12, 7, 0]] },
@@ -331,7 +331,7 @@
     "wood_fence": { "rail": [-11, 0], "post": [-4, 4] },
     "wood_small_fence": { "rail": [-11, 0], "post": [-4, 4] },
     "stone_fence": { "rail": [-11, 0], "post": [-4, 4] },
-    "stone_large_fence": { "rail": [-11, 0], "post": [-4, 4] },
+    "stone_large_fence": { "rail": [-11, 0], "post": [-5, 5] },
     "white_fence": { "rail": [-11, 0], "post": [-4, 4], "wholeRail": true, "solid": true },
     "hedge": { "rail": [-11, 0], "post": [-7, 7], "wholeRail": true }
   },
