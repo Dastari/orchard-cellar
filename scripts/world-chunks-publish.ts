@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
-import { chmod, link, lstat, mkdir, open, unlink, writeFile } from 'node:fs/promises';
+import { chmod, link, lstat, mkdir, open, readFile, unlink, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, brotliDecompressSync, constants as zlibConstants, gunzipSync, gzipSync } from 'node:zlib';
 import { CHUNK_RUNTIME_MAX_BLOB_BYTES, chunkBlobPath, validateRuntimeManifest, verifyRuntimeChunk } from '../packages/sim/src/chunk-runtime.js';
 import { canonicalChunkJson, decodeWorldChunk, worldChunkHash, type WorldChunkManifest } from '../packages/sim/src/world-chunk.js';
+import { terrainPictureHash, type TerrainPicture } from '../packages/sim/src/terrain-pictures.js';
 import { chunkResourceGeneratorMismatch } from '../packages/world/src/content/chunk-authority-runtime.js';
 import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
 
@@ -50,6 +51,12 @@ import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
  * 0600 in a new 0700 DIR, the layout `world:chunks:parity-gate --candidate` reads. The gate
  * then compares precisely what was staged (S5c runbook G8).
  *
+ * Painted ground (wiki: Roadmap/Cliffs) is no part of the map: the published chunks name its pictures. Every run
+ * reads them there and keeps each picture that still fits the map, so a release takes none away; the report counts
+ * the squares that show tiles instead (`pictures.stale`). `--ground-pictures DIR` (plan/publish) adds what
+ * `scripts/ground-pictures/paint.ts` painted into DIR; `--ground-pictures none` publishes the same map without any
+ * picture, which is the way back. Pictures go the same way as blobs: directory, origin, stage, then heads.
+ *
  * The connection signs in as the credential's identity (client_connected runs). Use an
  * owner or admin release credential, refreshed first (npm run world:rejoin-smoke --
  * refresh). The token comes only from the private file named by WORLD_CHUNKS_TOKEN_FILE
@@ -57,7 +64,7 @@ import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
  *
  *   WORLD_CHUNKS_TOKEN_FILE=/private/tokens.json WORLD_CHUNKS_TOKEN_LABEL=owner \
  *   npm run world:chunks:publish -- [plan|publish|check] --host URL --database NAME \
- *     --origin URL [--chunk-dir DIR] [--report FILE] [--candidate-out DIR]
+ *     --origin URL [--chunk-dir DIR] [--report FILE] [--candidate-out DIR] [--ground-pictures DIR|none]
  */
 
 export const PRODUCTION_DATABASE = 'orchard-cellar-world';
@@ -102,6 +109,10 @@ export interface WorldPort {
   publishShadow(input: ShadowPublication): Promise<void>;
   /** A published blob from the database (`readWorldChunkBlob`, S7b): the one the head at (cx, cy) references. */
   readBlob(spaceId: number, head: { readonly cx: number; readonly cy: number; readonly contentHash: string }): Promise<Uint8Array>;
+  /** Hands pictures of painted ground to the world, `TERRAIN_PICTURE_BATCH` at most. It keeps the first copy of each. */
+  stagePictures(pictures: readonly Uint8Array[]): Promise<void>;
+  /** A picture that some published map shows. */
+  readPicture(contentHash: string): Promise<Uint8Array>;
   /** Waits until `predicate` holds or `timeoutMs` passes; returns the last state either way. */
   settle(predicate: (state: LiveState) => boolean, timeoutMs: number): Promise<LiveState>;
   /**
@@ -135,6 +146,9 @@ export interface ChunkStorePort {
   status(spaceId: number, hash: string): Promise<BlobStatus>;
   /** Adds whatever is missing; verifies (never rewrites) whatever exists. */
   install(spaceId: number, hash: string, bytes: Uint8Array): Promise<'installed' | 'present'>;
+  /** The same for a picture: one file, since a PNG gains nothing from a compressed sibling. */
+  hasPicture(spaceId: number, hash: string): Promise<boolean>;
+  installPicture(spaceId: number, hash: string, bytes: Uint8Array): Promise<'installed' | 'present'>;
 }
 export interface CandidateBlob { readonly cx: number; readonly cy: number; readonly contentHash: string; readonly bytes: Uint8Array }
 export interface Candidate {
@@ -143,8 +157,12 @@ export interface Candidate {
   /** What publishWorldChunkShadow compares: the server's `contentRegistry(ctx).contentHash`. */
   readonly registryContentHash: string;
   readonly blobs: readonly CandidateBlob[];
+  /** The painted ground these chunks show, and the squares that show tiles because no picture fits. */
+  readonly groundPictures?: { readonly pictures: readonly TerrainPicture[]; readonly older?: readonly object[]; readonly stale: readonly { readonly squareX: number; readonly squareY: number }[] };
 }
-export type MaterializePort = (input: { readonly mapRow: LiveMapRow; readonly contentRows: readonly ContentRow[] | null; readonly atlasIndex: Uint8Array }) => Promise<Candidate>;
+export type MaterializePort = (input: { readonly mapRow: LiveMapRow; readonly contentRows: readonly ContentRow[] | null; readonly atlasIndex: Uint8Array;
+  /** The chunks the world shows now, whose painted ground is kept; empty for none. */ readonly publishedChunks?: readonly Uint8Array[];
+  /** Freshly painted ground. */ readonly painted?: readonly TerrainPicture[] }) => Promise<Candidate>;
 
 // ---------------------------------------------------------------------------
 // Pure rules.
@@ -280,6 +298,63 @@ export async function verifyServed(origin: OriginPort, spaceId: number, heads: r
   return { served: heads.length, encodings };
 }
 
+/** Pictures for one call to the world, and their bytes together. */
+export const PICTURE_BATCH = { count: 64, bytes: 4 * 1024 * 1024 } as const;
+export function pictureBatches(pictures: readonly Uint8Array[]): Uint8Array[][] {
+  const batches: Uint8Array[][] = [];
+  let bytes = Infinity;
+  for (const picture of pictures) {
+    if (bytes + picture.byteLength > PICTURE_BATCH.bytes || batches.at(-1)!.length >= PICTURE_BATCH.count) { batches.push([]); bytes = 0; }
+    batches.at(-1)!.push(picture); bytes += picture.byteLength;
+  }
+  return batches;
+}
+
+/** What `paint.ts` left in a directory: the list, and the bytes behind each name. */
+export interface PaintedGround { readonly pictures: readonly TerrainPicture[]; bytes(hash: string): Promise<Uint8Array | null> }
+export async function readPaintedGround(directory: string): Promise<PaintedGround> {
+  const pictures = JSON.parse(await readFile(join(directory, 'pictures.json'), 'utf8')) as TerrainPicture[];
+  if (!Array.isArray(pictures) || pictures.length === 0) throw new PipelineError('ground_pictures_empty', EXIT.usage, directory);
+  return { pictures, async bytes(hash) {
+    try { return new Uint8Array(await readFile(join(directory, `${hash}.png`))); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
+  } };
+}
+
+/** The bytes of every published chunk, from the origin, or from the world where the origin lacks one. */
+export async function readPublishedChunks(state: LiveState, world: Pick<WorldPort, 'readBlob'>, origin: OriginPort): Promise<Uint8Array[]> {
+  if (state.shadow === null) return [];
+  let manifest: WorldChunkManifest;
+  // Heads nobody can read show no pictures either; publishing mends them.
+  try { manifest = validateRuntimeManifest(JSON.parse(state.shadow.manifestJson)); } catch { return []; }
+  return mapLimit(manifest.chunks, 4, async head => {
+    const served = await origin.blob(manifest.spaceId, head.contentHash).catch(() => null);
+    if (served !== null && checkServedBlob(served, manifest.spaceId, head) === null) return served.bytes;
+    try {
+      const bytes = await world.readBlob(manifest.spaceId, head);
+      verifyRuntimeChunk(bytes, manifest, head.cx, head.cy);
+      return bytes;
+    } catch (error) {
+      throw new PipelineError('published_chunk_unreadable', EXIT.failed, `${head.cx},${head.cy}: ${errorText(error)}. Its painted ground cannot be kept; with --ground-pictures none the map is published without pictures`);
+    }
+  });
+}
+
+async function verifyServedPictures(origin: OriginPort, spaceId: number, images: ReadonlyMap<string, number>): Promise<void> {
+  const failures: string[] = [];
+  await mapLimit([...images], 4, async ([hash, byteLength]) => {
+    let problem: string | null = null;
+    try {
+      const { status, cacheControl, bytes } = await origin.blob(spaceId, hash);
+      if (status !== 200) problem = `status ${status}`;
+      else if (!/\bimmutable\b/u.test(cacheControl)) problem = 'not immutable';
+      else if (bytes.byteLength !== byteLength || terrainPictureHash(bytes) !== hash) problem = 'other bytes';
+    } catch (error) { problem = errorText(error); }
+    if (problem !== null) failures.push(`${hash.slice(0, 12)}: ${problem}`);
+  });
+  if (failures.length > 0) throw new PipelineError('origin_picture_not_served', EXIT.failed, `${failures.length} of ${images.size}; ${failures.sort().slice(0, 4).join('; ')}`);
+}
+
 /**
  * `--candidate-out DIR`: creates DIR (0700; its parent must exist and DIR must not) with the exact
  * `manifest.json` and one `<contentHash>.bin` per head, 0600, never overwriting: the layout the
@@ -306,6 +381,8 @@ export interface PipelineDeps {
   readonly observeTimeoutMs?: number;
   /** `--candidate-out`: keeps the exact candidate (manifest.json and blobs) for the parity gate; returns where. */
   readonly saveCandidate?: (candidate: Candidate) => Promise<string>;
+  /** `--ground-pictures DIR`: freshly painted ground. */
+  readonly painted?: PaintedGround;
 }
 /** Where a run got to, for the failure report. Never holds a secret. */
 export interface PipelineTrace {
@@ -322,6 +399,8 @@ export interface PipelineOptions {
   readonly database: string;
   /** WORLD_CHUNKS_PUBLISH_CONFIRM. Required for `publish`. */
   readonly confirm?: string | undefined;
+  /** `--ground-pictures none`: publish without painted ground, also without what is published now. */
+  readonly dropPictures?: boolean;
 }
 export interface PublishReport {
   readonly schema: 1;
@@ -340,6 +419,8 @@ export interface PublishReport {
   readonly verify: ServedReport | null;
   readonly stage: { readonly staged: number; readonly skipped: boolean };
   readonly publish: { readonly expectedRevision: number; readonly revision: number; readonly recovered: boolean } | null;
+  /** Painted ground: squares that show a picture, how many files and bytes those are, the squares that show tiles for want of a picture that fits, and how many pictures an older painter made. */
+  readonly pictures: { readonly squares: number; readonly older: number; readonly files: number; readonly bytes: number; readonly stale: readonly { readonly squareX: number; readonly squareY: number }[]; readonly installed: number; readonly staged: number };
   /** `--candidate-out`: the directory holding exactly what this run materialised (and, for `publish`, staged). */
   readonly candidateOut?: string;
 }
@@ -358,10 +439,15 @@ export async function runPublishPipeline(deps: PipelineDeps, options: PipelineOp
   const atlasIndex = await deps.origin.atlasIndex();
   const assetRevision = worldChunkHash(atlasIndex);
   log(`materialising map revision ${initial.mapRow.revision} with asset revision ${assetRevision.slice(0, 12)}`);
+  const publishedChunks = options.dropPictures === true ? [] : await readPublishedChunks(initial, deps.world, deps.origin);
   trace.step = 'materialise';
   await deps.world.suspend();
-  const candidate = await deps.materialize({ mapRow: initial.mapRow, contentRows: initial.contentRows, atlasIndex });
+  const candidate = await deps.materialize({ mapRow: initial.mapRow, contentRows: initial.contentRows, atlasIndex, publishedChunks, painted: options.dropPictures === true ? [] : deps.painted?.pictures ?? [] });
   assertCandidate(candidate, initial, assetRevision, registryContentHash);
+  const shown = candidate.groundPictures ?? { pictures: [], stale: [] };
+  const images = new Map(shown.pictures.flatMap(picture => picture.images.map(({ hash, byteLength }) => [hash, byteLength] as const)));
+  const pictures = { squares: shown.pictures.length, older: shown.older?.length ?? 0, files: images.size, bytes: [...images.values()].reduce((sum, size) => sum + size, 0), stale: shown.stale, installed: 0, staged: 0 };
+  if (images.size > 0) log(`painted ground: ${pictures.squares} squares in ${pictures.files} files (${pictures.bytes} bytes), ${pictures.stale.length} squares without a picture that fits, ${pictures.older} painted by an older painter`);
   // --candidate-out (G8): saved for a plan, and for a publish only once its confirmation is
   // accepted (an unconfirmed exit 77 must not use up the directory), always before any
   // install or stage, so the gate compares exactly what is staged.
@@ -387,7 +473,7 @@ export async function runPublishPipeline(deps: PipelineDeps, options: PipelineOp
     schema: 1 as const, mode: options.mode, database: options.database, origin: deps.origin.origin,
     manifestHash: manifestHash(candidate.manifestJson), confirmation,
     source: { mapRevision: initial.mapRow.revision, mapHash: initial.mapRow.contentHash, contentHash: candidate.registryContentHash, assetRevision },
-    chunks: candidate.blobs.length, bytes: candidate.blobs.reduce((total, blob) => total + blob.bytes.byteLength, 0), before,
+    chunks: candidate.blobs.length, bytes: candidate.blobs.reduce((total, blob) => total + blob.bytes.byteLength, 0), before, pictures,
   };
 
   // 2 (dry run). Report only: read-only store inspection, no writes, no reducers.
@@ -409,10 +495,23 @@ export async function runPublishPipeline(deps: PipelineDeps, options: PipelineOp
   const install = { installed: 0, present: 0, incomplete: 0, missing: 0 };
   for (const blob of candidate.blobs) install[await deps.store.install(spaceId, blob.contentHash, blob.bytes)] += 1;
   log(`installed ${install.installed} blob(s), ${install.present} already present`);
+  const fresh: Uint8Array[] = [];
+  for (const hash of images.keys()) {
+    const painted = await deps.painted?.bytes(hash) ?? null;
+    if (painted !== null) {
+      if (terrainPictureHash(painted) !== hash) throw new PipelineError('ground_picture_hash', EXIT.failed, hash);
+      fresh.push(painted);
+    }
+    if (await deps.store.hasPicture(spaceId, hash)) continue;
+    await deps.store.installPicture(spaceId, hash, painted ?? await deps.world.readPicture(hash));
+    pictures.installed += 1;
+  }
+  if (images.size > 0) log(`installed ${pictures.installed} picture(s), ${images.size - pictures.installed} already present`);
 
   // 3. Verify over the public origin, and that it still serves the same atlas index.
   trace.step = 'verify';
   const verify = await verifyServed(deps.origin, spaceId, candidate.manifest.chunks);
+  await verifyServedPictures(deps.origin, spaceId, images);
   if (worldChunkHash(await deps.origin.atlasIndex()) !== assetRevision) throw new PipelineError('origin_asset_revision_changed', EXIT.retry);
   log(`verified ${verify.served} blob(s) over ${deps.origin.origin}: ${JSON.stringify(verify.encodings)}`);
 
@@ -420,6 +519,12 @@ export async function runPublishPipeline(deps: PipelineDeps, options: PipelineOp
   trace.step = 'stage';
   let staged = 0;
   if (!alreadyPublished) {
+    // Before the heads that name them. What was carried over is in the world already.
+    for (const batch of pictureBatches(fresh)) {
+      try { await deps.world.stagePictures(batch); }
+      catch (error) { throw new PipelineError('stage_pictures_failed', EXIT.failed, errorText(error)); }
+      pictures.staged += batch.length;
+    }
     for (const blob of candidate.blobs) {
       try { await deps.world.stageBlob(blob.bytes); }
       catch (error) { throw new PipelineError('stage_failed', EXIT.failed, `${blob.cx},${blob.cy}: ${errorText(error)}`); }
@@ -662,6 +767,43 @@ async function ensureServedDirectory(directory: string): Promise<void> {
 export function fileChunkStore(root: string): ChunkStorePort {
   if (!isAbsolute(root)) throw new PipelineError('chunk_dir_must_be_absolute', EXIT.usage);
   const blobPath = (spaceId: number, hash: string, suffix: string): string => join(root, chunkBlobPath(spaceId, hash).slice('/world/'.length) + suffix);
+  /** Adds the missing files of one name, never rewriting one. */
+  const put = async (spaceId: number, hash: string, bytes: Uint8Array, files: readonly Sibling[]): Promise<'installed' | 'present'> => {
+    const directory = join(root, String(spaceId));
+    await ensureServedDirectory(directory);
+    let wrote = false;
+    for (const sibling of files) {
+      const path = blobPath(spaceId, hash, sibling.suffix);
+      const existing = await readExisting(path);
+      if (existing !== null) {
+        // Content addressed and immutable: never overwrite. A mismatch needs a person.
+        if (!decodesTo(sibling, existing, bytes)) throw new PipelineError('chunk_dir_blob_conflict', EXIT.failed, path);
+        continue;
+      }
+      const temporary = join(directory, `.${hash}${sibling.suffix}.${process.pid}.${randomUUID()}.tmp`);
+      const handle = await open(temporary, 'wx', 0o644);
+      try {
+        await handle.writeFile(sibling.encode(bytes));
+        await handle.sync();
+        await handle.chmod(0o644);
+      } finally { await handle.close(); }
+      try {
+        await link(temporary, path); // no-clobber: fails if another writer got there first
+        wrote = true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        const raced = await readExisting(path);
+        if (raced === null || !decodesTo(sibling, raced, bytes)) throw new PipelineError('chunk_dir_blob_conflict', EXIT.failed, path);
+      } finally {
+        await unlink(temporary).catch(() => undefined);
+      }
+    }
+    if (wrote) {
+      const handle = await open(directory, 'r');
+      try { await handle.sync(); } finally { await handle.close(); }
+    }
+    return wrote ? 'installed' : 'present';
+  };
   return {
     async status(spaceId, hash) {
       let found = 0;
@@ -671,42 +813,14 @@ export function fileChunkStore(root: string): ChunkStorePort {
       }
       return found === SIBLINGS.length ? 'present' : found === 0 ? 'missing' : 'incomplete';
     },
+    async hasPicture(spaceId, hash) { return (await lstat(blobPath(spaceId, hash, '')).catch((error: NodeJS.ErrnoException) => { if (error.code === 'ENOENT') return null; throw error; }))?.isFile() === true; },
+    async installPicture(spaceId, hash, bytes) {
+      if (terrainPictureHash(bytes) !== hash) throw new PipelineError('ground_picture_hash', EXIT.failed, hash);
+      return put(spaceId, hash, bytes, SIBLINGS.filter(({ suffix }) => suffix === ''));
+    },
     async install(spaceId, hash, bytes) {
       if (worldChunkHash(bytes.subarray(40)) !== hash) throw new PipelineError('chunk_hash_mismatch', EXIT.failed, hash);
-      const directory = join(root, String(spaceId));
-      await ensureServedDirectory(directory);
-      let wrote = false;
-      for (const sibling of SIBLINGS) {
-        const path = blobPath(spaceId, hash, sibling.suffix);
-        const existing = await readExisting(path);
-        if (existing !== null) {
-          // Content addressed and immutable: never overwrite. A mismatch needs a person.
-          if (!decodesTo(sibling, existing, bytes)) throw new PipelineError('chunk_dir_blob_conflict', EXIT.failed, path);
-          continue;
-        }
-        const temporary = join(directory, `.${hash}${sibling.suffix}.${process.pid}.${randomUUID()}.tmp`);
-        const handle = await open(temporary, 'wx', 0o644);
-        try {
-          await handle.writeFile(sibling.encode(bytes));
-          await handle.sync();
-          await handle.chmod(0o644);
-        } finally { await handle.close(); }
-        try {
-          await link(temporary, path); // no-clobber: fails if another writer got there first
-          wrote = true;
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-          const raced = await readExisting(path);
-          if (raced === null || !decodesTo(sibling, raced, bytes)) throw new PipelineError('chunk_dir_blob_conflict', EXIT.failed, path);
-        } finally {
-          await unlink(temporary).catch(() => undefined);
-        }
-      }
-      if (wrote) {
-        const handle = await open(directory, 'r');
-        try { await handle.sync(); } finally { await handle.close(); }
-      }
-      return wrote ? 'installed' : 'present';
+      return put(spaceId, hash, bytes, SIBLINGS);
     },
   };
 }
@@ -818,6 +932,8 @@ export async function connectWorld(target: { readonly host: string; readonly dat
     readHistory: async revisionId => JSON.parse(await withTimeout('read_history', live().procedures.readLiveMapChunkHistory({ revisionId }), 60_000)),
     backfillHistory: input => withTimeout('backfill_history', live().reducers.backfillLiveMapChunkHistory(input), 300_000),
     verifyHistory: async revisionId => JSON.parse(await withTimeout('verify_history', live().procedures.verifyLiveMapChunkHistory({ revisionId }), 60_000)),
+    stagePictures: pictures => withTimeout('stage_pictures', live().reducers.stageTerrainPictures({ pictures: [...pictures] }), 120_000),
+    readPicture: async contentHash => Uint8Array.from(await withTimeout('read_picture', live().procedures.readTerrainPicture({ contentHash }), 60_000)),
     stageBlob: bytes => withTimeout('stage', live().reducers.stageWorldChunkBlob({ bytes }), 120_000),
     publishShadow: input => withTimeout('publish', live().reducers.publishWorldChunkShadow(input), 300_000),
     readBlob: async (spaceId, head) => Uint8Array.from(await withTimeout('read_blob', live().procedures.readWorldChunkBlob({
@@ -839,8 +955,10 @@ export async function connectWorld(target: { readonly host: string; readonly dat
 
 export async function materializeInProcess(input: Parameters<MaterializePort>[0]): Promise<Candidate> {
   const { materializeWorldChunksFromRows } = await import('./materialize-world-chunks.js');
+  const { groundPicturesIn } = await import('../packages/studio/src/world-chunks/ground-pictures.js');
   const materialized = materializeWorldChunksFromRows({
     row: input.mapRow, contentRows: input.contentRows,
+    groundPictures: [...groundPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []],
     atlasIndexSource: new TextDecoder('utf-8', { fatal: true }).decode(input.atlasIndex),
     assetRevision: worldChunkHash(input.atlasIndex),
     // Static world S7b: Studio publications carry the authored document (S7a) so Studio can read the map
@@ -849,7 +967,7 @@ export async function materializeInProcess(input: Parameters<MaterializePort>[0]
   });
   const { manifest, blobs } = materialized.result;
   return {
-    manifest, manifestJson: materialized.manifestJson, registryContentHash: materialized.registryContentHash,
+    manifest, manifestJson: materialized.manifestJson, registryContentHash: materialized.registryContentHash, groundPictures: materialized.groundPictures,
     blobs: blobs.map((bytes, index) => ({ cx: manifest.chunks[index]!.cx, cy: manifest.chunks[index]!.cy, contentHash: manifest.chunks[index]!.contentHash, bytes })),
   };
 }
@@ -869,9 +987,11 @@ export interface CliOptions {
   readonly confirm: string | undefined;
   /** plan/publish only: keep the exact candidate here (G8). */
   readonly candidateOut: string | null;
+  /** plan/publish only: a directory of freshly painted ground, or `none` to publish without any. */
+  readonly groundPictures: string | null;
 }
 
-const USAGE = 'usage: WORLD_CHUNKS_TOKEN_FILE=PATH [WORLD_CHUNKS_TOKEN_LABEL=LABEL] world-chunks-publish [plan|publish|check|install] --host URL --database NAME --origin URL [--chunk-dir DIR] [--report FILE] [--candidate-out DIR]';
+const USAGE = 'usage: WORLD_CHUNKS_TOKEN_FILE=PATH [WORLD_CHUNKS_TOKEN_LABEL=LABEL] world-chunks-publish [plan|publish|check|install] --host URL --database NAME --origin URL [--chunk-dir DIR] [--report FILE] [--candidate-out DIR] [--ground-pictures DIR|none]';
 
 export function parseCli(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): CliOptions {
   const args = [...argv];
@@ -880,7 +1000,7 @@ export function parseCli(argv: readonly string[], env: Readonly<Record<string, s
   for (let index = 0; index < args.length; index += 2) {
     const flag = args[index]!, value = args[index + 1];
     if (/token|confirm/iu.test(flag)) throw new PipelineError('secrets_and_confirmations_come_from_the_environment', EXIT.usage);
-    if (!['--host', '--database', '--origin', '--chunk-dir', '--report', '--candidate-out'].includes(flag) || value === undefined || value.startsWith('--') || values.has(flag)) throw new PipelineError('usage', EXIT.usage, USAGE);
+    if (!['--host', '--database', '--origin', '--chunk-dir', '--report', '--candidate-out', '--ground-pictures'].includes(flag) || value === undefined || value.startsWith('--') || values.has(flag)) throw new PipelineError('usage', EXIT.usage, USAGE);
     values.set(flag, value);
   }
   const host = values.get('--host'), database = values.get('--database'), origin = values.get('--origin');
@@ -903,9 +1023,12 @@ export function parseCli(argv: readonly string[], env: Readonly<Record<string, s
   const candidateOut = values.get('--candidate-out') ?? null;
   if (candidateOut !== null && (command === 'check' || command === 'install')) throw new PipelineError('candidate_out_needs_plan_or_publish', EXIT.usage);
   if (candidateOut !== null && !isAbsolute(candidateOut)) throw new PipelineError('candidate_out_must_be_absolute', EXIT.usage);
+  const groundPictures = values.get('--ground-pictures') ?? null;
+  if (groundPictures !== null && command !== 'plan' && command !== 'publish') throw new PipelineError('ground_pictures_need_plan_or_publish', EXIT.usage);
+  if (groundPictures !== null && groundPictures !== 'none' && !isAbsolute(groundPictures)) throw new PipelineError('ground_pictures_must_be_absolute', EXIT.usage);
   return {
     command, host: new URL(host).origin, database, origin: new URL(origin).origin, chunkDir, report, tokenFile,
-    tokenLabel: env['WORLD_CHUNKS_TOKEN_LABEL'] || undefined, confirm: env['WORLD_CHUNKS_PUBLISH_CONFIRM'] || undefined, candidateOut,
+    tokenLabel: env['WORLD_CHUNKS_TOKEN_LABEL'] || undefined, confirm: env['WORLD_CHUNKS_PUBLISH_CONFIRM'] || undefined, candidateOut, groundPictures,
   };
 }
 
@@ -930,6 +1053,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2), env:
   const writeReport = async (value: unknown): Promise<void> => {
     if (options.report !== null) await writeFile(options.report, `${JSON.stringify(value, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
   };
+  const painted = options.groundPictures === null || options.groundPictures === 'none' ? undefined : await readPaintedGround(options.groundPictures);
   const trace: PipelineTrace = { step: 'token' };
   let token: string | undefined;
   const log = (line: string): void => { console.error(`[world-chunks] ${redact(line, token)}`); };
@@ -956,13 +1080,13 @@ export async function main(argv: readonly string[] = process.argv.slice(2), env:
         return EXIT.ok;
       }
       const candidateOut = options.candidateOut;
-      const report = await runPublishPipeline({ world, origin, store: fileChunkStore(options.chunkDir!), materialize: materializeInProcess, registryContentHash: liveRegistryContentHash, log,
+      const report = await runPublishPipeline({ world, origin, store: fileChunkStore(options.chunkDir!), materialize: materializeInProcess, registryContentHash: liveRegistryContentHash, log, ...(painted === undefined ? {} : { painted }),
         ...(candidateOut === null ? {} : { saveCandidate: (candidate: Candidate) => writeCandidateDir(candidateOut, candidate) }) },
-        { mode: options.command, database: options.database, confirm: options.confirm }, trace);
+        { mode: options.command, database: options.database, confirm: options.confirm, dropPictures: options.groundPictures === 'none' }, trace);
       await writeReport(report);
       console.log(JSON.stringify({ command: options.command, outcome: report.outcome, manifestHash: report.manifestHash, confirmation: report.confirmation,
         chunks: report.chunks, bytes: report.bytes, before: report.before, install: report.install, served: report.verify?.served ?? null,
-        encodings: report.verify?.encodings ?? null, staged: report.stage.staged, publish: report.publish, candidateOut: report.candidateOut ?? null }));
+        encodings: report.verify?.encodings ?? null, staged: report.stage.staged, publish: report.publish, pictures: { ...report.pictures, stale: report.pictures.stale.length }, candidateOut: report.candidateOut ?? null }));
       return EXIT.ok;
     } finally {
       world.close();
