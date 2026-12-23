@@ -1,3 +1,4 @@
+import type { ActorCover } from './player-cover.js';
 import { comparePreparedWorldDepthItems, type WorldItemKind, type WorldItemIdentity } from './painter-depth.js';
 import { disposeHudDisplayCaches, hudDisplayCacheDiagnostics, setPixelTextDensity } from '@orchard/ui';
 export { WorldItemKind } from './painter-depth.js';
@@ -131,6 +132,10 @@ export interface WorldDepthItem {
   /** Optional screen-space test for the gameplay painter, after terrain
    * projection is known. Does not affect ordering or caster registration. */
   readonly visibleAtProjection?: (projection: number) => boolean;
+  /** The picture this item can cover the player with; see player-cover.ts. */
+  readonly cover?: (() => ActorCover | undefined) | undefined;
+  /** Where it stands and how far the terrain lifts it, set at the shared painter boundary. */
+  readonly place?: { readonly x: number; readonly projection: number };
   readonly draw: () => void;
 }
 
