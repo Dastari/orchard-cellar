@@ -2,8 +2,9 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
+ * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts).
  * Run it from the checkout of the release that is live, after its world, content and chunks are published. An Admin token is enough.
  *   1. Reads the map (`readLiveMapPublicationBase`, the private read for owner and Admins), the content and the chunk publication,
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
@@ -27,15 +28,29 @@ import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta,
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
+import { MAIN_ISLAND } from '../main-island/ground.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-export interface Options { readonly directory: string; readonly host: string; readonly database: string; readonly tokenFile: string; readonly tokenLabel: string | undefined;
+type Change = 'village' | 'main-island';
+interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
+interface ChangeFacts { readonly place: Place; readonly make: readonly string[]; readonly mutation: string; readonly pieces: () => Promise<ReadonlySet<string>> }
+/** What differs between the maps this publishes: where it looks, what makes the map, and which pieces the content must know. */
+export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
+  village: { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/apply.ts', '--make-room'], mutation: 'willowharbour', pieces: async () => {
+    const island = JSON.parse(gunzipSync(await readFile(new URL('./island.json.gz', import.meta.url))).toString()) as { prefabs: { placements: { assetName: string }[] }[] };
+    return new Set(island.prefabs.flatMap(prefab => prefab.placements.map(({ assetName }) => assetName)));
+  } },
+  // Everybody arrives below the travel stone at 386,398.
+  'main-island': { place: { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } }, make: ['scripts/main-island/apply.ts'], mutation: 'main-island', pieces: async () => new Set() },
+};
+
+export interface Options { readonly change: Change; readonly directory: string; readonly host: string; readonly database: string; readonly tokenFile: string; readonly tokenLabel: string | undefined;
   readonly mode: 'publish' | 'dry-run' | 'undo'; readonly revision: number | undefined; readonly content: string | undefined; readonly tries: number }
 export function parseOptions(argv: readonly string[]): Options {
-  const values = new Map<string, string>(), plain: string[] = [], known = ['--host', '--database', '--token-file', '--token-label', '--revision', '--content', '--tries'];
+  const values = new Map<string, string>(), plain: string[] = [], known = ['--host', '--database', '--token-file', '--token-label', '--revision', '--content', '--tries', '--change'];
   let mode: Options['mode'] = 'publish';
   for (let at = 0; at < argv.length; at++) {
     const word = argv[at]!, next = argv[at + 1];
@@ -47,10 +62,11 @@ export function parseOptions(argv: readonly string[]): Options {
   const need = (name: string) => { const value = values.get(name); if (value === undefined) throw new Error(`${name} is missing`); return value; };
   if (plain.length !== 1) throw new Error('give one directory');
   const number = (name: string) => { const value = values.get(name); if (value === undefined) return undefined; if (!/^[1-9]\d{0,8}$/u.test(value)) throw new Error(`${name} needs a number`); return Number(value); };
+  const change = values.get('--change') ?? 'village'; if (change !== 'village' && change !== 'main-island') throw new Error(`unknown change ${change}`);
   const url = new URL(need('--host')), database = need('--database');
   if (!/^https?:$/u.test(url.protocol) || url.pathname !== '/' || url.search !== '' || url.username !== '') throw new Error('--host needs a plain address');
   if (database === PRODUCTION_DATABASE && url.origin !== PRODUCTION_HOST) throw new Error(`${PRODUCTION_DATABASE} is only published at ${PRODUCTION_HOST}`);
-  return { directory: resolve(plain[0]!), host: url.origin, database, tokenFile: resolve(need('--token-file')), tokenLabel: values.get('--token-label'), mode,
+  return { change, directory: resolve(plain[0]!), host: url.origin, database, tokenFile: resolve(need('--token-file')), tokenLabel: values.get('--token-label'), mode,
     revision: number('--revision'), content: values.get('--content'), tries: number('--tries') ?? 8 };
 }
 
@@ -84,8 +100,8 @@ export function expectWorld(live: Live, target: { readonly host: string; readonl
 /** Players, people, animals and boats walk away; anything else needs somebody to decide. */
 export const walksAway = (row: Pick<RowReport, 'table'>): boolean => row.table === 'player_position' || row.table === 'world_npc';
 /** The place of every row on the island, without the walkers: the same before and after means nothing was put down or taken away. */
-export function thingsKey(tables: RowTables): string {
-  const { minX, minY, maxX, maxY } = HEARTH_ISLANDS.willowharbour, list: string[] = [];
+export function thingsKey(tables: RowTables, { minX, minY, maxX, maxY }: Place = HEARTH_ISLANDS.willowharbour): string {
+  const list: string[] = [];
   for (const [table, rows] of Object.entries(tables)) for (const row of rows) {
     if (walksAway({ table: table as RowReport['table'] }) || Number(row.spaceId ?? 0) !== 0) continue;
     const x = Number(row.tileX ?? row.overworldTileX ?? Number(row.x) / TILE_SIZE_FIXED), y = Number(row.tileY ?? row.overworldTileY ?? Number(row.y) / TILE_SIZE_FIXED);
@@ -101,7 +117,7 @@ export function walkersOn(tables: RowTables, solid: ReadonlySet<string>): string
 class NeedsDecision extends Error {}
 
 export async function main(argv: readonly string[]): Promise<void> {
-  const options = parseOptions(argv), { directory, mode } = options, target = { host: options.host, database: options.database }, undo = mode === 'undo';
+  const options = parseOptions(argv), { directory, mode } = options, target = { host: options.host, database: options.database }, undo = mode === 'undo', { place, make: maker, mutation, pieces } = CHANGES[options.change];
   const at = (...name: string[]) => join(directory, ...name), work = undo ? at('undo') : directory;
   const readJson = async <T>(path: string) => JSON.parse(await readFile(path, 'utf8')) as T;
   const save = (path: string, value: unknown) => writeFile(path, typeof value === 'string' ? value : JSON.stringify(value, (_, v: unknown) => typeof v === 'bigint' ? v.toString() : v), { mode: 0o600 });
@@ -114,7 +130,7 @@ export async function main(argv: readonly string[]): Promise<void> {
   if (undo && existsSync(at('undone.json'))) throw new Error('this publication is already undone');
 
   const token = await readTokenFile(options.tokenFile, options.tokenLabel), world = await connectWorld(target, token), started = Date.now();
-  const say = (text: string) => console.log(`[village ${((Date.now() - started) / 1000).toFixed(0).padStart(3)} s] ${redact(text, token)}`);
+  const say = (text: string) => console.log(`[${options.change} ${((Date.now() - started) / 1000).toFixed(0).padStart(3)} s] ${redact(text, token)}`);
   /** Heavy steps run beside this process, so the connection to the world stays alive. Resolves with the exit code. */
   const run = async (script: string, ...args: string[]): Promise<{ code: number; out: string }> => {
     try { const { stdout } = await promisify(execFile)(process.execPath, [join(root, 'node_modules/tsx/dist/cli.mjs'), join(root, script), ...args], { cwd: root, maxBuffer: 1 << 26 }); return { code: 0, out: stdout }; }
@@ -125,8 +141,8 @@ export async function main(argv: readonly string[]): Promise<void> {
   const rows = async () => { const { tables, refused } = await readRows(options.host, options.database, token); await save(at('rows.json'), { capturedAt: new Date().toISOString(), tables }); return { tables, refused }; };
   /** What the new map does to rows of a file. */
   const fates = async (file: string): Promise<RowReport[]> => {
-    const { arrival } = HEARTH_ISLANDS.willowharbour, report = file.replace(/\.json$/u, '-report.json');
-    const { code, out } = await run('scripts/map-change-rows.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--start', `${arrival.tileX},${arrival.tileY}`, '--out', report);
+    const { arrival } = place, report = file.replace(/\.json$/u, '-report.json');
+    const { code, out } = await run('scripts/map-change-rows.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--start', `${arrival.tileX},${arrival.tileY}`, '--box', [place.minX, place.minY, place.maxX, place.maxY].join(), '--out', report);
     if (code !== 0 && code !== 2) throw new Error(`the check of the players' things could not run: ${out.trim().slice(-400)}`);
     return (await readJson<MapChangeReport>(report)).rows.filter(row => row.fate !== 'stays');
   };
@@ -136,8 +152,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     await subscribeChunkInputs(world, 120_000);
     const now = (): Live & { mapRow: LiveMapRowJson } => { const live = readLiveRows(world); if (live.mapRow === null) throw new Error('the world has no map'); return { ...live, mapRow: live.mapRow }; };
     const live = now(), theirs = live.contentRows === null ? bootstrapContentRegistry() : buildContentRegistry([...live.contentRows]).registry;
-    const island = JSON.parse(gunzipSync(await readFile(new URL('./island.json.gz', import.meta.url))).toString()) as { prefabs: { placements: { assetName: string }[] }[] };
-    const seen = expectWorld(live, target, { ours: bootstrapContentRegistry(), theirs, pieces: new Set(island.prefabs.flatMap(prefab => prefab.placements.map(({ assetName }) => assetName))),
+    const seen = expectWorld(live, target, { ours: bootstrapContentRegistry(), theirs, pieces: await pieces(),
       assetRevision: worldChunkHash(new Uint8Array(await readFile(join(root, 'packages/assets/generated/atlas.packs.json')))), revision: options.revision, content: undo ? theirs.contentHash : options.content,
       before: undo ? null : existsSync(at('dry-run.json')) ? await readJson<Seen>(at('dry-run.json')) : null });
     if (undo && (seen.host !== done!.host || seen.database !== done!.database || seen.revision !== done!.revision || seen.contentHash !== done!.contentHash))
@@ -156,7 +171,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       if (undo) {
         const landmarks = activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID);
         await save(join(work, 'candidate-delta.json'), createMapDocumentDelta(parseMapDocumentV3(live.mapRow.documentJson, landmarks), parseMapDocumentV3(await readFile(join(work, 'candidate-map.json'), 'utf8'), landmarks)));
-      } else say((await must('scripts/willowharbour-village/apply.ts', directory, '--rows', at('rows.json'), '--make-room', '--walkers-later')).trim());
+      } else say((await must(maker[0]!, directory, '--rows', at('rows.json'), ...maker.slice(1), '--walkers-later')).trim());
       await must('scripts/native-island-publication.ts', work);
       const manifest = await readJson<{ chunks: { contentHash: string }[] }>(join(work, 'candidate-manifest.json'));
       changed = [...new Set(manifest.chunks.map(head => head.contentHash))].filter(hash => !known.has(hash)); say(`${changed.length} of ${manifest.chunks.length} chunks change`);
@@ -167,7 +182,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     };
     /** Every tile a walker could stand on that becomes solid or cut off: asked once, so the last look takes a second. */
     const closing = async () => {
-      const { minX, minY, maxX, maxY } = HEARTH_ISLANDS.willowharbour, half = TILE_SIZE_FIXED / 2, tiles: object[] = [];
+      const { minX, minY, maxX, maxY } = place, half = TILE_SIZE_FIXED / 2, tiles: object[] = [];
       for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) tiles.push({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId: 0 });
       await save(join(work, 'tiles.json'), { tables: { player_position: tiles } }); return new Set((await fates(join(work, 'tiles.json'))).map(row => `${row.tileX},${row.tileY}`));
     };
@@ -175,7 +190,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     await make();
     let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, checked = '', checks = 0;
     for (let attempt = 1; ; attempt++) {
-      const { tables } = await rows(), key = thingsKey(tables);
+      const { tables } = await rows(), key = thingsKey(tables, place);
       if (checked !== key) {
         if (++checks > 10) throw new Error('things on the island keep changing; try again when it is quieter'); // One check for the start, one for each time somebody put something down or took it away.
         const lost = (await fates(at('rows.json'))).filter(row => !walksAway(row)); checked = key;
@@ -191,7 +206,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       let refusal = ''; if (!undo) await save(at('publishing.json'), { ...seen, contentHash: predicted.contentHash, revision: predicted.revision, from: seen.revision });
       try {
         await world.connection.reducers.publishLiveMapWithChunks({ mapId: predicted.mapId, expectedRevision: seen.revision, documentJson: await readFile(join(work, 'candidate-delta.json'), 'utf8'),
-          clientMutationId: `willowharbour-r${seen.revision}`, manifestJson: await readFile(join(work, 'candidate-manifest.json'), 'utf8'), contentHash: seen.registryHash, expectedChunkRevision: live.published.shadow!.revision });
+          clientMutationId: `${mutation}-r${seen.revision}`, manifestJson: await readFile(join(work, 'candidate-manifest.json'), 'utf8'), contentHash: seen.registryHash, expectedChunkRevision: live.published.shadow!.revision });
       } catch (error) { refusal = error instanceof Error ? error.message : String(error); }
       // A live world does not say why it refused, so look at what is there.
       await refreshLiveMapBase(world); const { mapRow } = now();
@@ -212,7 +227,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     const secret = `WORLD_CHUNKS_TOKEN_FILE=${options.tokenFile}${options.tokenLabel === undefined ? '' : ` WORLD_CHUNKS_TOKEN_LABEL=${options.tokenLabel}`}`;
     console.log([`These ${changed.length} files are new for the client. \`install\` takes them from the database and writes each with .br and .gz:`, ...changed.map(hash => `  world/0/${hash}.bin`),
       'Now:', `  ${secret} npm run world:chunks:publish -- install ${tail} --chunk-dir <chunk directory>`, `  ${secret} npm run world:chunks:publish -- check ${tail}`,
-      ...(undo ? [] : ['The way back:', `  npx tsx scripts/willowharbour-village/publish.ts ${directory} --undo --host ${options.host} --database ${options.database} --token-file ${options.tokenFile}${options.tokenLabel === undefined ? '' : ` --token-label ${options.tokenLabel}`}`])].join('\n'));
+      ...(undo ? [] : ['The way back:', `  npx tsx scripts/willowharbour-village/publish.ts ${directory}${options.change === 'village' ? '' : ` --change ${options.change}`} --undo --host ${options.host} --database ${options.database} --token-file ${options.tokenFile}${options.tokenLabel === undefined ? '' : ` --token-label ${options.tokenLabel}`}`])].join('\n'));
   } catch (error) { throw Object.assign(error instanceof NeedsDecision ? new NeedsDecision(redact(error.message, token)) : new Error(redact(error instanceof Error ? error.message : String(error), token))); }
   finally { world.connection.disconnect(); }
 }
