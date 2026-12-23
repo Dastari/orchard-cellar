@@ -40,8 +40,8 @@ export interface MachineSpec {
   readonly burns: readonly string[];
   readonly burnPermille: number;
   readonly throughShaft: boolean;
-  /** It has a second foot. `cost` is paid for every `tiles` begun. */
-  readonly span?: { readonly kind: MachineSpan['kind']; readonly reach: number; readonly tiles: number; readonly cost: readonly Stack[] };
+  /** It has a second foot. `cost` is paid for every `tiles` begun. `up`: the first one stands below the cliff. */
+  readonly span?: { readonly kind: MachineSpan['kind']; readonly up: boolean; readonly reach: number; readonly tiles: number; readonly cost: readonly Stack[] };
 }
 
 export interface MachineCatalogue {
@@ -98,7 +98,7 @@ function specFor(definition: MachineContentDefinition, registry: ContentRegistry
     processes, power: definition.power?.need ?? 0,
     burns: definition.fuel?.accepts.map(slug) ?? [], burnPermille: definition.fuel?.burnPermille ?? 0,
     throughShaft: definition.shaft?.through === true,
-    ...(span ? { span: { kind: span.kind, reach: span.reach, tiles: span.cost?.tiles ?? 1, cost: stacks(span.cost?.items ?? []) } } : {}),
+    ...(span ? { span: { kind: span.kind, up: span.up === true, reach: span.reach, tiles: span.cost?.tiles ?? 1, cost: stacks(span.cost?.items ?? []) } } : {}),
   };
 }
 

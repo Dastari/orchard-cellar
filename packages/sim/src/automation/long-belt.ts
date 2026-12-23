@@ -12,8 +12,9 @@ export interface LongBelt extends Machine { end: NonNullable<Machine['end']>; pl
 /** Only belts hold goods and stand in two places. */
 export const isLong = (m: Machine): m is LongBelt => m.end !== undefined && m.places !== undefined;
 
-export const beltTiles = ({ tileX, tileY, end }: Pick<Machine, 'tileX' | 'tileY' | 'end'>) =>
-  (end ? Math.abs(end[0] - tileX) + Math.abs(end[1] - tileY) + 1 : 1);
+/** Its two feet and what lies between them; on a cliff that is a tile for every level. */
+export const beltTiles = ({ tileX, tileY, end, drop }: Pick<Machine, 'tileX' | 'tileY' | 'end' | 'drop'>) =>
+  (drop !== undefined ? drop + 2 : end ? Math.abs(end[0] - tileX) + Math.abs(end[1] - tileY) + 1 : 1);
 
 /** Where the pieces are once each has gone on by `amount` at the most. */
 export function movedOn(places: readonly number[], end: number, tile: number, amount: number): number[] {

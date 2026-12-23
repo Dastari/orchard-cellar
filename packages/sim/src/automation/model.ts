@@ -1,4 +1,5 @@
 import type { MachineCatalogue, MachineSpec } from './catalogue.js';
+import type { MachineSpan } from '../content/machine-definition.js';
 import type { WorkshopRanks } from '../industry-skills.js';
 import { AUTHORITY_TICK_MS } from '../net-timing.js';
 import { beltTiles, isLong, layDown, lineRoom, takeOff } from './long-belt.js';
@@ -31,6 +32,8 @@ export interface Plan extends StockPort {
   kind: string;
   /** Tile of the second foot, for a machine that stands in two places. */
   end?: readonly [tileX: number, tileY: number];
+  /** Levels between its two feet, for a machine on a cliff. Measured where it is placed, never taken from a command. */
+  drop?: number;
 }
 /** Work and burn times are kept in thousandths of an authority tick, so that shared turning power adds up. */
 export const WORK_PER_TICK = 1000;
@@ -106,6 +109,8 @@ export interface Site {
   loaded(spaceId: number): boolean;
   claim(tile: Tile): { type: 'plot' | 'mine'; owner: string; id: string } | null;
   terrain(tile: Tile): Ground;
+  /** How many levels the ground falls from this tile to the next one on that side. Left out where all land is flat. */
+  fall?(tile: Tile, side: Direction): number;
   reachable(tile: Tile): boolean;
   actor: string;
   /** Number of the character who acts. */
@@ -151,9 +156,10 @@ export function footprint(p: Plan, catalogue: MachineCatalogue): Tile[] {
     ...crossed(p, spec),
   ];
 }
-/** Tiles from one foot to the other, or for a trestle the water between them. */
-function spanLength({ tileX, tileY, end }: Plan, kind: 'rope' | 'trestle') {
+/** Tiles from one foot to the other, for a trestle the water between them, and on a cliff its levels. */
+function spanLength({ tileX, tileY, end, drop }: Plan, kind: MachineSpan['kind']) {
   if (!end) return 0;
+  if (kind === 'cliff') return drop ?? 0;
   const away = Math.hypot(end[0] - tileX, end[1] - tileY);
   return kind === 'rope' ? away : away - 1;
 }
@@ -161,6 +167,12 @@ function spanError(p: Plan, { span }: MachineSpec) {
   if (!span) return p.end ? 'invalid' : null;
   if (!p.end?.every(Number.isSafeInteger)) return 'invalid';
   const dx = p.end[0] - p.tileX, dy = p.end[1] - p.tileY, ahead = offset(p, p.direction);
+  if (span.kind === 'cliff') {
+    // The rock takes no tiles: the edge and the ground below it lie side by side.
+    if (p.end[0] !== ahead.tileX || p.end[1] !== ahead.tileY) return 'crooked';
+    if (!Number.isSafeInteger(p.drop) || p.drop! < 1) return 'no_cliff';
+    return p.drop! > span.reach ? 'too_high' : null;
+  }
   // Two wheels side by side would lie over each other.
   if (span.kind === 'rope' && Math.max(Math.abs(dx), Math.abs(dy)) < 2) return 'too_close';
   if (span.kind === 'trestle') {
@@ -168,6 +180,12 @@ function spanError(p: Plan, { span }: MachineSpec) {
     if (Math.abs(dx) + Math.abs(dy) < 2) return 'too_close';
   }
   return spanLength(p, span.kind) > span.reach ? 'too_far' : null;
+}
+/** The height of the cliff between the feet, seen from the one that stands on its edge. */
+function dropOf(p: Plan, spec: MachineSpec | undefined, site: Site) {
+  if (spec?.span?.kind !== 'cliff' || !p.end) return undefined;
+  const [first, second] = feet(p), edge = spec.span.up ? second! : first!;
+  return Math.max(0, site.fall?.({ spaceId: edge.spaceId, tileX: edge.tileX, tileY: edge.tileY }, edge.direction) ?? 0);
 }
 /** What only matters while it is built: open water below a trestle, and no two rope wheels over each other. */
 function crossingError(w: Works, p: Plan, site: Site) {
@@ -225,7 +243,7 @@ export function facingFor(spec: MachineSpec | undefined, direction: Direction, t
 }
 export function preview(w: Works, site: Site, p: Plan, turns = 0) {
   const spec = site.machines.machines.get(p.kind);
-  const plan: Plan = {
+  const placed: Plan = {
     kind: p.kind,
     spaceId: p.spaceId,
     tileX: Math.floor(p.tileX),
@@ -233,6 +251,7 @@ export function preview(w: Works, site: Site, p: Plan, turns = 0) {
     direction: turns ? facingFor(spec, p.direction, turns) : p.direction,
     ...(p.end ? { end: [Math.floor(p.end[0]), Math.floor(p.end[1])] as const } : {}),
   };
+  const drop = dropOf(placed, spec, site), plan = drop === undefined ? placed : { ...placed, drop };
   const tiles = footprint(plan, site.machines);
   const occupied = new Set(w.machines.flatMap((m) => footprint(m, site.machines).map(key)));
   const { definition } = spec ?? {};

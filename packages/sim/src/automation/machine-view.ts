@@ -88,7 +88,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   // Two sources can turn the same shaft; each machine on it counts once.
   const users = new Map(lines.flatMap(({ loads }) => loads.map(({ unit, speed: turns }) => [unit, powerNeed(unit.spec.power * turns, unit.ranks)] as const)).reverse());
   const need = own ? 0 : (self && users.get(self)) ?? powerNeed(spec?.power ?? 0, ranks);
-  const others = [...users].reduce((sum, [unit, wants]) => (unit !== self && unit.job ? sum + wants : sum), 0);
+  const others = [...users].reduce((sum, [unit, wants]) => (unit !== self && unit.busy ? sum + wants : sum), 0);
 
   const burnPermille = burnRate(spec?.burnPermille ?? 1, ranks);
   const burnTicks = (kind: string) => fuelBurnTicks(kind) * WORK_PER_TICK / burnPermille;
@@ -139,7 +139,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
       links: from(...spec.burns),
     } : null,
     production: {
-      perMinute: engine?.type === 'belt' ? beltRate(MINUTE_TICKS, ranks) / engine.travelTicks : recipe && spec && !byHand(spec) ? recipe.made * MINUTE_TICKS / unitTicks(recipe) : 0,
+      perMinute: engine?.type === 'belt' ? beltRate(MINUTE_TICKS, ranks) * speed / engine.travelTicks : recipe && spec && !byHand(spec) ? recipe.made * MINUTE_TICKS / unitTicks(recipe) : 0,
       lastMinute: parts.reduce((sum, count) => sum + count, 0),
       parts,
     },

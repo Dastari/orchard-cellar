@@ -12,12 +12,13 @@ import { MACHINE_STATES, type MachineState } from './view.js';
 export const WORKS_VERSION = 2;
 
 /** A machine that was just placed, or has nothing but its place. `long` for a belt with two feet. */
-export function emptyMachine(place: Pick<Machine, 'id' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'direction' | 'end' | 'by'>, long = false): Machine {
-  const { id, kind, spaceId, tileX, tileY, direction, end, by } = place;
+export function emptyMachine(place: Pick<Machine, 'id' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'direction' | 'end' | 'drop' | 'by'>, long = false): Machine {
+  const { id, kind, spaceId, tileX, tileY, direction, end, drop, by } = place;
   return {
     id, kind, spaceId, tileX, tileY, direction, enabled: true, input: [], output: [], fuel: [], burning: null,
     recipe: null, progress: 0, making: null, cursor: 0, power: 0, state: 'idle', made: null,
     ...(end ? { end: [end[0], end[1]] as const } : {}),
+    ...(drop ? { drop } : {}),
     ...(long ? { places: [] } : {}),
     ...(by ? { by } : {}),
   };
@@ -31,6 +32,7 @@ export function writeWorks(works: Works): string {
     machines: works.machines.map((m) => ({
       id: m.id, kind: m.kind, spaceId: m.spaceId, tileX: m.tileX, tileY: m.tileY, direction: m.direction,
       ...(m.end ? { end: m.end } : {}),
+      ...(m.drop ? { drop: m.drop } : {}),
       ...(m.enabled ? {} : { enabled: false }),
       ...(m.input.length ? { input: m.input } : {}),
       ...(m.output.length ? { output: m.output } : {}),

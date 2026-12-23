@@ -176,6 +176,7 @@ export function workshopSite({ site, spaceId, claim, machines }: WorkshopScope):
     loaded: (id) => id === spaceId && site.loaded(id),
     reachable: (t) => t.spaceId === spaceId && site.reachable(t),
     terrain: (t) => site.terrain(t),
+    ...(site.fall ? { fall: (t, side) => site.fall!(t, side) } : {}),
     claim: (t) => {
       const c = t.spaceId === spaceId ? site.claim(t) : null;
       return c && c.owner === claim.owner && c.type === claim.type && c.id === claim.id ? c : null;
@@ -189,6 +190,7 @@ function validMachine(m: Machine, spaceId: number) {
   return (
     uint(m.id) && m.id > 0 && m.spaceId === spaceId && coordinate(m.tileX) && coordinate(m.tileY) &&
     (m.end === undefined || (Array.isArray(m.end) && m.end.length === 2 && m.end.every(coordinate))) &&
+    (m.drop === undefined || (uint(m.drop) && m.drop > 0)) &&
     slug(m.kind) && member(directions, m.direction) && uint(m.progress) && uint(m.cursor) && recipe(m.recipe) && recipe(m.making) &&
     uint(m.by ?? 0) && (m.by ?? 0) <= 255 && uint(m.steam ?? 0) && (m.places ?? []).every(uint) && uint(m.boostUntil ?? 0) &&
     (m.burning === null || (record(m.burning) && slug(m.burning.kind) && uint(m.burning.left) && m.burning.left > 0)) &&
@@ -232,6 +234,7 @@ export function workshopVisuals(w: Works, machines: MachineCatalogue) {
       tileY,
       direction,
       end,
+      drop,
       kind,
       enabled,
       power,
@@ -247,6 +250,7 @@ export function workshopVisuals(w: Works, machines: MachineCatalogue) {
       tileY,
       direction,
       ...(end ? { end } : {}),
+      ...(drop ? { drop } : {}),
       kind,
       enabled,
       power,
