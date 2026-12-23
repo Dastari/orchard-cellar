@@ -46,6 +46,7 @@ let traveller: LoadingTraveller = {};
 let opening: Promise<LoadedCamp> | null = null;
 let loaded: LoadedCamp | null = null;
 let shown = false;
+const openedAt = performance.now();
 const clientVersion = (): string => `Version ${import.meta.env.VITE_CLIENT_VERSION}`;
 
 export function worldLoadingStage(state: WorldLoadingState): LoadingScreenStage {
@@ -94,7 +95,9 @@ export function campLoadingScreen({ camp }: LoadedCamp, back: Backdrop, stage: L
     main: { id: 'go', label: 'Try again', run: () => location.reload() },
     ...(leave && { other: { id: 'back', label: 'Characters', run: leave } }),
   });
-  return camp.loadingScreen(back, { step: stage.title, value: stage.progress, slow, version, hour: hero ? 'dawn' : 'night', ...(hero && { hero }), ...(account && { account }) }, leave ? { back: leave } : {});
+  // before anybody is known the camp simply stands there, and says what it waits for only when that takes a while
+  if (!hero) return camp.arrivalScreen(back, { words: slow ? `${stage.title}. This takes longer than usual` : `${stage.title}…`, since: openedAt });
+  return camp.loadingScreen(back, { step: stage.title, value: stage.progress, slow, version, hour: 'dawn', hero, ...(account && { account }) }, leave ? { back: leave } : {});
 }
 
 export function setLoadingScreenStage(stage: LoadingScreenStage): void {
@@ -131,7 +134,7 @@ export async function initializeLoadingScreen(): Promise<void> {
   stage.show(back => campLoadingScreen(camp, back, currentStage, Date.now() - stageChangedAt >= SLOW_LOADING_MS));
   slowTimer = setTimeout(() => { if (shown) stage.refresh(); }, SLOW_LOADING_MS + 50);
   const host = canvas.parentElement;
-  await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, traveller.hero ? { hour: 'dawn' } : 'signin');
+  await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, traveller.hero ? { hour: 'dawn' } : { hour: 'night', empty: true });
   // Another screen may have taken the camp, or the world its canvas, while the pictures were on their way.
   if (!shown || stage.bound) return;
   markGatewayFrameStarted();

@@ -131,6 +131,13 @@ export class ConnectionRecovery {
     this.cancelRetry();
     this.check();
   }
+  /** The player signed in again: what no retry could fix is fixed. */
+  signedIn(): void {
+    if (this.stopped || this.terminal !== 'sign-in-required') return;
+    this.terminal = null; this.attempt = 0;
+    this.dependencies.changed();
+    this.check();
+  }
   check(): void {
     if (this.stopped || this.terminal !== null || !this.allowed()) return;
     if (this.pending || this.hydrated) {

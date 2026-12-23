@@ -106,6 +106,7 @@ export class CampConnection {
   pause(): void { this.recovery.pause(); }
   resume(): void { this.recovery.resume(); this.lastHeartbeatAt = 0; this.heartbeat(); }
   retry(): void { this.recovery.retry(); }
+  signedIn(): void { this.recovery.signedIn(); }
   dispose(): void { clearInterval(this.watch); this.recovery.stop(); }
 
   enter(number: number): Promise<void> { return this.call((world) => world.reducers.enterAsCharacter({ number })); }

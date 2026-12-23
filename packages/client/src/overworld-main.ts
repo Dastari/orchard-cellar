@@ -40,6 +40,7 @@ import { orchardHarvestPrompt } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
 import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
+import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, trainedSkillCapabilities, farmingCropDefinition } from '@orchard/sim';
@@ -172,7 +173,7 @@ import type { ChunkTerrainWindow, TileBounds } from '@orchard/engine/chunk-terra
 import { terrainIndexAt, terrainTileBounds } from '@orchard/engine/terrain-index';
 import { WorldTouchInput, type WorldTouchPoint } from './world-touch-input.js';
 import { readTouchControlPreferences, writeTouchControlPreferences } from './touch-control-preferences.js';
-import { dismissLoadingScreen, setLoadingScreenStage, setLoadingTraveller, worldLoadingStage } from '@orchard/engine/loading-screen';
+import { dismissLoadingScreen, openedCamp, setLoadingScreenStage, setLoadingTraveller, worldLoadingStage } from '@orchard/engine/loading-screen';
 import { saveGatewayHandoff } from '@orchard/engine/gateway-handoff';
 import { isStandaloneWebApp, pwaClient } from './pwa.js';
 import {
@@ -182,7 +183,7 @@ import {
 } from './fullscreen.js';
 import { AudioBus } from '@orchard/engine/audio/audio-bus';
 import { CombatMusicSignal, hostileWithin, worldMusicContext } from './music-context.js';
-import { localProfilesEnabled, readOidcSession } from '@orchard/auth';
+import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
 import {
   OverworldConnection,
@@ -193,7 +194,7 @@ import {
 import { AvatarAnimationController, LocalActionPresentation, FrameVisualTickClock, PresentationCorrection, ProjectileSnapshotBuffer, RemoteSnapshotBuffer, RenderTickClock, VisualTickClock, presentationAuthorityTick, type SampledProjectile, type SampledRemote } from './net/netcode.js';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, drawOverworldPlaceable, drawPlayerHeadPortrait, drawPlayerPaperDoll, drawNpcPortrait, drawUiAsset, horseJumpPose, loadOverworldArt, type WorldVisualBounds } from '@orchard/engine/overworld-art';
 import { cameraAxisOffset, cameraAxisOffsetWithStartPadding } from '@orchard/engine/camera';
-import { snapGameplayCamera } from './gameplay-camera.js';
+import { gameplayAnchorOffset, snapGameplayCamera } from './gameplay-camera.js';
 import { clientLiveRowObstacles, createClientCollisionMap } from '@orchard/engine/collision';
 import { composeChunkCollisionMaps } from './chunk-collision-composition.js';
 import { drawAnimatedTerrain } from '@orchard/engine/animated-terrain';
@@ -335,7 +336,13 @@ if (import.meta.hot !== undefined && stopLongTaskObserver !== null) {
 }
 let latestLightCount = 0;
 const worldUpdateOverlay = new WorldUpdateOverlay();
-const worldGate = new WorldGate({ canvas, renderer, act: activateConnectionRecovery, hero: rememberedHero, version: import.meta.env.VITE_CLIENT_VERSION });
+const signInAgain = oidcConfigured && new URLSearchParams(location.search).get('slot') === null ? new SignInAgain({
+  canvas, changed: () => openedCamp()?.stage.refresh(), leave: () => { void beginOidcLogin('login'); },
+  go: () => network.signedIn(), other: () => { rememberPlaying(false); location.assign('/'); },
+}) : undefined;
+signInAgain?.know(readOidcSession());
+if (signInAgain !== undefined) onOidcSessionEnded(() => { rememberPlaying(false); location.assign('/'); });
+const worldGate = new WorldGate({ canvas, renderer, act: activateConnectionRecovery, hero: rememberedHero, version: import.meta.env.VITE_CLIENT_VERSION, signIn: () => signInAgain });
 let hasRenderedWorldFrame = false;
 /** When the current not-ready gap began, and what stands before the world meanwhile (BUG-040). */
 let worldGapStartedAt: number | null = null;
@@ -5312,6 +5319,9 @@ function renderFrame(alpha = 1): void {
     // The plate of a Delve run hangs over the north wall, where a door may be.
     lightingPreview?.cameraY ?? cameraAxisOffsetWithStartPadding(projectedLocalY + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
   );
+  // Names and speech stand on the same world-pass pixel as the figure under them.
+  const anchorOffsetX = (worldX: number): number => gameplayAnchorOffset(worldX, cameraX, scale);
+  const anchorOffsetY = (worldY: number): number => gameplayAnchorOffset(worldY, cameraY, scale);
   latestCameraX = cameraX;
   latestCameraY = cameraY;
   latestRenderedZoom = worldZoom;
@@ -6464,8 +6474,8 @@ function renderFrame(alpha = 1): void {
   let feedbackHint: GameFeedbackModel['world']['hint'] = null;
   let feedbackFishing: GameFeedbackModel['world']['fishing'] = null;
   const feedbackNames = !interfaceHidden && nameplatesVisible ? nameplates.map((nameplate) => ({
-    x: (nameplate.x - cameraX) * worldZoom / uiScale,
-    y: (nameplate.y - cameraY - 42) * worldZoom / uiScale,
+    x: anchorOffsetX(nameplate.x) * worldZoom / uiScale,
+    y: (anchorOffsetY(nameplate.y) - 42) * worldZoom / uiScale,
     text: nameplate.name, ...(nameplate.offline === true ? { offline: true } : {}),
   })) : [];
   if (!interfaceHidden && snapshot.fishingCast !== null && snapshot.identityHex !== null) {
@@ -6651,8 +6661,8 @@ function renderFrame(alpha = 1): void {
       const worldY = npcSpeaker !== undefined
         ? npcSpeaker.y / FIXED_UNITS_PER_PIXEL
         : renderedPosition?.y ?? (livePosition?.y ?? speech.y) / FIXED_UNITS_PER_PIXEL;
-      const screenX = (worldX - cameraX) * worldZoom / uiScale;
-      const screenY = (worldY - cameraY) * worldZoom / uiScale;
+      const screenX = anchorOffsetX(worldX) * worldZoom / uiScale;
+      const screenY = anchorOffsetY(worldY) * worldZoom / uiScale;
       const onScreen = screenX >= 0 && screenX <= canvasUiWidth
         && screenY >= 0 && screenY <= canvasUiHeight;
       if (!onScreen && speech.kind !== 'shout') continue;
@@ -6686,8 +6696,8 @@ function renderFrame(alpha = 1): void {
       if (renderedPosition === undefined && livePosition === undefined) continue;
       const worldX = renderedPosition?.x ?? livePosition!.x / FIXED_UNITS_PER_PIXEL;
       const worldY = renderedPosition?.y ?? livePosition!.y / FIXED_UNITS_PER_PIXEL;
-      const screenX = (worldX - cameraX) * worldZoom / uiScale;
-      const screenY = (worldY - cameraY) * worldZoom / uiScale;
+      const screenX = anchorOffsetX(worldX) * worldZoom / uiScale;
+      const screenY = anchorOffsetY(worldY) * worldZoom / uiScale;
       if (screenX < 0 || screenX > canvasUiWidth || screenY < 0 || screenY > canvasUiHeight) continue;
       const anchor: EdgeSpeechAnchor = {
         x: screenX,
@@ -6700,8 +6710,8 @@ function renderFrame(alpha = 1): void {
     const ownAnchor = snapshot.identityHex === null ? undefined : renderedPlayerAnchors.get(snapshot.identityHex);
     if (thought !== null && ownAnchor !== undefined
       && (snapshot.clock?.authorityTick ?? 0n) <= thought.expiresTick) {
-      const screenX = (ownAnchor.x - cameraX) * worldZoom / uiScale;
-      const screenY = (ownAnchor.y - cameraY) * worldZoom / uiScale;
+      const screenX = anchorOffsetX(ownAnchor.x) * worldZoom / uiScale;
+      const screenY = anchorOffsetY(ownAnchor.y) * worldZoom / uiScale;
       const anchor: EdgeSpeechAnchor = {
         x: screenX,
         y: screenY - speechBubbleHeadOffset(worldZoom, uiScale, localMount(snapshot) !== null),
@@ -6885,6 +6895,7 @@ function renderFrame(alpha = 1): void {
   }
   const veil = travel.veil(performance.now());
   if (veil > 0) { uiContext.save(); uiContext.globalAlpha = veil * (reducedMotionPreference.matches ? .5 : .85); uiContext.fillStyle = '#d6f4f2'; uiContext.fillRect(0, 0, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale); uiContext.restore(); }
+  worldGate.fade(uiContext);
   renderer.endUi();
   settleWorldArt(standInsBeforeFrame, performance.now());
   renderMetrics.recordStage('uiDraw', performance.now() - uiDrawStartedAt);

@@ -54,6 +54,8 @@ export class UiElement {
   focusable: boolean; disabled: boolean; label: string; focusGroup?: string;
   pointerMode: 'capture' | 'passthrough';
   rect = UI_EMPTY_RECT; clip = UI_EMPTY_RECT; contentRect = UI_EMPTY_RECT;
+  /** What rounding took from a `glide` element's place. Painting puts it back; layout and input stay whole. */
+  glide: UiPoint | null = null;
   measured: UiMeasurement = { min: { width: 0, height: 0 }, preferred: { width: 0, height: 0 } };
   measureWidth = -1; measureHeight = -1;
   /** Second measure cache slot: the previous size measured since the last invalidation. A row measures a child at

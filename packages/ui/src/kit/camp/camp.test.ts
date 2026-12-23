@@ -7,6 +7,7 @@ import {
   renameScreen, turned, type Backdrop, type CampCharacter, type CampChooseModel, type CampHost, type CampLooksModel, type CampScreen,
 } from './index.js';
 import { skillFace } from './choose.js';
+import { arrivalScreen, signInScreen, type CampFrameRoom } from './signin.js';
 import { dressed } from './figure.js';
 import { heldItemLook } from '../../wardrobe/index.js';
 
@@ -35,6 +36,7 @@ const written = (value = '') => new CanvasTextEditor({ value, maxLength: 20 });
 const make = (model: Partial<CampLooksModel> = {}, deeds = looksDeeds()) => (back: Backdrop) => createScreen(back, { looks: wren.looks, facing: 'down', tab: 'hair', part: 'hairKind', choices, name: written('Mara'), account: 'wren_player', ...model }, deeds);
 const hero = { looks: wren.looks, name: 'Wren', line: 'To Willow Creek' }, version = 'Version 1.2.3', run = (): void => undefined;
 
+let formRoom: CampFrameRoom | null = null;
 const SCREENS: Readonly<Record<string, (back: Backdrop) => CampScreen>> = {
   choose: choose(), many: choose({ characters: six, selected: 3 }), nobody: choose({ characters: [], selected: 0 }), new: choose({ characters: [fresh] }),
   deleted: choose({ selected: 2 }), full: choose({ characters: [...six, gone], selected: 6 }), elsewhere: choose({ characters: [{ ...wren, away: true }] }),
@@ -44,6 +46,13 @@ const SCREENS: Readonly<Record<string, (back: Backdrop) => CampScreen>> = {
   rename: back => renameScreen(choose()(back), { character: tam, name: written(tam.name) }, box()),
   delete: back => deleteScreen(choose({ selected: 1 })(back), { character: tam, typed: written(tam.name) }, box()),
   signin: back => accountScreen(back, { configured: true, canSwitch: true, version }, accountDeeds()),
+  arrival: back => arrivalScreen(back, { words: 'Looking for your characters…' }),
+  form: back => signInScreen(back, { name: 'sign-in-login', title: 'Sign in', version, form: { height: 340, place: room => { formRoom = room; } } }),
+  'long form': back => signInScreen(back, { name: 'sign-in-register', title: 'Create account', version, form: { height: 520, place: room => { formRoom = room; } } }),
+  'form over the world': back => signInScreen(back, { name: 'sign-in-login', title: 'Sign in again', bare: true, form: { height: 340, place: room => { formRoom = room; } } }),
+  'no form': back => signInScreen(back, { name: 'sign-in-refused-frame', title: 'Sign in', version, problem: { says: 'trouble', title: 'The form did not open here', text: 'Your browser may block it. It also has a page of its own.' },
+    main: { id: 'go', label: 'Open the page', run }, other: { id: 'again', label: 'Try again', run } }),
+  wait: back => signInScreen(back, { name: 'sign-in-wait', title: 'Sign in', version, wait: 'One moment…' }),
   refused: back => accountScreen(back, { configured: true, version, problem: 'The account page gave no answer. Try again in a moment.' }, accountDeeds()),
   welcome: back => accountScreen(back, { configured: true, version, signedIn: 'a_very_long_account_name' }, accountDeeds()),
   local: back => accountScreen(back, { configured: true, canSwitch: true, version, local: { names: ['Wren', 'Tam', 'Mara', 'Odette', 'Finch', 'Bram', 'Isolde'], selected: 5, editor: written() } }, accountDeeds()),
@@ -94,7 +103,17 @@ describe('the camp', () => {
     for (let at = 0; at < pixels.length; at += 4 * 97) colours.add(pixels[at]! << 16 | pixels[at + 1]! << 8 | pixels[at + 2]!);
     expect(colours.size).toBeGreaterThan(100);
     const { pictures } = stage.back;
-    expect([pictures.has('desk-night'), pictures.has('desk-dawn'), pictures.has('upright-night'), pictures.has('signin-wide')]).toEqual([true, false, false, false]);
+    expect([pictures.has('desk-night'), pictures.has('desk-dawn'), pictures.has('upright-night'), pictures.has('hello-night')]).toEqual([true, false, false, false]);
+    stage.dispose();
+  });
+
+  it.each(Object.entries(WINDOWS))('leaves room for the account server\'s form in the card, inside the window: %s', async (_name, window) => {
+    const { stage, draw } = await campTestStage(window), { width, height } = stage.host.design;
+    for (const name of ['form', 'long form', 'form over the world']) {
+      formRoom = null; stage.show(SCREENS[name]!); await draw(); const room = formRoom as CampFrameRoom | null;
+      expect(room, name).not.toBeNull(); const { x, y, w, h, across } = room!;
+      expect(across).toBe(width); expect(x, name).toBeGreaterThanOrEqual(0); expect(y, name).toBeGreaterThan(20); expect(x + w, name).toBeLessThanOrEqual(width); expect(y + h, name).toBeLessThanOrEqual(height); expect(w, name).toBeGreaterThan(300); expect(h, name).toBeGreaterThanOrEqual(86);
+    }
     stage.dispose();
   });
 

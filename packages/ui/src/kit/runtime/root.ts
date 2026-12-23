@@ -13,6 +13,17 @@ import { UiFocus } from './focus.js';
 import { UiInput, type UiRootPointer } from './input.js';
 import { uiPaintEntries, type UiPaintEntry } from './layers.js';
 export interface UiRootOptions { readonly onInvalidate?: () => void; readonly art?: UiKitArt; readonly scale?: UiScale; readonly dpr?: number; readonly label?: string; readonly reducedMotion?: boolean }
+/** Moves the painting of a gliding element, and all it holds, to the exact screen pixel it was placed on. */
+function glideInto(context: CanvasRenderingContext2D, element: UiElement): void {
+  let owner: UiElement | null = element;
+  while (owner && !owner.glide) owner = owner.parent;
+  if (!owner?.glide) return;
+  const { a, d, e, f } = context.getTransform(), { rect, glide } = owner;
+  // The nudge settles exact halves on one side, so float noise cannot make a still label tremble.
+  const onScreen = (value: number, scale: number, offset: number) => (Math.round(value * scale + offset + 1e-4) - offset) / scale;
+  context.translate(onScreen(rect.x + glide.x, a, e) - rect.x, onScreen(rect.y + glide.y, d, f) - rect.y);
+}
+
 export class UiRoot {
   readonly tree = new UiElement({ id: 'ui-root', kind: 'root', style: { display: 'stack', width: 'grow', height: 'grow' } });
   readonly animations = new UiAnimations();
@@ -109,7 +120,8 @@ export class UiRoot {
         if (!hook || element.clip.width <= 0 || element.clip.height <= 0) return;
         const clip = viewportClip ? uiIntersectRect(element.clip, viewportClip) : element.clip;
         if (clip.width <= 0 || clip.height <= 0) return;
-        context.save(); context.beginPath(); context.rect(clip.x, clip.y, clip.width, clip.height); context.clip();
+        context.save(); glideInto(context, element);
+        context.beginPath(); context.rect(clip.x, clip.y, clip.width, clip.height); context.clip();
         // `focused` is focus-visible: pointer and automatic focus don't light a control's focus look (BUG-064).
         try { hook(element, { art: this.art, context, now, focused: this.focus.current === element && this.focus.inputSource === 'keyboard',
           hovered: this.input.hovered?.isDescendantOf(element) ?? false, reducedMotion: this.reducedMotion }); }
