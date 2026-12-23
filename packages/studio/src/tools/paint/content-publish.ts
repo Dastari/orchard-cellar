@@ -45,7 +45,7 @@ export class ContentGoLive {
   sending = false; error: string | null = null; sure = false; chosen: bigint | null = null; #waits: bigint | null = null;
   constructor(readonly screen: ContentPage) {}
   async go(session: ContentSession, words: string): Promise<void> {
-    const { screen } = this, { model } = session, { headRevision } = model.snapshot(), note = words.trim() || changesInWords(session.changes.map(diff => ({ name: changeSubject(session, diff).name })));
+    const { screen } = this, { model } = session, { headRevision } = model.snapshot(), note = words.trim() || changeTitle(session, session.changes);
     this.sending = true; this.error = null; this.#waits = headRevision; screen.app.refresh();
     try { await model.publish(`${this.screen.name}.${crypto.randomUUID()}`, note); this.arrived(); } catch (error: unknown) { this.sending = false; this.#waits = null; this.error = contentRefusal(error); }
     screen.app.refresh();
@@ -62,6 +62,8 @@ export class ContentGoLive {
   }
 }
 
+/** What a change is called in the list. A person with their talk is one name. */
+export const changeTitle = (session: ContentSession, diffs: readonly DefinitionDiff[]): string => { const names = diffs.map(diff => changeSubject(session, diff).name); return changesInWords(names.filter(name => !names.some(other => name === `Talk: ${other}`)).map(name => ({ name }))); };
 /** Things that taking a change back would wipe out. Players may carry them, so that is refused here at once. The world looks for them too, from 0.103.0 on. */
 export const wipedOut = (diffs: readonly DefinitionDiff[]): readonly string[] => diffs.flatMap(diff => diff.kind === 'delete' && diff.before?.kind === 'item' ? [diff.before.displayName] : []);
 
@@ -87,7 +89,7 @@ export function contentPublishWindow(screen: ContentPage, session: ContentSessio
   return window([ui.heading(many === 0 ? 'Nothing has changed' : `${count(many, 'change', 'changes')} to ${screen.about}`), ...(many === 0 ? [ui.text('Change something first.')] : [changeRows(screen, session, state.diffs, `${screen.name}.publish`, true, most),
     ui.fact({ icon: faults.length === 0 ? 'check' : 'warn', name: faults.length === 0 ? 'The world can read it' : `${count(faults.length, 'thing', 'things')} to mend first`, value: faults.length === 0 ? 'Good' : 'Closed', tone: faults.length === 0 ? 'good' : 'bad' }), ...faults.slice(0, 2).map(({ message }) => ui.text(message, { wrap: true, layout: wide }))]),
     ...(goLive.error ? [bad(screen, goLive.error)] : []), ...(state.engineGate === 'requires_update' ? [bad(screen, 'This Studio is older than the world. Load the page again.')] : []),
-    ...(screen.writable ? many > 0 ? [ui.input({ id: `${screen.name}.publish.note`, label: 'Its name in the list', placeholder: changesInWords(state.diffs.map(diff => ({ name: changeSubject(session, diff).name }))), editor: screen.note, layout: wide }), ui.button({ id: `${screen.name}.publish.go`, label: 'Go live', icon: state.canPublish ? 'check' : 'lock', size: 'lg', tone: 'success', layout: wide, disabled: !state.canPublish, onPress: () => { void goLive.go(session, screen.note.snapshot().value); } })] : [] : [ui.text('You may look at everything. To change it you need the right for it.', { wrap: true, layout: wide })]),
+    ...(screen.writable ? many > 0 ? [ui.input({ id: `${screen.name}.publish.note`, label: 'Its name in the list', placeholder: changeTitle(session, state.diffs), editor: screen.note, layout: wide }), ui.button({ id: `${screen.name}.publish.go`, label: 'Go live', icon: state.canPublish ? 'check' : 'lock', size: 'lg', tone: 'success', layout: wide, disabled: !state.canPublish, onPress: () => { void goLive.go(session, screen.note.snapshot().value); } })] : [] : [ui.text('You may look at everything. To change it you need the right for it.', { wrap: true, layout: wide })]),
     ui.flex({ direction: 'row', gap: 4, width: 'grow', justify: 'end', shrink: 0 }, [...(many > 0 ? [away] : []), ui.button({ id: `${screen.name}.publish.before`, label: 'Changes before', icon: 'turn', size: 'sm', onPress: () => screen.toggle('before') })])]);
 }
 

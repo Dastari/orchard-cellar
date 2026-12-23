@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';
 import type { StudioFrameApp } from './app.js';
+import { changeTitle } from './content-publish.js';
 import { StudioPictures } from './pictures.js';
 import { PeopleScreen } from './people-screen.js';
 import { everybody } from './people-session.js';
@@ -48,7 +49,7 @@ describe('the page for people', () => {
     expect(person().home.tileX).toBeLessThan(start.tileX); expect(person().home.tileX).toBeGreaterThan(0); expect(screen.news?.state).toBe('needs'); session.undo(); expect(person().home).toEqual(start);
   });
   it('brings somebody new in beside the one on the page, and takes them away after a second word', () => {
-    const { app, screen, press, session, show } = table(); screen.show(SMITH, 'looks'); press('people.add'); const field = show().find(({ id }) => id === 'people.new.name')!; app.root.focus.set(field); for (const letter of 'Tobit') app.root.key({ key: letter }); press('people.new.make');
+    const { app, screen, press, session, show } = table(); screen.show(SMITH, 'looks'); press('people.add'); const field = show().find(({ id }) => id === 'people.new.name')!; app.root.focus.set(field); for (const letter of 'Tobit') app.root.key({ key: letter }); press('people.new.make'); expect(changeTitle(session, session.changes)).toBe('Tobit');
     expect(screen.person!.displayName).toBe('Tobit'); expect(session.person('npc:tobit')!.home.spaceId).toBe(session.person(SMITH)!.home.spaceId); expect(session.changes).toHaveLength(2);
     press('people.away'); expect(session.person('npc:tobit')).not.toBeNull(); press('people.away'); expect(session.person('npc:tobit')).toBeNull(); expect(session.changes).toHaveLength(0);
   });
