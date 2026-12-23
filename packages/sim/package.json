@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.51.0",
+  "version": "0.52.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,6 +13,7 @@
     "./living/ledger": "./src/living/ledger.ts",
     "./living/production": "./src/living/production.ts",
     "./pixel-magic": "./src/pixel-magic.ts",
+    "./spell-ice": "./src/spell-ice.ts",
     "./living/supper": "./src/living/supper.ts",
     "./living/overnight": "./src/living/overnight.ts",
     "./living/supply": "./src/living/supply.ts",
@@ -77,6 +78,7 @@
     "./equipment-loadout": "./src/equipment-loadout.ts",
     "./hearth-travel": "./src/hearth-travel.ts",
     "./travel": "./src/travel.ts",
+    "./memory-stones": "./src/memory-stones.ts",
     "./hearth-furniture-state": "./src/hearth-furniture-state.ts",
     "./hearth-seal-exchange": "./src/hearth-seal-exchange.ts",
     "./hearth-residence-expansion": "./src/hearth-residence-expansion.ts",
@@ -92,6 +94,7 @@
     "./skill-effects": "./src/skill-effects.ts",
     "./tile-targeting": "./src/tile-targeting.ts",
     "./crafting": "./src/crafting.ts",
+    "./smithing": "./src/smithing.ts",
     "./trades": "./src/trades.ts",
     "./tree-regrowth": "./src/tree-regrowth.ts",
     "./content/payload-hash": "./src/content/payload-hash.ts",

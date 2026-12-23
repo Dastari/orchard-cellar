@@ -41,6 +41,217 @@
     }
   },
   {
+    "id": "spell:chain_lightning",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Chain Lightning",
+    "road": "storm",
+    "order": 220,
+    "icon": "magic_storm_chain_lightning",
+    "spellKind": "arc",
+    "target": {
+      "kind": "enemy",
+      "range": 160,
+      "prompt": "the first enemy"
+    },
+    "price": {
+      "manaCenti": 2600
+    },
+    "castTicks": 12,
+    "cooldownTicks": 160,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 1000,
+      "damagePerIntCenti": 60,
+      "jumpCenti": 1600,
+      "targets": 4,
+      "radiusTiles": 4
+    },
+    "training": [
+      {
+        "capability": "magic_storm_chain_lightning",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "targets": 1
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 25,
+    "budget": "area",
+    "effect": "chain_lightning",
+    "sounds": {
+      "release": "spell_chain_lightning"
+    },
+    "learn": {
+      "skill": "magic_storm_chain_lightning"
+    }
+  },
+  {
+    "id": "spell:charge",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Charge",
+    "road": "storm",
+    "order": 205,
+    "icon": "magic_storm_charge",
+    "spellKind": "charge",
+    "target": {
+      "kind": "tile",
+      "range": 40,
+      "prompt": "a storm jar"
+    },
+    "price": {
+      "manaCenti": 2500
+    },
+    "castTicks": 30,
+    "cooldownTicks": 200,
+    "recoveryTicks": 5,
+    "numbers": {
+      "jars": 1,
+      "jarTicks": 1200
+    },
+    "training": [
+      {
+        "capability": "magic_storm_charge",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "jarTicks": 600
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "practice": 12,
+    "budget": "help",
+    "effect": "charge",
+    "sounds": {
+      "impact": "spell_charge"
+    },
+    "learn": {
+      "skill": "magic_storm_charge"
+    }
+  },
+  {
+    "id": "spell:daybreak",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Daybreak",
+    "road": "light",
+    "order": 430,
+    "icon": "magic_wisp_daybreak",
+    "spellKind": "burst",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 3000
+    },
+    "castTicks": 12,
+    "cooldownTicks": 400,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 900,
+      "damagePerIntCenti": 50,
+      "targets": 4,
+      "reachPixels": 96,
+      "undeadOnly": 1
+    },
+    "training": [
+      {
+        "capability": "magic_wisp_daybreak",
+        "ranks": 1,
+        "adds": {
+          "damageCenti": 300
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 25,
+    "budget": "area",
+    "effect": "daybreak",
+    "sounds": {
+      "impact": "spell_daybreak"
+    },
+    "learn": {
+      "primer": "item:daybreak_book",
+      "level": 20
+    }
+  },
+  {
+    "id": "spell:ember_storm",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Ember Storm",
+    "road": "fire",
+    "order": 140,
+    "icon": "magic_fire_ember_storm",
+    "spellKind": "storm",
+    "target": {
+      "kind": "tile",
+      "range": 160,
+      "prompt": "the middle of the storm"
+    },
+    "price": {
+      "manaCenti": 4000
+    },
+    "castTicks": 20,
+    "cooldownTicks": 500,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 900,
+      "damagePerIntCenti": 50,
+      "targets": 8,
+      "strikesPerTarget": 3,
+      "strikeEveryTicks": 8,
+      "warnTicks": 12,
+      "reachPixels": 40,
+      "speed": 16
+    },
+    "training": [
+      {
+        "capability": "magic_fire_ember_storm",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "targets": 2
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 30,
+    "budget": "area",
+    "effect": "ember_storm",
+    "sounds": {
+      "release": "spell_fire_throw",
+      "impact": "spell_ember_storm"
+    },
+    "learn": {
+      "skill": "magic_fire_ember_storm"
+    }
+  },
+  {
     "id": "spell:fire",
     "kind": "spell",
     "schemaVersion": 1,
@@ -118,6 +329,121 @@
     }
   },
   {
+    "id": "spell:flame_burst",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Flame Burst",
+    "road": "fire",
+    "order": 120,
+    "icon": "magic_fire_flame_burst",
+    "spellKind": "burst",
+    "target": {
+      "kind": "tile",
+      "range": 160,
+      "prompt": "the middle of the ring"
+    },
+    "price": {
+      "manaCenti": 2800
+    },
+    "castTicks": 12,
+    "cooldownTicks": 120,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 1000,
+      "damagePerIntCenti": 60,
+      "targets": 4,
+      "reachPixels": 32,
+      "speed": 16,
+      "lightsFires": 1
+    },
+    "training": [
+      {
+        "capability": "magic_fire_flame_burst",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "damageCenti": 300
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 20,
+    "budget": "area",
+    "effect": "flame_burst",
+    "sounds": {
+      "release": "spell_fire_throw",
+      "impact": "spell_flame_burst"
+    },
+    "learn": {
+      "skill": "magic_fire_flame_burst"
+    }
+  },
+  {
+    "id": "spell:flame_wall",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Flame Wall",
+    "road": "fire",
+    "order": 130,
+    "icon": "magic_fire_flame_wall",
+    "spellKind": "wall",
+    "target": {
+      "kind": "tile",
+      "range": 128,
+      "prompt": "the middle of the line"
+    },
+    "price": {
+      "manaCenti": 3000
+    },
+    "castTicks": 12,
+    "cooldownTicks": 280,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 250,
+      "damagePerIntCenti": 15,
+      "durationTicks": 120,
+      "strikeEveryTicks": 20,
+      "strikesPerTarget": 4,
+      "targets": 4,
+      "speed": 16
+    },
+    "training": [
+      {
+        "capability": "magic_fire_flame_wall",
+        "ranks": 1,
+        "adds": {
+          "durationTicks": 40
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 25,
+    "budget": "area",
+    "effect": "flame_wall",
+    "sounds": {
+      "release": "spell_fire_throw",
+      "impact": "spell_flame_wall"
+    },
+    "learn": {
+      "primer": "item:flame_wall_book",
+      "level": 24
+    }
+  },
+  {
     "id": "spell:frost_shard",
     "kind": "spell",
     "schemaVersion": 1,
@@ -174,6 +500,48 @@
     }
   },
   {
+    "id": "spell:harvest_moon",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Harvest Moon",
+    "road": "rain",
+    "order": 350,
+    "icon": "magic_rain_harvest_moon",
+    "spellKind": "moon",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 8000
+    },
+    "castTicks": 80,
+    "cooldownTicks": 600,
+    "recoveryTicks": 5,
+    "numbers": {
+      "radiusTiles": 5,
+      "durationTicks": 126000
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "openSky": true,
+    "practice": 60,
+    "budget": "help",
+    "effect": "harvest_moon",
+    "sounds": {
+      "impact": "spell_harvest_moon"
+    },
+    "learn": {
+      "skill": "magic_rain_harvest_moon"
+    }
+  },
+  {
     "id": "spell:hearth_recall",
     "kind": "spell",
     "schemaVersion": 1,
@@ -201,6 +569,49 @@
     },
     "learn": {
       "skill": "magic_ways_hearth"
+    }
+  },
+  {
+    "id": "spell:ice_path",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Ice Path",
+    "road": "rain",
+    "order": 345,
+    "icon": "magic_rain_ice_path",
+    "spellKind": "ice",
+    "target": {
+      "kind": "direction",
+      "range": 80,
+      "prompt": "the water you want to cross"
+    },
+    "price": {
+      "manaCenti": 2500
+    },
+    "castTicks": 12,
+    "cooldownTicks": 200,
+    "recoveryTicks": 5,
+    "numbers": {
+      "targets": 5,
+      "durationTicks": 400
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "practice": 20,
+    "budget": "help",
+    "effect": "ice_path",
+    "sounds": {
+      "impact": "spell_ice_path"
+    },
+    "learn": {
+      "skill": "magic_rain_ice_path"
     }
   },
   {
@@ -265,6 +676,37 @@
     }
   },
   {
+    "id": "spell:mark",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Mark",
+    "road": "ways",
+    "order": 510,
+    "icon": "magic_ways_mark",
+    "spellKind": "mark",
+    "target": {
+      "kind": "chosen"
+    },
+    "price": {
+      "manaCenti": 4000
+    },
+    "castTicks": 60,
+    "cooldownTicks": 200,
+    "recoveryTicks": 5,
+    "numbers": {},
+    "training": [],
+    "practice": 20,
+    "budget": "help",
+    "effect": "mark",
+    "sounds": {
+      "charge": "travel_mark_charge",
+      "impact": "travel_mark_set"
+    },
+    "learn": {
+      "skill": "magic_ways_mark"
+    }
+  },
+  {
     "id": "spell:mend",
     "kind": "spell",
     "schemaVersion": 1,
@@ -306,6 +748,36 @@
     },
     "learn": {
       "skill": "magic_wisp_mend"
+    }
+  },
+  {
+    "id": "spell:portal",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Portal",
+    "road": "ways",
+    "order": 530,
+    "icon": "magic_ways_portal",
+    "spellKind": "portal",
+    "target": {
+      "kind": "chosen"
+    },
+    "price": {
+      "manaCenti": 8000
+    },
+    "castTicks": 60,
+    "cooldownTicks": 18000,
+    "recoveryTicks": 5,
+    "numbers": {},
+    "training": [],
+    "practice": 60,
+    "budget": "help",
+    "effect": "portal",
+    "sounds": {
+      "charge": "travel_portal_charge"
+    },
+    "learn": {
+      "skill": "magic_ways_portal"
     }
   },
   {
@@ -448,6 +920,89 @@
     }
   },
   {
+    "id": "spell:recall",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Recall",
+    "road": "ways",
+    "order": 515,
+    "icon": "magic_ways_recall",
+    "spellKind": "recall",
+    "target": {
+      "kind": "chosen"
+    },
+    "price": {
+      "manaCenti": 6000
+    },
+    "castTicks": 120,
+    "cooldownTicks": 2400,
+    "recoveryTicks": 5,
+    "numbers": {},
+    "training": [],
+    "practice": 40,
+    "budget": "help",
+    "effect": "recall",
+    "sounds": {
+      "charge": "travel_recall_charge"
+    },
+    "learn": {
+      "skill": "magic_ways_mark"
+    }
+  },
+  {
+    "id": "spell:root_snare",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Root Snare",
+    "road": "rain",
+    "order": 330,
+    "icon": "magic_rain_root_snare",
+    "spellKind": "snare",
+    "target": {
+      "kind": "tile",
+      "range": 144,
+      "prompt": "the middle of the ring"
+    },
+    "price": {
+      "manaCenti": 2200
+    },
+    "castTicks": 12,
+    "cooldownTicks": 240,
+    "recoveryTicks": 5,
+    "numbers": {
+      "holdTicks": 40,
+      "targets": 3,
+      "reachPixels": 24
+    },
+    "training": [
+      {
+        "capability": "magic_rain_root_snare",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "holdTicks": 20
+        }
+      },
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 20,
+    "budget": "hold",
+    "effect": "root_snare",
+    "sounds": {
+      "impact": "spell_root_snare"
+    },
+    "learn": {
+      "skill": "magic_rain_root_snare"
+    }
+  },
+  {
     "id": "spell:spark",
     "kind": "spell",
     "schemaVersion": 1,
@@ -500,6 +1055,166 @@
     },
     "learn": {
       "skill": "magic_storm_spark"
+    }
+  },
+  {
+    "id": "spell:thunderclap",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Thunderclap",
+    "road": "storm",
+    "order": 210,
+    "icon": "magic_storm_thunderclap",
+    "spellKind": "burst",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 1800
+    },
+    "castTicks": 4,
+    "cooldownTicks": 160,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 300,
+      "damagePerIntCenti": 30,
+      "targets": 4,
+      "reachPixels": 40,
+      "pushTiles": 2,
+      "fallTicks": 20,
+      "shakesFruit": 1
+    },
+    "training": [
+      {
+        "capability": "magic_storm_thunderclap",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "pushTiles": 1
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 20,
+    "budget": "area",
+    "effect": "thunderclap",
+    "sounds": {
+      "impact": "spell_thunderclap"
+    },
+    "learn": {
+      "skill": "magic_storm_thunderclap"
+    }
+  },
+  {
+    "id": "spell:thunderhead",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Thunderhead",
+    "road": "storm",
+    "order": 230,
+    "icon": "magic_storm_thunderhead",
+    "spellKind": "storm",
+    "target": {
+      "kind": "tile",
+      "range": 160,
+      "prompt": "the ground under the cloud"
+    },
+    "price": {
+      "manaCenti": 3500
+    },
+    "castTicks": 20,
+    "cooldownTicks": 500,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 1400,
+      "damagePerIntCenti": 80,
+      "targets": 4,
+      "strikesPerTarget": 2,
+      "strikeEveryTicks": 36,
+      "warnTicks": 4,
+      "reachPixels": 32,
+      "speed": 16,
+      "jars": 2,
+      "jarTicks": 1200
+    },
+    "training": [
+      {
+        "capability": "magic_storm_thunderhead",
+        "ranks": 1,
+        "adds": {
+          "targets": 1
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 30,
+    "budget": "area",
+    "effect": "thunderhead",
+    "sounds": {
+      "release": "spell_spark",
+      "impact": "spell_thunderhead"
+    },
+    "learn": {
+      "primer": "item:thunderhead_book",
+      "level": 26
+    }
+  },
+  {
+    "id": "spell:ward",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Ward",
+    "road": "light",
+    "order": 420,
+    "icon": "magic_wisp_ward",
+    "spellKind": "ward",
+    "target": {
+      "kind": "friend",
+      "range": 96,
+      "prompt": "a friend, or the ground for yourself"
+    },
+    "price": {
+      "manaCenti": 2000
+    },
+    "castTicks": 6,
+    "cooldownTicks": 300,
+    "recoveryTicks": 5,
+    "numbers": {
+      "healCenti": 2000,
+      "durationTicks": 240
+    },
+    "training": [
+      {
+        "capability": "magic_wisp_ward",
+        "ranks": 3,
+        "above": 1,
+        "adds": {
+          "healCenti": 400
+        }
+      }
+    ],
+    "practice": 15,
+    "budget": "heal",
+    "effect": "ward",
+    "sounds": {
+      "release": "spell_ward"
+    },
+    "learn": {
+      "skill": "magic_wisp_ward"
     }
   },
   {

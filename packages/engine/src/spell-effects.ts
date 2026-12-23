@@ -17,6 +17,7 @@ export type SpellPhase =
   /** From the release on, also while the bolt is under way. */ | 'release'
   /** From the release to the impact only. */ | 'flight'
   /** From the impact on. */ | 'impact'
+  /** What lasts took a blow: a ward. */ | 'hit'
   /** A lasting effect was taken away early. */ | 'end';
 export type SpellPlace =
   /** Tip of the staff or wand. */ | 'tip'
@@ -53,6 +54,11 @@ interface LayerBase {
   /** First and last tick within the phase. */
   readonly from?: number;
   readonly to?: number;
+  /** Only for spells that stay as long as their row says. `stays`: `to` counts from the moment they go. `goes`: `from` too. */
+  readonly span?: 'stays' | 'goes';
+  /** Once for each strike of the view, in the time of that strike. `cell`: where it falls. `place`: at the layer's own
+   * place. An arc begins above, halfway from its place to the strike, and ends on it. */
+  readonly strikes?: 'cell' | 'place';
   readonly dx?: number;
   readonly dy?: number;
   readonly ramp?: SpellRamp;
@@ -132,6 +138,10 @@ export interface SpellCellsLayer extends LayerBase {
   readonly life: number;
   /** Repeats until `to`; each time at another spot of the cell. */
   readonly repeat?: number;
+  /** Each cell this many ticks after the one before, instead of all in a jumble. */
+  readonly inTurn?: number;
+  /** Only every other cell: the even or the odd ones, so that neighbours can have art of their own. */
+  readonly half?: 0 | 1;
   /** This many of them on each cell, each in its own time. */
   readonly lanes?: number;
   readonly scatter: number;
@@ -150,6 +160,10 @@ export interface SpellLight {
   /** tick, strength, tick, strength ... within the phase. 1 is a torch, above 1 is a flash. */
   readonly curve: readonly number[];
   readonly flicker?: number;
+  /** Shines with the last value until the spell goes, or begins when it goes. */
+  readonly span?: 'stays' | 'goes';
+  /** On each strike of the view, in its own time. */
+  readonly strikes?: boolean;
   /** Counts as a bright flash: at most three a second are shown, and none with reduced flashes. */
   readonly flash?: boolean;
   /** Swallows light instead of giving it. */
@@ -168,11 +182,18 @@ export interface SpellEffect {
   readonly start?: 'tip' | 'caster';
   /** It goes on from one creature to the next: they are the cells of the view. */
   readonly jumps?: boolean;
-  /** How the target is marked while the spell gathers. */
-  readonly aim?: 'point' | 'area';
+  /** It lies on whole tiles, which the cast names one after the other: they are the cells of the view. */
+  readonly tiles?: boolean;
+  /** It falls in strikes, each at its own place and time. */
+  readonly strikes?: boolean;
+  /** Some of it is shown for as long as the row lasts. */
+  readonly stays?: boolean;
+  /** How the target is marked while the spell gathers: one spot, a square of tiles, a ring as wide as the spell reaches,
+   * or a line across the way. */
+  readonly aim?: 'point' | 'area' | 'ring' | 'line';
   readonly layers: readonly SpellLayer[];
   readonly lights: readonly SpellLight[];
-  /** Ticks after the impact until the last trace is gone. */
+  /** Ticks after the impact, or after the time that it stays, until the last trace is gone. */
   readonly after: number;
 }
 
@@ -188,18 +209,27 @@ export interface SpellView {
   impact: number;
   cancelled: number;
   ended: number;
+  /** When it last took a blow. */
+  hit: number;
+  /** How long the cast gathers, and how long it stays after the impact. */
+  charge: number;
+  stay: number;
+  /** World pixels round the middle, for a ring. */
+  reach: number;
   wide: boolean;
   readonly places: Readonly<Record<SpellPlace, SpellPoint>>;
   /** x, y of each cell that is touched. */
   readonly cells: Float32Array;
+  /** For strikes: ticks after the impact at which each begins. */
+  readonly cellAt: Float32Array;
   cellCount: number;
 }
 export const MAX_SPELL_CELLS = 25;
 export function createSpellView(effect: SpellEffect): SpellView {
   const point = (): SpellPoint => ({ x: 0, y: 0 });
-  return { id: 0, effect, tick: 0, start: 0, release: -1, impact: -1, cancelled: -1, ended: -1, wide: false,
+  return { id: 0, effect, tick: 0, start: 0, release: -1, impact: -1, cancelled: -1, ended: -1, hit: -1, charge: SPELL_CHARGE_TICKS, stay: 0, reach: 0, wide: false,
     places: { tip: point(), origin: point(), head: point(), aim: point(), ground: point(), caster: point(), target: point(), follower: point() },
-    cells: new Float32Array(MAX_SPELL_CELLS * 2), cellCount: 0 };
+    cells: new Float32Array(MAX_SPELL_CELLS * 2), cellAt: new Float32Array(MAX_SPELL_CELLS), cellCount: 0 };
 }
 /** Ticks since the phase began, or -1 while it is not running. */
 export function spellPhaseTime(view: SpellView, phase: SpellPhase): number {
@@ -211,6 +241,7 @@ export function spellPhaseTime(view: SpellView, phase: SpellPhase): number {
     case 'release': return released ? tick - release : -1;
     case 'flight': return released && (impact < 0 || tick < impact) ? tick - release : -1;
     case 'impact': return released && impact >= 0 && tick >= impact && (ended < 0 || tick < ended) ? tick - impact : -1;
+    case 'hit': return view.hit >= 0 && tick >= view.hit && ended < 0 ? tick - view.hit : -1;
     case 'end': return ended >= 0 && tick >= ended ? tick - ended : -1;
   }
 }
@@ -326,18 +357,29 @@ export class SpellPainter {
     const density = worldDetailScale(context) > 1 ? 2 : 1, light = lit ? receiverColor(context) : undefined; this.lit = lit; this.lift = options.lift ?? 0;
     for (const layer of view.effect.layers) {
       if (layer.depth !== depth || (layer.lit === true) !== lit) continue;
-      const t = layerTime(view, layer, options); if (t < 0) continue;
       const place = view.places[layer.at], x = place.x + (layer.dx ?? 0), y = place.y + (layer.dy ?? 0), ramp = layer.ramp ?? view.effect.ramp;
-      context.globalAlpha = layer.alpha ?? 1;
-      switch (layer.kind) {
-        case 'sprite': this.sprite(context, view, layer, t, x, y, ramp, camera, density); break;
-        case 'trail': this.trail(context, view, layer, t, ramp, camera, density); break;
-        case 'motes': this.motes(context, view, layer, t, x, y, light === undefined ? ramp : litRamp(ramp, light), camera, density, options); break;
-        case 'arc': this.arc(context, view, layer, t, x, y, ramp, camera, density, options); break;
-        case 'cells': this.cells(context, view, layer, t, ramp, camera, density); break;
+      if (layer.strikes !== undefined) {
+        for (let cell = 0; cell < view.cellCount; cell += 1) {
+          const t = layerTime(view, layer, options, cell); if (t < 0) continue;
+          const cellX = view.cells[cell * 2]!, cellY = view.cells[cell * 2 + 1]!, own = layer.strikes === 'cell';
+          if (layer.kind === 'arc') { context.globalAlpha = layer.alpha ?? 1; this.arc(context, view, layer, t, x + (cellX - place.x) * .5, y, ramp, camera, density, options, cellX, cellY, cell); }
+          else if (own) this.layer(context, view, layer, t, cellX + (layer.dx ?? 0), cellY + (layer.dy ?? 0), ramp, light, camera, density, options, cell); else this.layer(context, view, layer, t, x, y, ramp, light, camera, density, options, cell);
+        }
+        continue;
       }
+      const t = layerTime(view, layer, options); if (t >= 0) this.layer(context, view, layer, t, x, y, ramp, light, camera, density, options, 0);
     }
     context.globalAlpha = 1;
+  }
+  private layer(context: CanvasRenderingContext2D, view: SpellView, layer: SpellLayer, t: number, x: number, y: number, ramp: SpellRamp, light: RgbColor | undefined, camera: SpellCamera, density: 1 | 2, options: SpellPaintOptions, strike: number): void {
+    context.globalAlpha = layer.alpha ?? 1;
+    switch (layer.kind) {
+      case 'sprite': this.sprite(context, view, layer, t, x, y, ramp, camera, density); break;
+      case 'trail': this.trail(context, view, layer, t, ramp, camera, density); break;
+      case 'motes': this.motes(context, view, layer, t, x, y, light === undefined ? ramp : litRamp(ramp, light), camera, density, options, strike * 977); break;
+      case 'arc': { const end = view.places[layer.end]; this.arc(context, view, layer, t, x, y, ramp, camera, density, options, end.x, end.y, 0); break; }
+      case 'cells': this.cells(context, view, layer, t, ramp, camera, density); break;
+    }
   }
   private draw(context: CanvasRenderingContext2D, art: SpellArt, ramp: SpellRamp, frame: number, x: number, y: number, camera: SpellCamera, density: 1 | 2): void {
     const strip = this.art.frame(art, ramp, density, Math.max(0, Math.min(art.frames - 1, Math.floor(frame)))); if (strip === null) return;
@@ -350,7 +392,7 @@ export class SpellPainter {
     } else context.drawImage(strip.canvas, strip.frame * art.width, 0, art.width, art.height, left, top, art.width * scale, art.height * scale);
   }
   private sprite(context: CanvasRenderingContext2D, view: SpellView, layer: SpellSpriteLayer, t: number, x: number, y: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2): void {
-    const art = 'id' in layer.art ? layer.art : layer.art[view.wide ? 1 : 0], from = layer.from ?? 0, to = layer.to ?? phaseLength(view, layer.phase);
+    const art = 'id' in layer.art ? layer.art : layer.art[view.wide ? 1 : 0], from = layerFrom(view, layer), to = layerTo(view, layer);
     const { origin, aim } = view.places;
     const frame = layer.turn ? Math.round(Math.atan2(aim.y - origin.y, aim.x - origin.x) / (Math.PI * 2) * art.frames + art.frames) % art.frames : layer.every === undefined ? (t - from) / Math.max(.001, to - from) * art.frames : Math.floor((t - from) / layer.every + view.id) % art.frames;
     const alpha = (layer.alpha ?? 1) * (layer.fade === undefined ? 1 : Math.min(1, Math.ceil((to - t) / layer.fade * 4) / 4));
@@ -368,9 +410,9 @@ export class SpellPainter {
       this.draw(context, layer.art, ramp, age * layer.art.frames, scratch.x + side, scratch.y + (spellChance(view.id, i, 5) - .5) * layer.jitter - drift, camera, density);
     }
   }
-  private motes(context: CanvasRenderingContext2D, view: SpellView, layer: SpellMotesLayer, t: number, x: number, y: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2, options: SpellPaintOptions): void {
+  private motes(context: CanvasRenderingContext2D, view: SpellView, layer: SpellMotesLayer, t: number, x: number, y: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2, options: SpellPaintOptions, more = 0): void {
     const { count, life, burst, radius, squash = 1, swirl = 0, rise = 0, hop = 0, sway = 0, cone, tone, size, look, cells } = layer;
-    const from = layer.from ?? 0, last = (layer.to ?? phaseLength(view, layer.phase)) - life, { scale } = camera, unit = scale / density;
+    const from = layerFrom(view, layer), last = layerTo(view, layer) - life, { scale } = camera, unit = scale / density;
     const heading = cone === undefined ? 0 : Math.atan2(view.places.aim.y - view.places.origin.y, view.places.aim.x - view.places.origin.x) + (cone < 0 ? Math.PI : 0);
     const baseX = Math.round(x * scale) - Math.round(camera.x * scale), baseY = Math.round(y * scale) - Math.round(camera.y * scale);
     for (let i = 0; i < count && options.motes > 0; i += 1) {
@@ -378,7 +420,7 @@ export class SpellPainter {
       const offset = burst ? 0 : i / count * life, turn = burst ? 0 : Math.floor((t - from - offset) / life), born = from + offset + turn * life;
       if (turn < 0 || born > last + .001 && !burst) continue;
       const age = (t - born) / (burst ? life * (.6 + .4 * spellChance(view.id, i, 9)) : life); if (age < 0 || age >= 1) continue;
-      const seed = i + turn * 131, a = spellChance(view.id, seed, 1), b = spellChance(view.id, seed, 2), c = spellChance(view.id, seed, 7);
+      const seed = i + turn * 131 + more, a = spellChance(view.id, seed, 1), b = spellChance(view.id, seed, 2), c = spellChance(view.id, seed, 7);
       const angle = (cone === undefined ? a * Math.PI * 2 : heading + (a - .5) * 2 * Math.abs(cone)) + swirl * age * Math.PI * 2;
       const reach = radius[0] * (radius[1] < radius[0] ? .7 + b * .3 : b) + (radius[1] * (.45 + b * .55) - radius[0] * (radius[1] < radius[0] ? .7 + b * .3 : b)) * (radius[1] < radius[0] ? age * age : 1 - (1 - age) ** 2);
       let u = Math.cos(angle) * reach + (sway === 0 ? 0 : Math.sin(age * 5 + c * 6.3) * sway), v = Math.sin(angle) * reach * squash - rise * age * (.6 + c * .6) - hop * (.5 + c * .7) * 4 * age * (1 - age);
@@ -391,8 +433,8 @@ export class SpellPainter {
       else context.fillRect(px - (side >> 1), py - (side >> 1), side, side);
     }
   }
-  private arc(context: CanvasRenderingContext2D, view: SpellView, layer: SpellArcLayer, t: number, x: number, y: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2, options: SpellPaintOptions): void {
-    const end = view.places[layer.end], x2 = end.x + (layer.endDx ?? 0), y2 = end.y + (layer.endDy ?? 0), turn = options.calm ? 0 : Math.floor(t / layer.every);
+  private arc(context: CanvasRenderingContext2D, view: SpellView, layer: SpellArcLayer, t: number, x: number, y: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2, options: SpellPaintOptions, endX: number, endY: number, strike: number): void {
+    const x2 = endX + (layer.endDx ?? 0), y2 = endY + (layer.endDy ?? 0), turn = (options.calm ? 0 : Math.floor(t / layer.every)) + strike * 31;
     this.jagged(context, x, y, x2, y2, layer.bend, layer.width, ramp, layer.tone, view.id * 7 + turn, camera, density);
     if (layer.hop !== undefined) for (let k = 0, fromX = x2, fromY = y2; k < view.cellCount && t >= (layer.from ?? 0) + (k + 1) * layer.hop; k += 1) {
       const toX = view.cells[k * 2]! + (layer.endDx ?? 0), toY = view.cells[k * 2 + 1]! + (layer.endDy ?? 0);
@@ -420,10 +462,11 @@ export class SpellPainter {
     }
   }
   private cells(context: CanvasRenderingContext2D, view: SpellView, layer: SpellCellsLayer, t: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2): void {
-    const from = layer.from ?? 0, to = layer.to ?? phaseLength(view, layer.phase), { repeat, lanes = 1 } = layer;
+    const from = layerFrom(view, layer), to = layerTo(view, layer), { repeat, lanes = 1 } = layer, life = layer.life + (layer.span === 'stays' && repeat === undefined ? view.stay : 0);
     for (let n = 0; n < view.cellCount * lanes; n += 1) {
-      const i = n % view.cellCount, wait = from + spellChance(view.id, n, 31) * layer.stagger, turn = repeat === undefined ? 0 : Math.floor((t - wait) / repeat); if (t < wait || turn < 0) continue;
-      const born = wait + turn * (repeat ?? 0), age = (t - born) / layer.life; if (age >= 1 || born + layer.life > to + .001) continue;
+      const i = n % view.cellCount; if (layer.half !== undefined && i % 2 !== layer.half) continue;
+      const wait = from + (layer.inTurn === undefined ? spellChance(view.id, n, 31) * layer.stagger : i * layer.inTurn), turn = repeat === undefined ? 0 : Math.floor((t - wait) / repeat); if (t < wait || turn < 0) continue;
+      const born = wait + turn * (repeat ?? 0), age = (t - born) / life; if (age >= 1 || born + life > to + .001) continue;
       const x = view.cells[i * 2]! + (spellChance(view.id + turn, n, 32) - .5) * layer.scatter + (layer.dx ?? 0), y = view.cells[i * 2 + 1]! + (spellChance(view.id + turn, n, 33) - .5) * layer.scatter + (layer.dy ?? 0);
       this.draw(context, layer.art, ramp, age * layer.art.frames, x, y, camera, density);
     }
@@ -451,23 +494,29 @@ function bendAt(p: number, bend: number, seed: number, x: number, y: number, x2:
 }
 function phaseLength(view: SpellView, phase: SpellPhase): number {
   switch (phase) {
-    case 'charge': return view.release >= 0 ? view.release - view.start : view.effect.chargeTicks ?? SPELL_CHARGE_TICKS;
+    case 'charge': return view.release >= 0 ? view.release - view.start : view.effect.chargeTicks ?? view.charge;
     case 'flight': return Math.max(0, view.impact - view.release);
-    case 'impact': case 'release': return view.effect.after;
-    case 'cancel': case 'end': return SPELL_END_TICKS;
+    case 'impact': case 'release': return view.effect.after + view.stay;
+    case 'cancel': case 'hit': case 'end': return SPELL_END_TICKS;
   }
 }
-/** The server releases a cast after this many ticks. */
+/** Most casts gather for this many ticks. */
 export const SPELL_CHARGE_TICKS = 6;
 /** The longest a cancelled or a taken away spell needs to go out. */
 export const SPELL_END_TICKS = 14;
-/** Ticks within the phase, or -1 while the layer is not shown. */
-function layerTime(view: SpellView, layer: SpellLayer, options: SpellPaintOptions): number {
+const layerFrom = (view: SpellView, layer: SpellLayer): number => (layer.span === 'goes' ? view.stay : 0) + (layer.from ?? 0);
+const layerTo = (view: SpellView, layer: SpellLayer): number => layer.to === undefined ? phaseLength(view, layer.phase) : (layer.span === undefined ? 0 : view.stay) + layer.to;
+/** Ticks within the phase, or within that strike, or -1 while the layer is not shown. */
+function layerTime(view: SpellView, layer: SpellLayer, options: SpellPaintOptions, strike = -1): number {
   if (options.calm && layer.decorative) return -1;
   let t = spellPhaseTime(view, layer.phase);
   // What was shed under way still burns out after the hit.
   if (layer.kind === 'trail' && layer.phase === 'flight') { t = spellPhaseTime(view, 'release'); if (t < 0 || view.impact < 0 || t > view.impact - view.release + layer.life) return -1; return t; }
-  return t < (layer.from ?? 0) || layer.to !== undefined && t >= layer.to ? -1 : t;
+  if (layer.strikes !== undefined && t >= 0) {
+    if (strike < 0) { for (let cell = 0; cell < view.cellCount; cell += 1) if (layerTime(view, layer, options, cell) >= 0) return t; return -1; }
+    t -= view.cellAt[strike]!;
+  }
+  return t < layerFrom(view, layer) || layer.to !== undefined && t >= layerTo(view, layer) ? -1 : t;
 }
 
 // ---- light ------------------------------------------------------------------------------------------------------------

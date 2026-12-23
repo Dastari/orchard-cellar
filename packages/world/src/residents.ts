@@ -25,7 +25,7 @@ import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
 import { villageHousing, villageHomes, rentedHomes, kitchenHours } from '../../sim/src/living/harbour.js';
 import { createResident, type Resident } from '../../sim/src/living/intentions.js';
-import { advance, present, route, same, site, type Point, type Site } from './resident-route.js';
+import { advance, present, route, same, site, walk, type Point, type Site } from './resident-route.js';
 import type { WorldReducerContext } from './index.js';
 
 const at = (hour: number) => Math.round(dayProgressAtClockTime(hour) * day);
@@ -596,7 +596,7 @@ export function residentStep(
     }
   }
   const waypoint = state.path[0];
-  const next = waypoint && advance(map, npc, waypoint);
+  const next = waypoint && walk(map, npc, waypoint);
   if (!next || !waypoint) {
     state.path = [];
     state.retry = tick + 60;

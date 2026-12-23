@@ -4,6 +4,7 @@ import type { GameFeedbackModel } from './game-host/feedback.js';
 import { GameHud, type GameHudMenu, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
 import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
+import type { Blow } from '@orchard/sim/smithing';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 import { pieceResult } from '@orchard/sim/trades';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
@@ -34,7 +35,7 @@ export { changeWorldScale, readWorldScale, worldScaleSettingLabel, WORLD_SCALE_E
 import { renderProtocolAction } from './render-protocol-action.js';
 import type { ContainerSnapshot, ContentRegistry, ItemContainerContentResolver, CraftingStation, FrameDefinitionId, ItemDefinition, ItemStack, MoonPhase, MoveItemRequest, WeatherMode, WindDirectionMode } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
-import type { Spell } from '@orchard/sim/spell-book';
+import { primerNote, spellBook, type Spell } from '@orchard/sim/spell-book';
 import { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
 import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from './interface-size.js';
 import { SpellHand, spellLabel, spellOfKind, spellSlots, type SpellBarEntry } from './spell-bar.js';
@@ -93,7 +94,7 @@ import { StatisticsScreen, type StatisticsScreenModel } from './statistics-scree
 import { type ProgressionTab } from './progression-tabs.js';
 import { QuestLog, type QuestLogEntry } from './quest-log.js';
 import { drawUiInventorySlotBacking } from './design-system/inventory.js';
-import { uiDurabilityFraction } from './item-durability.js';
+import { memoryStoneNote, uiDurabilityFraction } from './item-durability.js';
 import {
   drawFantasyButton,
   drawFantasyIconCell,
@@ -363,6 +364,8 @@ export interface OverworldUiModel {
   readonly knownRecipeIds?: readonly string[];
   /** The trade bench the player stands at. */
   readonly tradeBench?: TradeBenchFacts | null;
+  /** The newest tick of the world, for work that runs on its clock. */
+  readonly authorityTick?: bigint;
   /** The kinds of piece this character has made before. */
   readonly madeKinds?: ReadonlySet<string>;
   readonly character?: CharacterScreenModel;
@@ -453,6 +456,8 @@ export interface OverworldUiCallbacks {
   readonly returnInventoryCursor: () => void;
   readonly craftInventoryRecipe: (recipeId: string, craftAll: boolean) => void;
   readonly makeAtStation?: (recipeId: string, pieces: number) => void;
+  /** Hot work at the anvil (wiki: Systems/Trades). */
+  readonly forging?: { readonly start: (recipeId: string) => void; readonly pump: () => void; readonly strike: (blow: Blow) => void; readonly quench: () => void; readonly putDown: () => void };
   /** Resolves when the authority placed the pattern; rejects when it refused (the host shows why). */
   readonly ghostFillCraftingRecipe: (recipeId: string) => void | Promise<unknown>;
   readonly closeChest: () => void;
@@ -1273,8 +1278,9 @@ export class OverworldUi {
       const details = gear === null ? null : item?.durability === undefined ? gear : gear.map(line =>
         line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
-      const label = item !== null && !text.startsWith('Requires ') && this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true
-        ? `${text}\nPlace it inside your home` : text;
+      const known = item === null || text.startsWith('Requires ') ? null : this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true ? 'Place it inside your home'
+        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind));
+      const label = known === null ? text : `${text}\n${known}`;
       const base = this.touchInventoryTooltipRect();
       // A pointer names the slot it rests on: the label (and any details) sits centred just above that slot, so
       // it never covers the window's hotbar row. Near the top of a short screen, where the details don't fit above,
@@ -1438,12 +1444,14 @@ export class OverworldUi {
     this.tradeBench ??= new TradeBenchWindow(art, {
       make: (recipeId, pieces) => this.callbacks.makeAtStation?.(recipeId, pieces),
       close: () => { this.openWindow = null; }, key: code => this.handleKeyDown(code, false),
+      forge: recipeId => this.callbacks.forging?.start(recipeId), pump: () => this.callbacks.forging?.pump(), strike: blow => this.callbacks.forging?.strike(blow),
+      quench: () => this.callbacks.forging?.quench(), putDown: () => this.callbacks.forging?.putDown(),
     }, this.ensureRetainedArtwork());
     this.syncRetainedBench(); return this.tradeBench.root;
   }
   private syncRetainedBench(): void {
     this.tradeBench?.update(this.openWindowValue === 'bench' ? this.model.tradeBench ?? null : null,
-      { width: this.model.width, height: this.model.height, touch: this.model.touchControls === true });
+      { width: this.model.width, height: this.model.height, touch: this.model.touchControls === true, tick: this.model.authorityTick });
   }
   disposeRetainedBench(): void { this.tradeBench?.dispose(); this.tradeBench = null; }
 

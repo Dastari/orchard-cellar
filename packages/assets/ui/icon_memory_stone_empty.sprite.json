@@ -1,0 +1,67 @@
+{
+  "name": "icon_memory_stone_empty",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "....00000.......",
+        "...88888880.....",
+        "..8877776666....",
+        ".087270006256...",
+        ".08770...00566..",
+        ".0826....055310.",
+        ".08660...703310.",
+        "..8660077043311.",
+        "..6645503333311.",
+        "..0444233344410.",
+        "...04333334110..",
+        ".....01111110...",
+        "........00......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0f0f1f",
+    "1": "#1e2242",
+    "2": "#2f3558",
+    "3": "#454e76",
+    "4": "#5d6a90",
+    "5": "#7c8aae",
+    "6": "#a2b0ca",
+    "7": "#c6d2e2",
+    "8": "#e6eef4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "memory-stones.png",
+  "sourcePath": "art/custom/memory-stones/memory-stones.png",
+  "sourceRegion": [
+    0,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

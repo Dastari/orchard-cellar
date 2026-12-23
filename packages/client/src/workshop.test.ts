@@ -20,6 +20,8 @@ import {
   drawWorkshopGround,
   drawWorkshopIcon,
   machineFootLine,
+  machineLook,
+  workshopLights,
   workshopDepthItems,
   loadWorkshopArt,
   machinePose,
@@ -254,6 +256,14 @@ describe('Workshop world pass', () => {
     expect(machinePose(hopper, { image, metadata: { ...art.automation_hopper!.metadata, animations: moving, states: { idle_south: still![0]! } } } as unknown as LoadedAsset)).toBe('idle_south');
     const done = { ...machine('sawmill', 2, 4), state: 'needs_input' as const, output: [{ kind: 'plank', count: 2 }] };
     expect(machinePose(done, art.automation_sawmill!, done)).toBe('done');
+  });
+  it('shows the storm in a jar that holds one, and lights the dark with it', async () => {
+    const art = await loadWorkshopArt(machines, async (name) => native(name));
+    const jar = (state: Machine['state'], left = 0): Machine => ({ ...machine('storm_jar', 2, 4), state, burning: left > 0 ? { kind: 'storm', left } : null });
+    const seen = [jar('no_charge'), jar('idle', 9), jar('working', 9), jar('off', 9), jar('off')];
+    expect(seen.map((m) => machineLook({ ...createWorks('a'), machines: [m] }, m, machines, art)?.animation)).toEqual(['unpowered', 'idle', 'run', 'idle', 'unpowered']);
+    expect(seen.map((m) => workshopLights({ ...createWorks('a'), machines: [m] }, 1, machines).length)).toEqual([0, 1, 1, 1, 0]);
+    expect(workshopLights({ ...createWorks('a'), machines: [jar('idle', 9)] }, 2, machines)).toEqual([]);
   });
   it('sorts machines that stand up with the people around them and leaves flat ones on the ground', async () => {
     const art = await loadWorkshopArt(machines, async (name) => native(name));

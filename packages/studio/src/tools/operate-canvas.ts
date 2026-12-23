@@ -1,4 +1,5 @@
 import type { AdminChangePreview, AdminValueSnapshot } from '../../../sim/src/admin/preview.js';
+import { SKILL_TRACKS } from '../../../sim/src/skill-trees.js';
 import { STUDIO_SCOPES, type StudioScope } from '../../../sim/src/studio-scopes.js';
 import { studioInventoryPreview } from '../shell/inventory-preview.js';
 import { ui as kit, uiFixed, measurePixelText, CanvasTextEditor, type UiElement, type UiTableState, type UiRect } from '@orchard/ui/studio';
@@ -70,6 +71,7 @@ const ACTION_CAPTIONS: Readonly<Record<string,string>> = {
   'Preview set backpack slot':'Preview slot',
   'Preview wallet adjustment':'Preview wallet',
   'Preview skill points':'Preview points',
+  'Preview skill level':'Preview level',
   'Preview reset skill tree':'Preview reset',
   'Preview complete quest':'Preview complete',
   'Preview display name':'Preview name',
@@ -186,11 +188,17 @@ function editor(context: StudioCanvasToolContext, key: string, value = '', maxLe
   })).editor;
 }
 
+/** Refusals that ask the user to do something else first. */
+const PLAIN_REFUSALS: Readonly<Record<string, string>> = {
+  admin_skill_points_spent: 'This character has spent more points than that level gives. Reset the skill tree first.',
+};
+
 function run(context: StudioCanvasToolContext, title: string, task: () => Promise<unknown>): void {
   const pending = task();
   context.invalidate();
   void pending.catch((error: unknown) => {
-    context.controller.notifications.push('error', title, error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    context.controller.notifications.push('error', title, PLAIN_REFUSALS[message] ?? message);
   }).finally(context.invalidate);
 }
 
@@ -241,7 +249,10 @@ function players(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   ui.label('players-target', `${state.player.displayName} · ${state.selectedIdentity}`);
   ui.field('players-reason', 'Audited reason', reason);
   const actionInputs = playerActionEditors(context, state.tab, state);
-  for (const [key, field] of Object.entries(actionInputs)) ui.field(`players-action-${key}`, field.label, field.editor);
+  for (const [key, field] of Object.entries(actionInputs)) {
+    if (key === 'track') ui.tabs('players-action-track', SKILL_TRACKS, field.editor.snapshot().value, (track) => { field.editor.setValue(track); context.invalidate(); });
+    else ui.field(`players-action-${key}`, field.label, field.editor);
+  }
   if (state.tab === 'notices') ui.field('players-notice', 'Notice', notice);
   const write = context.route.access === 'write';
   for (const action of playerActionsForTab(state.tab, state, notice.snapshot().value)) {
@@ -275,7 +286,7 @@ function playerActionEditors(context: StudioCanvasToolContext, tab: PlayerManage
     ? [['spaceId','Space',String(position['spaceId']??'0')],['tileX','Tile X',String(position['tileX']??0)],['tileY','Tile Y',String(position['tileY']??0)]]
     : tab==='inventory' ? [['itemKind','Item','apple'],['quantity','Quantity','1'],['slotIndex','Backpack slot','0']]
     : tab==='wallet_stats' ? [['deltaBronze','Bronze adjustment','1']]
-    : tab==='skills' ? [['track','Skill track','farming'],['points','Points','1']]
+    : tab==='skills' ? [['track','Skill track','farming'],['points','Points','1'],['level','Level','1']]
     : tab==='quests' ? [['questId','Quest','orchard_welcome']]
     : tab==='membership_connections' ? [['displayName','Display name',state.player?.displayName??'']]
     : [];
@@ -295,6 +306,7 @@ function playerActionDraft(draft: PlayerMutationDraft, values: Readonly<Record<s
     case 'set_slot':return {...draft,slot:{area:'backpack',index:integer('slotIndex',0)},stack:{itemKind:required('itemKind'),quantity:integer('quantity',1)}};
     case 'set_wallet':return {...draft,deltaBronze:required('deltaBronze')};
     case 'grant_skill_points':return {...draft,track:required('track'),points:integer('points',1)};
+    case 'set_skill_level':return {...draft,track:required('track'),level:integer('level',0)};
     case 'reset_skill_tree':return {...draft,track:required('track')};
     case 'set_quest_state':return {...draft,questId:required('questId')};
     case 'set_display_name':return {...draft,displayName:required('displayName')};
@@ -335,6 +347,7 @@ function playerActionsForTab(
     ];
     case 'skills': return [
       { label: 'Preview skill points', draft: { operation: 'grant_skill_points', track: 'farming', points: 1 } },
+      { label: 'Preview skill level', draft: { operation: 'set_skill_level', track: 'farming', level: 1 } },
       { label: 'Preview reset skill tree', draft: { operation: 'reset_skill_tree', track: 'farming' } },
     ];
     case 'quests': return [

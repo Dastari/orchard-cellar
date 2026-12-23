@@ -1,0 +1,37 @@
+{
+  "name": "spell_fire_throw",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -18,
+  "polyphony": 3,
+  "synth": {
+    "wave": "triangle",
+    "frequencyHz": 260,
+    "attackMs": 12,
+    "decayMs": 160,
+    "sustain": 0,
+    "releaseMs": 140,
+    "slideHzPerSecond": 320,
+    "noiseMix": 0.7,
+    "filter": {
+      "type": "lowpass",
+      "frequencyHz": 2100,
+      "q": 0.7
+    },
+    "reverbSend": 0.1
+  },
+  "jitter": {
+    "pitch": [
+      -0.05,
+      0.05
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -1.2,
+      0.6
+    ]
+  }
+}

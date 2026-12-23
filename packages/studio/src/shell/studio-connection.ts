@@ -31,6 +31,7 @@ import {
   type StudioConnectionRefreshKind,
 } from './studio-connection-refresh.js';
 import { publishLiveMapWithChunks, type LiveMapPublicationProgress } from '../world-chunks/publication.js';
+import { mapRefusalWords } from '../world-chunks/refusal-words.js';
 import { studioChunkBlobReader, studioChunkPublicationPort } from '../world-chunks/studio-port.js';
 import { chunkPublicationCarriesMap, loadChunkMapHead, type ChunkMapHead, type ChunkMapLoadProgress } from '../world-chunks/map-head.js';
 import {
@@ -158,9 +159,8 @@ export interface StudioLiveAdapter {
    * bound read-only subscriptions; it never changes authoritative world state. */
   setMapViewport?(viewport: StudioMapViewport): void;
   spaceRegistry?(): Promise<readonly import('@orchard/sim').SpaceRegistryEntry[]>;
-  /** Reads once what stands on a part of the main map, players' things first of all. Tables the world does not show to Studio
-   * are left out, so whoever asks can tell that they were not looked at. */
-  readRowsOnMap?(bounds: StudioMapChunkBounds): Promise<MapChangeRowTables>;
+  /** Asks the world once what stands on the main map, from every table: the world refuses a map that harms any of it. */
+  thingsOnTheIsland?(): Promise<MapChangeRowTables>;
   /** Optional until final generated W4 bindings land. Connected U4 tools fail
    * closed when a live adapter does not implement this boundary. */
   readonly adminObjects?: AdminObjectsApi;
@@ -645,27 +645,10 @@ export class StudioConnection implements StudioLiveAdapter {
     return fetchStudioSpaceRegistry(this.#connection);
   }
 
-  readRowsOnMap(bounds: StudioMapChunkBounds): Promise<MapChangeRowTables> {
-    const connection = this.#connection;
-    if (connection === null || !this.#connected) return Promise.reject(new Error('not_connected'));
-    const space = STUDIO_LIVE_ISLAND_SPACE_ID;
-    return new Promise((resolve, reject) => {
-      const reading = connection.subscriptionBuilder().onApplied(() => {
-        const { db } = connection, here = (row: { readonly spaceId: number }) => row.spaceId === space;
-        const rows: MapChangeRowTables = {
-          world_placeable: [...db.worldPlaceable.iter()].filter(here), world_item: [...db.worldItem.iter()].filter(here),
-          world_crop: [...db.worldCrop.iter()].filter(here), world_soil: [...db.worldSoil.iter()].filter(here), world_hive: [...db.worldHive.iter()].filter(here),
-          world_campfire_state: [...db.worldCampfireState.iter()].filter(here), world_resource: [...db.worldResource.iter()].filter(here), world_npc: [...db.worldNpc.iter()].filter(here),
-          player_position: [...db.playerPosition.iter()].filter(here), homestead: [...db.homestead.iter()],
-        };
-        reading.unsubscribe(); resolve(rows);
-      }).onError(() => { reject(new Error('rows_not_readable')); }).subscribe([
-        ...studioSpaceSpatialQueries(space, bounds),
-        tables.worldPlaceable.where((row) => row.spaceId.eq(space)), tables.worldItem.where((row) => row.spaceId.eq(space)),
-        tables.worldCrop.where((row) => row.spaceId.eq(space)), tables.worldSoil.where((row) => row.spaceId.eq(space)), tables.worldHive.where((row) => row.spaceId.eq(space)),
-        tables.worldCampfireState.where((row) => row.spaceId.eq(space)), tables.playerPosition, tables.homestead,
-      ]);
-    });
+  /** Everything on the island that somebody would miss, from every table of the world, without a word about whose it is. */
+  async thingsOnTheIsland(): Promise<MapChangeRowTables> {
+    if (this.#connection === null || !this.#connected) throw new Error('not_connected');
+    return JSON.parse(await this.#connection.procedures.thingsOnTheIsland({})) as MapChangeRowTables;
   }
 
   setMapViewport(viewport: StudioMapViewport): void {
@@ -793,8 +776,8 @@ export class StudioConnection implements StudioLiveAdapter {
       await publishLiveMapWithChunks({ head, deltaJson: documentJson, expectedRevision, clientMutationId: crypto.randomUUID(), contentRows },
         studioChunkPublicationPort(connection), (progress) => { this.#mapPublishProgress = progress; this.onChanged(); });
     } catch (error: unknown) {
-      this.#error = error instanceof Error ? error.message : String(error);
-      throw error;
+      this.#error = mapRefusalWords(error instanceof Error ? error.message : String(error));
+      throw new Error(this.#error, { cause: error });
     } finally {
       this.#publishingMap = false;
       this.#mapPublishProgress = null;
