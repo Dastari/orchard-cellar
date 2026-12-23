@@ -162,6 +162,7 @@ import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
 import MoveInventoryItemReducer from "./move_inventory_item_reducer";
 import MovePlaceableItemReducer from "./move_placeable_item_reducer";
+import NameLiveMapReducer from "./name_live_map_reducer";
 import OpenHearthStashReducer from "./open_hearth_stash_reducer";
 import OpenHearthSupplyCacheReducer from "./open_hearth_supply_cache_reducer";
 import PickupEmbeddedArrowReducer from "./pickup_embedded_arrow_reducer";
@@ -1877,6 +1878,7 @@ const reducersSchema = __reducers(
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
   __reducerSchema("move_inventory_item", MoveInventoryItemReducer),
   __reducerSchema("move_placeable_item", MovePlaceableItemReducer),
+  __reducerSchema("name_live_map", NameLiveMapReducer),
   __reducerSchema("open_hearth_stash", OpenHearthStashReducer),
   __reducerSchema("open_hearth_supply_cache", OpenHearthSupplyCacheReducer),
   __reducerSchema("pickup_embedded_arrow", PickupEmbeddedArrowReducer),

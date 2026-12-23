@@ -78,7 +78,7 @@ import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
-import { previousMaps } from './previous-maps.js';
+import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
 import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, publicationMapHead, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
 import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal, delveCompletionRecipe, nextDelveRecord, rogueUpgradeModifiers, type DelveOutcome } from '@orchard/sim';
@@ -2063,6 +2063,9 @@ const live_map_chunk_revision = table(
   { id: t.u64().primaryKey(), manifestJson: t.string(), registryContentHash: t.string() },
 );
 
+/** What somebody said they did, for the list of maps before (Studio). Not part of the map: a map without words is a map. */
+const live_map_words = table({ name: 'live_map_words' }, { revision: t.u32().primaryKey(), words: t.string() });
+
 // Chat storage is private and is exposed only through caller-filtered views.
 // This prevents a broad table subscription from leaking whispers or group chat.
 const chat_channel = table(
@@ -3497,7 +3500,7 @@ const spacetimedb = schema({
   live_map_document,
   world_chunk_head, world_chunk_shadow, world_chunk_blob, world_chunk_blob_stage,
   live_map_revision,
-  live_map_chunk_revision,
+  live_map_chunk_revision, live_map_words,
   chat_channel,
   chat_channel_member,
   chat_message,
@@ -19098,6 +19101,21 @@ export const bringBackLiveMap = spacetimedb.reducer(
     requireLiveMapPublisher(ctx);
     if (ctx.db.live_map_revision.id.find(input.revisionId)?.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
     restoreLiveMapFromHistory(ctx, input);
+  }),
+);
+
+/** Says in a few words what the map that is live now has changed. Only whoever published it, or an owner or admin. */
+export const nameLiveMap = spacetimedb.reducer(
+  { revision: t.u32(), words: t.string() },
+  accountOnly((ctx, { revision, words }) => {
+    requireLiveMapPublisher(ctx);
+    const plain = mapWords(words);
+    if (plain === null) throw new SenderError('invalid_map_words');
+    const row = [...ctx.db.live_map_revision.by_map.filter(LIVE_ISLAND_MAP_ID)].find(entry => entry.revision === revision);
+    if (row === undefined) throw new SenderError('live_map_revision_not_found');
+    if (!row.actor.isEqual(ctx.sender)) requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    if (ctx.db.live_map_words.revision.find(revision) === null) ctx.db.live_map_words.insert({ revision, words: plain });
+    else ctx.db.live_map_words.revision.update({ revision, words: plain });
   }),
 );
 
