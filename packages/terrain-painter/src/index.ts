@@ -10,6 +10,7 @@ import { packSquare, type PackedSquare } from './pack.js';
 
 export { packSquare, SQUARE_TILES, TILE_PIXELS, type PackedPiece, type PackedSquare, type PainterCell } from './pack.js';
 export type { WallSquareInput, WallStair } from './cliffs/square.mjs';
+export type { MeetingLand } from './cliffs/mix.mjs';
 export {
   GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround,
 } from './ground.js';

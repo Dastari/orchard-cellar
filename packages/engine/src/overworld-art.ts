@@ -1,5 +1,5 @@
 import { markCanvasRevision } from './webgl/hooks.js';
-import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, shotStride, sideShotPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
 export type { DrawnFigure } from './player-figure.js';
 import { sloopArt, sloopHeading } from '@orchard/sim/boats';
@@ -15,7 +15,7 @@ import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
-import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
+import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, characterSheetFacing, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { runtimeCreaturePresentation } from '@orchard/sim/content/runtime';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -1885,6 +1885,9 @@ export function overworldPoiDecorationDepthY(
   return anchorY;
 }
 
+/** The tip of the shoreline rod, mirrored, from its ground anchor: where its line begins. */
+export const FIXED_LINE_TIP = [7, -24] as const;
+
 export function drawOverworldPoiDecoration(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -1964,14 +1967,14 @@ export function drawOverworldPoiDecoration(
     const previousStroke = context.strokeStyle, previousWidth = context.lineWidth, previousFill = context.fillStyle;
     const savedTransform = saveSpriteTransform(context, false);
     context.strokeStyle = '#d9e7df';
-    context.lineWidth = Math.max(1, zoom);
+    context.lineWidth = Math.max(1, zoom / 2);
     context.beginPath();
-    context.moveTo(Math.round(screenX + 4 * zoom), Math.round(screenY - 12 * zoom));
-    context.lineTo(Math.round(screenX + 22 * zoom), Math.round(screenY - 4 * zoom));
+    context.moveTo(Math.round(screenX + FIXED_LINE_TIP[0] * zoom), Math.round(screenY + FIXED_LINE_TIP[1] * zoom));
+    context.quadraticCurveTo(screenX + 18 * zoom, screenY - 6 * zoom, Math.round(screenX + 40 * zoom), Math.round(screenY - 4 * zoom));
     context.stroke();
     context.fillStyle = '#ea323c';
     context.fillRect(
-      Math.round(screenX + 21 * zoom),
+      Math.round(screenX + 39 * zoom),
       Math.round(screenY - 5 * zoom),
       Math.max(1, Math.round(2 * zoom)),
       Math.max(1, Math.round(2 * zoom)),
@@ -1980,8 +1983,9 @@ export function drawOverworldPoiDecoration(
     restoreSpriteTransform(context, savedTransform);
     // The camp prop is authored with its tip on the upper-left. Shoreline
     // lines cast east into this lake, so mirror the support around its ground
-    // anchor and join the generated line to the now upper-right rod tip.
-    drawAnchored(context, asset, 'base', 0, x, y, cameraX, cameraY, zoom, true);
+    // anchor and join the generated line to the now upper-right rod tip. In
+    // `cast` nothing hangs from the tip, because the line goes out from it.
+    drawAnchored(context, asset, 'cast', 0, x, y, cameraX, cameraY, zoom, true);
     return;
   }
   const nature = art.natureDecorations[kind];
@@ -2348,9 +2352,10 @@ export function drawOverworldAvatar(
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
   const look = appearanceLook(appearance, heldItemKind, heldLightLit);
   const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast }, wardrobeArt.wardrobe);
-  const bodyPose = acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
+  const leap = acting && actionVisual.animation === "jump_right" ? sideShotPose(look, "jump", actionFrame, wardrobeArt.wardrobe) : undefined;
+  const bodyPose = leap ?? (acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
     ...(moving && actionVisual.animation.startsWith("ranged_weapon_")
-      ? { stride: { group: avatarAnimationForDirection(facing), index: locomotionFrame % 6, bob: bowLocomotionBobOffset(locomotionFrame) } } : {}) } : pose;
+      ? { stride: shotStride(characterSheetFacing(facing), locomotionFrame) } : {}) } : pose);
   const figure = drawPlayerFigure(context, look, bodyPose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
     context, actionVisual.asset, actionVisual.toolAnimation, actionFrame, x, y, cameraX, cameraY, zoom, flipped, false, palette) } : {}) });
   if (figure !== undefined) return figure;

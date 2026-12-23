@@ -33,6 +33,7 @@ import { gunzipSync } from 'node:zlib';
 import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, mapDocumentSemanticHash, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
+import { savePublishedChunks } from '../ground-pictures/published.js';
 import { boatLine, boatsIn, isBoat, isWildAnimal, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { WATER_BIRDS } from '../main-island/change.js';
@@ -213,6 +214,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     await mkdir(work, { recursive: true, mode: 0o700 });
     const wayBack = async (): Promise<string> => existsSync(at('way-back-map.json')) ? readFile(at('way-back-map.json'), 'utf8') : (await readJson<{ mapRow: LiveMapRowJson }>(at('live-state.json'))).mapRow.documentJson;
     await save(join(work, 'live-state.json'), state);
+    // Without these the new chunks would lose the painted ground (scripts/native-island-publication.ts).
+    await savePublishedChunks(world, live.published.shadow!.manifestJson, work);
 
     const known = new Set(live.published.heads.map(head => head.contentHash)); let changed: string[] = [];
     const wait = async (attempt: number, why: string) => { if (attempt >= options.tries) throw new Error(`gave up after ${attempt} tries: ${why}`); say(`${why}; looking again in ${WAIT_MS / 1000} s`); await sleep(WAIT_MS); };
