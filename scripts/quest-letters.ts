@@ -14,8 +14,9 @@ import { openQuestRows, questSeals, sealQuest, type QuestWords } from '@orchard/
  */
 const QUESTS = 'packages/assets/content/quests.json', PACK = join(fileURLToPath(new URL('..', import.meta.url)), QUESTS);
 
+const missing = (folder: string): never => { throw new Error(`quest_folder_missing:${folder} (QUEST_LETTERS_DIR is the folder quests/ of a clone of the private wiki repository)`); };
 export async function readQuestFiles(folder: string): Promise<readonly { readonly name: string; readonly quest: QuestContentDefinition }[]> {
-  const files = (await readdir(folder)).filter((name) => name.endsWith('.json')).sort();
+  const files = (await readdir(folder).catch(() => missing(folder))).filter((name) => name.endsWith('.json')).sort();
   return Promise.all(files.map(async (name) => {
     let written: unknown;
     // What JSON.parse says of a mistake quotes the words around it, so that is not passed on.
@@ -46,7 +47,7 @@ export function sealIntoPack(pack: readonly { readonly id: string }[], quests: r
 
 /** The folder itself, wherever a link leads. This repository can be read by everybody, and so can every other checkout of it. */
 export async function privateFolder(folder: string): Promise<string> {
-  const real = await realpath(folder);
+  const real = await realpath(folder).catch(() => missing(folder));
   for (let at = real; ; at = dirname(at)) {
     if (await access(join(at, QUESTS)).then(() => true, () => false)) throw new Error('quest_folder_in_public_repository');
     if (dirname(at) === at) break;
