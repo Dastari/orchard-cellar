@@ -8,7 +8,7 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { humanoidShadowContactY, horseShadowBody } from '@orchard/engine/overworld-art';
 import type { Direction } from '@orchard/sim';
 import { runtimeNpcMount } from '@orchard/sim/content/npc-runtime';
-import { runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
+import { objectSmelts, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
@@ -53,6 +53,8 @@ type Inputs = Pick<GameplayPainterInputs,
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
 > & {
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
+  /** Drawn elsewhere now, as light: somebody who goes or comes by magic. */
+  passing?: (playerId: string) => boolean;
   lanternWatchTiles?: number;
   /** A casting player: the staff or wand they draw in place of what they hold (its light still shines), and how they stand. */
   castStance?: (playerId: string) => CastStance | null;
@@ -160,7 +162,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         profile: equippedLight.profile === 'flicker' ? 'flame' : 'steady',
       }, terrainContactY));
     }
-    if (!inView) continue;
+    if (!inView || input.passing?.(id) === true) continue;
     const mount = offline ? null : mountForRider(id);
     const mountVariant = mount === null ? 0 : wildlifeProfile(snapshot, mount.id)?.variant ?? 0;
     if (!local && !offline) targetableEntities.push({
@@ -215,7 +217,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       : runtimeObjectDefinition(snapshot.content.registry, handsPlaceable);
     const handsLit = handsPlaceable === undefined
       ? false
-      : handsDefinition?.components.identity?.tags.includes('station.furnace') === true
+      : objectSmelts(handsDefinition)
         ? handsPlaceable.smeltStartTick !== undefined
         : handsPlaceable.lit;
     const handsPresentation = handsPlaceable === undefined || handsDefinition === null

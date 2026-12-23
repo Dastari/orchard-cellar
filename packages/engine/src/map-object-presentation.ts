@@ -31,7 +31,7 @@ import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-a
 import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab } from '@orchard/sim/map-object-records';
 import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
-import { streetlampState } from '@orchard/sim/streetlamp';
+import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
@@ -306,7 +306,7 @@ function updateStampExtents(index: StampSpatialIndex): void {
     const aligned = objectScale === 1 && !object.flipX && !placement.flipX
       && object.quarterTurns === 0 && placement.quarterTurns === 0;
     const visual = placement.visual;
-    const lamp = placement.assetName === 'prop_cf_hearth_streetlamp';
+    const lamp = isClockLampAsset(placement.assetName);
     const frames: AtlasFrame[] = [];
     if (lamp) {
       const base = selectAtlasFrame(asset.metadata, 'base', visual.frameIndex);
@@ -463,8 +463,8 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   // keep timed animations and calendar-driven streetlamps live.
   const asset = loadedAsset(placement.assetName);
   if (asset === null) return null;
-  const lamp = placement.assetName === 'prop_cf_hearth_streetlamp';
-  if (lamp && options.materializedStreetlamps) return null;
+  const lamp = isClockLampAsset(placement.assetName);
+  if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
   const visual = lamp
     ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
     : placement.visual;
@@ -799,7 +799,7 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       const scale = (object.scale ?? 1) * scalePermille / 1000;
       const emitter: MapEmitter = {
         order: index.emitters.length,
-        asset, visual, component, ground, lamp: assetName === 'prop_cf_hearth_streetlamp',
+        asset, visual, component, ground, lamp: isClockLampAsset(assetName),
         seed, kind: binding?.definition.id ?? 'native.lava', placement, object,
         x, y, scale,
       };
@@ -859,7 +859,8 @@ export function mapObjectPointLights(
   const lights: MapObjectPointLight[] = [];
   const timeMs = Number(authorityTick % 1_000_000n) * 50;
   for (const source of candidates) {
-    if (source.lamp && (materializedStreetlamps || !streetlampState('{}', authorityTick).lit)) continue;
+    if (source.lamp && (!streetlampState('{}', authorityTick).lit
+      || (materializedStreetlamps && source.placement.assetName === STREETLAMP_ASSET))) continue;
     const { asset, visual, seed, kind, x, y, placement, object, scale } = source;
     let component = source.component;
     if (visual.kind === 'animation') {

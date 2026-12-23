@@ -31,6 +31,7 @@
       ]
     ]
   },
+  "uiSizing": "fixed",
   "frameKinds": {
     "base": "state"
   },

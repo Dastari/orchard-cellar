@@ -36,6 +36,10 @@ export const SPELL_KINDS = {
   wall: ['damageCenti', 'durationTicks', 'strikeEveryTicks', 'strikesPerTarget', 'targets'],
   /** Strikes one place after another inside a ring; each is announced before it falls. */
   storm: ['damageCenti', 'targets', 'strikesPerTarget', 'strikeEveryTicks', 'warnTicks', 'reachPixels'],
+  /** Moves the caster a few tiles at once, as far as the range goes. */
+  blink: [],
+  /** Takes the caster home to their own hearth. */
+  home: [],
 } as const satisfies Readonly<Record<string, readonly SpellNumber[]>>;
 export type SpellKind = keyof typeof SPELL_KINDS;
 

@@ -1,4 +1,4 @@
-import type { ProcessContentDefinition } from './definitions.js';
+import { processInputs, type ProcessContentDefinition } from './definitions.js';
 import {
   runtimeObjectDefinition,
   type ObjectContentReference,
@@ -114,7 +114,7 @@ export function runtimeProcessorCompletionRewards(
   if (object === undefined || object.retired === true
     || activeDefinition === undefined || activeDefinition.retired === true
     || activeDefinition.stationTag !== runtime.processor.processTag
-    || activeItem(registry, activeDefinition.input.item) === undefined
+    || processInputs(activeDefinition).some(({ item }) => activeItem(registry, item) === undefined)
     || activeDefinition.outputs.some(({ item }) => activeItem(registry, item) === undefined)) {
     return null;
   }

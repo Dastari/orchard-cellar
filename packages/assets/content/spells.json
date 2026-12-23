@@ -1,5 +1,46 @@
 [
   {
+    "id": "spell:blink",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Blink",
+    "road": "ways",
+    "order": 520,
+    "icon": "magic_ways_blink",
+    "spellKind": "blink",
+    "target": {
+      "kind": "tile",
+      "range": 56,
+      "prompt": "the ground up to 3 steps away"
+    },
+    "price": {
+      "manaCenti": 1500
+    },
+    "castTicks": 0,
+    "cooldownTicks": 160,
+    "recoveryTicks": 5,
+    "numbers": {},
+    "training": [
+      {
+        "capability": "magic_ways_blink",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "range": 16
+        }
+      }
+    ],
+    "practice": 15,
+    "budget": "move",
+    "effect": "blink",
+    "sounds": {
+      "release": "travel_blink"
+    },
+    "learn": {
+      "skill": "magic_ways_blink"
+    }
+  },
+  {
     "id": "spell:chain_lightning",
     "kind": "spell",
     "schemaVersion": 1,
@@ -403,6 +444,36 @@
     },
     "learn": {
       "skill": "magic_rain_frost_shard"
+    }
+  },
+  {
+    "id": "spell:hearth_recall",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Hearth Recall",
+    "road": "ways",
+    "order": 500,
+    "icon": "magic_ways_hearth",
+    "spellKind": "home",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 2500
+    },
+    "castTicks": 160,
+    "cooldownTicks": 24000,
+    "recoveryTicks": 5,
+    "numbers": {},
+    "training": [],
+    "practice": 25,
+    "budget": "help",
+    "effect": "hearth",
+    "sounds": {
+      "charge": "travel_hearth_charge"
+    },
+    "learn": {
+      "skill": "magic_ways_hearth"
     }
   },
   {

@@ -2509,6 +2509,61 @@
             }
           }
         ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -2591,6 +2646,61 @@
             ],
             "target": {
               "item": "item:stick",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
               "min": 1,
               "max": 1
             }
@@ -2720,6 +2830,61 @@
             }
           }
         ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -2802,6 +2967,61 @@
             ],
             "target": {
               "item": "item:stick",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
               "min": 1,
               "max": 1
             }
@@ -2894,6 +3114,61 @@
             }
           }
         ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -2976,6 +3251,61 @@
             ],
             "target": {
               "item": "item:stick",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
               "min": 1,
               "max": 1
             }
@@ -3068,6 +3398,61 @@
             }
           }
         ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -3150,6 +3535,61 @@
             ],
             "target": {
               "item": "item:stick",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
               "min": 1,
               "max": 1
             }
@@ -3242,6 +3682,61 @@
             }
           }
         ]
+      },
+      {
+        "id": "bark",
+        "entries": [
+          {
+            "id": "big_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_bark",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:bark",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -3274,6 +3769,30 @@
               "item": "item:feather",
               "min": 1,
               "max": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "bone",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.bone",
+              "comparison": "lt",
+              "threshold": 25,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bone",
+            "weight": 1,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
             }
           }
         ]
@@ -3385,6 +3904,30 @@
             }
           }
         ]
+      },
+      {
+        "id": "bone",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.bone",
+              "comparison": "lt",
+              "threshold": 25,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bone",
+            "weight": 1,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -3434,6 +3977,30 @@
             }
           }
         ]
+      },
+      {
+        "id": "bone",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.bone",
+              "comparison": "lt",
+              "threshold": 25,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bone",
+            "weight": 1,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -3472,16 +4039,6 @@
       },
       {
         "id": "hide",
-        "conditions": [
-          {
-            "rareRoll": {
-              "seedTag": "wildlife.hide",
-              "comparison": "lt",
-              "threshold": 50,
-              "outOf": 100
-            }
-          }
-        ],
         "entries": [
           {
             "id": "raw_hide",
@@ -3501,7 +4058,7 @@
             "rareRoll": {
               "seedTag": "wildlife.bone",
               "comparison": "lt",
-              "threshold": 35,
+              "threshold": 50,
               "outOf": 100
             }
           }
@@ -3552,6 +4109,30 @@
             }
           }
         ]
+      },
+      {
+        "id": "bone",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "wildlife.bone",
+              "comparison": "lt",
+              "threshold": 25,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "bone",
+            "weight": 1,
+            "target": {
+              "item": "item:bone",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -3581,7 +4162,7 @@
             "rareRoll": {
               "seedTag": "wildlife.hide",
               "comparison": "lt",
-              "threshold": 50,
+              "threshold": 75,
               "outOf": 100
             }
           }
@@ -3619,7 +4200,7 @@
             "rareRoll": {
               "seedTag": "wildlife.bone",
               "comparison": "lt",
-              "threshold": 35,
+              "threshold": 50,
               "outOf": 100
             }
           }

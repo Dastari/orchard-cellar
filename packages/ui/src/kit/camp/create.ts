@@ -1,6 +1,6 @@
 import { sameAppearance, settledAppearance } from '@orchard/sim/appearance';
 import { measureText } from './brush.js';
-import { camp, footnotes, wordmark, type Backdrop } from './choose.js';
+import { camp, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
 import { lookColours } from './figure.js';
 import type { CampIcon } from './icons.js';
@@ -140,7 +140,6 @@ function desk(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLooks
   if (model.change) button(c, { id: 'undo', label: 'Undo all', x: 140, y: by, w: 164, h: 44, disabled: !changed(model), run: deeds.undo }, { icon: 'turn' });
   save(c, model, deeds, check, { x: m - 132, y: even(b.mid - 26), w: 264, h: 52 });
   if (model.settings) button(c, { id: 'settings', label: 'Settings', x: right - 116, y: by, w: 116, h: 44, run: deeds.settings }, { icon: 'gear' });
-  footnotes(c, b.foot, model.account ? `Signed in as ${model.account}` : '', `Drag to turn   •   Enter ${model.change ? 'saves' : 'creates'}`);
 }
 const changed = ({ change, looks }: CampLooksModel): boolean => change !== undefined && !sameAppearance(settledAppearance(change.looks), settledAppearance(looks));
 

@@ -34,6 +34,8 @@ export interface SpellSceneInput {
   /** Hidden casts are neither drawn nor lit. */
   readonly visible?: (x: number, y: number) => boolean;
   readonly own?: string | undefined;
+  /** Whoever is just travelling is not drawn, and neither is what they hold. */
+  readonly passing?: (id: string) => boolean;
   /** Middle of the view, projected. */
   readonly centreX: number;
   readonly centreY: number;
@@ -61,6 +63,7 @@ export class SpellStage {
   readonly painter = new SpellPainter();
   readonly lights = new SpellLights();
   private readonly slots: Slot[] = [];
+  private passing: SpellSceneInput['passing'];
   private frame = 0;
   private space = -1;
   private tick = 0;
@@ -84,7 +87,7 @@ export class SpellStage {
 
   update(input: SpellSceneInput): void {
     if (input.space !== this.space) { this.clear(); this.space = input.space; }
-    const before = this.tick; this.tick = input.tick; this.step = Math.min(10, input.tick - before); this.calm = input.calm; this.anchors = input.anchors; this.frame += 1; this.painter.art.beginFrame();
+    const before = this.tick; this.tick = input.tick; this.step = Math.min(10, input.tick - before); this.calm = input.calm; this.anchors = input.anchors; this.passing = input.passing; this.frame += 1; this.painter.art.beginFrame();
     this.options.calm = input.calm; this.options.motes = SPELL_MOTE_BUDGET;
     for (const row of input.rows) {
       const spell = row.spaceId === input.space ? input.book.spells.get(row.spell) : undefined, effect = spell && this.effects.get(spell.effect); if (effect === undefined) continue;
@@ -290,7 +293,7 @@ export class SpellStage {
   }
   /** A figure without a wardrobe holds nothing, and nobody is drawn holding a scroll: show the thing itself. */
   private focus(context: CanvasRenderingContext2D, slot: Slot): void {
-    const { actor, focus, scroll, side } = slot; if (!scroll && actor?.holding) return;
+    const { actor, focus, scroll, side } = slot; if (!scroll && actor?.holding || this.passing?.(slot.owner) === true) return;
     const { tip } = slot.view.places, { scale } = this.camera, hand = actor?.hand ?? { x: tip.x - side * 4, y: tip.y + (scroll ? 3 : isStaff(focus) ? 15 : 8) };
     const px = (x: number, y: number, w: number, h: number, colour: string): void => { context.fillStyle = colour; context.fillRect(Math.round(x * scale) - Math.round(this.camera.x * scale), Math.round(y * scale) - Math.round(this.camera.y * scale), w * scale, h * scale); };
     if (scroll) { px(hand.x - 5, hand.y - 5, 11, 8, '#5a2726'); px(hand.x - 4, hand.y - 4, 9, 6, '#fde3b0'); px(hand.x - 2, hand.y - 3, 5, 1, '#1fa4cf'); px(hand.x - 2, hand.y - 1, 4, 1, '#1fa4cf'); px(hand.x - 5, hand.y - 6, 11, 2, '#cf9450'); return; }

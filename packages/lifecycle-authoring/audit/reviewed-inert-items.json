@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 674,
-    "lifecycleRevision": 24,
-    "lifecycleBundleSha256": "d77ae7d87ca77accb16b7082af67bc863ef36447374d8b9b5ebd55199bbc3741",
-    "authoredCallbackCount": 223,
-    "inertItemCount": 206,
+    "bootstrapItemCount": 683,
+    "lifecycleRevision": 25,
+    "lifecycleBundleSha256": "158774dc1d868e55b6376e67e0755ed37372c8eccc6967f42e0d525c3c4b71fc",
+    "authoredCallbackCount": 225,
+    "inertItemCount": 213,
     "dataGraphItemCount": 138,
     "transactionItemCount": 104
   },
   "reattestation": {
     "date": "2026-12-23",
-    "note": "The gear of the wardrobe: held pieces use the callbacks of their kind (sword, bow, axe, pickaxe, hoe, shovel, can, rod, lantern, wand); worn pieces and quivers act only by being worn."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with."
   },
   "groups": [
     {
@@ -96,7 +96,13 @@
         "item:wood",
         "item:wool",
         "item:wool_cloth",
-        "item:yarn"
+        "item:yarn",
+        "item:bolts",
+        "item:candle",
+        "item:copper_pipe",
+        "item:copper_plate",
+        "item:iron_plate",
+        "item:iron_rod"
       ]
     },
     {
@@ -228,6 +234,7 @@
       "itemIds": [
         "item:animal_fat",
         "item:arcane_essence",
+        "item:bark",
         "item:beam",
         "item:beeswax",
         "item:bone",

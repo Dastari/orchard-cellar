@@ -6,6 +6,7 @@
  * For every name with a machine drawing it writes `props/automation_<name>.sprite.json`, and for every name with an
  * icon `props/item_<name>.sprite.json`: the drawing at half size in its own colours, for screens that show the native
  * art. The drawing itself goes beside it as detail art. A `machine` row names both in its `look`.
+ * `lodestone`, `lodestone_sand` and so on come from the spellbook's folder and become `props/prop_<name>`.
  */
 import { existsSync } from 'node:fs';
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
@@ -71,8 +72,13 @@ function palette(cells: readonly Cell[]): { named: Map<number, string>; sourcePa
   };
 }
 
+/** The spellbook's drawings are measured in their own pixels, and their pace in milliseconds. */
+interface SpellbookDrawing { readonly width: number; readonly height: number; readonly anchor: readonly [number, number]; readonly frames: Readonly<Record<string, number>>; readonly ms: Readonly<Record<string, number>> }
+const half = (read: SpellbookDrawing): Drawing => ({ size: [read.width / 2, read.height / 2], anchor: [read.anchor[0] / 2, read.anchor[1] / 2], frames: read.frames,
+  fps: Object.fromEntries(Object.entries(read.ms).map(([animation, ms]) => [animation, Math.round(1000 / ms)])) });
+
 async function add(asset: string, source: string, detail: string, settings: (drawing: Drawing) => Record<string, unknown>): Promise<void> {
-  const drawing = JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing;
+  const read = JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing | SpellbookDrawing, drawing = 'size' in read ? read : half(read);
   const cells = await frames(`${source}.hd2.png`, drawing), { named, sourcePalette } = palette(Object.values(cells).flat()), [width] = drawing.size;
   const grid = ({ rgba, height }: Cell): PixelGrid => Array.from({ length: height }, (_, y) =>
     Array.from(rgba.subarray(y * width, (y + 1) * width), (colour) => named.get(colour) ?? '.').join(''));
@@ -97,6 +103,10 @@ async function add(asset: string, source: string, detail: string, settings: (dra
 
 const placement = { layer: 'object', builderAvailable: false };
 for (const name of names) {
+  if (name.startsWith('lodestone')) {
+    await add(`prop_${name}`, join(art, 'out/spellbook', name), 'structures', () => ({ tags: ['magic'], placement: { ...placement, footprint: [3, 1], blocksMovement: true } }));
+    continue;
+  }
   const machine = join(art, 'out/supply/new', name), icon = join(art, 'out/icons/new', `item_${name}`);
   const found = [`${machine}.json`, `${icon}.json`].map((path) => existsSync(path));
   if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);

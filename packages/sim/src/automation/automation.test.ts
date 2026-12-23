@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { bootstrapDefinitionsOfKind } from '../content/bootstrap-pack-loader.js';
 import { RECIPES } from '../recipes.js';
 import type { ContainerSnapshot } from '../item-containers.js';
+import type { CollisionMap } from '../state.js';
 import {
   bootstrapMachineCatalogue,
   command,
@@ -10,6 +11,7 @@ import {
   visual,
   preview,
   handoff,
+  groundAt,
   total,
   type Site,
   type Direction,
@@ -98,6 +100,26 @@ describe('estate workshops', () => {
     expect(preview(f.w, { ...site, terrain: () => 'blocked' }, plan('shaft', 2)).error).toBe('blocked');
     f.put('shaft', 1, 0, 'east', 2);
   });
+  it('turns a water wheel in shallows, which people also build on', () => {
+    const f = setup();
+    const bank: Site = { ...site, terrain: ({ tileX }) => (tileX === 2 ? 'shallows' : 'floor') };
+    expect(preview(f.w, bank, plan('waterwheel', 3))).toMatchObject({ error: null, tiles: [{ tileX: 3 }, { tileX: 2 }] });
+    expect(preview(f.w, bank, plan('waterwheel', 4)).error).toBe('dry');
+    expect(preview(f.w, bank, plan('mill', 2)).error).toBeNull();
+  });
+  it('knows water by the map of the land, not by where people are stopped', () => {
+    const map = (blocked: number[], media: number[] = [0, 0, 0, 0, 0]) => ({
+      width: 5, height: 1, blocked: Uint8Array.from(blocked),
+      traversalChannels: { width: 5, height: 1, medium: Uint8Array.from(media), solidBlocked: new Uint8Array(5) },
+    });
+    // Land, a brook to wade through, a lake, rock and a boat's water.
+    const land = map([0, 0, 0, 1, 1], [0, 1, 2, 0, 2]), boats = map([1, 1, 1, 1, 0]);
+    const read = (water: CollisionMap | null) => [0, 1, 2, 3, 4].map((tileX) => groundAt(land, () => water, { tileX, tileY: 0 }));
+    expect(read(boats)).toEqual(['floor', 'shallows', 'shallows', 'blocked', 'water']);
+    expect(read(null)).toEqual(['floor', 'shallows', 'shallows', 'blocked', 'blocked']);
+    const plain = { width: 5, height: 1, blocked: land.blocked };
+    expect(groundAt(plain, () => null, { tileX: 1, tileY: 0 })).toBe('floor');
+  });
   it('requires inventory and explicit strokes and rolls back a failed salvage', () => {
     const f = setup(),
       id = f.put('hand_mill', 3);
@@ -150,12 +172,16 @@ describe('estate workshops', () => {
     f.feed(boiler, 'coal');
     f.tick(5, { ...site, terrain: () => 'floor' });
     expect(f.get(boiler).state).toBe('no_water');
-    f.tick(65);
+    f.tick(1);
+    // One piece lasts 200 seconds. Leave this one 63 steps.
+    expect(steam(f.get(boiler))).toBe(1999);
+    f.get(boiler).burning!.left = 63 * STEP_TICKS * machines.machines.get('boiler')!.burnPermille;
+    f.tick(64);
     expect(f.get(mill).input[0]?.count).toBe(1);
     expect(f.get(boiler).burning).toBeNull();
     f.feed(boiler, 'coal');
     f.tick(100);
-    expect(steam(f.get(boiler))).toBe(56);
+    expect(steam(f.get(boiler))).toBe(1992);
   });
   it('matches the press process, preserves both products across replay and freezes unloaded mines', () => {
     expect(bootstrapDefinitionsOfKind('process').find((p) => p.id === 'process:press_apple')).toMatchObject({
@@ -258,7 +284,7 @@ describe('estate workshops', () => {
     expect(f.get(boiler).fuel).toEqual([{ kind: 'coal', count: 1 }]);
     f.send({ op: 'stop', id: wheel });
     f.tick();
-    expect(steam(f.get(boiler))).toBe(63);
+    expect(steam(f.get(boiler))).toBe(1999);
     f.tick(7, { ...site, terrain: () => 'floor' });
     expect(total(f.get(other).output)).toBe(4);
   });

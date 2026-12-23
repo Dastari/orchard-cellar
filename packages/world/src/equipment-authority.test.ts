@@ -87,7 +87,7 @@ function fixture(ranks:Record<string,number>={}) {
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0)}),
-    inputIsStale:()=>state.stale,mountedNpcFor:()=>state.mounted?{}:null,cancelFishingCastFor:()=>{},
+    inputIsStale:()=>state.stale,mountedNpcFor:()=>state.mounted?{}:null,cancelFishingCastFor:()=>{},noteFight:()=>{},
     loadPlayerInventory:()=>({containers:containers()}),storedLit:(_kind:string,lit:boolean)=>lit,
     handsOccupiedFor:()=>false,requireUsableTool:()=>{},spendPlayerHunger:()=>{},recordPlayerStatistic:()=>{},
     rogueRunForIdentity:()=>state.run?{id:1n,phase:'combat',spaceId:0}:null,

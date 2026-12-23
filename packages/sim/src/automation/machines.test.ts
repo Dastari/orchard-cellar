@@ -223,7 +223,7 @@ describe('stored workshops', () => {
     expect(mill).toMatchObject({ progress: 14_000, input: [{ kind: 'wood', count: 3 }], output: [{ kind: 'plank', count: 4 }] });
     expect(press.progress).toBe(3_000_000); // half of 6,000 ticks
     expect([hand.progress, belt.progress]).toEqual([12_000, 6_000]);
-    expect(boiler).toMatchObject({ input: [], fuel: [{ kind: 'coal', count: 5 }], burning: { kind: 'coal', left: fuelBurnTicks('coal') * 500 } });
+    expect(boiler).toMatchObject({ input: [], fuel: [{ kind: 'coal', count: 5 }], burning: { kind: 'coal', left: 192_000 } }); // the 64 ticks of steam it had
     expect(splitter).toMatchObject({ cursor: 1, enabled: false, state: 'off' });
     // One more stroke finishes what was three quarters done; one more step delivers.
     expect(sent(w, { op: 'crank', id: 3 }).works.machines[2]!.output).toEqual([{ kind: 'plank', count: 4 }]);
@@ -343,7 +343,7 @@ describe('what a window shows about a machine', () => {
     expect(saw.recipes.map(({ id }) => id)).toEqual(['process:test_plank', 'process:test_beam']);
     expect(saw.inputs).toEqual([{ kind: 'wood', medium: 'item', stock: expect.any(Number), room: 16, perUnit: 1, links: [{ id: 2, kind: 'hopper', name: 'Hopper', stuck: false }] }]);
     expect(saw.outputs).toEqual([{ kind: 'plank', medium: 'item', stock: expect.any(Number), room: 16, perUnit: 6, links: [{ id: 6, kind: 'bin', name: 'Bin', stuck: false }] }]);
-    expect(saw.power).toEqual({ need: 3, has: 2.4, gives: 4, others: 2, users: expect.arrayContaining([{ id: 4, kind: 'test_saw', name: 'Test Saw', need: 3 }, { id: 7, kind: 'mill', name: 'Mill', need: 2 }]) });
+    expect(saw.power).toEqual({ need: 3, has: 2.4, gives: 4, others: 2, sources: [{ id: 1, kind: 'waterwheel', name: 'Water Wheel', gives: 4, stuck: false }], users: expect.arrayContaining([{ id: 4, kind: 'test_saw', name: 'Test Saw', need: 3 }, { id: 7, kind: 'mill', name: 'Mill', need: 2 }]) });
     expect(view(w, 1).power).toMatchObject({ need: 0, has: 4, gives: 4, others: 5 });
     // It is done exactly when the window says.
     const { endTick } = saw.work!;
@@ -379,11 +379,45 @@ describe('what a window shows about a machine', () => {
     w.machines[0]!.fuel = [{ kind: 'coal', count: 2 }];
     w.machines[2]!.input = w.machines[3]!.input = w.machines[4]!.input = [{ kind: 'wood', count: 4 }];
     w = steps(w, 1);
-    expect(view(w, 1)).toMatchObject({ state: 'working', recipe: null, power: null, fuel: { burning: { leftTicks: 126, totalTicks: 128 }, forUnits: null } });
+    expect(view(w, 1)).toMatchObject({ state: 'working', recipe: null, power: null, fuel: { burning: { leftTicks: 3998, totalTicks: 4000 }, forUnits: null } });
     expect(view(w, 3).power).toMatchObject({ need: 2, has: 2, gives: 8, others: 0 });
     expect(view(w, 4)).toMatchObject({ inputs: [], outputs: [{ kind: 'wood', stock: 4, room: 32, links: [] }], freeInputs: 4 });
     expect(view(w, 5)).toMatchObject({ name: 'lost_machine', state: 'bad_site', inputs: [{ kind: 'wood', stock: 4 }] });
     expect(machineView(w, 99, machines)).toBeNull();
+  });
+  it('shows where a belt, a store and a shaft come from and lead to', () => {
+    let w = build(['waterwheel', 1, 1], ['shaft', 2, 1], ['mill', 3, 1], ['hopper', 1, 3], ['belt_straight', 2, 3], ['bin', 3, 3], ['hand_mill', 6, 6]);
+    w.machines[2]!.input = [{ kind: 'wood', count: 9 }];
+    w.machines[3]!.input = [{ kind: 'wood', count: 9 }];
+    w = steps(w, 2);
+    const names = (links: readonly { name: string }[]) => links.map(({ name }) => name);
+    const belt = view(w, 5), hopper = view(w, 4), shaft = view(w, 2);
+    expect([belt.type, names(belt.from), names(belt.to)]).toEqual(['belt', ['Hopper'], ['Bin']]);
+    expect([hopper.type, names(hopper.from), names(hopper.to), hopper.room]).toEqual(['store', [], ['Bin'], 32 - total(w.machines[3]!.input)]);
+    expect(shaft).toMatchObject({ type: 'shaft', state: 'working', power: { gives: 4, others: 2, sources: [{ name: 'Water Wheel', gives: 4, stuck: false }], users: [{ name: 'Mill', need: 2 }] } });
+    expect([view(w, 7).turns, view(w, 3).turns]).toEqual([4, null]);
+  });
+});
+
+describe('steam is worth its coal (BUG-140)', () => {
+  const content = bootstrapMachineCatalogue(), world: Site = { ...site, machines: content };
+  /** Coal that is burnt until the press has made one jug of must. */
+  const coalForAJug = (link: 'shaft' | 'gearbox') => {
+    let w = build(['boiler', 1, 5], ['steam_engine', 2, 5], [link, 3, 5], ['press', 4, 5]);
+    w.machines[0]!.fuel = [{ kind: 'coal', count: 32 }];
+    w.machines[3]!.input = [{ kind: 'apple', count: 1 }];
+    for (let i = 0; i < 100 && !w.machines[3]!.output.length; i++) w = steps(w, 100, world);
+    expect(w.machines[3]!.output).toContainEqual({ kind: 'must', count: 1 });
+    return 32 - total(w.machines[0]!.fuel);
+  };
+  it('one jug of must takes two or three pieces of coal', () => {
+    expect(coalForAJug('shaft')).toBe(3);
+    expect(coalForAJug('gearbox')).toBe(2);
+  });
+  it('a boiler still burns through its coal, and a waterwheel needs none', () => {
+    const boiler = content.machines.get('boiler')!;
+    expect(fuelBurnTicks('coal') * 1000 / boiler.burnPermille).toBe(4000); // 200 seconds a piece
+    expect(content.machines.get('waterwheel')!.burnPermille).toBe(0);
   });
 });
 

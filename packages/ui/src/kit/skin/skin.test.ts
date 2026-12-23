@@ -15,7 +15,7 @@ interface Source {
   sourcePalette: Record<string, string>;
 }
 function source(name: string): Source {
-  return JSON.parse(readFileSync(new URL(`../../../../assets/ui/${name}.sprite.json`, import.meta.url), 'utf8')) as Source;
+  return JSON.parse(readFileSync(new URL(`../../../../assets/${/^(?:automation|rail)_/u.test(name) ? 'props' : 'ui'}/${name}.sprite.json`, import.meta.url), 'utf8')) as Source;
 }
 function fakeAsset(name: string): LoadedAsset { return { name } as LoadedAsset; }
 

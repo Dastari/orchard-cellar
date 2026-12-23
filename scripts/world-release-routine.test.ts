@@ -213,7 +213,7 @@ describe('routine same-schema release', () => {
       const plan = source.indexOf('client_chunk_plan=$("${helper[@]}" client-chunk-plan)');
       expect(plan).toBeGreaterThan(0);
       expect(plan).toBeLessThan(source.indexOf('install -d -m 0700 "$evidence"'));
-      expect(plan).toBeLessThan(source.indexOf('npx vitest run'));
+      expect(plan).toBeLessThan(source.indexOf('npm run test:release'));
       const staged = source.indexOf('client-chunk-audit "$evidence/client-chunk-runtime-audit.json"');
       expect(staged).toBeGreaterThan(source.indexOf('env "${client_chunk_build_env[@]}" npm run build'));
       expect(staged).toBeLessThan(source.indexOf('traffic_stopped=true'));
@@ -229,7 +229,7 @@ describe('routine same-schema release', () => {
   it('orders schema, source, live identity/CAS, rollback and parity gates around a single no-delete publish', async () => {
     const source = await readFile(new URL('./world-release-routine.sh', import.meta.url), 'utf8');
     expect(spawnSync('bash', ['-n', 'scripts/world-release-routine.sh']).status).toBe(0);
-    expect(source).toContain('npx vitest run');
+    expect(source).toContain('npm run test:release');
     expect(source).not.toMatch(/npm test|--coverage|backup-world\.sh|world:chest-migrate|restore-world-rehearsal\.sh/u);
     const schema = source.indexOf('same-schema "$evidence/schema-before"');
     const stop = source.indexOf('traffic_stopped=true');

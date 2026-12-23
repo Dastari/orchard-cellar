@@ -110,8 +110,10 @@ it('lets each wisp float behind its own caster and let go when it is taken away'
   show([other], 91, { anchors }, stage); expect(a!.ended).toBe(91); expect([...stage.views()]).toHaveLength(2); show([other], 110, { anchors }, stage); expect([...stage.views()]).toHaveLength(1);
 });
 it('draws the thing in the hand only for a figure that does not hold it, and always for a scroll', () => {
-  const pixels = (row: MagicCast, anchor: MagicAnchor): number => { const stage = new SpellStage(); show([row], 10.2, { anchors: new Map([['caster', anchor]]) }, stage); const data = picture(stage); let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i]! > 0 ? 1 : 0; return n; };
+  const pixels = (row: MagicCast, anchor: MagicAnchor, more: Partial<SpellSceneInput> = {}): number => { const stage = new SpellStage(); show([row], 10.2, { anchors: new Map([['caster', anchor]]), ...more }, stage); const data = picture(stage); let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i]! > 0 ? 1 : 0; return n; };
   const bare = { ...standing, holding: false }; expect(pixels(charge, bare)).toBeGreaterThan(pixels(charge, standing) + 20);
+  // Whoever is travelling just now is drawn as light, and leaves no staff behind.
+  expect(pixels(charge, bare, { passing: id => id === 'caster' })).toBe(pixels(charge, standing));
   const scroll = { ...charge, spell: 'wisp', focus: 'wisp_scroll' } as MagicCast; expect(pixels(scroll, standing)).toBe(pixels(scroll, bare));
 });
 it('starts from the tip that the figure has in this very picture', () => {

@@ -39,11 +39,12 @@ describe('World/Spaces & Interiors: two-client space isolation', () => {
     const client = readFileSync(new URL('./overworld-connection.ts', import.meta.url), 'utf8');
     const topside = readFileSync(new URL('./topside-fog-subscriptions.ts', import.meta.url), 'utf8');
     const authority = readFileSync(new URL('../../../world/src/index.ts', import.meta.url), 'utf8');
-    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(19);
-    expect(topside.match(/row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)/g)).toHaveLength(18);
+    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(21);
+    expect(topside.match(/row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)/g)).toHaveLength(20);
     expect(topside).toContain('row.fromSpace.eq(TOPSIDE_SPACE_ID)');
     expect(client).toMatch(/tables\.magicCast\s*\.where\(\(row\) => row\.spaceId\.eq\(spaceId\)\)/);
     expect(topside).toMatch(/tables\.magicCast\s*\.where\(\(row\) => row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)\)/);
+    for (const table of ['travelCast', 'travelPassage']) { expect(client).toContain(`tables.${table}\n`); expect(topside).toContain(`tables.${table}\n`); }
     expect(client).toContain('clearSpaceScopedCaches');
     expect(authority).toContain('world_speech.by_space.filter(caller.spaceId)');
   });

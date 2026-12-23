@@ -10,6 +10,7 @@ import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
 import { burst, douseWalls, snare, storm, wall, ward } from './spell-fields.js';
 import { npcSubject, objectSubject, playerSubject, setSpellState, spellState } from './spell-state.js';
 import { enemiesNear, enemyAllowed, friendOf, hitCenti, isWet, strikeEnemy, WET, type Refusal } from './spell-targets.js';
+import { blink, home } from './travel-spells.js';
 
 export type SpellCast = NonNullable<ReturnType<Context['db']['magic_cast']['id']['find']>>;
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
@@ -169,7 +170,7 @@ const kindle: SpellBehaviour = {
   refuse(moment) {
     const { ctx, s, tick, cast, player } = moment, fire = ctx.db.world_placeable.id.find(cast.target);
     if (!fire) return 'Nothing there';
-    if (!s.mutableFarmTileAuthorized(ctx, player, fire.tileX, fire.tileY)) return 'That fire is not yours to light';
+    if (!s.fireAuthorized(ctx, player, fire.tileX, fire.tileY)) return 'That fire is not yours to light';
     if (!feedsFire(moment, fire)) return fire.lit ? 'It burns already' : null;
     return fire.lit && spellState(ctx.db, objectSubject(fire.id), 'fed', tick) ? 'This fire was fed a short while ago' : null;
   },
@@ -273,5 +274,5 @@ const growth: SpellBehaviour = {
 
 /** One behaviour for each kind in `SPELL_KINDS`. */
 export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = {
-  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm,
+  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, blink, home,
 };

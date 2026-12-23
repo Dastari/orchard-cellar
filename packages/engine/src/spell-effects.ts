@@ -166,6 +166,8 @@ export interface SpellLight {
   readonly dark?: boolean;
 }
 export interface SpellEffect {
+  /** How long it gathers, if that is not the usual time of a spell. Motes that would outlive the gathering are not born. */
+  readonly chargeTicks?: number;
   readonly id: string;
   readonly ramp: SpellRamp;
   readonly path: 'straight' | 'lob' | 'none';
@@ -485,7 +487,7 @@ function bendAt(p: number, bend: number, seed: number, x: number, y: number, x2:
 }
 function phaseLength(view: SpellView, phase: SpellPhase): number {
   switch (phase) {
-    case 'charge': return view.release >= 0 ? view.release - view.start : view.charge;
+    case 'charge': return view.release >= 0 ? view.release - view.start : view.effect.chargeTicks ?? view.charge;
     case 'flight': return Math.max(0, view.impact - view.release);
     case 'impact': case 'release': return view.effect.after + view.stay;
     case 'cancel': case 'hit': case 'end': return SPELL_END_TICKS;

@@ -2334,7 +2334,8 @@
           "magic_fire_mastery",
           "magic_rain_mastery",
           "magic_wisp_mastery",
-          "magic_storm_spark"
+          "magic_storm_spark",
+          "magic_ways_hearth"
         ],
         "maxRank": 0,
         "pointCost": 0,
@@ -3052,6 +3053,49 @@
         ],
         "capabilities": [
           "magic_wisp_daybreak"
+        ]
+      },
+      {
+        "id": "magic_ways_hearth",
+        "iconAsset": "icon_skill_magic_ways_hearth",
+        "track": "magic",
+        "name": "Hearth Recall",
+        "description": "Takes you home to your own hearth. Stand still for 8 seconds. Again after 20 minutes.",
+        "position": [
+          330,
+          -105
+        ],
+        "connects": [
+          "magic_root",
+          "magic_ways_blink"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 6,
+        "implemented": true
+      },
+      {
+        "id": "magic_ways_blink",
+        "iconAsset": "icon_skill_magic_ways_blink",
+        "track": "magic",
+        "name": "Blink",
+        "description": "3 tiles at once, the way you point, over a brook or a stump. Never through walls, gates or cliffs. 4 tiles at rank 2.",
+        "position": [
+          330,
+          -210
+        ],
+        "connects": [
+          "magic_ways_hearth"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 14,
+        "implemented": true,
+        "prerequisites": [
+          "magic_ways_hearth"
+        ],
+        "capabilities": [
+          "magic_ways_blink"
         ]
       }
     ]

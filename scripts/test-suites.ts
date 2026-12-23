@@ -36,6 +36,30 @@ export const NIGHTLY_TESTS = [
   'packages/studio/src/world-chunks/publication-materialize.test.ts',
 ] as const;
 
+/** Left out of CI, which has no licensed vendor sheets (ORCHARD_TEST_LICENSED_ART=0). */
+export const LICENSED_ART_TESTS = [
+  'packages/tools/src/hearth-architecture-assets.test.ts',
+  'packages/tools/src/hearth-bridge-assets.test.ts',
+  'packages/tools/src/hearth-icon-assets.test.ts',
+  'packages/tools/src/hearth-pavement-assets.test.ts',
+  'packages/tools/src/empty-terrain-assets.test.ts',
+  'packages/tools/src/hearth-resource-assets.test.ts',
+  'packages/tools/src/hearth-seating-assets.test.ts',
+  'packages/tools/src/hearth-village-assets.test.ts',
+  'packages/tools/src/hearth-volcano-scenery-assets.test.ts',
+] as const;
+
+/** CI runs these files, but without the cases that need vendor sheets or archives of this computer. */
+export const LOCAL_FILE_TESTS = [
+  'packages/tools/src/assets/plain-icon-sources.test.ts',
+  'packages/tools/src/assets/premium-icons.test.ts',
+  'packages/tools/src/assets/food-alchemy-icons.test.ts',
+  'packages/world/src/freight-transport.test.ts',
+] as const;
+
+/** Fails when the generated assets of this checkout are older than their sources. CI builds its own. */
+const STALE_ASSET_TEST = 'packages/tools/src/export-hearth-map.test.ts';
+
 /** Heavy enough to run alone in `npm test` as well. */
 const LOCAL_EXHAUSTIVE_TESTS = ['packages/sim/src/procedural-terrain.test.ts', ...EXHAUSTIVE_TESTS] as const;
 
@@ -54,6 +78,8 @@ export const TEST_SUITES = {
   'ci-rest': { include: ALL_TESTS, exclude: [SIM_TESTS, ...EXHAUSTIVE_TESTS, ...NIGHTLY_TESTS] },
   'ci-exhaustive': { include: EXHAUSTIVE_TESTS, exclude: [] },
   nightly: { include: NIGHTLY_TESTS, exclude: [] },
+  /** What a release still runs itself after CI passed its commit (scripts/release-tests.ts). */
+  release: { include: [...NIGHTLY_TESTS, ...LICENSED_ART_TESTS, ...LOCAL_FILE_TESTS, STALE_ASSET_TEST], exclude: [] },
 } as const satisfies Record<string, TestSuite>;
 
 export function testSuite(name = process.env['ORCHARD_TEST_SUITE']): TestSuite {

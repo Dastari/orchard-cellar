@@ -409,7 +409,7 @@ export type SpaceDecorationGeneratorDefinition = readonly [
   desertWeights: readonly SpaceDecorationPaletteEntry[],
 ];
 
-export type HearthInteriorContentKind = 'i' | 'g' | 'c' | 'f' | 's' | 'u' | 'h' | 'o' | 'b' | 'p';
+export type HearthInteriorContentKind = 'i' | 'g' | 'c' | 'f' | 's' | 'u' | 'h' | 'o' | 'b' | 'p' | 'n' | 'r' | 'a';
 /** Compact shared defaults and authored object-art keys. Object ids remain
  * renameable because runtime resolves each key through the active sprite asset. */
 export type HearthInteriorCatalogContentDefinition = readonly [
@@ -439,6 +439,12 @@ export type SpaceFerryDestinationDefinition = readonly [
   availabilityRegion: string, flags: number,
 ];
 
+/** A lodestone: id, name, the tile of its foot, the land it belongs to, what grows on it (grass, sand, fern, falls or
+ * ash), and the quest that must be done before anyone may arrive there, or an empty string. The first one stands at home. */
+export type SpaceLodestoneDefinition = readonly [
+  id: string, name: string, tileX: number, tileY: number, land: string, look: string, gate: string,
+];
+
 /** Compact authored personal-stash endpoint installed in the live map. */
 export type SpaceSupplyCacheDefinition = readonly [
   endpointId: string, objectDefinitionId: `object:${string}`,
@@ -466,6 +472,7 @@ export interface SpaceContentDefinition extends WorldDefinitionBase<'space', Spa
   readonly decorationCollision?: readonly SpaceDecorationCollisionProfile[];
   readonly decorationGenerator?: SpaceDecorationGeneratorDefinition;
   readonly ferry?: readonly SpaceFerryDestinationDefinition[];
+  readonly lodestones?: readonly SpaceLodestoneDefinition[];
   readonly supplyCache?: SpaceSupplyCacheDefinition;
   readonly landmarks?: readonly SpaceLandmarkDefinition[];
   readonly portals?: readonly SpacePortalContentDefinition[];
@@ -512,8 +519,33 @@ export interface HomesteadUpgradeContentDefinition extends UpgradeContentDefinit
   readonly costGrowth: number;
 }
 
+/** The painted boons a card can show. The sheets are baked from the art repository (packages/ui/src/kit/delve/pictures). */
+export const DELVE_BOON_PICTURES = ['field_dressing', 'fleet_foot', 'fletchers_eye', 'heavy_blows', 'iron_heart',
+  'keen_edge', 'lucky_strike', 'quick_hands'] as const;
+export type DelveBoonPicture = typeof DELVE_BOON_PICTURES[number];
+export interface DelveBoonPair {
+  /** The other boon's permanent id, the first value of its Delve boon. */
+  readonly with: string;
+  /** How the two play together, only what the rules really do. Up to 36 characters. */
+  readonly line: string;
+}
+export interface DelveBoonCardContent {
+  /** Which painting the card shows. */
+  readonly picture: DelveBoonPicture;
+  /** What the boon does, in plain words. {percent} is its strength as a whole percentage, {points} the bare number. */
+  readonly sentence: string;
+  /** Names the number on a wide card, such as Sword damage. Up to 14 characters. */
+  readonly label: string;
+  /** The same on a narrow card. Up to 9 characters. */
+  readonly shortLabel: string;
+  /** Lines for boons the player already carries, the card shows one. */
+  readonly pairs: readonly DelveBoonPair[];
+}
+
 export interface DelveBoonUpgradeContentDefinition extends UpgradeContentDefinitionBase {
   readonly delveBoon: DelveBoonTuple;
+  /** Picture and words of the boon's card. Without them the card says the description. */
+  readonly delveCard?: DelveBoonCardContent;
 }
 
 export interface LegacyUpgradeContentDefinition extends UpgradeContentDefinitionBase {
@@ -1063,7 +1095,7 @@ function parseHearthInteriorFloors(value: unknown): readonly HearthInteriorFloor
 function parseHearthInterior(value: unknown): HearthInteriorContentDefinition {
   const values = compactTuple(value, '$.hearthInterior', [3, 4]);
   const kind = string(values[0], '$.hearthInterior[0]') as HearthInteriorContentKind;
-  if (!['i', 'g', 'c', 'f', 's', 'u', 'h', 'o', 'b', 'p'].includes(kind)) {
+  if (!['i', 'g', 'c', 'f', 's', 'u', 'h', 'o', 'b', 'p', 'n', 'r', 'a'].includes(kind)) {
     throw new ContentParseError('invalid_type', '$.hearthInterior[0]', 'unknown hearth interior kind');
   }
   const rooms = string(values[1], '$.hearthInterior[1]');
@@ -1107,6 +1139,19 @@ function parseFerryDestinations(value: unknown): readonly SpaceFerryDestinationD
   return Object.freeze(destinations);
 }
 
+const LODESTONE_LOOKS = ['grass', 'sand', 'fern', 'falls', 'ash'];
+function parseLodestones(value: unknown): readonly SpaceLodestoneDefinition[] {
+  const ids = new Set<string>();
+  return Object.freeze(array(value, '$.lodestones').map((entry, index) => {
+    const path = `$.lodestones[${index}]`, fields = compactTuple(entry, path, [7]), id = string(fields[0], `${path}[0]`);
+    if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id) || ids.has(id)) throw new ContentParseError('invalid_type', `${path}[0]`, 'expected unique lodestone id');
+    ids.add(id);
+    const look = string(fields[5], `${path}[5]`), gate = fields[6] === '' ? '' : reference(fields[6], 'quest', `${path}[6]`);
+    if (!LODESTONE_LOOKS.includes(look)) throw new ContentParseError('invalid_type', `${path}[5]`, 'unknown lodestone look');
+    return [id, string(fields[1], `${path}[1]`), integer(fields[2], `${path}[2]`), integer(fields[3], `${path}[3]`), string(fields[4], `${path}[4]`), look, gate] as const;
+  }));
+}
+
 function parseSupplyCache(value: unknown): SpaceSupplyCacheDefinition {
   const fields = compactTuple(value, '$.supplyCache', [9]);
   const endpointId = string(fields[0], '$.supplyCache[0]');
@@ -1125,7 +1170,7 @@ function parseSupplyCache(value: unknown): SpaceSupplyCacheDefinition {
 export function parseSpaceContentDefinition(value: string | unknown): SpaceContentDefinition {
   const source = sourceFor(value, 'space');
   const ambient = source.ambient === 'clock' ? 'clock' : (() => { const color = object(source.ambient, '$.ambient'); return { r: integer(color.r, '$.ambient.r'), g: integer(color.g, '$.ambient.g'), b: integer(color.b, '$.ambient.b') }; })();
-  return Object.freeze({ ...base(source, 'space'), spaceId: integer(source.spaceId, '$.spaceId'), name: string(source.name, '$.name'), sizeTiles: integer(source.sizeTiles, '$.sizeTiles', 1), generator: string(source.generator, '$.generator') as SpaceContentDefinition['generator'], environment: string(source.environment, '$.environment') as SpaceContentDefinition['environment'], ambient, weather: boolean(source.weather, '$.weather'), audioBed: string(source.audioBed, '$.audioBed') as SpaceContentDefinition['audioBed'], ...(source.ownerOnly === undefined ? {} : { ownerOnly: boolean(source.ownerOnly, '$.ownerOnly') }), ...(source.hearthLobby === undefined ? {} : { hearthLobby: parseHearthLobby(source.hearthLobby) }), ...(source.hearthInteriorCatalog === undefined ? {} : { hearthInteriorCatalog: parseHearthInteriorCatalog(source.hearthInteriorCatalog) }), ...(source.hearthInterior === undefined ? {} : { hearthInterior: parseHearthInterior(source.hearthInterior) }), ...(source.hearthInteriorFloors === undefined ? {} : { hearthInteriorFloors: parseHearthInteriorFloors(source.hearthInteriorFloors) }), ...(source.hearthInteriorWindows === undefined ? {} : {hearthInteriorWindows: array(source.hearthInteriorWindows,'$.hearthInteriorWindows').map((entry,index)=>compactTuple(entry,`$.hearthInteriorWindows[${index}]`,[2]).map((n)=>integer(n,'$.hearthInteriorWindows',0)) as [number,number])}), ...(source.runEntrances === undefined ? {} : { runEntrances: parseRunEntrances(source.runEntrances) }), ...(source.surfaces === undefined ? {} : { surfaces: array(source.surfaces, '$.surfaces').map((entry, index) => { const surface = object(entry, `$.surfaces[${index}]`); return { id: string(surface.id, `$.surfaces[${index}].id`), kind: string(surface.kind, `$.surfaces[${index}].kind`), tileX: integer(surface.tileX, `$.surfaces[${index}].tileX`, Number.MIN_SAFE_INTEGER), tileY: integer(surface.tileY, `$.surfaces[${index}].tileY`, Number.MIN_SAFE_INTEGER), capacity: integer(surface.capacity, `$.surfaces[${index}].capacity`, 1), footprint: surfaceFootprint(surface.footprint, `$.surfaces[${index}].footprint`) }; }) }), ...(source.decorationCollision === undefined ? {} : { decorationCollision: array(source.decorationCollision, '$.decorationCollision').map((entry, index) => decorationCollisionProfile(entry, `$.decorationCollision[${index}]`)) }), ...(source.decorationGenerator === undefined ? {} : { decorationGenerator: decorationGenerator(source.decorationGenerator, '$.decorationGenerator') }), ...(source.ferry === undefined ? {} : { ferry: parseFerryDestinations(source.ferry) }), ...(source.supplyCache === undefined ? {} : { supplyCache: parseSupplyCache(source.supplyCache) }), ...(source.landmarks === undefined ? {} : { landmarks: array(source.landmarks, '$.landmarks').map((entry, index) => { const landmark = object(entry, `$.landmarks[${index}]`); return { id: string(landmark.id, `$.landmarks[${index}].id`), label: string(landmark.label, `$.landmarks[${index}].label`), runtimeIdBase: string(landmark.runtimeIdBase, `$.landmarks[${index}].runtimeIdBase`), bounds: tileRectangle(landmark.bounds, `$.landmarks[${index}].bounds`), decorations: array(landmark.decorations, `$.landmarks[${index}].decorations`).map((rule, ruleIndex) => decorationRule(rule, `$.landmarks[${index}].decorations[${ruleIndex}]`)), ...(landmark.pathAreas === undefined ? {} : { pathAreas: array(landmark.pathAreas, `$.landmarks[${index}].pathAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].pathAreas[${areaIndex}]`)) }), ...(landmark.groundWalkableAreas === undefined ? {} : { groundWalkableAreas: array(landmark.groundWalkableAreas, `$.landmarks[${index}].groundWalkableAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].groundWalkableAreas[${areaIndex}]`)) }) }; }) }), ...(source.portals === undefined ? {} : { portals: array(source.portals, '$.portals').map((entry, index) => { const portal = object(entry, `$.portals[${index}]`); return { runtimeId: string(portal.runtimeId, `$.portals[${index}].runtimeId`), portalKind: string(portal.portalKind, `$.portals[${index}].portalKind`), fromSpace: reference(portal.fromSpace, 'space', `$.portals[${index}].fromSpace`), fromTileX: integer(portal.fromTileX, `$.portals[${index}].fromTileX`, Number.MIN_SAFE_INTEGER), fromTileY: integer(portal.fromTileY, `$.portals[${index}].fromTileY`, Number.MIN_SAFE_INTEGER), toSpace: reference(portal.toSpace, 'space', `$.portals[${index}].toSpace`), toTileX: integer(portal.toTileX, `$.portals[${index}].toTileX`, Number.MIN_SAFE_INTEGER), toTileY: integer(portal.toTileY, `$.portals[${index}].toTileY`, Number.MIN_SAFE_INTEGER) }; }) }) });
+  return Object.freeze({ ...base(source, 'space'), spaceId: integer(source.spaceId, '$.spaceId'), name: string(source.name, '$.name'), sizeTiles: integer(source.sizeTiles, '$.sizeTiles', 1), generator: string(source.generator, '$.generator') as SpaceContentDefinition['generator'], environment: string(source.environment, '$.environment') as SpaceContentDefinition['environment'], ambient, weather: boolean(source.weather, '$.weather'), audioBed: string(source.audioBed, '$.audioBed') as SpaceContentDefinition['audioBed'], ...(source.ownerOnly === undefined ? {} : { ownerOnly: boolean(source.ownerOnly, '$.ownerOnly') }), ...(source.hearthLobby === undefined ? {} : { hearthLobby: parseHearthLobby(source.hearthLobby) }), ...(source.hearthInteriorCatalog === undefined ? {} : { hearthInteriorCatalog: parseHearthInteriorCatalog(source.hearthInteriorCatalog) }), ...(source.hearthInterior === undefined ? {} : { hearthInterior: parseHearthInterior(source.hearthInterior) }), ...(source.hearthInteriorFloors === undefined ? {} : { hearthInteriorFloors: parseHearthInteriorFloors(source.hearthInteriorFloors) }), ...(source.hearthInteriorWindows === undefined ? {} : {hearthInteriorWindows: array(source.hearthInteriorWindows,'$.hearthInteriorWindows').map((entry,index)=>compactTuple(entry,`$.hearthInteriorWindows[${index}]`,[2]).map((n)=>integer(n,'$.hearthInteriorWindows',0)) as [number,number])}), ...(source.runEntrances === undefined ? {} : { runEntrances: parseRunEntrances(source.runEntrances) }), ...(source.surfaces === undefined ? {} : { surfaces: array(source.surfaces, '$.surfaces').map((entry, index) => { const surface = object(entry, `$.surfaces[${index}]`); return { id: string(surface.id, `$.surfaces[${index}].id`), kind: string(surface.kind, `$.surfaces[${index}].kind`), tileX: integer(surface.tileX, `$.surfaces[${index}].tileX`, Number.MIN_SAFE_INTEGER), tileY: integer(surface.tileY, `$.surfaces[${index}].tileY`, Number.MIN_SAFE_INTEGER), capacity: integer(surface.capacity, `$.surfaces[${index}].capacity`, 1), footprint: surfaceFootprint(surface.footprint, `$.surfaces[${index}].footprint`) }; }) }), ...(source.decorationCollision === undefined ? {} : { decorationCollision: array(source.decorationCollision, '$.decorationCollision').map((entry, index) => decorationCollisionProfile(entry, `$.decorationCollision[${index}]`)) }), ...(source.decorationGenerator === undefined ? {} : { decorationGenerator: decorationGenerator(source.decorationGenerator, '$.decorationGenerator') }), ...(source.ferry === undefined ? {} : { ferry: parseFerryDestinations(source.ferry) }), ...(source.lodestones === undefined ? {} : { lodestones: parseLodestones(source.lodestones) }), ...(source.supplyCache === undefined ? {} : { supplyCache: parseSupplyCache(source.supplyCache) }), ...(source.landmarks === undefined ? {} : { landmarks: array(source.landmarks, '$.landmarks').map((entry, index) => { const landmark = object(entry, `$.landmarks[${index}]`); return { id: string(landmark.id, `$.landmarks[${index}].id`), label: string(landmark.label, `$.landmarks[${index}].label`), runtimeIdBase: string(landmark.runtimeIdBase, `$.landmarks[${index}].runtimeIdBase`), bounds: tileRectangle(landmark.bounds, `$.landmarks[${index}].bounds`), decorations: array(landmark.decorations, `$.landmarks[${index}].decorations`).map((rule, ruleIndex) => decorationRule(rule, `$.landmarks[${index}].decorations[${ruleIndex}]`)), ...(landmark.pathAreas === undefined ? {} : { pathAreas: array(landmark.pathAreas, `$.landmarks[${index}].pathAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].pathAreas[${areaIndex}]`)) }), ...(landmark.groundWalkableAreas === undefined ? {} : { groundWalkableAreas: array(landmark.groundWalkableAreas, `$.landmarks[${index}].groundWalkableAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].groundWalkableAreas[${areaIndex}]`)) }) }; }) }), ...(source.portals === undefined ? {} : { portals: array(source.portals, '$.portals').map((entry, index) => { const portal = object(entry, `$.portals[${index}]`); return { runtimeId: string(portal.runtimeId, `$.portals[${index}].runtimeId`), portalKind: string(portal.portalKind, `$.portals[${index}].portalKind`), fromSpace: reference(portal.fromSpace, 'space', `$.portals[${index}].fromSpace`), fromTileX: integer(portal.fromTileX, `$.portals[${index}].fromTileX`, Number.MIN_SAFE_INTEGER), fromTileY: integer(portal.fromTileY, `$.portals[${index}].fromTileY`, Number.MIN_SAFE_INTEGER), toSpace: reference(portal.toSpace, 'space', `$.portals[${index}].toSpace`), toTileX: integer(portal.toTileX, `$.portals[${index}].toTileX`, Number.MIN_SAFE_INTEGER), toTileY: integer(portal.toTileY, `$.portals[${index}].toTileY`, Number.MIN_SAFE_INTEGER) }; }) }) });
 }
 
 function parseSkillPassives(value: unknown, path: string): SkillNodePassives {
@@ -1231,6 +1276,23 @@ export function parseStatisticDefinition(value: string | unknown): StatisticCont
   return Object.freeze({ ...base(source, 'statistic'), name: string(source.name, '$.name'), description: string(source.description, '$.description'), category: string(source.category, '$.category') as StatisticContentDefinition['category'], unit: string(source.unit, '$.unit') as StatisticContentDefinition['unit'], aggregation: string(source.aggregation, '$.aggregation') as StatisticContentDefinition['aggregation'], subject: string(source.subject, '$.subject') as StatisticContentDefinition['subject'], milestones, ...(source.reserved === undefined ? {} : { reserved: boolean(source.reserved, '$.reserved') }) });
 }
 
+function parseDelveCard(value: unknown): DelveBoonCardContent {
+  const at = '$.delveCard', source = object(value, at);
+  const short = (entry: unknown, path: string, limit: number): string => {
+    const text = string(entry, path);
+    if (text.trim() === '' || text.length > limit) throw new ContentParseError('invalid_type', path, `expected 1 to ${limit} characters`);
+    return text;
+  };
+  const picture = string(source.picture, `${at}.picture`);
+  if (!DELVE_BOON_PICTURES.includes(picture as DelveBoonPicture)) throw new ContentParseError('invalid_type', `${at}.picture`, `unknown Delve boon picture ${picture}`);
+  return Object.freeze({ picture: picture as DelveBoonPicture, sentence: short(source.sentence, `${at}.sentence`, 90),
+    label: short(source.label, `${at}.label`, 14), shortLabel: short(source.shortLabel, `${at}.shortLabel`, 9),
+    pairs: Object.freeze(array(source.pairs, `${at}.pairs`).map((entry, index) => {
+      const path = `${at}.pairs[${index}]`, pair = object(entry, path);
+      return Object.freeze({ with: string(pair.with, `${path}.with`), line: short(pair.line, `${path}.line`, 36) });
+    })) });
+}
+
 export function parseUpgradeDefinition(value: string | unknown): UpgradeContentDefinition {
   const source = sourceFor(value, 'upgrade');
   let mechanic:HomesteadUpgradeMechanicBinding|undefined;
@@ -1271,7 +1333,8 @@ export function parseUpgradeDefinition(value: string | unknown): UpgradeContentD
   return Object.freeze(delveBoon===undefined?{...base(source,'upgrade'),mechanic:mechanic as HomesteadUpgradeMechanicBinding,
     displayName,description,maximumRank:integer(source.maximumRank,'$.maximumRank',1),
     baseCostGold:number(source.baseCostGold,'$.baseCostGold'),costGrowth:number(source.costGrowth,'$.costGrowth',1)}
-    :{...base(source,'upgrade'),displayName,description,delveBoon});
+    :{...base(source,'upgrade'),displayName,description,delveBoon,
+      ...(source.delveCard===undefined?{}:{delveCard:parseDelveCard(source.delveCard)})});
 }
 
 export function parseBalanceGroupDefinition(value: string | unknown): BalanceGroupContentDefinition {

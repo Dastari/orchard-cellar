@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createWorks } from '@orchard/sim/automation';
 import { createEnterprise } from '../../sim/src/living/enterprise.js';
 import { enterpriseMachineStaffSummary, enterpriseTriggerSummary } from './enterprise.js';
-import { railwayToolHint } from './railway.js';
+import { railwayToolCost, railwayToolHint } from './railway.js';
 import { workshopCost } from './workshop-panel.js';
 
 describe('industry panel costs', () => {
@@ -18,13 +18,13 @@ describe('industry panel costs', () => {
   });
 
   it('describes placement and the cost of each rail tool', () => {
-    expect(railwayToolHint('track')).toContain('1 iron bar + 1 wood');
-    for (const tool of ['station', 'signal', 'buffer_stop'] as const)
-      expect(railwayToolHint(tool)).toContain('2 iron bars + 1 wood');
-    expect(railwayToolHint('minecart')).toContain('3 iron bars · Place on track');
-    expect(railwayToolHint('locomotive')).toContain('8 iron bars · Place on track');
-    for (const car of ['passenger_car', 'freight_car'] as const)
-      expect(railwayToolHint(car)).toContain('3 iron bars · Place behind selected train');
+    const cost = (tool: Parameters<typeof railwayToolCost>[0]) => workshopCost(railwayToolCost(tool));
+    expect(cost('track')).toBe('Cost · 1 × Iron bar, 1 × Wood');
+    for (const tool of ['station', 'signal', 'buffer_stop'] as const) expect(cost(tool)).toBe('Cost · 2 × Iron bar, 1 × Wood');
+    expect(cost('locomotive')).toBe('Cost · 8 × Iron bar');
+    for (const tool of ['minecart', 'passenger_car', 'freight_car'] as const) expect(cost(tool)).toBe('Cost · 3 × Iron bar');
+    for (const tool of ['minecart', 'locomotive'] as const) expect(railwayToolHint(tool)).toContain('on track');
+    for (const tool of ['passenger_car', 'freight_car'] as const) expect(railwayToolHint(tool)).toContain('behind the selected train');
   });
 
   it('summarizes workshop staffing status for staffable machines and workshop menu trigger', () => {

@@ -72,13 +72,15 @@ describe('production continuity tooling', { timeout: 60_000 }, () => {
     }
     expect(packageJson).not.toMatch(/"lifecycle:(?:candidate:|review)|"world:release:lifecycle-code"/u);
     for (const gate of ['npm run lifecycle:integrity', 'npm run typecheck',
-      'npm run world:release:typecheck', 'npm test', 'npm run build --workspace @orchard/world']) {
+      'npm run world:release:typecheck', 'npm run test:release', 'npm run build --workspace @orchard/world']) {
       expect(release.indexOf(gate), gate).toBeGreaterThan(0);
       expect(release.indexOf(gate), gate).toBeLessThan(release.indexOf('release_world_quiescence_started=true'));
     }
-    // The lanes' `npm test` gate runs every test in parallel without coverage (minutes, not an hour); CI enforces
-    // the coverage thresholds on every PR before a release can include it.
+    // The lanes' `npm run test:release` gate accepts CI's result (scripts/release-tests.ts) or, with
+    // WORLD_RELEASE_TESTS=local, runs `npm test`: every test in parallel
+    // without coverage. CI enforces the coverage thresholds on every PR before a release can include it.
     const scripts = (JSON.parse(packageJson) as { scripts: Record<string, string> }).scripts;
+    expect(scripts['test:release']).toBe('tsx scripts/release-tests.ts');
     expect(scripts['test']).toBe('npm run test:parallel && npm run test:exhaustive');
     expect(scripts['test:parallel']).not.toMatch(/--coverage|--no-file-parallelism/u);
     expect(scripts['test:parallel']!.replace('vitest run', 'vitest run --coverage')).toBe(scripts['test:coverage']);
@@ -97,7 +99,7 @@ describe('production continuity tooling', { timeout: 60_000 }, () => {
       const capture = '#!/usr/bin/env bash\nprintf "%s|%s\\n" "${WORLD_RESTORE_STATIC_MAP_HISTORY-unset}" "${WORLD_RESTORE_STATIC_MAP_HISTORY_REPORT-unset}" > "$ENV_CAPTURE"\n';
       const npm = join(bin, 'npm');writeFileSync(npm, capture);chmodSync(npm, 0o755);
       const hook = join(hookDirectory, 'restore-world-rehearsal.sh');writeFileSync(hook, capture);chmodSync(hook, 0o755);
-      const gate = release.split('\n').find(line => line.startsWith('env ') && line.endsWith(' npm test'))!;
+      const gate = release.split('\n').find(line => line.startsWith('env ') && line.endsWith(' npm run test:release'))!;
       const start = release.indexOf('WORLD_REJOIN_TOKENS_FILE="$token_file" \\\nSPACETIMEDB_DATABASE="$database"');
       expect(start).toBeGreaterThan(0);
       const invocation = release.slice(start, release.indexOf('\n\n# Production must', start));
@@ -313,7 +315,7 @@ describe('production continuity tooling', { timeout: 60_000 }, () => {
     const productionRefresh = release.lastIndexOf('run world:rejoin-smoke -- refresh');
     const restoreRehearsal = release.lastIndexOf('ops/orchard-runtime/bin/restore-world-rehearsal.sh');
     expect(earlyCredentialRefresh).toBeLessThan(trafficStop);
-    expect(preBackupCredentialRefresh).toBeGreaterThan(release.indexOf('npm test'));
+    expect(preBackupCredentialRefresh).toBeGreaterThan(release.indexOf('npm run test:release'));
     expect(preBackupCredentialRefresh).toBeGreaterThan(release.indexOf('\ninstall_reviewed_studio\n'));
     expect(preBackupCredentialRefresh).toBeLessThan(release.indexOf('run world:content-head -- assert-current', preBackupCredentialRefresh));
     expect(preBackupCredentialRefresh).toBeLessThan(backupCallIndex);
@@ -385,7 +387,7 @@ describe('production continuity tooling', { timeout: 60_000 }, () => {
     const plan = release.indexOf('client_chunk_plan=$(node --import tsx scripts/world-release-routine.ts client-chunk-plan)');
     expect(plan).toBeGreaterThan(0);
     expect(plan).toBeLessThan(release.indexOf('if [[ "$dry_run" = true ]]; then\n  [[ "$rehearsal_port"'));
-    expect(plan).toBeLessThan(release.indexOf('npm test\n'));
+    expect(plan).toBeLessThan(release.indexOf('npm run test:release\n'));
     // Each build's audit is asserted before the release chunk check runs on it.
     for (const [label, build] of [['candidate', release.indexOf(builds[0]!)], ['final', release.lastIndexOf(builds[1]!)]] as const) {
       const audit = release.indexOf(`\nassert_client_chunk_audit ${label}\n`);

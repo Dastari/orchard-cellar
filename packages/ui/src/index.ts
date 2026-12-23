@@ -43,7 +43,6 @@ export * from './progression-tabs.js';
 export * from './pwa-update.js';
 export * from './quest-tracker.js';
 export * from './recipe-book.js';
-export * from './roguelike-ui.js';
 export * from './scrollbar.js';
 export * from './skill-point-notice.js';
 export * from './skill-tree-ui.js';

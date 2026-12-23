@@ -107,7 +107,7 @@ function terrainCollisionOverlapArea(position: Vec2Fixed, map: CollisionMap): nu
   return area;
 }
 
-function positionCollidesObstacle(position: Vec2Fixed, map: CollisionMap): boolean {
+export function positionCollidesObstacle(position: Vec2Fixed, map: CollisionMap): boolean {
   const { left, right, top, bottom } = playerHitboxBounds(position);
   return map.obstacles?.some((obstacle) => (
     left <= obstacle.right && right >= obstacle.left && top <= obstacle.bottom && bottom >= obstacle.top

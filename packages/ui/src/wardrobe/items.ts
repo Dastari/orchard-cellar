@@ -39,6 +39,7 @@ const OWN_DESIGNS: Readonly<Record<string, string | readonly [design: string, wa
   broom: 'broom', ladle: 'ladle', frying_pan: 'frying_pan', pitchfork: ['pitchfork', 'metal.bronze/wood.ash/metal.iron/-'], sickle: ['sickle', 'metal.bronze/wood.red/metal.brass/-'],
   scythe: ['scythe', 'metal.iron/wood.ash/metal.steel/-'], leather_knife: ['knife', 'metal.bronze/metal.iron/cloth.red/wood.oak'],
   hatchet: ['hatchet', 'metal.copper/metal.copper/cloth.red/wood.oak'], steel_axe: 'axe_bearded', axe_moon: 'axe_moon',
+  bronze_pickaxe: ['pick_mattock', 'metal.bronze/wood.ash/-/cloth.linen'],
   pick_smith: ['pick_smith', 'metal.iron/wood.oak/metal.brass/leather.brown'], pick_sun: 'pick_sun',
   hoe_claw: ['hoe_claw', 'metal.iron/wood.oak/metal.copper/leather.dark'], hoe_swan: ['hoe_swan', 'metal.steel/wood.red/metal.silver/cloth.teal'],
   shovel_round: ['shovel_round', 'metal.iron/wood.oak/metal.brass/cloth.red'], spade_tulip: ['spade_tulip', 'metal.steel/wood.dark/metal.gold/gem.emerald'],

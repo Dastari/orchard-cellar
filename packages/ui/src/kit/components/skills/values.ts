@@ -104,6 +104,7 @@ const RULES: Readonly<Record<string, SkillValue>> = {
   ind_engineer: { what: 'double speed, once a day', at: rank => some(rank, () => minutes(ENGINEER_BOOST_TICKS)) },
   ind_eye: opens('how a machine is doing', 'open it', 'at a glance'),
   ind_flow: opens('what belts and shafts carry', 'hidden', 'shown'),
+  magic_ways_hearth: opens('the way home', 'on foot', 'in 8 s'),
   sail_legs: { what: 'speed of every boat', at: rank => percent(100 + SEA_LEGS_PERCENT * rank) },
   sail_trim: { what: 'sloop speed in a side wind', at: rank => percent(100 + SAIL_TRIM_PERCENT * rank) },
   sail_pilot: { what: 'shallows and reefs shown within', at: rank => some(rank, () => tiles(COAST_PILOT_TILES)) },
@@ -127,6 +128,7 @@ const TAUGHT_WORDS: Readonly<Partial<Record<TrainedSpellNumber, { readonly what:
   healCenti: { what: 'Health given back', word: spell => number(spell.healCenti / 100) },
   holdTicks: { what: 'held in place', word: spell => seconds(spell.holdTicks) },
   pushTiles: { what: 'thrown back', word: spell => tiles(spell.pushTiles) },
+  range: { what: 'as far as', word: spell => tiles(Math.floor(spell.range / 16)) },
   fuelTicks: { what: 'as fuel, each cast', word: spell => spell.fuelTicks >= WOOD_FUEL_TICKS ? 'a Wood' : 'a Plank' },
 };
 const TARGETS_WORDS: Readonly<Partial<Record<SpellKind, { readonly what: string; readonly first: number }>>> = { arc: { what: 'enemies it can jump to', first: 1 }, growth: { what: 'crops for one cast', first: 0 }, storm: { what: 'stones in one cast', first: 0 } };

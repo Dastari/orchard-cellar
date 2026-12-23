@@ -134,6 +134,11 @@ export function runtimePlaceableObjectDefinitionByTag(
   return candidates.length === 1 ? candidates[0]! : null;
 }
 
+/** A furnace and a crucible show their fire while they work, not while somebody lit them. */
+export function objectSmelts(definition: Pick<ObjectContentDefinition, 'components'> | null | undefined): boolean {
+  return definition?.components.identity?.tags.some((tag) => tag === 'station.furnace' || tag === 'station.crucible') === true;
+}
+
 /** Occupied cells for a bottom-centred authored object. Even widths extend
  * right of the anchor, matching homesteadBuildFootprintTiles and world art. */
 export function runtimeObjectFootprintTiles(

@@ -1,0 +1,67 @@
+{
+  "name": "item_bolts",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........30......",
+        "......0030......",
+        "...000322300....",
+        ".0033072210.....",
+        "03223007110.....",
+        "072211000820....",
+        ".07110...0230...",
+        ".000820..0120...",
+        "....0230..0120..",
+        "....01130..0130.",
+        ".....0110..4c10.",
+        "......013045954.",
+        "......081049a5b4",
+        ".......00.455564",
+        "..........46664.",
+        "...........444.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0b0c1c",
+    "1": "#11142a",
+    "2": "#b4c3d6",
+    "3": "#e6eef2",
+    "4": "#1e120c",
+    "5": "#2e1c10",
+    "6": "#6a4812",
+    "7": "#39476e",
+    "8": "#56688f",
+    "9": "#190e1c",
+    "a": "#3f2531",
+    "b": "#dcb436",
+    "c": "#fffce6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_bolts.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_bolts.hd2.png"
+}

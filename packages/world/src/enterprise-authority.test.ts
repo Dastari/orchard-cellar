@@ -587,6 +587,8 @@ describe('player enterprise world backend integration', () => {
     expect(aliceSnap!.tick).toBe(String(h.authorityTick));
     expect(aliceSnap!.calendarTick).toBe(String(h.calendarTick));
     expect(aliceSnap!.statusMessage).toBeNull();
+    // The machines come with the workshop's own rows; here they would be sent again on every beat.
+    expect(aliceSnap).not.toHaveProperty('works');
 
     const projectedCarpenter = aliceSnap!.candidates.find((c) => c.residentId === String(carpenter.id))!;
     expect(projectedCarpenter.wellbeing).toEqual(initialWellbeing());
