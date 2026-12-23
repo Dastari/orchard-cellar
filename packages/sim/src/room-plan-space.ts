@@ -14,14 +14,15 @@ export function roomThingBoxes(registry: ContentRegistry, plan: RoomPlan): reado
     return (objectBounds(asset)?.feet ?? []).map(([left, top, right, bottom]): Box => [x + left, y + top, x + right, y + bottom]);
   });
 }
-/** A stretch of floor this narrow beside a thing is closed: a player is 8 wide, and would only get caught in it. */
-export const ROOM_GAP = 12;
-/** Fills the floor between each thing and the wall, fitting or thing next to it where they stand closer than ROOM_GAP. */
+/** Floor this narrow is closed, beside a thing and behind it: the feet of a player are 8 wide and 6 deep, and with less than four pixels
+ * to spare they would only get caught. Wider floor stays open up to the foot of the thing, however much its height covers. */
+export const ROOM_GAP = { beside: 12, behind: 10 } as const;
+/** Fills the floor between each thing and the wall, fitting or thing next to it where they stand closer than that. */
 export function roomGapBoxes(things: readonly Box[], solid: (x: number, y: number) => boolean): readonly Box[] {
   const boxes: Box[] = [];
   for (const [left, top, right, bottom] of things) for (const [side, sign] of [[0, -1], [0, 1], [1, -1], [1, 1]] as const) {
     const edge = side === 0 ? sign < 0 ? left - 1 : right : sign < 0 ? top - 1 : bottom, [from, to] = side === 0 ? [top, bottom] : [left, right];
-    const gap = (at: number) => { for (let far = 0; far < ROOM_GAP; far++) if (side === 0 ? solid(edge + far * sign, at) : solid(at, edge + far * sign)) return far; return 0; };
+    const gap = (at: number) => { for (let far = 0; far < (side === 0 ? ROOM_GAP.beside : ROOM_GAP.behind); far++) if (side === 0 ? solid(edge + far * sign, at) : solid(at, edge + far * sign)) return far; return 0; };
     for (let start = from; start < to;) {
       const deep = gap(start);
       let end = start + 1;
