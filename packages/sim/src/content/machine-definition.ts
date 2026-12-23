@@ -58,7 +58,7 @@ export type MachineEngine =
     readonly strokeTicks?: number;
   }
   | {
-    /** Carries one piece at a time from its in-ports to its out-ports. Several out-ports take turns. */
+    /** Carries one piece on each tile from its in-ports to its out-ports. Several out-ports take turns. */
     readonly type: 'belt';
     readonly travelTicks: number;
     /** Several in-ports take turns. */
@@ -103,16 +103,19 @@ export type MachineEngine =
     readonly holdsTicks: number;
   };
 
-/** A machine that stands in two places and passes turning power from one to the other. */
+/** A machine that stands in two places. A shaft passes turning power from one to the other, a belt takes goods from the first to the second. */
 export interface MachineSpan {
   /**
    * - `rope`: at any angle, over everything. Several ropes between the same two shaft lines carry together.
    * - `trestle`: straight ahead over water, from bank to bank. Nothing else can be built on that water.
+   * - `cliff`: from the edge of a cliff to the ground right below it. It faces the side where the ground falls.
    */
-  readonly kind: 'rope' | 'trestle';
-  /** The furthest it goes, in tiles: for a rope from foot to foot, for a trestle the water between its feet. */
+  readonly kind: 'rope' | 'trestle' | 'cliff';
+  /** Cliff, for a belt: its first foot stands below and faces the rock, and it lifts its goods. That takes turning power. */
+  readonly up?: boolean;
+  /** The furthest it goes, in tiles: for a rope from foot to foot, for a trestle the water between its feet. For a cliff its levels. */
   readonly reach: number;
-  /** Paid on top for every so many tiles begun. */
+  /** Paid on top for every so many tiles, or levels of a cliff, begun. */
   readonly cost?: { readonly tiles: number; readonly items: readonly ItemQuantity[] };
 }
 
@@ -145,10 +148,11 @@ export interface MachineContentDefinition {
     readonly through?: boolean;
   };
   readonly stores: readonly MachineStore[];
-  /** It has a second foot, which is the first one turned round: a port on the west of the first is on the east of the second. */
+  /** It has a second foot. For a shaft that is the first one turned round: a port on the west of the first is on the east of the second.
+   * A belt takes goods in at its first foot and gives them on at its second. It holds a piece for every tile. */
   readonly span?: MachineSpan;
   readonly engine: MachineEngine;
-  /** Turning power it needs to run at its full speed. */
+  /** Turning power it needs to run at its full speed. A belt that lifts goods needs it only while they go on. */
   readonly power?: { readonly need: number };
   readonly fuel?: {
     readonly accepts: readonly ItemDefinitionId[];
@@ -296,9 +300,9 @@ export function parseMachineFields(source: Record<string, unknown>): Omit<Machin
       };
     }),
     ...optional(source, 'span', '$', (value, path): MachineSpan => {
-      const span = record(value, path, ['kind', 'reach', 'cost']);
+      const span = record(value, path, ['kind', 'up', 'reach', 'cost']);
       return {
-        kind: choice(span.kind, `${path}.kind`, ['rope', 'trestle'] as const), reach: integer(span.reach, `${path}.reach`, 1, 64),
+        kind: choice(span.kind, `${path}.kind`, ['rope', 'trestle', 'cliff'] as const), ...optional(span, 'up', path, flag), reach: integer(span.reach, `${path}.reach`, 1, 64),
         ...optional(span, 'cost', path, (entry, at) => {
           const cost = record(entry, at, ['tiles', 'items']);
           return { tiles: integer(cost.tiles, `${at}.tiles`, 1, 64), items: list(cost.items, `${at}.items`, quantity) };
@@ -322,6 +326,9 @@ export function parseMachineFields(source: Record<string, unknown>): Omit<Machin
   };
   return definition;
 }
+
+/** A workshop's row lists every piece on a long belt. */
+const LONG_BELT_REACH = 32;
 
 export interface MachineIssue { readonly id: string; readonly path: string; readonly message: string }
 
@@ -373,17 +380,27 @@ export function machineDefinitionIssues(
     if (new Set(stores.map(({ role, medium: held }) => `${role}/${held}`)).size !== stores.length) add('stores', 'two stores have the same role');
     const shaftIn = machine.shaft?.ports.some((port) => port.flow === 'in') === true;
     const shaftOut = machine.shaft?.ports.some((port) => port.flow === 'out') === true;
-    if (machine.power !== undefined && (engine.type !== 'process' || !shaftIn)) add('power', 'only a machine that runs processes and has a shaft port can need turning power');
+    const lifts = engine.type === 'belt' && machine.span?.up === true;
+    if (machine.power !== undefined && ((engine.type !== 'process' && !lifts) || !shaftIn)) add('power', 'only a machine that runs processes or lifts goods, and has a shaft port, can need turning power');
     if (machine.shaft?.through === true && machine.power === undefined) add('shaft.through', 'only a machine that uses turning power can pass it on');
     if ((machine.fuel !== undefined) !== (store('fuel') !== undefined)) add('fuel', 'fuel needs a fuel store, and a fuel store needs fuel');
     if (machine.fuel?.accepts.length === 0) add('fuel.accepts', 'names no fuel');
     if (machine.fuel !== undefined && engine.type !== 'process' && engine.type !== 'boiler') add('fuel', 'only processes and boilers burn fuel');
     if (machine.span !== undefined) {
-      if (engine.type !== 'shaft') add('span', 'only a shaft can stand in two places');
       if (footprint.length !== 1) add('span', 'each foot stands on one tile');
-      if (machine.ports.length > 0 || stores.length > 0) add('span', 'carries turning power only, no goods');
+      if (engine.type === 'shaft') {
+        if (machine.ports.length > 0 || stores.length > 0) add('span', 'a shaft carries turning power only, no goods');
+      } else if (engine.type === 'belt') {
+        if (machine.span.kind === 'rope') add('span.kind', 'a belt goes over a trestle or a cliff, not over a rope');
+        if (lifts && machine.power === undefined) add('power', 'goods only go up a cliff with turning power');
+        if (lifts ? shaftOut || machine.shaft?.through === true : machine.shaft !== undefined) add('shaft', 'a belt with two feet carries goods only, no turning power');
+        if (machine.ports.some(({ side, flow }) => (side === 'east') !== (flow === 'out'))) add('ports', 'goods come in on the other sides and leave to the east, at the second foot');
+        if (engine.run !== undefined) add('engine.run', 'a dragged run of belts is laid with single ones');
+        if (machine.span.reach > LONG_BELT_REACH) add('span.reach', `a belt reaches ${LONG_BELT_REACH} tiles at most`);
+      } else add('span', 'only a shaft or a belt can stand in two places');
       if (machine.item !== undefined && machine.span.cost !== undefined) add('span.cost', 'a machine placed from an item costs nothing for its length');
-      if (machine.span.kind === 'trestle' && machine.shaft?.ports.some((port) => port.side === 'east') === true) add('shaft.ports', 'a trestle goes on to the east, where no shaft can meet it');
+      if (machine.span.up !== undefined && (engine.type !== 'belt' || machine.span.kind !== 'cliff')) add('span.up', 'only a belt on a cliff goes one way, up or down');
+      if (machine.span.kind !== 'rope' && machine.shaft?.ports.some((port) => port.side === 'east') === true) add('shaft.ports', 'it goes on to the east, where no shaft can meet it');
     }
     const water = footprint.some(({ ground }) => ground === 'water');
     switch (engine.type) {
@@ -405,7 +422,7 @@ export function machineDefinitionIssues(
       }
       case 'belt':
         if (!machine.ports.some(({ flow }) => flow === 'in') || !machine.ports.some(({ flow }) => flow === 'out')) add('ports', 'a belt needs a way in and a way out');
-        if (store('input')?.room !== 1) add('stores', 'a belt holds one piece');
+        if (store('input')?.room !== 1) add('stores', 'a belt holds one piece on a tile');
         if (engine.travelTicks % 2 !== 0) add('engine.travelTicks', 'the workshop moves every two ticks; use an even number');
         break;
       case 'store':

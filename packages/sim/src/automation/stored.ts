@@ -11,13 +11,15 @@ import { MACHINE_STATES, type MachineState } from './view.js';
  */
 export const WORKS_VERSION = 2;
 
-/** A machine that was just placed, or has nothing but its place. */
-export function emptyMachine(place: Pick<Machine, 'id' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'direction' | 'end' | 'by'>): Machine {
-  const { id, kind, spaceId, tileX, tileY, direction, end, by } = place;
+/** A machine that was just placed, or has nothing but its place. `long` for a belt with two feet. */
+export function emptyMachine(place: Pick<Machine, 'id' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'direction' | 'end' | 'drop' | 'by'>, long = false): Machine {
+  const { id, kind, spaceId, tileX, tileY, direction, end, drop, by } = place;
   return {
     id, kind, spaceId, tileX, tileY, direction, enabled: true, input: [], output: [], fuel: [], burning: null,
     recipe: null, progress: 0, making: null, cursor: 0, power: 0, state: 'idle', made: null,
     ...(end ? { end: [end[0], end[1]] as const } : {}),
+    ...(drop ? { drop } : {}),
+    ...(long ? { places: [] } : {}),
     ...(by ? { by } : {}),
   };
 }
@@ -30,6 +32,7 @@ export function writeWorks(works: Works): string {
     machines: works.machines.map((m) => ({
       id: m.id, kind: m.kind, spaceId: m.spaceId, tileX: m.tileX, tileY: m.tileY, direction: m.direction,
       ...(m.end ? { end: m.end } : {}),
+      ...(m.drop ? { drop: m.drop } : {}),
       ...(m.enabled ? {} : { enabled: false }),
       ...(m.input.length ? { input: m.input } : {}),
       ...(m.output.length ? { output: m.output } : {}),
@@ -37,6 +40,7 @@ export function writeWorks(works: Works): string {
       ...(m.burning ? { burning: m.burning } : {}),
       ...(m.recipe === null ? {} : { recipe: m.recipe }),
       ...(m.progress ? { progress: m.progress } : {}),
+      ...(m.places ? { places: m.places } : {}),
       ...(m.making === null ? {} : { making: m.making }),
       ...(m.cursor ? { cursor: m.cursor } : {}),
       ...(m.power ? { power: m.power } : {}),
@@ -59,6 +63,12 @@ function stacks(value: unknown): Stack[] {
   return value.map((s: Stack) => ({ ...s }));
 }
 
+/** Every piece on a long belt has a place, and none lies before the one in front of it. */
+function places(value: unknown, { input }: Machine): number[] {
+  if (!Array.isArray(value) || value.length !== input.length || input.some(({ count }) => count !== 1)
+    || value.some((place, i) => !Number.isSafeInteger(place) || place < 0 || place > (i ? value[i - 1] : Infinity))) throw new Error('workshop_places');
+  return [...value];
+}
 function ranks(value: Raw): NonNullable<Works['skills']> {
   return Object.fromEntries(Object.entries(value).map(([by, held]) => [by, Object.fromEntries(WORKSHOP_SKILLS.flatMap((skill) => {
     const rank = whole((held as Raw)?.[skill]);
@@ -87,6 +97,7 @@ export function readWorks(json: string, catalogue: MachineCatalogue, tick: numbe
         power: typeof raw.power === 'number' ? raw.power : 0,
         state: MACHINE_STATES.includes(raw.state as MachineState) ? raw.state as MachineState : 'idle',
         made: made ?? null,
+        ...(raw.places === undefined ? {} : { places: places(raw.places, m) }),
         ...(whole(raw.steam) ? { steam: whole(raw.steam) } : {}),
         ...(whole(raw.boostUntil) ? { boostUntil: whole(raw.boostUntil) } : {}),
       };

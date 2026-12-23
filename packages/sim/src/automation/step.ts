@@ -4,6 +4,7 @@ import {
   type WorkshopRanks,
 } from '../industry-skills.js';
 import { fuelBurnTicks } from '../station-fire.js';
+import { beltTiles, evenWay, isLong, movedOn, takeOff } from './long-belt.js';
 import {
   type Direction,
   type Machine,
@@ -23,6 +24,7 @@ import {
   feet,
   key,
   offset,
+  putIn,
   ranksFor,
   roomFor,
   rotate,
@@ -47,7 +49,7 @@ class Tally {
 export function copyMachine(m: Machine): Machine {
   const stacks = (list: Stack[]) => list.map((s) => ({ ...s }));
   return {
-    ...m, input: stacks(m.input), output: stacks(m.output), fuel: stacks(m.fuel),
+    ...m, ...(m.places ? { places: [...m.places] } : {}), input: stacks(m.input), output: stacks(m.output), fuel: stacks(m.fuel),
     burning: m.burning && { ...m.burning }, made: m.made && { part: m.made.part, counts: [...m.made.counts] },
   };
 }
@@ -135,7 +137,7 @@ export function stroke(m: Machine, spec: MachineSpec, tick: number, ranks: Works
   m.state = 'idle';
   return true;
 }
-/** How much of `progress` a job, or the way over a belt, takes. */
+/** How much of `progress` a job, or the way over one tile of belt, takes. */
 export function fullProgress(m: Machine, catalogue: MachineCatalogue) {
   const spec = catalogue.machines.get(m.kind);
   if (!spec) return 0;
@@ -159,6 +161,8 @@ export interface Unit {
   /** Steam put by, or taken from what is put by, with every step. */
   steam: number;
   job: SpecProcess | undefined;
+  /** It would go on now if it had the turning power: at its job, or with the goods on a long belt. */
+  busy: boolean;
   /** Turning power, in thousandths: what it needs at the speed its shaft turns, and what it still lacks. */
   need: number;
   lack: number;
@@ -259,15 +263,17 @@ function compile(machines: readonly Machine[], ground: Ground) {
       m.state = error === 'dry' ? 'no_water' : 'bad_site';
       continue;
     }
-    const unit: Unit = { m, spec, ranks: ground.ranks(m), feet: feet(m).map((place) => ({ place, at: spec.at[place.direction] })), outs: [], rate: 0, burn: 0, steam: 0, job: undefined, need: 0, lack: 0, speed: 1 };
+    const unit: Unit = { m, spec, ranks: ground.ranks(m), feet: feet(m).map((place) => ({ place, at: spec.at[place.direction] })), outs: [], rate: 0, burn: 0, steam: 0, job: undefined, busy: false, need: 0, lack: 0, speed: 1 };
     if (!m.enabled) m.state = 'off';
     // A machine that is turned off still lets the shaft through it turn for the ones behind it.
     if (m.enabled || spec.throughShaft) for (const foot of unit.feet) for (const cell of foot.at.cells) grid.set(key(at(foot.place, cell)), unit);
     if (m.enabled) units.push(unit);
   }
   for (const unit of units) {
-    unit.outs = unit.spec.at[unit.m.direction].goodsOut.flatMap((port) => {
-      const tile = offset(at(unit.m, port), port.side);
+    // Goods leave a long belt at its other end, straight on.
+    const { m } = unit, far = m.end ? { ...m, tileX: m.end[0], tileY: m.end[1] } : m;
+    unit.outs = unit.spec.at[m.direction].goodsOut.flatMap((port) => {
+      const tile = offset(at(far, port), port.side);
       const to = grid.get(key(tile));
       return to?.m.enabled && meets(to.m, to.spec.at[to.m.direction].goodsIn, tile, port.side) ? [{ to, travel: port.side }] : [];
     });
@@ -419,7 +425,7 @@ function drive({ sources, limits }: { readonly sources: readonly Source[]; reado
       source.ready = true;
     }
     for (const { unit: load, speed } of loads) {
-      if (load.job && load.need === 0) {
+      if (load.busy && load.need === 0) {
         load.need = load.lack = powerNeed(load.spec.power * speed * 1000, load.ranks);
         load.speed = speed;
       }
@@ -474,6 +480,7 @@ function prepare(units: readonly Unit[]) {
     const { m, spec } = unit;
     unit.rate = unit.burn = unit.steam = unit.need = unit.lack = 0;
     unit.job = undefined;
+    unit.busy = lineGoes(m, spec);
     m.power = 0;
     m.state = 'idle';
     if (spec.engine.type !== 'process') continue;
@@ -483,9 +490,16 @@ function prepare(units: readonly Unit[]) {
     else if (!fits(m, spec, job)) m.state = 'output_full';
     else if (byHand(spec)) m.state = 'idle';
     else if (spec.burnPermille > 0 && !m.burning && !m.fuel.length) m.state = 'no_fuel';
-    else unit.job = job;
+    else {
+      unit.job = job;
+      unit.busy = true;
+    }
   }
 }
+/** Whether the goods on a long belt go on, with nothing in their way. */
+const lineGoes = (m: Machine, { engine }: MachineSpec) => engine.type === 'belt' && isLong(m) && evenWay(m.places, beltTiles(m), engine.travelTicks * WORK_PER_TICK) > 0;
+/** How far a belt goes with every step. One that lifts its goods goes as fast as it is turned. */
+export const paceOf = ({ spec, speed, need, lack }: Unit) => (spec.power === 0 ? STEP_WORK : need > 0 ? Math.floor(STEP_WORK * speed * (need - lack) / need) : 0);
 const boosted = (m: Machine, tick: number) => m.boostUntil !== undefined && tick <= m.boostUntil;
 function workRate({ m, spec, speed, need, lack }: Unit, tick: number) {
   if (spec.engine.type !== 'process') return 0;
@@ -494,13 +508,10 @@ function workRate({ m, spec, speed, need, lack }: Unit, tick: number) {
 function process(units: readonly Unit[], tick: number, tally: Tally) {
   let changed = false;
   for (const unit of units) {
-    const { m, spec, job } = unit;
+    const { m, spec, job } = unit, got = unit.need - unit.lack;
+    if (spec.power > 0) m.power = Math.round(got / 10) / 100;
     if (!job || spec.engine.type !== 'process') continue;
-    const got = unit.need - unit.lack;
-    if (spec.power > 0) {
-      m.power = Math.round(got / 10) / 100;
-      if (got <= 0) { m.state = 'no_power'; continue; }
-    }
+    if (spec.power > 0 && got <= 0) { m.state = 'no_power'; continue; }
     if (spec.burnPermille > 0) {
       if (!m.burning) { light(unit); changed = true; }
       changed = burn(unit) || changed;
@@ -529,6 +540,17 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
     if (engine.type === 'belt') {
       m.state = 'working';
       const full = engine.travelTicks * WORK_PER_TICK;
+      if (isLong(m)) {
+        const end = beltTiles(m) * full, pace = paceOf(unit), before = unit.busy;
+        m.places = movedOn(m.places, end, full, pace);
+        unit.busy = lineGoes(m, unit.spec);
+        // It takes no more turning power, so the next step is another one for whatever turns it.
+        if (before && !unit.busy && unit.spec.power > 0) changed = true;
+        unit.rate = unit.busy ? pace : 0;
+        if (unit.busy) m.state = pace <= 0 ? 'no_power' : unit.lack > 0 ? 'low_power' : 'working';
+        if (m.places[0]! >= end) ready.push({ unit, stacks, goods: [stacks[0]!] });
+        continue;
+      }
       if (m.progress < full) {
         m.progress = Math.min(full, m.progress + STEP_WORK);
         if (m.progress < full) { unit.rate = STEP_WORK; continue; }
@@ -557,8 +579,9 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
       if (extra && !belt && !hurries(to, tick)) return false;
       const room = roomFor(to.m, item.kind, catalogue);
       if (!room || room.count < 1) return false;
-      add(to.m[room.store], item);
-      take(stacks, item);
+      putIn(to.m, room.store, item);
+      if (isLong(m)) takeOff(m, item);
+      else take(stacks, item);
       if (turns(to)) to.m.cursor = (directions.indexOf(travel) + 1) % 4;
       if (belt) {
         if (outs.length > 1) m.cursor = (index + 1) % outs.length;
@@ -568,6 +591,8 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
       return true;
     }));
     if (moved) changed = true;
+    // On a long belt the others may still go on behind one that waits at the end.
+    if (isLong(m) && unit.busy) continue;
     if (spec.engine.type !== 'process' && (moved || !extra || belt)) m.state = moved ? 'working' : 'output_full';
   }
   return changed;
@@ -576,15 +601,21 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
 /** Extra steps a belt takes in the coming `steps`. */
 const extraSteps = ({ spec, ranks }: Unit, tick: number, steps: number) => (
   spec.engine.type === 'belt' ? extraBeltSteps(stepNumber(tick), stepNumber(tick) + steps, ranks) : 0);
+/** What is left of the job, or of the way, that goes on evenly. */
+function ahead(m: Machine, catalogue: MachineCatalogue) {
+  const full = fullProgress(m, catalogue);
+  return isLong(m) ? evenWay(m.places, beltTiles(m), full) : full - m.progress;
+}
 /** Steps in a row in which nothing is finished, delivered or lit. */
 function quiet(units: readonly Unit[], catalogue: MachineCatalogue, tick: number) {
   let steps = Infinity;
   for (const unit of units) {
     const { m, rate, burn: burnt, steam } = unit;
     if (rate > 0) {
-      let ahead = Math.ceil((fullProgress(m, catalogue) - m.progress) / rate);
-      while (ahead > 1 && ahead - 1 + extraSteps(unit, tick, ahead - 1) >= Math.ceil((fullProgress(m, catalogue) - m.progress) / rate)) ahead--;
-      steps = Math.min(steps, ahead - 1);
+      const needed = Math.ceil(ahead(m, catalogue) / rate);
+      let coming = needed;
+      while (coming > 1 && coming - 1 + extraSteps(unit, tick, coming - 1) >= needed) coming--;
+      steps = Math.min(steps, coming - 1);
       if (boosted(m, tick)) steps = Math.min(steps, Math.floor((m.boostUntil! - tick) / STEP_TICKS));
     }
     if (steam !== 0) steps = Math.min(steps, Math.ceil((steam < 0 ? m.steam! : STEAM_FULL - m.steam!) / Math.abs(steam)) - 1);
@@ -633,7 +664,13 @@ export function run(w: Works, site: Site, steps: number, budget = Infinity): Run
     if (skip > 0) {
       if (!asleep) for (const unit of units) {
         const { m, rate, burn: burnt, steam } = unit;
-        if (rate > 0) m.progress += rate * (skip + extraSteps(unit, tick, skip));
+        if (rate > 0) {
+          const amount = rate * (skip + extraSteps(unit, tick, skip));
+          if (isLong(m)) {
+            const full = fullProgress(m, site.machines);
+            m.places = movedOn(m.places, beltTiles(m) * full, full, amount);
+          } else m.progress += amount;
+        }
         if (steam !== 0) m.steam! += steam * skip;
         if (burnt > 0) m.burning!.left -= burnt * skip;
       }
