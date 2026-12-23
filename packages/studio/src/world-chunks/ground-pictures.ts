@@ -22,6 +22,8 @@ const AROUND = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1
 /** How far a square looks at its neighbours of the same height. */
 const NEAR = 5;
 const KINDS: ReadonlySet<string> = new Set(GROUND_KINDS);
+/** This near the sea a quay or a pier stands in the water. */
+const QUAY = 2;
 
 export interface GroundSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: GroundSquareInput }
 
@@ -39,13 +41,26 @@ export function groundSquareReader(terrain: GroundTerrain): (squareX: number, sq
     const own = level(x, y);
     return AROUND.some(([dx, dy]) => level(x + dx, y + dy) < own && !WET.has(biome(x + dx, y + dy)));
   };
+  /**
+   * What lies under quay stones and pier planks at the sea: the sea itself, so that no beach is drawn round a wall or a jetty, and beside dry land the
+   * ground of that land. Null for all other tiles.
+   */
+  const underQuay = (x: number, y: number): string | null => {
+    const i = at(x, y);
+    if (i < 0 || biome(x, y) !== 'paving' || !(pavingFamilyOf(terrain.cellParts?.get(i))?.meetsSea ?? true)) return null;
+    let sea = false;
+    for (let dy = -QUAY; dy <= QUAY && !sea; dy += 1) for (let dx = -QUAY; dx <= QUAY && !sea; dx += 1) sea = biome(x + dx, y + dy) === 'water';
+    if (!sea) return null;
+    const dry = AROUND.map(([dx, dy]) => biome(x + dx, y + dy)).find(land => land !== 'paving' && land !== 'water' && !WET.has(land));
+    return dry === undefined ? 'sea' : GREEN.has(dry) ? 'grass' : GROUND_OF_BIOME[dry] ?? 'grass';
+  };
   const kind = (x: number, y: number): string => {
     const i = at(x, y), chosen = i < 0 ? undefined : terrain.cellParts?.get(i)?.find(({ slot }) => slot === 'ground')?.family;
     if (chosen !== undefined && KINDS.has(chosen)) return chosen;
     const land = biome(x, y);
     if (WET.has(land) && onRim(x, y)) return 'grass';
     // Paving is laid on top of the picture; under it, and round its edge, lies the grass of the place.
-    return GREEN.has(land) ? 'grass' : GROUND_OF_BIOME[land] ?? 'grass';
+    return underQuay(x, y) ?? (GREEN.has(land) ? 'grass' : GROUND_OF_BIOME[land] ?? 'grass');
   };
   const quiet = (x: number, y: number): boolean => {
     const i = at(x, y);

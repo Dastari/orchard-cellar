@@ -34,6 +34,20 @@ describe('painted ground of a map', () => {
     expect([kind(20, 20), kind(24, 24), kind(28, 28), kind(0, 0)]).toEqual(['grass', 'grass', 'fresh', 'sea']);
   });
 
+  it('lets the sea run on under a quay and a pier, and paints no beach round them', () => {
+    const family = (id: string) => [{ slot: 'surface', family: id }] as never, tiles: [number, number, string | null][] = [];
+    // A quay three deep on the west shore with a pier into the sea, a yard beside the sea, and old paving without a family on posts.
+    for (let y = 20; y < 26; y += 1) for (let x = 12; x < 15; x += 1) tiles.push([x, y, 'village_worn']);
+    for (let x = 6; x < 12; x += 1) tiles.push([x, 22, 'village_deck']);
+    tiles.push([12, 40, 'village_yard'], [6, 30, null]);
+    const terrain = { ...island(({ biome }) => { for (const [x, y] of tiles) biome([x, y], 'paving'); biome([12, 19], 'beach'); }),
+      cellParts: new Map(tiles.flatMap(([x, y, id]) => id === null ? [] : [[y * SIZE + x, family(id)] as const])) };
+    const { kind } = groundSquareReader(terrain)(0, 1)!.input;
+    expect([kind(8, 22), kind(12, 22), kind(13, 23), kind(6, 30)]).toEqual(['sea', 'sea', 'sea', 'sea']);
+    // Beside dry land: that land's ground. Out of reach of the sea, or not made for it: the grass of the place, as before.
+    expect([kind(12, 20), kind(14, 24), kind(12, 40)]).toEqual(['sand', 'grass', 'grass']);
+  });
+
   it('keeps every picture while the map stays, and only loses those near a change', () => {
     const before = island(), pictures = groundSquares(before).map(painted);
     expect(fitGroundPictures(before, pictures)).toEqual({ pictures, older: [], stale: [] });
