@@ -2,7 +2,7 @@ import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, type RoomPla
 import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
 import { artStyleMap } from './art-styles.js';
 import { fittingPaint, FITTING_SHADOW } from './room-fitting-paint.js';
-import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, tone, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
+import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, ruinedWall, tone, wornFloor, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
 
 /**
  * Paints planned rooms (wiki: Roadmap/Mage Tower). One rule makes the walls of any floor shape: the far wall shows its
@@ -112,7 +112,8 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     for (const side of sides) { const d = Math.abs(roomShapeDistance(side.shape, x, y)); if (d < distance) { distance = d; best = side; } }
     return best;
   };
-  const wall = ROOM_WALL_PATTERNS[room.wall], floor = floorOf(ROOM_FLOOR_PATTERNS[room.floor](shapes), (room.inlays ?? []).map(roomInlayPattern), room);
+  const { worn } = room, wall = worn === undefined ? ROOM_WALL_PATTERNS[room.wall] : ruinedWall(room.wall, worn.wallSeed ?? worn.seed), whole = floorOf(ROOM_FLOOR_PATTERNS[room.floor](shapes), (room.inlays ?? []).map(roomInlayPattern), room);
+  const floor = worn === undefined ? whole : wornFloor(whole, room.floor, worn, (x, y) => -Math.min(...shapes.map(shape => roomShapeDistance(shape, x, y))));
   // Rows that hold nothing of the room near a pixel; most of the outside is skipped by them.
   const near = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) { let until = -1; for (let i = 0; i < W; i++) { if (kind[j * W + i] !== 0) until = i + REACH; if (i <= until) near[j * W + i] = 1; }
