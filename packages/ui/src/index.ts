@@ -36,6 +36,7 @@ export * from './npc-interaction-ui.js';
 export * from './orchard-backdrop.js';
 export * from './overworld-ui.js';
 export * from './spell-bar.js';
+export * from './spell-bars.js';
 export { changeInterfaceSize, interfacePercent, interfaceScale, interfaceSizeModel, readInterfaceSize, type InterfaceSizeModel } from './interface-size.js';
 export { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
 export * from './player-cells.js';
