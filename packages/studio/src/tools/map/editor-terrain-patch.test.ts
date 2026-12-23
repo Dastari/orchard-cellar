@@ -35,6 +35,17 @@ describe('incremental visual terrain',()=>{
     expect(undo.terrain.biomes).toEqual(source.biomes);expect(undo.terrain.elevations).toEqual(source.elevations);
   });
 
+  it('puts steps in and takes them out without building the whole map again',()=>{
+    const hill={...before,cells:Object.fromEntries(Array.from({length:36},(_,at)=>[`${3+at%6},${2+Math.floor(at/6)}`,{elevation:1}]))} as MapDocumentV3;
+    const flight={contourLevel:1,lowerTileX:5,lowerTileY:8,upperTileX:5,upperTileY:7,direction:'up' as const,kind:'slope' as const};
+    const after={...hill,revision:1,transitions:[flight]},source=buildMapEditorTerrain(hill),full=buildMapEditorTerrain(after);
+    const patch=patchMapEditorTerrain(source,hill,after)!;
+    expect(patch.terrain.terrainTransitions).toEqual(full.terrainTransitions);
+    expect(patch.terrain.elevations).toEqual(full.elevations);expect(patch.terrain.blocked).toEqual(full.blocked);
+    expect(patch.changed).toEqual(expect.arrayContaining([{tileX:5,tileY:7},{tileX:5,tileY:8},{tileX:4,tileY:6},{tileX:6,tileY:9}]));
+    expect(patchMapEditorTerrain(patch.terrain,after,hill)!.terrain.terrainTransitions).toEqual(source.terrainTransitions);
+  });
+
   it('falls back for resize and global defaults',()=>{
     const terrain=buildMapEditorTerrain(before);
     expect(patchMapEditorTerrain(terrain,before,{...before,width:20})).toBeNull();

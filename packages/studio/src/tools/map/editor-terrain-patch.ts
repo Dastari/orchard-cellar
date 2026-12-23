@@ -1,8 +1,8 @@
 import {
   SURVIVAL_BIOMES, TERRAIN_MATERIAL_DEFINITIONS, resolvedMapCellAt, 
   mapDocumentUsesSurvivalIslandBase, survivalBiomeAt, survivalBiomeAllowsHorseJump,
-  survivalDirtTerraceAt, survivalDirtCliffRoleAt, SURVIVAL_DIRT_CLIFF_ROLES, surfaceFamilyIndex,
-  type CellPart, type MapDocumentV2, type MapDocumentV3, type MapDocumentV3CellOverride, type MapSurfaceKind, type SurvivalBiome,
+  expandStairRun, stairRunValid, survivalDirtTerraceAt, survivalDirtCliffRoleAt, SURVIVAL_DIRT_CLIFF_ROLES, surfaceFamilyIndex,
+  type CellPart, type MapDocumentV2, type MapDocumentV3, type MapDocumentV3CellOverride, type MapSurfaceKind, type SurvivalBiome, type TerrainTransition,
 } from '@orchard/sim';
 import type { TerrainArray } from '@orchard/engine/terrain';
 import { mapGeneratedBaseTerrainKey } from './editor-terrain-derivatives.js';
@@ -65,18 +65,37 @@ export function writeMapEditorTerrainCells(terrain: TerrainArray, document: MapD
   return true;
 }
 
+/** Every flight of a map, as the full compilation lists them. */
+const flightsOf = (document: MapDocumentV3): TerrainTransition[] => [...document.transitions,
+  ...(document.stairRuns ?? []).flatMap(run => stairRunValid(run) ? expandStairRun(run) : [])];
+/** The tiles a flight that came or went is drawn on, with the walls beside it. */
+function flightTilesChanged(document: MapDocumentV3, before: readonly TerrainTransition[], after: readonly TerrainTransition[]): {tileX:number;tileY:number}[] {
+  const keyed=(flights: readonly TerrainTransition[]) => new Map(flights.map(flight => [JSON.stringify(flight), flight]));
+  const was=keyed(before), is=keyed(after), tiles=new Map<string,{tileX:number;tileY:number}>();
+  for(const [key, flight] of [...was, ...is]) {
+    if(was.has(key)&&is.has(key))continue;
+    const [top,bottom]=[flight.upperTileY,flight.lowerTileY].sort((a,b)=>a-b) as [number,number];
+    const [left,right]=[flight.upperTileX,flight.lowerTileX].sort((a,b)=>a-b) as [number,number];
+    for(let tileY=Math.max(0,top-1);tileY<=Math.min(document.height-1,bottom+1);tileY+=1)
+      for(let tileX=Math.max(0,left-1);tileX<=Math.min(document.width-1,right+1);tileX+=1)tiles.set(`${tileX},${tileY}`,{tileX,tileY});
+  }
+  return [...tiles.values()];
+}
+
 /** Copy-on-write visual channels. Shared semantic resolution owns tile rules;
  * this path only replaces changed cells and never mutates the generator cache. */
 export function patchMapEditorTerrain(previous: TerrainArray, before: MapDocumentV3, after: MapDocumentV3):
   {terrain:TerrainArray; changed:readonly {tileX:number;tileY:number}[]}|null {
-  if(before.id!==after.id || mapGeneratedBaseTerrainKey(before)!==mapGeneratedBaseTerrainKey(after)
-    ||JSON.stringify(before.transitions)!==JSON.stringify(after.transitions)
-    ||JSON.stringify(before.stairRuns)!==JSON.stringify(after.stairRuns))return null;
+  if(before.id!==after.id || mapGeneratedBaseTerrainKey(before)!==mapGeneratedBaseTerrainKey(after))return null;
   const keys=[...new Set([...Object.keys(before.cells),...Object.keys(after.cells)])]
     .filter(key=>JSON.stringify(before.cells[key])!==JSON.stringify(after.cells[key]));
   if(keys.length>4096)return null;
   const changed=keys.map(key=>{const [x,y]=key.split(',');return {tileX:Number(x),tileY:Number(y)};});
   const terrain=writableMapEditorTerrain(previous,after);
   if(!writeMapEditorTerrainCells(terrain,after,changed,key=>after.cells[key]))return null;
-  return {changed,terrain:{...terrain,version:after.revision}};
+  const stairs=JSON.stringify(before.transitions)!==JSON.stringify(after.transitions)||JSON.stringify(before.stairRuns)!==JSON.stringify(after.stairRuns);
+  if(!stairs)return {changed,terrain:{...terrain,version:after.revision}};
+  const terrainTransitions=flightsOf(after),seen=new Set(keys);
+  return {terrain:{...terrain,terrainTransitions,version:after.revision},
+    changed:[...changed,...flightTilesChanged(after,flightsOf(before),terrainTransitions).filter(({tileX,tileY})=>!seen.has(`${tileX},${tileY}`))]};
 }
