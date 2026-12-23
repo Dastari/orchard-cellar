@@ -9,7 +9,7 @@ import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.
 import { pieceResult } from '@orchard/sim/trades';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
-import { carriedPouches, openPouchAt, pouchLines, type FilledCells, type OpenPouch, type PouchPlace } from './pouches.js';
+import { carriedPouches, openPouchAt, openStowedAt, pouchLines, type FilledCells, type OpenPouch, type PouchPlace } from './pouches.js';
 import { playerPlaceSize, type ContainerSize } from '@orchard/sim/container-sizes';
 import { reportUiFailure, UiFailureLog, uiFailurePolicy } from './kit/runtime/failure-policy.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -455,6 +455,8 @@ export interface OverworldUiCallbacks {
   readonly quickMoveAllInventoryItems: (itemKind: string, fromContainers: readonly string[], toContainers: readonly string[]) => void | Promise<void>;
   readonly distributeInventoryItem: (fromContainer: string, fromIndex: number, targets: readonly { container: string; index: number }[], quantity: number) => void;
   readonly inventoryCursorClick: (container: string, index: number, button: 'left' | 'right') => void | Promise<void>;
+  /** Takes the filled chest at this place of the ship's hold into the arms, off the ship. */
+  readonly takeStowedContainer?: (place: number) => void;
   readonly sortInventoryContainer: (container: 'backpack' | 'chest' | 'placeable' | 'stash' | 'cargo' | 'pouch') => void | Promise<void>;
   readonly inventoryCursorQuickCraft: (targets: readonly { container: string; index: number }[], mode: 'even' | 'one_each') => void | Promise<void>;
   readonly inventoryCursorPickupAll: (containerOrder: readonly string[]) => void | Promise<void>;
@@ -1529,7 +1531,12 @@ export class OverworldUi {
           && !(this.openWindowValue === 'barrel' && code === 'KeyS') && !/^Digit[0-9]$/u.test(code)) return false;
         return this.handleKeyDown(code, 'repeat' in event && event.repeat === true, { ctrl: event.ctrlKey });
       },
-      close: () => { this.openWindow = null; }, closePouch: () => { this.pouchPlace = null; }, invoke: (id) => { this.callbacks.frameAction?.(id); },
+      close: () => { this.openWindow = null; }, closePouch: () => { this.pouchPlace = null; },
+      takeOpen: () => {
+        const open = this.openPouch; if (open?.look?.take === undefined) return;
+        // Whoever carries a chest has no hand left for the window.
+        this.openWindow = null; this.callbacks.takeStowedContainer?.(open.place.index);
+      }, invoke: (id) => { this.callbacks.frameAction?.(id); },
       sort: (container) => { if (this.heldCursorStack() === null && (container === 'backpack' || container === 'chest' || container === 'placeable' || container === 'stash' || container === 'cargo' || container === 'pouch')) this.trackInventoryPrediction(this.callbacks.sortInventoryContainer(container)); },
       filter: (value) => { this.inventoryFilterText = value; }, recipeFilter: (value) => { this.recipeFilterText = value; },
       recipe: (id) => { this.placeCraftingRecipe(id); this.syncRetainedInventory(); },
@@ -1850,6 +1857,7 @@ export class OverworldUi {
     slotAt: point => this.itemSlotRef(this.inventoryItemSlotAt(point)),
   }, {
     click: (ref, button) => {
+      if (this.onlyToLook(ref.container)) return false;
       // Only a drop (a held stack placed) flashes when the server refuses it, not a pickup.
       const dropping = this.heldCursorStack() !== null;
       if (!this.predictCursorClick(ref, button)) return false;
@@ -1865,8 +1873,9 @@ export class OverworldUi {
         targets.map((target) => ({ container: target.container, index: target.index })), mode,
       ), targets);
     },
-    quickMove: ref => this.callbacks.quickMoveInventoryItem(ref.container, ref.index, this.quickMoveDestinations(ref.container, this.itemSlotFor(ref)?.item?.itemKind)),
+    quickMove: ref => { if (!this.onlyToLook(ref.container)) this.callbacks.quickMoveInventoryItem(ref.container, ref.index, this.quickMoveDestinations(ref.container, this.itemSlotFor(ref)?.item?.itemKind)); },
     quickMoveAll: (itemKind, container) => {
+      if (this.onlyToLook(container)) return;
       const sources = this.quickMoveSourceContainers(container), destinations = this.quickMoveDestinations(container, itemKind);
       this.predictQuickMoveAll(itemKind, sources, destinations);
       this.trackInventoryPrediction(this.callbacks.quickMoveAllInventoryItems(itemKind, sources, destinations));
@@ -2799,6 +2808,7 @@ export class OverworldUi {
       const hovered = this.inventoryItemSlotAt(this.pointer);
       const hotbarIndex = hotbarSlotForInputCode(code);
       if (this.spellKey(code, hotbarIndex)) return true;
+      if (hovered !== null && this.heldCursorStack() === null && this.onlyToLook(hovered.containerId) && (hotbarIndex !== null || code === 'KeyQ')) return true;
       if (hovered !== null && hotbarIndex !== null) {
         this.callbacks.inventoryCursorSwapHotbar(hovered.containerId, hovered.index, hotbarIndex);
         return true;
@@ -4037,23 +4047,28 @@ export class OverworldUi {
   private carriedFrom: readonly unknown[] = [];
   /** A click opens the pouch in a slot of the inventory, and another one closes it. False when there is none. */
   private togglePouch({ container, index }: UiSlotRef): boolean {
-    const { contentRegistry, inventory, filledCells } = this.model;
-    if (this.openWindowValue !== 'inventory' || contentRegistry === undefined) return false;
-    const pouch = openPouchAt(contentRegistry, inventory, { container, index }, filledCells);
+    const pouch = this.pouchAt({ container, index });
     if (pouch === null || this.itemSlotFor({ container, index })?.item?.itemKind !== pouch.itemKind) return false;
     this.pouchPlace = this.pouchPlace?.container === container && this.pouchPlace.index === index ? null : pouch.place;
     return true;
   }
+  /** What opens in a slot: a pouch the player carries, or a filled chest in the hold of the ship, to look into it. */
+  private pouchAt(place: PouchPlace): OpenPouch | null {
+    const { contentRegistry, inventory, filledCells, shipHold } = this.model;
+    if (this.openWindowValue !== 'inventory' || contentRegistry === undefined) return null;
+    return place.container === 'cargo' ? openStowedAt(contentRegistry, shipHold?.cells ?? [], place, filledCells) : openPouchAt(contentRegistry, inventory, place, filledCells);
+  }
+  /** What is open can be looked at and not changed. */
+  private onlyToLook(container: string): boolean { return container === 'pouch' && this.openPouch?.look !== undefined; }
   /** The open pouch follows its slot: when something else lies there, or another pouch, its window closes. */
   private syncPouch(): void {
-    const { contentRegistry, inventory, filledCells } = this.model, before = this.openPouch;
-    const from = [contentRegistry, inventory, filledCells, filledCells?.revision];
+    const { contentRegistry, inventory, filledCells, shipHold } = this.model, before = this.openPouch;
+    const from = [contentRegistry, inventory, filledCells, filledCells?.revision, shipHold?.cells];
     if (from.some((part, index) => part !== this.carriedFrom[index])) {
       this.carriedFrom = from;
-      this.carried = contentRegistry === undefined ? { any: false, inside: new Map() } : carriedPouches(contentRegistry, inventory, filledCells);
+      this.carried = contentRegistry === undefined ? { any: false, inside: new Map() } : carriedPouches(contentRegistry, inventory, filledCells, shipHold?.cells);
     }
-    let next = this.pouchPlace === null || contentRegistry === undefined || this.openWindowValue !== 'inventory' ? null
-      : openPouchAt(contentRegistry, inventory, this.pouchPlace, filledCells);
+    let next = this.pouchPlace === null ? null : this.pouchAt(this.pouchPlace);
     const sameSlot = before !== null && next !== null && before.place.container === next.place.container && before.place.index === next.place.index;
     if (sameSlot && (before.itemKind !== next!.itemKind
       || (before.contents !== undefined && next!.contents !== undefined && before.contents !== next!.contents))) next = null;
@@ -4682,7 +4697,7 @@ export class OverworldUi {
   }
 
   private visibleContainerOrder(): readonly string[] {
-    return [...new Set(this.visibleItemSlots().map((slot) => slot.containerId))];
+    return [...new Set(this.visibleItemSlots().map((slot) => slot.containerId))].filter(id => !this.onlyToLook(id));
   }
 
   /** Recomputes QUICK_CRAFT from the gesture's original snapshots every time a

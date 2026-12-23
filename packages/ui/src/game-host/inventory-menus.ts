@@ -13,7 +13,8 @@ import { uiIsStationFrame, type UiStationFrameElement } from '../kit/components/
 import { uiContentFrame, type UiContentFrameElement } from '../kit/components/content-frame.js';
 import { uiViewport } from '../kit/components/viewport.js';
 import { uiCraftingFrame, type UiCraftingFrameElement, type UiCraftingSnapshot } from '../kit/components/crafting-frame.js';
-import { UiInventoryFilter, uiPlayerInventoryPane, type UiInventoryControls } from '../kit/components/inventory-panel.js';
+import { UiInventoryFilter, uiPlayerInventoryPane, type UiInventoryControls, type UiPlayerInventoryPaneOptions } from '../kit/components/inventory-panel.js';
+import { UI_STORE_LOOK_FOOT, uiStoreLook, type UiStoreLook } from '../kit/components/store-look.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiSlotArt } from '../kit/components/slot-art.js';
 import { uiHeldStack, uiInventoryGrid, uiSlotDropTarget, type UiSlotOptions, type UiSlotStatus } from '../kit/components/inventory.js';
@@ -70,6 +71,7 @@ export interface InventoryMenuPouch {
   /** What is open; another one builds the pane anew. */ readonly key: string;
   readonly title: string; readonly capacity: number; readonly columns: number; readonly rows: number;
   /** What it takes, in a few words. */ readonly takes: string;
+  /** Nothing in it can be changed where it lies: a filled chest in a hold. */ readonly look?: UiStoreLook;
 }
 
 /** Presentation boundary. Every mutation remains in OverworldUi: slot gestures run in the kit's shared
@@ -83,6 +85,8 @@ export interface InventoryMenuAuthority {
   key(event: UiElementKey): boolean;
   close(): void;
   closePouch?(): void;
+  /** Takes the filled chest that is open into the arms. */
+  takeOpen?(): void;
   invoke(interaction: string): void;
   sort(container: string): void;
   filter(value: string): void;
@@ -272,9 +276,15 @@ export class InventoryMenus {
     // What a window has inside: the screen without the margin around the window and its frame.
     const inside = this.root.viewport.width - 66;
     const { pouch } = snapshot;
-    const pouchPane = (label: string) => pouch ? uiPlayerInventoryPane({ ...controls('pouch', true), id: 'inventory.pouch', container: 'pouch', label, count: pouch.capacity, columns: pouch.columns, fixedColumns: true, rows: pouch.rows, maxWidth: inside, maxRows: Math.max(2, Math.floor((this.root.viewport.height - (this.touchControls ? 155 : 128)) / 33)),
-      ...(pouchInside ? { onClose: () => this.authority.closePouch?.() } : {}),
-      controller: this.controller, artwork: snapshot.artwork, iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.() }) : undefined;
+    const pouchPane = (label: string) => {
+      if (!pouch) return undefined;
+      const { look } = pouch, { onSort, ...search } = controls('pouch', true);
+      const pane: UiPlayerInventoryPaneOptions = { ...search, ...(look ? {} : { onSort }), id: 'inventory.pouch', container: 'pouch', label, count: pouch.capacity, columns: pouch.columns, fixedColumns: true, rows: pouch.rows, maxWidth: inside,
+        maxRows: Math.max(2, Math.floor((this.root.viewport.height - (this.touchControls ? 155 : 128) - (look ? UI_STORE_LOOK_FOOT : 0)) / 33)),
+        ...(pouchInside ? { onClose: () => this.authority.closePouch?.() } : {}),
+        controller: this.controller, artwork: snapshot.artwork, iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.() };
+      return look ? uiStoreLook({ ...pane, look, onTake: () => this.authority.takeOpen?.() }) : uiPlayerInventoryPane(pane);
+    };
     const options = {
       ...(pouch && pouchInside ? { store: pouchPane(pouch.title)! } : {}),
       ...(snapshot.aliases.entity === 'cargo' ? shipPanes(inside) : {}),

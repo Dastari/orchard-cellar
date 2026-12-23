@@ -1,4 +1,5 @@
 import type { ContentRegistry, ItemHolds, ItemStack } from '@orchard/sim';
+import { placeableObjectDefinition } from '@orchard/sim/crafting';
 import { playerPlaceSize } from '@orchard/sim/container-sizes';
 import { runtimeItemContainerSize, runtimeItemDefinition, runtimeItemHolds } from '@orchard/sim/content/runtime';
 import type { InventoryMenuPouch } from './game-host/inventory-menus.js';
@@ -58,32 +59,69 @@ export function openPouchAt(
   };
 }
 
-/** The pouches a player has with them: whether there is one, and how many things lie in each filled one, by its slot. */
+/** What carries filled containers, for its words: "Chest in the Hold", and "off the ship". */
+export interface FilledCarrier { readonly place: string; readonly vehicle: string }
+export const SHIP_CARRIER: FilledCarrier = { place: 'Hold', vehicle: 'ship' };
+export const CAR_CARRIER: FilledCarrier = { place: 'Car', vehicle: 'car' };
+/** A filled container somebody may look into, but not change where it lies (Craft-D5). */
+export interface LookInside {
+  readonly title: string; readonly note: string; readonly capacity: number; readonly columns: number; readonly rows: number;
+  readonly cells: readonly OverworldUiContainerSlot[];
+  /** The words on the button that takes it away, for one that is carried in the arms. */ readonly take: string | null;
+}
+/** How many places a container item has, whatever its size. */
+function placesOf(registry: ContentRegistry, itemKind: string): number {
+  return runtimeItemHolds(registry, itemKind)?.places ?? placeableObjectDefinition(registry, itemKind)?.components.container?.slotCount ?? 0;
+}
+/** The one view into a filled chest, barrel or pouch in a hold, for every carrier. Null when nothing is in it. */
+export function lookInside(registry: ContentRegistry, stack: Pick<ItemStack, 'itemKind' | 'contents'>, filled: FilledCells | undefined, { place, vehicle }: FilledCarrier): LookInside | null {
+  const size = runtimeItemContainerSize(registry, stack.itemKind);
+  if (stack.contents === undefined || size === null) return null;
+  const cells = filled?.get(stack.contents) ?? [], name = runtimeItemDefinition(registry, stack.itemKind)?.displayName ?? stack.itemKind;
+  const pouch = pouchHolds(registry, stack.itemKind);
+  return {
+    title: `${name} in the ${place}`, note: `Only to look at. Take the ${name.toLowerCase()} off the ${vehicle} to use it.`,
+    // Content may have fewer places today than the chest had when it was filled.
+    capacity: Math.max(1, placesOf(registry, stack.itemKind), ...cells.map(({ index }) => index + 1)),
+    ...(pouch ? arrangement(pouch) : { columns: 4, rows: 4 }), cells, take: size === 'large' ? 'Take in my arms' : null,
+  };
+}
+/** A filled container in the hold of the ship, opened to look into it. */
+export function openStowedAt(registry: ContentRegistry, cargo: readonly OverworldUiContainerSlot[], place: PouchPlace, filled: FilledCells | undefined): OpenPouch | null {
+  const stack = cargo.find(({ index }) => index === place.index), look = stack ? lookInside(registry, stack, filled, SHIP_CARRIER) : null;
+  if (stack === undefined || look === null) return null;
+  const { title, capacity, columns, rows, cells, note, take } = look;
+  return { key: `${place.container}:${place.index}:${stack.itemKind}`, place, itemKind: stack.itemKind, contents: stack.contents, title, capacity, columns, rows, cells, takes: 'In it',
+    // It takes nothing where it lies.
+    holds: { places: capacity, takes: [] }, look: { note, ...(take === null ? {} : { take }) } };
+}
+
+/** The pouches a player has with them, and what lies filled in the hold of the ship: whether there is something to open, and how many things lie in each filled one, by its slot. */
 export function carriedPouches(
-  registry: ContentRegistry, inventory: readonly OverworldUiInventorySlot[], filled: FilledCells | undefined,
+  registry: ContentRegistry, inventory: readonly OverworldUiInventorySlot[], filled: FilledCells | undefined, cargo: readonly OverworldUiContainerSlot[] = [],
 ): { readonly any: boolean; readonly inside: ReadonlyMap<string, number> } {
   const inside = new Map<string, number>();
-  let any = false;
-  for (const row of inventory) {
+  let any = cargo.some(({ contents }) => contents !== undefined);
+  for (const row of [...inventory, ...cargo.map(cell => ({ ...cell, container: 'cargo' }))]) {
     if (pouchHolds(registry, row.itemKind) === null) continue;
-    any = true;
+    any ||= row.container !== 'cargo';
     const cells = row.contents === undefined ? undefined : filled?.get(row.contents);
     if (cells) inside.set(`${row.container}:${row.index}`, cells.reduce((sum, cell) => sum + cell.quantity, 0));
   }
   return { any, inside };
 }
 
-/** What the label of a pouch says about it, line by line, or null for anything that is no pouch. */
+/** What the label of a pouch or a filled chest says about it, line by line, or null for anything else. */
 export function pouchLines(registry: ContentRegistry, stack: ItemStack, filled: FilledCells | undefined, hint?: string): readonly string[] | null {
   const holds = pouchHolds(registry, stack.itemKind);
-  if (holds === null) return null;
+  if (holds === null && (stack.contents === undefined || runtimeItemContainerSize(registry, stack.itemKind) === null)) return null;
   const cells = stack.contents === undefined ? [] : filled?.get(stack.contents) ?? [], goods = new Map<string, number>();
   for (const { itemKind, quantity } of cells) goods.set(itemKind, (goods.get(itemKind) ?? 0) + quantity);
   const listed = [...goods].map(([itemKind, quantity]) => `${quantity} ${runtimeItemDefinition(registry, itemKind)?.displayName ?? itemKind}`);
-  const words = pouchWords(holds), last = words.lastIndexOf(', ');
+  const words = holds === null ? '' : pouchWords(holds), last = words.lastIndexOf(', ');
   return [
-    `Pouch, ${cells.length} of ${holds.places} places`,
-    `Takes ${(last < 0 ? words : `${words.slice(0, last)} and ${words.slice(last + 2)}`).toLowerCase()}`,
+    ...(holds === null ? [`Filled, ${cells.length} of ${placesOf(registry, stack.itemKind)} places`] : [`Pouch, ${cells.length} of ${holds.places} places`,
+      `Takes ${(last < 0 ? words : `${words.slice(0, last)} and ${words.slice(last + 2)}`).toLowerCase()}`]),
     ...listed.slice(0, 5), ...(listed.length > 5 ? [`and ${listed.length - 5} more kinds`] : []),
     ...(hint === undefined ? [] : [hint]),
   ];

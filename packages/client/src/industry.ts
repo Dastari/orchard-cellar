@@ -5,6 +5,7 @@ import {
   tileTargetIsBlocked,
   tileTargetWithinFixedReach,
   type CollisionMap,
+  type ContentRegistry,
   type ItemStack,
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
@@ -13,6 +14,7 @@ import {
 } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
+import { CAR_CARRIER, lookInside } from '@orchard/ui/game';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { accountHexOf } from './camp-session.js';
@@ -23,7 +25,7 @@ import {
   type EnterpriseNetwork,
 } from './enterprise.js';
 import { RailwayClient, type RailProjection } from './railway.js';
-import { besideCar, freightSubject } from './railway-freight.js';
+import { besideCar, freightSubject, hasFreePlace } from './railway-freight.js';
 import { WorkshopLabels } from './workshop-labels.js';
 import { WorkshopSource } from './workshop-source.js';
 import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
@@ -192,13 +194,16 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
         machines: current?.works.machines ?? [], catalogue: catalogueNow, ports: role === 'owner' && !!current,
         player: tileOf(camera.spaceId, standing), bag: bag(),
         look: (animation) => carArt && { asset: carArt, animation },
+        inside: (chest) => registryNow && lookInside(registryNow, chest, filledNow, CAR_CARRIER),
       } : null,
       revision: () => current?.works.revision ?? 0,
       send: (action) => { note.textContent = ''; void rail.issue(action).then((wrong) => { if (wrong) say(wrong); }); },
+      close: () => machineWindow.close(), refresh: () => machineWindow.refresh(),
       say,
     }));
   }
   let catalogueNow: MachineCatalogue | undefined;
+  let registryNow: ContentRegistry | null = null, filledNow: OverworldView['filledCells'];
   let beltPointer: number | null = null;
   function cancel(pointerId = beltPointer) {
     if (beltPointer === null || pointerId !== beltPointer) return;
@@ -386,6 +391,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     camera = cam;
     standing = { x: player.x, y: player.y };
     catalogueNow = machineCatalogue(snapshot.content.registry);
+    registryNow = snapshot.content.registry; filledNow = snapshot.filledCells;
     bag = () => snapshot.playerCells.carried().filter(({ container }) => container !== 'equipment' && container !== 'crafting')
       .map(({ itemKind, quantity }) => (quantity > 0 ? { itemKind, quantity } : null));
     carried = (kind) => {
@@ -530,7 +536,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     } else enterprise.clear();
     const stamp = [
       current?.works.revision, current?.works.tick, workshop?.automated, railway?.revision, player.x, player.y,
-      snapshot.playerCells.revision, enterprise.available, enterprise.snapshot?.state.revision ?? -1,
+      snapshot.playerCells.revision, snapshot.filledCells?.revision, enterprise.available, enterprise.snapshot?.state.revision ?? -1,
     ].join('/');
     if (hidden || rail.riding(id)) machineWindow.close();
     // The menu builds. A machine has its own window.
@@ -553,13 +559,13 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     control.select(tile);
     return openMachine();
   }
-  /** Everything E can open here. The world picks the nearest, also among what is not of the workshop. */
-  function interactions(): IndustryInteraction[] {
+  /** `inArms` is the chest or barrel somebody carries, which E puts into a car. Everything E can open here. The world picks the nearest, also among what is not of the workshop. */
+  function interactions(inArms: string | null = null): IndustryInteraction[] {
     if (!scope || !camera || host.hidden || rail.riding(actor)) return [];
     const from = { x: standing.x / TILE_SIZE_FIXED, y: standing.y / TILE_SIZE_FIXED }, found: IndustryInteraction[] = [];
-    const add = (stableId: string, tile: Tile, reachFixed: number, name: string, activate: () => void) => found.push({
+    const add = (stableId: string, tile: Tile, reachFixed: number, does: string, activate: () => void) => found.push({
       kind: 'workshop', stableId, x: (tile.tileX + 0.5) * TILE_SIZE_FIXED, y: (tile.tileY + 0.5) * TILE_SIZE_FIXED, reachFixed,
-      last: reachFixed === BELT_REACH_FIXED, prompt: `[E] Open ${name}`, activate,
+      last: reachFixed === BELT_REACH_FIXED, prompt: `[E] ${does}`, activate,
     });
     for (const m of current?.works.machines ?? []) {
       // No machine is wider than its reach, so most of them need no closer look.
@@ -567,14 +573,21 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       const { machines: catalogue } = current!.site;
       const reach = machineBounds(m, catalogue) === null ? BELT_REACH_FIXED : CHEST_INTERACTION_REACH_FIXED;
       const tile = nearestInReach(footprint(m, catalogue), (t) => tilesAway(t, from));
-      if (tile) add(`machine:${m.id}`, tile, reach, catalogue.machines.get(m.kind)?.definition.displayName ?? 'machine', () => {
+      if (tile) add(`machine:${m.id}`, tile, reach, `Open ${catalogue.machines.get(m.kind)?.definition.displayName ?? 'machine'}`, () => {
         control.select(tile);
         openMachine();
       });
     }
     const player = tileOf(camera.spaceId, standing);
-    for (const car of rail.freightCars())
-      if (car.at && besideCar(car, player)) add(`freight:${car.train}:${car.index}`, car.at, CHEST_INTERACTION_REACH_FIXED, 'freight car', () => openFreight(car.train, car.index));
+    for (const car of rail.freightCars()) {
+      if (!car.at || !besideCar(car, player)) continue;
+      const { train, index } = car, loads = inArms !== null && hasFreePlace(car);
+      add(`freight:${train}:${index}`, car.at, CHEST_INTERACTION_REACH_FIXED, loads ? `Load ${inArms}` : 'Open freight car', () => {
+        if (!loads) { openFreight(train, index); return; }
+        note.textContent = '';
+        void rail.issue({ op: 'stow', train, car: index }).then((wrong) => { if (wrong) say(wrong); });
+      });
+    }
     return found;
   }
   function pointer(

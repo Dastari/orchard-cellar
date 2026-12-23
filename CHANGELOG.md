@@ -6,6 +6,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - You can open a pouch without wearing it. Click a quiver with the right button, or choose **Open** on a phone and tap it: its window opens beside the backpack, and on an upright phone in the place of the equipment. It takes arrows and bolts, and a bow shoots with the arrows in it once the loose ones are used up. The item text says what lies in a pouch and what it takes.
 - Every store has the same slots now, with search and sort: backpack, pouch, chest, hearth stash, barrel, ship's hold, freight car, and the bag beside a machine. Small ones show both as two round buttons. A store with more places than fit scrolls, and nothing goes past the edge of the screen. A ship's hold shows six places in a row where there is room.
+- You can look into a filled chest or barrel that stands in your ship or your freight car. In the ship's hold open it like a pouch, in a freight car press it: a window shows what is inside, only to look at. **Take in my arms** takes it off with everything in it. With a chest or a barrel in the arms, **E** beside your own ship or freight car loads it.
 
 ## Root 0.105.0 / Game 0.77.0 / World 0.52.0 / Sim 0.55.0 / Engine 0.46.0 / Assets 0.44.0 / UI 0.69.0 / Studio 0.31.0 — New cliffs, painted ground, one rowing boat
 

@@ -1311,6 +1311,14 @@ export class OverworldConnection {
   inventoryCursorClick(container: string, index: number, button: 'left' | 'right'): Promise<void> {
     return this.reducer((connection) => connection.reducers.inventoryCursorClick({ container, index, button }));
   }
+  /** From the arms into the hold of the player's own ship. */
+  stowCarriedContainer(boatId: bigint): Promise<void> {
+    return this.reducer((connection) => connection.reducers.stowCarriedContainer({ boatId }));
+  }
+  /** Out of the hold, into the arms. Whoever steers the ship steps off with it. */
+  takeStowedContainer(boatId: bigint, place: number): Promise<void> {
+    return this.reducer((connection) => connection.reducers.takeStowedContainer({ boatId, place }));
+  }
   sortMenuContainer(container: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.sortMenuContainer({ container }));
   }
