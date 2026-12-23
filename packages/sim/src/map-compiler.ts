@@ -79,7 +79,8 @@ import {
 
 
 export interface MapValidationIssue {
-  readonly severity: 'error' | 'warning';
+  /** `info` is something worth knowing about the map; there is nothing to mend. */
+  readonly severity: 'error' | 'warning' | 'info';
   readonly code: string;
   readonly message: string;
   readonly tileX?: number;

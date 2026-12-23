@@ -7,7 +7,7 @@ import { raisedTerrainProjectionRowsPerLevel } from './raised-terrain-autotile.j
 import { TOPSIDE_SPACE_ID } from './spaces.js';
 import { generateSurvivalResources, legacySurfaceOreSlot, SURVIVAL_WORLD_SEED } from './survival-world.js';
 import type { GeneratedSurvivalResource } from './survival-rules.js';
-import { rampPlacementFindings, TERRAIN_ELEVATION_LIMIT, type TerrainTransition } from './terrain-elevation.js';
+import { rampPlacementFindings, TERRAIN_ELEVATION_LIMIT, TERRAIN_WALL_STEPS, type TerrainTransition } from './terrain-elevation.js';
 import { compiledMapElevationAt } from './terrain-plane-collision.js';
 import { terrainCliffTileSet } from './terrain-tilesets.js';
 
@@ -20,7 +20,7 @@ import { terrainCliffTileSet } from './terrain-tilesets.js';
 export const TERRAIN_FAULT_KINDS = [
   'stair_off_straight_cliff', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
   'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing', 'ground_on_cliff_rim', 'unseen_wall',
-  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill',
+  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill', 'wall_too_high',
 ] as const;
 export type TerrainFaultKind = typeof TERRAIN_FAULT_KINDS[number];
 
@@ -74,6 +74,7 @@ const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSo
   rock_off_its_ground: { source: 'map', message: 'A sea rock belongs in the water, every other rock on land' },
   hidden_by_hill: { source: 'map', message: 'A hill in front of it covers it, only its top may show' },
   unseen_wall: { source: 'map', message: 'Open ground that nobody can walk on, with nothing to show for it' },
+  wall_too_high: { source: 'map', message: `One sheer wall takes ${TERRAIN_WALL_STEPS.highest} steps at most; put a ledge in between` },
 };
 export const terrainFaultMessage = (fault: Pick<TerrainFault, 'kind' | 'detail'>): string =>
   `${MISSING_ART.has(fault.detail) ? 'No tile joins these two grounds yet' : FACTS[fault.kind].message} (${fault.detail.replaceAll('_', ' ')})`;
@@ -157,6 +158,22 @@ function hiddenByHill(level: (x: number, y: number) => number, height: number, r
   return false;
 }
 
+/** How many steps the ground falls from this tile to the lowest one beside it. */
+const wallAt = (level: (x: number, y: number) => number, x: number, y: number): number => level(x, y) - Math.min(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1));
+
+export interface TerrainShowpiece {
+  /** The most steps its wall falls at once. */
+  readonly steps: number;
+  /** North-west tile of the wall, and every tile along its edge. */
+  readonly tileX: number; readonly tileY: number; readonly tiles: readonly (readonly [number, number])[];
+}
+/** The walls that are higher than a barrier needs to be, so that they stay rare. Nothing is wrong with them. */
+export function terrainShowpieces({ width, height, elevationAt }: Pick<TerrainSurveyInput, 'width' | 'height' | 'elevationAt'>): readonly TerrainShowpiece[] {
+  const level = (x: number, y: number) => elevationAt(Math.max(0, Math.min(width - 1, x)), Math.max(0, Math.min(height - 1, y))), edge: Tile[] = [];
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { const steps = wallAt(level, x, y); if (steps > TERRAIN_WALL_STEPS.barrier && steps <= TERRAIN_WALL_STEPS.highest) edge.push([x, y]); }
+  return places(edge).map(tiles => ({ steps: Math.max(...tiles.map(([x, y]) => wallAt(level, x, y))), tileX: Math.min(...tiles.map(([x]) => x)), tileY: tiles[0]![1], tiles }));
+}
+
 export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox = { minX: 0, minY: 0, maxX: input.width - 1, maxY: input.height - 1 }): TerrainFault[] {
   const minX = Math.max(0, box.minX), minY = Math.max(0, box.minY), maxX = Math.min(input.width - 1, box.maxX), maxY = Math.min(input.height - 1, box.maxY);
   // Past the edge the map goes on as it ends, so its border is no fault.
@@ -211,6 +228,8 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
         const start = `${x + fromX},${y + fromY}`, list = coast.get(start) ?? []; list.push({ x, y, end: `${x + toX},${y + toY}`, way: `${toX - fromX},${toY - fromY}` }); coast.set(start, list);
       }
     }
+    const drop = wallAt(level, x, y);
+    if (drop > TERRAIN_WALL_STEPS.highest) mark('wall_too_high', `${drop} steps`, x, y);
     for (let contour = high; contour > Math.min(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1)); contour -= 1) {
       if (!inSquare(x, y, (i, j) => level(i, j) >= contour)) mark('cliff_too_thin', `ledge_of_level_${contour}`, x, y);
     }
@@ -275,12 +294,15 @@ function soughtOnMap(document: MapDocumentV3, transitions: readonly TerrainTrans
 
 /** `registry`: the content the map is played with. With it the survey also knows the ways into other places and the wild rocks. */
 export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBox, registry?: ContentRegistry): TerrainFault[] {
+  return surveyTerrain(surveyInputOf(document, registry), box);
+}
+function surveyInputOf(document: MapDocumentV3, registry?: ContentRegistry): TerrainSurveyInput {
   const compiled = compileMapDocument(terrainDocumentForMapV3(document));
   const cliffs = compiled.tilesets?.tileSetFor(compiled.defaultCliffFamily) ?? terrainCliffTileSet(compiled.defaultCliffFamily);
   const falls = new Map(document.prefabs.filter(({ placements }) => placements.some(({ assetName }) => FALL_OBJECT.test(assetName))).map(({ id, placements }) => [id, placements[0]!]));
   const rocks = new Map(document.prefabs.flatMap(({ id, placements }) => { const name = placements[0]?.assetName ?? ''; return ROCK_OBJECT.test(name) ? [[id, SEA_ROCK_OBJECT.test(name)] as const] : []; }));
   const crests = new Set(document.objects.filter(({ prefabId, enabled }) => enabled && falls.has(prefabId)).flatMap(({ tileX, tileY }) => [-1, 0, 1].map(dx => `${tileX + dx},${tileY}`)));
-  return surveyTerrain({
+  return {
     width: document.width, height: document.height, transitions: compiled.transitions,
     biomeAt: (x, y) => resolvedMapBiomeAt(document, x, y),
     elevationAt: (x, y) => compiledMapElevationAt(compiled, x, y),
@@ -288,13 +310,18 @@ export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBo
     rocks: document.objects.flatMap(({ prefabId, tileX, tileY, enabled }) => { const wet = rocks.get(prefabId); return !enabled || wet === undefined ? [] : [{ tileX, tileY, wet }]; }),
     fallObjectAt: (x, y) => crests.has(`${x},${y}`),
     sought: soughtOnMap(document, compiled.transitions, registry), rowsPerLevel: cliffs === null ? 0 : raisedTerrainProjectionRowsPerLevel(cliffs),
-  }, box);
+  };
 }
 
-/** The survey as warnings of Studio's map check. Stairs are left out: `validateMapDocument` already reports them. */
+/** The survey as warnings of Studio's map check, and its showpieces as a note. Stairs are left out: `validateMapDocument` already reports them. */
 export function terrainFaultIssues(document: MapDocumentV3, registry?: ContentRegistry): readonly MapValidationIssue[] {
-  return surveyMapDocument(document, undefined, registry).filter(({ kind }) => kind !== 'stair_off_straight_cliff').map((fault) => ({
+  const input = surveyInputOf(document, registry);
+  const faults = surveyTerrain(input).filter(({ kind }) => kind !== 'stair_off_straight_cliff').map((fault): MapValidationIssue => ({
     severity: 'warning', code: `terrain_${fault.kind}_${fault.detail.replaceAll(' ', '_')}`, tileX: fault.tileX, tileY: fault.tileY,
     message: `${fault.tileX},${fault.tileY}: ${terrainFaultMessage(fault)}${fault.tiles.length > 1 ? `, ${fault.tiles.length} tiles` : ''}`,
   }));
+  return [...faults, ...terrainShowpieces(input).map(({ steps, tileX, tileY, tiles }): MapValidationIssue => ({
+    severity: 'info', code: 'terrain_showpiece', tileX, tileY,
+    message: `${tileX},${tileY}: Showpiece: a sheer wall of ${steps} steps along ${tiles.length} tiles. Nothing to mend; ordinary hills take 1 to 2 steps, barriers up to ${TERRAIN_WALL_STEPS.barrier}`,
+  }))];
 }
