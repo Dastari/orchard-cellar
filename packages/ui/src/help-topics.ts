@@ -140,6 +140,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Build a Crystal Bed at a workbench: a ruby piece in the middle of the top row, clay, a glass pane and clay below, and clay in the two lower corners.',
     'It grows only in your cellar. A new crystal comes every minute and a half, up to twenty. Press E to gather them.',
   ], illustrations: [{ itemKind: 'crystal_bed', caption: 'Crystal Bed: grows crystal shards in the dark.' }] },
+  { title: 'Spell ingredients', entries: [
+    'Raw goods become refined ones, refined become fine, and fine become perfect. A hundred raw goods make 20 refined ones, 4 fine ones or 1 perfect one.',
+    'Build an Ore Mortar at a workbench: a beam in the upper left corner, then a copper bar between two cut stones, and two cut stones in the lower corners. It grinds 25 herbs or crystal shards into 5 refined ones.',
+    'Build a Cauldron at a workbench: iron plates at both ends of the top row, three iron plates below and three sticks at the bottom. It boils refined goods into fine ones, and fine ones into perfect ones.',
+    'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
+    'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
+  ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',

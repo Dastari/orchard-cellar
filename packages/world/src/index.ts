@@ -396,6 +396,7 @@ import {
   fishPoolResourceAtSite,
   type MiningNodeClass,
   cellarOreKindAt,
+  cellarWallHoldsQuartz,
   cellarOreResourceId,
   cellarWallHitsRequired,
   cellarWallStrikeProgress,
@@ -23916,9 +23917,10 @@ function applyDigCellarTileLifecycle(
       ? runtimeItemKindForUniqueTag(registry, CELLAR_WALL_OUTPUT_ITEM_TAG)
       : null;
     if (opensWall && wallOutputKind === null) throw new SenderError('ambient_output_content_missing');
-    const bonusDrops = opensWall ? resolveMiningRockBonus(registry.loots,
+    const bonusDrops = opensWall ? [...resolveMiningRockBonus(registry.loots,
       [seed, position.spaceId, anchor.tileX, anchor.tileY, 'mining.cellar_wall'],
-      skillCapabilities.rockhoundRank) : [];
+      skillCapabilities.rockhoundRank),
+      ...(cellarWallHoldsQuartz(seed, position.spaceId, anchor) && runtimeItemDefinition(registry, 'quartz') !== null ? [{ itemKind: 'quartz', quantity: 1 }] : [])] : [];
     if (!mutate) {
       validateToolVigourSpend(ctx, ctx.sender, slot.itemKind, clock.authorityTick, false);
       return;

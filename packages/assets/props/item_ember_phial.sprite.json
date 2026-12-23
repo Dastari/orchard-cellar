@@ -1,0 +1,74 @@
+{
+  "name": "item_ember_phial",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......5555......",
+        ".....5hjif5.....",
+        ".....5hccf5.....",
+        "....00766c00....",
+        "...0777aa8880...",
+        "....16666661....",
+        "....14442241....",
+        "....14422331....",
+        "....142g2331....",
+        "....14229331....",
+        "....12293341....",
+        "....122933b1....",
+        "....12g99bb1....",
+        "....07edde80....",
+        "....077aa880....",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2a0d1c",
+    "1": "#122a3e",
+    "2": "#f4701c",
+    "3": "#cc3018",
+    "4": "#ffb03c",
+    "5": "#2f1219",
+    "6": "#1c4458",
+    "7": "#fff6e2",
+    "8": "#b04a30",
+    "9": "#fff9b4",
+    "a": "#f7ab6a",
+    "b": "#8c1620",
+    "c": "#4a1e22",
+    "d": "#6a3410",
+    "e": "#4a0a1c",
+    "f": "#7d3a2b",
+    "g": "#ffe48c",
+    "h": "#ffd9a0",
+    "i": "#ab5c38",
+    "j": "#d5874e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_ember_phial.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_ember_phial.hd2.png"
+}

@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 28,
+  "revision": 29,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -326,6 +326,16 @@
         "place"
       ],
       "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
+    },
+    {
+      "itemId": "item:cauldron",
+      "id": "item:cauldron.place",
+      "event": "onUse",
+      "prompt": "PLACE CAULDRON",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:cauldron', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:cellar_supper",
@@ -1305,6 +1315,16 @@
       "event": "onUse",
       "prompt": "DRINK ORCHARD TEA",
       "source": "context.item.applyEffect('orchard_tea');\ncontext.item.consume();\ncontext.emit({ statistic: 'orchard_tea_consumed' });"
+    },
+    {
+      "itemId": "item:ore_mortar",
+      "id": "item:ore_mortar.place",
+      "event": "onUse",
+      "prompt": "PLACE ORE MORTAR",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:ore_mortar', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:pantry_lunch",

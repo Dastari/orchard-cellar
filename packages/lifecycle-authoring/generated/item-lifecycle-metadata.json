@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 28,
-  "bundleSha256": "1c92d31b3fc68242e4409f215acbdcbb0e7527c03f51a10192fab6c3163dd4c4",
+  "revision": 29,
+  "bundleSha256": "31604dbbee3092da7b6a8fc4659e9250ed8f2b41f9fa622acbf1e6646ea3fc65",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -303,6 +303,15 @@
       "event": "onUse",
       "id": "item.carrot-seeds.on-use",
       "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:cauldron",
+      "event": "onUse",
+      "id": "item:cauldron.place",
+      "prompt": "PLACE CAULDRON",
       "triggers": [
         "place"
       ]
@@ -1246,6 +1255,15 @@
       "prompt": "DRINK ORCHARD TEA",
       "triggers": [
         "secondary"
+      ]
+    },
+    {
+      "itemId": "item:ore_mortar",
+      "event": "onUse",
+      "id": "item:ore_mortar.place",
+      "prompt": "PLACE ORE MORTAR",
+      "triggers": [
+        "place"
       ]
     },
     {

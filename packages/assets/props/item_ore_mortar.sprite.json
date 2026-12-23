@@ -1,0 +1,72 @@
+{
+  "name": "item_ore_mortar",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........666.....",
+        ".......6edc6....",
+        ".......6edc6....",
+        "...h0..6edc6....",
+        "..0f70.4bbb4444.",
+        "...0000955844554",
+        "..00a1115588044.",
+        ".0122222558810..",
+        "0a122222g582110.",
+        ".01159999g9110..",
+        ".0111111111110..",
+        "..0aaff117730...",
+        "...0111111100...",
+        "...077333330....",
+        "...077333330....",
+        "....0000000....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#15152a",
+    "1": "#1f2138",
+    "2": "#190e1c",
+    "3": "#525a74",
+    "4": "#2a0d1c",
+    "5": "#dd7a42",
+    "6": "#260f1c",
+    "7": "#757f94",
+    "8": "#b04a30",
+    "9": "#ffdca6",
+    "a": "#cbd1d2",
+    "b": "#331522",
+    "c": "#86412b",
+    "d": "#b06436",
+    "e": "#f3bb6b",
+    "f": "#9ea8b4",
+    "g": "#3d1426",
+    "h": "#ecefe6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_ore_mortar.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_ore_mortar.hd2.png"
+}

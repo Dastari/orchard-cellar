@@ -1,4 +1,5 @@
 import { SURVIVAL_ORE_KINDS, type SurvivalOreKind } from './survival-resource-catalog.js';
+import { CELLAR_ENTRY_TILE } from './spaces.js';
 import { miningWorkPerHit } from './mining.js';
 
 export const CELLAR_WALL_MIN_HITS = 5;
@@ -120,6 +121,14 @@ export function cellarWallStoneQuantity(seed: number, spaceId: number, tileX: nu
   return CELLAR_WALL_STONE_MIN
     + cellarHash(seed, spaceId, tileX, tileY, 0x51a7e5d3)
       % (CELLAR_WALL_STONE_MAX - CELLAR_WALL_STONE_MIN + 1);
+}
+
+/** Deep walls hold crystal: one in four, once they lie so far from the ladder. */
+export const CELLAR_QUARTZ_DISTANCE_TILES = 16;
+const CELLAR_QUARTZ_ONE_IN = 4;
+export function cellarWallHoldsQuartz(seed: number, spaceId: number, anchor: CellarExcavationTile): boolean {
+  return Math.hypot(anchor.tileX - CELLAR_ENTRY_TILE.tileX, anchor.tileY - CELLAR_ENTRY_TILE.tileY) >= CELLAR_QUARTZ_DISTANCE_TILES
+    && cellarHash(seed, spaceId, anchor.tileX, anchor.tileY, 0x3c6ef372) % CELLAR_QUARTZ_ONE_IN === 0;
 }
 
 function oreKindForAnchor(hash: number): SurvivalOreKind {

@@ -790,6 +790,27 @@
     }
   },
   {
+    "id": "item:black_candle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Black Candle",
+    "icon": {
+      "asset": "item_black_candle"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.perfect",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 460
+    }
+  },
+  {
     "id": "item:boat",
     "kind": "item",
     "schemaVersion": 1,
@@ -915,6 +936,26 @@
     "economy": {
       "buy": 1700,
       "sell": 680
+    }
+  },
+  {
+    "id": "item:bottled_storm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bottled Storm",
+    "icon": {
+      "asset": "item_bottled_storm"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.perfect"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 514
     }
   },
   {
@@ -1801,6 +1842,25 @@
     }
   },
   {
+    "id": "item:cauldron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cauldron",
+    "icon": {
+      "asset": "item_cauldron"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.still"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 200
+    }
+  },
+  {
     "id": "item:cellar_supper",
     "kind": "item",
     "schemaVersion": 1,
@@ -1882,6 +1942,26 @@
     "economy": {
       "buy": null,
       "sell": 30
+    }
+  },
+  {
+    "id": "item:charged_dust",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Charged Dust",
+    "icon": {
+      "asset": "item_charged_dust"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.refined"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
     }
   },
   {
@@ -2051,6 +2131,26 @@
     "economy": {
       "buy": 16,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:cinder_heart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cinder Heart",
+    "icon": {
+      "asset": "item_cinder_heart"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.perfect"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 536
     }
   },
   {
@@ -3824,6 +3924,26 @@
     }
   },
   {
+    "id": "item:ember_phial",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ember Phial",
+    "icon": {
+      "asset": "item_ember_phial"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.fine"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 84
+    }
+  },
+  {
     "id": "item:emberglass",
     "kind": "item",
     "schemaVersion": 1,
@@ -4077,6 +4197,26 @@
     "equip": {
       "slot": "hands",
       "itemLevel": 3
+    }
+  },
+  {
+    "id": "item:fire_salt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fire Salt",
+    "icon": {
+      "asset": "item_fire_salt"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.refined"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
     }
   },
   {
@@ -4469,6 +4609,26 @@
       "slot": "hand",
       "itemLevel": 8,
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:full_moon_draught",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Full Moon Draught",
+    "icon": {
+      "asset": "item_full_moon_draught"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.perfect"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 478
     }
   },
   {
@@ -10773,6 +10933,26 @@
     }
   },
   {
+    "id": "item:grave_dust",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grave Dust",
+    "icon": {
+      "asset": "item_grave_dust"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.refined"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
     "id": "item:graveroot",
     "kind": "item",
     "schemaVersion": 1,
@@ -14813,6 +14993,27 @@
     }
   },
   {
+    "id": "item:ichor_vial",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ichor Vial",
+    "icon": {
+      "asset": "item_ichor_vial"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.fine",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 77
+    }
+  },
+  {
     "id": "item:ink",
     "kind": "item",
     "schemaVersion": 1,
@@ -16296,6 +16497,46 @@
     }
   },
   {
+    "id": "item:moon_oil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Oil",
+    "icon": {
+      "asset": "item_moon_oil"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.fine"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 77
+    }
+  },
+  {
+    "id": "item:moon_powder",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Powder",
+    "icon": {
+      "asset": "item_moon_powder"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.refined"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
     "id": "item:moonwort",
     "kind": "item",
     "schemaVersion": 1,
@@ -16579,6 +16820,25 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:ore_mortar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ore Mortar",
+    "icon": {
+      "asset": "item_ore_mortar"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.crusher"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    }
   },
   {
     "id": "item:overalls",
@@ -18892,6 +19152,25 @@
     "economy": {
       "buy": 42,
       "sell": 10
+    }
+  },
+  {
+    "id": "item:quartz",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quartz",
+    "icon": {
+      "asset": "item_quartz"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
     }
   },
   {
@@ -21529,6 +21808,26 @@
     "equip": {
       "slot": "hand",
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:storm_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Glass",
+    "icon": {
+      "asset": "item_storm_glass"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.fine"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 86
     }
   },
   {
