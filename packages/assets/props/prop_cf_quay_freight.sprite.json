@@ -2,46 +2,55 @@
   "name": "prop_cf_quay_freight",
   "category": "props",
   "size": [
-    16,
-    16
+    18,
+    22
   ],
   "anchor": [
-    8,
-    15
+    9,
+    18
   ],
   "frames": {
     "base": [
       [
-        ".aaaaaaaaaaaaaa.",
-        "anoooooooooooona",
-        "annmmmmmmmmmmnma",
-        "anmmmmmmmmmmmmma",
-        "aooooooooooooona",
-        "alnnnnnnnnnnnnla",
-        "anollllllllnnnla",
-        "anommlmmlmnnmnla",
-        "anolmlmlmnnlmnla",
-        "anommlmlnnllmnla",
-        "anolmlmnnmmlmnla",
-        "anommlnnlmllmnla",
-        "anolmnnmlmmlmnla",
-        "annnnnnnnnnnnnla",
-        "alllllllllllllla",
-        ".aaaaaaaaaaaaaa."
+        "..................",
+        ".0000000000000000.",
+        ".0331331331331330.",
+        ".0331331331331330.",
+        ".0331331331331330.",
+        ".0331331331331330.",
+        ".0332222222233330.",
+        ".0446666666622440.",
+        ".0445555554222440.",
+        ".0241111142224420.",
+        ".0241111422211420.",
+        ".0245554222155420.",
+        ".0241142221111420S",
+        ".0241422411111420S",
+        ".0242224155555420S",
+        ".0442241111111440S",
+        ".0242455555555420S",
+        "..00000000000000SS",
+        "...SSSSSSSSSSSSSSS",
+        "..................",
+        "..................",
+        ".................."
       ]
     ]
   },
   "frameKinds": {
     "base": "variant"
   },
-  "importedFrom": "cinderwake-quay.palette.json",
-  "sourcePath": "art/custom/cinderwake-quay.palette.json",
+  "importedFrom": "prop_cf_quay_freight.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_cf_quay_freight.hd2.png",
   "sourcePalette": {
-    "a": "#211925",
-    "l": "#522c29",
-    "m": "#88462e",
-    "n": "#bc6b38",
-    "o": "#eba257"
+    "0": "#171019",
+    "1": "#5e4745",
+    "2": "#a78a72",
+    "3": "#cbb092",
+    "4": "#3d2c33",
+    "5": "#1f1620",
+    "6": "#82675a",
+    "S": "#00000064"
   },
   "sourcePaletteMode": "exact",
   "approved": true,
@@ -58,5 +67,6 @@
     ],
     "blocksMovement": false,
     "builderAvailable": false
-  }
+  },
+  "bakedShadowColor": "#00000064"
 }

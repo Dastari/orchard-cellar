@@ -1,0 +1,56 @@
+{
+  "name": "icon_tower_wall_roots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0330......",
+        ".....002310.....",
+        "...001113110....",
+        "..03100310230...",
+        ".0230.032101110.",
+        ".010002221020000",
+        "0100011001020...",
+        "00..030.01020...",
+        "20..010010010...",
+        "20..0120100110..",
+        "...010201000020.",
+        "...010001001000.",
+        "...20.0000.20.20",
+        "..01001002000.0.",
+        "..20..0.020.....",
+        "..0......00....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#7e4030",
+    "2": "#d08a5c",
+    "3": "#1c0d18"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_tower_wall_roots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_tower_wall_roots.hd2.png",
+  "tags": [
+    "ui.icon",
+    "item.furniture",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
