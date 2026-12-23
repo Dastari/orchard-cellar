@@ -842,7 +842,9 @@ describe('ship inventory', () => {
       f.click(f.slot('cargo', 7), { shiftKey: true });
       expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('cargo', 7, ['backpack', 'hotbar']);
       const elements = f.root.entries().map(e => e.element);
-      expect(elements.some(e => e.id === 'frame:pack.pane.cargo.filter')).toBe(true);
+      // A small hold keeps its search behind a button in the line of its heading.
+      f.click(elements.find(e => e.id === 'frame:pack.pane.cargo.search')!);
+      expect(f.root.entries().some(e => e.element.id === 'frame:pack.pane.cargo.filter')).toBe(true);
       f.click(elements.find(e => e.id === 'frame:pack.pane.cargo.sort')!);
       expect(f.handlers.sortInventoryContainer).toHaveBeenCalledWith('cargo');
       f.click(f.slot('cargo', 7), { button: 2 });

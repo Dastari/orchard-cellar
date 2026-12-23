@@ -8,7 +8,7 @@ import type { Blow } from '@orchard/sim/smithing';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 import { pieceResult } from '@orchard/sim/trades';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
-import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
+import { InventoryMenus, type InventoryMenuAuthority, type InventoryMenuPouch } from './game-host/inventory-menus.js';
 import { reportUiFailure, UiFailureLog, uiFailurePolicy } from './kit/runtime/failure-policy.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiSlotArt } from './kit/components/slot-art.js';
@@ -315,6 +315,10 @@ export interface OverworldUiModel {
   readonly vigourDenied?: boolean;
   readonly openChestInventory?: readonly OverworldUiContainerSlot[];
   readonly shipHold?: ShipCargo;
+  /** The pouch that is open beside the inventory, and what is in it. */
+  /** How many things are in each filled pouch, by the place it lies in (`backpack:3`). */
+  readonly pouchContents?: ReadonlyMap<string, number>;
+  readonly openPouch?: InventoryMenuPouch & { readonly cells: readonly OverworldUiContainerSlot[] };
   readonly openStashInventory?:readonly OverworldUiContainerSlot[];
   readonly openPlaceableInventory?: readonly OverworldUiContainerSlot[];
   /** The open chest's, placeable's or stash's container size, so a frame pane bound to `entitySlots: all` shows it all. */
@@ -628,7 +632,7 @@ function modelBackpackCapacity(model: Pick<OverworldUiModel, 'backpackSlotCapaci
 
 /** The model's stacks by container and cell: the player's carried rows by their own container and index, and the open
  * chest's, station's and stash's rows by theirs. Built once per update; a slot reads its cell from here. */
-function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInventory' | 'openPlaceableInventory' | 'openStashInventory' | 'shipHold'>): Readonly<Record<InventoryContainerId, ReadonlyMap<number, OverworldUiContainerSlot>>> {
+function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInventory' | 'openPlaceableInventory' | 'openStashInventory' | 'shipHold' | 'openPouch'>): Readonly<Record<InventoryContainerId, ReadonlyMap<number, OverworldUiContainerSlot>>> {
   const rows = Object.fromEntries(INVENTORY_CONTAINER_IDS.map(container => [container, new Map<number, OverworldUiContainerSlot>()])) as Record<InventoryContainerId, Map<number, OverworldUiContainerSlot>>;
   // An explicit `empty` row (the legacy tables kept them for vacant cells; the sparse cells never store one) is not an
   // item stack: retaining it here makes a slot look empty while drop validation sees an incompatible item occupying it.
@@ -639,6 +643,7 @@ function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInv
   for (const item of stacks(model.openPlaceableInventory)) rows.placeable.set(item.index, item);
   for (const item of stacks(model.openStashInventory)) rows.stash.set(item.index, item);
   for (const item of stacks(model.shipHold?.cells)) rows.cargo.set(item.index, item);
+  for (const item of stacks(model.openPouch?.cells)) rows.pouch.set(item.index, item);
   return rows;
 }
 
@@ -1623,6 +1628,7 @@ export class OverworldUi {
       slot.setRestriction(frameSlotAuthorityRestriction(pane.definition, binding)); slots.add(slot);
     }
     if (frame.definition.hotbar) for (const slot of this.hostSlots('hotbar')) slots.add(slot);
+    if (this.model.openPouch) for (const slot of this.itemSlots.range('pouch', this.model.openPouch.capacity)) slots.add(slot);
     const byRef = new Map<string, Map<number, ItemSlot>>();
     for (const slot of slots) {
       let cells = byRef.get(slot.containerId); if (!cells) { cells = new Map(); byRef.set(slot.containerId, cells); }
@@ -1656,6 +1662,7 @@ export class OverworldUi {
         entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
       registry, state: this.activeContentFrameState(), timing: this.model.activeFrameTiming, progress: this.model.activeFrameProgress,
       fire: this.model.activeStationFire ?? null, ...(this.model.activeStationKind === undefined ? {} : { object: this.model.activeStationKind }),
+      ...(this.model.openPouch && this.openWindowValue === 'inventory' ? { pouch: this.model.openPouch } : {}), ...(this.model.pouchContents?.size && this.openWindowValue === 'inventory' ? { pouches: true } : {}),
       backpackCapacity: modelBackpackCapacity(this.model),
       ...(this.model.openEntityCapacity === undefined ? {} : { entityCapacity: this.model.openEntityCapacity }),
       filter: this.inventoryFilterText, recipeFilter: this.recipeFilterText, artwork: this.retainedArtwork!,
@@ -4014,6 +4021,7 @@ export class OverworldUi {
     return known ? spellLabel(known.row, known.ingredient) : this.itemDefinition(itemKind)?.displayName;
   }
   private slotStatus(ref: UiSlotRef): UiSlotStatus | null {
+    const inside = this.model.pouchContents?.get(`${ref.container}:${ref.index}`); if (inside !== undefined) return { uses: inside };
     const spell = spellOfKind(this.slotGestures.source.stack(ref)?.itemKind);
     return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null;
   }
