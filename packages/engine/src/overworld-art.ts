@@ -2655,6 +2655,25 @@ export function drawOverworldMerchant(
   );
 }
 
+/** Somebody in bed whose strip has a picture for it (`sleep_down`: the head only, down to the chin), drawn with the feet
+ * of the figure at (x, y). False for a strip without one. Off their bed they keep standing: a head alone lies on no floor. */
+export function drawOverworldSleeper(
+  context: CanvasRenderingContext2D,
+  art: OverworldArt,
+  npcKind: string,
+  x: number,
+  y: number,
+  animationFrame: number,
+  cameraX: number,
+  cameraY: number,
+  zoom: number,
+): boolean {
+  const asset = authoredNpcArt(art, npcKind);
+  if (asset?.metadata.animations.sleep_down === undefined) return false;
+  drawAnchored(context, asset, 'sleep_down', groupFrame(asset, 'sleep_down', animationFrame), x, y, cameraX, cameraY, zoom);
+  return true;
+}
+
 export function merchantWorldBounds(
   art: OverworldArt,
   x: number,
