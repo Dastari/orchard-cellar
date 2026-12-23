@@ -1,7 +1,8 @@
 import { fnv } from './cliffs/square.mjs';
 import { IDS } from './ground/lands.mjs';
 import { BIOME_KIND, groundSquare, NEAR, SIDE, VERSION, type GroundSquareInput as PlainSquare } from './ground/square.mjs';
-import { packSquare, type PackedSquare, type PainterCell } from './pack.js';
+import { once, ROUND, shown, takeTiles } from './near.js';
+import { packSquare, type PackedSquare } from './pack.js';
 
 export interface GroundSquareInput extends PlainSquare {
   /**
@@ -30,21 +31,8 @@ interface View { readonly kinds: readonly string[]; readonly quiets: readonly bo
 /** The views of a square, and for each of its 16 x 16 tiles the view it is painted from. */
 interface Seen { readonly views: readonly View[]; readonly from: readonly number[] }
 
-/** Steps to the tiles round one, the nearest first. */
-const ROUND: readonly (readonly [number, number])[] = Array.from({ length: (NEAR * 2 + 1) ** 2 }, (_, i) =>
-  [i % (NEAR * 2 + 1) - NEAR, Math.floor(i / (NEAR * 2 + 1)) - NEAR] as const)
-  .sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1] || a[1] - b[1] || a[0] - b[0]);
-
 /** Reads each tile once, so that name and picture cannot see two different maps. */
 function read({ x0, y0, kind, quiet, level }: GroundSquareInput): Seen {
-  const once = <V>(ask: (x: number, y: number) => V): ((x: number, y: number) => V) => {
-    const known = new Map<string, V>();
-    return (x, y) => {
-      const name = `${x},${y}`;
-      if (!known.has(name)) known.set(name, ask(x, y));
-      return known.get(name)!;
-    };
-  };
   const kindAt = once((x, y) => {
     const name = kind(x, y);
     if (!KNOWN.has(name)) throw new Error(`unknown_ground:${name}:${x},${y}`);
@@ -97,18 +85,6 @@ export interface PaintedGround extends PackedSquare {
   readonly version: number;
 }
 
-/** Tiles of the picture that show anything at all. */
-function shown(data: Uint8ClampedArray): PainterCell[] {
-  const cells: PainterCell[] = [], side = SIDE * 32;
-  for (let at = 0; at < SIDE * SIDE; at++) {
-    const x = at % SIDE, y = Math.floor(at / SIDE);
-    let any = false;
-    for (let j = 0; j < 32 && !any; j++) for (let i = 0; i < 32 && !any; i++) any = data[((y * 32 + j) * side + x * 32 + i) * 4 + 3]! > 0;
-    if (any) cells.push({ x, y, layer: 'ground', level: 0, at });
-  }
-  return cells;
-}
-
 /** Paints the ground of one square of 16 x 16 tiles, with banks and seams. null when it is open water. */
 export function paintGroundSquare(input: GroundSquareInput): PaintedGround | null {
   const { x0, y0 } = input, seen = read(input);
@@ -118,14 +94,7 @@ export function paintGroundSquare(input: GroundSquareInput): PaintedGround | nul
   const index = (x: number, y: number): number => near(y, y0) * WIDE + near(x, x0);
   const paint = ({ kinds, quiets }: View): Uint8ClampedArray =>
     groundSquare((x, y) => kinds[index(x, y)]!, x0, y0, input.quiet && ((x, y) => quiets[index(x, y)]!));
-  const data = paint(seen.views[0]!), row = SIDE * 32 * 4;
-  seen.views.slice(1).forEach((view, more) => {
-    const other = paint(view);
-    seen.from.forEach((used, at) => {
-      if (used !== more + 1) return;
-      const start = Math.floor(at / SIDE) * 32 * row + at % SIDE * 128;
-      for (let j = 0; j < 32; j++) data.set(other.subarray(start + j * row, start + j * row + 128), start + j * row);
-    });
-  });
+  const data = paint(seen.views[0]!);
+  seen.views.slice(1).forEach((view, more) => takeTiles(data, paint(view), seen.from, more + 1));
   return { key: nameOf(x0, y0, seen), version: VERSION, ...packSquare(shown(data), data) };
 }
