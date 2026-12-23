@@ -128,11 +128,10 @@ export function compiledMapTerrainPlaneCollisionBytes(
         (level, x, y) => rampRoleAt(compiled.transitions, level, x, y),
         minimum + 1,
       )) {
-        const tileIndex = tileY * compiled.width + tileX;
-        const capPlane = contourLevel - minimum;
-        if (plan.rampFrame === null
+        // On top one walks to the drawn edge, where the step rule in movement.ts stops the shoes. Only a rim drawn inside its tile closes the tile.
+        if (tileSet.capReachesEdge !== true && plan.rampFrame === null
           && (plan.edgeFrame !== null || plan.insetFrames.length > 0)) {
-          blocked[capPlane * stride + tileIndex] = 1;
+          blocked[(contourLevel - minimum) * stride + tileY * compiled.width + tileX] = 1;
         }
         if (!plan.faceLayers.some((face) => face.direct && face.blocksMovement)) continue;
         // The picture of the wall lies as many rows north as its contour is high; whoever stands in front of it, on the level below,
