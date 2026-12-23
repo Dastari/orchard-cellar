@@ -36,8 +36,8 @@ export const TOPSIDE_DYNAMIC_CORE_BASE_QUERIES = 14;
 export const TOPSIDE_DYNAMIC_AUXILIARY_QUERIES = 1;
 /** Core topside static tables: worldResource, worldSoil, worldCrop, worldPlaceable, worldHive, worldSurface. */
 export const TOPSIDE_STATIC_CORE_QUERIES = 6;
-/** Auxiliary topside static tables: spacePortal, worldCampfireState, homestead. */
-export const TOPSIDE_STATIC_AUXILIARY_QUERIES = 3;
+/** Auxiliary topside static tables: spacePortal, worldCampfireState, homestead, homesteadLayout. */
+export const TOPSIDE_STATIC_AUXILIARY_QUERIES = 4;
 export const TOPSIDE_STATIC_TOTAL_QUERIES = TOPSIDE_STATIC_CORE_QUERIES + TOPSIDE_STATIC_AUXILIARY_QUERIES;
 
 export interface TileBounds {
@@ -469,8 +469,13 @@ export function buildTopsideStaticQueries(
     .where((row) => row.overworldTileX.gte(homesteadMinX)).where((row) => row.overworldTileX.lte(homesteadMaxX))
     .where((row) => row.overworldTileY.gte(homesteadMinY)).where((row) => row.overworldTileY.lte(homesteadMaxY));
 
+  // What stands on those farms, for their small pictures. A farm without a row yet shows its tent.
+  const homesteadLayouts = tables.homesteadLayout
+    .where((row) => row.overworldTileX.gte(homesteadMinX)).where((row) => row.overworldTileX.lte(homesteadMaxX))
+    .where((row) => row.overworldTileY.gte(homesteadMinY)).where((row) => row.overworldTileY.lte(homesteadMaxY));
+
   const core = [resources, soil, crops, placeables, hives, surfaces];
-  const auxiliary = [portals, campfires, homesteads];
+  const auxiliary = [portals, campfires, homesteads, homesteadLayouts];
   return {
     core,
     auxiliary,

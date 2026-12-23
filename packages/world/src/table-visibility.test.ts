@@ -14,6 +14,8 @@ const PUBLIC_TABLES = [
   // Published content and the state of spaces.
   'content_head', 'content_definition', 'space_admin_flag', 'space_portal', 'world_chunk_head', 'world_chunk_shadow',
   'world_clock', 'world_environment', 'world_wind', 'world_seed', 'homestead', 'cellar_excavation',
+  // Kinds of things on a farm and their tiles, as anybody sees them there. Not what they hold, whose they are, or who is at home.
+  'homestead_layout',
   // Things standing in the world.
   'world_tree', 'willow_cart', 'world_campfire_state', 'world_surface', 'world_resource', 'world_soil', 'world_crop',
   'world_item', 'world_chest', 'world_placeable', 'world_hive', 'world_merchant',

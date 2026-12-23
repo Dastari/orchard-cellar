@@ -256,6 +256,8 @@ import {
   swingKeyIntent,
   selectedWoodcuttingUseWithAction,
 } from './selected-item-use.js';
+import { worldDetailScale } from '@orchard/engine/world-detail';
+import { FarmMiniatures } from './farm-miniature.js';
 import { homesteadPreviewBlocked, homesteadTentPresentationTargets } from './homestead-presentation.js';
 
 import {
@@ -522,6 +524,7 @@ const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pi
 const spawnReadiness = new SpawnReadinessGate();
 const furnitureMoves = new FurnitureMoveController((...args) => network.moveHearthFurniture(...args));
 const objectPresentations = new LiveObjectPresentationCache(() => { networkDirty = true; });
+const farmMiniatures = new FarmMiniatures();
 const authoredActionArt = new AuthoredActionArt(() => { networkDirty = true; });
 const GENERAL_CHAT_CHANNEL_ID = 1n;
 const chatOverlay = new ChatOverlay(
@@ -5598,6 +5601,10 @@ function renderFrame(alpha = 1): void {
     lightingPreview, renderWeatherTick, renderWeather, alpha,
     // Every lighting mode lights its sources: Basic draws them as hard-edged pools (BUG-061).
     collectLights: true,
+    farmMiniature: (spaceId: number) => {
+      const layout = snapshot.homesteadLayouts.get(spaceId);
+      return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
+    },
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: topsideMapRecords(snapshot), visualTickClock,
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
@@ -5618,8 +5625,9 @@ function renderFrame(alpha = 1): void {
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;
   const painterContext = { ...painterInput, ...painter, horseAnimationFrame: 0 };
-  enqueueGameplayDecorations(painterContext);
-  enqueueGameplayResources(painterContext);
+  const { farmGround } = enqueueGameplayDecorations(painterContext);
+  farmMiniatures.work();
+  enqueueGameplayResources({ ...painterContext, farmGround });
   enqueueGameplayProjectiles(painterContext);
   const painterPlaceables = enqueueGameplayPlaceables(painterContext);
   animatedOpenChestId = painterPlaceables.animatedOpenChestId;
@@ -8707,6 +8715,7 @@ Object.assign(window, {
       return renderBenchmarkScenario(id);
     },
     renderMetrics: () => renderMetricsSnapshot(),
+    farmMiniatures: () => farmMiniatures.diagnostics(),
     diagnostics: () => gameplayDiagnostics({ atlasPresentation, lightingModel, lightingEffectsDisabled,
       lightingQuality, lightmap, celestialPass, renderer, worldZoom, currentUiScale,
       activeSpaceDefinition, latestLightCount, rain, groundCache,
