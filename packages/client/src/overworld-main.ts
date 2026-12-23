@@ -1690,10 +1690,10 @@ import.meta.hot?.dispose(() => {
 });
 
 /** The stage a quest is in. Absent for one that was taken before there were stages: it is in its first. */
-const questStageOf = (snapshot: OverworldView, questId: string): string | undefined => {
+function questStageOf(snapshot: OverworldView, questId: string): string | undefined {
   for (const run of snapshot.questRuns) if (run.questId === questId) return run.stage;
   return undefined;
-};
+}
 
 function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
   const statistics = new Map([...snapshot.playerStatistics].map((row) => [
