@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { tables } from '@orchard/world-bindings';
 import { buildContentRegistry, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, type ContentRegistry } from '../packages/sim/src/index.js';
@@ -227,13 +230,22 @@ async function letters(): Promise<void> {
   const [kept] = await words(OWNER, [seal]); assert.deepEqual([kept?.quest, [...kept?.words ?? []].sort()], [SAMPLE, [first, later, 'A sample to ask about', 'Sample yes'].sort()]);
   const said = async (): Promise<string> => (await open(PLAYER, 'npc:marlow', SAMPLE)).body;
   assert.equal(await said(), first); assert.doesNotMatch(holds(), /comes later/u, 'the next letter was sent too early');
+  // What was written on the world is copied whole into a private folder, and until that is pushed a release would stop.
+  const { copyQuests } = await import('./quest-letters-world.js'), { questsNotKept } = await import('./quest-letters.js'), place = mkdtempSync(join(tmpdir(), 'orchard-quest-copy-')), folder = join(place, 'clone');
+  try {
+    const git = (...args: string[]) => execFileSync('git', ['-C', place, '-c', 'user.name=Sample', '-c', 'user.email=sample@example.invalid', '-c', 'commit.gpgsign=false', ...args], { stdio: 'pipe' }), live = () => [...db(OWNER).contentDefinition.iter()];
+    git('init', '-q', '--bare', '-b', 'main', 'far'); git('clone', '-q', 'far', 'clone'); git('-C', folder, 'commit', '-q', '--allow-empty', '-m', 'Empty'); git('-C', folder, 'push', '-q', '-u', 'origin', 'HEAD:main');
+    await assert.rejects(copyQuests([...db(PLAYER).contentDefinition.iter()], seals => words(PLAYER, seals), folder), /studio_scope_required/u);
+    assert.deepEqual(await copyQuests(live(), seals => words(OWNER, seals), folder), { written: [SAMPLE], same: [], ahead: [] }); assert(readFileSync(join(folder, `${short(SAMPLE)}.json`), 'utf8').includes(first));
+    assert.deepEqual(await questsNotKept(live(), folder), [SAMPLE]); git('-C', folder, 'add', '-A'); git('-C', folder, 'commit', '-qm', 'Quests'); git('-C', folder, 'push', '-q'); assert.deepEqual(await questsNotKept(live(), folder), []);
+  } finally { rmSync(place, { recursive: true }); }
   // Somebody changes one text and sends the marks of the others back, then takes that back.
   const mixed = sent(OWNER).replace(JSON.stringify(`✉${seal}.${kept!.words.indexOf(first)}`), JSON.stringify('Another sample.')); assert.notEqual(mixed, sent(OWNER));
   const changed = await publish(mixed); assert(!sent(PLAYER).includes(seal)); assert.equal(await said(), 'Another sample.');
   await act(OWNER).restoreContentRevision({ revision: changed, expectedRevision: head().revision, clientMutationId: `sample-back-${changed}`, note: 'Back' }); await until('the first words again', () => sent(PLAYER).includes(seal)); assert.equal(await said(), first);
   await refused(/quest_words_unknown/u, publish(sent(OWNER).replaceAll(seal, '0123456789abcdef')));
   await act(PLAYER).chooseDialogueOption({ choiceId: answerThat(PLAYER, SAMPLE, 'accept') }); await until('the second letter', () => talkOf(PLAYER)?.page?.body === later); assert.equal(quest(PLAYER, SAMPLE)?.state === undefined, false);
-  console.log('  letters: only marks are sent, one letter at a time is read, an older revision brings its words back');
+  console.log('  letters: only marks are sent, one letter at a time is read, an older revision brings its words back, the whole quest is copied');
 }
 
 async function published(): Promise<void> {

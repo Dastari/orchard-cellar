@@ -14,7 +14,7 @@ import { DbConnection, tables } from '@orchard/world-bindings';
 import { CONTENT_ENGINE_VERSION } from '../packages/world/src/content/version.js';
 import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
 import { assertCookingRegistryCompatibility } from './cooking-content-continuity.js';
-import { questWordsFrom, withQuestWords } from './quest-letters.js';
+import { assertQuestsKept, questWordsFrom, withQuestWords } from './quest-letters.js';
 
 export const CONTENT_HEAD_CAPTURE_FORMAT = 'orchard.content-head-capture.v1';
 export const CONTENT_HEAD_CANDIDATE_FORMAT = 'orchard.content-head-candidate.v1';
@@ -528,7 +528,7 @@ async function writeExclusive(path: string, value: unknown, mode: number): Promi
   } finally { await handle.close(); }
 }
 
-async function readCredential(label: string): Promise<string> {
+export async function readCredential(label: string): Promise<string> {
   if (!LABEL.test(label)) fail('content_release_owner_label_invalid');
   const path = process.env['WORLD_REJOIN_TOKENS_FILE'];
   if (path === undefined || !isAbsolute(path)) fail('WORLD_REJOIN_TOKENS_FILE_required');
@@ -552,7 +552,7 @@ function timeout<T>(label: string, promise: Promise<T>): Promise<T> {
   });
 }
 
-async function connect(token: string): Promise<DbConnection> {
+export async function connect(token: string): Promise<DbConnection> {
   const host = process.env['SPACETIMEDB_HOST'] ?? 'http://127.0.0.1:3000';
   const database = process.env['SPACETIMEDB_DATABASE'] ?? 'orchard-cellar-world';
   return timeout('content_release_connect', new Promise((resolve, reject) => {
@@ -562,7 +562,7 @@ async function connect(token: string): Promise<DbConnection> {
   }));
 }
 
-async function subscribe(connection: DbConnection): Promise<void> {
+export async function subscribe(connection: DbConnection): Promise<void> {
   await timeout('content_release_subscription', new Promise<void>((resolve, reject) => {
     connection.subscriptionBuilder().onApplied(() => resolve())
       .onError((context) => reject(new Error(String(context.event))))
@@ -706,6 +706,7 @@ async function main(): Promise<void> {
     const state = await remoteState(candidate, third);
     try {
       assertCapturedState(state.capture, candidate);
+      await assertQuestsKept([...state.capture.definitions, ...candidate.upserts], process.env['QUEST_LETTERS_DIR']);
       if (mode === 'apply' && candidate.upserts.length > 0) {
         const expectedConfirmation = `publish:${second}:${candidate.database}`;
         if (process.env['CONTENT_HEAD_RELEASE_CONFIRM'] !== expectedConfirmation) {

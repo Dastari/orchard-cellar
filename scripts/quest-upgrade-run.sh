@@ -70,7 +70,8 @@ publish() {
   echo "Publishing $1"
   rm -rf "$work/packages"
   # What the module of before may not have yet.
-  local letters=; ! git -C "$root" cat-file -e "$1:scripts/quest-letters.ts" 2>/dev/null || letters=scripts/quest-letters.ts
+  local letters
+  letters=$(git -C "$root" ls-tree --name-only "$1" -- scripts/quest-letters.ts scripts/quest-letters-world.ts)
   # shellcheck disable=SC2086
   git -C "$root" archive "$1" $letters package.json scripts/chunk-authority-live-rows.ts scripts/content-head-release.ts scripts/world-rejoin-credentials.ts scripts/cooking-content-continuity.ts \
     scripts/chunk-fixture-publication.ts scripts/materialize-world-chunks.ts \
