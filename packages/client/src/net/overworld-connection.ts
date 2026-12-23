@@ -1582,6 +1582,11 @@ export class OverworldConnection {
     return this.gameplayReady ? this.connection?.db.ownSpells.iter() ?? [] : [];
   }
 
+  /** Casts left in the ingredient opened for a spell. */
+  ownSpellCasts(): ReadonlyMap<string, number> {
+    return new Map(this.gameplayReady && this.connection ? [...this.connection.db.ownSpellCasts.iter()].map(row => [row.spell, row.castsLeft] as const) : []);
+  }
+
   setSpellSlot(spell: string, slot: number): Promise<void> {
     return this.reducer(connection => connection.reducers.setSpellSlot({ spell, slot }));
   }
@@ -1775,6 +1780,7 @@ export class OverworldConnection {
       tables.ownEquipmentPreferences,
       tables.ownCombatState,
       tables.ownSpells,
+      tables.ownSpellCasts,
       tables.ownTravel,
       tables.ownOutdoorRewards,
       tables.ownPlayerSkillTracks,

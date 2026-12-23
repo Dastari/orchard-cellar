@@ -10,7 +10,7 @@ import { createItemsTool, ITEMS_TOOL_ENGINE_VERSION, type ItemsToolModel } from 
 /** A draft of content: what it may change, whose right it needs, and the name it is kept under on this computer. */
 interface ContentDraft { readonly name: string; readonly tools: readonly string[]; readonly kinds: readonly SupportedContentKind[]; readonly key?: string }
 const ITEMS: ContentDraft = { name: 'Items', tools: ['items'], kinds: ITEMS_TOOL_CONTENT_KINDS };
-const PEOPLE: ContentDraft = { name: 'People', tools: ['dialogue-graph', 'npc-studio', 'quest-editor'], kinds: ['npc', 'dialogue', 'quest'], key: 'orchard:studio:people-draft' };
+const PEOPLE: ContentDraft = { name: 'People', tools: ['dialogue-graph', 'npc-studio', 'quest-editor'], kinds: ['npc', 'dialogue', 'quest', 'place'], key: 'orchard:studio:people-draft' };
 
 /** The draft of items, recipes, processes and shops. The page of the new frame and the item editor of before hold the same one,
  * so neither can overwrite what was done in the other. */
