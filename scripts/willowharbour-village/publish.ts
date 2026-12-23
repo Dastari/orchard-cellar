@@ -230,8 +230,8 @@ export async function main(argv: readonly string[]): Promise<void> {
       if (mapRow.revision === predicted.revision && mapRow.contentHash === predicted.contentHash) break;
       if (mapRow.revision !== seen.revision) throw new Error(`somebody else published map revision ${mapRow.revision} in between; nothing of this one is in it`);
       // The world looks for itself (packages/world/src/map-change-check.ts). Whoever only stands in the way walks on; anything else needs a decision.
-      const harmed = readMapChangeRefusal(refusal);
-      if (/^[a-z][a-z0-9_]+(?::.*)?$/u.test(refusal) && !refusal.includes('destination_blocked') && !(harmed?.rows.length === harmed?.total && harmed?.rows.every(walksOn))) throw new Error(harmed ? `the world refused, ${harmed.total} things are in the way: ${harmed.rows.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}` : `the world refused: ${refusal}`);
+      const harmed = readMapChangeRefusal(refusal), onlyWalkers = harmed !== null && harmed.rows.length === harmed.total && harmed.rows.every(walksOn);
+      if (/^[a-z][a-z0-9_]+(?::.*)?$/u.test(refusal) && !refusal.includes('destination_blocked') && !onlyWalkers) throw new Error(harmed !== null ? `the world refused, ${harmed.total} things are in the way: ${harmed.rows.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}` : `the world refused: ${refusal}`);
       await wait(attempt, `the world refused (${refusal || 'no reason'})`);
     }
     if (mode === 'dry-run') { await save(at('dry-run.json'), seen); say(`dry run: revision ${predicted.revision} (${predicted.contentHash}) would be published. Nothing was written to the world.`); return; }

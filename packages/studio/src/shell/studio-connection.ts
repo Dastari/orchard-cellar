@@ -31,6 +31,7 @@ import {
   type StudioConnectionRefreshKind,
 } from './studio-connection-refresh.js';
 import { publishLiveMapWithChunks, type LiveMapPublicationProgress } from '../world-chunks/publication.js';
+import { mapRefusalWords } from '../world-chunks/refusal-words.js';
 import { studioChunkBlobReader, studioChunkPublicationPort } from '../world-chunks/studio-port.js';
 import { chunkPublicationCarriesMap, loadChunkMapHead, type ChunkMapHead, type ChunkMapLoadProgress } from '../world-chunks/map-head.js';
 import {
@@ -775,8 +776,8 @@ export class StudioConnection implements StudioLiveAdapter {
       await publishLiveMapWithChunks({ head, deltaJson: documentJson, expectedRevision, clientMutationId: crypto.randomUUID(), contentRows },
         studioChunkPublicationPort(connection), (progress) => { this.#mapPublishProgress = progress; this.onChanged(); });
     } catch (error: unknown) {
-      this.#error = error instanceof Error ? error.message : String(error);
-      throw error;
+      this.#error = mapRefusalWords(error instanceof Error ? error.message : String(error));
+      throw new Error(this.#error, { cause: error });
     } finally {
       this.#publishingMap = false;
       this.#mapPublishProgress = null;

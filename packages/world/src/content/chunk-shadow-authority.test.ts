@@ -124,7 +124,7 @@ describe('publishLiveMapWithChunks (static world S7b): map and chunks in one tra
  it('refuses a publication that changes the current asset revision (only the release lane moves it)',()=>{
   const w=world();w.setShadow({revision:1,contentHash:'content-1',manifestJson:JSON.stringify({...manifest,assetRevision:'other-art'})});
   expect(refusal(()=>w.publish(w.ctx,{...w.args,expectedChunkRevision:1}))).toBe('chunk_asset_revision_changed');
-  expect(w.events).toEqual(['auth','prepare','head','release']);expect(w.inserted).toHaveLength(0);
+  expect(w.events).toEqual(['auth','select','prepare','head','release']);expect(w.inserted).toHaveLength(0);
  });
  it('looks at the island before and after, and refuses (rolling the map back) when it takes something from anybody',()=>{
   const published={revision:1,contentHash:'content-1',manifestJson:JSON.stringify(manifest)};
