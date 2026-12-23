@@ -64,7 +64,14 @@
     "prop_cf_furniture_townhouse_flower_planter": "sunflowers",
     "prop_cf_furniture_townhouse_floor_lamp": "a lit lamp",
     "prop_cf_furniture_townhouse_table_lamp": "a lit lamp",
-    "prop_village_lamp_garden": "a lit lamp"
+    "prop_village_lamp_garden": "a lit lamp",
+    "prop_cinder_brazier": "a burning fire",
+    "prop_cinder_iron_post": "a lit lantern",
+    "prop_cinder_key_mould": "molten metal",
+    "prop_cinder_gutter": "molten metal",
+    "prop_cinder_door_burnt": "a painted door, the accent of a dark yard",
+    "prop_cinder_door_hand": "a painted door, the accent of a dark yard",
+    "prop_cinder_door_ring": "a painted door, the accent of a dark yard"
   },
   "depth": [
     "automation_cauldron",

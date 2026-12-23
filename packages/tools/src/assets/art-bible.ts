@@ -59,7 +59,7 @@ export function pictureFacts({ rgba }: Pick<DecodedPng, 'rgba'>): PictureFacts {
 /** Buildings, fences, furniture, village things and trees. Not ground, water, small plants, ore, creatures, pictures or interface. */
 export function isStandingThing(folder: string, name: string): boolean {
   if (/^(tile|nature|crop|resource)_|_willow_bank_|_waterfall$/.test(name)) return false;
-  return folder === 'structures' || folder === 'village' || (folder === 'nature' && name.startsWith('tree_'));
+  return folder === 'structures' || folder === 'village' || folder === 'cinder' || (folder === 'nature' && name.startsWith('tree_'));
 }
 
 export function rampFaults(ramps: BibleRamps['ramps']): string[] {
