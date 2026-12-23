@@ -96,6 +96,8 @@ export function buildActorShadowStamps(input: {
   /** Plane local RGB, four bytes per coverage cell. */
   readonly local: Uint8ClampedArray;
   readonly sky: ActorShadowSky;
+  /** See `moonBlueUnderLamps`; the ground under the stamp is lit with it. */
+  readonly moonBlue?: Uint8Array | null;
   /** Anything else that changes the output bytes (field and RGB revisions). */
   readonly context: readonly unknown[];
   readonly pool: ActorShadowStamp[];
@@ -103,7 +105,7 @@ export function buildActorShadowStamps(input: {
    * enabling localized neighborhood hashing and translation-invariant open reuse. */
   readonly localizedContext?: boolean;
 }): ActorShadowStamp[] {
-  const { casters, receiverHeight, bounds, coverage, local, sky, pool, localizedContext = false } = input;
+  const { casters, receiverHeight, bounds, coverage, local, sky, pool, localizedContext = false, moonBlue = null } = input;
   const boxes: Box[] = [];
   const boundsLeft = bounds.left, boundsTop = bounds.top, boundsWidth = bounds.width, boundsHeight = bounds.height, step = bounds.step;
   const invStep = 1 / step;
@@ -470,8 +472,9 @@ export function buildActorShadowStamps(input: {
           const litG = Math.max(diffG * litT, sunG * litSun, moonG * litMoon, localG);
           const shG = Math.max(diffG * shadowT, sunG * shadowSun, moonG * shadowMoon, localG);
           const fG = litG <= 0 ? 255 : Math.round(Math.min(1, shG / litG) * 255);
-          const litB = Math.max(diffB * litT, sunB * litSun, moonB * litMoon, localB);
-          const shB = Math.max(diffB * shadowT, sunB * shadowSun, moonB * shadowMoon, localB);
+          const cap = moonBlue === null || !hasLocalLight ? 255 : moonBlue[Math.round(localR)]!;
+          const litB = Math.max(Math.min(cap, Math.max(diffB * litT, sunB * litSun, moonB * litMoon)), localB);
+          const shB = Math.max(Math.min(cap, Math.max(diffB * shadowT, sunB * shadowSun, moonB * shadowMoon)), localB);
           const fB = litB <= 0 ? 255 : Math.round(Math.min(1, shB / litB) * 255);
           pixels[out] = fR; pixels[out + 1] = fG; pixels[out + 2] = fB;
           if (fR < 255 || fG < 255 || fB < 255) { pixels[out + 3] = 255; anyDarkens = true; }

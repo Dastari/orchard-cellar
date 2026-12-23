@@ -31,7 +31,44 @@ export interface FloodLight {
   readonly intensityPerMille?: number;
   readonly facing?: LightFacing;
   readonly profile?: LightProfile;
+  /** A soft glow that nothing shades, such as lamplight falling out of a window. */
+  readonly unshaded?: boolean;
 }
+
+const smoothstep = (edge0: number, edge1: number, value: number): number => {
+  const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+
+/** How bright each channel is where a light still has `strength` left (1 at the
+ * source, 0 at its radius). Lights of ordinary intensity fall off in a straight
+ * line. Stronger ones used to be cut off at full brightness, which made a flat
+ * disc of daylight with a hard rim. They now form a pool: brightest at the source,
+ * always falling, and level where they meet the dark. Blue fades first and red
+ * last, so the pool turns from pale gold at the flame to deep orange outside. */
+export function lightChannelLevels(
+  strength: number,
+  intensityPerMille: number,
+  out: { r: number; g: number; b: number; heat: number },
+): void {
+  const s = Math.max(0, Math.min(1, strength));
+  const intensity = intensityPerMille / 1000;
+  if (intensity <= 1) {
+    out.r = out.g = out.b = s * intensity;
+    out.heat = 0;
+    return;
+  }
+  const level = 1 - (1 - s * s) ** intensity;
+  out.r = level ** 0.85;
+  out.g = level;
+  out.b = level ** 1.5;
+  out.heat = smoothstep(0.84, 1, s);
+}
+/** The core of a strong light goes this far towards a pale flame colour. */
+const CORE_HEAT = 0.6, CORE_GREEN = 236, CORE_BLUE = 176;
+/** The neighbour flood measures in steps, which reach less far on a diagonal than
+ * a circle does. It runs this much further so that the circle is always filled. */
+const FLOOD_REACH = 1.12;
 
 const NEIGHBOR_X = new Int8Array([-1, 0, 1, -1, 1, -1, 0, 1]);
 const NEIGHBOR_Y = new Int8Array([-1, -1, -1, 0, 0, 1, 1, 1]);
@@ -90,6 +127,12 @@ export class QuantizedLightFlood {
   private epoch = 0;
   private strongestBucket = 0;
   private visitedTexels = 0;
+  private roundRadius = 1;
+  private roundCenterX = 0;
+  private roundCenterY = 0;
+  private roundInitial = 0;
+  private straightLoss = 0;
+  private diagonalLoss = 0;
 
   get lastVisitedTexels(): number {
     return this.visitedTexels;
@@ -137,7 +180,8 @@ export class QuantizedLightFlood {
     const maxX = Math.min(width - 1, Math.ceil(centerX + reach));
     const maxY = Math.min(height - 1, Math.ceil(centerY + reach));
     if (minX > maxX || minY > maxY) return;
-    if (!this.regionHasOcclusion(occlusion, occlusionPrefix, width, minX, minY, maxX, maxY)) {
+    if (light.unshaded === true
+      || !this.regionHasOcclusion(occlusion, occlusionPrefix, width, minX, minY, maxX, maxY)) {
       this.applyOpen(
         pixels, width, centerX, centerY,
         minX, minY, maxX, maxY, radiusCost, initialStrength,
@@ -175,10 +219,17 @@ export class QuantizedLightFlood {
     }
     this.bucketHeads.fill(-1);
     this.strongestBucket = 0;
+    this.roundRadius = radiusCost / 2;
+    this.roundCenterX = centerX;
+    this.roundCenterY = centerY;
+    this.roundInitial = initialStrength;
+    const stepRadiusCost = radiusCost * FLOOD_REACH;
+    const straightLoss = this.straightLoss = Math.ceil(2000 / stepRadiusCost);
+    const diagonalLoss = this.diagonalLoss = Math.ceil(3000 / stepRadiusCost);
     this.offerFractionalSeeds(
       pixels, width, height, centerX, centerY,
       minX, minY, maxX, maxY,
-      radiusCost, initialStrength, occlusion,
+      stepRadiusCost, initialStrength, occlusion,
     );
     while (this.strongestBucket > 0) {
       const index = this.pop();
@@ -192,8 +243,7 @@ export class QuantizedLightFlood {
         const nextX = x + (NEIGHBOR_X[neighbor] ?? 0);
         const nextY = y + (NEIGHBOR_Y[neighbor] ?? 0);
         if (nextX < 0 || nextY < 0 || nextX >= width || nextY >= height) continue;
-        const distanceLoss = Math.ceil(1000 * (NEIGHBOR_COST[neighbor] ?? 2) / radiusCost);
-        let nextStrength = strength - distanceLoss;
+        let nextStrength = strength - (NEIGHBOR_COST[neighbor] === 3 ? diagonalLoss : straightLoss);
         if (nextStrength <= 0) continue;
         const nextIndex = nextY * width + nextX;
         const blocker = occlusion[nextIndex] ?? LIGHT_OPEN;
@@ -503,7 +553,7 @@ export class QuantizedLightFlood {
     for (let y = minY; y <= maxY; y += 1) {
       const dy = Math.abs(y * 16 - centerSubtexelY);
       if (dy * 2 > maxCost) continue;
-      const rowMaxDx = Math.max((maxCost - dy) >> 1, maxCost - dy * 2);
+      const rowMaxDx = Math.ceil(Math.sqrt(maxCost * maxCost - 4 * dy * dy) / 2);
       const rowMinX = Math.max(minX, Math.floor((centerSubtexelX - rowMaxDx) / 16));
       const rowMaxX = Math.min(maxX, Math.ceil((centerSubtexelX + rowMaxDx) / 16));
       if (rowMinX > rowMaxX) continue;
@@ -514,7 +564,7 @@ export class QuantizedLightFlood {
       const southConeLimit = 2.5 * absSouthDy;
       for (let x = rowMinX; x <= rowMaxX; x += 1) {
         const dx = Math.abs(x * 16 - centerSubtexelX);
-        const pathCost = dx > dy ? dx * 2 + dy : dy * 2 + dx;
+        const pathCost = Math.round(Math.sqrt(dx * dx + dy * dy) * 2);
         if (pathCost > maxCost) continue;
         let band = openPathBands[pathCost]!;
         if (band === 0) continue;
@@ -671,14 +721,17 @@ export class QuantizedLightFlood {
     const intensity = light.intensityPerMille ?? 1000;
     if (r === this.lastColorR && g === this.lastColorG && b === this.lastColorB && intensity === this.lastColorIntensity) return;
     this.lastColorR = r; this.lastColorG = g; this.lastColorB = b; this.lastColorIntensity = intensity;
-    const lumaColor = r * 0.2126 + g * 0.7152 + b * 0.0722;
+    const levels = { r: 0, g: 0, b: 0, heat: 0 };
     for (let band = 1; band <= LIGHT_BANDS; band += 1) {
-      const radianceBand = Math.min(LIGHT_BANDS, band * intensity / 1000);
-      const scale = radianceBand / LIGHT_BANDS;
-      this.bandRed[band] = Math.round(r * scale);
-      this.bandGreen[band] = Math.round(g * scale);
-      this.bandBlue[band] = Math.round(b * scale);
-      this.bandLuma[band] = Math.round(lumaColor * scale);
+      lightChannelLevels(band / LIGHT_BANDS, intensity, levels);
+      const heat = levels.heat * CORE_HEAT;
+      const red = (r + (255 - r) * heat) * levels.r;
+      const green = (g + Math.max(0, CORE_GREEN - g) * heat) * levels.g;
+      const blue = (b + Math.max(0, CORE_BLUE - b) * heat) * levels.b;
+      this.bandRed[band] = Math.round(red);
+      this.bandGreen[band] = Math.round(green);
+      this.bandBlue[band] = Math.round(blue);
+      this.bandLuma[band] = Math.round(red * 0.2126 + green * 0.7152 + blue * 0.0722);
     }
   }
 
@@ -821,7 +874,14 @@ export class QuantizedLightFlood {
     y: number,
     strength: number,
   ): void {
-    const band = quantizedBand(strength);
+    // The flood found how much its way here cost. Take only what obstacles added to
+    // that, and measure the distance itself in a straight line: lights are round.
+    const dx = Math.abs(x - this.roundCenterX);
+    const dy = Math.abs(y - this.roundCenterY);
+    const near = Math.min(dx, dy);
+    const unobstructed = this.roundInitial - near * this.diagonalLoss - (Math.max(dx, dy) - near) * this.straightLoss;
+    const band = quantizedBand(this.roundInitial - 1000 * Math.sqrt(dx * dx + dy * dy) / this.roundRadius
+      - Math.max(0, unobstructed - strength));
     if (band <= 0) return;
     this.writeBand(pixels, index, x, y, band);
   }

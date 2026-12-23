@@ -289,6 +289,63 @@ it('culls offscreen flickering lights by viewport reach and preserves bit-for-bi
   map.reset(); fresh.reset(); freshElev.reset();
 });
 
+it('keeps the still lamps of the Classic field and solves only the lights that change, with the same picture', () => {
+  canvasGlobals();
+  const ground: TerrainArray = {
+    spaceId: 0, seed: 1, version: 1, width: 64, height: 64,
+    defaultCliffFamily: 'stone_1', projectionStyle: 'raised', baseDatum: 0,
+    biomes: new Uint8Array(64 * 64).fill(SURVIVAL_BIOMES.indexOf('plains')),
+    blocked: new Uint8Array(64 * 64), horseJumpableTerrain: new Uint8Array(64 * 64),
+    elevations: new Int16Array(64 * 64), dirtCliffRoles: new Uint8Array(64 * 64), dirtTerraces: new Uint8Array(64 * 64),
+  };
+  for (let y = 4; y < 9; y++) for (let x = 4; x < 14; x++) ground.elevations[y * 64 + x] = 1;
+  const unit = FIXED_UNITS_PER_PIXEL;
+  const walls = [{ left: 120 * unit, right: 160 * unit, top: 150 * unit, bottom: 170 * unit }];
+  const occlusion = createLightOcclusionMap(ground, walls);
+  const lamps: PointLight[] = Array.from({ length: 12 }, (_, i) => ({
+    worldX: 60 + i % 4 * 50, worldY: 70 + Math.floor(i / 4) * 55, radiusTiles: 5, strengthPerMille: 1100,
+    color: { r: 255, g: 170 + i * 4, b: 80 }, elevationLayer: i % 3 === 0 ? 1 : 0, ...(i % 5 === 0 ? { unshaded: true } : {}),
+  }));
+  const kiln = (strengthPerMille: number): PointLight => ({
+    worldX: 140, worldY: 130, radiusTiles: 6, strengthPerMille, color: { r: 255, g: 120, b: 40 }, profile: 'flame', elevationLayer: 0,
+  });
+  const torch = (worldX: number): PointLight => ({ ...light, worldX, worldY: 160 });
+  const map = new TileLightmap();
+  const field = (of: TileLightmap) => {
+    const { lightPixels, haloPixels } = of as unknown as { lightPixels: Uint8ClampedArray; haloPixels: Uint8ClampedArray };
+    return Buffer.concat([Buffer.from(lightPixels), Buffer.from(haloPixels)]);
+  };
+  /** Prepares the kept map and a fresh one, compares them, and says how much work each did. */
+  const work = (lights: readonly PointLight[], over = occlusion, cameraX = 64) => {
+    const fresh = new TileLightmap();
+    for (const each of [map, fresh]) each.prepare(ground, cameraX, 64, 1, 160, 160, sky.combined, lights, over, 'classic');
+    expect(field(map).equals(field(fresh))).toBe(true);
+    const share = map.floodTexelsVisited / fresh.floodTexelsVisited;
+    fresh.reset();
+    return share;
+  };
+  expect(work([...lamps, kiln(900)])).toBe(1);
+  // The second change finds out which lights stand still; from then on they are free.
+  work([...lamps, kiln(910)]);
+  for (const strength of [920, 930, 905]) expect(work([kiln(strength), ...lamps])).toBeLessThan(.35);
+  // Somebody walks by with a torch, stands still, and puts it out.
+  for (const x of [100, 104, 104]) expect(work([...lamps, kiln(900 + x), torch(x)])).toBeLessThan(.5);
+  expect(work([...lamps, kiln(940)])).toBeLessThan(.35);
+  // A lamp goes out, one changes its colour, one comes back.
+  work([...lamps.slice(1), kiln(950)]);
+  expect(work([...lamps.slice(1), kiln(951)])).toBeLessThan(.35);
+  work([{ ...lamps[0]!, color: { r: 90, g: 90, b: 255 } }, ...lamps.slice(1), kiln(952)]);
+  work([...lamps, kiln(953)]);
+  work(lamps);
+  // Another wall, another view, no light at all: nothing of the old field may stay.
+  work([...lamps, kiln(954)], createLightOcclusionMap(ground, []));
+  work([...lamps, kiln(955)], occlusion, 320);
+  work([...lamps, kiln(956)], occlusion, 320);
+  map.prepare(ground, 320, 64, 1, 160, 160, sky.combined, [], occlusion, 'classic');
+  expect(field(map).some((value, index) => index % 4 !== 3 && value !== 0)).toBe(false);
+  map.reset();
+});
+
 it('matches blitReceiverCoverage bit-for-bit against direct mask and contact sampling for integer and fractional casters', () => {
   const day = celestialLightingAtCalendar({ continuousDay: 30, clockHours: 14, lunarProgress: 0.5, lunarIllumination: 1 });
   const night = celestialLightingAtCalendar({ continuousDay: 30, clockHours: 23, lunarProgress: 0.5, lunarIllumination: 1 });
