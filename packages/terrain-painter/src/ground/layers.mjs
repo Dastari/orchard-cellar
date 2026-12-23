@@ -4,7 +4,7 @@
  * At each px the grounds of the nine cells round it are tried from the top down. Each takes its share of what those above it left, and the lowest takes the rest: so there is never a hole, whatever meets at a corner.
  */
 import { round, leash, square, T, share, dist, depth, line, noise2, wob, mix, hash, clamp } from './fields.mjs';
-import { GROUNDS, P, cell, TURF, FLAT } from './grounds.mjs'; import { WATERS } from './waters.mjs'; import { PATHS } from './paths.mjs'; import { SAND, DUNES } from './ramps.mjs';
+import { GROUNDS, P, cell, TURF, FLAT } from './grounds.mjs'; import { WATERS, steam } from './waters.mjs'; import { PATHS } from './paths.mjs'; import { SAND, DUNES } from './ramps.mjs';
 const NIGHT = [20, 10, 30], COLD = [48, 62, 116], tuftLen = (x, s, a, b) => a + (b - a) * clamp(line(x, 9, s) * 1.6 - .35, 0, 1) * (.4 + .6 * hash(x >> 1, 7, s));
 /**
  * move(x, y, d): how the edge waves, in px. far: no wave needed further than this from the edge.
@@ -12,12 +12,12 @@ const NIGHT = [20, 10, 30], COLD = [48, 62, 116], tuftLen = (x, s, a, b) => a + 
  */
 export const EDGE = {
   blades: { move: (x, y) => (noise2(x, y, 27, 15) - .5) * 17 + (noise2(x, y, 11, 16) - .5) * 9 + (noise2(x, y, 6, 17) - .5) * 5, hang: 4.6, stand: 5, cast: [2.4, 2, .34, NIGHT], rim: (u, R, f, x, y) => { const b = hash(x >> 1, y >> 1, 91); return u.dn === 1 ? R[b > .35 ? 4 : 3] : u.dn && b > .5 ? R[3] : u.up === 1 ? R[b > .4 ? 3 : 4] : u.rt === 1 ? R[1] : u.lf === 1 ? R[b > .3 ? 3 : 2] : null; } },
-  drift: { move: (x, y) => wob(x, y, 33, 601) * 8 + wob(x, y, 14, 602) * 3.4, cast: [3, 3, .36, COLD], rim: (u, R, f) => u.dn === 1 ? R[f - 2] : u.dn === 2 ? mix(R[f - 2], R[f - 1], .6) : u.dn === 3 ? R[f - 1] : u.up === 1 || u.lf === 1 ? R[5] : u.dn === 4 ? R[5] : u.rt === 1 ? R[f - 2] : u.rt === 2 ? R[f - 1] : null },
+  drift: { move: (x, y) => wob(x, y, 33, 601) * 6 + wob(x, y, 17, 602) * 11, cast: [3, 3, .36, COLD], rim: (u, R, f) => u.dn === 1 ? R[f - 2] : u.dn === 2 ? mix(R[f - 2], R[f - 1], .6) : u.dn === 3 ? R[f - 1] : u.up === 1 || u.lf === 1 ? R[5] : u.dn === 4 ? R[5] : u.rt === 1 ? R[f - 2] : u.rt === 2 ? R[f - 1] : null },
   patch: { move: (x, y) => wob(x, y, 30, 611) * 7 + (noise2(x, y, 9, 612) - .5) * 24, cast: [1, 1, .22, COLD], rim: (u, R, f) => u.dn === 1 ? R[f - 1] : u.up === 1 || u.lf === 1 ? R[f + 1] : null },
   crust: { move: (x, y) => wob(x, y, 30, 621) * 7 + wob(x, y, 9, 622) * 6, cast: [2, 2, .4, NIGHT], rim: (u, R, f) => u.dn === 1 ? R[f - 2] : u.dn === 2 || u.rt === 1 ? R[f - 1] : u.up === 1 || u.lf === 1 ? R[f + 1] : null },
   grain: { move: (x, y) => wob(x, y, 34, 631) * 9 + wob(x, y, 12, 632) * 3 + (hash(x >> 1, y >> 1, 633) - .5) * 13, cast: null, rim: () => null },
   plate: { move: (x, y) => { const k = cell(x, y, 13, 641, .8); return (hash(k.a, k.b, 642) - .5) * 19 + wob(x, y, 36, 643) * 5; }, cast: [1.6, 1, .34, NIGHT], rim: (u, R, f) => u.dn === 1 ? R[f - 2] : u.dn === 2 ? R[f - 1] : u.up === 1 || u.lf === 1 ? R[f + 1] : u.rt === 1 ? R[f - 1] : null },
-  wet: { move: (x, y) => wob(x, y, 36, 651) * 9 + wob(x, y, 13, 652) * 3.5, cast: null, rim: (u, R, f, x, y, d) => d < 1.6 ? R[f - 2] : d < 3.6 + noise2(x, y, 9, 653) * 2 ? mix(R[f], R[f - 1], .7) : null },
+  wet: { move: (x, y) => wob(x, y, 36, 651) * 6 + wob(x, y, 17, 652) * 11, cast: null, rim: (u, R, f, x, y, d) => d < 1.6 ? R[f - 2] : d < 3.6 + noise2(x, y, 9, 653) * 2 ? mix(R[f], R[f - 1], .7) : null },
   leaves: { move: (x, y) => { const k = cell(x + y * .5, y, 8, 661, .7); return (hash(k.a, k.b, 662) - .5) * 30 + wob(x, y, 36, 663) * 7; }, cast: [1.4, 1, .32, NIGHT], rim: (u, R, f) => u.dn === 1 ? R[f - 1] : u.up === 1 || u.lf === 1 ? R[f + 1] : null },
 };
 /** V: { w, h, x0, y0, ground(x, y), over?(x, y), water?(x, y), path?(x, y), quiet?(x, y): tiles something flat is laid on, one plain colour and nothing grows; clear?: open sea and fresh water stay see-through, the game's moving water shows there; keep?: [x0, y0, x1, y1] px of the window that are wanted, the rest is only read as a neighbour and stays unfinished }. */
@@ -41,16 +41,16 @@ export function land(O, V, { bare = false, mask = null } = {}) {
   /** Two waters meet along a wavy line. */
   const idAt = id && ((i, j) => { const x = i + X0, y = j + Y0, a = id(i, j), u = Math.round(wob(x, y, 21, 71) * 13), v = Math.round(wob(x, y, 21, 72) * 13), b = id(i + u, j + v); return b && b !== a ? b : a; });
   /** Sand lies wet beside the sea and, less wide, beside rivers. */
-  const wetSand = mix(SAND.rgb[2], SAND.rgb[1], .28), FS = V.water && share(w, h, (x, y) => V.water(x, y) === 'sea'), FR = V.water && share(w, h, (x, y) => V.water(x, y) === 'fresh'), shore = (k, o, x, y, c) => { if (!FS || k !== 'beach' && k !== 'desert' || FS[o] <= 0 && FR[o] <= 0) return c; const e = -dw[o] + wob(x, y, 19, 61) * 3; if (k === 'desert') return e < 1.4 ? DUNES.rgb[1] : e < 7 ? mix(DUNES.rgb[2], DUNES.rgb[1], .3) : e < 11 ? DUNES.rgb[2] : c; const Z = SAND.rgb; if (FS[o] <= 0) return e < 1.6 ? Z[1] : e < 4.4 ? wetSand : e < 6 ? Z[2] : c; if (e < 11) return Math.abs(e - 4.6) < .7 && noise2(x, y, 16, 64) > .5 ? Z[4] : e > 7 && noise2(x, y, 7, 63) > .72 ? Z[2] : e < 1.4 ? Z[1] : wetSand; return e < 14 ? Z[2] : c; };
+  const FS = V.water && share(w, h, (x, y) => V.water(x, y) === 'sea'), FR = V.water && share(w, h, (x, y) => V.water(x, y) === 'fresh'), shore = (k, o, x, y, c) => { if (!FS || k !== 'beach' && k !== 'desert' && k !== 'blacksand' || FS[o] <= 0 && FR[o] <= 0) return c; const e = -dw[o] + wob(x, y, 19, 61) * 3; if (k === 'desert') return e < 1.4 ? DUNES.rgb[1] : e < 7 ? mix(DUNES.rgb[2], DUNES.rgb[1], .3) : e < 11 ? DUNES.rgb[2] : c; const Z = k === 'beach' ? SAND.rgb : P.BLACKSAND, wetSand = mix(Z[2], Z[1], .28); if (FS[o] <= 0) return e < 1.6 ? Z[1] : e < 4.4 ? wetSand : e < 6 ? Z[2] : c; if (e < 11) return Math.abs(e - 4.6) < .7 && noise2(x, y, 16, 64) > .5 ? Z[4] : e > 7 && noise2(x, y, 7, 63) > .72 ? Z[2] : e < 1.4 ? Z[1] : wetSand; return e < 14 ? Z[2] : c; };
   // ---- the ground itself
-  for (let j = KY; j < KH; j++) for (let i = KX; i < KW; i++) { const e = E[j * W + i]; if (!e) continue; const x = i + X0, y = j + Y0; if (quiet(i, j)) { const { G } = L[e - 1]; put(i, j, G.R[G.f]); continue; } const c = shore(L[e - 1].k, j * W + i, x, y, L[e - 1].G.tone(x, y)), b = N2?.[j * W + i]; put(i, j, b ? mix(c, L[b - 1].G.tone(x, y), NK[j * W + i]) : c); }
+  for (let j = KY; j < KH; j++) for (let i = KX; i < KW; i++) { const e = E[j * W + i]; if (!e) continue; const x = i + X0, y = j + Y0; if (quiet(i, j)) { const { G } = L[e - 1]; put(i, j, G.R[G.f]); continue; } const c = shore(L[e - 1].k, j * W + i, x, y, L[e - 1].G.tone(x, y, D[j * W + i])), b = N2?.[j * W + i]; put(i, j, b ? mix(c, L[b - 1].G.tone(x, y), NK[j * W + i]) : c); }
   // ---- its small things, each only on its own ground and clear of edges
   const each = (c, s, f) => { for (let b = Math.floor(Y0 / c); b * c < Y0 + H; b++) for (let a = Math.floor(X0 / c); a * c < X0 + W; a++) { const x = Math.floor((a + hash(a, b, s)) * c), y = Math.floor((b + hash(a, b, s + 1)) * c); f(x - X0, y - Y0, x, y, hash(a, b, s + 2), Math.floor(hash(a, b, s + 3) * 1e6)); } };
   for (const k of new Set(L.map(e => e.k))) GROUNDS[k].life?.({ each, put: (i, j, c) => { const e = i < 0 || j < 0 || i >= W || j >= H ? 0 : E[j * W + i]; if (e && L[e - 1].k === k) put(i, j, c); }, room: (i, j, r) => { for (const [a, b] of [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r], [-r, -r], [r, r], [r, -r], [-r, r]]) { const e = at(i + a, j + b); if (!e || L[e - 1].k !== k || quiet(i + a, j + b)) return false; } return true; } }, GROUNDS[k]);
   // ---- water, with its banks
-  const met = new Set(); if (V.water) for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { const k = V.water(x, y); if (k) met.add(k === 'sea' ? 'fresh' : k); } met.delete('lava');
+  const met = new Set(); if (V.water) for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { const k = V.water(x, y); if (k) met.add(k === 'sea' ? 'fresh' : k); } const hot = met.delete('lava') && met.size > 0, burns = (x, y) => V.water(x, y) === 'lava';
   const kin = met.size > 1 ? [...met].sort().map(k => [k, depth(w, h, (x, y) => { const a = V.water(x, y); return a === k || k === 'fresh' && a === 'sea'; }, 3)]) : [];
-  if (V.water) WATERS.paint({ ...ctx, id: idAt, each, clear: !!V.clear, river: FR, kin, flat: (i, j) => { const e = at(i, j); return e > 0 && FLAT.has(L[e - 1].k); } });
+  if (V.water) WATERS.paint({ ...ctx, id: idAt, each, clear: !!V.clear, river: FR, kin, fire: hot ? depth(w, h, burns, 3) : null, flat: (i, j) => { const e = at(i, j); return e > 0 && FLAT.has(L[e - 1].k); } });
   // ---- the edges: rim of the upper ground, blades over the lower one, shade on it. The same whatever lies below.
   const rise = (a, b) => z[a] > z[b] && !same(a, b);
   /** Blocks of 8 x 8 px with one ground as far as an edge reaches: nothing to do there. */
@@ -63,5 +63,6 @@ export function land(O, V, { bare = false, mask = null } = {}) {
     if (!k) for (let q = 1; q <= 3; q++) if (rise(at(i - q, j), e)) { const K = EDGE[L[at(i - q, j) - 1].G.edge]; if (K.cast && q <= K.cast[1]) put(i, j, K.cast[3], K.cast[2] * .85); break; } }
   // ---- paths lie on whatever ground is there
   if (V.path) PATHS.paint({ ...ctx, L, each, w, h, tone: (i, j) => { const e = at(i, j); return e ? L[e - 1] : null; } });
+  if (hot) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = x + x0, b = y + y0; if (!wet(x, y) || burns(x, y) || hash(a, b, 1306) < .42 || ![[0, -1], [1, 0], [0, 1], [-1, 0]].some(([p, q]) => burns(x + p, y + q))) continue; steam(O, a * T + 16, b * T + 12, Math.floor(hash(a, b, 1307) * 9999), X0, Y0, [KX, KY, KW, KH]); }
   return { E, D, L, W, H, at, put, dw, each };
 }

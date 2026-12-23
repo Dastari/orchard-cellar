@@ -174,4 +174,10 @@ describe('authored landmark rules', () => {
     expect(upgraded.landmarks.find(({ id }) => id === hidden.id)?.enabled).toBe(false);
     expect(upgraded.generatedSuppressions).not.toContain(`decoration-${hidden.sourceDecorationId}`);
   });
+
+  it('leaves the authored paths of a camp to a map that paints its ground', () => {
+    const landmarks = activeSurvivalLandmarks(bootstrapContentRegistry(), 0), paths = generateMarlowCampPathTiles(), { tileX: x, tileY: y } = paths[0]!;
+    expect(generateSurvivalLandmarkPathTiles(landmarks, 'automated_campfire', (tileX, tileY) => tileX === x && tileY === y)).toEqual([]);
+    expect(generateSurvivalLandmarkPathTiles(landmarks, 'automated_campfire', () => false)).toEqual(paths);
+  });
 });

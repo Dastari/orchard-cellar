@@ -11,9 +11,10 @@ import { drawInsetGround, type OverworldArt } from '@orchard/engine';
 const landmarkPaths = new WeakMap<ContentRegistry, readonly SurvivalCampPathTile[]>();
 
 /** Live landmark paths are a separate game ground pass, not worldSurface rows
- * or editable map cells. Use only verified content, with no bootstrap fallback. */
+ * or editable map cells. Use only verified content, with no bootstrap fallback.
+ * Like the game, a map that paints the ground of the camp itself shows its own paths only. */
 export function studioLiveGroundPathTiles(
-  document: Pick<MapDocumentV3, 'id'>,
+  document: Pick<MapDocumentV3, 'id'> & Partial<Pick<MapDocumentV3, 'cells'>>,
   registry: ContentRegistry | null,
   generatedBaseVisible: boolean,
 ): readonly SurvivalCampPathTile[] {
@@ -23,13 +24,14 @@ export function studioLiveGroundPathTiles(
     tiles = generateSurvivalLandmarkPathTiles(activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), 'automated_campfire');
     landmarkPaths.set(registry, tiles);
   }
-  return tiles;
+  const { cells } = document;
+  return cells !== undefined && tiles.some(({ tileX, tileY }) => cells[`${tileX},${tileY}`]?.biome === 'dirt_terrace') ? [] : tiles;
 }
 
 export function drawStudioLiveGroundPaths(
   context: CanvasRenderingContext2D,
   art: Pick<OverworldArt, 'dirtTerrace' | 'farmlandGrassInset'>,
-  document: Pick<MapDocumentV3, 'id'>,
+  document: Pick<MapDocumentV3, 'id'> & Partial<Pick<MapDocumentV3, 'cells'>>,
   registry: ContentRegistry | null,
   generatedBaseVisible: boolean,
   camera: { readonly x: number; readonly y: number; readonly zoom: number },

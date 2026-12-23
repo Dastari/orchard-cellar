@@ -22,8 +22,8 @@ After a change in the workshop raise `VERSION` in `square.mjs`, run
 
 ## Lands
 
-`src/land.ts` paints maps with every land: 33 grounds, any beside any other, eleven waters with their banks, and paths
-for seven lands. No picture is made for a pair: each ground has one edge, and what lies under it shows through. Names are
+`src/land.ts` paints maps with every land: 47 grounds, any beside any other, thirteen waters with their banks, and paths
+for nine lands. No picture is made for a pair: each ground has one edge, and what lies under it shows through. Names are
 in `LAND_GROUNDS`, `LAND_WATERS` and `LAND_PATHS`. Every ground carries, dark cracked ice too; every water is closed to feet.
 A paved place up to three tiles wide is lively, a wider one calms down towards its middle, so paths are read ten tiles
 round the square and everything else five.
@@ -31,8 +31,10 @@ round the square and everything else five.
 `LAND_TABLE` (`src/ground/table.mjs`) is the one table of lands: grounds, paths, waters, rocks, woods, plants and small
 things of each. `meetLands` turns a map that only says which land a tile is into ground, water and path for
 `paintLandSquare`. Between two lands lies a belt of 0 to 8 tiles in which each thins out into the other; `mix` gives the
-shares for trees and plants, and `tileLand` tells anyone else which land a tile shows. No pair is mentioned anywhere, so a
-new land is one more row. `meet-pairs.test.ts` and `meet-triples.test.ts` try every pair and every three.
+shares for trees and plants. Anyone who must agree with the ground asks `settledLand`: it is `tileLand`, except that no land
+lies alone on a single tile. Lava makes its own bank in every land, and where it
+meets other water it ends in black pillows, foam and steam. No pair is mentioned anywhere, so a new land is one more row. `meet-pairs.test.ts` tries every pair, `meet-triples.test.ts` every third group of three.
+A land marked `draft` waits for the owner's yes and does not belong on a map that players see.
 
 One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.
 

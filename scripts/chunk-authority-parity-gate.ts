@@ -204,6 +204,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2), env:
     live = await materializeLiveRows(rows, resolve(options.out, 'live'), {
       ...(options.atlasIndex === undefined ? {} : { atlasIndex: options.atlasIndex }),
       ...(options.assetRevision === undefined ? {} : { assetRevision: options.assetRevision }),
+      ...(options.candidate === null ? {} : { picturesOf: resolve(options.candidate) }),
     });
   } catch (error) {
     materializeError = error instanceof Error ? error.message.split('\n')[0]!.slice(0, 400) : String(error);
