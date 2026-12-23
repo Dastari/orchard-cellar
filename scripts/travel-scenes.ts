@@ -172,6 +172,25 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     await una.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
     for (const [name, room, x, y] of [['cellar', 'vault', 9, 13], ['cellar', 'work-room', 20, 13], ['first', 'scriptorium', 12, 12], ['first', 'enchanting', 32, 14], ['second', 'red-study', 6, 11], ['second', 'violet-study', 27, 11], ['observatory', 'dome', 12, 13]] as const) { await stand(name, x, y); await una.shot(`room-${room}`); }
   },
+  /** The two dark halls: in from the test ground, from one to the other by the stairs, and every room of both. */
+  async darkhalls(stage) {
+    const vera = await stage.join(`Vera${tag}`), registry = bootstrapContentRegistry(), id = (name: string) => registry.spaces.get(`space:${name}`)!.spaceId; await vera.look(2); await vera.settled();
+    const stand = async (name: string, x: number, y: number) => { await vera.lever('space', `space:${name}`, x, y); await vera.until(name, `${vera.at()?.spaceId === id(name)} || window.__orchardOverworld.snapshot().player?.spaceId === ${id(name)}`, 20_000); await stage.sleep(5000); await vera.settled(); };
+    const takes = async (to: string) => { for (let presses = 0; vera.at()?.spaceId !== id(to); presses += 1) { if (presses === 15) throw new Error(`no way to ${to}`); await vera.key('KeyE'); await stage.sleep(900); } await stage.sleep(4000); await vera.settled(); console.log(`to ${to}: ${JSON.stringify(vera.at())}`); };
+    await stand('debug_flat', 22, 13); await takes('grave_light_hall'); await vera.shot('dark-grave-arrival'); await vera.key('KeyS', 450); await takes('debug_flat');
+    await stand('debug_flat', 24, 13); await takes('frost_light_hall'); await vera.key('KeyS', 450); await takes('debug_flat');
+    await stand('grave_light_hall', 27, 7); await takes('frost_light_hall'); await takes('grave_light_hall');
+    await vera.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
+    for (const style of ['grave', 'frost']) for (const [room, x, y] of [['library', 10, 13], ['hall', 21, 15], ['rite-room', 33, 13]] as const) { await stand(`${style}_light_hall`, x, y); await vera.shot(`dark-${style}-${room}`); }
+  },
+  /** Every dark piece a player can build, in one house, in all three styles. */
+  async darkpieces(stage) {
+    const mor = await atHome(stage, 'Mor');
+    for (const [piece, x, y] of [['web_left', 16, 2], ['chains', 17, 2], ['skull_niche', 19, 2], ['torn_banner', 21, 2], ['pale_portrait', 22, 2], ['rune_stone', 23, 2], ['web_right', 25, 2], ['coffin_standing', 16, 3], ['shroud_statue', 18, 3], ['grave_altar', 21, 3], ['hourglass', 24, 3],
+      ['coffin_open', 16, 7], ['reading_ribs', 18, 8], ['bone_orrery', 21, 8], ['brazier', 24, 7], ['raven', 25, 10], ['soul_jar', 16, 11], ['bone_heap', 18, 12], ['black_candles', 23, 10], ['dead_plant', 25, 12]] as const) await mor.lever('put', `furniture_tower_${piece}`, x, y);
+    await mor.lever('indoors', '', 20, 10); await mor.look(3); await stage.sleep(4000); await mor.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
+    for (const style of ['tower', 'grave', 'frost']) { await mor.lever('restyle', style); await stage.sleep(1500); await mor.shot(`dark-pieces-${style}`); }
+  },
   /** One room of it, in all three styles. The first desk is tinted by hand: sapphire dust in the hand, F at the desk. */
   async towerstyles(stage) {
     const ivy = await atHome(stage, 'Isa'); await ivy.look(2);
