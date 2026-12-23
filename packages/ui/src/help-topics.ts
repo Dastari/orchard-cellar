@@ -117,6 +117,14 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Each piece shows what it needs and how many of that you have. The goods come straight from your bag.',
     'Making things teaches the Journeyman. The first piece of each kind gives five times as much.',
   ], illustrations: [{ itemKind: 'crucible', caption: 'Crucible: copper and tin become bronze.' }, { itemKind: 'anvil', caption: 'Anvil: metal parts, weapons, tools and armour.' }] },
+  { title: 'Hot work', entries: [
+    'Build a Forge Hearth at a workbench: a brick, bellows and a brick in the top row, and a stone on the left and right of the two rows below. Bellows are two planks, two leather and two nails, one row each.',
+    'Put it within four steps of an anvil. The anvil then offers Forge next to Make for weapons, tools and armour.',
+    'Pump the bellows three times and the metal is bright. That burns a little coal, wood or a plank from your bag. Then choose the blows the piece needs: draw, flatten, bend or punch.',
+    'Bright metal takes every blow twice, so do the big work first. Red metal takes it once. Dark metal takes none until you heat it again. A blow too many cannot happen.',
+    'Two heats or fewer is clean work and gives half as much experience again. The goods leave your bag only when the piece is finished, so you can put it away at any time.',
+    'A Quench Trough cools the finished piece at once: wood in the two upper corners, three planks below, and nails, a plank and nails at the bottom. Without one, wait until the metal is dark.',
+  ], illustrations: [{ itemKind: 'forge_hearth', caption: 'Forge Hearth: stand it near your anvil.' }, { itemKind: 'quench_trough', caption: 'Quench Trough: cools a finished piece at once.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',

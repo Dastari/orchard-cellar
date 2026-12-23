@@ -773,6 +773,24 @@
     }
   },
   {
+    "id": "item:bellows",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bellows",
+    "icon": {
+      "asset": "item_bellows"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 37
+    }
+  },
+  {
     "id": "item:boat",
     "kind": "item",
     "schemaVersion": 1,
@@ -4288,6 +4306,26 @@
     "equip": {
       "slot": "head",
       "itemLevel": 2
+    }
+  },
+  {
+    "id": "item:forge_hearth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Forge Hearth",
+    "icon": {
+      "asset": "automation_forge_hearth",
+      "animation": "idle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.forge_hearth"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 49
     }
   },
   {
@@ -18681,6 +18719,26 @@
     ],
     "economy": {
       "buy": 42,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:quench_trough",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quench Trough",
+    "icon": {
+      "asset": "automation_quench_trough",
+      "animation": "idle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.quench_trough"
+    ],
+    "economy": {
+      "buy": null,
       "sell": 10
     }
   },

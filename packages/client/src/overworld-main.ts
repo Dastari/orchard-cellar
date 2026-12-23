@@ -135,6 +135,7 @@ import { resetSpriteLightMasks } from '@orchard/engine/light-occlusion';
 import { ClosingEntityWindows, entityWindowKey, escapeClosesSurface } from './escape-precedence.js';
 import { GamepadPaging } from './gamepad-paging.js';
 import { madeItemKinds } from '@orchard/sim/trades';
+import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
 import { LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemDefinition, runtimeItemSalePremium, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questDefinitionFromContent, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance } from '@orchard/sim';
@@ -906,6 +907,12 @@ function travelView(snapshot: OverworldView, tick: number): TravelView {
       ...(snapshot.inventoryCursor === null ? [] : [snapshot.inventoryCursor])],
     content: () => itemContainerContentResolver(registry), itemName: kind => liveItemLabel(snapshot, kind) };
 }
+/** The hammer lands this long after the press, as in the picture of the anvil. */
+const HAMMER_LANDS_MS = 360;
+function playForgeSound(name: string, afterMs: number): void {
+  const play = (): void => { void audio.unlock().then(async () => await audio.playSfx(name)).catch(() => undefined); };
+  if (afterMs > 0) window.setTimeout(play, afterMs); else play();
+}
 const NPC_HIT_FLASH_MS = 140;
 const NPC_HIT_HOP_MS = 240;
 let pendingBowProjectile: PendingBowProjectile | null = null;
@@ -1173,6 +1180,17 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   returnInventoryCursor: () => { void network.returnInventoryCursor().catch(() => undefined); },
   craftInventoryRecipe: (recipeId, craftAll) => showResult(network.craftInventoryRecipe(recipeId, craftAll).then(() => worldSounds.action('craft')), craftAll ? 'Stack crafted' : 'Item crafted'),
   makeAtStation: (recipeId, pieces) => showResult(network.makeAtStation(recipeId, pieces), null, undefined, BENCH_FAILURES),
+  forging: {
+    start: (recipeId) => showResult(network.startForging(recipeId), null, undefined, BENCH_FAILURES),
+    pump: () => { playForgeSound('tool_swing', 0); showResult(network.pumpForge(), null, undefined, BENCH_FAILURES); },
+    strike: (blow) => { playForgeSound('tool_clink', HAMMER_LANDS_MS); showResult(network.strikeForging(blow), null, undefined, BENCH_FAILURES); },
+    quench: () => {
+      const recipe = latestSnapshot.content.registry.compiled.recipes[network.hotWork?.recipeId ?? ''];
+      const name = recipe && latestSnapshot.content.registry.items.get(`item:${recipe.output.itemKind}`)?.displayName;
+      showResult(network.quenchForging(), name ? `${name} finished` : null, undefined, BENCH_FAILURES);
+    },
+    putDown: () => showResult(network.putDownForging(), null, undefined, BENCH_FAILURES),
+  },
   ghostFillCraftingRecipe: (recipeId) => showPredictedInventoryResult(
     network.fillCraftingRecipe(recipeId), 'Recipe pattern loaded', RECIPE_PLACE_FAILURES,
   ),
@@ -3020,6 +3038,7 @@ function update(): void {
     snapshot.clock?.authorityTick,
     latestPositionAuthorityTick,
   );
+  objectPresentations.litHearth = burningHearth(snapshot, authorityTick);
   const renderTick = renderTickClock.advance(1 / SIM_TICKS_PER_SECOND, authorityTick);
   visualTickClock.advance(
     1 / SIM_TICKS_PER_SECOND,
@@ -3982,6 +4001,32 @@ function targetAnvilRepairReady(
   if (row === undefined || row.quantity <= 0) return false;
   const durability = runtimeDurabilityDefinition(snapshot.content.registry, row.itemKind);
   return durability !== null && row.durability < durability.maximum;
+}
+
+/** The hearth that keeps this character's metal hot: the nearest one, until the metal is dark. */
+function burningHearth(snapshot: OverworldView, tick: bigint): bigint | null {
+  const row = network.hotWork, player = network.ownPosition();
+  if (row === null || player === null || row.pumps === 0 && metalHeat({ brightTick: row.brightTick ?? null }, tick).heat === 'dark') return null;
+  const away = (hearth: { readonly tileX: number; readonly tileY: number }): number => Math.hypot(hearth.tileX - player.x / TILE_SIZE_FIXED, hearth.tileY - player.y / TILE_SIZE_FIXED);
+  let nearest: WorldPlaceable | null = null;
+  for (const hearth of snapshot.placeables) {
+    if (hearth.definitionId !== 'object:forge_hearth' || hearth.carriedBy !== undefined || hearth.spaceId !== player.spaceId || away(hearth) > HOT_WORK_REACH + 2) continue;
+    if (nearest === null || away(hearth) < away(nearest)) nearest = hearth;
+  }
+  return nearest?.id ?? null;
+}
+
+/** The stations of a smithy near enough for hot work: the same reach the server uses. */
+function hotWorkStations(snapshot: OverworldView): ReadonlySet<string> {
+  const near = new Set<string>(), player = network.ownPosition();
+  if (player === null) return near;
+  const at = { spaceId: player.spaceId, tileX: Math.floor(player.x / TILE_SIZE_FIXED), tileY: Math.floor(player.y / TILE_SIZE_FIXED) };
+  for (const row of snapshot.placeables) {
+    if (row.carriedBy !== undefined || !craftingStationWithinReach(at, row, HOT_WORK_REACH)) continue;
+    const station = runtimePlaceableDefinition(snapshot.content.registry, row)?.station;
+    if (station) near.add(station);
+  }
+  return near;
 }
 
 function nearbyCraftingStations(snapshot: OverworldView): readonly CraftingStation[] {
@@ -6330,7 +6375,9 @@ function renderFrame(alpha = 1): void {
     tradeBench: tradeBenchFacts.read(overworldUi.openWindow !== 'bench' || snapshot.activePlaceable === null ? null : {
       registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells,
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,
+      near: hotWorkStations(snapshot), hotWork: network.hotWork,
     }),
+    authorityTick,
     minimapTrackingEnabled: skillCapabilities.minimapPlayerTracking,
     contentRegistry: snapshot.content.registry,
     skills: {

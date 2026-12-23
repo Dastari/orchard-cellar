@@ -27,6 +27,7 @@ export * from './new-player-loadout.js';
 export * from './inventory-layout.js';
 export * from './recipes.js';
 export * from './crafting.js';
+export * from './smithing.js';
 export * from './trades.js';
 export * from './content/object-collision.js';
 export * from './smelting.js';
