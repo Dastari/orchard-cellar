@@ -19,3 +19,16 @@ this one, looked for up to five tiles further out. It stays one picture in map t
 
 After a change in the workshop raise `VERSION` in `square.mjs`, run
 `node families/ground/golden.mjs --write` there and copy the files and `data/golden.json` again.
+
+## Lands
+
+`src/land.ts` paints maps with every land: 33 grounds, any beside any other, eleven waters with their banks, and paths
+for seven lands. No picture is made for a pair: each ground has one edge, and what lies under it shows through. Names are
+in `LAND_GROUNDS`, `LAND_WATERS` and `LAND_PATHS`. Every ground carries, dark cracked ice too; every water is closed to feet.
+A paved place up to three tiles wide is lively, a wider one calms down towards its middle, so paths are read ten tiles
+round the square and everything else five.
+
+One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.
+
+After a change in the workshop raise `VERSION` in `layer-square.mjs`, run `node families/ground/layer-golden.mjs --write`
+there and copy the files and `data/layer-golden.json` again.

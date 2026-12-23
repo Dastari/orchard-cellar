@@ -13,6 +13,9 @@ export type { WallSquareInput, WallStair } from './cliffs/square.mjs';
 export {
   GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround,
 } from './ground.js';
+export {
+  LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PAINTER_VERSION, LAND_PATHS, LAND_WATERS, landSquareKey, paintLandSquare, type LandSquareInput,
+} from './land.js';
 
 /** Goes up with every change of a pixel, and is part of a picture's name. */
 export const WALL_PAINTER_VERSION: number = WALL_VERSION;

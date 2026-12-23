@@ -19,10 +19,13 @@ export function share(w, h, is) {
     for (let j = 0; j < T; j++) { const [p, q, r] = W3[j], A = p * c[0] + q * c[3] + r * c[6], B = p * c[1] + q * c[4] + r * c[7], C = p * c[2] + q * c[5] + r * c[8]; let o = (y * T + j) * W + x * T; for (let i = 0; i < T; i++, o++) F[o] = n === 9 ? 1 : A * W3[i][0] + B * W3[i][1] + C * W3[i][2]; } }
   return F;
 }
+/** pnoise with P cells sideways, bit for bit, written out because nearly all the time goes here. */
+const end = h => { h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }, TURN = new Map();
+function wide(x, y, s) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, f = u * u * (3 - 2 * u), x0 = Math.imul(i & 4095, 374761393), x1 = Math.imul((i + 1) & 4095, 374761393), z = Math.imul(s | 0, 1442695041), y0 = Math.imul(j | 0, 668265263) ^ z, y1 = Math.imul((j + 1) | 0, 668265263) ^ z, h0 = end(x0 ^ y0), h1 = end(x0 ^ y1), a = h0 + (end(x1 ^ y0) - h0) * f, b = h1 + (end(x1 ^ y1) - h1) * f; return a + (b - a) * (v * v * (3 - 2 * v)); }
 /** Smooth noise 0..1. The grid is turned and bent, so no upright or level edges show. */
-export const noise2 = (x, y, size, s) => { const a = (s * 2.399) % 6.283, c = cos(a), d = sin(a), u = (x * c - y * d) / size, v = (x * d + y * c) / size, w = pnoise(u * .7 + 9, v * .7 - 4, P, s + 500) - .5; return pnoise(u + w * 1.1, v - w * .9, P, s); };
+export const noise2 = (x, y, size, s) => { let t = TURN.get(s); if (!t) { const a = (s * 2.399) % 6.283; TURN.set(s, t = [cos(a), sin(a)]); } const c = t[0], d = t[1], u = (x * c - y * d) / size, v = (x * d + y * c) / size, w = wide(u * .7 + 9, v * .7 - 4, s + 500) - .5; return wide(u + w * 1.1, v - w * .9, s); };
 /** One-way noise along an edge. */
-export const line = (x, size, s) => pnoise(x / size, s * 3.7, P, s);
+export const line = (x, size, s) => wide(x / size, s * 3.7, s);
 /** Two sizes of noise, 0..1. */
 export const fbm = (x, y, size, s) => noise2(x, y, size, s) * .62 + noise2(x, y, size * .43, s + 1) * .38;
 /** Wavy offset -1..1. */
