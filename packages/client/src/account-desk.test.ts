@@ -63,7 +63,7 @@ describe('the first screen', () => {
   it('spends the sign-in code before anything is fetched, and takes it out of the address first (BUG-087)', () => {
     const source = readFileSync(new URL('./account-main.ts', import.meta.url), 'utf8'), at = (text: string) => { const index = source.indexOf(text); expect(index, text).toBeGreaterThan(-1); return index; };
     expect(at("history.replaceState(null, '', '/')")).toBeLessThan(at('completeOidcCallback(initialSearch)'));
-    expect(at('completeOidcCallback(initialSearch)')).toBeLessThan(at('await signOutOidc()'));
+    expect(at('completeOidcCallback(initialSearch)')).toBeLessThan(at('await endOidcSession()'));
     expect(at('completeOidcCallback(initialSearch)')).toBeLessThan(at('await openCamp()'));
     expect(source.match(/completeOidcCallback\(/gu)).toHaveLength(1);
   });

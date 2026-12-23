@@ -21,7 +21,7 @@ export function uiNameplates(options: UiNameplatesOptions = {}): UiElement {
           entry?.node.dispose();
           const name = label.text.length > 28 ? `${label.text.slice(0, 27)}.` : label.text;
           const node = uiNameplate({ id: `nameplate:${id}`, name: label.offline ? `${name} [offline]` : name, kind: label.offline ? 'offline' : 'player' });
-          node.setStyle({ position: 'absolute', anchor: { target: 'top_left', self: 'bottom', constrain: false } });
+          node.setStyle({ position: 'absolute', glide: true, anchor: { target: 'top_left', self: 'bottom', constrain: false } });
           node.label = text;
           element.append(node); entry = { text: key, node }; nodes.set(id, entry);
         }

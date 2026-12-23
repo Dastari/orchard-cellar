@@ -5,9 +5,9 @@ const camp = vi.hoisted(() => {
   const stage = { bound: false, prepared: [] as unknown[], screens: 0, make: null as ((back: object) => object) | null,
     show(make: (back: object) => object) { stage.make = make; stage.refresh(); }, refresh() { if (stage.make) { stage.make({}); stage.screens += 1; } },
     async prepare(...args: unknown[]) { stage.prepared.push(args[2]); }, bind: vi.fn(() => { stage.bound = true; }), unbind: vi.fn(() => { stage.bound = false; }) };
-  return { stage, loadingScreen: vi.fn((_back: object, model: object, deeds: object) => ({ name: 'loading', model, deeds })), cardScreen: vi.fn((_back: object, model: object) => ({ name: 'card', model })) };
+  return { stage, arrivalScreen: vi.fn((_back: object, model: object) => ({ name: 'arrival', model })), loadingScreen: vi.fn((_back: object, model: object, deeds: object) => ({ name: 'loading', model, deeds })), cardScreen: vi.fn((_back: object, model: object) => ({ name: 'card', model })) };
 });
-vi.mock('@orchard/ui/camp', () => ({ CampStage: class { constructor() { return camp.stage; } }, loadingScreen: camp.loadingScreen, cardScreen: camp.cardScreen }));
+vi.mock('@orchard/ui/camp', () => ({ CampStage: class { constructor() { return camp.stage; } }, arrivalScreen: camp.arrivalScreen, loadingScreen: camp.loadingScreen, cardScreen: camp.cardScreen }));
 
 describe('world loading presentation', () => {
   it('advances through connection, world, player, and profile readiness', () => {
@@ -52,12 +52,13 @@ describe('the loading screen of a page', () => {
     screen = await import('./loading-screen.js');
   });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-  const last = () => camp.loadingScreen.mock.lastCall![1] as Record<string, unknown>;
+  const last = () => camp.loadingScreen.mock.lastCall![1] as Record<string, unknown>, words = () => camp.arrivalScreen.mock.lastCall![1] as Record<string, unknown>;
 
   it('says every step on the camp and to screen readers', async () => {
-    await screen.initializeLoadingScreen(); expect(camp.stage.bind).toHaveBeenCalledOnce(); expect(camp.stage.prepared).toEqual(['signin']);
+    await screen.initializeLoadingScreen(); expect(camp.stage.bind).toHaveBeenCalledOnce(); expect(camp.stage.prepared).toEqual([{ hour: 'night', empty: true }]);
     screen.setLoadingScreenStage({ title: 'Growing your island', detail: 'Reading terrain', progress: 78 });
-    expect(last()).toMatchObject({ step: 'Growing your island', value: 78, slow: false, hour: 'night' });
+    // nobody is known yet: the quiet camp, without a bar
+    expect(words()).toMatchObject({ words: 'Growing your island…' }); expect(camp.loadingScreen).not.toHaveBeenCalled();
     expect(nodes.get('#loading-title')?.textContent).toBe('Growing your island'); expect(nodes.get('#loading-screen')?.setAttribute).toHaveBeenLastCalledWith('aria-label', 'Growing your island. 78%');
     const count = camp.stage.screens; screen.setLoadingScreenStage({ title: 'Growing your island', detail: 'Reading terrain', progress: 78 }); expect(camp.stage.screens).toBe(count);
   });
@@ -74,7 +75,7 @@ describe('the loading screen of a page', () => {
   });
   it('hands the canvas to the next screen, to the world, and back', async () => {
     await screen.initializeLoadingScreen(); await screen.takeCamp(); expect(nodes.get('#loading-screen')?.hidden).toBe(true); expect(camp.stage.bind).toHaveBeenCalledTimes(2);
-    await screen.reopenLoadingScreen({ title: 'Opening the gate', detail: '', progress: 24 }); expect(nodes.get('#loading-screen')?.hidden).toBe(false); expect(last()).toMatchObject({ step: 'Opening the gate' }); expect(camp.stage.bound).toBe(true);
+    await screen.reopenLoadingScreen({ title: 'Opening the gate', detail: '', progress: 24 }); expect(nodes.get('#loading-screen')?.hidden).toBe(false); expect(words()).toMatchObject({ words: 'Opening the gate…' }); expect(camp.stage.bound).toBe(true);
     screen.dismissLoadingScreen(); expect(camp.stage.bound).toBe(false); expect(nodes.get('#game-shell')?.setAttribute).toHaveBeenLastCalledWith('aria-busy', 'false');
     const count = camp.stage.screens; screen.setLoadingScreenStage({ title: 'Late', detail: '', progress: 99 }); vi.advanceTimersByTime(60_000); expect(camp.stage.screens).toBe(count);
   });

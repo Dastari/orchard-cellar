@@ -13,6 +13,9 @@ export type UiDimension = 'fit' | 'grow' | UiFixedDimension
   | { readonly mode: 'percent'; readonly fraction: number };
 export type UiPadding = UiSpace | Partial<Record<'left' | 'top' | 'right' | 'bottom', UiSpace>>;
 export interface UiStyle {
+  /** For labels that follow something moving in the world: paint between logical pixels, on the exact screen
+   * pixel. Whole logical pixels are two or three screen pixels wide, so a rounded label hops beside its owner. */
+  readonly glide?: boolean;
   readonly position?: 'relative' | 'absolute' | 'fixed';
   readonly inset?: Partial<Record<'left' | 'top' | 'right' | 'bottom', UiInset>>;
   readonly anchor?: { readonly target: UiAnchorPoint; readonly self?: UiAnchorPoint; readonly constrain?: boolean };

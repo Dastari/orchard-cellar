@@ -11,7 +11,7 @@ export function uiLayoutAbsolute(node: UiElement, parent: UiRect, viewport: UiRe
   if (node.style.height === undefined && inset.top !== undefined && inset.bottom !== undefined) size.height = Math.max(0, bounds.height - inset.top - inset.bottom);
   if (node.style.anchor) return layoutUiAnchoredRect(bounds, size, {
     targetAnchor: node.style.anchor.target, selfAnchor: node.style.anchor.self,
-    offset: { x: inset.left ?? 0, y: inset.top ?? 0 }, ...(node.style.anchor.constrain === false ? {} : { constrainTo: viewport }),
+    offset: { x: inset.left ?? 0, y: inset.top ?? 0 }, exact: node.style.glide, ...(node.style.anchor.constrain === false ? {} : { constrainTo: viewport }),
   });
   return { x: bounds.x + (inset.left ?? (inset.right === undefined ? 0 : bounds.width - inset.right - size.width)),
     y: bounds.y + (inset.top ?? (inset.bottom === undefined ? 0 : bounds.height - inset.bottom - size.height)), ...size };

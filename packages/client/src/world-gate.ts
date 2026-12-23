@@ -2,17 +2,20 @@ import type { UnifiedRenderer } from '@orchard/engine/renderer';
 import { campLoadingScreen, openedCamp, SLOW_LOADING_MS, type LoadedCamp, type LoadingScreenStage } from '@orchard/engine/loading-screen';
 import type { CampHero, MakeCampScreen } from '@orchard/ui/camp';
 import type { RecoveryWait } from './net/connection-recovery.js';
+import type { SignInAgain, SignInPlace } from './sign-in-card.js';
 import { recoveryCard, waitWords, type ConnectionRecoveryAction, type ConnectionRecoveryState, type TerrainWaitReason } from './world-gap.js';
 
 type Renderer = Pick<UnifiedRenderer, 'compositeWorld' | 'beginUi' | 'endUi' | 'cssWidth' | 'cssHeight'>;
 export interface WorldGateHost {
-  readonly canvas: Pick<HTMLCanvasElement, 'getBoundingClientRect'>;
+  readonly canvas: HTMLCanvasElement;
   readonly renderer: Renderer;
   readonly act: (action: ConnectionRecoveryAction) => void;
   readonly hero: () => CampHero | undefined;
   readonly version: string;
+  /** The card to sign in again with, for a game with accounts. */
+  readonly signIn?: () => SignInAgain | undefined;
 }
-const NIGHT = '#0b0a18';
+const NIGHT = '#0b0a18', WORLD_FADE_MS = 900;
 const NOTES: Readonly<Record<TerrainWaitReason | 'resync', readonly [title: string, text: string]>> = {
   resync: ['One moment', 'Your world is coming back.'],
   terrain: ['Arriving', 'Loading the land around you.'],
@@ -23,6 +26,8 @@ const NOTES: Readonly<Record<TerrainWaitReason | 'resync', readonly [title: stri
  * between. It draws the page's camp from the world's own loop. */
 export class WorldGate {
   private shown = '';
+  /** Somebody has seen the world: from then on cards lie over its last picture, and before that at the camp. */
+  private seen = false;
   private stageKey = '';
   private stageSince = 0;
   private furthest = 0;
@@ -43,10 +48,22 @@ export class WorldGate {
     this.present(`loading:${key}:${slow}`, camp => back => campLoadingScreen(camp, back, stage, slow), now);
   }
   recovery(state: ConnectionRecoveryState, wait: RecoveryWait | null, now = performance.now(), clock = Date.now()): void {
+    const again = state === 'sign-in-required' ? this.host.signIn?.() : undefined;
+    if (again) {
+      // over the world as it was last seen: signing in goes on where the player stood
+      const who = this.host.hero(), place: SignInPlace = this.seen ? { at: 'world' } : { at: 'camp', ...(who && { hero: who }) };
+      if (this.seen) this.host.renderer.compositeWorld();
+      again.open(place);
+      this.asked = again;
+      this.present(`sign-in:${again.key}`, () => back => again.screen(back, place), now);
+      return;
+    }
+    this.letGo();
     const waiting = waitWords(wait, clock);
     const { act, hero, version } = this.host, who = hero();
+    if (this.seen) this.host.renderer.compositeWorld();
     this.present(`recovery:${state}:${waiting === null ? '' : Math.ceil(waiting.left / 250)}`, ({ camp }) => back => camp.cardScreen(back, {
-      name: `recovery-${state}`, version: `Version ${version}`, ...(who && { hero: who }), ...recoveryCard(state, waiting, act),
+      name: `recovery-${state}`, version: `Version ${version}`, bare: this.seen, ...(who && { hero: who }), ...recoveryCard(state, waiting, act),
     }), now);
   }
   /** A healthy connection that catches up: the last picture of the world and a word, without a button, since asking
@@ -58,9 +75,24 @@ export class WorldGate {
   }
   /** The world is there again. */
   close(): void {
+    this.seen = true;
     if (this.shown === '') return;
+    this.letGo();
+    if (this.shown.startsWith('loading') && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true) {
+      const { canvas } = this.host, picture = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
+      picture.getContext('2d')?.drawImage(canvas, 0, 0);
+      this.camp = { picture, since: null };
+    }
     this.shown = ''; this.sized = ''; this.furthest = 0;
     openedCamp()?.stage.host.root.input.cancelPointers();
+  }
+
+  /** The camp fades over the first pictures of the world, so nobody is thrown from one place into another. */
+  fade(context: CanvasRenderingContext2D, now = performance.now()): void {
+    if (this.camp === null) return;
+    const { picture } = this.camp, since = this.camp.since ??= now, rest = 1 - (now - since) / WORLD_FADE_MS, { width, height } = this.host.canvas;
+    if (rest <= 0 || picture.width !== width || picture.height !== height) { this.camp = null; return; }
+    context.save(); context.setTransform(1, 0, 0, 1, 0, 0); context.globalAlpha = rest * rest * (3 - 2 * rest); context.drawImage(picture, 0, 0); context.restore();
   }
 
   key(event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'altKey' | 'metaKey'>): boolean {
@@ -69,6 +101,10 @@ export class WorldGate {
   pointer(type: 'down' | 'move' | 'up' | 'cancel', event: PointerEvent): boolean {
     return this.open && (openedCamp()?.stage.host.pagePointer(type, event, this.host.canvas) ?? false);
   }
+
+  private camp: { readonly picture: HTMLCanvasElement; since: number | null } | null = null;
+  private asked: SignInAgain | null = null;
+  private letGo(): void { this.asked?.close(); this.asked = null; }
 
   private present(key: string, make: (camp: LoadedCamp) => MakeCampScreen, now: number): void {
     const { renderer } = this.host, { cssWidth, cssHeight } = renderer, camp = openedCamp();

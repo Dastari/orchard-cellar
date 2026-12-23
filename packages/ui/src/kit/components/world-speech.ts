@@ -44,7 +44,7 @@ export function uiWorldSpeech(options: { readonly messages?: readonly UiWorldSpe
         if (!entry || entry.key !== key) {
           entry?.node.dispose();
           const node = uiClassicSpeechBubble({ id: `world-speech:${message.id}`, text: message.text, kind: message.kind, direction,
-            layout: { position: 'absolute', anchor: { target: 'top_left', self: { down: 'bottom', up: 'top', left: 'left', right: 'right' }[direction] as 'bottom' | 'top' | 'left' | 'right' } } });
+            layout: { position: 'absolute', glide: true, anchor: { target: 'top_left', self: { down: 'bottom', up: 'top', left: 'left', right: 'right' }[direction] as 'bottom' | 'top' | 'left' | 'right' } } });
           element.append(node); entry = { key, node }; nodes.set(message.id, entry);
         }
         entry.node.setStyle({ maxWidth: uiFixed(available.width), maxHeight: uiFixed(available.height),

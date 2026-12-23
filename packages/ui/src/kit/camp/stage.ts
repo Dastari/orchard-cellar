@@ -44,16 +44,15 @@ export class CampStage {
   /** Takes the canvas of the page: its size, pointer, keys and letters. */
   bind(canvas: HTMLCanvasElement, hooks: Parameters<typeof bindCampCanvas>[2] = {}): void {
     this.unbind();
-    this.binding = bindCampCanvas(this.host, canvas, hooks);
+    this.binding = bindCampCanvas(this.host, canvas, hooks); this.host.fade = true;
   }
-  unbind(): void { this.binding?.stop(); this.binding = null; }
+  unbind(): void { this.binding?.stop(); this.binding = null; this.host.fade = false; }
   /** The pictures a window of this size needs, so that the first camp anybody sees is a whole one. */
-  async prepare(width: number, height: number, names: 'signin' | { readonly hour: 'night' | 'dawn'; readonly low?: boolean; readonly nobodyYet?: boolean }): Promise<void> {
+  async prepare(width: number, height: number, names: { readonly hour: 'night' | 'dawn'; readonly low?: boolean; readonly nobodyYet?: boolean; readonly empty?: boolean }): Promise<void> {
     const shape = campShape(width, height);
-    const signIn = { desk: 'signin-wide', upright: 'signin-tall', flat: 'signin-low' } as const;
-    const wanted: readonly CampPictureName[] = names === 'signin' ? [signIn[shape], 'wordmark'] : [...campPicturesFor(shape, names.hour, names), 'wordmark'];
-    // The people of the sign-in picture are painted into it; everybody else is dressed from the wardrobe.
-    await Promise.all([this.back.pictures.prepare(wanted), names === 'signin' ? undefined : (this.options.wardrobe ?? warmWardrobe)()]);
+    const wanted: readonly CampPictureName[] = [...campPicturesFor(shape, names.hour, names), 'wordmark'];
+    // Without anybody at the fire nothing has to be dressed.
+    await Promise.all([this.back.pictures.prepare(wanted), names.empty === true ? undefined : (this.options.wardrobe ?? warmWardrobe)()]);
   }
   /** Item slots need the kit's own frames; no other camp screen does. */
   wantSlots(): Promise<void> {
