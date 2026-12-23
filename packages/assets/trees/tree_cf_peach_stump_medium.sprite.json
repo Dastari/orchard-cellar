@@ -1,0 +1,71 @@
+{
+  "name": "tree_cf_peach_stump_medium",
+  "category": "trees",
+  "size": [
+    14,
+    20
+  ],
+  "anchor": [
+    7,
+    19
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        ".....0000.....",
+        "....044760....",
+        "....024460....",
+        "....0353110...",
+        "...05213210...",
+        "...052132130..",
+        "..03121231110.",
+        "..0001000200..",
+        "....00SS.0....",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "vegetation.tree",
+    "vegetation.tree.peach",
+    "resource.choppable.stump"
+  ],
+  "placement": {
+    "layer": "canopy",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#38191f",
+    "2": "#58291f",
+    "3": "#7a3f2c",
+    "4": "#d0a06c",
+    "5": "#c98a5a",
+    "6": "#5a2f28",
+    "7": "#e8c690",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "tree_cf_peach_stump_medium.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/tree_cf_peach_stump_medium.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

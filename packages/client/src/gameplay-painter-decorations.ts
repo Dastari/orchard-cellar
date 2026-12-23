@@ -16,6 +16,7 @@ import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
+import { drawFarmMiniature, farmGroundTiles } from './farm-miniature.js';
 import type { ContentRegistry } from '@orchard/sim';
 import type { GameplayPainterInputs, RuntimeSurvivalDecoration } from './gameplay-painter-inputs.js';
 
@@ -176,17 +177,17 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
   'topsideDecorations' | 'topsideMapRecords' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
-  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors'
+  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
-function buildEnqueueGameplayDecorations(input: Inputs): void {
+function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: ReadonlySet<string> } {
   const {
     collectLights, snapshot, objectPresentations, lightVisible, pointLights,
     projectedLight, debugEntitiesHidden, activeSpaceDefinition, homesteadSurroundingDecorations, seed,
     topsideDecorations, topsideMapRecords, visible, enqueueWorldDepth, context, art,
     cameraX, cameraY, scale, visualTickClock, renderWeather,
-    frameLightingModel, drawSouthFacingReceiver,
+    frameLightingModel, drawSouthFacingReceiver, farmMiniature,
   } = input;
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='residence'&&activeSpaceDefinition.residenceArchitectureJson!==undefined){
     const state=parseHearthArchitectureState(activeSpaceDefinition.residenceArchitectureJson);
@@ -273,6 +274,10 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
         contactY));
     }
   }
+  const markers = debugEntitiesHidden ? [] : homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)
+    .filter(({ tileX, tileY }) => worldPointVisible(tileX * 16 + 8, (tileY + 1) * 16, visible))
+    .map(target => ({ ...target, farm: target.interior ? null : farmMiniature(target.spaceId) }));
+  const farmGround = farmGroundTiles(markers);
   if (!debugEntitiesHidden && (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
     || activeSpaceDefinition.generator === 'homestead')) {
     const authoredMapDocument = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords : null;
@@ -289,6 +294,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     if (generatedSuppressions.has(String(decoration.id))
       || generatedSuppressions.has(`decoration-${decoration.id}`)
       || generatedSuppressions.has(`decoration:${decoration.id}`)) continue;
+    if (farmGround.size > 0 && decoration.landmark === undefined && farmGround.has(`${decoration.tileX}:${decoration.tileY}`)) continue;
     const campfirePlan = landmarkCampfires.get(BigInt(decoration.id));
     if (campfirePlan !== undefined && campfirePlan.tileX === decoration.tileX
       && campfirePlan.tileY === decoration.tileY) continue;
@@ -352,11 +358,21 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     }
   }
   if (!debugEntitiesHidden) {
-    for (const target of homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)) {
-      const { tileX, tileY, interior } = target;
+    for (const target of markers) {
+      const { tileX, tileY, interior, farm } = target;
       const x = tileX * 16 + 8;
       const y = (tileY + 1) * 16;
-      if (!worldPointVisible(x, y, visible)) continue;
+      if (farm !== null) {
+        enqueueWorldDepth(x, y, {
+          footY: overworldPoiDecorationDepthY('homestead_tent_marker', y),
+          tie: `homestead:${target.spaceId}`,
+          draw: () => drawFarmMiniature(context, farm, x, y, cameraX, cameraY, scale),
+        }, y, 'flat');
+        if (collectLights) for (const light of farm.lights) pointLights.push(projectedLight({
+          worldX: x + light.x, worldY: y + light.y, receiverDirectionWorldY: y, radiusTiles: .8, strengthPerMille: 620, color: { r: 255, g: 178, b: 92 },
+        }));
+        continue;
+      }
       enqueueWorldDepth(x, y, {
         footY: overworldPoiDecorationDepthY(
           interior ? 'homestead_tent_large' : 'homestead_tent_marker',
@@ -425,6 +441,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       });
     }
   }
+  return { farmGround };
 }
 
 export const enqueueGameplayDecorations = profilePainterProducer('decorations', buildEnqueueGameplayDecorations);

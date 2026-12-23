@@ -1,7 +1,7 @@
 import { OBJECT_BOUNDS, objectBounds, objectBoundsFaults, type FootBox, type ObjectBounds } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { drawnFootprint, drawnHeight, heightTops, thingWalkers, type ThingPicture } from '../map/thing-walk.js';
-import { Footprints, faultWords, gripAt, pullBox } from './footprints.js';
+import { Footprints, faultWords, gripAt, openWay, pullBox } from './footprints.js';
 
 const table = (kept: Record<string, string> = {}) => { const changed = vi.fn(), store = { getItem: (key: string) => kept[key] ?? null, setItem: (key: string, value: string) => { kept[key] = value; } }; return { kept, changed, marks: new Footprints(store, changed) }; };
 const WELL = 'prop_cf_archery_target', whole = { left: false, top: false, right: false, bottom: false };
@@ -52,5 +52,11 @@ describe('one thing on open ground', () => {
     const picture = { image: null as never, frame: { x: 0, y: 0, width: 10, height: 40 }, anchor: [5, 40] } as ThingPicture, alpha = new Uint8ClampedArray(1600); for (let y = 4; y < 38; y++) for (let x = 2; x < 8; x++) alpha[(y * 10 + x) * 4 + 3] = 255;
     expect(drawnHeight(picture, { line: 0, feet: [[-3, -10, 3, 0]] }, alpha)).toBe(26); expect(drawnFootprint(picture, alpha)).toEqual([-3, -10, 3, -2]); expect(drawnFootprint(picture, new Uint8ClampedArray(1600))).toBeNull();
     expect(heightTops({ line: 0, feet: [[-3, -10, 3, 0]] }, 26)).toEqual([-36]); expect(heightTops({ line: 0, feet: [[-3, -10, 0, 0], [0, -6, 3, 0]], height: [26, 8] }, 0)).toEqual([-36, -14]);
+  });
+  it('puts a part above people over the open way, and mends one that lies wrong', () => {
+    const feet: ObjectBounds['feet'] = [[-22, -12, -18, -1], [2, -12, 6, -1]]; expect(openWay(feet)).toEqual([-18, 2]); expect(openWay([[-8, -10, 8, 0]])).toBeNull(); expect(openWay([[-8, -10, 0, 0], [6, -10, 8, 0]])).toBeNull();
+    for (const [under, title] of [[[-16, -47, 16, -24], 'The way below is blocked'], [[-18, -47, 2, -5], 'It hangs too low'], [[-18, -20, -18, -30], 'A part above has no size']] as const) {
+      const bounds: ObjectBounds = { line: 0, feet, under: [under] }, [fault] = objectBoundsFaults(bounds).map(faultWords); expect(fault?.title).toBe(title); expect(objectBoundsFaults(fault!.mend!(bounds))).toEqual([]);
+    }
   });
 });

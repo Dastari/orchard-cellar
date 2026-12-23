@@ -1,0 +1,72 @@
+{
+  "name": "tree_cf_ashwood_stump_medium",
+  "category": "trees",
+  "size": [
+    16,
+    20
+  ],
+  "anchor": [
+    8,
+    19
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "......0000......",
+        ".....055550.....",
+        ".....0855740....",
+        "....04242310....",
+        "....022323160...",
+        "...0442143130...",
+        "..041231321110..",
+        "..000210003000..",
+        ".....00SS.00....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "vegetation.tree",
+    "vegetation.tree.ashwood",
+    "resource.choppable.stump"
+  ],
+  "placement": {
+    "layer": "canopy",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#08070c",
+    "1": "#1c1820",
+    "2": "#463e44",
+    "3": "#2e2830",
+    "4": "#66595a",
+    "5": "#b84a2c",
+    "6": "#0e0c14",
+    "7": "#2a0f18",
+    "8": "#de7c3c",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "tree_cf_ashwood_stump_medium.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/tree_cf_ashwood_stump_medium.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

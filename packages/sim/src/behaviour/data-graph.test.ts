@@ -219,4 +219,13 @@ describe('data graph behaviour compiler', () => {
       effects: Array.from({ length: MAX_EFFECTS_PER_HANDLER_RESULT + 1 }, () => ({ sfx: 'click' })),
     }, 1).map(({ code }) => code)).toContain('effect_cap_exceeded');
   });
+
+  it('tints placed furniture with gem dust and uses up one, for the furniture that is there only', () => {
+    const dust = bootstrapContentRegistry().items.get('item:sapphire_dust')!, handlers = createHandlerRegistry(compileItemDataGraph(dust, 1));
+    const selectedItem = { kind: 'sapphire_dust', definitionId: dust.id, tags: dust.tags, count: 3, containerId: 'hotbar', slot: 0 };
+    const desk = { ...target('object:furniture_tower_guild_desk', {}), state: { style: 'tower' } };
+    const use = (over: Partial<ReadOnlySnapshotInput>, ref = {}) => raiseEvent(handlers, { type: 'secondary', actor: { entityType: 'player', id: 'player' }, selectedItem: { kind: 'sapphire_dust', containerId: 'hotbar', slot: 0 }, ...ref }, snapshot({ selectedItem, ...over }));
+    expect(use({ target: { kind: 'placeable', ref: { entityType: 'object', id: desk.id, definitionId: desk.definitionId }, snapshot: desk } } as never, { target: { entityType: 'object', id: desk.id, definitionId: desk.definitionId } }))
+      .toMatchObject({ effects: [{ setState: { style: 'frost' } }, { consumeSelected: 1 }] });
+  });
 });

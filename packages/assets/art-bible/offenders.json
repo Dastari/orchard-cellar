@@ -1,5 +1,5 @@
 {
-  "about": "Read by npm run assets:bible. \"vivid\" lists old standing things above the limit; it may only get shorter (npm run assets:bible -- --shrink). \"vividOnPurpose\" needs a reason.",
+  "about": "Read by npm run assets:bible. \"vivid\" lists old standing things above the limit; it may only get shorter (npm run assets:bible -- --shrink). \"vividOnPurpose\" needs a reason. \"depth\" lists old things whose footprint does not go with their height; it may only get shorter.",
   "vivid": [
     "building_cf_farmhouse",
     "building_cf_hearth_garden_cottage",
@@ -54,25 +54,7 @@
     "tree_apple_fruiting",
     "tree_apple_mature",
     "tree_apple_sapling",
-    "tree_apple_young",
-    "tree_cf_acacia_mature",
-    "tree_cf_apple_fruiting",
-    "tree_cf_birch_mature",
-    "tree_cf_birch_sapling",
-    "tree_cf_birch_young",
-    "tree_cf_cherry_fruiting",
-    "tree_cf_fruit_fruiting",
-    "tree_cf_fruit_mature",
-    "tree_cf_fruit_medium",
-    "tree_cf_fruit_sapling",
-    "tree_cf_fruit_small",
-    "tree_cf_fruit_young",
-    "tree_cf_oak_mature",
-    "tree_cf_oak_sapling",
-    "tree_cf_oak_young",
-    "tree_cf_palm_mature",
-    "tree_cf_peach_fruiting",
-    "tree_cf_pear_fruiting"
+    "tree_apple_young"
   ],
   "vividOnPurpose": {
     "scenery_village_kiln": "a burning kiln",
@@ -83,5 +65,28 @@
     "prop_cf_furniture_townhouse_floor_lamp": "a lit lamp",
     "prop_cf_furniture_townhouse_table_lamp": "a lit lamp",
     "prop_village_lamp_garden": "a lit lamp"
-  }
+  },
+  "depth": [
+    "automation_cauldron",
+    "building_cf_barn",
+    "building_cf_cinder_tower",
+    "building_cf_coop",
+    "building_cf_farmhouse",
+    "building_cf_fisherman_hut",
+    "building_cf_greenhouse",
+    "building_cf_hearth_barn",
+    "building_cf_hearth_carpenter",
+    "building_cf_hearth_general_store",
+    "building_cf_hearth_guild",
+    "building_cf_hearth_inn",
+    "building_cf_shed",
+    "nature_village_rock_c",
+    "nature_village_searock_c",
+    "nature_village_searock_e",
+    "prop_cf_cinder_fort_wing",
+    "prop_village_harbour_board",
+    "prop_village_net_rack",
+    "prop_village_notice_board",
+    "prop_village_washing_line"
+  ]
 }

@@ -204,9 +204,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Neighbouring soil joins into larger plots, so leave room to tend the garden and reach every crop.',
   ], illustrations: [{ itemKind: 'hoe', caption: 'Prepare soil, plant, water and harvest.' }, { itemKind: 'watering_can', caption: 'Water your growing plots.' }] },
   { title: 'Orchard', entries: [
-    'Ripe fruit trees can be picked for fruit without chopping them down. After picking, a mature tree ripens again.',
+    'Pick the fruit that hangs on a tree one by one, without chopping the tree down. A grown tree carries up to six, and two more ripen each day.',
     'Harvesting fruit can also yield a matching seed. Plant tree seeds on suitable grass or tilled ground and give the tree room to grow.',
-    'An axe fells a tree for wood; a ripe tree also yields its fruit when felled. Keeping mature trees gives you a renewable orchard.',
+    'An axe fells a tree for wood, and the fruit that still hangs on it falls to the ground. Keeping mature trees gives you a renewable orchard.',
     'Eat fruit, sell it, use it for requests, or take supported fruit to the press to begin cellar production.',
   ], illustrations: [{ itemKind: 'apple', caption: 'Fruit trees support a repeating harvest and cellar production.' }] },
   { title: 'Mining and cellars', entries: [

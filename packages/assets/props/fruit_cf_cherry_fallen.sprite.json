@@ -1,0 +1,63 @@
+{
+  "name": "fruit_cf_cherry_fallen",
+  "category": "props",
+  "size": [
+    14,
+    13
+  ],
+  "anchor": [
+    7,
+    10
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............",
+        "..............",
+        ".........0....",
+        ".......0070...",
+        "......0000....",
+        ".....000600...",
+        "...001001120..",
+        "...041244120..",
+        "..0112311230..",
+        "...022303350..",
+        "..S00500000S..",
+        ".....0SSSS....",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "item.fruit",
+    "item.fruit.cherry"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "bakedShadowColor": "#00000064",
+  "sourcePalette": {
+    "0": "#200512",
+    "1": "#ea6e60",
+    "2": "#c8303a",
+    "3": "#98142a",
+    "4": "#ffd8c4",
+    "5": "#5e0a1e",
+    "6": "#58291f",
+    "7": "#558f42",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "fruit_cf_cherry_fallen.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/fruit_cf_cherry_fallen.hd2.png"
+}

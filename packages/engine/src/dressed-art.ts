@@ -1,5 +1,5 @@
 import { atlasFrames, deriveArtDetail, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
-import type { ArtStyle } from '@orchard/sim/art-styles';
+import { isArtStyle, type ArtStyle } from '@orchard/sim/art-styles';
 import { artStyleMap, shines, type StyleMap } from './art-styles.js';
 import { isLoadingArt } from './lazy-art.js';
 import type { Silhouette } from './person-cover.js';
@@ -123,6 +123,12 @@ export function dressedArt(asset: LoadedAsset, animation: string, style: ArtStyl
 }
 
 const silhouettes = new WeakMap<LoadedAsset, Silhouette>();
+/** What to draw of a placed piece at a moment, for the style its row says, if any: moving parts keep the pace of the drawing. */
+export function placedPicture(asset: LoadedAsset, animation: string, style: unknown, now: number): { readonly asset: LoadedAsset; readonly animation: string; readonly frame: number } {
+  const frame = Math.floor(now / 1000 * (asset.metadata.animationMeta?.[animation]?.fps ?? 8));
+  const frames = isArtStyle(style) ? dressedArt(asset, animation, style) : null;
+  return frames === null || frames.length === 0 ? { asset, animation, frame } : { asset: frames[frame % frames.length]!, animation: 'base', frame: 0 };
+}
 /** The outline of a standing picture, from its first frame. */
 export function silhouette(asset: LoadedAsset): Silhouette | null {
   if (isLoadingArt(asset)) return null;

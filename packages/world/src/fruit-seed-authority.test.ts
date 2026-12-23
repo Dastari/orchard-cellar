@@ -124,7 +124,7 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
     world_resource: { id: { find: () => resource, update: (row: typeof resource) => { resource = row; } } },
   } };
   const primary = [{ itemKind: 'wood', quantity: 3 }, { itemKind: 'apple', quantity: 2 }];
-  const actions = compile(['applyHarvestResourceLifecycle', 'selectedInventorySlot'], { ...sim, ...playerCellDependencies, SenderError: Error,
+  const actions = compile(['applyHarvestResourceLifecycle', 'dropHangingFruit', 'selectedInventorySlot'], { ...sim, ...playerCellDependencies, SenderError: Error,
     contentRegistry: () => registry, nextActionStartedTick, requireAuthorizedSender: noop, handsOccupiedFor: () => false,
     mountedNpcFor: () => null, requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, requireUsableTool: noop, isVitalsToolKind: () => true,
@@ -132,32 +132,32 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
     validateToolVigourSpend: noop, spendToolVigour: noop, wearInventoryTool: noop,
     recordPlayerStatistic: noop, recordHearthResourceDepletion: noop, playerSkillRanks: () => ranks,
     grantSkillExperience: noop, lootAuthorityDependencies: {},
+    collisionForSpace: () => ({ width: 32, height: 32, blocked: new Uint8Array(1024) }),
     registeredLifecycleLoot: () => ({ drops: resource.growthStage === 3 ? primary : [{ itemKind: 'stick', quantity: 1 }] }),
     applyLootDropsBehaviour: (_ctx: unknown, drops: sim.LootDrop[]) => payouts.push(drops),
   });
   actions.applyHarvestResourceLifecycle(ctx, 4n, false);
   expect(resource.health).toBe(3); expect(payouts).toEqual([]);
   let seeds = 0;
-  for (let ordinal = 0; ordinal < 100; ordinal++) {
+  const harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!, full = 100n + 3n * BigInt(sim.AUTHORITY_TICKS_PER_DAY);
+  for (let felled = 0; felled < 50; felled++) {
     resource = { ...resource, health: 3, depleted: false, growthStage: 3, fruitReadyAtTick: 0n };
-    const expectedSeed = sim.fruitSeedDrop(registry, resource, [{ itemKind: 'apple', quantity: 2 }], 3,
-      [42, resource.id, ordinal]);
+    const expected = sim.fruitYield(registry, resource, harvest, 6, { grafting: false, orchardSeedSaver: 3 }, 42).seed;
+    payouts.length = 0;
     actions.applyHarvestResourceLifecycle(ctx, 4n);
     actions.applyHarvestResourceLifecycle(ctx, 4n);
-    expect(payouts.length).toBe(ordinal);
+    expect(payouts).toEqual([]);
     actions.applyHarvestResourceLifecycle(ctx, 4n);
-    expect(resource.activationOrdinal).toBe(ordinal + 1);
-    expect(resource.fruitReadyAtTick).toBe(100n + BigInt(sim.AUTHORITY_TICKS_PER_DAY));
-    expect(payouts[ordinal]).toEqual([
-      { itemKind: 'wood', quantity: 3 },
-      { itemKind: 'apple', quantity: 2 },
-      ...(expectedSeed ? [expectedSeed] : []),
-    ]);
-    if (expectedSeed) seeds++;
+    expect(resource.activationOrdinal).toBe((felled + 1) * 6);
+    expect(resource.fruitReadyAtTick).toBe(full);
+    expect(payouts).toEqual([...Array.from({ length: 6 }, () => [{ itemKind: 'apple', quantity: 1 }]),
+      ...(expected ? [[expected]] : []), [{ itemKind: 'wood', quantity: 3 }]]);
+    seeds += expected?.quantity ?? 0;
     expect(() => actions.applyHarvestResourceLifecycle(ctx, 4n)).toThrow('resource_depleted');
   }
-  expect(seeds).toBeGreaterThan(0);
-  expect(seeds).toBeLessThan(100);
+  // Six fruit are three days' worth, each with a chance of 35 in 100.
+  expect(seeds / 150).toBeGreaterThan(0.2);
+  expect(seeds / 150).toBeLessThan(0.5);
   const deadline = resource.fruitReadyAtTick;
   resource = { ...resource, health: 3, depleted: false, growthStage: 3 };
   actions.applyHarvestResourceLifecycle(ctx, 4n);

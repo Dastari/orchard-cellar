@@ -23,6 +23,7 @@ export * from './legacy-landmark-assets.js';
 export * from './loading-screen.js';
 export * from './metrics.js';
 export * from './overworld-art.js';
+export * from './tree-art.js';
 export * from './particles.js';
 export * from './player-rig-assets.js';
 export * from './raised-terrain-depth.js';

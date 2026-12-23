@@ -2,7 +2,7 @@ import { objectBounds, type FootBox, type MapPrefabDocumentV2, type ObjectBounds
 import { ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect } from '@orchard/ui/studio';
 import { drawnFootprint, drawnHeight, heightTops, ThingWalk, type ThingPicture } from '../map/thing-walk.js';
 import type { StudioFrameApp } from './app.js';
-import { faultWords, Footprints, gripAt, objectBoundsFaults, pullBox, type BoxGrip } from './footprints.js';
+import { faultWords, Footprints, gripAt, objectBoundsFaults, openWay, pullBox, type BoxGrip } from './footprints.js';
 import type { MapScreen } from './map-screen.js';
 import { THING_KINDS, type Thing } from './things.js';
 
@@ -82,7 +82,7 @@ export class ThingPage {
   #board(): UiElement {
     const { shape, asset, footprints } = this, boxes = this.#boxes(), box = boxes[this.box], mine = footprints.assets.includes(asset), many = footprints.assets.length, put = (next: FootBox) => this.#setBoxes(boxes.map((one, index) => index === this.box ? next : one)), heights = this.#heights(), wrong = this.#heightFault(), open = shape.feet.length === 0 && !objectBounds(asset), faults = open ? [] : [...objectBoundsFaults(shape).map(faultWords), ...(wrong ? [wrong] : [])];
     const all = shape.feet.length === 0 ? 'None' : `${Math.max(...shape.feet.map(one => one[2])) - Math.min(...shape.feet.map(one => one[0]))} x ${Math.max(...shape.feet.map(one => one[3])) - Math.min(...shape.feet.map(one => one[1]))}`, picture = this.picture();
-    const add = (): void => { const first = this.job === 'feet' ? picture && drawnFootprint(picture, this.#walk.alpha(picture)) : [-16, shape.line - 48, 16, shape.line - 24] as const, last = box ?? first ?? [-8, -10, 8, 0]; this.box = boxes.length; this.#setBoxes([...boxes, box ? [last[0] + 6, last[1], last[2] + 6, last[3]] : last]); };
+    const add = (): void => { const way = openWay(shape.feet) ?? [-8, 8], first = this.job === 'feet' ? picture && drawnFootprint(picture, this.#walk.alpha(picture)) : [way[0], shape.line - 48, way[1], shape.line - 24] as const, last = box ?? first ?? [-8, -10, 8, 0]; this.box = boxes.length; this.#setBoxes([...boxes, box ? [last[0] + 6, last[1], last[2] + 6, last[3]] : last]); };
     const hand: UiElement[] = this.job === 'feet' || this.job === 'under' ? [
       ...(box ? [this.#number('wide', 'Wide', box[2] - box[0], value => put([box[0], box[1], box[0] + Math.max(1, value), box[3]])), this.#number('deep', this.job === 'feet' ? 'Deep' : 'High', box[3] - box[1], value => put([box[0], box[3] - Math.max(1, value), box[2], box[3]]))] : [ui.text(this.job === 'feet' ? 'It blocks nothing.' : 'Nothing of it is over people.', { wrap: true, layout: wide })]),
       ui.flex({ direction: 'row', gap: 4, width: 'grow', shrink: 0 }, [ui.button({ id: 'thing.box.add', label: boxes.length > 0 ? 'One more part' : 'Give it one', icon: 'plus', size: 'sm', layout: wide, onPress: add }), ...(box ? [ui.button({ id: 'thing.box.away', label: 'Away', icon: 'cross', size: 'sm', onPress: () => { this.#setBoxes(boxes.filter((_one, index) => index !== this.box)); this.box = 0; } })] : [])]) ]

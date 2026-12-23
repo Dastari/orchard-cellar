@@ -5,6 +5,7 @@ import {
   applyPlayerWorkshopCommand, automationUnlocked, caughtUp, fillJars, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
+import { farmLayout, farmMarkerMoved, stepFarmLayouts } from './farm-snapshot.js';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
 import {
   creditBuiltMachines, creditMade, engineerBoostReady, industrySkills, machineCharacter, placeableIsMachine, refreshWorkshopSkills,
@@ -87,7 +88,7 @@ import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
 import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, publicationMapHead, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
 import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal, delveCompletionRecipe, nextDelveRecord, rogueUpgradeModifiers, type DelveOutcome } from '@orchard/sim';
-import { orchardHarvestResult, orchardFruitStatus } from '@orchard/sim';
+import { orchardHarvestResult, hangingFruit, fruitTaken, fruitYield, fallenFruitPlace } from '@orchard/sim';
 import { executeToolSwing, type SwingTarget, type ToolSwingContact } from './behaviour/tool-swing.js';
 import { toolSwingContains, toolSwingChunks, runtimeResourceTargetVector } from '@orchard/sim';
 import { npcBehaviourDefinitionId } from './behaviour/npc-target.js';
@@ -158,6 +159,7 @@ import {
   FIRST_HOMESTEAD_SPACE_ID,
   HOMESTEAD_ENTRY_TILE,
   HOMESTEAD_EXIT_TILE,
+  HOMESTEAD_PLOT_MIN_TILE,
   HOMESTEAD_TENT_TILE,
   HOMESTEAD_GATE_TILE,
   PLAYER_HITBOX_FOOT_OFFSET, parseHearthArchitectureState, parseHearthArchitectureEdits, serializeHearthArchitectureState,
@@ -284,7 +286,6 @@ import {
   resourceIsOpen,
   foresterDoublesWood,
   foresterStumpProgress,
-  graftedFruitQuantity,
   stepFollowingWildlife,
   WILD_HIVE_HONEY_CAPACITY,
   wildHiveHoneycombs,
@@ -2323,6 +2324,22 @@ const homestead = table(
   },
 );
 
+/** What stands on a farm, for the small picture of it on the island: kinds of things and their tiles (`@orchard/sim/farm-snapshot`),
+ * never what they hold or who is there. A row of its own, so that everybody who follows `homestead` is left in peace. */
+const homestead_layout = table(
+  {
+    name: 'homestead_layout',
+    public: true,
+    indexes: [{ accessor: 'by_overworld_location', algorithm: 'btree', columns: ['overworldTileX', 'overworldTileY'] }],
+  },
+  { spaceId: t.u16().primaryKey(), overworldTileX: t.u16(), overworldTileY: t.u16(), revision: t.u32(), layout: t.string() },
+);
+/** Farms whose layout is to be worked out again, and when. Private: it says where somebody is or has just been. */
+const homestead_layout_due = table(
+  { name: 'homestead_layout_due' },
+  { spaceId: t.u16().primaryKey(), dueTick: t.u64(), visited: t.bool() },
+);
+
 /** Sparse permanent estate progression. Private storage is exposed through a
  * caller-filtered view so clients never subscribe to every offline estate. */
 const homestead_upgrade = table(
@@ -3539,6 +3556,8 @@ const spacetimedb = schema({
   world_seed,
   space_portal,
   homestead,
+  homestead_layout,
+  homestead_layout_due,
   homestead_upgrade,
   world_surface,
   homestead_guest,
@@ -5106,6 +5125,34 @@ function cropAutomaticallyWatered(
     placeable.carriedBy === undefined
     && runtimeObjectIrrigatesTile(registry, placeable, tileX, tileY)
   ));
+}
+
+/** The rows of a farm's own land as its public layout: four chunks, read by index. */
+function currentFarmLayout(ctx: WorldReducerContext, spaceId: number, authorityTick: bigint): string {
+  const registry = contentRegistry(ctx), first = Math.floor(HOMESTEAD_PLOT_MIN_TILE / SURVIVAL_CHUNK_TILES);
+  const chunks = [0, 1, 2, 3].map((n): [number, number, number] => [spaceId, first + (n & 1), first + (n >> 1)]);
+  const placeables = chunks.flatMap(chunk => [...ctx.db.world_placeable.by_chunk.filter(chunk)]).filter(row => row.carriedBy === undefined);
+  const soil = new Map(chunks.flatMap(chunk => [...ctx.db.world_soil.by_chunk.filter(chunk)]).map(row => [row.id, row]));
+  const irrigators = placeables.filter(row => runtimeObjectIrrigatesTile(registry, row, row.tileX, row.tileY));
+  const calendarOffset = cropCalendarOffset(ctx), greenhouse = cropGreenhouseProtected(ctx, spaceId);
+  const definitions = new Map<string, ReturnType<typeof cropDefinitionForHomestead>>();
+  const crops = chunks.flatMap(chunk => [...ctx.db.world_crop.by_chunk.filter(chunk)]).flatMap((crop) => {
+    const key = `${crop.cropKind}:${crop.owner.toHexString()}`, ground = soil.get(crop.id);
+    if (!definitions.has(key)) definitions.set(key, cropDefinitionForHomestead(ctx, spaceId, crop.cropKind, crop.owner));
+    const definition = definitions.get(key);
+    if (definition == null || ground === undefined) return [];
+    const { stage } = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, ground.wateredAtTick, authorityTick, ground.watered,
+      irrigators.some(row => runtimeObjectIrrigatesTile(registry, row, crop.tileX, crop.tileY)), calendarOffset, greenhouse);
+    return [{ tileX: crop.tileX, tileY: crop.tileY, cropKind: crop.cropKind, stage }];
+  });
+  const works = ctx.db.workshop.spaceId.find(spaceId), rails = ctx.db.rail_network.spaceId.find(spaceId);
+  return farmLayout(registry, {
+    placeables, crops, soil: soil.values(),
+    chests: chunks.flatMap(chunk => [...ctx.db.world_chest.by_chunk.filter(chunk)]),
+    resources: chunks.flatMap(chunk => [...ctx.db.world_resource.by_chunk.filter(chunk)]),
+    machines: works === null ? [] : rememberWorkshop(spaceId, works.stateJson, machineCatalogue(registry)).works.machines,
+    rails: rails === null ? [] : Object.values((JSON.parse(rails.stateJson) as RailwayState).network),
+  });
 }
 
 /** Rain is the world's own watering can. While a shower runs, every crop in an
@@ -17966,6 +18013,7 @@ function writeAdminWorldControlAction(
   const exit = ctx.db.space_portal.id.find(adminWorldPortalId(action.spaceId) * 2 + 1);
   if (entrance === null || exit === null) throw new SenderError('admin_world_revision_conflict');
   ctx.db.homestead.spaceId.update({ ...home, overworldTileX: action.tileX, overworldTileY: action.tileY });
+  farmMarkerMoved(ctx.db, { spaceId, overworldTileX: action.tileX, overworldTileY: action.tileY }, 0n);
   ctx.db.space_portal.id.update({ ...entrance, fromTileX: action.entranceTileX, fromTileY: action.entranceTileY });
   ctx.db.space_portal.id.update({ ...exit, toTileX: action.exitTileX, toTileY: action.exitTileY });
 }
@@ -19114,6 +19162,7 @@ export const adminMoveHomestead = spacetimedb.reducer(
     }
 
     ctx.db.homestead.spaceId.update({ ...home, overworldTileX: tileX, overworldTileY: tileY });
+    farmMarkerMoved(ctx.db, { spaceId, overworldTileX: tileX, overworldTileY: tileY }, 0n);
     ctx.db.space_portal.id.update({ ...entrance, fromTileX: tileX, fromTileY: tileY + 1 });
     ctx.db.space_portal.id.update({ ...exit, toTileX: tileX, toTileY: tileY + 2 });
     insertLegacyAdminAudit(ctx, {
@@ -20953,6 +21002,7 @@ function establishHomesteadAt(
     sizeTier: 0, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
     accessMode: 'owner_gate', establishedTick: authorityTick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false,
   });
+  farmMarkerMoved(ctx.db, { spaceId, overworldTileX: tileX, overworldTileY: tileY }, authorityTick);
   ctx.db.space_portal.insert({
     id: spaceId * 2, kind: `homestead_enter:${ownerName}`, fromSpace: TOPSIDE_SPACE_ID,
     fromTileX: tileX, fromTileY: tileY + 1, toSpace: spaceId,
@@ -23433,14 +23483,10 @@ function pickOrchardFruit(
   if (result !== 'ok') throw new SenderError(result);
   const harvest = runtimeResourceDefinition(registry, resource)!.fruitHarvest!;
   const skills = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
-  const drops = [{ itemKind: harvest.item.slice('item:'.length), quantity: graftedFruitQuantity(harvest.quantity, skills) }];
-  const seed = fruitSeedDrop(registry, resource, drops, skills.orchardSeedSaver,
-    [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal]);
-  if (seed !== null) drops.push(seed);
-  ctx.db.world_resource.id.update({ ...resource,
-    fruitReadyAtTick: authorityTick + BigInt(harvest.cooldownTicks),
-    activationOrdinal: (resource.activationOrdinal + 1) >>> 0,
-  });
+  // One press, one fruit: the one that hangs last on the tree.
+  const picked = fruitYield(registry, resource, harvest, 1, skills, ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
+  const drops = [{ itemKind: picked.itemKind, quantity: picked.fruit[0]! }, ...(picked.seed === null ? [] : [picked.seed])];
+  ctx.db.world_resource.id.update(fruitTaken(resource, harvest, authorityTick, 1));
   applyLootDropsBehaviour(ctx, drops, {
     x: position.x, y: position.y, spaceId: resource.spaceId, authorityTick,
     recipient: ctx.sender, inventoryFirst: true,
@@ -23450,7 +23496,7 @@ function pickOrchardFruit(
   ctx.db.player_position.identity.update({ ...position, actionKind: 'pickup',
     actionStartedTick: nextActionStartedTick(position.actionStartedTick, authorityTick) });
   recordPlayerStatistic(ctx, ctx.sender, 'resources_gathered', 1n, authorityTick, resource.kind);
-  grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), 'orchard_harvest', harvest.quantity));
+  grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), 'orchard_harvest', 1));
 }
 
 /** The checks every hands-on farm action shares. */
@@ -25021,18 +25067,36 @@ function pushEnemy(ctx: WorldReducerContext, npcId: bigint, from: { x: number; y
     return;
   }
 }
-/** Ripe fruit falls beside the tree, for the caster first. */
+/** All fruit that hangs on a tree falls to the ground in front of it, each below its own place, and lies there. A place
+ * nobody could stand on is left out: that fruit rolls to the foot of the tree. Returns how many fruit fell. */
+function dropHangingFruit(
+  ctx: WorldReducerContext, tree: WorldResourceRow, hanging: number, picker: WorldReducerContext['sender'], tick: bigint,
+  delivery: Pick<Parameters<typeof applyLootDropsBehaviour>[2], 'recipient' | 'reservedUntilTick' | 'recordItemsObtained'>,
+): number {
+  const registry = contentRegistry(ctx), harvest = runtimeResourceDefinition(registry, tree)?.fruitHarvest;
+  if (harvest === undefined || hanging <= 0) return 0;
+  const fallen = fruitYield(registry, tree, harvest, hanging, farmingSkillEffects(registry, playerSkillRanks(ctx, picker)),
+    ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
+  const ground = collisionForSpace(ctx, tree.spaceId);
+  const foot = { x: tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: (tree.tileY + 1) * TILE_SIZE_FIXED + 2 * FIXED_UNITS_PER_PIXEL };
+  const lay = (itemKind: string, quantity: number, place: { readonly x: number; readonly y: number }): void =>
+    applyLootDropsBehaviour(ctx, [{ itemKind, quantity }], { ...place, spaceId: tree.spaceId, authorityTick: tick, ...delivery }, lootAuthorityDependencies);
+  for (const [index, quantity] of fallen.fruit.entries()) {
+    const place = fallenFruitPlace(tree.tileX, tree.tileY, index);
+    lay(fallen.itemKind, quantity, positionCollides(anchorAbove(place), ground) ? foot : place);
+  }
+  if (fallen.seed !== null) lay(fallen.seed.itemKind, fallen.seed.quantity, foot);
+  return fallen.fruit.reduce((sum, quantity) => sum + quantity, 0);
+}
+/** Ripe fruit falls from the tree, for the caster first. */
 function shakeFruit(ctx: WorldReducerContext, player: PlayerPositionRow, tree: WorldResourceRow, tick: bigint): boolean {
   const registry = contentRegistry(ctx), harvest = runtimeResourceDefinition(registry, tree)?.fruitHarvest;
-  if (harvest === undefined || orchardFruitStatus(tree, tick) !== 'ok') return false;
+  const hanging = harvest === undefined ? 0 : hangingFruit(tree, harvest, tick);
+  if (harvest === undefined || hanging === 0) return false;
   if (homesteadForSpace(ctx, tree.spaceId) ? !mutableFarmTileAuthorized(ctx, player, tree.tileX, tree.tileY)
     : isAuthoredHearthResourceSiteId(registry, tree.id)) return false;
-  ctx.db.world_resource.id.update({ ...tree, fruitReadyAtTick: tick + BigInt(harvest.cooldownTicks), activationOrdinal: (tree.activationOrdinal + 1) >>> 0 });
-  applyLootDropsBehaviour(ctx, [{ itemKind: harvest.item.slice('item:'.length),
-    quantity: graftedFruitQuantity(harvest.quantity, farmingSkillEffects(registry, playerSkillRanks(ctx, player.identity))) }], {
-    x: tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + 6 * FIXED_UNITS_PER_PIXEL, y: (tree.tileY + 1) * TILE_SIZE_FIXED + 3 * FIXED_UNITS_PER_PIXEL,
-    spaceId: tree.spaceId, authorityTick: tick, recipient: player.identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
-  }, lootAuthorityDependencies);
+  ctx.db.world_resource.id.update(fruitTaken(tree, harvest, tick, hanging));
+  dropHangingFruit(ctx, tree, hanging, player.identity, tick, { recipient: player.identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS });
   return true;
 }
 
@@ -25511,9 +25575,8 @@ function applyHarvestResourceLifecycle(
     const treeGrowthStage = normalizeTreeGrowthStage(resource.growthStage);
     const masterForester = nextHealth === 0 && resourceDefinition.statistics.depletion === 'tree'
       ? farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).masterForester : 0;
-    const ripeFruitBeforeFell = nextHealth === 0
-      && resourceDefinition.fruitHarvest !== undefined
-      && orchardFruitStatus(resource, clock.authorityTick) === 'ok';
+    const hangingBeforeFell = nextHealth === 0 && resourceDefinition.fruitHarvest !== undefined
+      ? hangingFruit(resource, resourceDefinition.fruitHarvest, clock.authorityTick) : 0;
     ctx.db.world_resource.id.update({
       ...resource,
       health: nextHealth,
@@ -25567,20 +25630,10 @@ function applyHarvestResourceLifecycle(
     ])) drops.splice(0, drops.length, ...drops.map((drop) => (
       runtimeItemHasTag(registry, drop.itemKind, 'material.wood') ? { ...drop, quantity: drop.quantity * 2 } : drop
     )));
-    let consumedFruitReadyAtTick: bigint | null = null;
     if (resourceDefinition.fruitHarvest !== undefined) {
       for (let i = drops.length - 1; i >= 0; i--) {
         if (runtimeItemHasTag(registry, drops[i]!.itemKind, 'crop.fruit')
           || `item:${drops[i]!.itemKind}` === resourceDefinition.seedItem) drops.splice(i, 1);
-      }
-      if (ripeFruitBeforeFell) {
-        const harvest = resourceDefinition.fruitHarvest;
-        const skills = farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender));
-        drops.push({ itemKind: harvest.item.slice('item:'.length), quantity: graftedFruitQuantity(harvest.quantity, skills) });
-        const ripeSeed = fruitSeedDrop(contentRegistry(ctx), resource, drops, skills.orchardSeedSaver,
-          [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal]);
-        if (ripeSeed !== null) drops.push(ripeSeed);
-        consumedFruitReadyAtTick = clock.authorityTick + BigInt(harvest.cooldownTicks);
       }
     }
     const seedDrop = resourceDefinition.fruitHarvest === undefined && treeGrowthStage === 3 && resourceDefinition.seedItem !== undefined
@@ -25590,12 +25643,14 @@ function applyHarvestResourceLifecycle(
     if (seedDrop !== null) drops.push(seedDrop);
     if (resourceDefinition.tags.includes('resource.fruit_tree')) {
       const current = ctx.db.world_resource.id.find(resource.id)!;
-      ctx.db.world_resource.id.update({
-        ...current,
-        activationOrdinal: (resource.activationOrdinal + 1) >>> 0,
-        ...(consumedFruitReadyAtTick === null ? {} : { fruitReadyAtTick: consumedFruitReadyAtTick }),
-      });
+      ctx.db.world_resource.id.update(hangingBeforeFell > 0
+        ? fruitTaken(current, resourceDefinition.fruitHarvest!, clock.authorityTick, hangingBeforeFell)
+        : { ...current, activationOrdinal: (resource.activationOrdinal + 1) >>> 0 });
     }
+    const delivery = resourceDefinition.lootDelivery === 'actor_reserved' ? { recipient: ctx.sender,
+      reservedUntilTick: clock.authorityTick + MINING_DROP_RESERVATION_TICKS, recordItemsObtained: true } : {};
+    const fallen = dropHangingFruit(ctx, resource, hangingBeforeFell, ctx.sender, clock.authorityTick, delivery);
+    if (fallen > 0) grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(registry, 'resource_fruit_harvest', fallen));
     if (drops.length === 0) return;
     const itemX = resource.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + 10 * FIXED_UNITS_PER_PIXEL;
     const itemY = (resource.tileY + 1) * TILE_SIZE_FIXED + 3 * FIXED_UNITS_PER_PIXEL;
@@ -25604,9 +25659,7 @@ function applyHarvestResourceLifecycle(
       y: itemY,
       spaceId: resource.spaceId,
       authorityTick: clock.authorityTick,
-      ...(resourceDefinition.lootDelivery === 'actor_reserved' ? { recipient: ctx.sender,
-        reservedUntilTick: clock.authorityTick + MINING_DROP_RESERVATION_TICKS,
-        recordItemsObtained: true } : {}),
+      ...delivery,
       horizontalSpacing: 4 * FIXED_UNITS_PER_PIXEL,
     }, lootAuthorityDependencies);
     for (const drop of drops) {
@@ -27151,6 +27204,11 @@ export const stepWorld = spacetimedb.reducer(
         if (trimmedClientErrors >= 256) break;
       }
     }
+    // Before the world goes to sleep below: the pictures of farms are ready when the first player is back after an update.
+    stepFarmLayouts(ctx.db, {
+      tick: authorityTick, tickOfDay: calendarTick % BigInt(AUTHORITY_TICKS_PER_DAY), present: activePresences,
+      build: spaceId => currentFarmLayout(ctx, spaceId, authorityTick),
+    });
     tickStageTiming(telemetryTimingSample, 'expiry', true);
     // The coarse world/NPC simulation may sleep with no connected players, but
     // authority time must continue so effects expire and lazy vital regen can
