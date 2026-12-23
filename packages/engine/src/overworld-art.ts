@@ -3706,7 +3706,7 @@ export function boatRiderOffset(
 ): BoatRiderOffset {
   const cardinal = boatCardinalFacing(facing);
   const bob = boatTravelBob(moving, animationFrame);
-  if (cardinal === 'down') return { x: 0, y: 12 - bob };
+  if (cardinal === 'down') return { x: 0, y: 14 - bob };
   if (cardinal === 'up') return { x: 0, y: 18 - bob };
   return { x: cardinal === 'left' ? 1 : -1, y: 14 - bob };
 }
