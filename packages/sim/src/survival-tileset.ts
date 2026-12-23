@@ -30,6 +30,7 @@ export const SURVIVAL_RAISED_CLIFF_TILE_SET: RaisedTerrainTileSet = {
   // course uses lower_wall + foot; higher exposed levels repeat wall.
   edgeBlocksMovement: false,
   edgeBlocksLight: false,
+  capReachesEdge: true,
   insetFrames: {
     inner_bottom_right: 0,
     inner_bottom_left: 1,

@@ -736,7 +736,7 @@ describe('deterministic survival island', () => {
     expect(solidStart.position.y - blocked.position.y).toBeLessThan(24 * FIXED_UNITS_PER_PIXEL);
   });
 
-  it('World/Map & Terrain: projects one lower-plane wall blocker, leaves trim open, and guards the upper cap', () => {
+  it('World/Map & Terrain: projects one lower-plane wall blocker, leaves trim open, and leaves the upper cap open to its edge', () => {
     const transitions = survivalTerrainTransitions(SURVIVAL_WORLD_SEED);
     let southFace: { readonly tileX: number; readonly tileY: number; readonly contourLevel: number } | null = null;
     for (let tileY = 1; tileY < SURVIVAL_WORLD_SIZE - 4 && southFace === null; tileY += 1) {
@@ -765,7 +765,7 @@ describe('deterministic survival island', () => {
     )).toBe(false);
     expect(collisionTileIsBlockedAtPlane(
       collision, southFace.tileX, southFace.tileY, southFace.contourLevel,
-    )).toBe(true);
+    )).toBe(false);
     for (let tileY = southFace.tileY - 1; tileY <= southFace.tileY + 2; tileY += 1) {
       expect(collision.blocked[tileY * collision.width + southFace.tileX]).toBe(0);
     }
