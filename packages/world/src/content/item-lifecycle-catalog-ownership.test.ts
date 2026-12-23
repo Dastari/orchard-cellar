@@ -117,11 +117,11 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(25);
-    expect(items).toHaveLength(680);
+    expect(items).toHaveLength(687);
     expect(callbackIds).toHaveLength(225);
     expect(inertIds).toHaveLength(213);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 680,
+      bootstrapItemCount: 687,
       dataGraphItemCount: 138,
       transactionItemCount: 104,
       lifecycleRevision: 25,
@@ -215,11 +215,13 @@ it('proves the additional action owners against the actual registry and resolved
     expect(result,id).toEqual({effects:[{learnRecipes:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
-  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt']);
+  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
-  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:wisp_scroll']);
+  // Mark and the lodestones work on the memory stones, and nothing else does.
+  const stones = [...built.registry.items.values()].filter(({ tags }) => tags.includes('magic.memory_stone')).map(({ id }) => id);
+  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', ...stones.sort(), 'item:wisp_scroll']); expect(stones).toHaveLength(7);
   const { primers, scrolls } = spellBook(built.registry);
-  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds);
+  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id)));
   for (const id of actionOwners.spellTransactions.itemIds) {
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);

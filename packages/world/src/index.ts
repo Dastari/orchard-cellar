@@ -38,7 +38,8 @@ import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
   character_spell, ensureLearnedSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellSlotRestrictions,
 } from './character-spells.js';
-import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
+import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
+import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { enemyPace, enemySteps, spell_state } from './spell-state.js';
 import {
@@ -3530,7 +3531,7 @@ const spacetimedb = schema({
   world_crop,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, spell_state,
-  player_lodestone, player_travel, travel_cast, travel_passage, travel_portal, delve_essence,
+  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -22243,6 +22244,7 @@ export const setTradeOfferItem = spacetimedb.reducer(
       || runtimeItemHasTag(contentRegistry(ctx), source.itemKind, UNIQUE_QUEST_ITEM_TAG)
       || runtimeItemPurchaseGrant(contentRegistry(ctx), source.itemKind) !== null
       || definition.tags.includes('container.backpack')) throw new SenderError('item_not_tradeable');
+    if (definition.tags.includes('magic.marked_stone')) throw new SenderError('Wipe the memory stone at a lodestone first');
     const id = tradeOfferId(trade.id, ctx.sender.toHexString(), tradeSlot);
     if (ctx.db.player_trade_offer.id.find(id) !== null) throw new SenderError('trade_offer_slot_occupied');
     putInventoryCell(ctx, {
@@ -28595,6 +28597,15 @@ export const touchLodestone = spacetimedb.reducer({ stone: t.string(), to: t.str
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   touchStone(ctx, magicServices, args);
 });
+/** Fills a memory stone at a lodestone, or wipes the place out of it. */
+export const tendMemoryStone = spacetimedb.reducer(
+  { stone: t.string(), container: t.string(), index: t.u32(), wipe: t.bool() },
+  (ctx, args) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    tendStone(ctx, magicServices, args);
+  },
+);
 /** One step into a door of light, for its caster and for seven others. */
 export const enterPortal = spacetimedb.reducer({ portal: t.u64() }, (ctx, { portal }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));

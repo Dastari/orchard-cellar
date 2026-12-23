@@ -264,7 +264,8 @@ describe('live content runtime projection', () => {
         .toBe(item.vigour?.minimumSwingTicks);
     }
     for (const item of registry.items.values()) {
-      if (item.durability !== undefined || item.vigour !== undefined) {
+      // A memory stone counts its journeys where a tool counts its wear.
+      if ((item.durability !== undefined && !item.tags.includes('magic.memory_stone')) || item.vigour !== undefined) {
         expect(item.tool, `${item.id} durable/vigour tool`).toBeDefined();
       }
     }

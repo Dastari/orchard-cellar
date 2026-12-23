@@ -228,6 +228,7 @@ import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
+import TendMemoryStoneReducer from "./tend_memory_stone_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
 import ThrowMenuItemReducer from "./throw_menu_item_reducer";
 import ToggleHomesteadGateReducer from "./toggle_homestead_gate_reducer";
@@ -1916,6 +1917,7 @@ const reducersSchema = __reducers(
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
+  __reducerSchema("tend_memory_stone", TendMemoryStoneReducer),
   __reducerSchema("tend_tree", TendTreeReducer),
   __reducerSchema("throw_menu_item", ThrowMenuItemReducer),
   __reducerSchema("toggle_homestead_gate", ToggleHomesteadGateReducer),

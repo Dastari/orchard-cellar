@@ -112,6 +112,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   character_spell: { identity: 'character' },
   magic_cast: { owner: 'character' },
   player_lodestone: { identity: 'character' },
+  memory_mark: { owner: 'character' },
   player_travel: { identity: 'character' },
   delve_essence: { identity: 'character' },
   travel_cast: { owner: 'character' },

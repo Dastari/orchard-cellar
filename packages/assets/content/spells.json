@@ -265,6 +265,37 @@
     }
   },
   {
+    "id": "spell:mark",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Mark",
+    "road": "ways",
+    "order": 510,
+    "icon": "magic_ways_mark",
+    "spellKind": "mark",
+    "target": {
+      "kind": "chosen"
+    },
+    "price": {
+      "manaCenti": 4000
+    },
+    "castTicks": 60,
+    "cooldownTicks": 200,
+    "recoveryTicks": 5,
+    "numbers": {},
+    "training": [],
+    "practice": 20,
+    "budget": "help",
+    "effect": "mark",
+    "sounds": {
+      "charge": "travel_mark_charge",
+      "impact": "travel_mark_set"
+    },
+    "learn": {
+      "skill": "magic_ways_mark"
+    }
+  },
+  {
     "id": "spell:mend",
     "kind": "spell",
     "schemaVersion": 1,
@@ -475,6 +506,36 @@
     },
     "learn": {
       "primer": "item:aether_primer"
+    }
+  },
+  {
+    "id": "spell:recall",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Recall",
+    "road": "ways",
+    "order": 515,
+    "icon": "magic_ways_recall",
+    "spellKind": "recall",
+    "target": {
+      "kind": "chosen"
+    },
+    "price": {
+      "manaCenti": 6000
+    },
+    "castTicks": 120,
+    "cooldownTicks": 2400,
+    "recoveryTicks": 5,
+    "numbers": {},
+    "training": [],
+    "practice": 40,
+    "budget": "help",
+    "effect": "recall",
+    "sounds": {
+      "charge": "travel_recall_charge"
+    },
+    "learn": {
+      "skill": "magic_ways_mark"
     }
   },
   {

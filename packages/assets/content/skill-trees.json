@@ -2842,12 +2842,35 @@
         ],
         "connects": [
           "magic_root",
-          "magic_ways_blink"
+          "magic_ways_blink",
+          "magic_ways_mark"
         ],
         "maxRank": 1,
         "pointCost": 1,
         "requiresLevel": 6,
         "implemented": true
+      },
+      {
+        "id": "magic_ways_mark",
+        "iconAsset": "icon_skill_magic_ways_mark",
+        "track": "magic",
+        "name": "Mark and Recall",
+        "description": "Mark puts the place you stand on into a memory stone. Recall takes you back there for 1 Essence. A full stone holds ten journeys.",
+        "position": [
+          435,
+          -160
+        ],
+        "connects": [
+          "magic_ways_hearth",
+          "magic_ways_portal"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 12,
+        "implemented": true,
+        "prerequisites": [
+          "magic_ways_hearth"
+        ]
       },
       {
         "id": "magic_ways_blink",
@@ -2885,14 +2908,16 @@
           -315
         ],
         "connects": [
-          "magic_ways_blink"
+          "magic_ways_blink",
+          "magic_ways_mark"
         ],
         "maxRank": 1,
         "pointCost": 3,
         "requiresLevel": 30,
         "implemented": true,
         "prerequisites": [
-          "magic_ways_blink"
+          "magic_ways_blink",
+          "magic_ways_mark"
         ]
       }
     ]

@@ -8,7 +8,8 @@ import { sameAccount } from './account-characters.js';
 import type { MagicServices, WorldReducerContext as Context } from './index.js';
 import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
 import { npcSubject, objectSubject, playerSubject, setSpellState, spellState } from './spell-state.js';
-import { enemiesNear, enemyAllowed, friendOf, strikeEnemy, type Refusal } from './spell-targets.js';
+import { enemiesNear, enemyAllowed, friendOf, strikeEnemy, type Refusal, type SpellAim } from './spell-targets.js';
+import { mark, recall } from './memory-stones.js';
 import { blink, home, portal } from './travel-spells.js';
 
 export type SpellCast = NonNullable<ReturnType<Context['db']['magic_cast']['id']['find']>>;
@@ -41,8 +42,9 @@ export interface SpellRelease {
 }
 /** What a kind of spell does. The common path (`overworld-magic.ts`) has checked the caster, the price and the aim. */
 export interface SpellBehaviour {
-  /** Where it comes to stand, for a kind that finds its own place: this is then its aim. Asked before `refuse`. */
-  readonly place?: (moment: SpellMoment) => Point | Refusal;
+  /** Where it comes to stand, for a kind that finds its own place: this is then its aim. Asked before `refuse`. A
+   * `subject` in the answer takes the place of the one asked for, when the cast begins. */
+  readonly place?: (moment: SpellMoment) => SpellAim | Refusal;
   /** Why it cannot be cast now. Asked when the cast begins and again before the price is paid. */
   readonly refuse?: (moment: SpellMoment) => Refusal | null;
   /** Lets it go: the price is paid. */
@@ -282,4 +284,4 @@ const growth: SpellBehaviour = {
 };
 
 /** One behaviour for each kind in `SPELL_KINDS`. */
-export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = { bolt, rain, light, kindle, mend, arc, growth, blink, home, portal };
+export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = { bolt, rain, light, kindle, mend, arc, growth, blink, home, portal, mark, recall };

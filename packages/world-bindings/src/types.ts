@@ -762,6 +762,28 @@ export const MembershipAudit = __t.object("MembershipAudit", {
 });
 export type MembershipAudit = __Infer<typeof MembershipAudit>;
 
+export const MemoryMark = __t.object("MemoryMark", {
+  number: __t.u16(),
+  owner: __t.identity(),
+  spaceId: __t.u16(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
+  look: __t.string(),
+  journeys: __t.u8(),
+  markedTick: __t.u64(),
+});
+export type MemoryMark = __Infer<typeof MemoryMark>;
+
+export const MemoryMarkRecord = __t.object("MemoryMarkRecord", {
+  number: __t.u16(),
+  spaceId: __t.u16(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
+  look: __t.string(),
+  journeys: __t.u8(),
+});
+export type MemoryMarkRecord = __Infer<typeof MemoryMarkRecord>;
+
 export const MovementTimer = __t.object("MovementTimer", {
   scheduledId: __t.u64(),
   scheduledAt: __t.scheduleAt(),
@@ -1991,6 +2013,9 @@ export const TravelRecord = __t.object("TravelRecord", {
   fightReady: __t.u64(),
   word: __t.string(),
   wordTick: __t.u64(),
+  get marks() {
+    return __t.array(MemoryMarkRecord);
+  },
 });
 export type TravelRecord = __Infer<typeof TravelRecord>;
 

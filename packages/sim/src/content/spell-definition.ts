@@ -32,6 +32,10 @@ export const SPELL_KINDS = {
   home: [],
   /** A door of light to the lodestone chosen in a window. */
   portal: [],
+  /** Puts the place the caster stands on into a memory stone chosen in a window. */
+  mark: [],
+  /** Takes the caster to the place in a memory stone. */
+  recall: [],
 } as const satisfies Readonly<Record<string, readonly SpellNumber[]>>;
 export type SpellKind = keyof typeof SPELL_KINDS;
 
@@ -260,7 +264,8 @@ export function spellDefinitionIssues(
   const orders = new Map<number, string>(), scrolls = new Map<string, string>();
   const primers = new Set(active.flatMap((spell) => spell.learn.primer ?? []));
   for (const spell of active) {
-    if (!byId.has(spell.icon)) add(spell, 'icon', `no skill ${spell.icon}`);
+    // The emblem of a skill, or one of its own when it shares the skill that teaches it with another spell.
+    if (!byId.has(spell.icon) && spell.icon !== `magic_${spell.road}_${spell.id.slice('spell:'.length)}`) add(spell, 'icon', `no skill ${spell.icon}`);
     if (spell.learn.skill !== undefined && !byId.has(spell.learn.skill)) add(spell, 'learn.skill', `no skill ${spell.learn.skill}`);
     if (spell.learn.skill === undefined && spell.learn.primer === undefined && spell.scroll === undefined) add(spell, 'learn', 'nobody can learn or read it');
     spell.training.forEach(({ capability }, index) => {
