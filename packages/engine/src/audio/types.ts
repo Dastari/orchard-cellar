@@ -178,23 +178,27 @@ export interface SongSource {
   readonly fx?: SongFx;
 }
 
+export interface SfxSynth {
+  readonly wave: OscillatorType;
+  readonly frequencyHz: number;
+  readonly attackMs: number;
+  readonly decayMs: number;
+  readonly sustain: number;
+  readonly releaseMs: number;
+  readonly slideHzPerSecond: number;
+  readonly noiseMix: number;
+  readonly filter: { readonly type: BiquadFilterType; readonly frequencyHz: number; readonly q: number };
+  readonly reverbSend: number;
+}
+
 export interface SfxSource {
   readonly name: string;
   readonly category: string;
   readonly bus: 'sfx' | 'ambience';
   readonly gainDb: number;
-  readonly synth: {
-    readonly wave: OscillatorType;
-    readonly frequencyHz: number;
-    readonly attackMs: number;
-    readonly decayMs: number;
-    readonly sustain: number;
-    readonly releaseMs: number;
-    readonly slideHzPerSecond: number;
-    readonly noiseMix: number;
-    readonly filter: { readonly type: BiquadFilterType; readonly frequencyHz: number; readonly q: number };
-    readonly reverbSend: number;
-  };
+  readonly synth: SfxSynth;
+  /** Further voices of the same sound, each with its own start and loudness beside the first. */
+  readonly layers?: readonly { readonly synth: SfxSynth; readonly gainDb: number; readonly delayMs?: number }[];
   readonly jitter: {
     readonly pitch: readonly [number, number];
     readonly decay: readonly [number, number];

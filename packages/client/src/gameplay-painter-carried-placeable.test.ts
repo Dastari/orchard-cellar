@@ -168,7 +168,7 @@ describe('authored carried-placeable presentation', () => {
     queue[0]!.draw();
     expect(engine.drawOverworldAvatar).toHaveBeenCalledOnce();
     expect(engine.drawOverworldAvatar.mock.calls[0]![12]).toMatchObject({ wardrobe: { shirt: 'farmer_green', worn: { head: { piece: 'head_hearth_rare' } }, held: { design: 'sword_iron' } } });
-    expect(anchors.get('abc')).toEqual(drawn ? { x: 2, y: -1, hand: { x: 1, y: -1 }, tip: { x: 5, y: -2 }, holding: true } : { x: 2, y: -1 });
+    expect(anchors.get('abc')).toEqual(drawn ? { x: 2, y: -1, lift: 4, hand: { x: 1, y: -1 }, tip: { x: 5, y: -2 }, holding: true } : { x: 2, y: -1, lift: 4 });
     expect(engine.drawAuthoredOverworldObject).toHaveBeenCalledOnce();
   });
 

@@ -58,10 +58,12 @@ function use(definitionId: string): LifecycleEvent {
 
 describe('bootstrap authored object behaviour parity', () => {
   it('contains the exact reviewed object graph migration batch', () => {
-    expect(objects.map(({ id }) => id)).toEqual([
+    // Scenery is only looked at: validate.ts refuses any behaviour on it, so it has nothing to migrate.
+    const scenery = objects.filter(({ components }) => components.identity?.tags.includes('scenery.only'));
+    expect(objects.filter((definition) => !scenery.includes(definition)).map(({ id }) => id)).toEqual([
       'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive',
       'object:camp_cooking_fire', 'object:campfire',
-      'object:chest', 'object:cooking_fire', 'object:coop', 'object:farmer_jane_memorial',
+      'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
       'object:fermentation_cask', 'object:fruit_press', 'object:furnace', 'object:greenhouse',
       'object:lantern', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',
@@ -70,6 +72,7 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
+    expect(scenery).toHaveLength(77);
     const compiledIds = new Set<string>(PLACEABLE_HANDLER_REGISTRATIONS.map(({ id }) => id));
     for (const retiredId of [
       'placeable.fence-gate-toggle', 'placeable.campfire-toggle',
@@ -132,6 +135,7 @@ describe('bootstrap authored object behaviour parity', () => {
     ['object:fermentation_cask', ['station.cellar'], 'frame:fermentation'],
     ['object:fruit_press', ['station.press'], 'frame:press'],
     ['object:furnace', ['station.furnace'], 'frame:furnace'],
+    ['object:crucible', ['station.crucible'], 'frame:crucible'],
   ] as const)('preserves settle-then-open parity for %s', (definitionId, tags, frame) => {
     expect(effects(use(definitionId), snapshot(definitionId, {}, tags))).toEqual([
       { settleProcess: true }, { openFrame: frame },

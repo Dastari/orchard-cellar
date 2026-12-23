@@ -212,7 +212,6 @@ export function housingReport(document: MapDocumentV3) {
     returned: morning.residents.length,
     spaces: [...registry.spaces.values()].filter((s) => s.hearthInterior),
     provisional: [
-      "Otto occupies a north room at the barn pending a separate farmhouse.",
       "Bram uses a side room at the smithy pending a separate house.",
       "Pip and Ellis use inn wings pending the upper floor.",
       "Shop flats share the business entrance pending private access controls.",

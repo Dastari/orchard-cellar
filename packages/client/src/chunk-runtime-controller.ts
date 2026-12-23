@@ -1,6 +1,6 @@
 import { worldChunkHash, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import type { DbConnection, SubscriptionHandle } from '@orchard/world-bindings';
-import { chunkKey, validateRuntimeManifest, type ChunkCollisionSample, type ChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
+import { chunkBlobPath, chunkKey, validateRuntimeManifest, verifyRuntimeChunk, type ChunkCollisionSample, type ChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
 import type { BoundedChunkTerrainStore } from '@orchard/engine/bounded-chunk-terrain-store';
 import { ChunkShadowLoader, fetchChunkBlob, withDatabaseBlobFallback } from './chunk-shadow-loader.js';
 import { browserChunkBlobCache, type ChunkBlobCache, type IndexedDbChunkCache } from './chunk-shadow-cache.js';
@@ -532,6 +532,19 @@ export class ChunkRuntimeController {
     if (changed && reasons.length > 0) this.status.staleObservations++;
     this.status.stale = reasons.length > 0;
     this.status.staleReasons = reasons;
+  }
+  /** Travel magic: puts the chunk at a far tile and its ring into the persistent cache, before somebody arrives there,
+   * and loads its art. Best effort: what fails here is fetched again on arrival. */
+  async prefetch(tileX: number, tileY: number): Promise<void> {
+    const cache = this.#cache, manifest = this.#active?.manifest; if (cache === undefined || manifest === undefined || this.status.mode !== 'on') return;
+    const cx = Math.floor(tileX / 64), cy = Math.floor(tileY / 64);
+    await Promise.all(manifest.chunks.filter(head => Math.abs(head.cx - cx) <= 1 && Math.abs(head.cy - cy) <= 1).map(async head => {
+      try {
+        const kept = await cache.get(head.contentHash), bytes = kept ?? await this.#fetchBlob(chunkBlobPath(manifest.spaceId, head.contentHash), head.byteLength);
+        const chunk = verifyRuntimeChunk(bytes, manifest, head.cx, head.cy); if (kept === undefined) await cache.put(head.contentHash, bytes, manifest.spaceId);
+        await this.#loadAtlasPacks?.(chunk.atlasPackIds);
+      } catch { /* the arrival asks again, with the world database behind it */ }
+    }));
   }
   sample(x: number, y: number): ChunkCollisionSample | undefined {
     return this.store?.sample(x, y);

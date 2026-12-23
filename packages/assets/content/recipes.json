@@ -24,6 +24,8 @@
     "id": "recipe:amethyst_dust",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 5,
     "output": {
       "item": "item:amethyst_dust",
       "count": 4
@@ -105,6 +107,8 @@
     "id": "recipe:arming_sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 35,
     "output": {
       "item": "item:arming_sword",
       "count": 1
@@ -118,13 +122,16 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar"
+        "item:iron_bar",
+        null
       ],
       [
-        "item:iron_bar"
-      ],
-      [
+        "item:iron_bar",
         "item:leather"
+      ],
+      [
+        "item:iron_bar",
+        "item:stick"
       ]
     ]
   },
@@ -159,6 +166,8 @@
     "id": "recipe:ash_staff",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 4,
     "output": {
       "item": "item:ash_staff",
       "count": 1
@@ -180,6 +189,8 @@
     "id": "recipe:ash_wand",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 4,
     "output": {
       "item": "item:ash_wand",
       "count": 1
@@ -234,6 +245,8 @@
     "id": "recipe:axe_moon",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 62,
     "output": {
       "item": "item:axe_moon",
       "count": 1
@@ -267,6 +280,8 @@
     "id": "recipe:backpack",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 7,
     "output": {
       "item": "item:backpack",
       "count": 1
@@ -300,6 +315,8 @@
     "id": "recipe:bandana",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 11,
     "output": {
       "item": "item:bandana",
       "count": 1
@@ -359,6 +376,8 @@
     "id": "recipe:barrel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 9,
     "output": {
       "item": "item:barrel",
       "count": 1
@@ -392,6 +411,8 @@
     "id": "recipe:bearded_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 42,
     "output": {
       "item": "item:bearded_axe",
       "count": 1
@@ -405,12 +426,12 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        "item:iron_bar",
+        "item:iron_plate",
+        "item:iron_plate",
         "item:leather"
       ],
       [
-        "item:iron_bar",
+        "item:iron_plate",
         "item:stick",
         null
       ],
@@ -490,6 +511,8 @@
     "id": "recipe:bobble_hat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 36,
     "output": {
       "item": "item:bobble_hat",
       "count": 1
@@ -516,6 +539,26 @@
         "item:yarn",
         null,
         "item:yarn"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:bolts",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 4,
+    "output": {
+      "item": "item:bolts",
+      "count": 8
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_rod"
       ]
     ]
   },
@@ -556,6 +599,8 @@
     "id": "recipe:bow_horn",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 72,
     "output": {
       "item": "item:bow_horn",
       "count": 1
@@ -589,6 +634,8 @@
     "id": "recipe:bow_long",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 52,
     "output": {
       "item": "item:bow_long",
       "count": 1
@@ -622,6 +669,8 @@
     "id": "recipe:bow_short",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 28,
     "output": {
       "item": "item:bow_short",
       "count": 1
@@ -655,6 +704,8 @@
     "id": "recipe:bow_vine",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 96,
     "output": {
       "item": "item:bow_vine",
       "count": 1
@@ -688,6 +739,8 @@
     "id": "recipe:breeches",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 48,
     "output": {
       "item": "item:breeches",
       "count": 1
@@ -721,6 +774,8 @@
     "id": "recipe:brigandine",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 57,
     "output": {
       "item": "item:brigandine",
       "count": 1
@@ -754,6 +809,8 @@
     "id": "recipe:broadsword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 49,
     "output": {
       "item": "item:broadsword",
       "count": 1
@@ -787,6 +844,8 @@
     "id": "recipe:bronze_bar",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 4,
     "output": {
       "item": "item:bronze_bar",
       "count": 1
@@ -806,6 +865,8 @@
     "id": "recipe:bronze_mail",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 36,
     "output": {
       "item": "item:bronze_mail",
       "count": 1
@@ -836,9 +897,43 @@
     ]
   },
   {
+    "id": "recipe:bronze_pickaxe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 27,
+    "output": {
+      "item": "item:bronze_pickaxe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bronze_bar",
+        "item:bronze_bar",
+        "item:bronze_bar"
+      ],
+      [
+        null,
+        "item:stick",
+        null
+      ],
+      [
+        null,
+        "item:stick",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:broom",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 11,
     "output": {
       "item": "item:broom",
       "count": 1
@@ -866,6 +961,8 @@
     "id": "recipe:bucket",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 23,
     "output": {
       "item": "item:bucket",
       "count": 1
@@ -957,6 +1054,8 @@
     "id": "recipe:can_copper",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 27,
     "output": {
       "item": "item:can_copper",
       "count": 1
@@ -970,14 +1069,35 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:copper_bar",
+        "item:copper_plate",
         null,
-        "item:copper_bar"
+        "item:copper_plate"
       ],
       [
-        null,
-        "item:copper_bar",
-        null
+        "item:copper_plate",
+        "item:copper_pipe",
+        "item:copper_plate"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:candle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:candle",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:string"
+      ],
+      [
+        "item:beeswax"
       ]
     ]
   },
@@ -1006,6 +1126,8 @@
     "id": "recipe:chain_links",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 5,
     "output": {
       "item": "item:chain_links",
       "count": 6
@@ -1026,6 +1148,8 @@
     "id": "recipe:chef_jacket",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 46,
     "output": {
       "item": "item:chef_jacket",
       "count": 1
@@ -1059,6 +1183,8 @@
     "id": "recipe:chefs_hat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 36,
     "output": {
       "item": "item:chefs_hat",
       "count": 1
@@ -1092,6 +1218,7 @@
     "id": "recipe:chest",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
     "output": {
       "item": "item:chest",
       "count": 1
@@ -1125,6 +1252,8 @@
     "id": "recipe:clogs",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 21,
     "output": {
       "item": "item:clogs",
       "count": 1
@@ -1153,6 +1282,8 @@
     "id": "recipe:cloth_hood",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 44,
     "output": {
       "item": "item:cloth_hood",
       "count": 1
@@ -1181,6 +1312,8 @@
     "id": "recipe:club",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 13,
     "output": {
       "item": "item:club",
       "count": 1
@@ -1208,6 +1341,8 @@
     "id": "recipe:compass",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 7,
     "output": {
       "item": "item:compass",
       "count": 1
@@ -1258,6 +1393,8 @@
     "id": "recipe:cook_apron",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 34,
     "output": {
       "item": "item:cook_apron",
       "count": 1
@@ -1324,6 +1461,8 @@
     "id": "recipe:cooks_headscarf",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 20,
     "output": {
       "item": "item:cooks_headscarf",
       "count": 1
@@ -1385,6 +1524,8 @@
     "id": "recipe:copper_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 7,
     "output": {
       "item": "item:copper_axe",
       "count": 1
@@ -1418,6 +1559,8 @@
     "id": "recipe:copper_bow",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 8,
     "output": {
       "item": "item:copper_bow",
       "count": 1
@@ -1451,6 +1594,8 @@
     "id": "recipe:copper_hoe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 6,
     "output": {
       "item": "item:copper_hoe",
       "count": 1
@@ -1514,6 +1659,8 @@
     "id": "recipe:copper_pickaxe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 7,
     "output": {
       "item": "item:copper_pickaxe",
       "count": 1
@@ -1544,9 +1691,54 @@
     ]
   },
   {
+    "id": "recipe:copper_pipe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 4,
+    "output": {
+      "item": "item:copper_pipe",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_plate"
+      ],
+      [
+        "item:copper_plate"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:copper_plate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 3,
+    "output": {
+      "item": "item:copper_plate",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_bar"
+      ]
+    ]
+  },
+  {
     "id": "recipe:copper_shovel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 5,
     "output": {
       "item": "item:copper_shovel",
       "count": 1
@@ -1580,6 +1772,8 @@
     "id": "recipe:copper_sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 5,
     "output": {
       "item": "item:copper_sword",
       "count": 1
@@ -1607,6 +1801,8 @@
     "id": "recipe:crescent_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 62,
     "output": {
       "item": "item:crescent_axe",
       "count": 1
@@ -1640,6 +1836,8 @@
     "id": "recipe:crossbow_heavy",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 73,
     "output": {
       "item": "item:crossbow_heavy",
       "count": 1
@@ -1673,6 +1871,8 @@
     "id": "recipe:crossbow_light",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 51,
     "output": {
       "item": "item:crossbow_light",
       "count": 1
@@ -1706,6 +1906,8 @@
     "id": "recipe:crown",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 74,
     "output": {
       "item": "item:crown",
       "count": 1
@@ -1731,9 +1933,41 @@
     ]
   },
   {
+    "id": "recipe:crucible",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:crucible",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:brick",
+        "item:copper_plate",
+        "item:brick"
+      ],
+      [
+        "item:brick",
+        null,
+        "item:brick"
+      ],
+      [
+        "item:brick",
+        "item:copper_plate",
+        "item:brick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:cut_amethyst",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 6,
     "output": {
       "item": "item:cut_amethyst",
       "count": 1
@@ -1755,6 +1989,8 @@
     "id": "recipe:cut_emerald",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 6,
     "output": {
       "item": "item:cut_emerald",
       "count": 1
@@ -1776,6 +2012,8 @@
     "id": "recipe:cut_ruby",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 6,
     "output": {
       "item": "item:cut_ruby",
       "count": 1
@@ -1797,6 +2035,8 @@
     "id": "recipe:cut_sapphire",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 6,
     "output": {
       "item": "item:cut_sapphire",
       "count": 1
@@ -1818,6 +2058,8 @@
     "id": "recipe:cut_topaz",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 6,
     "output": {
       "item": "item:cut_topaz",
       "count": 1
@@ -1870,6 +2112,8 @@
     "id": "recipe:dirk",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 15,
     "output": {
       "item": "item:dirk",
       "count": 1
@@ -1886,7 +2130,7 @@
         "item:bronze_bar"
       ],
       [
-        "item:leather"
+        "item:bronze_bar"
       ],
       [
         "item:stick"
@@ -1897,6 +2141,8 @@
     "id": "recipe:double_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 59,
     "output": {
       "item": "item:double_axe",
       "count": 1
@@ -1930,6 +2176,8 @@
     "id": "recipe:dungarees",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 29,
     "output": {
       "item": "item:dungarees",
       "count": 1
@@ -1958,6 +2206,8 @@
     "id": "recipe:emerald_dust",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 5,
     "output": {
       "item": "item:emerald_dust",
       "count": 4
@@ -2006,6 +2256,8 @@
     "id": "recipe:felt_cap",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 28,
     "output": {
       "item": "item:felt_cap",
       "count": 1
@@ -2137,6 +2389,8 @@
     "id": "recipe:fingerless_gloves",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 15,
     "output": {
       "item": "item:fingerless_gloves",
       "count": 1
@@ -2190,6 +2444,8 @@
     "id": "recipe:flamberge",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 77,
     "output": {
       "item": "item:flamberge",
       "count": 1
@@ -2223,6 +2479,8 @@
     "id": "recipe:flanged_mace",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 37,
     "output": {
       "item": "item:flanged_mace",
       "count": 1
@@ -2237,13 +2495,13 @@
     "pattern": [
       [
         null,
-        "item:iron_bar",
+        "item:iron_plate",
         null
       ],
       [
-        "item:iron_bar",
-        "item:stick",
-        "item:iron_bar"
+        "item:iron_plate",
+        "item:leather",
+        "item:iron_plate"
       ],
       [
         null,
@@ -2256,6 +2514,8 @@
     "id": "recipe:flannel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 47,
     "output": {
       "item": "item:flannel",
       "count": 1
@@ -2289,6 +2549,8 @@
     "id": "recipe:flower_garland",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 19,
     "output": {
       "item": "item:flower_garland",
       "count": 1
@@ -2350,6 +2612,8 @@
     "id": "recipe:frying_pan",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 25,
     "output": {
       "item": "item:frying_pan",
       "count": 1
@@ -2363,11 +2627,12 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        "item:iron_bar"
+        "item:iron_plate"
       ],
       [
-        "item:iron_bar",
+        "item:iron_plate"
+      ],
+      [
         "item:stick"
       ]
     ]
@@ -2376,6 +2641,8 @@
     "id": "recipe:fur_boots",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 45,
     "output": {
       "item": "item:fur_boots",
       "count": 1
@@ -5626,6 +5893,8 @@
     "id": "recipe:gauntlets",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 48,
     "output": {
       "item": "item:gauntlets",
       "count": 1
@@ -5654,6 +5923,8 @@
     "id": "recipe:gold_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 9,
     "output": {
       "item": "item:gold_axe",
       "count": 1
@@ -5687,6 +5958,8 @@
     "id": "recipe:gold_bow",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 10,
     "output": {
       "item": "item:gold_bow",
       "count": 1
@@ -5720,6 +5993,8 @@
     "id": "recipe:gold_filigree",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 5,
     "output": {
       "item": "item:gold_filigree",
       "count": 4
@@ -5738,6 +6013,8 @@
     "id": "recipe:gold_hoe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 8,
     "output": {
       "item": "item:gold_hoe",
       "count": 1
@@ -5801,6 +6078,8 @@
     "id": "recipe:gold_pickaxe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 9,
     "output": {
       "item": "item:gold_pickaxe",
       "count": 1
@@ -5834,6 +6113,8 @@
     "id": "recipe:gold_shovel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 7,
     "output": {
       "item": "item:gold_shovel",
       "count": 1
@@ -5867,6 +6148,8 @@
     "id": "recipe:gold_sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 7,
     "output": {
       "item": "item:gold_sword",
       "count": 1
@@ -5894,6 +6177,8 @@
     "id": "recipe:greathelm",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 72,
     "output": {
       "item": "item:greathelm",
       "count": 1
@@ -5927,6 +6212,8 @@
     "id": "recipe:greaves",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 59,
     "output": {
       "item": "item:greaves",
       "count": 1
@@ -5997,6 +6284,8 @@
     "id": "recipe:gumboots",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 32,
     "output": {
       "item": "item:gumboots",
       "count": 1
@@ -6030,6 +6319,8 @@
     "id": "recipe:halberd",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 69,
     "output": {
       "item": "item:halberd",
       "count": 1
@@ -6060,9 +6351,36 @@
     ]
   },
   {
+    "id": "recipe:hammer",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 25,
+    "output": {
+      "item": "item:hammer",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar",
+        "item:iron_bar"
+      ],
+      [
+        "item:stick",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:hatchet",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 15,
     "output": {
       "item": "item:hatchet",
       "count": 1
@@ -6076,8 +6394,8 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:copper_bar",
-        "item:copper_bar"
+        "item:copper_plate",
+        "item:copper_plate"
       ],
       [
         "item:stick",
@@ -6089,6 +6407,8 @@
     "id": "recipe:hearth_angler_pendant",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 10,
     "requiresKnowledge": true,
     "output": {
       "item": "item:hearth_angler_pendant",
@@ -6639,6 +6959,8 @@
     "id": "recipe:hearth_forester_pendant",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 10,
     "requiresKnowledge": true,
     "output": {
       "item": "item:hearth_forester_pendant",
@@ -6673,6 +6995,8 @@
     "id": "recipe:hearth_harvest_pendant",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 10,
     "requiresKnowledge": true,
     "output": {
       "item": "item:hearth_harvest_pendant",
@@ -6955,6 +7279,8 @@
     "id": "recipe:hearth_prospector_pendant",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 10,
     "requiresKnowledge": true,
     "output": {
       "item": "item:hearth_prospector_pendant",
@@ -7533,6 +7859,8 @@
     "id": "recipe:hearth_wayfarer_pendant",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 10,
     "requiresKnowledge": true,
     "output": {
       "item": "item:hearth_wayfarer_pendant",
@@ -7600,6 +7928,8 @@
     "id": "recipe:hoe_claw",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 31,
     "output": {
       "item": "item:hoe_claw",
       "count": 1
@@ -7613,9 +7943,9 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        "item:iron_bar",
-        "item:iron_bar"
+        "item:iron_rod",
+        "item:iron_rod",
+        "item:iron_rod"
       ],
       [
         null,
@@ -7623,8 +7953,8 @@
         null
       ],
       [
-        "item:stick",
         null,
+        "item:stick",
         null
       ]
     ]
@@ -7633,6 +7963,8 @@
     "id": "recipe:hoe_swan",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 47,
     "output": {
       "item": "item:hoe_swan",
       "count": 1
@@ -7666,6 +7998,8 @@
     "id": "recipe:hooded_cloak",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 63,
     "output": {
       "item": "item:hooded_cloak",
       "count": 1
@@ -7699,6 +8033,8 @@
     "id": "recipe:hunting_spear",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 27,
     "output": {
       "item": "item:hunting_spear",
       "count": 1
@@ -7712,12 +8048,15 @@
     "recipeKind": "shaped",
     "pattern": [
       [
+        "item:bronze_bar",
         "item:bronze_bar"
       ],
       [
+        "item:leather",
         "item:stick"
       ],
       [
+        null,
         "item:stick"
       ]
     ]
@@ -7747,6 +8086,8 @@
     "id": "recipe:iron_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 8,
     "output": {
       "item": "item:iron_axe",
       "count": 1
@@ -7780,6 +8121,8 @@
     "id": "recipe:iron_bow",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 9,
     "output": {
       "item": "item:iron_bow",
       "count": 1
@@ -7813,6 +8156,8 @@
     "id": "recipe:iron_cuirass",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 45,
     "output": {
       "item": "item:iron_cuirass",
       "count": 1
@@ -7826,19 +8171,19 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        null,
-        "item:iron_bar"
-      ],
-      [
-        "item:iron_bar",
-        "item:linen_cloth",
-        "item:iron_bar"
-      ],
-      [
-        "item:iron_bar",
+        "item:iron_plate",
         "item:leather",
-        "item:iron_bar"
+        "item:iron_plate"
+      ],
+      [
+        "item:iron_plate",
+        "item:linen_cloth",
+        "item:iron_plate"
+      ],
+      [
+        null,
+        "item:iron_plate",
+        null
       ]
     ]
   },
@@ -7846,6 +8191,8 @@
     "id": "recipe:iron_fittings",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 6,
     "output": {
       "item": "item:iron_fittings",
       "count": 1
@@ -7874,6 +8221,8 @@
     "id": "recipe:iron_hoe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 7,
     "output": {
       "item": "item:iron_hoe",
       "count": 1
@@ -7937,6 +8286,8 @@
     "id": "recipe:iron_pickaxe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 8,
     "output": {
       "item": "item:iron_pickaxe",
       "count": 1
@@ -7967,9 +8318,54 @@
     ]
   },
   {
+    "id": "recipe:iron_plate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 4,
+    "output": {
+      "item": "item:iron_plate",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:iron_rod",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 5,
+    "output": {
+      "item": "item:iron_rod",
+      "count": 4
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar"
+      ],
+      [
+        "item:iron_bar"
+      ]
+    ]
+  },
+  {
     "id": "recipe:iron_shovel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 6,
     "output": {
       "item": "item:iron_shovel",
       "count": 1
@@ -8003,6 +8399,8 @@
     "id": "recipe:kettle_hat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 35,
     "output": {
       "item": "item:kettle_hat",
       "count": 1
@@ -8016,14 +8414,14 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        null,
-        "item:iron_bar",
-        null
+        "item:iron_plate",
+        "item:iron_plate",
+        "item:iron_plate"
       ],
       [
-        "item:iron_bar",
         "item:leather",
-        "item:iron_bar"
+        "item:linen_cloth",
+        null
       ]
     ]
   },
@@ -8031,6 +8429,8 @@
     "id": "recipe:kilt",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 38,
     "output": {
       "item": "item:kilt",
       "count": 1
@@ -8059,6 +8459,8 @@
     "id": "recipe:kris",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 64,
     "output": {
       "item": "item:kris",
       "count": 1
@@ -8092,6 +8494,8 @@
     "id": "recipe:ladle",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 8,
     "output": {
       "item": "item:ladle",
       "count": 1
@@ -8113,9 +8517,40 @@
     ]
   },
   {
+    "id": "recipe:lantern",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 32,
+    "output": {
+      "item": "item:lantern",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_plate",
+        null
+      ],
+      [
+        "item:glass_pane",
+        "item:candle"
+      ],
+      [
+        "item:iron_plate",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:lantern_paper",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 34,
     "output": {
       "item": "item:lantern_paper",
       "count": 1
@@ -8144,6 +8579,8 @@
     "id": "recipe:leaf_blade",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 43,
     "output": {
       "item": "item:leaf_blade",
       "count": 1
@@ -8162,14 +8599,14 @@
         null
       ],
       [
-        null,
         "item:iron_bar",
-        null
+        "item:bronze_bar",
+        "item:iron_bar"
       ],
       [
-        "item:bronze_bar",
+        null,
         "item:stick",
-        "item:bronze_bar"
+        null
       ]
     ]
   },
@@ -8177,6 +8614,8 @@
     "id": "recipe:leather_bracers",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 20,
     "output": {
       "item": "item:leather_bracers",
       "count": 1
@@ -8205,6 +8644,8 @@
     "id": "recipe:leather_cap",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 25,
     "output": {
       "item": "item:leather_cap",
       "count": 1
@@ -8233,6 +8674,8 @@
     "id": "recipe:leather_knife",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 16,
     "output": {
       "item": "item:leather_knife",
       "count": 1
@@ -8257,6 +8700,8 @@
     "id": "recipe:leather_leggings",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 41,
     "output": {
       "item": "item:leather_leggings",
       "count": 1
@@ -8290,6 +8735,8 @@
     "id": "recipe:linen_cloth",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 5,
     "output": {
       "item": "item:linen_cloth",
       "count": 1
@@ -8313,6 +8760,8 @@
     "id": "recipe:linen_tunic",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 21,
     "output": {
       "item": "item:linen_tunic",
       "count": 1
@@ -8341,6 +8790,8 @@
     "id": "recipe:long_robe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 79,
     "output": {
       "item": "item:long_robe",
       "count": 1
@@ -8374,6 +8825,8 @@
     "id": "recipe:long_skirt",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 39,
     "output": {
       "item": "item:long_skirt",
       "count": 1
@@ -8407,12 +8860,14 @@
     "id": "recipe:mail_chausses",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 50,
     "output": {
       "item": "item:mail_chausses",
       "count": 1
     },
     "stationRequirement": {
-      "objectTag": "station.workbench"
+      "objectTag": "station.anvil"
     },
     "unlockHint": {
       "book": "item:marlow_book"
@@ -8440,12 +8895,14 @@
     "id": "recipe:mail_coif",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 47,
     "output": {
       "item": "item:mail_coif",
       "count": 1
     },
     "stationRequirement": {
-      "objectTag": "station.workbench"
+      "objectTag": "station.anvil"
     },
     "unlockHint": {
       "book": "item:marlow_book"
@@ -8461,6 +8918,11 @@
         "item:chain_links",
         "item:linen_cloth",
         "item:chain_links"
+      ],
+      [
+        null,
+        "item:chain_links",
+        null
       ]
     ]
   },
@@ -8468,12 +8930,14 @@
     "id": "recipe:mail_mittens",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 39,
     "output": {
       "item": "item:mail_mittens",
       "count": 1
     },
     "stationRequirement": {
-      "objectTag": "station.workbench"
+      "objectTag": "station.anvil"
     },
     "unlockHint": {
       "book": "item:marlow_book"
@@ -8486,9 +8950,9 @@
         "item:chain_links"
       ],
       [
-        "item:leather",
         "item:chain_links",
-        "item:leather"
+        "item:leather",
+        "item:chain_links"
       ]
     ]
   },
@@ -8496,12 +8960,14 @@
     "id": "recipe:miners_helmet",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 25,
     "output": {
       "item": "item:miners_helmet",
       "count": 1
     },
     "stationRequirement": {
-      "objectTag": "station.workbench"
+      "objectTag": "station.anvil"
     },
     "unlockHint": {
       "book": "item:marlow_book"
@@ -8514,14 +8980,14 @@
         null
       ],
       [
-        "item:copper_bar",
-        "item:copper_bar",
-        "item:copper_bar"
+        "item:copper_plate",
+        "item:copper_plate",
+        "item:copper_plate"
       ],
       [
-        "item:leather",
         null,
-        "item:leather"
+        "item:leather",
+        null
       ]
     ]
   },
@@ -8529,6 +8995,8 @@
     "id": "recipe:morning_star",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 57,
     "output": {
       "item": "item:morning_star",
       "count": 1
@@ -8562,6 +9030,8 @@
     "id": "recipe:nails",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 3,
     "output": {
       "item": "item:nails",
       "count": 4
@@ -8636,6 +9106,8 @@
     "id": "recipe:overalls",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 35,
     "output": {
       "item": "item:overalls",
       "count": 1
@@ -8690,6 +9162,8 @@
     "id": "recipe:parchment",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 2,
     "output": {
       "item": "item:parchment",
       "count": 2
@@ -8708,6 +9182,8 @@
     "id": "recipe:parrying_dagger",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 38,
     "output": {
       "item": "item:parrying_dagger",
       "count": 1
@@ -8721,13 +9197,16 @@
     "recipeKind": "shaped",
     "pattern": [
       [
+        null,
         "item:iron_bar"
       ],
       [
-        "item:bronze_bar"
+        "item:bronze_bar",
+        "item:iron_bar"
       ],
       [
-        "item:leather"
+        null,
+        "item:stick"
       ]
     ]
   },
@@ -8735,6 +9214,8 @@
     "id": "recipe:pick_smith",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 34,
     "output": {
       "item": "item:pick_smith",
       "count": 1
@@ -8768,6 +9249,8 @@
     "id": "recipe:pick_sun",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 59,
     "output": {
       "item": "item:pick_sun",
       "count": 1
@@ -8834,6 +9317,8 @@
     "id": "recipe:pitchfork",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 22,
     "output": {
       "item": "item:pitchfork",
       "count": 1
@@ -8886,6 +9371,8 @@
     "id": "recipe:quiver_basket",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 26,
     "output": {
       "item": "item:quiver_basket",
       "count": 1
@@ -8914,6 +9401,8 @@
     "id": "recipe:quiver_bolts",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 65,
     "output": {
       "item": "item:quiver_bolts",
       "count": 1
@@ -8947,6 +9436,8 @@
     "id": "recipe:quiver_hunter",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 49,
     "output": {
       "item": "item:quiver_hunter",
       "count": 1
@@ -8980,6 +9471,8 @@
     "id": "recipe:ragged_mantle",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 27,
     "output": {
       "item": "item:ragged_mantle",
       "count": 1
@@ -9008,6 +9501,8 @@
     "id": "recipe:rapier",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 48,
     "output": {
       "item": "item:rapier",
       "count": 1
@@ -9041,6 +9536,8 @@
     "id": "recipe:recurve_bow",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 64,
     "output": {
       "item": "item:recurve_bow",
       "count": 1
@@ -9074,6 +9571,8 @@
     "id": "recipe:riding_boots",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 56,
     "output": {
       "item": "item:riding_boots",
       "count": 1
@@ -9107,6 +9606,8 @@
     "id": "recipe:rod_reel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 46,
     "output": {
       "item": "item:rod_reel",
       "count": 1
@@ -9170,6 +9671,8 @@
     "id": "recipe:ruby_dust",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 5,
     "output": {
       "item": "item:ruby_dust",
       "count": 4
@@ -9218,6 +9721,8 @@
     "id": "recipe:sabatons",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 53,
     "output": {
       "item": "item:sabatons",
       "count": 1
@@ -9246,6 +9751,8 @@
     "id": "recipe:sabre",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 44,
     "output": {
       "item": "item:sabre",
       "count": 1
@@ -9276,6 +9783,8 @@
     "id": "recipe:sallet",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 54,
     "output": {
       "item": "item:sallet",
       "count": 1
@@ -9304,6 +9813,8 @@
     "id": "recipe:sandals",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 16,
     "output": {
       "item": "item:sandals",
       "count": 1
@@ -9332,6 +9843,8 @@
     "id": "recipe:sapphire_dust",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 5,
     "output": {
       "item": "item:sapphire_dust",
       "count": 4
@@ -9380,6 +9893,8 @@
     "id": "recipe:scythe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 42,
     "output": {
       "item": "item:scythe",
       "count": 1
@@ -9393,13 +9908,13 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        "item:iron_bar",
-        "item:stick"
+        "item:iron_plate",
+        "item:iron_plate",
+        "item:iron_plate"
       ],
       [
         null,
-        null,
+        "item:bolts",
         "item:stick"
       ],
       [
@@ -9446,6 +9961,8 @@
     "id": "recipe:short_cape",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 34,
     "output": {
       "item": "item:short_cape",
       "count": 1
@@ -9474,6 +9991,8 @@
     "id": "recipe:short_sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 25,
     "output": {
       "item": "item:short_sword",
       "count": 1
@@ -9487,13 +10006,16 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:bronze_bar"
+        "item:bronze_bar",
+        null
       ],
       [
-        "item:bronze_bar"
-      ],
-      [
+        "item:bronze_bar",
         "item:leather"
+      ],
+      [
+        "item:bronze_bar",
+        "item:stick"
       ]
     ]
   },
@@ -9534,6 +10056,8 @@
     "id": "recipe:shovel_round",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 28,
     "output": {
       "item": "item:shovel_round",
       "count": 1
@@ -9547,17 +10071,14 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        "item:leather",
-        "item:iron_bar"
+        "item:iron_plate",
+        "item:iron_plate"
       ],
       [
-        null,
         "item:stick",
         null
       ],
       [
-        null,
         "item:stick",
         null
       ]
@@ -9567,6 +10088,8 @@
     "id": "recipe:sickle",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 17,
     "output": {
       "item": "item:sickle",
       "count": 1
@@ -9626,6 +10149,8 @@
     "id": "recipe:silk_thread",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 5,
     "output": {
       "item": "item:silk_thread",
       "count": 1
@@ -9680,6 +10205,8 @@
     "id": "recipe:silver_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 9,
     "output": {
       "item": "item:silver_axe",
       "count": 1
@@ -9713,6 +10240,8 @@
     "id": "recipe:silver_bow",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 10,
     "output": {
       "item": "item:silver_bow",
       "count": 1
@@ -9746,6 +10275,8 @@
     "id": "recipe:silver_filigree",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 5,
     "output": {
       "item": "item:silver_filigree",
       "count": 4
@@ -9764,6 +10295,8 @@
     "id": "recipe:silver_hoe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 8,
     "output": {
       "item": "item:silver_hoe",
       "count": 1
@@ -9797,6 +10330,8 @@
     "id": "recipe:silver_pickaxe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 9,
     "output": {
       "item": "item:silver_pickaxe",
       "count": 1
@@ -9830,6 +10365,8 @@
     "id": "recipe:silver_shovel",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 7,
     "output": {
       "item": "item:silver_shovel",
       "count": 1
@@ -9863,6 +10400,8 @@
     "id": "recipe:silver_sword",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 7,
     "output": {
       "item": "item:silver_sword",
       "count": 1
@@ -9890,6 +10429,8 @@
     "id": "recipe:sling",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 19,
     "output": {
       "item": "item:sling",
       "count": 1
@@ -9923,6 +10464,8 @@
     "id": "recipe:smith_apron",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 45,
     "output": {
       "item": "item:smith_apron",
       "count": 1
@@ -9956,6 +10499,8 @@
     "id": "recipe:soft_shoes",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 22,
     "output": {
       "item": "item:soft_shoes",
       "count": 1
@@ -9984,6 +10529,8 @@
     "id": "recipe:spade_tulip",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 47,
     "output": {
       "item": "item:spade_tulip",
       "count": 1
@@ -10017,6 +10564,8 @@
     "id": "recipe:spell_book",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 67,
     "output": {
       "item": "item:spell_book",
       "count": 1
@@ -10050,6 +10599,8 @@
     "id": "recipe:staff_crook",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 30,
     "output": {
       "item": "item:staff_crook",
       "count": 1
@@ -10080,6 +10631,8 @@
     "id": "recipe:staff_crystal",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 90,
     "output": {
       "item": "item:staff_crystal",
       "count": 1
@@ -10113,6 +10666,8 @@
     "id": "recipe:staff_orb",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 59,
     "output": {
       "item": "item:staff_orb",
       "count": 1
@@ -10146,6 +10701,8 @@
     "id": "recipe:staff_ringed",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 49,
     "output": {
       "item": "item:staff_ringed",
       "count": 1
@@ -10179,6 +10736,8 @@
     "id": "recipe:staff_winged",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 89,
     "output": {
       "item": "item:staff_winged",
       "count": 1
@@ -10236,6 +10795,8 @@
     "id": "recipe:steel_axe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 54,
     "output": {
       "item": "item:steel_axe",
       "count": 1
@@ -10269,6 +10830,8 @@
     "id": "recipe:steel_bar",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 6,
     "output": {
       "item": "item:steel_bar",
       "count": 1
@@ -10290,6 +10853,8 @@
     "id": "recipe:steel_cuirass",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 64,
     "output": {
       "item": "item:steel_cuirass",
       "count": 1
@@ -10344,6 +10909,8 @@
     "id": "recipe:stiletto",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 38,
     "output": {
       "item": "item:stiletto",
       "count": 1
@@ -10578,6 +11145,8 @@
     "id": "recipe:straw_hat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 20,
     "output": {
       "item": "item:straw_hat",
       "count": 1
@@ -10606,6 +11175,8 @@
     "id": "recipe:string",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 4,
     "output": {
       "item": "item:string",
       "count": 1
@@ -10625,6 +11196,8 @@
     "id": "recipe:studded_jerkin",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 46,
     "output": {
       "item": "item:studded_jerkin",
       "count": 1
@@ -10718,6 +11291,8 @@
     "id": "recipe:tomahawk",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 28,
     "output": {
       "item": "item:tomahawk",
       "count": 1
@@ -10731,12 +11306,12 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        "item:feather"
+        "item:iron_plate",
+        "item:iron_plate"
       ],
       [
-        "item:stick",
-        null
+        "item:feather",
+        "item:stick"
       ]
     ]
   },
@@ -10744,6 +11319,8 @@
     "id": "recipe:topaz_dust",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 5,
     "output": {
       "item": "item:topaz_dust",
       "count": 4
@@ -10813,6 +11390,8 @@
     "id": "recipe:torch_cage",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 30,
     "output": {
       "item": "item:torch_cage",
       "count": 1
@@ -10826,18 +11405,13 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        null,
-        "item:iron_bar"
-      ],
-      [
-        null,
+        "item:iron_rod",
         "item:torch",
-        null
+        "item:iron_rod"
       ],
       [
         null,
-        "item:iron_bar",
+        "item:iron_rod",
         null
       ]
     ]
@@ -10846,6 +11420,8 @@
     "id": "recipe:travellers_pack",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 10,
     "output": {
       "item": "item:travellers_pack",
       "count": 1
@@ -10879,6 +11455,8 @@
     "id": "recipe:tricorn",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 52,
     "output": {
       "item": "item:tricorn",
       "count": 1
@@ -10907,6 +11485,8 @@
     "id": "recipe:trident",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 45,
     "output": {
       "item": "item:trident",
       "count": 1
@@ -10920,19 +11500,19 @@
     "recipeKind": "shaped",
     "pattern": [
       [
-        "item:iron_bar",
-        null,
-        "item:iron_bar"
+        "item:iron_rod",
+        "item:iron_rod",
+        "item:iron_rod"
       ],
       [
         null,
-        "item:iron_bar",
-        null
+        "item:iron_rod",
+        "item:leather"
       ],
       [
         null,
         "item:stick",
-        null
+        "item:stick"
       ]
     ]
   },
@@ -10940,6 +11520,8 @@
     "id": "recipe:trousers",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 21,
     "output": {
       "item": "item:trousers",
       "count": 1
@@ -10968,6 +11550,8 @@
     "id": "recipe:vest",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 33,
     "output": {
       "item": "item:vest",
       "count": 1
@@ -10996,6 +11580,8 @@
     "id": "recipe:wand_bone",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 25,
     "output": {
       "item": "item:wand_bone",
       "count": 1
@@ -11023,6 +11609,8 @@
     "id": "recipe:wand_crystal",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 45,
     "output": {
       "item": "item:wand_crystal",
       "count": 1
@@ -11050,6 +11638,8 @@
     "id": "recipe:wand_spiral",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 33,
     "output": {
       "item": "item:wand_spiral",
       "count": 1
@@ -11077,6 +11667,8 @@
     "id": "recipe:wand_star",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 75,
     "output": {
       "item": "item:wand_star",
       "count": 1
@@ -11110,6 +11702,8 @@
     "id": "recipe:war_hammer",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 61,
     "output": {
       "item": "item:war_hammer",
       "count": 1
@@ -11143,6 +11737,8 @@
     "id": "recipe:watch",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 9,
     "output": {
       "item": "item:watch",
       "count": 1
@@ -11173,6 +11769,33 @@
     ]
   },
   {
+    "id": "recipe:watering_can",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 13,
+    "output": {
+      "item": "item:watering_can",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:tin_bar",
+        null,
+        "item:tin_bar"
+      ],
+      [
+        null,
+        "item:tin_bar",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:wisp_scroll",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -11194,6 +11817,8 @@
     "id": "recipe:wizard_hat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 69,
     "output": {
       "item": "item:wizard_hat",
       "count": 1
@@ -11254,6 +11879,8 @@
     "id": "recipe:wool_cloth",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 5,
     "output": {
       "item": "item:wool_cloth",
       "count": 1
@@ -11277,6 +11904,8 @@
     "id": "recipe:work_boots",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 31,
     "output": {
       "item": "item:work_boots",
       "count": 1
@@ -11305,6 +11934,8 @@
     "id": "recipe:work_gloves",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 31,
     "output": {
       "item": "item:work_gloves",
       "count": 1
@@ -11356,6 +11987,8 @@
     "id": "recipe:wrap_coat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 57,
     "output": {
       "item": "item:wrap_coat",
       "count": 1
@@ -11389,6 +12022,8 @@
     "id": "recipe:wrist_wraps",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 8,
     "output": {
       "item": "item:wrist_wraps",
       "count": 1
@@ -11412,6 +12047,8 @@
     "id": "recipe:yarn",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 3,
     "output": {
       "item": "item:yarn",
       "count": 1

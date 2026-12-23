@@ -86,6 +86,8 @@ export function supplyGraph(registry: ContentRegistry) {
   for (const e of registry.encounters.values()) {
     if (!e.retired) for (const drop of e.reward.drops) if (drop.chanceBasisPoints > 0) source(drop.item, 'encounter', e.id);
   }
+  // The undead of the delve leave a little; the server rolls it (`findDelveEssence`).
+  if (evidence.has('item:arcane_essence')) source('item:arcane_essence', 'encounter', 'enemy:rogue_skeleton');
   for (const q of registry.quests.values()) {
     if (q.retired) continue;
     if (q.world?.personalResource) source(q.world.personalResource.item, 'quest-resource', q.id);

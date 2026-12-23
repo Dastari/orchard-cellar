@@ -353,13 +353,15 @@ export function settleProcessorPlaceableBehaviour(
     else if (settled.fire !== fireBefore || settled.status !== fireRow.status) ctx.db.station_fire.placeableId.update(next);
   }
 
-  const producer = adapter === 'campfire_cooking'
+  const starter = adapter === 'campfire_cooking'
     ? placeable.cookStartedBy
     : adapter === 'barrel'
       ? placeable.barrelSealedBy ?? placeable.placedBy
       : placeable.processStartedBy ?? placeable.placedBy;
+  // Nothing goes to a deleted character: the one the account plays stands in.
+  const producer = starter === undefined ? undefined : dependencies.machineCharacter?.(ctx, starter) ?? starter;
   if (producer !== undefined && machineExperience > 0) {
-    dependencies.grantSkillExperience(ctx, dependencies.machineCharacter?.(ctx, producer) ?? producer, 'industry', BigInt(machineExperience));
+    dependencies.grantSkillExperience(ctx, producer, 'industry', BigInt(machineExperience));
   }
   if (producer !== undefined && completionRewards !== null && completionRewards !== undefined) {
     if (completionRewards.experience !== undefined) dependencies.grantSkillExperience(

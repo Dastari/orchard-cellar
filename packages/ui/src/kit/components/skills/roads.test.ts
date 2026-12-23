@@ -70,7 +70,7 @@ describe('the painted roads of the skill window', () => {
     const road = placeSkillRoad(id, nodes);
     for (const place of road.places.values()) { if (place.node.root) continue;
       const column = road.columns.findLast(entry => entry[0] <= skillLevelOf(place.node))!;
-      expect(column[0], place.node.id).toBe(skillLevelOf(place.node)); expect(place.x, place.node.id).toBeGreaterThanOrEqual(column[1] - 6); expect(place.x, place.node.id).toBeLessThanOrEqual(column[2] + 6); }
+      if ('spans' in SKILL_ROAD_PLACES[id]) expect(column[0], place.node.id).toBeLessThanOrEqual(skillLevelOf(place.node)); else expect(column[0], place.node.id).toBe(skillLevelOf(place.node)); expect(place.x, place.node.id).toBeGreaterThanOrEqual(column[1] - 6); expect(place.x, place.node.id).toBeLessThanOrEqual(column[2] + 6); }
   });
   it('gives a new skill a free place, and a new level a strip of its own', () => {
     const extra: SkillNodeDefinition = { ...nodes.find(node => node.id === 'steady_draw')!, id: 'quiver_master', name: 'Quiver Master', requiresLevel: 20, connects: ['steady_draw'] };

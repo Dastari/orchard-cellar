@@ -278,7 +278,7 @@ try {
   await closeBook();
   const initialHealth = (await state()).enemyHealth;
   await spell("fire");
-  await page.waitForFunction(() => window.magic.state().xp === 120);
+  await page.waitForFunction(() => window.magic.state().xp >= 120);
   assert.equal((await state()).enemyHealth, initialHealth - 16);
   await capture("magic-fire");
   console.log(

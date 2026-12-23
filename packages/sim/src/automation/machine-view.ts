@@ -1,7 +1,7 @@
 import { fuelBurnTicks } from '../station-fire.js';
-import { ENGINEER_BOOST_SPEED, beltRate, burnRate, powerNeed } from '../industry-skills.js';
+import { ENGINEER_BOOST_SPEED, beltRate, burnRate, powerNeed, strokeWork } from '../industry-skills.js';
 import type { MachineCatalogue, MachineSpec, SpecProcess } from './catalogue.js';
-import { type Machine, type Works, MADE_PARTS, MADE_PART_TICKS, STEP_TICKS, WORK_PER_TICK, byHand, countOf, footprint, key, offset, ranksFor, roomFor } from './model.js';
+import { type Machine, type Works, MADE_PARTS, MADE_PART_TICKS, STEP_TICKS, WORK_PER_TICK, byHand, countOf, footprint, key, offset, ranksFor, roomFor, total } from './model.js';
 import { type Unit, jobOf, missingFor, outlook } from './step.js';
 import type { MachineGoods, MachineLink, MachineRecipeView, MachineView } from './view.js';
 
@@ -17,7 +17,7 @@ function recipeOf(m: Machine, spec: MachineSpec): SpecProcess | undefined {
 }
 
 /** The machines a belt line leads to, or comes from. Belts, splitters and mergers in between are left out. */
-function ends(from: Unit, next: (unit: Unit) => readonly Unit[]) {
+export function ends(from: Unit, next: (unit: Unit) => readonly Unit[]) {
   const found = new Set<Unit>(), seen = new Set([from]), queue = [...next(from)];
   for (const unit of queue) {
     if (seen.has(unit)) continue;
@@ -54,6 +54,13 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   const to = (kind: string) => targets.filter((unit) => roomFor(unit.m, kind, catalogue) !== null)
     .map(link((unit) => roomFor(unit.m, kind, catalogue)!.count < 1));
 
+  // What a belt or a store sends on is what is in it. An empty one may lead anywhere.
+  const load = machine.input[0]?.kind;
+  const all = {
+    from: origins.map(link((unit) => !gives(unit).length)),
+    to: targets.map(link((unit) => load !== undefined && (roomFor(unit.m, load, catalogue)?.count ?? 0) < 1)),
+  };
+
   const recipe = spec && recipeOf(machine, spec);
   const speed = self && self.need > 0 ? self.speed : 1;
   const permille = spec?.engine.type === 'process' ? spec.engine.speedPermille * boost : 1000;
@@ -74,7 +81,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
 
   const engine = spec?.engine;
   const own = engine?.type === 'wheel' || engine?.type === 'steam_engine' ? engine.gives : 0;
-  const lines = self ? sources.filter(({ unit, loads }) => unit === self || loads.some((load) => load.unit === self)) : [];
+  const lines = self ? sources.filter(({ unit, loads, shafts }) => unit === self || shafts.includes(self) || loads.some((load) => load.unit === self)) : [];
   // Two sources can turn the same shaft; each machine on it counts once.
   const users = new Map(lines.flatMap(({ loads }) => loads.map(({ unit, speed: turns }) => [unit, powerNeed(unit.spec.power * turns, unit.ranks)] as const)).reverse());
   const need = own ? 0 : (self && users.get(self)) ?? powerNeed(spec?.power ?? 0, ranks);
@@ -91,7 +98,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
     machine.made.counts.forEach((count, i) => { if (i >= passed) parts[i - passed] = count; });
   }
   return {
-    id, kind: machine.kind,
+    id, kind: machine.kind, type: engine?.type ?? null,
     name: spec?.definition.displayName ?? machine.kind,
     description: spec?.definition.description ?? '',
     state: machine.state,
@@ -100,6 +107,8 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
     recipe: recipe ? recipeView(recipe) : null,
     chosen: machine.recipe,
     recipes: spec?.processes.map(recipeView) ?? [],
+    turns: engine?.type === 'process' && engine.strokeTicks !== undefined && recipe
+      ? Math.ceil(recipe.ticks * WORK_PER_TICK / strokeWork(engine.strokeTicks * WORK_PER_TICK, ranks)) : null,
     work: recipe && machine.progress > 0 ? {
       done: machine.progress / WORK_PER_TICK / (permille / 1000) / speed,
       endTick: self && self.rate > 0
@@ -107,12 +116,15 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
     } : null,
     inputs: store ? [] : goods(recipe?.inputs ?? [], machine.input, spec?.room.input ?? 0, from),
     outputs: store ? goods([], machine.input, spec.room.input, to) : goods(recipe?.outputs ?? [], machine.output, spec?.room.output ?? 0, to),
+    ...all,
+    room: Math.max(0, (spec?.room.input ?? 0) - total(machine.input)),
     freeInputs: free(inOnly),
     freeOutputs: free(geometry?.goodsOut ?? []),
-    power: spec && (spec.power > 0 || own > 0) ? {
+    power: spec && (spec.power > 0 || own > 0 || engine?.type === 'shaft') ? {
       need, has: machine.power,
       gives: lines.reduce((sum, line) => (line.ready ? sum + line.gives / 1000 : sum), 0),
       others,
+      sources: lines.map(({ unit, ready, gives: most }) => ({ ...link(() => !ready || unit.m.state === 'no_water')(unit), gives: most / 1000 })),
       users: [...users].map(([unit, wants]) => ({ id: unit.m.id, kind: unit.m.kind, name: unit.spec.definition.displayName, need: wants })),
     } : null,
     fuel: spec?.burns.length ? {

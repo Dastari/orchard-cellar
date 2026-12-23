@@ -2,6 +2,7 @@ import { residentSheets } from './src/gameplay-resident-build.js';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { CHUNK_RUNTIME_ACTIVATION_ENV, CHUNK_RUNTIME_PREVIEW_BUILD_MODE, chunkRuntimeBuildAudit, clientBuildOutDir } from './src/chunk-shadow-build-gate.js';
 import clientPackage from './package.json' with { type: 'json' };
+import releasePackage from '../../package.json' with { type: 'json' };
 import { createPwaServiceWorker } from './pwa-service-worker.js';
 import { hashedFileServing } from './hashed-file-serving.js';
 import { worldChunkServing } from './world-chunk-serving.js';
@@ -46,7 +47,7 @@ export function clientStudioBoundary(): Plugin {
           // barrels or their authored demo models. Check every emitted chunk.
           if (/^(?:lab\/|index\.ts$)/.test(kit) || /\.test\.ts$/.test(kit)) return true;
           if (/^(?:components\/(?:index|workbench|frame-designer|game-surface|layer-inspector|layer-row|schema-form|reference-picker)|runtime\/(?:frame-designer|recording-canvas))\.ts$/.test(kit)) return true;
-          return kit !== 'tokens.ts' && !/^(?:camp|components|runtime|layout|skin)\//.test(kit);
+          return kit !== 'tokens.ts' && !/^(?:camp|components|delve|runtime|layout|skin)\//.test(kit);
         }))].sort();
       if (forbidden.length > 0) {
         this.error(`Studio modules leaked into the game build. Keep @orchard/ui/studio imports in Studio:\n${forbidden.join('\n')}`);
@@ -68,7 +69,8 @@ export default defineConfig(({ command, mode }) => {
   return ({
   envDir: '../..',
   define: {
-    'import.meta.env.VITE_CLIENT_VERSION': JSON.stringify(clientPackage.version),
+    // Players see the number of the release, the one the changelog and the wiki use.
+    'import.meta.env.VITE_CLIENT_VERSION': JSON.stringify(releasePackage.version),
     'import.meta.env.VITE_PWA_BUILD_ID': JSON.stringify(pwaBuildId),
     // Static world S6: the game downloads atlas packs by need, never the consolidated atlas
     // (Studio's build does not set this). VITE_ATLAS_PACK_DELIVERY=0 builds the old delivery.
@@ -132,6 +134,8 @@ export default defineConfig(({ command, mode }) => {
             { name: 'world-bindings', test: /packages\/world-bindings\/src\// },
             { name: 'simulation', test: /packages\/sim\/src\// },
             { name: 'client-network', test: /packages\/client\/src\/net\// },
+            // Fetched when a player comes near a delve (delve-gate.ts), never with the game.
+            { name: 'delve', includeDependenciesRecursively: false, test: /packages\/ui\/src\/kit\/delve\// },
             {
               name: 'game-ui',
               test: /packages\/ui\/src\/(?!(?:assets|pixel-ui|sprite)\.ts$)/,

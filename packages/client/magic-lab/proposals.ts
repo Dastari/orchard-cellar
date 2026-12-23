@@ -1,16 +1,20 @@
 /** Spells that are only proposed: definitions in the same language as the live ones. Nothing here is part of the game. */
 import { burstArt, cloudArt, flameArt, orbArt, puffArt, ringArt, scorchArt, starArt } from '@orchard/engine/spell-effect-art';
 import { SPELL_RAMPS } from '@orchard/engine/spell-effect-catalogue';
+import { sigilArt } from '@orchard/engine/spell-effect-shapes';
+import { frostShard, mend, spark } from '@orchard/engine/spell-effects-roads';
 import type { SpellArt, SpellEffect, SpellRamp } from '@orchard/engine/spell-effects';
-import { ashArt, blotArt, boneRing, dentArt, flameRing, graveArt, helixArt, iceArt, meteorArt, mistArt, ribsArt, shadeArt, shaftArt, shardArt, shellArt, shroudArt, sigilArt, sliverArt, strandArt } from './proposal-art.js';
+
+export { frostShard, mend, spark };
+import { ashArt, blotArt, boneRing, dentArt, flameRing, graveArt, meteorArt, mistArt, ribsArt, shadeArt, shaftArt, shellArt, shroudArt, sigilArt, sliverArt, strandArt } from './proposal-art.js';
 
 const { fire: FIRE, ember: EMBER, smoke: SMOKE } = SPELL_RAMPS;
-const BOLT: SpellRamp = ['#2a2f78', '#4a62d8', '#7fa4ff', '#c4dcff', '#ffffff'], ICE: SpellRamp = ['#1c3a66', '#2f6ba6', '#58a6d8', '#94d6f0', '#d2f4fb', '#ffffff'], MEND: SpellRamp = ['#2f5a1e', '#5f9a2a', '#a9cf3e', '#f0e06a', '#fff6bc', '#ffffff'],
+const BOLT: SpellRamp = ['#2a2f78', '#4a62d8', '#7fa4ff', '#c4dcff', '#ffffff'],
   WARD: SpellRamp = ['#5a3a14', '#a8701c', '#e8b03a', '#ffdf86', '#fff6d2', '#ffffff'], TRAVEL: SpellRamp = ['#0f3a44', '#1f6f74', '#3fb3a8', '#7ff0d8', '#c9fff0', '#ffffff'], THUNDER: SpellRamp = ['#10131f', '#1b2033', '#2a3148', '#3d4762', '#586482', '#7d8aa6'], LIT: SpellRamp = ['#39426e', '#5a6aa6', '#8ea4e0', '#bcd0ff', '#e4efff', '#ffffff'],
-  SCAR: SpellRamp = ['#14141c', '#262838', '#3a4a86', '#5f86e8', '#a8c8ff', '#e6f0ff'], RIME: SpellRamp = ['#5f8fb4', '#86b8d4', '#aad6e8', '#cdeef6', '#ecfcff', '#ffffff'];
+  SCAR: SpellRamp = ['#14141c', '#262838', '#3a4a86', '#5f86e8', '#a8c8ff', '#e6f0ff'];
 /** Ichor has one tone and no light of its own. What it touches keeps a pale edge. */
 const INK: SpellRamp = Array.from({ length: 6 }, () => '#010201'), PALE: SpellRamp = ['#3d3c32', '#6e6b59', '#a29d84', '#d2ccb0', '#f3eed6'], FOG: SpellRamp = ['#434d42', '#5f6b5c', '#83907c', '#aab59e', '#d6decb'], BONE: SpellRamp = ['#1a1a15', '#7b7261', '#b9b196', '#efe8cc'], SOIL: SpellRamp = ['#17110f', '#33241d', '#523a2a', '#765640', '#010201'];
-const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, ICE_LIGHT = [150, 216, 255] as const, MEND_LIGHT = [255, 236, 176] as const, WARD_LIGHT = [255, 210, 120] as const, TRAVEL_LIGHT = [178, 232, 236] as const, DRINK = [104, 107, 112] as const, ASH_LIGHT = [214, 222, 204] as const;
+const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, WARD_LIGHT = [255, 210, 120] as const, TRAVEL_LIGHT = [178, 232, 236] as const, DRINK = [104, 107, 112] as const, ASH_LIGHT = [214, 222, 204] as const;
 /** A player's soles lie this far above the anchor that a spell is aimed at. */
 const SOLES = -8;
 const effect = (id: string, ramp: SpellRamp, after: number, layers: SpellEffect['layers'], lights: SpellEffect['lights'], more: Partial<SpellEffect> = {}): SpellEffect => ({ id, ramp, path: 'straight', aimLift: 8, after, layers, lights, ...more });
@@ -60,16 +64,6 @@ const crackle = (id: string): SpellEffect['layers'] => [
   { kind: 'sprite', phase: 'charge', at: 'tip', depth: 'front', art: orbArt(`${id}-seed`, 2.5, [1, 4], 2, 4, 111), every: 1 }];
 const struck = (from: number, cells: boolean): SpellEffect['layers'] => [
   { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', cells, count: cells ? 26 : 15, life: 11, burst: true, from, radius: [2, 17], squash: .7, hop: 7, rise: -5, tone: [4, 1], size: [1.5, .5] }];
-export const spark = effect('spark', BOLT, 70, [...crackle('spark'),
-  { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('spark-release', 9, [1, 4], 4), to: 4 },
-  { kind: 'arc', phase: 'impact', at: 'origin', end: 'aim', depth: 'front', bend: 7, every: 2, width: 1, branches: 3, tone: [1, 4], to: 5 },
-  { kind: 'arc', phase: 'impact', at: 'aim', end: 'aim', endDy: -8, depth: 'front', bend: 6, every: 2, width: 1, branches: 0, tone: [1, 4], hop: 1, from: 3, to: 9 },
-  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', art: starArt('spark-hit', 13, [1, 4], 5, .5), to: 5 },
-  { kind: 'cells', phase: 'impact', at: 'aim', depth: 'front', art: starArt('spark-jump', 11, [1, 4], 5, .3), stagger: 0, life: 5, scatter: 0, from: 5, dy: -8 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: scorchArt('spark-scar', 7, [0, 5], 8, 113), ramp: SCAR, lit: true, from: 1, to: 60, fade: 24 },
-  ...struck(0, false), ...struck(4, true),
-  { kind: 'arc', phase: 'impact', at: 'aim', end: 'aim', depth: 'front', dx: -6, dy: 5, endDx: 6, endDy: -7, bend: 5, every: 3, width: .5, branches: 0, tone: [1, 3], from: 9, to: 26, decorative: true },
-], [glow(BOLT_LIGHT, 3), { phase: 'release', at: 'origin', colour: BOLT_LIGHT, tiles: 4.6, curve: [0, 1.3, 3, .8, 7, 0] }, { phase: 'impact', at: 'aim', colour: [214, 228, 255], tiles: 6.6, curve: [0, 1.9, 3, 1.1, 10, .5, 26, 0], flash: true }, { phase: 'impact', at: 'aim', cell: 0, dy: -8, colour: BOLT_LIGHT, tiles: 5, curve: [3, 0, 4, 1.2, 9, .6, 18, 0] }]);
 
 export const chainLightning = effect('chain_lightning', BOLT, 90, [...crackle('chain'),
   { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('chain-release', 11, [1, 4], 4), to: 4 },
@@ -101,31 +95,8 @@ export const thunderhead = effect('thunderhead', BOLT, 130, [...crackle('thunder
   ...BOLTS.flatMap(([at, dx, dy]) => [{ phase: 'impact', at: 'ground', dx, dy: dy - 4, colour: [214, 228, 255], tiles: 8, curve: [at, 1.9, at + 3, 1.2, at + 8, .5, at + 16, 0], flash: true }, { phase: 'impact', at: 'aim', dy: -66, colour: BOLT_LIGHT, tiles: 6, curve: [at - 1, 1.3, at + 4, .7, at + 9, 0] }] as const)], { path: 'lob', lobLift: 72, aimLift: 0, aim: 'point' });
 
 // ---- frost ----
-export const frostShard = effect('frost_shard', ICE, 120, [...gather('frost', [1, 5], 2.6, -.4),
-  { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('frost-release', 9, [1, 5], 4), to: 4 },
-  { kind: 'trail', phase: 'flight', at: 'head', depth: 'front', art: puffArt('frost-trail', 3.4, [0, 4], 7, 131), spacing: 5, life: 8, jitter: 3, rise: -3, alpha: .8 },
-  { kind: 'motes', phase: 'flight', at: 'head', depth: 'front', count: 12, life: 7, radius: [2, 20], cone: -.45, rise: -4, tone: [5, 2], size: [1, .5], decorative: true },
-  { kind: 'sprite', phase: 'flight', at: 'head', depth: 'front', art: shardArt('frost-shard', 9.5, [0, 5]), turn: true },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: scorchArt('frost-rime', 19, [0, 4], 9, 133), ramp: RIME, lit: true, alpha: .85, from: 1, to: 118, fade: 40 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: ringArt('frost-ring', 24, [1, 5], 7, 1.8), to: 7 },
-  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', art: starArt('frost-hit', 15, [1, 5], 5, .4), to: 5 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'behind', art: iceArt('frost-ice-back', 27, [0, 5], 'back'), to: 70 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'front', art: iceArt('frost-ice-front', 21, [0, 5], 'front'), to: 70 },
-  { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', count: 20, life: 16, burst: true, radius: [3, 25], squash: .6, hop: 11, rise: -7, tone: [5, 1], size: [2, .5] },
-  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', from: 50, count: 18, life: 13, burst: true, radius: [3, 19], squash: .5, hop: 9, tone: [5, 1], size: [2, .5] },
-  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', count: 9, life: 24, from: 6, to: 90, radius: [4, 21], squash: .5, rise: 5, sway: 3, tone: [4, 5], size: [1, 1], look: 'star', decorative: true },
-], [glow(ICE_LIGHT, 3), { phase: 'flight', at: 'head', colour: ICE_LIGHT, tiles: 3.8, curve: [0, 1, 60, 1] }, { phase: 'impact', at: 'aim', colour: [196, 236, 255], tiles: 6, curve: [0, 1.7, 4, 1, 12, .75], flash: true }, { phase: 'impact', at: 'aim', colour: ICE_LIGHT, tiles: 3.8, curve: [10, .75, 48, .65, 70, .2, 90, 0] }], { aim: 'point' });
 
 // ---- care ----
-export const mend = effect('mend', MEND, 74, [...gather('mend', [1, 5], 2.6),
-  { kind: 'trail', phase: 'flight', at: 'head', depth: 'front', art: puffArt('mend-trail', 2.6, [1, 5], 6, 141), spacing: 5, life: 8, jitter: 4, rise: 3 },
-  { kind: 'sprite', phase: 'flight', at: 'head', depth: 'front', art: orbArt('mend-head', 3.4, [1, 5], .7, 4, 143), every: 1 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', dy: SOLES, art: sigilArt('mend-sign', 17, [1, 5], 6, 14, .5, .16), to: 54 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'behind', dy: SOLES, art: helixArt('mend-back', 13, 40, 'back', [0, 4]), every: 1.7, from: 2, to: 44 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, art: helixArt('mend-front', 13, 40, 'front', [1, 5]), every: 1.7, from: 2, to: 44 },
-  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, count: 16, life: 17, from: 2, to: 62, radius: [4, 15], squash: .5, rise: 36, sway: 2, tone: [4, 1], size: [1.5, .5] },
-  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, count: 7, life: 15, from: 6, to: 70, radius: [3, 13], squash: .5, rise: 30, tone: [5, 3], size: [2, 1], decorative: true },
-], [glow(MEND_LIGHT, 2.8), { phase: 'flight', at: 'head', colour: MEND_LIGHT, tiles: 3, curve: [0, .9, 60, .9] }, { phase: 'impact', at: 'ground', dy: -20, colour: MEND_LIGHT, tiles: 5, curve: [0, .7, 8, 1.2, 40, 1, 70, 0] }], { aimLift: 20 });
 
 export const ward = effect('ward', WARD, 104, [...gather('ward', [1, 5], 2.6),
   { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'ground', art: sigilArt('ward-sign', 25, [1, 5], 10, 18, .4, .08), to: 100 },

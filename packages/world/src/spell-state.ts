@@ -1,0 +1,60 @@
+import { table, t } from 'spacetimedb/server';
+import type { WorldReducerContext as Context } from './index.js';
+
+/**
+ * What a spell leaves on someone or something for a while: a wet enemy, a slowed one, a player who is being mended.
+ * One row per subject and kind, public, so that every viewer sees it without following the cast that made it. A new
+ * one takes the place of the old. The painter of a kind is in the engine's `SPELL_STATE_EFFECTS`.
+ */
+export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed'] as const;
+export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
+export const spell_state = table(
+  {
+    name: 'spell_state', public: true,
+    indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }],
+  },
+  {
+    /** `subject|kind` */
+    id: t.string().primaryKey(),
+    spaceId: t.u16(),
+    /** `npc:12`, `player:<identity>` or `object:7`. */
+    subject: t.string(),
+    kind: t.string(),
+    /** What the kind counts: percent slower, hundredths of Health still to come. */
+    amount: t.u32(),
+    since: t.u64(),
+    until: t.u64(),
+    owner: t.identity(),
+  },
+);
+export type SpellState = NonNullable<ReturnType<Context['db']['spell_state']['id']['find']>>;
+type Db = Pick<Context['db'], 'spell_state'>;
+
+export const npcSubject = (id: bigint) => `npc:${id}`;
+export const playerSubject = (identity: Context['sender']) => `player:${identity.toHexString()}`;
+export const objectSubject = (id: bigint) => `object:${id}`;
+
+/** The state while it lasts. */
+export function spellState(db: Db, subject: string, kind: SpellStateKind, tick: bigint): SpellState | null {
+  const row = db.spell_state.id.find(`${subject}|${kind}`);
+  return row && row.until > tick ? row : null;
+}
+export function setSpellState(db: Db, state: Omit<SpellState, 'id' | 'kind'> & { readonly kind: SpellStateKind }): void {
+  const row = { ...state, id: `${state.subject}|${state.kind}` };
+  if (db.spell_state.id.find(row.id)) db.spell_state.id.update(row);
+  else db.spell_state.insert(row);
+}
+/** Takes away what is over. */
+export function endSpellStates(db: Db, tick: bigint): void {
+  for (const row of [...db.spell_state.iter()]) if (row.until <= tick) db.spell_state.id.delete(row.id);
+}
+
+/** How fast an enemy still moves, in percent. */
+export function enemyPace(db: Db, npcId: bigint, tick: bigint): number {
+  return 100 - Math.min(90, spellState(db, npcSubject(npcId), 'slowed', tick)?.amount ?? 0);
+}
+/** For steps of a fixed length: a slow enemy leaves out its share of the ticks, evenly spread. */
+export function enemySteps(db: Db, npcId: bigint, tick: bigint): boolean {
+  const pace = BigInt(enemyPace(db, npcId, tick));
+  return (tick * pace) % 100n < pace;
+}

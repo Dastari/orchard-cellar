@@ -8,8 +8,10 @@ const read=async(name:string)=>JSON.parse(await readFile(resolve(directory,`${na
 const items=await read('items'),recipes=await read('recipes'),shops=await read('shops'),npcs=await read('npcs');
 const pack=buildHearthEquipmentAcquisition(new Map(items.map(raw=>{const item=parseItemDefinition(raw);return [item.id,item];})));
 const merge=(existing:{id:string}[],additions:readonly {id:string}[])=>{
- const ids=new Set(additions.map(row=>row.id));
- return [...existing.filter(row=>!ids.has(row.id)),...additions].sort((a,b)=>a.id.localeCompare(b.id));
+ const ids=new Set(additions.map(row=>row.id)),before=new Map(existing.map(row=>[row.id,row as {trade?:string;experience?:number}]));
+ // What a recipe teaches is authored in the content pack: writing the recipe again keeps it.
+ const keep=(row:{id:string})=>{const {trade,experience}=before.get(row.id)??{};return {...row,...(trade===undefined?{}:{trade}),...(experience===undefined?{}:{experience})};};
+ return [...existing.filter(row=>!ids.has(row.id)),...additions.map(keep)].sort((a,b)=>a.id.localeCompare(b.id));
 };
 if(!shops.some(shop=>shop.id==='shop:willow_archivist'))shops.push({id:'shop:willow_archivist',kind:'shop',schemaVersion:1,currency:{kind:'bronze'},offers:[]});
 if(!npcs.some(npc=>npc.id==='npc:willow_archivist'))throw new Error('missing_willow_archivist');

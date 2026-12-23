@@ -251,6 +251,55 @@ describe('desktop HUD arrangement', () => {
   });
 });
 
+describe('buttons of a homestead in the shortcut row', () => {
+  const all = ['system', 'build', 'crafting', 'weapon', 'workshop', 'railway'].map(id => `game.hud.${id}`);
+  const menus = { workshop: { name: 'Workshop', open: false }, railway: { name: 'Railway', open: true } };
+  const clash = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  const at = (width: number, height: number, touch: boolean, swapped = false, bottomOffset = 0) => {
+    const f = fixture(width, height), toggleMenu = vi.fn(); Object.assign(f.callbacks, { toggleMenu });
+    f.host.update({ ...model(), controls: { build: true, ...menus }, ...(touch ? { touchControls: { enabled: true, preferences: { swapped, bottomOffset, shortcuts: 6 } } } : {}) });
+    return { ...f, toggleMenu };
+  };
+  it('stand in one row with the others on desktops and phones, clear of the thumbs, the hotbar and the purse', () => {
+    for (const [width, height, touch] of [[960, 540, false], [640, 360, false], [390, 844, true], [375, 812, true], [844, 390, true], [667, 375, true], [568, 320, true]] as const)
+      for (const swapped of touch ? [false, true] : [false]) for (const bottomOffset of touch ? [0, 120] : [0]) {
+        const f = at(width, height, touch, swapped, bottomOffset), where = `${width}x${height} ${swapped} ${bottomOffset}`;
+        const row = all.map(id => f.node('hotbarVitals', id)); expect(new Set(row.map(({ rect }) => rect.y)).size, where).toBe(1);
+        const others = [...Array.from({ length: 10 }, (_, i) => `game.hud.hotbar.slot.${i}`), 'game.hud.purse'].map(id => f.node('hotbarVitals', id));
+        for (const disc of row) for (const other of others) expect(clash(disc.rect, other.rect), `${where} ${disc.id}/${other.id}`).toBe(false);
+        for (const slot of others.slice(0, 10)) expect(clash(slot.rect, others[10]!.rect), `${where} ${slot.id}/purse`).toBe(false);
+        if (!touch) continue;
+        const l = touchControlLayout(width, height, { swapped, bottomOffset, shortcuts: 6 }), r = l.joystickRadius + 8;
+        const thumbs = [{ x: l.joystickCenter.x - r, y: l.joystickCenter.y - r, width: r * 2, height: r * 2 }, l.blockButton, l.dodgeButton, l.interactButton, l.jumpButton, l.secondaryButton];
+        for (const surface of Object.keys(f.host.roots) as GameHudSurface[]) for (const { element } of f.host.roots[surface].entries()) if (element.focusable)
+          for (const thumb of thumbs) expect(clash(element.clip, thumb), `${where} ${element.id}`).toBe(false);
+      }
+  });
+  it('keep out of the way of the thumbs where a row has no room, and wrap on the page of the smallest phone', () => {
+    for (const [width, height] of [[360, 780], [412, 915], [430, 932], [320, 640], [480, 320], [320, 180]] as const) for (const swapped of [false, true]) {
+      const f = at(width, height, true, swapped), l = touchControlLayout(width, height, { swapped, bottomOffset: 0, shortcuts: 6 }), r = l.joystickRadius + 8;
+      const thumbs = [{ x: l.joystickCenter.x - r, y: l.joystickCenter.y - r, width: r * 2, height: r * 2 }, l.blockButton, l.dodgeButton, l.interactButton, l.jumpButton, l.secondaryButton];
+      const discs = f.host.roots.hotbarVitals.entries().filter(({ element }) => all.includes(element.id)).map(({ element }) => element);
+      for (const [at, disc] of discs.entries()) {
+        for (const thumb of thumbs) expect(clash(disc.clip, thumb), `${width}x${height} ${disc.id}`).toBe(false);
+        for (const other of discs.slice(at + 1)) expect(clash(disc.rect, other.rect), `${width}x${height} ${disc.id}/${other.id}`).toBe(false);
+        expect(disc.rect.x + disc.rect.width).toBeLessThanOrEqual(width);
+      }
+      expect(discs).toHaveLength(6);
+    }
+  });
+  it('have a picture, a name and a press of their own, and are gone where there is nothing to open', () => {
+    const f = at(640, 360, false), root = f.host.roots.hotbarVitals;
+    expect(art.skin.icon['hud.workshop'] && art.skin.icon['hud.railway']).toBeTruthy();
+    f.click('hotbarVitals', 'game.hud.workshop'); f.click('hotbarVitals', 'game.hud.railway');
+    expect(f.toggleMenu.mock.calls).toEqual([['workshop'], ['railway']]);
+    root.focus.set(f.node('hotbarVitals', 'game.hud.workshop'), 'keyboard'); root.arrange();
+    expect(root.entries().some(({ element }) => element.kind === 'text' && element.label === 'Workshop')).toBe(true);
+    f.host.update(model()); root.arrange();
+    expect(root.entries().filter(({ element }) => /workshop|railway/u.test(element.id))).toEqual([]);
+  });
+});
+
 describe('BUG-029 combined compact touch and HUD', () => {
  const intersects = (a: {x:number;y:number;width:number;height:number}, b: {x:number;y:number;width:number;height:number}) => a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0 && a.x < b.x+b.width && b.x < a.x+a.width && a.y < b.y+b.height && b.y < a.y+a.height;
  function touchModel(swapped=false,bottomOffset=0):GameHudModel { const original=model(); return {...original, trackedQuestCount:1, touchControls:{enabled:true,preferences:{swapped,bottomOffset}}, zone:{...original.zone,watch:{time:'12:00',date:'Summer 24',moon:'Waxing moon'}}}; }

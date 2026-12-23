@@ -1,0 +1,37 @@
+{
+  "name": "spell_frost_hit",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -15,
+  "polyphony": 3,
+  "synth": {
+    "wave": "triangle",
+    "frequencyHz": 1760,
+    "attackMs": 1,
+    "decayMs": 120,
+    "sustain": 0.04,
+    "releaseMs": 320,
+    "slideHzPerSecond": -600,
+    "noiseMix": 0.3,
+    "filter": {
+      "type": "bandpass",
+      "frequencyHz": 2100,
+      "q": 1.6
+    },
+    "reverbSend": 0.3
+  },
+  "jitter": {
+    "pitch": [
+      -0.05,
+      0.05
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -1.2,
+      0.6
+    ]
+  }
+}

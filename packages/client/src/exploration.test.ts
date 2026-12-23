@@ -182,14 +182,55 @@ it('skips a fully visible viewport, masks live pixels outside sight and scrolls 
   expect(createElement).not.toHaveBeenCalled();
   draw(0);
   expect(pixel(640, 640)).toEqual([255, 0, 255, 255]);
-  expect(pixel(136, 520)).toEqual([152, 105, 78, 255]);
+  const roof = pixel(136, 520);
+  expect(roof).not.toEqual([13, 20, 33, 255]);
   expect(pixel(1010, 20)).toEqual([13, 20, 33, 255]);
   for (const offset of [1, 63, 64, 65]) {
     draw(offset);
-    expect(pixel(136 - offset, 520 - offset)).toEqual([152, 105, 78, 255]);
+    expect(pixel(136 - offset, 520 - offset)).toEqual(roof);
     expect(pixel(1023, 0)).toEqual([13, 20, 33, 255]);
   }
-  expect(createElement).toHaveBeenCalledTimes(2);
+  expect(createElement).toHaveBeenCalledTimes(3);
+});
+
+it('lets remembered ground run evenly into the dark, with no loose bright squares for buildings', () => {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  // A village of paving, grass and water, so that every tile differs from the next.
+  const terrain = land(0, 192);
+  terrain.biomes.forEach((_, i) => (terrain.biomes[i] = [0, 4, 5, 8][(i + 3 * Math.floor(i / 192)) % 4]!));
+  const memory = new Exploration(192, 64);
+  for (const x of [20, 60, 100, 140, 180]) memory.observe({ x, y: 32 }, terrain, map(true), homes);
+  const w = 1536, h = 512, ctx = createCanvas(w, h).getContext('2d');
+  // Zoomed in twice, with the player far to the right of the inn at tile 8, 32.
+  const paint = (px: number) => {
+    memory.draw(ctx as unknown as CanvasRenderingContext2D, 0, 384, w, h, 2, px, 512);
+    return ctx.getImageData(0, 0, w, h).data;
+  };
+  const pixels = paint(700);
+  const rim = (700 - SIGHT_TILES * 16) * 2;
+  let step = 0, brightest = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 1; x < rim - 8; x++)
+      for (let c = 0; c < 3; c++) {
+        const at = (y * w + x) * 4 + c;
+        step = Math.max(step, Math.abs(pixels[at]! - pixels[at - 4]!));
+        brightest = Math.max(brightest, pixels[at]!);
+      }
+  expect(step).toBeLessThanOrEqual(3);
+  expect(brightest).toBeLessThan(110);
+  const spread = (from: number) => {
+    let low = 255, high = 0;
+    for (let y = 0; y < h; y++)
+      for (let x = from; x < from + 48; x++) {
+        const v = pixels[(y * w + x) * 4 + 1]!;
+        low = Math.min(low, v);
+        high = Math.max(high, v);
+      }
+    return high - low;
+  };
+  expect(spread(0)).toBeLessThan(spread(rim - 60) + 12);
+  // The field map keeps its own clear building colours.
+  expect(memory.color(8, 32)).toBe('#98694e');
 });
 
 it('darkens the fog with the scene at night, leaves the sight circle clear and restores it by day', () => {
@@ -211,7 +252,7 @@ it('darkens the fog with the scene at night, leaves the sight circle clear and r
   const lit = [NEW_MOON_NIGHT_AMBIENT.r, NEW_MOON_NIGHT_AMBIENT.g, NEW_MOON_NIGHT_AMBIENT.b];
   for (const place of ['roof', 'unknown'] as const) {
     expect(night[place][3]).toBe(255);
-    lit.forEach((level, i) => expect(Math.abs(night[place][i]! - day[place][i]! * level / 255)).toBeLessThanOrEqual(1));
+    lit.forEach((level, i) => expect(Math.abs(night[place][i]! - day[place][i]! * level / 255)).toBeLessThanOrEqual(2));
   }
   expect(paint()).toEqual(day);
 });

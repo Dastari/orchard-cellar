@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { URL } from 'node:url';
+import { residentSheets } from '../packages/client/src/gameplay-resident-build.ts';
 import { DEFAULT_SHARED_NODE_MODULES, resolveSharedNodeModulesDir, sharedNodeModulesPlugin } from './profile-gpu-capability.mjs';
 
 async function importViteBuild() {
@@ -39,7 +40,7 @@ export async function bundleHarness() {
     publicDir: false,
     logLevel: 'error',
     resolve: { alias },
-    plugins: [sharedNodeModulesPlugin(resolveSharedNodeModulesDir())],
+    plugins: [residentSheets(), sharedNodeModulesPlugin(resolveSharedNodeModulesDir())],
     build: {
       target: 'esnext',
       write: false,

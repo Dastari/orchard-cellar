@@ -1,8 +1,9 @@
 import { createRng, nextRng, type RngState } from './rng.js';
+import type { Modifier } from './modifiers.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import type { EnemyContentDefinition, EnemyDelvePoolEntry } from './content/outdoor-encounter-definition.js';
-import type {DelveBoonModifierCode,DelveBoonUpgradeContentDefinition,UpgradeContentDefinition} from './content/world-definition.js';
+import type {DelveBoonCardContent,DelveBoonModifierCode,DelveBoonUpgradeContentDefinition,UpgradeContentDefinition} from './content/world-definition.js';
 
 export const ROGUE_ROOM_SIZE_TILES = 32;
 export const ROGUE_RUN_ROOM_COUNT = 12;
@@ -55,6 +56,7 @@ export interface RogueUpgradeDefinition {
     | 'healing'
     | 'knockback';
   readonly baseMagnitudePermille: number;
+  readonly card?: DelveBoonCardContent;
 }
 
 export interface RogueUpgradeOffer {
@@ -96,7 +98,8 @@ export function activeRogueUpgradeDefinitions(registry:RogueBoonRegistry):readon
       ||BOON_MODIFIER_BY_CODE[code]===undefined||!Number.isSafeInteger(magnitude)||magnitude<1||magnitude>65_535
       ||definition.displayName.trim()===''||definition.description.trim()==='')return null;
     ids.add(id);byCode.set(code,Object.freeze({id,name:definition.displayName,description:definition.description,
-      modifierKind:BOON_MODIFIER_BY_CODE[code],baseMagnitudePermille:magnitude}));
+      modifierKind:BOON_MODIFIER_BY_CODE[code],baseMagnitudePermille:magnitude,
+      ...(definition.delveCard===undefined?{}:{card:definition.delveCard})}));
   }
   const ordered=BOON_CODE_ORDER.map(code=>byCode.get(code));
   if(ordered.some(definition=>definition===undefined))return null;
@@ -110,6 +113,14 @@ const RARITY_MAGNITUDE: Readonly<Record<RogueRarity, number>> = {
   epic: 1_900,
   legendary: 2_400,
 };
+
+/** What the Cellar Trader asks, in embers. A run meets its first Trader in room 3 at the earliest, with at most 12
+ * embers from two fights, so the first price stays below that. */
+export const DELVE_SHOP_PRICE = Object.freeze({ firstRoomNumber: 2, base: 8, perRoom: 4, perSlot: 3 });
+export function delveShopPrice(roomNumber: number, slot: number): number {
+  return DELVE_SHOP_PRICE.base + Math.max(0, roomNumber - DELVE_SHOP_PRICE.firstRoomNumber) * DELVE_SHOP_PRICE.perRoom
+    + slot * DELVE_SHOP_PRICE.perSlot;
+}
 
 const DIRECTION_TILES: Readonly<Record<RogueDirection, RogueTilePoint>> = {
   north: { tileX: 16, tileY: 2 },
@@ -347,7 +358,7 @@ export function generateRogueUpgradeOffers(
       upgradeId,
       rarity,
       magnitudePermille: Math.round(definition.baseMagnitudePermille * rogueRarityMultiplier(rarity) / 1_000),
-      cost: kind === 'shop' ? 12 + roomNumber * 2 + slot * 3 : 0,
+      cost: kind === 'shop' ? delveShopPrice(roomNumber, slot) : 0,
     });
   }
   return offers;
@@ -412,4 +423,22 @@ export function generateRogueWave(
 
 export function rogueUpgradeDefinition(registry:RogueBoonRegistry,id:string):RogueUpgradeDefinition|null {
   return activeRogueUpgradeDefinitions(registry)?.find((upgrade)=>upgrade.id===id)??null;
+}
+
+export interface RogueOwnedUpgrade { readonly upgradeId: string; readonly magnitudePermille: number }
+const BOON_TARGET: Readonly<Partial<Record<RogueUpgradeDefinition['modifierKind'], Pick<Modifier, 'target' | 'layer'>>>> = {
+  sword_damage: { target: 'attackPower', layer: 'pctAdd' }, bow_damage: { target: 'rangedPower', layer: 'pctAdd' },
+  attack_speed: { target: 'swingSpeed', layer: 'pctAdd' }, max_health: { target: 'maxHealth', layer: 'pctAdd' },
+  // Whole points of chance: 50 permille raises 10% to 15%.
+  critical_chance: { target: 'criticalChance', layer: 'flat' },
+};
+/** What the boons of a run change about the player. Healing works once, when it is taken; speed and push are read where
+ * they apply. The server and the client both use this, so the numbers a player sees are the ones that count. */
+export function rogueUpgradeModifiers(registry: RogueBoonRegistry, owned: Iterable<RogueOwnedUpgrade>): readonly Modifier[] {
+  return [...owned].flatMap((upgrade): readonly Modifier[] => {
+    const kind = rogueUpgradeDefinition(registry, upgrade.upgradeId)?.modifierKind;
+    const applied = kind === undefined ? undefined : BOON_TARGET[kind];
+    return applied === undefined ? [] : [{ id: `rogue.${upgrade.upgradeId}`, ...applied,
+      value: (kind === 'attack_speed' ? -1 : 1) * upgrade.magnitudePermille * 10, source: 'environment' }];
+  });
 }

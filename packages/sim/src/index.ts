@@ -27,6 +27,7 @@ export * from './new-player-loadout.js';
 export * from './inventory-layout.js';
 export * from './recipes.js';
 export * from './crafting.js';
+export * from './trades.js';
 export * from './content/object-collision.js';
 export * from './smelting.js';
 export * from './commerce.js';
@@ -44,6 +45,7 @@ export * from './skill-effects.js';
 export * from './ranged.js';
 export * from './raised-terrain-autotile.js';
 export * from './terrain-tilesets.js';
+export * from './paving-ground.js';
 export * from './terrain/tileset-registry.js';
 export * from './terrain/terrain-override-validation.js';
 export * from './cave-autotile.js';
@@ -75,6 +77,7 @@ export * from './map-document.js';
 export * from './map-document-v3.js';
 export * from './object-bounds.js';
 export * from './standing-room.js';
+export * from './way-out.js';
 export * from './authored-map-obstacles.js';
 export * from './map-document-delta.js';
 export * from './map-scatter.js';
@@ -115,6 +118,7 @@ export * from './content/object-definition.js';
 export * from './content/object-archetype.js';
 export * from './content/stateful-components.js';
 export * from './content/object-capabilities.js';
+export * from './placeable-reach.js';
 export * from './content/processor-authority.js';
 export * from './content/loot-definition.js';
 export * from './content/loot-statistics.js';
@@ -163,6 +167,7 @@ export * from "./hearth-encounters.js";
 export * from "./hearth-enemy-behavior.js";
 export * from './hearth-warden.js';
 export * from './hearth-travel.js';
+export * from './travel.js';
 
 export * from './hearth-lobby.js';
 
@@ -201,12 +206,16 @@ export * from './hearth-stash-endpoints.js';
 export * from './hearth-danger-notice.js';
 
 export * from './farming-skills.js';
-export * from './magic-skills.js';
+export * from './protected-places.js';
+export * from './spell-book.js';
+export * from './spell-budget.js';
 export * from './fruit-seeds.js';
 
 export * from './orchard-harvest.js';
 
 export * from './delve-keepsake.js';
+export * from './delve-record.js';
+export * from './delve-boon-card.js';
 
 export * from './connected-boundaries.js';
 export * from './turf-bank.js';
@@ -230,6 +239,7 @@ export * from './traversal-medium.js';
 export * from './content/world-rules-definition.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
+export * from './content/spell-definition.js';
 export * from './content/gear-catalogue.js';
 export * from './item-gear.js';
 export * from './content/runtime-traversal.js';
