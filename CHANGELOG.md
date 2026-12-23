@@ -6,6 +6,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - The village's stalls, benches, tables, flower tubs, notice board, woodpile and lamps are drawn anew. Every stall shows what it sells.
 - Hedges, stone walls, the fences and gates of the village and the rose arch are drawn anew. Walls carry pillars only where they end, turn or meet; every join closes without a gap.
+- You can place furniture and hang things on the wall while you stand right at the wall. Before, the game said "Keep an escape route open" for no reason.
 - Fin's hut, his small dock and the mossy rocks of the camps are drawn anew.
 - Bob's farm is drawn anew: farmhouse, red barn, well, hay, scarecrow, trough, Jane's stone, flower pots, the wooden and white fences and the gate. The fences you build look the same way and meet without gaps.
 - Marlow's and Fin's camps are drawn anew: both tents, the camp fire in its ring of stones with a flame that climbs and throws sparks, the cooking fire with a pot under a tripod, log bench, stump seat, stool, folding chair and fishing rod. The barrels everywhere look the same way.
