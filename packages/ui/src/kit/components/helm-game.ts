@@ -2,6 +2,7 @@ import { drawOutlinedPixelText, measurePixelText } from '../../pixel-ui.js';
 import type { UiRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed } from '../layout/box.js';
+import { paintUiSkin } from './art.js';
 import { paintUiHudPlaque, UI_HUD_INK } from './hud-game.js';
 import { paintUiTouchDisc, paintUiTouchKnob, uiTouchDiscCentre, type UiTouchTone } from './touch-game.js';
 
@@ -9,6 +10,7 @@ import { paintUiTouchDisc, paintUiTouchKnob, uiTouchDiscCentre, type UiTouchTone
 export interface UiHelmModel {
   readonly heading: number; readonly sail: 0 | 1 | 2; readonly windFrom: number; readonly steer: -1 | 0 | 1;
   readonly anchor: 'up' | 'dropping' | 'down' | 'raising'; readonly anchorRefused?: boolean; readonly words: string;
+  /** Carries a compass (UI-D6). Without one the helm shows only what one sees from the deck. */ readonly compass: boolean;
 }
 type Art = Parameters<typeof paintUiTouchDisc>[1];
 type Dot = readonly [number, number];
@@ -138,16 +140,29 @@ export function paintUiHelmCompass(context: CanvasRenderingContext2D, art: Art, 
     drawOutlinedPixelText(context, art.pixel, letter, Math.round(x - measurePixelText(letter, 1, font) / 2), Math.round(y - 4), { color: index === 0 ? '#a63d3c' : '#634a48', outlineColor: CLOTH[4] });
   }
   shipFromAbove(model.heading, model.sail, model.windFrom, model.steer).paint(context, cx, cy);
+  paintWind(context, cx, cy, radius * 2, model.windFrom, model.heading);
+}
+/** The wind as an arrowhead that blows inwards, `rim` dots from the middle. */
+function paintWind(context: CanvasRenderingContext2D, cx: number, cy: number, rim: number, windFrom: number, heading: number): void {
   // Wind from the stern or the side is fair, from ahead it is foul.
-  const against = Math.cos((model.windFrom - model.heading) * Math.PI * 2), [shade, face] = WIND[against > .85 ? 2 : against > .3 ? 1 : 0]!;
-  const pennant = new Sketch(160), at = turned(model.windFrom, 79.5), rim = radius * 2;
+  const against = Math.cos((windFrom - heading) * Math.PI * 2), [shade, face] = WIND[against > .85 ? 2 : against > .3 ? 1 : 0]!;
+  const pennant = new Sketch(160), at = turned(windFrom, 79.5);
   pennant.shape([at(rim - 20, 0), at(rim + 3, 12), at(rim - 2, 0), at(rim + 3, -12)], face);
   pennant.shape([at(rim - 20, 0), at(rim - 2, 0), at(rim + 3, -12)], shade);
   pennant.outline(INK).paint(context, cx, cy);
 }
+/** Without a compass: the own deck from above, bow always ahead, and where the wind meets it. No north and no course. */
+export function paintUiHelmDeck(context: CanvasRenderingContext2D, art: Art, r: UiRect, model: UiHelmModel): void {
+  const size = 66, x = Math.round(r.x + (r.width - size) / 2), y = Math.round(r.y + (r.height - size) / 2), cx = x + size / 2, cy = y + size / 2, wind = model.windFrom - model.heading;
+  paintUiSkin(context, art.skin.frame, 'thin', { x, y, width: size, height: size });
+  context.fillStyle = WOOD[0]; context.fillRect(x + 3, y + 3, size - 6, size - 8);
+  context.fillStyle = '#33232e'; context.fillRect(x + 4, y + 5, size - 8, size - 11);
+  shipFromAbove(0, model.sail, wind, model.steer).paint(context, cx, cy - 1);
+  paintWind(context, cx, cy - 1, 52, wind, 0);
+}
 const ANCHOR_CHAIN = { up: 0, raising: 2, dropping: 4, down: 5 } as const;
 
-/** The helm on a screen with keys: sail, compass, anchor, and one line of words above. */
+/** The helm on a screen with keys: sail, compass or deck, anchor, and one line of words above. */
 export function uiHelm(options: { readonly model: () => UiHelmModel; readonly touch?: boolean }): UiElement {
   const compass = 70, plaque = 32, gap = 3, width = options.touch ? 120 : compass + (plaque + gap) * 2, height = compass + 13;
   return new UiElement({ id: 'hud.helm', kind: 'hud-helm', label: 'Helm', style: { width: uiFixed(width), height: uiFixed(height), shrink: 0 },
@@ -167,7 +182,7 @@ export function uiHelm(options: { readonly model: () => UiHelmModel; readonly to
         drawOutlinedPixelText(context, art.pixel, 'W', sail.x + 3, sail.y + 3, key); drawOutlinedPixelText(context, art.pixel, 'S', sail.x + 3, sail.y + 23, key);
         drawOutlinedPixelText(context, art.pixel, 'R', anchor.x + 3, anchor.y + 3, key);
       }
-      paintUiHelmCompass(context, art, { x: left, y: top, width: compass, height: compass }, model);
+      (model.compass ? paintUiHelmCompass : paintUiHelmDeck)(context, art, { x: left, y: top, width: compass, height: compass }, model);
     } });
 }
 

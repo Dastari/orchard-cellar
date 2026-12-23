@@ -347,10 +347,10 @@ function touchHud(ui: UiFactory, mocks: UiLabMocks, landscape = false, thumbs = 
 }
 /** The helm of a ship in the moments a player meets: running before the wind, beating against it, turning, and at anchor. */
 const HELMS: Readonly<Record<'fair' | 'foul' | 'turning' | 'anchor', UiHelmModel>> = {
-  fair: { heading: 4 / 16, sail: 2, windFrom: 12.6 / 16, steer: 0, anchor: 'up', words: 'Full sail, wind from behind' },
-  foul: { heading: 2 / 16, sail: 2, windFrom: 2.4 / 16, steer: 0, anchor: 'up', words: 'Full sail, wind from ahead' },
-  turning: { heading: 7 / 16, sail: 1, windFrom: 3 / 16, steer: 1, anchor: 'up', words: 'Half sail, wind from the side' },
-  anchor: { heading: 10 / 16, sail: 0, windFrom: 6 / 16, steer: 0, anchor: 'down', words: 'At anchor' },
+  fair: { heading: 4 / 16, sail: 2, windFrom: 12.6 / 16, steer: 0, anchor: 'up', words: 'Full sail, wind from behind', compass: true },
+  foul: { heading: 2 / 16, sail: 2, windFrom: 2.4 / 16, steer: 0, anchor: 'up', words: 'Full sail, wind from ahead', compass: true },
+  turning: { heading: 7 / 16, sail: 1, windFrom: 3 / 16, steer: 1, anchor: 'up', words: 'Half sail, wind from the side', compass: true },
+  anchor: { heading: 10 / 16, sail: 0, windFrom: 6 / 16, steer: 0, anchor: 'down', words: 'At anchor', compass: true },
 };
 function helmSheet(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport, helm: UiHelmModel): UiElement {
   const place = (child: UiElement, inset: Record<string, number>) => child.setStyle({ position: 'absolute', inset: Object.fromEntries(Object.entries(inset).map(([k, v]) => [k, uiFixed(v)])) });
@@ -485,7 +485,8 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'b4-build', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, buildPalette(ui, mocks)) },
   { id: 'b4-online-target', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 24, align: 'center' }, [onlinePlayers(ui), targetFrame(ui, mocks)])) },
   { id: 'b4-touch', viewports: ['phone', 'phone-landscape'], build: (ui, mocks, viewport) => touchHud(ui, mocks, viewport === 'phone-landscape') },
-  ...(Object.keys(HELMS) as (keyof typeof HELMS)[]).map((moment): DesignSheet => ({ id: `helm-${moment}`, viewports: ['desktop', 'phone', 'phone-landscape'], build: (ui, mocks, viewport) => helmSheet(ui, mocks, viewport, HELMS[moment]) })),
+  ...(Object.keys(HELMS) as (keyof typeof HELMS)[]).flatMap((moment): DesignSheet[] => [true, false].map(compass => ({ id: `helm-${moment}${compass ? '' : '-no-compass'}`, viewports: ['desktop', 'phone', 'phone-landscape'],
+    build: (ui, mocks, viewport) => helmSheet(ui, mocks, viewport, { ...HELMS[moment], compass }) }))),
   { id: 'b4-help', viewports: ['desktop', 'phone', 'phone-landscape'], build: helpBook },
   { id: 'game-crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false) },
   { id: 'game-crafting-hands', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false, true) },
