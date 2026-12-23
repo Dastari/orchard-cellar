@@ -9,6 +9,9 @@ Read [[Systems/Audio & Music]], [[Systems/Audio Inventory and Tracker Audition]]
 
 ## Score
 
+- Follow [[Systems/Score Identity]]. One piano shares placement, room and timing. In slow cues use sharedPulse, place both hands on a common beat and keep different attacks at least two rows apart unless a written grace note or roll calls for grace: 1. Keep the short, short, long shape and room for a reply.
+- Read the encounter from game data. One weak enemy adds tension to the current piece. A normal fight brings regional piano, flute, strings and light drums. Elites, groups and last waves add driving bows and timpani. Reserve distorted guitar and metal drums for a major boss at its peak. Never escalate by counting hits or time.
+
 - Compose original music. Keep the orchard_home motif from theme_title as a thread. Treat references as mood only. Never put reference material or its derivatives in the project, wiki or reviews. When MIDI is supplied, check interval and relative rhythm overlap locally for each part and rewrite runs over five notes.
 - Write *.song.json patterns and channel order lists. The game plays notes through its own sequencer. Never stream a whole recorded piece. Use the optional sample field for recorded instruments. The synth patch still supplies timing and mix defaults. See sample-bank.ts for names, roots, envelopes and loop points.
 - Use the fifth note field for sample effects. The wiki documents delay, retrigger, slideCents, vibratoCents and endVolume. Keep tempo and intensity events in ascending step order. Intensity changes land on beats. Keep area and battle layers on one harmonic grid. Do not reset the transport at an encounter.

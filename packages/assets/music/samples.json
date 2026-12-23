@@ -1720,5 +1720,77 @@
     "licenceUrl": "https://github.com/freepats/electric-bass-YR/blob/8dcb7ea9116f417273ef8c030d15e7b3aa654301/README.txt",
     "checked": "2026-12-23",
     "changes": "Trim, mono 44.1 kHz, filter, level and tail fade, VBR MP3. Overdrive in parallel, low cut."
+  },
+  {
+    "file": "flute_69.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib/LDFlute_susvib_A3_v1_1.wav",
+    "author": "VSCO 2 CE, Sam Gossner and Simon Dalzell. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Sustained vibrato, trimmed, filtered, tuned by -2.6 cents, level matched, 310 ms loop blend, mono 44.1 kHz MP3 112 kbps"
+  },
+  {
+    "file": "flute_81.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib/LDFlute_susvib_A4_v1_1.wav",
+    "author": "VSCO 2 CE, Sam Gossner and Simon Dalzell. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Sustained vibrato, trimmed, filtered, tuned by -0.0 cents, level matched, 310 ms loop blend, mono 44.1 kHz MP3 112 kbps"
+  },
+  {
+    "file": "flute_60.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib/LDFlute_susvib_C3_v1_1.wav",
+    "author": "VSCO 2 CE, Sam Gossner and Simon Dalzell. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Sustained vibrato, trimmed, filtered, tuned by 0.8 cents, level matched, 310 ms loop blend, mono 44.1 kHz MP3 112 kbps"
+  },
+  {
+    "file": "flute_72.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib/LDFlute_susvib_C4_v1_1.wav",
+    "author": "VSCO 2 CE, Sam Gossner and Simon Dalzell. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Sustained vibrato, trimmed, filtered, tuned by -2.2 cents, level matched, 310 ms loop blend, mono 44.1 kHz MP3 112 kbps"
+  },
+  {
+    "file": "flute_84.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib/LDFlute_susvib_C5_v1_1.wav",
+    "author": "VSCO 2 CE, Sam Gossner and Simon Dalzell. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Sustained vibrato, trimmed, filtered, tuned by 1.1 cents, level matched, 310 ms loop blend, mono 44.1 kHz MP3 112 kbps"
+  },
+  {
+    "file": "flute_64.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib/LDFlute_susvib_E3_v1_1.wav",
+    "author": "VSCO 2 CE, Sam Gossner and Simon Dalzell. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Sustained vibrato, trimmed, filtered, tuned by 1.2 cents, level matched, 310 ms loop blend, mono 44.1 kHz MP3 112 kbps"
+  },
+  {
+    "file": "flute_76.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib/LDFlute_susvib_E4_v1_1.wav",
+    "author": "VSCO 2 CE, Sam Gossner and Simon Dalzell. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Sustained vibrato, trimmed, filtered, tuned by -0.2 cents, level matched, 310 ms loop blend, mono 44.1 kHz MP3 112 kbps"
+  },
+  {
+    "file": "flute_88.mp3",
+    "source": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/440300901dfe9275fd84e0b7763af1f8443ae62e/Woodwinds/Flute/susvib/LDFlute_susvib_E5_v1_1.wav",
+    "author": "VSCO 2 CE, Sam Gossner and Simon Dalzell. Cuts by Elan Hickler",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE",
+    "checked": "2026-12-23",
+    "changes": "Sustained vibrato, trimmed, filtered, tuned by 0.2 cents, level matched, 310 ms loop blend, mono 44.1 kHz MP3 112 kbps"
   }
 ]

@@ -34,6 +34,7 @@ const instruments: Record<SampleName, Instrument> = {
   shortViolins: { roots: [55, 62, 69, 76, 83], attack: 0.003, release: 0.15 },
   shortViolas: { roots: [48, 55, 62, 69, 76], attack: 0.003, release: 0.15 },
   shortBasses: { roots: [34, 38, 42, 45, 49, 52], attack: 0.004, release: 0.16 },
+  flute: { roots: [60, 64, 69, 72, 76, 81, 84, 88], attack: 0.055, release: 0.62, loop: [1.24, 3.24] },
   harp: { roots: [45, 48, 52, 55, 59, 62, 65, 69, 72, 76], attack: 0.004, release: 0.9 },
   horn: { roots: [36, 43, 50, 53, 57, 60], attack: 0.09, release: 0.32, loop: [1, 2] },
   drum: { roots: [40], attack: 0.003, release: 0.65 },
@@ -146,7 +147,11 @@ export class SampleBank {
       this.steals++;
     }
     const trim = context.createGain();
-    trim.connect(output);
+    if (voice.channel.sample === 'grand' && voice.channel.pan === 0) {
+      const seat = context.createStereoPanner();
+      seat.pan.value = Math.min(0.065, Math.max(-0.065, (note.midi - 60) * 0.002));
+      trim.connect(seat).connect(output);
+    } else trim.connect(output);
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = 2 ** ((note.midi - root) / 12);

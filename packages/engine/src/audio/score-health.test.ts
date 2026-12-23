@@ -55,3 +55,36 @@ it('checks effective pitch, pedal, release, choke groups, looping and attacks in
   }
   expect(issues).toEqual([]);
 });
+
+it('keeps the two hands together and leaves space for other parts on the shared pulse', () => {
+  const issues = [];
+  for (const file of readdirSync(root).filter(name => name.endsWith('.song.json'))) {
+    const song = compileSong(JSON.parse(readFileSync(new URL(file, root), 'utf8')));
+    if (!song.source.sharedPulse) continue;
+    const rows = new Map<number, Set<number>>();
+    const hands = new Map<number, number>();
+    const piano = song.channels.filter(c => c.sample === 'grand');
+    for (const channel of piano) {
+      expect(channel.pan).toBe(0);
+      expect(channel.sends).toEqual(piano[0]!.sends);
+    }
+    for (const note of song.notes) {
+      if (note.effects?.grace) continue;
+      const index = note.step;
+      if (song.channels[note.channel]!.sample === 'grand') {
+        const time = humanizeNote(song, note, 0).offsetSeconds;
+        expect(hands.get(index) ?? time).toBe(time);
+        hands.set(index, time);
+        expect(Math.abs(note.startSeconds - song.secondsAt(index) + time)).toBeLessThan(0.031);
+      }
+      const parts = rows.get(index) ?? new Set<number>();
+      parts.add(note.channel);
+      rows.set(index, parts);
+    }
+    for (const [index, parts] of rows) {
+      const next = rows.get((index + 1) % song.lengthSteps);
+      if (next && [...next].some(a => [...parts].some(b => a !== b))) issues.push(file + ' step ' + index);
+    }
+  }
+  expect(issues).toEqual([]);
+});
