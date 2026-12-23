@@ -1,6 +1,7 @@
 import type { PointLight } from '@orchard/engine/lighting';
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import {
+  feet,
   footprint,
   key,
   machineAnchor,
@@ -17,6 +18,7 @@ import {
 } from '@orchard/sim/automation';
 import type { UiMachineWorldPicture } from '@orchard/ui/game';
 import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
+import { ROPE_FRAMES, ropePicture } from './workshop-rope.js';
 import { incomingSide, machineGrid, outputs, type WorkshopPreview } from './workshop.js';
 
 interface MachineArt {
@@ -37,6 +39,8 @@ export interface WorkshopCamera {
   scale: number;
 }
 export type WorkshopArt = Readonly<Record<string, LoadedAsset>>;
+/** What the assets of a trestle end in: one tile of it over water, and the posts between two such tiles. */
+const SPAN = '_span', PILE = '_pile';
 /** The art of every machine in the content: a new row with a `look` needs nothing here. */
 export async function loadWorkshopArt(
   machines: MachineCatalogue,
@@ -45,6 +49,7 @@ export async function loadWorkshopArt(
   const names = new Set([
     ...Object.values(mapping).flatMap((rows) => Object.values(rows).flatMap((row) => [row.asset, row.icon])),
     ...[...machines.machines.values()].flatMap(({ definition: { look } }) => (look ? [look.asset, look.icon] : [])),
+    ...[...machines.machines.values()].flatMap(({ definition: { look }, span }) => (look && span?.kind === 'trestle' ? [look.asset + SPAN, look.asset + PILE] : [])),
   ]);
   return Object.fromEntries(await Promise.all([...names].map(async (name) => [name, await load(name)])));
 }
@@ -212,12 +217,61 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
     ctx.lineWidth = scale;
     ctx.strokeRect(x(t.tileX * 16) + scale / 2, y(t.tileY * 16) + scale / 2, (columns * 16 - 1) * scale, (rows * 16 - 1) * scale);
   };
+  /** What hangs between the two feet of a machine, each piece with the line it sorts by. Nothing of it blocks anybody. */
+  const between = (p: Plan, m?: Machine): { readonly line: number; readonly draw: (ctx: CanvasRenderingContext2D) => void }[] => {
+    const spec = catalogue.machines.get(p.kind), { end } = p;
+    if (!end || !spec?.span) return [];
+    if (spec.span.kind === 'rope') {
+      const { sheet, parts } = ropeBetween(p, end, m);
+      return parts.map((part) => ({ line: p.tileY * 16 + part.line, draw: (ctx) => piece(ctx, p, sheet, part) }));
+    }
+    const look = spec.definition.look?.asset ?? '', level = p.tileY === end[1], direction = level ? 'east' as const : 'south' as const;
+    const tiles = footprint(p, catalogue).slice(2).sort((a, b) => a.tileX - b.tileX || a.tileY - b.tileY), span = art[look + SPAN], pile = art[look + PILE];
+    const stand = (asset: LoadedAsset, pose: string, middle: number, bottom: number) => (ctx: CanvasRenderingContext2D) =>
+      sprite(ctx, asset, pose, ms, x(middle - asset.anchor[0]), y(bottom - 1 - asset.anchor[1]), scale);
+    return tiles.flatMap(({ tileX, tileY }, i) => {
+      const middle = tileX * 16 + 8, bottom = tileY * 16 + 16;
+      return [
+        // Posts after every second tile, so that a boat finds an opening of two.
+        ...(pile && i % 2 === 1 && i < tiles.length - 1 ? [{ line: level ? bottom : bottom - 1, draw: level ? stand(pile, direction, middle + 8, bottom) : stand(pile, direction, middle, bottom + 8) }] : []),
+        ...(span ? [{ line: bottom + 0.1, draw: stand(span, machinePose({ ...p, direction }, span, m), middle, bottom) }] : []),
+      ];
+    });
+  };
+  const ropeBetween = (p: Plan, end: readonly [number, number], m?: Machine) =>
+    ropePicture(end[0] - p.tileX, end[1] - p.tileY, m && turns(m) && m.state !== 'overloaded' ? Math.floor(ms * 8 / 1000) % ROPE_FRAMES : null);
+  /** A piece of rope, two pixels of its sheet to one of the world. */
+  const piece = (ctx: CanvasRenderingContext2D, p: Plan, sheet: HTMLCanvasElement, at: { left: number; top: number; width: number; height: number; sheetX: number }) => {
+    if (at.width > 0) ctx.drawImage(sheet, at.sheetX, 0, at.width, at.height, x(p.tileX * 16 + at.left / 2), y(p.tileY * 16 + at.top / 2), at.width * scale / 2, at.height * scale / 2);
+  };
+  /** The shadow of what stands in two places, and of what hangs between. */
+  const shade = (ctx: CanvasRenderingContext2D, p: Plan) => {
+    const { end } = p, spec = catalogue.machines.get(p.kind);
+    if (!end || !spec?.span) return;
+    if (spec.span.kind === 'rope') {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      for (const { tileX, tileY } of feet(p)) {
+        ctx.beginPath();
+        ctx.ellipse(x(tileX * 16 + 10), y(tileY * 16 + 12), 15 * scale, 7.5 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const { sheet, shadow } = ropeBetween(p, end);
+      piece(ctx, p, sheet, shadow);
+      return;
+    }
+    const left = Math.min(p.tileX, end[0]) * 16, top = Math.min(p.tileY, end[1]) * 16, wide = Math.abs(end[0] - p.tileX) * 16, high = Math.abs(end[1] - p.tileY) * 16;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
+    if (wide > 0) ctx.fillRect(x(left + 16), y(top + 10), (wide - 16) * scale, 4 * scale);
+    else ctx.fillRect(x(left + 7), y(top + 16), 8 * scale, (high - 16) * scale);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    for (const { tileX, tileY } of feet(p)) ctx.fillRect(x(tileX * 16 + 2), y(tileY * 16 + 13), 15.5 * scale, 4 * scale);
+  };
   /** The goods on a machine, and its outline when it is selected or full. */
   const goods = (ctx: CanvasRenderingContext2D, m: Machine) => {
     const parcel = cargo(m, grid, catalogue);
     if (parcel) sprite(ctx, items[parcel.item], 'base', 0, x(parcel.x - 4), y(parcel.y - 4), scale / 2);
     if (m.state === 'output_full' || m.id === selectedId) {
-      const tiles = catalogue.machines.get(m.kind)?.definition.look ? footprint(m, catalogue) : [m];
+      const { definition, span } = catalogue.machines.get(m.kind) ?? {}, tiles = definition?.look && !span ? footprint(m, catalogue) : [m];
       const xs = tiles.map(({ tileX }) => tileX), ys = tiles.map(({ tileY }) => tileY), left = Math.min(...xs), top = Math.min(...ys);
       mark(ctx, { spaceId, tileX: left, tileY: top }, m.state === 'output_full' ? '#ff8f5e' : '#ffe98a', Math.max(...xs) - left + 1, Math.max(...ys) - top + 1);
     }
@@ -230,8 +284,20 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
         const kind = piece.shape === 'corner' ? catalogue.belts.corner : catalogue.belts.straight;
         if (kind) draw(ctx, { ...piece, kind, direction: piece.output }, undefined, piece.input);
       }
-    } else draw(ctx, ghost.plan);
+    } else {
+      for (const foot of feet(ghost.plan)) draw(ctx, foot);
+      if (ghost.error !== 'too_far' && ghost.error !== 'too_close') for (const part of between(ghost.plan)) part.draw(ctx);
+    }
     for (const tile of ghost.tiles) mark(ctx, tile, ghost.error ? '#ff8f5e' : '#b4e07c');
+    const dot = (from: Tile, to: Tile, color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x((to.tileX + from.tileX) * 8 + 6), y((to.tileY + from.tileY) * 8 + 6), 4 * scale, 4 * scale);
+    };
+    if (catalogue.machines.get(ghost.plan.kind)?.span) {
+      // Power may come in and go out at every side that takes a shaft.
+      for (const foot of feet(ghost.plan)) for (const { side } of catalogue.machines.get(foot.kind)!.at[foot.direction].shaftOut) dot(foot, offset(foot, side), '#ffe98a');
+      return;
+    }
     const ports = outputs(ghost.plan, catalogue);
     if (catalogue.machines.get(ghost.plan.kind)?.engine.type !== 'wheel') ports.push(incomingSide(ghost.plan, grid, catalogue));
     const at = catalogue.machines.get(ghost.plan.kind)?.at[ghost.plan.direction];
@@ -240,14 +306,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
       // The belt or shaft may meet another tile than the first one.
       const port = [...(out ? at?.goodsOut ?? [] : at?.goodsIn ?? []), ...(at?.shaftOut ?? []), ...(at?.shaftIn ?? [])].find(({ side }) => side === d);
       const start = { ...ghost.plan, tileX: ghost.plan.tileX + (port?.x ?? 0), tileY: ghost.plan.tileY + (port?.y ?? 0) };
-      const end = offset(start, d);
-      ctx.fillStyle = out ? '#ffe98a' : '#7cc0e8';
-      ctx.fillRect(
-        x((end.tileX + start.tileX) * 8 + 6),
-        y((end.tileY + start.tileY) * 8 + 6),
-        4 * scale,
-        4 * scale,
-      );
+      dot(start, offset(start, d), out ? '#ffe98a' : '#7cc0e8');
     }
   };
   /** The line of the standing machine the new one would overlap, whose picture would otherwise hide the outline. */
@@ -264,14 +323,15 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
     paint(ctx);
     ctx.restore();
   };
-  return { machines, draw, goods, outline, outlineLine, within };
+  return { machines, draw, between, shade, goods, outline, outlineLine, within };
 }
 
 /** What people are always drawn over: belts, shafts, their goods, and the outline of a new machine on free ground. */
 export function drawWorkshopGround(ctx: CanvasRenderingContext2D, scene: WorkshopScene) {
-  const { machines, draw, goods, outline, outlineLine, within } = workshopPainter(scene);
+  const { machines, draw, shade, goods, outline, outlineLine, within } = workshopPainter(scene);
   const flat = machines.filter((m) => machineFootLine(m, scene.catalogue) === null);
   within(() => {
+    for (const m of machines) shade(ctx, m);
     for (const m of flat) draw(ctx, m, m);
     for (const m of flat) goods(ctx, m);
     if (outlineLine() === null) outline(ctx);
@@ -280,13 +340,14 @@ export function drawWorkshopGround(ctx: CanvasRenderingContext2D, scene: Worksho
 
 /** The machines that stand up, for the world's painter to sort between the people around them. */
 export function workshopDepthItems(scene: WorkshopScene): WorkshopDepthItem[] {
-  const { machines, draw, goods, outline, outlineLine, within } = workshopPainter(scene);
+  const { machines, draw, between, goods, outline, outlineLine, within } = workshopPainter(scene);
   const place = { elevationLayer: 0, depthPhase: 'entity' as const }, line = outlineLine();
   return [
-    ...machines.flatMap((m) => {
-      const footY = machineFootLine(m, scene.catalogue);
-      return footY === null ? [] : [{ ...place, footY, tie: `machine:${m.id}`, draw: within((ctx) => { draw(ctx, m, m); goods(ctx, m); }) }];
-    }),
+    ...machines.flatMap((m) => feet(m).flatMap((foot, i) => {
+      const footY = machineFootLine(foot, scene.catalogue);
+      return footY === null ? [] : [{ ...place, footY, tie: `machine:${m.id}${i ? ':end' : ''}`, draw: within((ctx) => { draw(ctx, foot, m); goods(ctx, foot); }) }];
+    })),
+    ...machines.flatMap((m) => between(m, m).map((part, i) => ({ ...place, footY: part.line, tie: `machine:${m.id}:between:${i}`, draw: within(part.draw) }))),
     ...(line === null ? [] : [{ ...place, footY: line, depthOffset: 1, tie: 'machine:outline', draw: within(outline) }]),
   ];
 }

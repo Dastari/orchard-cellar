@@ -180,7 +180,8 @@ function crossingError(w: Works, p: Plan, site: Site) {
 }
 /** Whether somebody can get at it. One foot is enough: the other may be across a river. */
 export const withinReach = (site: Pick<Site, 'reachable'>, p: Plan) => feet(p).some((foot) => site.reachable(foot));
-export function siteError(owner: string, p: Plan, site: Site) {
+/** `foot`: only the first foot of something that stands in two places, as long as the second one is not chosen yet. */
+export function siteError(owner: string, p: Plan, site: Site, foot = false) {
   const spec = site.machines.machines.get(p.kind);
   if (
     !spec ||
@@ -191,7 +192,7 @@ export function siteError(owner: string, p: Plan, site: Site) {
   )
     return 'invalid';
   if (!site.loaded(p.spaceId)) return 'unloaded';
-  const wrong = spanError(p, spec);
+  const wrong = foot ? null : spanError(p, spec);
   if (wrong) return wrong;
   const root = site.claim(p);
   for (const foot of feet(p)) for (const { x, y, water } of spec.at[foot.direction].cells) {
@@ -220,7 +221,8 @@ export function facingFor(spec: MachineSpec | undefined, direction: Direction, t
   }
   return direction;
 }
-export function preview(w: Works, site: Site, p: Plan, turns = 0) {
+/** With `foot`, `p` is the first foot of something that stands in two places. It may be out of reach if the second one is not. */
+export function preview(w: Works, site: Site, p: Plan, turns = 0, foot = false) {
   const spec = site.machines.machines.get(p.kind);
   const plan: Plan = {
     kind: p.kind,
@@ -236,10 +238,10 @@ export function preview(w: Works, site: Site, p: Plan, turns = 0) {
   // A retired machine, or one without a source for its materials, is only ever placed by somebody who holds one.
   const closed = definition !== undefined && definition.item === undefined && (definition.retired === true || definition.hidden === true);
   const error =
-    siteError(w.owner, plan, site) ??
+    siteError(w.owner, plan, site, foot) ??
     (closed
       ? 'invalid'
-      : site.actor !== w.owner || !withinReach(site, plan)
+      : site.actor !== w.owner || !foot && !withinReach(site, plan)
       ? 'access'
       : !byHand(spec) && !site.automated
         ? 'locked'

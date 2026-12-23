@@ -884,6 +884,114 @@
     }
   },
   {
+    "id": "machine:rope_drive",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Rope Drive",
+    "description": "Carries turning power through the air, from wheel to wheel",
+    "order": 56,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "span": {
+      "kind": "rope",
+      "reach": 24,
+      "cost": {
+        "tiles": 4,
+        "items": [
+          {
+            "item": "item:rope",
+            "count": 1
+          }
+        ]
+      }
+    },
+    "engine": {
+      "type": "shaft",
+      "speed": 1,
+      "carries": 6
+    },
+    "look": {
+      "asset": "automation_rope_drive",
+      "icon": "automation_rope_drive_icon"
+    }
+  },
+  {
     "id": "machine:sawmill",
     "kind": "machine",
     "schemaVersion": 1,
@@ -1027,6 +1135,70 @@
     "engine": {
       "type": "shaft",
       "speed": 1
+    }
+  },
+  {
+    "id": "machine:shaft_trestle",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Shaft Trestle",
+    "description": "Carries turning power over water, from bank to bank",
+    "order": 53,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 2
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "span": {
+      "kind": "trestle",
+      "reach": 4,
+      "cost": {
+        "tiles": 1,
+        "items": [
+          {
+            "item": "item:wood",
+            "count": 1
+          }
+        ]
+      }
+    },
+    "engine": {
+      "type": "shaft",
+      "speed": 1
+    },
+    "look": {
+      "asset": "automation_shaft_trestle",
+      "icon": "automation_shaft_trestle_icon"
     }
   },
   {

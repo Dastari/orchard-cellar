@@ -32,6 +32,22 @@ export function buildTile(id: string, title: string, price: readonly Stack[], av
   };
 }
 
+/** What one more piece of the way costs, for a part that stands in two places. */
+function byLength(kind: string, machines: MachineCatalogue) {
+  const span = machines.machines.get(kind)?.span;
+  if (!span?.cost.length) return '';
+  const { kind: between, tiles } = span, unit = between === 'trestle' ? 'water' : 'way';
+  return ` · And ${stock(span.cost)} for ${tiles === 1 ? 'each tile' : `every ${tiles} tiles`} of ${unit}`;
+}
+/** What to do next with a part that stands in two places, or how long it gets. */
+function spanWords(controller: Workshop, part: string, machines: MachineCatalogue, missing: string): string {
+  const { ghost, halfway, span } = controller, trestle = span?.kind === 'trestle', title = name(part, machines);
+  if (!halfway) return [title, trestle ? 'Choose a tile beside the water' : 'Choose where the first wheel stands', missing].filter(Boolean).join(' · ');
+  if (!ghost?.plan.end) return `${title} · ${trestle ? 'Now choose the water, or the other bank' : 'Now choose where the other wheel stands'}, up to ${span?.reach} tiles`;
+  const { tileX, tileY, end } = ghost.plan, tiles = trestle ? ghost.tiles.length - 2 : Math.ceil(Math.hypot(end[0] - tileX, end[1] - tileY));
+  return [`${tiles} of ${span?.reach} tiles`, stock(ghost.cost), ghost.reason].filter(Boolean).join(' · ');
+}
+
 /** For somebody who can add to a workshop but take nothing out. */
 export const VISITOR_NOTE = 'What you put in stays in this workshop.';
 
@@ -48,10 +64,13 @@ export interface WorkshopMenuFacts {
 export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): GameDockModel {
   const { available, site: { machines } } = controller.read(), { part, ghost } = controller, { art } = facts;
   const facing = label(ghost?.plan.direction ?? controller.direction), warning = ghost?.reason ?? null;
-  const words = ghost?.pieces
+  const lacks = part && available ? missing(cost(part, machines), available) : '';
+  const words = part && controller.span && (controller.halfway || !warning || ghost?.error === 'materials')
+    ? spanWords(controller, part, machines, lacks)
+    : ghost?.pieces
     ? [ghost.pieces.length + ' belts', stock(ghost.cost), warning].filter(Boolean).join(' · ')
     : warning ?? (part
-      ? [name(part, machines), facing, available ? missing(cost(part, machines), available) : ''].filter(Boolean).join(' · ')
+      ? [name(part, machines), facing, lacks].filter(Boolean).join(' · ')
       : 'Choose a part to build, or select a machine to open it.');
   return {
     title: facts.title,
@@ -59,17 +78,20 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
       ...(facts.staff === undefined ? [] : [{ kind: 'buttons' as const, buttons: [{ id: WORKSHOP_MENU.staff, label: facts.staff, tone: 'warning' as const }] }]),
       { kind: 'buttons', buttons: [
         { id: WORKSHOP_MENU.inspect, label: 'Inspect', icon: 'search', selected: !part },
-        { id: WORKSHOP_MENU.rotate, label: 'Rotate', icon: 'turn', disabled: !part },
+        { id: WORKSHOP_MENU.rotate, label: 'Rotate', icon: 'turn', disabled: !part || controller.span !== undefined },
       ] },
       { kind: 'text', text: words, tone: warning ? 'warn' : 'muted' },
       ...(facts.message ? [{ kind: 'text' as const, text: facts.message, tone: 'warn' as const }] : []),
     ],
-    body: [{ kind: 'tiles', tiles: machines.offered.map(({ kind, definition }) => buildTile(WORKSHOP_MENU.part + kind, definition.displayName,
+    body: [{ kind: 'tiles', tiles: machines.offered.map(({ kind, definition }) => {
+      const tile = buildTile(WORKSHOP_MENU.part + kind, definition.displayName,
       cost(kind, machines), available, kind === part, art && ((context, { x, y }) => {
         context.save();
         context.translate(x, y);
         drawWorkshopIcon(context, art, machines, kind);
         context.restore();
-      }))) }],
+      }));
+      return { ...tile, words: tile.words + byLength(kind, machines) };
+    }) }],
   };
 }

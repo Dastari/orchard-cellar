@@ -6,6 +6,7 @@
  * For every name with a machine drawing it writes `props/automation_<name>.sprite.json`, and for every name with an
  * icon `props/item_<name>.sprite.json`: the drawing at half size in its own colours, for screens that show the native
  * art. The drawing itself goes beside it as detail art. A `machine` row names both in its `look`.
+ * `rope_drive` and `shaft_trestle` stand in two places. The trestle has two more drawings, for one tile of water and for its posts.
  * `storm_jar` comes from the spellbook's folder with a small icon of its own. `lodestone`, `lodestone_sand` and so on come from the spellbook's folder and become `props/prop_<name>`.
  */
 import { existsSync } from 'node:fs';
@@ -77,6 +78,11 @@ async function add(asset: string, source: string, detail: string, settings: (dra
   console.log(`Wrote ${asset}: ${Object.keys(cells).join(', ')}; ${Object.keys(sourcePalette).length} colours`);
 }
 
+/** What stands in two places: by the end of the asset's name, the drawing in the folder of these machines. */
+const SPANS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  rope_drive: { '': 'rope_wheel', _icon: 'new/automation_rope_drive_icon' },
+  shaft_trestle: { '': 'trestle_end', _span: 'trestle_span', _pile: 'trestle_pile', _icon: 'new/automation_shaft_trestle_icon' },
+};
 const placement = { layer: 'object', builderAvailable: false };
 for (const name of names) {
   // The four stages of a herb, one drawing each like every other crop.
@@ -89,6 +95,13 @@ for (const name of names) {
   }
   if (name.startsWith('lodestone')) {
     await add(`prop_${name}`, join(art, 'out/spellbook', name), 'structures', () => ({ tags: ['magic'], placement: { ...placement, footprint: [3, 1], blocksMovement: true } }));
+    continue;
+  }
+  const spans = SPANS[name];
+  if (spans !== undefined) {
+    for (const [part, drawing] of Object.entries(spans)) await add(`automation_${name}${part}`, join(art, 'out/powerland', drawing), 'machines', () => ({
+      placement: { ...placement, footprint: [1, 1], blocksMovement: part === '' },
+    }));
     continue;
   }
   if (name === 'storm_jar') {

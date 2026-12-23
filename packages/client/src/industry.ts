@@ -9,7 +9,7 @@ import {
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import {
-  footprint, groundAt, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type MachineCatalogue, type Tile, type WorkshopRole,
+  feet, footprint, groundAt, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type MachineCatalogue, type Tile, type WorkshopRole,
 } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
@@ -57,8 +57,8 @@ export function workshopWire(action: Command | BeltRun, revision: number) {
     });
   }
   if (action.op === 'place') {
-    const { kind, direction, tileX, tileY } = action.plan;
-    return JSON.stringify({ revision, op: action.op, kind, direction, tileX, tileY });
+    const { kind, direction, tileX, tileY, end } = action.plan;
+    return JSON.stringify({ revision, op: action.op, kind, direction, tileX, tileY, ...(end ? { endX: end[0], endY: end[1] } : {}) });
   }
   if ('stack' in action)
     return JSON.stringify({
@@ -328,6 +328,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     const open = topmost();
     if (open === machineWindow) machineWindow.back();
     else if (open === enterprise) enterprise.closeModal();
+    else if (open === control && control.takeBack()) syncMenus();
     else if (open === control) closeMenu();
     else if (open === rail) rail.closePanel();
     return open !== null;
@@ -563,7 +564,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     });
     for (const m of current?.works.machines ?? []) {
       // No machine is wider than its reach, so most of them need no closer look.
-      if (tilesAway(m, from) > 2 * MACHINE_REACH_TILES) continue;
+      if (feet(m).every((foot) => tilesAway(foot, from) > 2 * MACHINE_REACH_TILES)) continue;
       const { machines: catalogue } = current!.site;
       const reach = machineBounds(m, catalogue) === null ? BELT_REACH_FIXED : CHEST_INTERACTION_REACH_FIXED;
       const tile = nearestInReach(footprint(m, catalogue), (t) => tilesAway(t, from));
@@ -615,8 +616,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     const changed = !control.target || key(control.target) !== key(p);
     control.hover(p);
     if (click) {
-      if (control.part === 'belt_straight') beltPointer = pointerId;
       control.press(p);
+      if (control.dragging) beltPointer = pointerId;
       if (!control.part) openMachine();
     }
     if (changed || click) syncMenus();

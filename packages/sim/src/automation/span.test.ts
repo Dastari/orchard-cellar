@@ -298,3 +298,27 @@ describe('keeping and showing a machine with two feet', () => {
   });
 });
 
+describe('the two machines of the game', () => {
+  const lake = site((x) => (x >= 3 && x <= 6 ? 'water' : 'floor'));
+  it('carry a water wheel over four tiles of water, and over a whole farm by rope', () => {
+    const trestle: Row[] = [['waterwheel', 1, 5], ['shaft_trestle', 2, 5, 'east', [7, 5]], ['mill', 8, 5]];
+    const where = site((x) => (x === 0 || x >= 3 && x <= 6 ? 'water' : 'floor'));
+    expect(powers(after(build(...trestle), 1, where), 'mill')).toEqual([2]);
+    const rope: Row[] = [['waterwheel', 1, 5], ['rope_drive', 2, 5, 'east', [20, 17]], ['mill', 21, 17]];
+    expect(powers(after(build(...rope), 1, where), 'mill')).toEqual([2]);
+  });
+  it('cost what the plan says', () => {
+    const price = (kind: string, end: [number, number]) => Object.fromEntries(priceOf({ kind, spaceId: 1, tileX: 2, tileY: 5, direction: 'east', end }, machines).map((s) => [s.kind, s.count]));
+    expect(price('shaft_trestle', [7, 5])).toEqual({ beam: 2, iron_bar: 2, wood: 4 });
+    expect(price('rope_drive', [11, 5])).toEqual({ beam: 4, iron_bar: 4, copper_plate: 2, rope: 3 });
+  });
+  it('may show their first foot before the second is chosen, but are only built with both', () => {
+    const first: Plan = { kind: 'shaft_trestle', spaceId: 1, tileX: 2, tileY: 5, direction: 'east' }, works = createWorks('a');
+    expect(preview(works, lake, first, 0, true).error).toBeNull();
+    expect(preview(works, lake, first).error).toBe('invalid');
+    expect(preview(works, lake, { ...first, tileX: 4 }, 0, true).error).toBe('blocked');
+    expect(preview(build(['mill', 2, 5]), lake, first, 0, true).error).toBe('occupied');
+    expect(preview(build(['rope_drive', 2, 5, 'east', [12, 5]]), flat, { ...first, kind: 'rope_drive', tileX: 13 }, 0, true).error).toBe('too_close');
+    expect(preview(works, site(undefined, { actor: 'b' }), first, 0, true).error).toBe('access');
+  });
+});
