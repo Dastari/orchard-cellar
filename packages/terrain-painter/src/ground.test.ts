@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { run, type GoldenGround } from './ground/golden.mjs';
 import { groundSquare, NEAR, SIDE } from './ground/square.mjs';
-import { GROUND_KINDS, GROUND_OF_BIOME, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround } from './index.js';
+import { GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround } from './index.js';
 
 const golden = JSON.parse(readFileSync(new URL('./ground/data/golden.json', import.meta.url), 'utf8')) as readonly GoldenGround[];
 
@@ -38,6 +38,8 @@ describe('ground painter', () => {
       groundSquareKey({ ...square, kind: (x, y) => x === atX && y === atY ? 'dirt' : shore(x, y) });
     expect(name).toMatch(/^[0-9a-f]{16}$/);
     expect(groundSquareKey({ ...square })).toBe(name);
+    // The name an older painter gave to the same map.
+    expect([groundSquareKey(square, GROUND_PAINTER_VERSION), groundSquareKey(square, GROUND_PAINTER_VERSION - 1) === name]).toEqual([name, false]);
     expect(change(-NEAR, -NEAR)).not.toBe(name);
     expect(change(SIDE + NEAR - 1, 4)).not.toBe(name);
     expect(change(-NEAR - 1, 4)).toBe(name);
