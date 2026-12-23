@@ -106,18 +106,21 @@ function hollowOf(x0: number, y0: number, level: SunkMap['level'], ground: (x: n
 }
 
 const letters = (text: string): number[] => [...text].map(letter => letter.charCodeAt(0));
-const nameOf = (x0: number, y0: number, { views, from, hollow }: Seen): string => fnv([
-  VERSION, x0, y0, ...views.flatMap(view => letters(view.name)), ...(views.length > 1 ? from : []), ...(hollow ? letters(hollow.name) : []),
+const nameOf = (x0: number, y0: number, { views, from, hollow }: Seen, version = VERSION): string => fnv([
+  version, x0, y0, ...views.flatMap(view => letters(view.name)), ...(views.length > 1 ? from : []), ...(hollow ? letters(hollow.name) : []),
 ]);
 
 /** No land in the square, nor so near that a shore reaches into it. In a hollow even open water has its shade. */
 const onlyOpen = ({ views, hollow }: Seen): boolean => hollow === null && views.every(({ tiles }) => tiles.every((tile, i) => tile.water !== null && OPEN.has(tile.water)
   || i % WIDE < NEAR - 1 || i % WIDE > NEAR + SIDE || Math.floor(i / WIDE) < NEAR - 1 || Math.floor(i / WIDE) > NEAR + SIDE));
 
-/** Name of the finished picture of a square, null when it is open water. Costs next to nothing beside painting. */
-export function landSquareKey(input: LandSquareInput): string | null {
+/**
+ * Name of the finished picture of a square, null when it is open water. Costs next to nothing beside painting.
+ * With the version of an older picture it tells whether the map under that picture is still the one it was painted from.
+ */
+export function landSquareKey(input: LandSquareInput, version: number = VERSION): string | null {
   const seen = read(input);
-  return onlyOpen(seen) ? null : nameOf(input.x0, input.y0, seen);
+  return onlyOpen(seen) ? null : nameOf(input.x0, input.y0, seen, version);
 }
 
 /**

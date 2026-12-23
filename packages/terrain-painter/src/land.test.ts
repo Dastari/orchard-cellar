@@ -4,7 +4,7 @@ import { run, SQUARES } from './ground/layer-golden.mjs';
 import { fnv } from './ground/golden.mjs';
 import { layerSquare, NEAR, PATH_NEAR, SIDE } from './ground/layer-square.mjs';
 import {
-  LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PATHS, LAND_WATERS, landSquareKey, paintLandSquare, type LandSquareInput, type PaintedGround,
+  LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PAINTER_VERSION, LAND_PATHS, LAND_WATERS, landSquareKey, paintLandSquare, type LandSquareInput, type PaintedGround,
 } from './index.js';
 
 const golden = JSON.parse(readFileSync(new URL('./ground/data/layer-golden.json', import.meta.url), 'utf8')) as Readonly<Record<string, string>>;
@@ -74,6 +74,8 @@ describe('land painter', () => {
     expect(landSquareKey({ ...town })).toBe(name);
     expect(landSquareKey({ ...town, over: () => 0, quiet: () => false, level: () => 4 })).toBe(name);
     expect(landSquareKey({ ...town, x0: 16 })).not.toBe(name);
+    expect(landSquareKey(town, LAND_PAINTER_VERSION)).toBe(name);
+    expect(landSquareKey(town, LAND_PAINTER_VERSION - 1)).not.toBe(name);
     expect(landSquareKey({ ...town, ground: dot(edge, 4, 'ash', town.ground) })).not.toBe(name);
     expect(landSquareKey({ ...town, ground: dot(edge + 1, 4, 'ash', town.ground) })).toBe(name);
     expect(landSquareKey({ ...town, over: dot(edge, 4, 1, () => 0) })).not.toBe(name);
