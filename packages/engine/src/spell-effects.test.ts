@@ -36,11 +36,12 @@ it('keeps every definition whole: phases that show something, tones on their ram
     expect(effect.layers.some(layer => layer.phase === 'impact')).toBe(true);
     // Light at the hand, and light where it lands.
     expect(effect.lights.some(light => light.phase === 'charge' && light.at === 'tip')).toBe(true);
-    expect(effect.lights.some(light => light.phase === 'impact')).toBe(true);
+    expect(effect.lights.some(light => light.phase === 'impact' || light.phase === 'hit'), effect.id).toBe(true);
     for (const layer of effect.layers) {
       const ramp = layer.ramp ?? effect.ramp;
       if ('tone' in layer) for (const tone of layer.tone) expect(tone).toBeLessThan(ramp.length);
-      if (layer.from !== undefined && layer.to !== undefined) expect(layer.to).toBeGreaterThan(layer.from);
+      // The end of a layer that stays counts from the end of the spell.
+      if (!layer.span && layer.from !== undefined && layer.to !== undefined) expect(layer.to).toBeGreaterThan(layer.from);
       if (layer.phase === 'impact' && Number.isFinite(effect.after)) expect(layer.to ?? effect.after).toBeLessThanOrEqual(effect.after);
       const arts = 'art' in layer ? 'id' in layer.art ? [layer.art] : layer.art : [];
       for (const art of arts) expect(art.width * art.frames, art.id).toBeLessThanOrEqual(2048);

@@ -118,6 +118,7 @@ const SPELL_WORDS: Readonly<Partial<Record<TrainedSpellNumber, { readonly what: 
   cooldownTicks: { what: () => 'wait between casts', word: seconds },
   durationTicks: { what: spell => `your ${spell} lasts`, word: seconds },
   speed: { what: spell => `how far ${spell} flies in a second`, word: value => tiles(value * AUTHORITY_HZ / 16) },
+  targets: { what: spell => `more strikes of ${spell}`, gain: true, word: value => `+${number(value)}` },
   damageCenti: { what: spell => `more ${spell} damage`, gain: true, word: value => `+${number(value / 100)}` },
 };
 /** What the skill that teaches a spell shows: the spell itself, with the Intellect everybody starts with. */
@@ -125,10 +126,12 @@ const STARTING_INTELLECT = 10, WOOD_FUEL_TICKS = 6_000;
 const TAUGHT_WORDS: Readonly<Partial<Record<TrainedSpellNumber, { readonly what: string; readonly word: (numbers: SpellNumbers) => string }>>> = {
   damageCenti: { what: 'damage', word: spell => number((spell.damageCenti + spell.damagePerIntCenti * STARTING_INTELLECT) / 100) },
   healCenti: { what: 'Health given back', word: spell => number(spell.healCenti / 100) },
+  holdTicks: { what: 'held in place', word: spell => seconds(spell.holdTicks) },
+  pushTiles: { what: 'thrown back', word: spell => tiles(spell.pushTiles) },
   range: { what: 'as far as', word: spell => tiles(Math.floor(spell.range / 16)) },
   fuelTicks: { what: 'as fuel, each cast', word: spell => spell.fuelTicks >= WOOD_FUEL_TICKS ? 'a Wood' : 'a Plank' },
 };
-const TARGETS_WORDS: Readonly<Partial<Record<SpellKind, { readonly what: string; readonly first: number }>>> = { arc: { what: 'enemies it can jump to', first: 1 }, growth: { what: 'crops for one cast', first: 0 } };
+const TARGETS_WORDS: Readonly<Partial<Record<SpellKind, { readonly what: string; readonly first: number }>>> = { arc: { what: 'enemies it can jump to', first: 1 }, growth: { what: 'crops for one cast', first: 0 }, storm: { what: 'stones in one cast', first: 0 } };
 /** Skills that change a share of a number in every spell of a road. */
 const SHARE_WORDS: Readonly<Partial<Record<TrainedSpellNumber, string>>> = { cooldownTicks: 'wait between Fire or Storm spells', manaCenti: 'Mana for Rain spells' };
 /** Values of the spells, with the ranks the player already has in their other skills. */
@@ -139,7 +142,7 @@ function spellValue(node: SkillNodeDefinition, { ranks, nodes }: SkillValueConte
   if (share !== undefined) { const what = SHARE_WORDS[name]; return what === undefined ? null : { what, at: rank => percent(100 + share * rank) }; }
   if (training.above !== undefined) {
     const aims = name === 'targets' ? TARGETS_WORDS[row.spellKind] : undefined, taught = aims ? { what: aims.what, word: (numbers: SpellNumbers) => String(numbers.targets - aims.first) } : TAUGHT_WORDS[name];
-    return taught ? { what: taught.what, at: rank => some(rank, () => taught.word(spellNumbers(row, new Map([[capability!, rank]])))) } : null;
+    return taught ? { what: row.spellKind === 'ward' && name === 'healCenti' ? 'damage it takes' : taught.what, at: rank => some(rank, () => taught.word(spellNumbers(row, new Map([[capability!, rank]])))) } : null;
   }
   if (!words) return null;
   const others = new Map(nodes.flatMap(entry => (entry.capabilities ?? []).map(name => [name as string, ranks[entry.id] ?? 0])));

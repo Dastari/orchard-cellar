@@ -6,7 +6,7 @@ import type { WorldReducerContext as Context } from './index.js';
  * One row per subject and kind, public, so that every viewer sees it without following the cast that made it. A new
  * one takes the place of the old. The painter of a kind is in the engine's `SPELL_STATE_EFFECTS`.
  */
-export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed'] as const;
+export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'felled', 'warded'] as const;
 export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
 export const spell_state = table(
   {
@@ -20,7 +20,7 @@ export const spell_state = table(
     /** `npc:12`, `player:<identity>` or `object:7`. */
     subject: t.string(),
     kind: t.string(),
-    /** What the kind counts: percent slower, hundredths of Health still to come. */
+    /** What the kind counts: percent slower, hundredths of Health still to come, or of the damage a ward still takes. */
     amount: t.u32(),
     since: t.u64(),
     until: t.u64(),
@@ -47,6 +47,18 @@ export function setSpellState(db: Db, state: Omit<SpellState, 'id' | 'kind'> & {
 /** Takes away what is over. */
 export function endSpellStates(db: Db, tick: bigint): void {
   for (const row of [...db.spell_state.iter()]) if (row.until <= tick) db.spell_state.id.delete(row.id);
+}
+
+/** Roots (`held`) or a fall (`felled`) keep an enemy where it is: it neither walks nor begins an attack. */
+export const enemyHeld = (db: Db, npcId: bigint, tick: bigint): boolean => (['held', 'felled'] as const).some(kind => spellState(db, npcSubject(npcId), kind, tick) !== null);
+/** Takes from a blow what the ward of this player still holds; the answer is what comes through. */
+export function throughWard(db: Db, identity: Context['sender'], damageCenti: number, tick: bigint): number {
+  const ward = damageCenti > 0 ? spellState(db, playerSubject(identity), 'warded', tick) : null;
+  if (!ward) return damageCenti;
+  const taken = Math.min(ward.amount, damageCenti);
+  if (taken === ward.amount) db.spell_state.id.delete(ward.id);
+  else db.spell_state.id.update({ ...ward, amount: ward.amount - taken });
+  return damageCenti - taken;
 }
 
 /** How fast an enemy still moves, in percent. */

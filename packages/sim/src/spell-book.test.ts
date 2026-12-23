@@ -33,7 +33,7 @@ it('keeps the first three spells exactly as they were before they had rows', () 
   expect([...book.spells].filter(([id]) => FIRST.includes(id)).map(([id, { name, price, cooldownTicks, castTicks, target, icon }]) => [id, name, price.manaCenti, cooldownTicks, castTicks, target.kind, target.range, icon])).toEqual([
     ['fire', 'Firebolt', 1200, 28, 6, 'enemy', 224, 'magic_fire_mastery'], ['rain', 'Summon Rain', 2400, 60, 6, 'tile', 208, 'magic_rain_mastery'],
     ['wisp', 'Wisp Light', 800, 40, 6, 'self', undefined, 'magic_wisp_mastery']]);
-  expect([[...book.primers], [...book.scrolls]]).toEqual([[['aether_primer', ['fire', 'rain', 'wisp']]], [['wisp_scroll', 'wisp']]]);
+  expect([[...book.primers], [...book.scrolls]]).toEqual([[['aether_primer', ['fire', 'rain', 'wisp']], ['flame_wall_book', ['flame_wall']], ['thunderhead_book', ['thunderhead']], ['daybreak_book', ['daybreak']]], [['wisp_scroll', 'wisp']]]);
 });
 it('reads the shipped rows while the active content has none', () => {
   expect([...spellBook({ ...registry, spells: new Map() }).spells.keys()]).toEqual([...book.spells.keys()]);
