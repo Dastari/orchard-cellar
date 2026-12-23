@@ -102,6 +102,7 @@ import AdminVerifyLegacyFarmRetirementReducer from "./admin_verify_legacy_farm_r
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
+import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
@@ -272,6 +273,8 @@ import * as InspectWorldChunkShadowProcedure from "./inspect_world_chunk_shadow_
 import * as ListLiveMapChunkHistoryProcedure from "./list_live_map_chunk_history_procedure";
 import * as LiveMapChunkHistoryCopyStatusProcedure from "./live_map_chunk_history_copy_status_procedure";
 import * as PreviewStudioScopeProcedure from "./preview_studio_scope_procedure";
+import * as PreviousLiveMapDocumentProcedure from "./previous_live_map_document_procedure";
+import * as PreviousLiveMapsProcedure from "./previous_live_maps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
 import * as ReadStagedTownProcedure from "./read_staged_town_procedure";
@@ -279,6 +282,7 @@ import * as ReadTownActivationProcedure from "./read_town_activation_procedure";
 import * as ReadWorldChunkBlobProcedure from "./read_world_chunk_blob_procedure";
 import * as StudioScopeReceiptProcedure from "./studio_scope_receipt_procedure";
 import * as StudioScriptReviewProcedure from "./studio_script_review_procedure";
+import * as ThingsOnTheIslandProcedure from "./things_on_the_island_procedure";
 import * as VerifyLiveMapChunkHistoryProcedure from "./verify_live_map_chunk_history_procedure";
 
 // Import all table schema definitions
@@ -1805,6 +1809,7 @@ const reducersSchema = __reducers(
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
+  __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
@@ -1977,6 +1982,8 @@ const proceduresSchema = __procedures(
   __procedureSchema("list_live_map_chunk_history", ListLiveMapChunkHistoryProcedure.params, ListLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("live_map_chunk_history_copy_status", LiveMapChunkHistoryCopyStatusProcedure.params, LiveMapChunkHistoryCopyStatusProcedure.returnType),
   __procedureSchema("preview_studio_scope", PreviewStudioScopeProcedure.params, PreviewStudioScopeProcedure.returnType),
+  __procedureSchema("previous_live_map_document", PreviousLiveMapDocumentProcedure.params, PreviousLiveMapDocumentProcedure.returnType),
+  __procedureSchema("previous_live_maps", PreviousLiveMapsProcedure.params, PreviousLiveMapsProcedure.returnType),
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
   __procedureSchema("read_staged_town", ReadStagedTownProcedure.params, ReadStagedTownProcedure.returnType),
@@ -1984,6 +1991,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("read_world_chunk_blob", ReadWorldChunkBlobProcedure.params, ReadWorldChunkBlobProcedure.returnType),
   __procedureSchema("studio_scope_receipt", StudioScopeReceiptProcedure.params, StudioScopeReceiptProcedure.returnType),
   __procedureSchema("studio_script_review", StudioScriptReviewProcedure.params, StudioScriptReviewProcedure.returnType),
+  __procedureSchema("things_on_the_island", ThingsOnTheIslandProcedure.params, ThingsOnTheIslandProcedure.returnType),
   __procedureSchema("verify_live_map_chunk_history", VerifyLiveMapChunkHistoryProcedure.params, VerifyLiveMapChunkHistoryProcedure.returnType),
 );
 
