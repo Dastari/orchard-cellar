@@ -15,9 +15,13 @@ export const CELL_PART_BASE_SLOTS = ['surface', 'path', 'farmland', 'water'] as 
  * - `order`: this tile's ground lies `over` or `under` its neighbours'. Without it the usual order of the grounds holds.
  * - `layer:<kind>`: one more ground on top with a see-through edge; the family is its variety.
  * - `path:<kind>`: a path on top of all grounds; the family is the land it was made for.
- * - `forest`: dense forest of one kind of tree, the family. It blocks through the cell's `collision`.
+ * - `forest`: dense forest of one kind of tree, the family. Its closed inside blocks through the cell's `collision`;
+ *   `under` instead of a tree is a way below the crowns of the trees beside it.
+ * - `solid`: the part of an open tile that is blocked, where a whole tile would be an unseen wall: a trunk at the
+ *   edge of a forest, the foot of a wall. The family is its sixteen quarter tiles as four hex digits, one a row from
+ *   north to south, the highest bit in the west (`solidPartFamily`). Server, chunks and client block the same boxes.
  * The list order of layers and paths is their order from bottom to top. */
-export const CELL_PART_PAINTED_SLOTS = ['ground', 'order', 'forest'] as const;
+export const CELL_PART_PAINTED_SLOTS = ['ground', 'order', 'forest', 'solid'] as const;
 export type CellPartPaintedSlot = typeof CELL_PART_PAINTED_SLOTS[number] | `layer:${string}` | `path:${string}`;
 export const CELL_PART_ORDERS = ['over', 'under'] as const;
 export type CellPartBaseSlot = typeof CELL_PART_BASE_SLOTS[number];
@@ -50,6 +54,7 @@ const PART_ID = /^[a-z0-9]+(?:_[a-z0-9]+)*$/u;
 const CONTOUR_SLOT = /^contour:(-?(?:0|[1-9][0-9]?))$/u;
 const FRINGE_SLOT = /^fringe:([a-z0-9]+(?:_[a-z0-9]+)*)$/u;
 const PAINTED_SLOT = /^(?:layer|path):[a-z0-9]+(?:_[a-z0-9]+)*$/u;
+const SOLID = /^(?!0000)[0-9a-f]{4}$/u;
 const ROLE = /^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/u;
 const PART_KEYS = new Set(['slot', 'family', 'role', 'exact']);
 const EXACT_KEYS = new Set(['frame', 'quarterTurns', 'flipX']);
@@ -110,13 +115,36 @@ export function parseCellPart(value: unknown): CellPart | null {
   if (family === undefined && role === undefined && exact === undefined) return null;
   // A painter draws these; there is no single frame to choose.
   if (cellPartIsPainted(slot) && (family === undefined || exact !== undefined
-    || (slot === 'order' && !(CELL_PART_ORDERS as readonly string[]).includes(family)))) return null;
+    || (slot === 'order' && !(CELL_PART_ORDERS as readonly string[]).includes(family))
+    || (slot === 'solid' && !SOLID.test(family)))) return null;
   return canonicalCellPart({
     slot,
     ...(family === undefined ? {} : { family: family as string }),
     ...(role === undefined ? {} : { role: role as RaisedTerrainRole }),
     ...(exact === undefined ? {} : { exact }),
   });
+}
+
+/** The family of a `solid` part from four rows of four quarter tiles, `#` blocked. */
+export function solidPartFamily(rows: readonly [string, string, string, string]): string {
+  return rows.map((row) => [...row].reduce((bits, quarter) => bits * 2 + (quarter === '#' ? 1 : 0), 0).toString(16)).join('');
+}
+
+/** What a `solid` part blocks, as few boxes of quarter tiles as a sweep finds: [x, y, width, height]. */
+export function solidPartBoxes(family: string): readonly (readonly [x: number, y: number, width: number, height: number])[] {
+  if (!SOLID.test(family)) return [];
+  const open = Array.from({ length: 16 }, (_, at) => (Number.parseInt(family[at >> 2]!, 16) & (8 >> at % 4)) !== 0);
+  const boxes: (readonly [number, number, number, number])[] = [];
+  open.forEach((first, at) => {
+    if (!first || !open[at]) return;
+    const x = at % 4, y = at >> 2;
+    let width = 1, height = 1;
+    while (x + width < 4 && open[at + width]) width += 1;
+    while (y + height < 4 && open.slice(at + height * 4, at + height * 4 + width).every(Boolean)) height += 1;
+    for (let row = 0; row < height; row += 1) open.fill(false, at + row * 4, at + row * 4 + width);
+    boxes.push([x, y, width, height]);
+  });
+  return boxes;
 }
 
 /** Strict list parser. Slots are unique within a cell and at most one contour

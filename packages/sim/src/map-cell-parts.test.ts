@@ -8,6 +8,8 @@ import {
   parseCellPart,
   parseCellParts,
   revertCellPartExact,
+  solidPartBoxes,
+  solidPartFamily,
   terrainOverrideToCellPart,
   upsertCellPart,
   type CellPart,
@@ -83,6 +85,30 @@ describe('cell part parsing', () => {
     expect(['surface', 'path', 'contour:1', 'fringe:grass_2', 'layer:', 'path:Brick'].some(cellPartIsPainted)).toBe(false);
     for (const value of [{ slot: 'order', family: 'beside' }, { slot: 'order' }, { slot: 'forest' }, { slot: 'layer:moss', exact: { frame: 1 } }, { slot: 'path:brick', family: 'mossy', exact: { frame: 1 } },
       { slot: 'layer:', family: 'plain' }, { slot: 'layer:Moss', family: 'plain' }]) expect(parseCellPart(value)).toBeNull();
+  });
+
+  it('states what is blocked of an open tile in quarter tiles', () => {
+    const trunk = solidPartFamily(['....', '.##.', '.##.', '####']);
+    expect(trunk).toBe('066f');
+    expect(parseCellParts([{ slot: 'forest', family: 'pine' }, { slot: 'solid', family: trunk }])).toHaveLength(2);
+    expect(solidPartBoxes(trunk)).toEqual([[1, 1, 2, 3], [0, 3, 1, 1], [3, 3, 1, 1]]);
+    expect(solidPartBoxes('ffff')).toEqual([[0, 0, 4, 4]]);
+    for (const family of ['0000', '06f', '066ff', '066F', '06xf']) {
+      expect(parseCellPart({ slot: 'solid', family })).toBeNull();
+      expect(solidPartBoxes(family)).toEqual([]);
+    }
+    // Every shape is covered once, by boxes that do not overlap.
+    for (let bits = 1; bits < 0x10000; bits += 1) {
+      let covered = 0;
+      for (const [x, y, width, height] of solidPartBoxes(bits.toString(16).padStart(4, '0'))) {
+        for (let row = y; row < y + height; row += 1) for (let column = x; column < x + width; column += 1) {
+          const bit = 0x8000 >> (row * 4 + column);
+          if ((covered & bit) !== 0) throw new Error(`overlap in ${bits}`);
+          covered |= bit;
+        }
+      }
+      if (covered !== bits) throw new Error(`${bits} covers ${covered}`);
+    }
   });
 
   it('bounds the stack, keeps slots unique and allows one contour part', () => {
