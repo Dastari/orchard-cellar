@@ -80,10 +80,11 @@ const RX = 34, FLAT = 2.1;
 /** The ground of the other place comes round like the hand of a clock, so that everyone sees how long it still takes. */
 function clockArt(land: TravelLand): SpellArt {
   const { base, dark, light, blooms } = GROUND[land];
-  return { id: `recall-clock:${land}`, width: 76, height: 40, anchorX: 38, anchorY: 20, frames: 60, colour: (x, y, p) => {
-    const far = Math.hypot(x, y * FLAT), turn = (Math.atan2(y * FLAT, x) / (Math.PI * 2) + 1.25) % 1, full = turn < p; if (far > RX + 1.1) return -1;
-    if (far > RX - 1.1) return !full ? DIM : p - turn < .05 ? WHITE : BRIGHT; if (!full) return -1;
-    if ((p - turn) * far * 6.3 < 1.5) return WHITE;
+  return { id: `recall-clock:${land}`, width: 76, height: 40, anchorX: 38, anchorY: 20, frames: 60, colour: (x, y, time) => {
+    // Whole just before the caster comes apart, which begins twelve ticks before they leave.
+    const p = time * RECALL_TICKS / (RECALL_TICKS - 14), far = Math.hypot(x, y * FLAT), turn = (Math.atan2(y * FLAT, x) / (Math.PI * 2) + 1.25) % 1, full = turn < p; if (far > RX + 1.1) return -1;
+    if (far > RX - 1.1) return !full ? DIM : p - turn < .05 && p < 1 ? WHITE : BRIGHT; if (!full) return -1;
+    if (p < 1 && (p - turn) * far * 6.3 < 1.5) return WHITE;
     // Flat ground with a tuft or a flower here and there, as everywhere in the world, and the light of the ring on its edge.
     const cellX = Math.floor(x / 7), cellY = Math.floor(y / 5), inX = x - cellX * 7 - 2 - spellChance(cellX, cellY, 3) * 3, inY = y - cellY * 5 - 2, luck = spellChance(cellX, cellY, 9);
     const tuft = luck < .2 && Math.abs(inX) < .5 && Math.abs(inY) < 1 || luck < .2 && Math.abs(inX - 1) < .5 && inY > -.5 && inY < 1, bloom = luck > .86 && Math.hypot(inX, inY) < 1.3;
