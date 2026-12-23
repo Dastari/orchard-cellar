@@ -32,3 +32,5 @@ export interface LandRow {
 
 export const TABLE: Readonly<Record<string, LandRow>>;
 export const LAND_NAMES: readonly string[];
+/** A water that makes its own bank, whatever land it runs through. */
+export const OWN_BANK: Readonly<Record<string, string>>;

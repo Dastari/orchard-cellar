@@ -18,7 +18,7 @@ export {
 } from './land.js';
 /** The one table of lands, and the rule by which two of them meet: a belt in which each thins out into the other. */
 export { LAND_NAMES, TABLE as LAND_TABLE, type LandRow } from './ground/table.mjs';
-export { tileLand, type LandShares } from './ground/pick.mjs';
+export { settledLand, tileLand, type LandShares } from './ground/pick.mjs';
 export { meet as meetLands, REACH as MEET_REACH, USUAL as USUAL_BELT, WIDEST as WIDEST_BELT, type LandMap, type MetLands, type MetTile } from './ground/meet.mjs';
 
 /** Goes up with every change of a pixel, and is part of a picture's name. */

@@ -9,7 +9,7 @@
  *   small    things that never block, same form
  *   first    grounds that run ahead where the land thins out into another, thinnest first. Where nothing is said the main one does
  *   looks    whose paths a land without its own takes
- *   sets     houses, furniture and old buildings; page: the wiki page
+ *   sets     houses, camp, furniture and old buildings; page: the wiki page
  *   draft    the owner has not said yes to this land yet: not for a map that players see
  * Every ground carries feet. Every water is closed. The order of the lands is the order of the brushes.
  */
@@ -34,7 +34,7 @@ export const TABLE = {
     bank: { any: 'jmoss' }, paths: [['jungle.track', 'Worn track', 'path'], ['jungle.road', 'Red road', 'road'], ['jungle.dirt', 'Red earth path', 'square'], ['jungle.cobble', 'Temple setts', 'special'], ['jungle.brick', 'Brick', 'special'], ['jungle.paved', 'Temple slabs', 'special']],
     waters: [['lagoon', 'Lagoon']], rocks: ['jungle'], woods: ['jungle'], trees: [['kapok', .3], ['treefern', .3], ['bamboo', .24], ['banana', .16]],
     plants: wild('jungle', [[0, 'Mossy boulder', .6], [1, 'Big leaves with orchid', 2.4], [2, 'Big leaves', 2], [3, 'Orchids', 1.4], [4, 'Mossy log', .5], [5, 'Flowering shrub', 1.6]]),
-    small: [['leaf_big', 'Fallen leaf', 5, 'leaf floor'], ['root', 'Root', 3, 'under kapoks'], ['petal', 'Petals', 1.5, 'under orchids'], ['fern_small', 'Small fern', 4, 'moss'], ['ant_road', 'Ant road', .5, 'leaf floor'], ['puddle', 'Puddle', .8, 'red earth'], ['shell', 'Shell', .4, 'beside water']], first: ['redearth'], sets: { houses: 'jungle-village', furniture: 'jungle-village', old: 'jungle-temple' }, page: 'World/Biomes/Jungle' },
+    small: [['leaf_big', 'Fallen leaf', 5, 'leaf floor'], ['root', 'Root', 3, 'under kapoks'], ['petal', 'Petals', 1.5, 'under orchids'], ['fern_small', 'Small fern', 4, 'moss'], ['ant_road', 'Ant road', .5, 'leaf floor'], ['puddle', 'Puddle', .8, 'red earth'], ['shell', 'Shell', .4, 'beside water']], first: ['redearth'], sets: { camp: 'sway', old: 'planter' }, page: 'World/Biomes/Jungle' },
   mushroom: { name: 'Purple mushrooms',
     grounds: [['shroom', 'Purple turf', .66], ['threads', 'Threads', .22], ['spore', 'Spore ground', .12]],
     bank: { any: 'threads' }, paths: [['mushroom.dirt', 'Spore path', 'path'], ['mushroom.road', 'Cart road', 'road'], ['mushroom.cobble', 'Cobbles', 'square'], ['mushroom.track', 'Worn track', 'track'], ['mushroom.brick', 'Brick', 'special'], ['mushroom.paved', 'Pale slabs', 'special']],
@@ -47,8 +47,8 @@ export const TABLE = {
     plants: wild('desert', [[0, 'Balancing rock', .3], [1, 'Banded rock', .7], [2, 'Agave', .8], [3, 'Dead tree', .3], [4, 'Sage bush', 1], [5, 'Young palm', .8, 'beside water']]),
     small: [['pebbles', 'Pebbles', 3, 'sand'], ['grass_tuft', 'Grass tuft', 1.5, 'sand'], ['ripple', 'Sand ripple', 5, 'dunes'], ['camel_track', 'Camel track', .6, 'along paths'], ['snake_track', 'Snake track', .4, 'dunes'], ['bone', 'Bone', .3, 'far from people'], ['shard', 'Potsherd', .4, 'clay'], ['date_leaf', 'Date leaf', .8, 'under palms']], first: ['gravel', 'dunes'], sets: { houses: 'desert-town', furniture: 'desert-town', old: 'desert-tomb' }, page: 'World/Biomes/Desert' },
   volcanic: { name: 'Volcanic land',
-    grounds: [['ash', 'Ash', .68], ['cinder', 'Cinder', .32], ['lavarock', 'Cooled lava', 0, 'beside lava'], ['sulphur', 'Sulphur crust', 0, 'round hot pools']],
-    bank: { lava: 'lavarock', hot: 'sulphur' }, paths: [['volcanic.dirt', 'Ash path', 'path'], ['volcanic.road', 'Ash road', 'road'], ['volcanic.paved', 'Basalt slabs', 'square'], ['volcanic.track', 'Worn track', 'track'], ['volcanic.cobble', 'Basalt cobbles', 'special'], ['volcanic.brick', 'Basalt brick', 'special']],
+    grounds: [['ash', 'Ash', .68], ['cinder', 'Cinder', .32], ['lavarock', 'Cooled lava', 0, 'beside lava'], ['sulphur', 'Sulphur crust', 0, 'round hot pools'], ['blacksand', 'Black beach', 0, 'beside the sea']],
+    bank: { lava: 'lavarock', hot: 'sulphur', sea: 'blacksand' }, paths: [['volcanic.dirt', 'Ash path', 'path'], ['volcanic.road', 'Ash road', 'road'], ['volcanic.paved', 'Basalt slabs', 'square'], ['volcanic.track', 'Worn track', 'track'], ['volcanic.cobble', 'Basalt cobbles', 'special'], ['volcanic.brick', 'Basalt brick', 'special']],
     waters: [['hot', 'Hot pool'], ['lava', 'Lava']], rocks: ['basalt'], woods: ['charred', 'dead'], trees: [['ashwood', .6], ['charred', .4]],
     plants: wild('volcanic', [[0, 'Basalt columns', 1.2], [1, 'Glowing boulder', 1], [2, 'Black glass', .4], [3, 'Sulphur crystals', .5, 'round hot pools'], [4, 'Cinder bush', 1.4], [5, 'Charred log', .4]]),
     small: [['ash_ripple', 'Ash ripple', 3, 'ash'], ['cinder_bits', 'Cinder bits', 4, 'cinder'], ['ember_crack', 'Glowing crack', 1, 'cooled lava'], ['bone', 'Bone', .3, 'far from people'], ['moth_wing', 'Moth wing', .3, 'under ashwood'], ['rake_lines', 'Raked ash', 2, 'beside houses']], first: ['ash'], sets: { houses: 'cinder-town', furniture: 'cinder-town', old: 'cinder-hall' }, page: 'World/Biomes/Volcanic' },
@@ -66,3 +66,5 @@ export const TABLE = {
     plants: [['graveroot', 'Graveroot', .5], ['tall_sedge', 'Tall sedge', 1.6], ['grey_bulrush', 'Grey bulrush', 1.2, 'beside water'], ['black_toadstools', 'Black toadstools', .6], ['white_flower', 'White flower', 0, 'one, where somebody is remembered']], small: [['dark_pebbles', 'Dark pebbles', 1, 'mire']], first: ['sedge'], sets: { houses: 'waste', old: 'twain' }, page: 'World/Biomes/Desolate Land' },
 };
 export const LAND_NAMES = Object.keys(TABLE);
+/** A water that makes its own bank, whatever land it runs through. */
+export const OWN_BANK = { lava: 'lavarock' };
