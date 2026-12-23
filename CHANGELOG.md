@@ -4,6 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- The village's stalls, benches, tables, flower tubs, notice board, woodpile and lamps are drawn anew. Every stall shows what it sells.
 - Hedges, stone walls, the fences and gates of the village and the rose arch are drawn anew. Walls carry pillars only where they end, turn or meet; every join closes without a gap.
 - Fin's hut, his small dock and the mossy rocks of the camps are drawn anew.
 - Bob's farm is drawn anew: farmhouse, red barn, well, hay, scarecrow, trough, Jane's stone, flower pots, the wooden and white fences and the gate. The fences you build look the same way and meet without gaps.

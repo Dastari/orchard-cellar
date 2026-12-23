@@ -25,7 +25,7 @@ describe('Willowharbour facades', () => {
     // Only the workbench prefab changes: native 32x32 art and a left-cell anchor.
     // The trees of the art pass are taller and wider: only the size and pivot of eight tree prefabs change; every object, and the tile under each trunk, stays.
     // Camp and farm pieces of the art pass are larger pictures: only size, pivot and cells of their prefabs change.
-    expect(sha256(scenery.prefabs)).toBe('20920290d49e7181cc74821e22732edfb958d665e20c36570df08d7eca95d4f1');
+    expect(sha256(scenery.prefabs)).toBe('009d37fc8ce46b870b6ec1c57ca2d7e5f4f429e25fb3ae9277d1dbc0d0c664cc');
     expect(sha256(scenery.objects)).toBe('3f8fdca2464c49a99db29b65a29f19d9d460d4c5f60e68ca484a3c0cf86742e9');
   });
   it('marks only public service thresholds with nonblocking ground runners',()=>{

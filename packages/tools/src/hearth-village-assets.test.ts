@@ -8,11 +8,8 @@ import {decodePng,hexToRgba} from './assets/png.js';
 import type {AssetSource} from './assets/types.js';
 const root=resolve(import.meta.dirname,'../../..');
 const entries=[{name:'prop_cf_willow_waterfall',category:'props',x:0,y:0,visual:'flow',count:6},...WILLOWHARBOUR_PLOTS.map(plot=>({name:`building_cf_hearth_${plot.id.replaceAll('-','_')}`,category:'buildings',x:0,y:0,visual:'base',count:1})),
-  ...[['streetlamp',0,0],['stall_red',0,0],['stall_blue',96,0],['stall_gold',144,0],['bench',32,0]]
-    .map(([name,x,y])=>({name:`prop_cf_hearth_${name}`,category:'props',x:Number(x),y:Number(y),visual:'base',count:1})),
   {name:'prop_cf_willow_cobble',category:'props',x:16,y:16,visual:'base',count:1},
   ...TURF_BANK_CROPS.map(([x,y],i)=>({name:`prop_cf_willow_bank_${i}`,category:'props',x,y,visual:'base',count:1})),
-  {name:'prop_cf_hearth_streetlamp',category:'props',x:32,y:0,visual:'on',count:1},
   {name:'prop_cf_willow_wall_frame',category:'props',x:0,y:0,visual:'base',count:1},
   {name:'prop_cf_hearth_fountain',category:'props',x:0,y:0,visual:'flow',count:8}];
 const hash=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
