@@ -43,7 +43,6 @@ export * from './progress-bar.js';
 export * from './progression-tabs.js';
 export * from './pwa-update.js';
 export * from './quest-tracker.js';
-export * from './farm-deed-card.js';
 export * from './recipe-book.js';
 export * from './scrollbar.js';
 export * from './skill-point-notice.js';

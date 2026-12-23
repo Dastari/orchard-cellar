@@ -2,91 +2,75 @@ import { farmLand, FARM_BLOCK, type FarmLand } from '@orchard/sim/farm-land';
 import { farmGroundFromChunks, type FarmChunkSource, type FarmGround } from '@orchard/sim/farm-land-chunks';
 import { farmPlotNotes } from '@orchard/sim/farm-land-notes';
 import { FARM_PLOT, farmPlotRefusal, type FarmPlotPlace, type IslandTile } from '@orchard/sim/farm-land-plots';
-import { FARM_LAND_TREE_CELL, paintFarmLand, type FarmLandTree } from '@orchard/engine/farm-land-picture';
-import { shrinkForMiniature, type MiniaturePicture, type MiniatureSource } from '@orchard/engine/farm-miniature-pixels';
-import { treeArtName } from '@orchard/engine/tree-art';
-import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
-import type { FarmDeedCardModel as UiFarmDeedModel, FarmDeedCardPicture as UiFarmDeedPicture } from '@orchard/ui';
-import { farmPlotWords, farmRefusalWords } from './farm-deed-words.js';
-import { readPiece } from './farm-miniature.js';
+import { surveyFarmLand, type FarmLandSurvey } from '@orchard/engine/farm-land-picture';
+import type { DeedModel } from '@orchard/ui/deed';
+import { farmParcelWords, farmPlotWords, farmRefusalWords } from './farm-deed-words.js';
 
 /**
- * What the deed in the hand shows: whether a farm can lie under the pointer, and its land in small. Whether a place is allowed is
- * known at once. The land takes longer to work out, so it follows when the pointer has come to rest, in steps of one a frame.
+ * What the deed in the hand says: whether a farm can lie under the pointer, and its land as a surveyor draws it. Whether a place is allowed is known at once.
+ * The land takes longer to work out, so it follows when the pointer has come to rest.
  */
 export const FARM_DEED_REST_MS = 140;
-const STAGE = { mature: 'big', young: 'medium', sapling: 'small' } as const;
 const KEPT = 24;
 
-export interface FarmDeedAim { readonly plot: FarmPlotPlace; readonly allowed: boolean; readonly card: UiFarmDeedModel }
+export interface FarmDeedAim { readonly plot: FarmPlotPlace; readonly allowed: boolean; readonly deed: DeedModel }
 export interface FarmDeedWorld {
   readonly source: FarmChunkSource;
   /** Doors and ferries that only the world knows of, beside what stands on the map. */
   readonly doors: readonly IslandTile[];
   readonly taken: readonly FarmPlotPlace[];
+  /** What the deed costs, in gold. */
+  readonly gold: number;
+  /** The name of the region a tile lies in, or null. */
+  readonly region?: (tileX: number, tileY: number) => string | null;
 }
-type Read = (asset: LoadedAsset) => MiniatureSource | null;
-interface Entry { readonly aim: FarmDeedAim; readonly ground: FarmGround; readonly since: number; land: FarmLand | null; card: UiFarmDeedModel | null }
+interface Entry { readonly aim: FarmDeedAim; readonly ground: FarmGround; readonly since: number; full: FarmDeedAim | null }
 
 /** The plot that lies round the tile the player points at. */
 export const farmPlotRound = (tileX: number, tileY: number): FarmPlotPlace => ({ tileX: tileX - (FARM_PLOT >> 1), tileY: tileY - (FARM_PLOT >> 1) });
+/** Draws a size of the survey when it is asked for, once. */
+export function farmSurveys(land: FarmLand, plot: FarmPlotPlace): (side: number) => FarmLandSurvey {
+  const drawn = new Map<number, FarmLandSurvey>();
+  return side => {
+    let survey = drawn.get(side);
+    if (survey === undefined) drawn.set(side, survey = surveyFarmLand(land, plot, side / (FARM_PLOT * FARM_BLOCK)));
+    return survey;
+  };
+}
 
 export class FarmDeedPreview {
   readonly #entries = new Map<string, Entry>();
-  readonly #trees = new Map<string, MiniaturePicture | null>();
   #world = '';
-  constructor(private readonly read: Read, private readonly canvas: (rgba: Uint8ClampedArray, width: number, height: number) => UiFarmDeedPicture | null,
-    private readonly load: (name: string) => Promise<LoadedAsset> = loadGeneratedAsset) {}
 
   /** Null while a piece of the map round the place is still on its way. Called once a frame while a deed is held. */
   at(tileX: number, tileY: number, world: FarmDeedWorld, now: number): FarmDeedAim | null {
-    const stamp = `${world.source.manifest.sourceHash}|${world.taken.map(plot => `${plot.tileX},${plot.tileY}`).join(';')}`;
+    const stamp = `${world.source.manifest.sourceHash}|${world.gold}|${world.taken.map(plot => `${plot.tileX},${plot.tileY}`).join(';')}`;
     if (stamp !== this.#world) { this.#world = stamp; this.#entries.clear(); }
     const plot = farmPlotRound(tileX, tileY), key = `${plot.tileX},${plot.tileY}`;
     let entry = this.#entries.get(key);
     if (entry === undefined) {
       const ground = farmGroundFromChunks(world.source, plot);
       if (ground === null) return null;
-      const refusal = farmPlotRefusal(ground, plot, [...ground.places, ...world.doors], world.taken), refused = refusal !== null;
-      entry = { ground, since: now, land: null, card: null, aim: { plot, allowed: !refused,
-        card: refused ? { title: 'No farm here', lines: [farmRefusalWords(refusal)], refused, picture: null } : { title: 'A farm here', lines: ['Looking at the land...'], refused, picture: null } } };
+      const refusal = farmPlotRefusal(ground, plot, [...ground.places, ...world.doors], world.taken), allowed = refusal === null;
+      entry = { ground, since: now, full: null, aim: { plot, allowed, deed: { place: farmParcelWords(plot, world.region?.(tileX, tileY) ?? null), price: String(world.gold), owner: '', survey: null,
+        state: allowed ? 'open' : 'refused', lines: [allowed ? 'The surveyor looks at the land.' : farmRefusalWords(refusal)], brief: [allowed ? 'Looking at the land' : farmRefusalWords(refusal, true)] } } };
       this.#entries.set(key, entry);
       if (this.#entries.size > KEPT) this.#entries.delete(this.#entries.keys().next().value!);
       return entry.aim;
     }
-    if (entry.aim.allowed && entry.card === null && now - entry.since >= FARM_DEED_REST_MS) this.#step(entry);
-    return entry.card === null ? entry.aim : { ...entry.aim, card: entry.card };
-  }
-
-  #step(entry: Entry): void {
-    const { plot } = entry.aim;
-    if (entry.land === null) { entry.land = farmLand(entry.ground, plot.tileX * FARM_BLOCK - 1, plot.tileY * FARM_BLOCK - 1, FARM_PLOT * FARM_BLOCK + 2, FARM_PLOT * FARM_BLOCK + 2); return; }
-    const trees: FarmLandTree[] = [];
-    let waiting = false;
-    for (const { kind, stage, x, y } of entry.land.trees) {
-      const picture = this.#tree(treeArtName(kind, STAGE[stage]));
-      if (picture === undefined) waiting = true; else if (picture !== null) trees.push({ picture, x, y });
+    if (entry.full === null && now - entry.since >= FARM_DEED_REST_MS) {
+      const { aim } = entry, land = farmLand(entry.ground, plot.tileX * FARM_BLOCK - 1, plot.tileY * FARM_BLOCK - 1, FARM_PLOT * FARM_BLOCK + 2, FARM_PLOT * FARM_BLOCK + 2);
+      entry.full = { ...aim, deed: { ...aim.deed, ...(aim.allowed ? farmPlotWords(farmPlotNotes(land, plot, entry.ground)) : {}), survey: farmSurveys(land, plot) } };
     }
-    if (waiting) return;
-    const { rgba, width, height } = paintFarmLand(entry.land, plot, trees);
-    entry.card = { title: entry.aim.card.title, lines: farmPlotWords(farmPlotNotes(entry.land, plot, entry.ground)), refused: false, picture: this.canvas(rgba, width, height) };
+    return entry.full ?? entry.aim;
   }
-  /** Undefined while it loads, null when there is no such drawing. */
-  #tree(name: string): MiniaturePicture | null | undefined {
-    if (this.#trees.has(name)) return this.#trees.get(name)!;
-    if (this.#asked.has(name)) return undefined;
-    this.#asked.add(name);
-    this.load(name).then(asset => { const source = asset.assetId === 0 ? null : this.read(asset); this.#trees.set(name, source === null ? null : shrinkForMiniature(source, 'tree', FARM_LAND_TREE_CELL)); }, () => { this.#trees.set(name, null); });
-    return undefined;
-  }
-  readonly #asked = new Set<string>();
 }
 
 /** Doors and other farms as the client knows them. A farm of today counts as the plot round its tent. */
 export function farmDeedWorld(source: FarmChunkSource, portals: Iterable<{ readonly fromSpace: number; readonly fromTileX: number; readonly fromTileY: number; readonly kind?: string }>,
-  homesteads: Iterable<{ readonly overworldTileX: number; readonly overworldTileY: number }>): FarmDeedWorld {
+  homesteads: Iterable<{ readonly overworldTileX: number; readonly overworldTileY: number }>, gold: number, region?: FarmDeedWorld['region']): FarmDeedWorld {
   return {
-    source, taken: [...homesteads].map(home => farmPlotRound(home.overworldTileX, home.overworldTileY)),
+    source, gold, ...(region === undefined ? {} : { region }), taken: [...homesteads].map(home => farmPlotRound(home.overworldTileX, home.overworldTileY)),
     doors: [...portals].filter(({ fromSpace, kind }) => fromSpace === 0 && kind?.startsWith('homestead_enter:') !== true).map(({ fromTileX, fromTileY }) => ({ tileX: fromTileX, tileY: fromTileY })),
   };
 }
@@ -118,21 +102,3 @@ export function drawFarmPlot(context: CanvasRenderingContext2D, { plot, allowed 
   }
   context.restore();
 }
-
-/** The full-grown pose of a tree, from its sheet. */
-function readTree(asset: LoadedAsset): MiniatureSource | null {
-  const pixels = readPiece(asset, { asset: asset.name, animation: 'base', frame: 0, role: 'tree', x: 0, y: 0 }, 1, false);
-  return pixels === 'pending' ? null : pixels;
-}
-/** Two picture pixels for each pixel of the interface. */
-function picture(rgba: Uint8ClampedArray, width: number, height: number): UiFarmDeedPicture | null {
-  const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  const context = canvas.getContext('2d');
-  if (context === null) return null;
-  const image = context.createImageData(width, height);
-  image.data.set(rgba);
-  context.putImageData(image, 0, 0);
-  return { image: canvas, width: width / 2, height: height / 2 };
-}
-export const createFarmDeedPreview = (): FarmDeedPreview => new FarmDeedPreview(readTree, picture);

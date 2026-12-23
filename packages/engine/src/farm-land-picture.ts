@@ -1,11 +1,10 @@
 /**
- * The small picture of a farm's land, as the deed shows it: ground, water, cliffs, stairs and trees, seen as the game shows them. Pure pixel work without a
- * canvas, so the game, the tests and the review pictures share it.
+ * The land of a farm as its deed shows it: a surveyor's drawing in ink with thin washes, seen from straight above. Pure pixel work without a canvas, so the
+ * game, the tests and the review pictures share it.
  */
-import { FARM_BLOCK, farmLevelAt, type FarmLand } from '@orchard/sim/farm-land';
+import { FARM_BLOCK, type FarmLand } from '@orchard/sim/farm-land';
 import { FARM_PLOT, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
 import { farmLandRule } from '@orchard/sim/farm-land-rules';
-import { layMiniature, type MiniaturePicture } from './farm-miniature-pixels.js';
 
 type Rgb = readonly [number, number, number];
 /** Middle, light and dark tone of a land. */
@@ -45,20 +44,33 @@ export function farmLandTones(kind: string): Tones | null {
   const known = BIOMES[kind] ?? kind, water = known.startsWith('water:'), list = water ? WATERS : GROUNDS, name = known.slice(known.indexOf(':') + 1);
   return Object.hasOwn(list, name) ? list[name]! : null;
 }
-/** Rock takes its colour from the land it carries: most lands stand on warm brown rock, snow on blue, ash on black. */
-const ROCKS: readonly (readonly [RegExp, Tones])[] = ([
-  [/snow|frozen|ice/u, '889eb8 d8e6f0 41567a'], [/ash|cinder|blacksand|lavarock|sulphur/u, '454458 7e7d8d 1e1d2e'],
-  [/shroom|threads|spore/u, '76659c b7a8d3 3c2f5f'], [/peat|mud|bogmoss|reedland|leaffloor|jmoss/u, '435146 808a6d 20282a'], [/./u, '9c6249 cf9a72 5f2f2e'],
-] as const).map(([land, text]) => [land, tones(text)]);
-const rockOf = (kind: string): Tones => ROCKS.find(([land]) => land.test(kind))![1];
 
-/** Picture pixels of a farm tile, and the `cell` with which its trees are shrunk: miniature trees are drawn far larger than true, and here they need it less. */
-export const FARM_LAND_CELL = 6, FARM_LAND_TREE_CELL = 4;
-const TILES = FARM_PLOT * FARM_BLOCK, TREE_ROOM = 5 * FARM_LAND_CELL;
-export interface FarmLandTree { readonly picture: MiniaturePicture; /** Farm tile. */ readonly x: number; readonly y: number }
-export interface FarmLandPicture { readonly width: number; readonly height: number; /** Rows above the land, for what stands or rises at its back. */ readonly head: number; readonly rgba: Uint8ClampedArray }
+const TILES = FARM_PLOT * FARM_BLOCK;
+const INK = rgb('4a2c2c'), LINE = rgb('7d5340'), TUFT = rgb('b98d64'), PAPER = rgb('f3dfb4'), STEP = rgb('f7e8c8');
+const mix = (from: Rgb, to: Rgb, part: number): Rgb => [0, 1, 2].map(c => Math.round(from[c]! + (to[c]! - from[c]!) * part)) as unknown as Rgb;
+const chance = (x: number, y: number): number => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const cloud = (x: number, y: number): number => {
+  const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v);
+  return (chance(a, b) * (1 - s) + chance(a + 1, b) * s) * (1 - t) + (chance(a, b + 1) * (1 - s) + chance(a + 1, b + 1) * s) * t;
+};
 
-const speck = (x: number, y: number): number => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+/** Trees in ink. o: line, g: wash, s: wash in the shade. The small ones are for a drawing of half the size. */
+type Shape = 'leaf' | 'pine' | 'palm' | 'cactus';
+const GLYPHS: Readonly<Record<Shape, readonly [large: readonly string[], small: readonly string[]]>> = {
+  leaf: [['..ooooo..', '.oggggso.', 'ogggggsso', 'ogggggsso', 'oggsggsso', '.ogggsso.', '..ooooo..', '....o....', '....o....'], ['.ooo.', 'ogggo', 'oggso', '.ooo.', '..o..']],
+  pine: [['....o....', '...ogo...', '...ogo...', '..oggso..', '..oggso..', '.ogggsso.', '.oggssso.', 'ogggsssso', 'ooooooooo', '....o....'], ['..o..', '.ogo.', '.ogo.', 'ogsso', '..o..']],
+  palm: [['.ooo.ooo.', 'oggsogsso', 'ogo.o.oso', '.o..o..o.', '....o....', '...o.....', '...o.....'], ['.o.o.', 'ogogo', '..o..', '..o..']],
+  cactus: [['...oo....', '.o.gso.o.', '.o.gso.o.', '.oogsooo.', '...gso...', '...gso...', '...ooo...'], ['.o...', 'oo.o.', '.ooo.', '.o...']],
+};
+const WASHES: Readonly<Record<Shape | 'birch', Rgb>> = { leaf: rgb('9fb46c'), pine: rgb('7fa483'), palm: rgb('a9b866'), cactus: rgb('a3b56e'), birch: rgb('dcae5c') };
+const shapeOf = (kind: string): Shape => /spruce|pine/u.test(kind) ? 'pine' : kind.includes('palm') ? 'palm' : kind.includes('cactus') ? 'cactus' : 'leaf';
+
+export interface FarmLandSurvey { readonly width: number; readonly height: number; readonly rgba: Uint8ClampedArray }
+/** Pixels of a farm tile in the large and in the small drawing. */
+export const FARM_SURVEY_LARGE = 6, FARM_SURVEY_SMALL = 3;
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const, ROUND = [...SIDES, [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
+/** Further than this from an edge, a pixel does not ask how far. */
+const FAR = 14;
 
 /** The first of four whose name has the largest share. */
 function heaviest(names: Int8Array | Uint8Array, share: Float64Array): number {
@@ -70,85 +82,115 @@ function heaviest(names: Int8Array | Uint8Array, share: Float64Array): number {
   }
   return best;
 }
-
-/**
- * Paints the land of a plot. Every pixel has a height and a land of its own, from the four tiles round it, so banks and cliffs have round corners. A height lifts
- * the ground by a tile, as in the game, and the rock shows below it. `land` should reach a tile further than the plot.
- */
-export function paintFarmLand(land: FarmLand, plot: FarmPlotPlace, trees: readonly FarmLandTree[] = []): FarmLandPicture {
-  const C = FARM_LAND_CELL, left = plot.tileX * FARM_BLOCK, top = plot.tileY * FARM_BLOCK, W = TILES * C, N = W + 2; // one pixel more on each side, to look at
-  const tileX = (x: number): number => Math.min(Math.max(x, land.x), land.x + land.width - 1), tileY = (y: number): number => Math.min(Math.max(y, land.y), land.y + land.height - 1);
-  const levels = new Int8Array(N * N), kinds = new Uint8Array(N * N);
-  const own = new Int8Array(4), lies = new Uint8Array(4), share = new Float64Array(4);
-  let low = 127, high = -128;
-  for (let v = 0; v < N; v += 1) for (let u = 0; u < N; u += 1) {
-    const x = (u - .5) / C - .5, y = (v - .5) / C - .5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
-    const at = v * N + u;
+/** The height and the land under every pixel, from the four tiles round it, so banks and cliffs have round corners. One pixel more on each side, to look at. */
+function fields(land: FarmLand, left: number, top: number, cell: number, side: number): { readonly levels: Int8Array; readonly kinds: Uint8Array } {
+  const levels = new Int8Array(side * side), kinds = new Uint8Array(side * side), own = new Int8Array(4), lies = new Uint8Array(4), share = new Float64Array(4);
+  for (let v = 0; v < side; v += 1) for (let u = 0; u < side; u += 1) {
+    const x = (u - .5) / cell - .5, y = (v - .5) / cell - .5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
     for (let n = 0; n < 4; n += 1) {
-      const tx = tileX(left + x0 + n % 2), ty = tileY(top + y0 + (n >> 1)), i = (ty - land.y) * land.width + tx - land.x;
+      const tx = Math.min(Math.max(left + x0 + n % 2, land.x), land.x + land.width - 1), ty = Math.min(Math.max(top + y0 + (n >> 1), land.y), land.y + land.height - 1), i = (ty - land.y) * land.width + tx - land.x;
       own[n] = land.levels[i]!; lies[n] = land.ground[i]!; share[n] = (n % 2 === 0 ? 1 - fx : fx) * (n < 2 ? 1 - fy : fy);
     }
     // The height with the largest share of the four, then the land with the largest share on that height.
     const level = own[heaviest(own, share)]!;
     for (let n = 0; n < 4; n += 1) if (own[n] !== level) share[n] = 0;
-    levels[at] = level; kinds[at] = lies[heaviest(lies, share)]!;
-    low = Math.min(low, level); high = Math.max(high, level);
+    levels[v * side + u] = level; kinds[v * side + u] = lies[heaviest(lies, share)]!;
   }
-  const looks = land.kinds.map(kind => ({ shades: farmLandTones(kind) ?? GROUNDS['grass']!, rock: rockOf(kind), over: farmLandRule(kind)?.over }));
-  const head = TREE_ROOM + (high - low) * C, height = head + W, rgba = new Uint8ClampedArray(W * height * 4);
-  const put = (x: number, y: number, colour: Rgb, light: number): void => {
-    if (y < 0 || y >= height) return;
-    const o = (y * W + x) * 4;
-    for (let c = 0; c < 3; c += 1) rgba[o + c] = colour[c]! * light;
-    rgba[o + 3] = 255;
+  return { levels, kinds };
+}
+/** Straight flights: neighbouring stairs of one side and height are one. Left, top, right and bottom in pixels. */
+function flightsOf(land: FarmLand, left: number, top: number, cell: number): readonly { readonly box: readonly [number, number, number, number]; readonly down: boolean }[] {
+  const found = new Map<string, { box: [number, number, number, number]; down: boolean }>();
+  for (const { direction, lowerTileX, lowerTileY, upperTileX, upperTileY, contourLevel } of land.stairs) {
+    const down = direction === 'up' || direction === 'down', key = `${direction}/${down ? lowerTileY : lowerTileX}/${contourLevel}`, u = (Math.min(lowerTileX, upperTileX) - left) * cell, v = (Math.min(lowerTileY, upperTileY) - top) * cell;
+    const box: [number, number, number, number] = [u, v, u + (down ? cell : 2 * cell), v + (down ? 2 * cell : cell)], flight = found.get(key);
+    // Two flights of one row with ground between them stay two.
+    if (flight !== undefined && box[0] <= flight.box[2] && box[2] >= flight.box[0] && box[1] <= flight.box[3] && box[3] >= flight.box[1]) flight.box = [Math.min(box[0], flight.box[0]), Math.min(box[1], flight.box[1]), Math.max(box[2], flight.box[2]), Math.max(box[3], flight.box[3])];
+    else found.set(flight === undefined ? key : `${key}/${u}/${v}`, { box, down });
+  }
+  return [...found.values()];
+}
+
+/** Draws the land of a plot. `land` should reach a tile further than the plot. */
+export function surveyFarmLand(land: FarmLand, plot: FarmPlotPlace, cell: number = FARM_SURVEY_LARGE): FarmLandSurvey {
+  const left = plot.tileX * FARM_BLOCK, top = plot.tileY * FARM_BLOCK, W = TILES * cell, N = W + 2, rgba = new Uint8ClampedArray(W * W * 4), { levels, kinds } = fields(land, left, top, cell, N);
+  const over = land.kinds.map(kind => farmLandRule(kind)?.over), washes = land.kinds.map(kind => (farmLandTones(kind) ?? GROUNDS['grass']!)[0]);
+  const at = (u: number, v: number): number => Math.min(N - 1, Math.max(0, v + 1)) * N + Math.min(N - 1, Math.max(0, u + 1)), level = (u: number, v: number): number => levels[at(u, v)]!;
+  const flows = (a: number): string | null => { const what = over[kinds[a]!]; return what === 'water' || what === 'lava' ? what : null; };
+  const inside = (u: number, v: number): boolean => u >= 0 && v >= 0 && u < W && v < W;
+  const put = (u: number, v: number, colour: Rgb): void => { if (!inside(u, v)) return; const o = (v * W + u) * 4; rgba[o] = colour[0]; rgba[o + 1] = colour[1]; rgba[o + 2] = colour[2]; rgba[o + 3] = 255; };
+  const wash = (u: number, v: number, colour: Rgb, part: number): void => { if (!inside(u, v)) return; const o = (v * W + u) * 4; put(u, v, mix([rgba[o]!, rgba[o + 1]!, rgba[o + 2]!], colour, part)); };
+  /** How far each pixel lies from an edge, up to `FAR`. */
+  const distance = (edge: (a: number, b: number) => boolean): Uint8Array => {
+    const far = new Uint8Array(W * W).fill(99), queue: number[] = [];
+    for (let v = 0; v < W; v += 1) for (let u = 0; u < W; u += 1) if (SIDES.some(([x, y]) => edge(at(u, v), at(u + x, v + y)))) { far[v * W + u] = 0; queue.push(v * W + u); }
+    for (let i = 0; i < queue.length; i += 1) {
+      const p = queue[i]!, u = p % W, v = Math.floor(p / W), next = far[p]! + 1;
+      if (next > FAR) continue;
+      for (const [x, y] of ROUND) if (inside(u + x, v + y) && far[(v + y) * W + u + x]! > next) { far[(v + y) * W + u + x] = next; queue.push((v + y) * W + u + x); }
+    }
+    return far;
   };
-  const climbs = new Set<number>(), walks = new Set<number>(), tileAt = (x: number, y: number): number => (y - top) * 4096 + x - left;
-  for (const { direction, lowerTileX, lowerTileY, upperTileX, upperTileY } of land.stairs) {
-    if (direction === 'up') climbs.add(tileAt(upperTileX, upperTileY));
-    else for (const tile of [tileAt(lowerTileX, lowerTileY), tileAt(upperTileX, upperTileY)]) walks.add(tile);
+  const shore = distance((a, b) => flows(a) !== flows(b)), border = distance((a, b) => kinds[a] !== kinds[b]);
+  for (let v = 0; v < W; v += 1) for (let u = 0; u < W; u += 1) {
+    const a = at(u, v), p = v * W + u, wet = flows(a) !== null, x = left * cell + u, y = top * cell + v, tide = cloud(x / 40, y / 40) * .8 + cloud(x / 9, y / 9) * .2, rim = border[p]!;
+    // A wash is strongest where it dried, at its rim, and uneven in the middle.
+    let colour = mix(PAPER, washes[kinds[a]!]!, (wet ? .4 : .27) + (tide > .6 ? .05 : tide < .38 ? -.05 : 0) + (rim < 2 ? .12 : rim < 4 ? .05 : 0));
+    if (wet) {
+      // Lines that follow the shore, each one looser than the last.
+      const far = shore[p]!, luck = chance(x >> 2, y >> 2);
+      if (far === 0) colour = INK;
+      else if (far === 3) colour = mix(colour, INK, .42);
+      else if (far === 7 && luck < .72) colour = mix(colour, INK, .3);
+      else if (far === 12 && luck < .4) colour = mix(colour, INK, .22);
+    } else if (rim === 0 && (u + v) % 5 < 2 && SIDES.every(([i, j]) => flows(at(u + i, v + j)) === null) && level(u + 1, v) === levels[a] && level(u, v + 1) === levels[a]) colour = LINE;
+    put(u, v, colour);
   }
-  // Tiles with nothing but their own land and height round them need no look at the neighbours of each pixel.
-  const plain = new Uint8Array(TILES * TILES).fill(1);
-  for (let i = 0; i < TILES * TILES; i += 1) for (let n = 0; n < 9 && plain[i] === 1; n += 1) {
-    const x = left + i % TILES, y = top + Math.floor(i / TILES), at = (y - land.y) * land.width + x - land.x, other = (tileY(y + Math.floor(n / 3) - 1) - land.y) * land.width + tileX(x + n % 3 - 1) - land.x;
-    if (land.ground[at] !== land.ground[other] || land.levels[at] !== land.levels[other]) plain[i] = 0;
+  // Tufts of grass here and there.
+  for (let j = 2; j < W - 4; j += 9) for (let i = 3; i < W - 6; i += 11) {
+    const u = i + Math.floor(chance(i + left, j + top) * 8), v = j + Math.floor(chance(j + left, i + top) * 7), a = at(u, v);
+    if (u > W - 6 || v > W - 3 || chance(u + left, v + top) > .3 || flows(a) !== null || border[v * W + u]! < 5 || level(u, v + 6) !== levels[a] || level(u, v - 6) !== levels[a]) continue;
+    for (const [x, y] of [[0, 0], [1, 1], [2, 1], [3, 0]] as const) put(u + x, v + y, TUFT);
   }
-  const standing = [...trees].sort((a, b) => a.y - b.y || a.x - b.x);
-  for (let v = 0, next = 0; v < W; v += 1) {
-    for (let u = 0; u < W; u += 1) {
-      const at = (v + 1) * N + u + 1, own = levels[at]!, { shades, rock, over } = looks[kinds[at]!]!, flows = over === 'water' || over === 'lava', y = head + v - (own - low) * C;
-      const lies = (du: number, dv: number): number => { const a = Math.min(N - 1, Math.max(0, u + 1 + du)), b = Math.min(N - 1, Math.max(0, v + 1 + dv)); return b * N + a; };
-      const rise = (du: number, dv: number): number => levels[lies(du, dv)]! - own, bank = (du: number, dv: number): boolean => flows && rise(du, dv) === 0 && looks[kinds[lies(du, dv)]!]!.over !== over;
-      const tile = Math.floor(v / C) * 4096 + Math.floor(u / C), luck = speck(left * C + u >> 1, top * C + v), fine = speck(left * C + u, top * C + v);
-      let colour = shades[flows ? 0 : luck < .1 ? 1 : luck > .9 ? 2 : 0], light = 1;
-      if (flows && (top * C + v) % 7 === 3 && speck(left * C + u >> 2, top * C + v) < .18) colour = shades[1];
-      if (plain[Math.floor(v / C) * TILES + Math.floor(u / C)] === 1) { put(u, y, colour, light); continue; }
-      if (bank(0, -1) || bank(0, -2)) { colour = shades[2]; light = bank(0, -1) ? .82 : 1; }
-      else if (bank(0, 1) || bank(1, 0) || bank(-1, 0)) colour = shades[1];
-      // The rim of a cliff catches the light, the ground at its foot lies in its shade.
-      if (rise(0, 1) < 0 || rise(1, 0) < 0 || rise(-1, 0) < 0 || rise(0, -1) < 0) light = 1.2;
-      else if (rise(-1, 0) > 0 || rise(-2, 0) > 0 || rise(1, 0) > 0) light = .7;
-      if (walks.has(tile)) { colour = rock[u % 3 === 0 ? 2 : 1]; light = 1; }
-      put(u, y, colour, light);
-      const drop = -rise(0, 1) * C;
-      if (drop <= 0) continue;
-      const climb = climbs.has(tile), falls = over === 'water' && looks[kinds[lies(0, 1)]!]!.over === 'water', side = rise(1, 0) < 0 || rise(-1, 0) < 0;
-      for (let j = 0; j < drop; j += 1) {
-        const crack = speck(u >> 1, (v * 31 + j) >> 2);
-        if (climb) put(u, y + 1 + j, rock[1], j % 3 === 2 ? .55 : 1.1 - .1 * (j % 3));
-        else if (falls) put(u, y + 1 + j, shades[speck(u, j >> 3) < .4 ? 1 : 0], j === 0 || j > drop - 3 ? 1.5 : 1.12);
-        else put(u, y + 1 + j, rock[j === 0 ? 1 : j >= drop - 1 || crack > .84 || side ? 2 : crack < .14 || fine < .05 ? 1 : 0], 1 - .22 * j / drop);
-      }
+  const flights = flightsOf(land, left, top, cell), stair = new Uint8Array(W * W);
+  for (const { box: [a, b, c, d] } of flights) for (let v = b; v < d; v += 1) for (let u = a; u < c; u += 1) if (inside(u, v)) stair[v * W + u] = 1;
+  // Cliffs: a strong line at the rim, and strokes that run down from it and thin out.
+  const rim: (readonly [number, number])[] = [];
+  for (let u = 0; u < W; u += 1) for (let v = 0; v < W; v += 1) {
+    const own = level(u, v);
+    if (stair[v * W + u] === 1 || !SIDES.some(([x, y]) => level(u + x, v + y) < own)) continue;
+    put(u, v, INK); rim.push([u, v]);
+    if (level(u, v + 1) < own) put(u, v - 1, mix(INK, PAPER, .25));
+  }
+  const strokes: (readonly [number, number])[] = [];
+  for (const [u, v] of rim) {
+    if (strokes.some(([a, b]) => Math.abs(a - u) + Math.abs(b - v) < 3)) continue;
+    strokes.push([u, v]);
+    let right = 0, down = 0;
+    for (let j = -5; j <= 5; j += 1) for (let i = -5; i <= 5; i += 1) if (level(u + i, v + j) < level(u, v)) { right += i; down += j; }
+    const length = Math.hypot(right, down);
+    if (length === 0) continue;
+    right /= length; down /= length;
+    const drop = Math.min(3, level(u, v) - level(Math.round(u + right * 4), Math.round(v + down * 4))), long = Math.max(2, Math.round(((strokes.length % 2 === 0 ? 4 : 7) + Math.max(0, drop - 1) * 3) * cell / FARM_SURVEY_LARGE));
+    for (let i = 1; i <= long; i += 1) {
+      const a = Math.round(u + right * i), b = Math.round(v + down * i);
+      if (!inside(a, b) || stair[b * W + a] === 1 || level(a, b) >= level(u, v)) break;
+      wash(a, b, INK, i < long * .55 ? 1 : .55);
     }
-    if ((v + 1) % C !== 0) continue;
-    for (; next < standing.length && (standing[next]!.y - top + 1) * C <= v + 1; next += 1) {
-      const { picture, x, y } = standing[next]!;
-      if (x >= left && x < left + TILES && y >= top) layMiniature(rgba, W, height, picture, (x - left) * C + (C >> 1), head + v + 1 - (farmLevelAt(land, x, y) - low) * C);
-    }
   }
-  // Rows at the back in which nothing stands are cut off, in pairs, because the interface shows two of these pixels as one.
-  let empty = 0;
-  while (empty < head && rgba[empty * W * 4 + 3] === 0 && rgba.subarray(empty * W * 4, (empty + 1) * W * 4).every(value => value === 0)) empty += 1;
-  empty -= empty % 2;
-  return { width: W, height: height - empty, head: head - empty, rgba: rgba.slice(empty * W * 4) };
+  for (const { box: [a, b, c, d], down } of flights) for (let v = b; v < d; v += 1) for (let u = a; u < c; u += 1) {
+    const side = down ? u === a || u === c - 1 : v === b || v === d - 1, step = down ? (v - b) % 3 === 0 || v === d - 1 : (u - a) % 3 === 0 || u === c - 1;
+    put(u, v, side || step ? INK : STEP);
+  }
+  const small = cell < FARM_SURVEY_LARGE ? 1 : 0;
+  for (const { kind, stage, x, y } of [...land.trees].sort((p, q) => p.y - q.y || p.x - q.x)) {
+    if (x < left || y < top || x >= left + TILES || y >= top + TILES) continue;
+    const glyph = GLYPHS[shapeOf(kind)][small], paint = WASHES[kind.includes('birch') ? 'birch' : shapeOf(kind)], u = (x - left) * cell + (cell >> 1) - (glyph[0]!.length >> 1), v = (y - top + 1) * cell - glyph.length;
+    glyph.forEach((row, j) => { for (let i = 0; i < row.length; i += 1) {
+      // A young tree has no top and no wide sides yet.
+      if (row[i] === '.' || (stage !== 'mature' && small === 0 && (j < 2 || i < 1 || i > row.length - 2))) continue;
+      put(u + i, v + j, row[i] === 'o' ? (j < glyph.length - 2 ? mix(INK, paint, .18) : INK) : row[i] === 'g' ? mix(PAPER, paint, .75) : mix(paint, INK, .22));
+    } });
+  }
+  return { width: W, height: W, rgba };
 }

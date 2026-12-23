@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { drawFarmPlot, FARM_DEED_REST_MS, FarmDeedPreview, farmDeedWorld } from './farm-deed-preview.js';
-import { farmPlotWords, farmRefusalWords } from './farm-deed-words.js';
+import { farmParcel, farmPlotWords, farmRefusalWords } from './farm-deed-words.js';
 
 /** One piece of map: a meadow with a river of one tile at x = 34, and a road at x = 10. */
 function map(): FarmChunkSource & { there: boolean } {
@@ -14,37 +14,43 @@ function map(): FarmChunkSource & { there: boolean } {
   return source as unknown as FarmChunkSource & { there: boolean };
 }
 
+const seen = (source: FarmChunkSource, portals: Parameters<typeof farmDeedWorld>[1] = [], homes: Parameters<typeof farmDeedWorld>[2] = [], region?: Parameters<typeof farmDeedWorld>[4]) => farmDeedWorld(source, portals, homes, 5, region);
 describe('the deed in the hand', () => {
-  it('says at once whether a farm fits, and shows its land when the pointer has come to rest', () => {
-    const canvas = vi.fn((_: Uint8ClampedArray, width: number, height: number) => ({ image: {} as CanvasImageSource, width, height })), deed = new FarmDeedPreview(() => null, canvas), world = farmDeedWorld(map(), [], []);
-    const first = deed.at(32, 30, world, 0)!;
-    expect(first).toMatchObject({ allowed: true, plot: { tileX: 30, tileY: 28 }, card: { title: 'A farm here', refused: false, picture: null } });
-    deed.at(32, 30, world, FARM_DEED_REST_MS - 1);
-    expect(deed.at(32, 30, world, FARM_DEED_REST_MS - 1)!.card).toBe(first.card);
-    // The land in one frame, its picture in the next.
-    deed.at(32, 30, world, FARM_DEED_REST_MS);
-    expect(canvas).not.toHaveBeenCalled();
-    const shown = deed.at(32, 30, world, FARM_DEED_REST_MS + 16)!;
-    expect(shown.card.lines[0]).toBe('River in the east');
-    expect(shown.card.picture).not.toBeNull();
-    expect(deed.at(32, 30, world, FARM_DEED_REST_MS + 32)!.card).toBe(shown.card);
-    expect(canvas).toHaveBeenCalledTimes(1);
+  it('says at once whether a farm fits, and has its land surveyed when the pointer has come to rest', () => {
+    const preview = new FarmDeedPreview(), world = seen(map());
+    const first = preview.at(32, 30, world, 0)!;
+    expect(first).toMatchObject({ allowed: true, plot: { tileX: 30, tileY: 28 }, deed: { place: 'Main Island, parcel 167', price: '5', state: 'open', owner: '', survey: null } });
+    expect(preview.at(32, 30, world, FARM_DEED_REST_MS - 1)).toBe(first);
+    const shown = preview.at(32, 30, world, FARM_DEED_REST_MS)!;
+    expect(shown.deed.lines[0]).toBe('Bounded in the east by the river.'); expect(shown.deed.brief[0]).toBe('River in the east');
+    expect(preview.at(32, 30, world, FARM_DEED_REST_MS + 32)).toBe(shown);
+    // Drawn only when the sheet asks for it, and once.
+    const large = shown.deed.survey!(240);
+    expect([large.width, shown.deed.survey!(120).width]).toEqual([240, 120]); expect(shown.deed.survey!(240)).toBe(large);
   });
-  it('gives the reason where no farm can lie', () => {
-    const deed = new FarmDeedPreview(() => null, () => null), source = map();
-    const why = (tileX: number, world = farmDeedWorld(source, [], [])): string | undefined => { const aim = deed.at(tileX, 30, world, 0)!; return aim.allowed ? undefined : aim.card.lines[0]; };
+  it('gives the reason where no farm can lie, and still shows the land', () => {
+    const preview = new FarmDeedPreview(), source = map();
+    const why = (tileX: number, world = seen(source)): string | undefined => { const aim = preview.at(tileX, 30, world, 0)!; return aim.allowed ? undefined : aim.deed.lines[0]; };
     expect(why(11)).toBe(farmRefusalWords('road'));
+    expect(preview.at(11, 30, seen(source), FARM_DEED_REST_MS)!.deed).toMatchObject({ state: 'refused', lines: [farmRefusalWords('road')], survey: expect.any(Function) });
     expect(why(24)).toBeUndefined();
     // Another farm was founded, or a door is known, since the last look.
-    expect(why(24, farmDeedWorld(source, [], [{ overworldTileX: 22, overworldTileY: 30 }]))).toBe(farmRefusalWords('taken'));
-    expect(new FarmDeedPreview(() => null, () => null).at(24, 30, farmDeedWorld(source, [{ fromSpace: 0, fromTileX: 28, fromTileY: 30 }], []), 0)!.card.lines[0]).toBe(farmRefusalWords('place'));
+    expect(why(24, seen(source, [], [{ overworldTileX: 22, overworldTileY: 30 }]))).toBe(farmRefusalWords('taken'));
+    expect(new FarmDeedPreview().at(24, 30, seen(source, [{ fromSpace: 0, fromTileX: 28, fromTileY: 30 }]), 0)!.deed.lines[0]).toBe(farmRefusalWords('place'));
+  });
+  it('names the region when it has one, and gives every place a lasting number', () => {
+    expect(new FarmDeedPreview().at(32, 30, seen(map(), [], [], (x, y) => x === 32 && y === 30 ? 'Willow Bank' : null), 0)!.deed.place).toBe('Willow Bank, parcel 167');
+    // Two farms never share a number nearby: they lie at least a plot apart.
+    const numbers = new Set<number>();
+    for (let y = 0; y < 32; y += 1) for (let x = 0; x < 32; x += 1) numbers.add(farmParcel({ tileX: x * 5 + 3, tileY: y * 5 + 1 }));
+    expect(numbers.size).toBe(1024); expect(Math.min(...numbers)).toBe(1); expect(Math.max(...numbers)).toBe(1024);
   });
   it('waits while the map is on its way', () => {
-    const deed = new FarmDeedPreview(() => null, () => null), source = map();
+    const deed = new FarmDeedPreview(), source = map();
     source.there = false;
-    expect(deed.at(32, 30, farmDeedWorld(source, [], []), 0)).toBeNull();
+    expect(deed.at(32, 30, seen(source), 0)).toBeNull();
     source.there = true;
-    expect(deed.at(32, 30, farmDeedWorld(source, [], []), 16)).not.toBeNull();
+    expect(deed.at(32, 30, seen(source), 16)).not.toBeNull();
   });
   it('draws one whole line round the plot, also up a cliff', () => {
     const size = 200, seen = new Set<string>(), context = { fillStyle: '', save() {}, restore() {}, fillRect(x: number, y: number, w: number, h: number) { if (this.fillStyle === '#fff3c4') for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) seen.add(`${x + i},${y + j}`); } };
@@ -55,9 +61,11 @@ describe('the deed in the hand', () => {
     expect(outside.has('72,100')).toBe(false);
     expect(seen.has('60,33')).toBe(true);
   });
-  it('speaks in short lines', () => {
-    expect(farmPlotWords({ notes: [{ feature: 'wood', side: 'everywhere' }], free: 1444, most: 1444, soil: 1444, trees: 200 })).toEqual(['Woods all over', 'Room to build once felled: 100%']);
-    expect(farmPlotWords({ notes: [{ feature: 'cliff', side: 'north' }, { feature: 'stair', side: 'north' }], free: 1400, most: 1444, soil: 700, trees: 0 })).toEqual(['Cliff in the north, with a stair', 'Room to build: 96%', 'Good soil: 50%']);
-    expect(farmPlotWords({ notes: [], free: 1444, most: 1444, soil: 0, trees: 0 })).toEqual(['Open land', 'Room to build everywhere', 'Crops need a garden bed here']);
+  it('speaks as a clerk on the sheet, and in few words on the slip', () => {
+    expect(farmPlotWords({ notes: [{ feature: 'wood', side: 'everywhere' }], free: 1444, most: 1444, soil: 1444, trees: 200 })).toEqual({ lines: ['Woods on every side.', 'Fit to build, once felled: all of it.'], brief: ['Woods all over', 'Room to build: 100%'] });
+    expect(farmPlotWords({ notes: [{ feature: 'cliff', side: 'middle' }, { feature: 'stair', side: 'north' }], free: 1400, most: 1444, soil: 700, trees: 0 }))
+      .toEqual({ lines: ['A cliff runs through the middle, with a stair.', 'Fit to build: 96 parts in 100.', 'Good soil: 50 parts in 100.'], brief: ['Cliff in the middle', 'Room to build: 96%'] });
+    expect(farmPlotWords({ notes: [], free: 1444, most: 1444, soil: 0, trees: 0 }).lines).toEqual(['Open land on every side.', 'Fit to build: all of it.', 'Crops grow only in garden beds.']);
+    expect(farmPlotWords({ notes: [{ feature: 'lake', side: 'north_east' }, { feature: 'sea', side: 'scattered' }], free: 1, most: 2, soil: 1, trees: 0 }).lines.slice(0, 2)).toEqual(['Bounded in the north-east by a lake.', 'The sea reaches through it.']);
   });
 });

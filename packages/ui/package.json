@@ -15,6 +15,7 @@
     "./game": "./src/game-entry.ts",
     "./interface-size": "./src/interface-size.ts",
     "./camp": "./src/kit/camp/index.ts",
+    "./deed": "./src/kit/deed/index.ts",
     "./delve": "./src/kit/delve/index.ts",
     "./studio": "./src/studio-entry.ts"
   },

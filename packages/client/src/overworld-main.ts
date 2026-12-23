@@ -28,7 +28,7 @@ import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversa
 
 import { readReducedFlashes, timingLabels } from '@orchard/ui';
 import { HUD_SHORTCUTS, hudHotbarSize, touchControlLayout, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
-import type { OverworldUiItemArt } from '@orchard/ui';
+import type { OverworldUiItemArt, UiRect } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
 import { projectTiming, rainForWeatherMode } from '@orchard/sim';
@@ -258,7 +258,9 @@ import {
   selectedWoodcuttingUseWithAction,
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
-import { createFarmDeedPreview, drawFarmPlot, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
+import { FarmDeedGate } from './farm-deed-gate.js';
+import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
+import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
 import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
 import { FarmMiniatures } from './farm-miniature.js';
 import { homesteadPreviewBlocked, homesteadTentPresentationTargets } from './homestead-presentation.js';
@@ -284,7 +286,7 @@ import { CharacterNamePrompt } from '@orchard/ui';
 import { NpcInteractionUi } from '@orchard/ui';
 import { TradeUi } from '@orchard/ui';
 import { BACKPACK_EQUIPMENT_INDEX, OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
-import { FarmDeedCard, QuestTracker, type QuestTrackerEntry } from '@orchard/ui';
+import { QuestTracker, type QuestTrackerEntry } from '@orchard/ui';
 import { HomesteadBuildPalette, type HomesteadBuildPaletteModel } from '@orchard/ui';
 import type { QuestLogEntry } from '@orchard/ui';
 import {
@@ -530,7 +532,7 @@ const spawnReadiness = new SpawnReadinessGate();
 const furnitureMoves = new FurnitureMoveController((...args) => network.moveHearthFurniture(...args));
 const objectPresentations = new LiveObjectPresentationCache(() => { networkDirty = true; });
 const farmMiniatures = new FarmMiniatures();
-const farmDeed = createFarmDeedPreview();
+const farmDeedPreview = new FarmDeedPreview();
 /** What the deed in the hand shows in this frame. */
 let farmDeedAim: FarmDeedAim | null = null;
 /** The ground under farms that show their picture, as the painter found it last. */
@@ -1457,8 +1459,6 @@ const questTracker = new QuestTracker(
   (questId) => { overworldUi.openQuest(questId); },
 );
 
-const farmDeedCard = new FarmDeedCard(kitArt);
-
 const onlineRoster = new GameOnlinePlayers(kitArt, {
   onManage: manageOnlinePlayer,
   onClose: () => setOnlinePlayersVisible(false),
@@ -1572,6 +1572,8 @@ const delve: DelveGate = new DelveGate({
     if (npc !== undefined) drawNpcPortrait(c.context, art, { npcKind: npc.kind, variant: 0 }, { x, y, width: s, height: s }, npc.kind.includes('slime') ? 'full' : 'head');
   },
 });
+const farmDeed = new FarmDeedGate({ art: kitArt, still: () => reducedMotionPreference.matches,
+  open: () => FARM_LAND_OPEN && retainedUiAvailable() && overworldUi.openWindow === null && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !characterNamePrompt.isActive });
 /** A refusal as the screens of the Delve print it. */
 function inPlayerWords(promise: Promise<void>): Promise<void> {
   return promise.catch((error: unknown) => { throw new Error(failureToastText(error)); });
@@ -1579,6 +1581,19 @@ function inPlayerWords(promise: Promise<void>): Promise<void> {
 /** An ending opens by itself for this long after the run; later it only shows on the board by the way down. */
 const DELVE_ENDING_TICKS = BigInt(10 * 60 * AUTHORITY_HZ);
 const DELVE_GOODS = 3;
+/** What the thumbs press, in units of the interface. */
+function thumbControlRects(width: number, height: number): readonly UiRect[] {
+  if (!touchControls.visible) return [];
+  const thumbs = touchControlLayout(width, height, touchControlPreferences), radius = thumbs.joystickRadius;
+  return [thumbs.interactButton, thumbs.secondaryButton, thumbs.jumpButton, thumbs.dodgeButton, thumbs.blockButton, { x: thumbs.joystickCenter.x - radius, y: thumbs.joystickCenter.y - radius, width: radius * 2, height: radius * 2 }];
+}
+/** What a sheet over the world leaves in sight, and the small buttons it may cover in a low window. */
+function hudObstacles(width: number, height: number): { readonly keep: readonly UiRect[]; readonly cover: readonly UiRect[] } {
+  const places = overworldUi.hudPlaces, thumbs = thumbControlRects(width, height);
+  if (places === null) return { keep: thumbs, cover: [] };
+  const [hotbar, ...small] = places.rest;
+  return { keep: [places.ribbon, places.map, places.bars, places.effects, places.target, hotbar, ...thumbs].filter(rect => rect !== null && rect !== undefined), cover: small };
+}
 function delveModel(snapshot: OverworldView, width: number, height: number, toScreen: (x: number, y: number) => { readonly x: number; readonly y: number }): DelveGateModel | null {
   const vitals = resolvedPlayerVitals(snapshot);
   if (!network.gameplayReady || snapshot.identityHex === null || vitals === null || predicted === null) return null;
@@ -1593,7 +1608,7 @@ function delveModel(snapshot: OverworldView, width: number, height: number, toSc
   };
   const exits = run?.phase === 'doors' ? [...snapshot.rogueRoomExits] : [];
   const closest = exits.map(exit => ({ slot: exit.slot, away: near(exit.tileX, exit.tileY, 2.5) })).filter(row => row.away !== null).sort((a, b) => a.away! - b.away!)[0]?.slot;
-  const thumbs = touchControls.visible ? touchControlLayout(width, height, touchControlPreferences) : null, tick = snapshot.clock?.authorityTick ?? 0n;
+  const tick = snapshot.clock?.authorityTick ?? 0n;
   return {
     sessionKey: `${snapshot.identityHex}:${network.sessionGeneration}`, registry, run,
     offers: [...snapshot.rogueRewardOffers].sort((a, b) => a.slot - b.slot), owned: [...snapshot.rogueRunUpgrades],
@@ -1602,8 +1617,7 @@ function delveModel(snapshot: OverworldView, width: number, height: number, toSc
     guardian: guardian === undefined ? null : { name: guardian.displayName, now: guardian.health, full: snapshot.rogueEnemyProfiles.get(guardian.id)?.maxHealth ?? guardian.health },
     doors: exits.map(exit => ({ slot: exit.slot, kind: exit.destinationKind, side: exit.direction === 'east' || exit.direction === 'west' ? exit.direction : 'north',
       ...toScreen(exit.tileX * 16 + 8, exit.tileY * 16 + 8), near: exit.slot === closest })),
-    clear: delveClearRoom(overworldUi.hudPlaces, width, height, thumbs === null ? [] : [thumbs.interactButton, thumbs.secondaryButton, thumbs.jumpButton, thumbs.dodgeButton, thumbs.blockButton,
-      { x: thumbs.joystickCenter.x - thumbs.joystickRadius, y: thumbs.joystickCenter.y - thumbs.joystickRadius, width: thumbs.joystickRadius * 2, height: thumbs.joystickRadius * 2 }]),
+    clear: delveClearRoom(overworldUi.hudPlaces, width, height, thumbControlRects(width, height)),
     record, wins: snapshot.delveWins.get(snapshot.identityHex) ?? 0, recent: record !== null && tick - record.endedTick < DELVE_ENDING_TICKS,
     goes: [...goes].slice(0, DELVE_GOODS), stays: [...stays].slice(0, DELVE_GOODS),
     near: activeSpaceDefinition.generator === 'delve_lobby' || (activeSpaceDefinition.runEntrances ?? []).some(entry => near(entry.tileX, entry.tileY, entry.reachTiles + 6) !== null),
@@ -1616,7 +1630,7 @@ function enterRogueDoor(slot: number): void {
 }
 retainedUi.register({ id: 'update-ready', priority: 1200, root: overlayRoots.update,
   active: () => !interfaceHidden && overworldUi.blockingUpdatePromptVisible, blocking: () => true });
-for (const host of delve.hosts()) retainedUi.register(host);
+for (const host of [...delve.hosts(), ...farmDeed.hosts()]) retainedUi.register(host);
 const hudRoots = overworldUi.enableRetainedHud(kitArt, surface => { retainedUi.focus(`hud-${surface}`); });
 for (const surface of ['zoneMinimap', 'hotbarVitals', 'targetEffects'] as const) retainedUi.register({
   id: `hud-${surface}`, root: hudRoots[surface], priority: 50,
@@ -1707,7 +1721,7 @@ import.meta.hot?.dispose(() => {
   gameFeedback.dispose(); touchControls.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
-  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeedCard.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
+  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
 });
 
 /** The stage a quest is in. Absent for one that was taken before there were stages: it is in its first. */
@@ -5939,7 +5953,7 @@ function renderFrame(alpha = 1): void {
         : [interactionTarget];
     const store = network.chunkTerrainStore;
     if (FARM_LAND_OPEN && deedSelected && store !== undefined) {
-      farmDeedAim = farmDeed.at(interactionTarget.tileX, interactionTarget.tileY, farmDeedWorld(store, snapshot.portals, snapshot.homesteads), performance.now());
+      farmDeedAim = farmDeedPreview.at(interactionTarget.tileX, interactionTarget.tileY, farmDeedWorld(store, snapshot.portals, snapshot.homesteads, (placementContentDefinition?.economy.buy ?? 0) / Number(BRONZE_PER_GOLD)), performance.now());
       if (farmDeedAim !== null) drawFarmPlot(context, farmDeedAim, (tileX, tileY) => projectionAt(tileX * 16 + 8, (tileY + 1) * 16 - 0.001), cameraX, cameraY, scale);
       renderItems += 1;
     } else for (const tile of previewTiles) {
@@ -6607,6 +6621,7 @@ function renderFrame(alpha = 1): void {
     layoutRegion: overworldUi.questTrackerRegion,
     visible: overworldUi.questTrackerVisible,
   });
+  if (FARM_LAND_OPEN) farmDeed.update(farmDeedAim?.deed ?? null, { width: uiWidth, height: uiHeight, scale: uiScale, dpr: renderer.dpr, touch: touchControls.available, ...hudObstacles(uiWidth, uiHeight) }, performance.now());
   const channelNames = new Map([...snapshot.chatChannels].map((channel) => [channel.id, channel.displayName]));
   const chatWasActive = chatOverlay.active;
   chatOverlay.update({
@@ -6941,8 +6956,7 @@ function renderFrame(alpha = 1): void {
     overworldUi.drawHud(uiContext);
     delve.drawRun(uiContext);
     questTracker.draw(uiContext);
-    farmDeedCard.update(farmDeedAim?.card ?? null, { width: uiWidth, height: uiHeight, top: 48, bottom: 40 });
-    farmDeedCard.draw(uiContext);
+    farmDeed.draw(uiContext, false);
     chatOverlay.draw(uiContext);
     overworldUi.draw(uiContext, false);
     gameFeedback.roots.hud.drawInContext(uiContext, feedbackNow);
@@ -6956,6 +6970,7 @@ function renderFrame(alpha = 1): void {
     characterNamePrompt.draw(uiContext);
     if (!characterNamePrompt.isActive && !npcInteractionUi.active && !chatOverlay.isOpen
       && snapshot.tradeSession === null) overworldUi.drawBuildControl(uiContext);
+    farmDeed.draw(uiContext, true);
     delve.drawOver(uiContext, { left: uiOriginX, top: uiOriginY, width: canvasUiWidth, height: canvasUiHeight });
     overworldUi.drawBlockingOverlay(uiContext);
     overworldUi.drawCursorOverlay(uiContext);
@@ -7495,6 +7510,7 @@ window.addEventListener('keydown', (event) => {
       syncRetainedText(); event.preventDefault(); return;
     }
     if (retainedUi.key(event, 'feedback-notice')) { event.preventDefault(); return; }
+    if (farmDeed.reading) { if (event.code === 'Escape') farmDeed.close(); else retainedUi.key(event, 'farm-deed'); event.preventDefault(); return; }
     if (!chatOverlay.isOpen && retainedUi.key(event, 'quest-tracker')) {
       syncRetainedText(); event.preventDefault();
       return;
@@ -7804,7 +7820,7 @@ window.addEventListener('keydown', (event) => {
       } else if (!homestead && !boat && placementTileBlocked(snapshot, tile, false, { kind: selectedItem(snapshot) })) {
         setToast('Placement blocked', 'failure', 90);
       } else showResult(
-        network.useSelected('place', { tileX: tile.tileX, tileY: tile.tileY }),
+        network.useSelected('place', { tileX: tile.tileX, tileY: tile.tileY }).then(() => { if (FARM_LAND_OPEN && homestead) farmDeed.grant(snapshot.profiles.get(snapshot.identityHex ?? '')?.displayName ?? 'Farmer', performance.now()); }),
         homestead ? 'Homestead established' : boat ? 'Boat launched'
           : `${liveItemLabel(snapshot, selectedItem(snapshot))} placed`,
       );
@@ -8099,7 +8115,7 @@ function touchControlsBlocked(): boolean {
 function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible
     || characterNamePrompt.isActive || npcInteractionUi.active || tradeUi.active || chatOverlay.isOpen
-    || delve.blocking;
+    || delve.blocking || farmDeed.reading;
 }
 function syncTouchControls(): void {
   const [width, height] = touchControlViewport();
@@ -8164,7 +8180,7 @@ canvas.addEventListener('pointermove', (event) => {
   if (retainedPointers.dispatch('move', event, 'chat')) return;
   overworldUi.pointerMove({ x, y }, { shift: event.shiftKey });
   if (overworldUi.openWindow === null && !chatOverlay.isHovered && retainedPointers.dispatch('move', event, 'quest-tracker')) return;
-  if (retainedPointers.dispatch('move', event, 'delve-run')) return;
+  if (retainedPointers.dispatch('move', event, 'farm-deed') || retainedPointers.dispatch('move', event, 'delve-run')) return;
   if (retainedPointers.dispatch('move', event, 'hud-zoneMinimap') || retainedPointers.dispatch('move', event, 'hud-hotbarVitals') || retainedPointers.dispatch('move', event, 'hud-targetEffects')) return;
   if (retainedPointers.dispatch('move', event, 'touch-controls')) return;
 });
@@ -8224,7 +8240,7 @@ canvas.addEventListener('pointerdown', (event) => {
   if (!interfaceHidden && retainedPointers.dispatch('down', event, 'build-palette')) { event.preventDefault(); return; }
   if (retainedPointers.dispatch('down', event, 'feedback-notice')) { event.preventDefault(); return; }
   const passiveHudRouted = touchControls.visible && !touchControlsBlocked();
-  if (!interfaceHidden && retainedPointers.dispatch('down', event, 'delve-run')) { event.preventDefault(); return; }
+  if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'farm-deed') || retainedPointers.dispatch('down', event, 'delve-run'))) { event.preventDefault(); return; }
   if (passiveHudRouted) {
     if (retainedPointers.dispatch('down', event, 'quest-tracker')
       || retainedPointers.dispatch('down', event, 'hud-zoneMinimap')
