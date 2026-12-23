@@ -23,7 +23,7 @@ import {
 import { residentFurniture, crossing, delveWaypoint, islandDoors, rentalFerry, roomDoors } from './resident-housing.js';
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
-import { villageHousing, villageHomes, rentedHomes, kitchenHours } from '../../sim/src/living/harbour.js';
+import { villageHousing, villageHomes, rentedHomes, workHours } from '../../sim/src/living/harbour.js';
 import { createResident, type Resident } from '../../sim/src/living/intentions.js';
 import { advance, present, route, same, site, walk, type Point, type Site } from './resident-route.js';
 import type { WorldReducerContext } from './index.js';
@@ -72,16 +72,7 @@ function buildRoster(registry: ContentRegistry) {
     const role = actor.id.replace(/^npc:(willow_)?/, '');
     const rental = rentedHomes.some(([definition]) => definition === actor.id);
     const fire = runtimeLandmarkCampfirePlans(registry).find((f) => f.automation?.actor === actor.id);
-    const shift = fire ? undefined : actor.day?.hours;
-    const [start, end]: readonly [number, number] = fire
-      ? [6, 19]
-      : shift
-        ? [shift.from, shift.to]
-      : role === 'cook'
-        ? kitchenHours
-        : role === 'innkeeper'
-          ? [7, 21]
-          : [8, 18];
+    const { from: start, to: end, rest } = workHours(registry, actor);
     const post = fire
       ? site(fire.spaceId, fire.tileX, fire.tileY + 1)
       : site(actor.home.spaceId, actor.home.tileX, actor.home.tileY);
@@ -115,7 +106,7 @@ function buildRoster(registry: ContentRegistry) {
         facing: actor.facing,
         start: at(start),
         end: at(end),
-        pause: fire ? at(9) : at(shift?.rest ?? Math.floor((start + end) / 2)),
+        pause: at(rest),
       },
     ];
   });

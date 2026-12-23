@@ -1,5 +1,6 @@
 import type { NpcContentDefinition, NpcDefinitionId } from '../content/npc-definition.js';
 import type { ContentRegistry } from '../content/registry.js';
+import { runtimeLandmarkCampfirePlans } from '../campfire.js';
 import { activeHearthInteriors } from '../hearth-interiors.js';
 
 // Native furniture anchors (bed x/y, personal storage x/y). Duty posts remain NPC homes.
@@ -19,6 +20,23 @@ export const harbourHomes = [
 ] as const;
 
 export const kitchenHours = [14, 18] as const;
+
+export interface WorkHours {
+  readonly from: number;
+  readonly to: number;
+  /** The hour in which the break begins. */
+  readonly rest: number;
+  /** The fire this person looks after decides, whatever their own data says. */
+  readonly fire: boolean;
+}
+/** When somebody is at their place: as their own data says, or as the village keeps it. */
+export function workHours(registry: ContentRegistry, actor: NpcContentDefinition): WorkHours {
+  if (runtimeLandmarkCampfirePlans(registry).some((fire) => fire.automation?.actor === actor.id)) return { from: 6, to: 19, rest: 9, fire: true };
+  const own = actor.day?.hours;
+  const [from, to]: readonly [number, number] = own ? [own.from, own.to]
+    : actor.id === 'npc:willow_cook' ? kitchenHours : actor.id === 'npc:willow_innkeeper' ? [7, 21] : [8, 18];
+  return { from, to, rest: own?.rest ?? Math.floor((from + to) / 2), fire: false };
+}
 
 // Full definition IDs for tenants whose duty posts are outside Willowharbour.
 // Each rents a cottage of their own, or a private wing behind a two-way business door.
