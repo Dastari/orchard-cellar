@@ -115,8 +115,8 @@ it('finds what a row alone cannot tell', () => {
   expect(issues({ icon: 'magic_none', learn: { skill: 'magic_none' } })).toEqual(['icon', 'learn.skill']);
   expect(issues({ learn: {} }, { training: [{ capability: 'magic_none', ranks: 1, adds: { speed: 1 } }] })).toEqual(['learn', 'training[0].capability']);
   expect(issues({ scroll: 'item:a' }, { scroll: 'item:a' }, { scroll: 'item:aether_primer' })).toEqual(['scroll', 'scroll']);
-  // Each magic skill trains a spell: a capability that no row names would do nothing.
-  const used = new Set([...book.spells.values()].flatMap(({ training }) => training.map(({ capability }) => capability as string)));
+  // Each magic skill trains a spell or teaches one: a capability that no row names would do nothing.
+  const used = new Set([...book.spells.values()].flatMap(({ training, learn }) => [...training.map(({ capability }) => capability as string), learn.skill]));
   for (const node of nodes) for (const capability of node.capabilities ?? []) expect(used.has(capability), capability).toBe(true);
 });
 
