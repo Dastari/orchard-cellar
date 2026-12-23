@@ -15,7 +15,7 @@ export const COUNTED_WORK: readonly CountedWork[] = [
   { id: 'press_cycles_completed', verb: 'Press fruit', of: null, what: 'times' }, { id: 'bottles_produced', verb: 'Age', of: null, what: 'bottles' }, { id: 'farm_tiles_tilled', verb: 'Till', of: null, what: 'fields' }, { id: 'farm_tiles_watered', verb: 'Water', of: null, what: 'fields' },
   { id: 'horse_mounts', verb: 'Mount a horse', of: null, what: 'times' }, { id: 'chests_opened', verb: 'Open', of: null, what: 'chests' },
 ];
-export const ANY = { item: 'thing', crop: 'crop', creature: 'animal', resource: 'kind', enemy: 'enemy', spell: 'spell' } as const;
+export const ANY = { item: 'thing', crop: 'crop', creature: 'animal', resource: 'thing', enemy: 'enemy', spell: 'spell' } as const;
 const FURNITURE = { seat: 'a seat', table: 'a table', lamp: 'a lamp', rug: 'a rug' } as const;
 export const plain = (id: string): string => { const words = id.replace(/^[a-z]+:/u, '').replaceAll('_', ' '); return `${words[0]?.toUpperCase() ?? ''}${words.slice(1)}`; };
 const listed = (parts: readonly string[]): string => parts.length < 2 ? parts[0] ?? 'nothing' : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`;
@@ -57,7 +57,7 @@ export class QuestWords {
       case 'action': return { icon: 'flame', text: goal.count > 1 ? `${goal.label}, ${goal.count} times` : goal.label };
       case 'statistic': {
         const work = COUNTED_WORK.find(({ id }) => id === goal.statisticKind), where = goal.place === undefined ? '' : ` at ${this.place(goal.place)}`;
-        if (goal.anySubject === true && work?.of) return { icon: 'tools', text: `${work.verb} ${goal.count === 1 ? `any ${ANY[work.of]}` : `${goal.count} times any ${ANY[work.of]}`}${where}` };
+        if (goal.anySubject === true && work?.of) return { icon: 'tools', text: `${work.verb} ${goal.count === 1 ? `any ${ANY[work.of]}` : work.of === 'spell' ? `any spell ${goal.count} times` : `${goal.count} ${ANY[work.of].replace(/y$/u, 'ie')}s of any kind`}${where}` };
         const many = this.subject(goal.statisticKind, goal.subjectKind), what = work?.of === null && goal.count === 1 ? many.replace(/s$/u, '') : many;
         return { icon: 'tools', text: work === undefined ? `${plain(this.registry.statistics.get(`statistic:${goal.statisticKind}`)?.name ?? goal.statisticKind)}: ${goal.count}${where}` : `${work.of === 'spell' ? `${work.verb} ${what}${goal.count > 1 ? ` ${goal.count} times` : ''}` : `${work.verb} ${goal.count} ${what}`.trim()}${where}` };
       }

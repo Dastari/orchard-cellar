@@ -170,14 +170,15 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     await ivy.lever('indoors', '', 22, 8); await ivy.look(3); await ivy.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
     for (const style of ['tower', 'grave', 'frost']) { await ivy.lever('restyle', style); await stage.sleep(1200); await ivy.shot(`tower-room-${style}`); }
   },
-  /** The talk window with a quest that has letters of its own: `TRAVEL_QUEST=file` is put live and asked about at its giver.
+  /** The talk window with a quest that has letters of its own: `TRAVEL_QUEST=file` (one definition, or a list with the quest in it) is put live and asked about at its giver.
+   * Among the answers may stand things to do: `bag:wood:4`, `spell:magic_ways_blink|blink:1:8`, `blink:3`, `go:20:0` (tiles from the giver's home), `back`, `close` and `ask`.
    * `TRAVEL_SCREEN=phone` shows it on a phone, `TRAVEL_TALK=npc,1,2,…` speaks to somebody else and presses these answers. */
   async talk(stage) {
-    const quest = JSON.parse(await readFile(process.env['TRAVEL_QUEST']!, 'utf8')) as { readonly id: string; readonly giver: string }, screen = (process.env['TRAVEL_SCREEN'] || 'desktop') as Screen;
+    const file = JSON.parse(await readFile(process.env['TRAVEL_QUEST']!, 'utf8')), entries = [file].flat() as { readonly id: string; readonly kind: string; readonly giver: string }[], quest = entries.find(({ kind }) => kind === 'quest')!, screen = (process.env['TRAVEL_SCREEN'] || 'desktop') as Screen;
     const [npc = quest.giver, ...presses] = (process.env['TRAVEL_TALK'] || quest.giver).split(','), name = `talk-${screen}`, kim = await stage.join(`Kim${tag}`, screen);
     if (!await kim.page.evaluate(`window.__orchardOverworld.snapshot().content.registry.quests.has('${quest.id}')`)) {
       const revision = BigInt(await kim.page.evaluate('String(window.__orchardOverworld.snapshot().content.head.revision)') as string);
-      await stage.owner.world.connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: revision, clientMutationId: `travel-talk-${tag}`, upserts: JSON.stringify([{ id: quest.id, kind: 'quest', json: JSON.stringify(quest) }]), deletes: '[]', note: 'A quest to look at' });
+      await stage.owner.world.connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: revision, clientMutationId: `travel-talk-${tag}`, upserts: JSON.stringify(entries.map(entry => ({ id: entry.id, kind: entry.kind, json: JSON.stringify(entry) }))), deletes: '[]', note: 'A quest to look at' });
       await kim.until('quest', `window.__orchardOverworld.snapshot().content.registry.quests.has('${quest.id}')`);
     }
     // People are only told of near where they are.
@@ -188,7 +189,19 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     if (person === undefined) throw new Error(`nobody called ${npc}`);
     await beside(person.x, person.y);
     await kim.look(3); await kim.light(12); await stage.sleep(600); await kim.shot(`${name}-sign`);
-    await kim.page.evaluate(`window.__orchardOverworld.interactNpc(${person.id}n)`); await kim.until('talk', 'window.__orchardOverworld.snapshot().questTalk !== null'); await stage.sleep(900); await kim.shot(`${name}-0`);
-    for (const [at, press] of presses.entries()) { await kim.key(`Digit${press}`); await stage.sleep(1500); await kim.shot(`${name}-${at + 1}`); console.log(await kim.page.evaluate(`JSON.stringify(window.__orchardOverworld.snapshot().questTalk, (_, value) => typeof value === 'bigint' ? String(value) : value).slice(0, 700)`)); }
+    const talk = async (): Promise<void> => { await kim.page.evaluate(`window.__orchardOverworld.interactNpc(${person.id}n)`); await kim.until('talk', 'window.__orchardOverworld.snapshot().questTalk !== null'); await stage.sleep(4000); }; // The words are written one by one; a number pressed before only shows them all.
+    await talk(); await kim.shot(`${name}-0`);
+    for (const [at, press] of presses.entries()) {
+      const [what = '', kind = '', count = '1', slot = '4'] = press.split(':');
+      if (what === 'bag' || what === 'spell') await kim.lever(what, kind, Number(count), Number(slot));
+      else if (what === 'close') { await kim.key('Escape'); await stage.sleep(500); }
+      else if (what === 'ask') await talk();
+      else if (what === 'blink') { await kim.key('Digit9'); await kim.point(Number(kind), 0); await stage.sleep(2500); }
+      else if (what === 'go') await kim.to(tileX + Number(kind), tileY + Number(count));
+      else if (what === 'back') await beside(person.x, person.y);
+      else { await kim.key(`Digit${what}`); await stage.sleep(3500); }
+      await stage.sleep(300); await kim.shot(`${name}-${at + 1}`);
+      console.log(press, await kim.page.evaluate(`JSON.stringify(window.__orchardOverworld.snapshot().questTalk, (_, value) => typeof value === 'bigint' ? String(value) : value)?.slice(0, 500)`));
+    }
   },
 };

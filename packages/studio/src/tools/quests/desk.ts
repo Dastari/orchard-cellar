@@ -187,8 +187,8 @@ export class QuestDesk {
 type Work = Extract<QuestGoalContent, { kind: 'statistic' }>; type QuestPlaceId = NonNullable<Work['place']>;
 const ANYTHING = '*';
 /** The same work done with something else, or with anything. */
-const workWith = ({ anySubject: _any, ...goal }: Work, subject: string | null): Work => ({ ...goal, subjectKind: subject ?? '', ...(subject === null ? { anySubject: true } : {}), ...(goal.ownResource && subject !== null ? { ownResource: { ...goal.ownResource, item: `item:${subject}` as const } } : {}) });
-const workAt = ({ place: _place, ...goal }: Work, place: QuestPlaceId | null): Work => ({ ...goal, ...(place === null ? {} : { place }) });
+const workWith = ({ anySubject, ...goal }: Work, subject: string | null): Work => { void anySubject; return { ...goal, subjectKind: subject ?? '', ...(subject === null ? { anySubject: true } : {}), ...(goal.ownResource && subject !== null ? { ownResource: { ...goal.ownResource, item: `item:${subject}` as const } } : {}) }; };
+const workAt = ({ place: was, ...goal }: Work, place: QuestPlaceId | null): Work => { void was; return { ...goal, ...(place === null ? {} : { place }) }; };
 export const FURNITURE = ['seat', 'table', 'lamp', 'rug'] as const;
 type Go = Extract<QuestGoalContent, { kind: 'location' }>; type Spot = Extract<Go, { spaceId: number }>;
 const goTo = ({ id, name, spaceId, tileX, tileY }: NamedPlace): Go => { const goal = { id: 'go', kind: 'location', label: `Go to ${name}` } as const; return id ? { ...goal, place: id } : { ...goal, spaceId, x: tileX * TILE + TILE / 2, y: tileY * TILE + TILE / 2, radiusFixed: 6 * TILE }; };
