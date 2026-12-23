@@ -14,7 +14,7 @@ export {
   GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround,
 } from './ground.js';
 export {
-  LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PAINTER_VERSION, LAND_PATHS, LAND_WATERS, landSquareKey, paintLandSquare, type LandSquareInput,
+  LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PAINTER_VERSION, LAND_PATHS, LAND_WATERS, landCarries, landSquareKey, paintLandSquare, type LandSquareInput,
 } from './land.js';
 /** The one table of lands, and the rule by which two of them meet: a belt in which each thins out into the other. */
 export { LAND_NAMES, TABLE as LAND_TABLE, type LandRow } from './ground/table.mjs';

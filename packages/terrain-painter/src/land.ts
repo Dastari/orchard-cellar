@@ -19,12 +19,17 @@ export interface LandSquareInput extends LayerSquareInput {
 
 /** Goes up with every change of a pixel, and is part of a picture's name. */
 export const LAND_PAINTER_VERSION: number = VERSION;
-/** The grounds, waters and paths a map tile may name. Every ground carries; every water is closed to feet. */
+/** The grounds, waters and paths a map tile may name. Every ground carries; water is closed to feet unless boards lie on it, see `landCarries`. */
 export const LAND_GROUNDS: readonly string[] = Object.freeze([...GROUND_NAMES]);
 export const LAND_WATERS: readonly string[] = Object.freeze([...WATER_NAMES]);
 export const LAND_PATHS: readonly string[] = Object.freeze([...PATH_NAMES]);
 /** Waters that stay clear away from the shore, so that the game's moving water shows. */
 export const LAND_CLEAR_WATERS: readonly string[] = Object.freeze([...CLEAR]);
+
+const isBoards = (path: string | null): boolean => path?.endsWith('.boards') ?? false;
+
+/** Can one walk on this tile, as far as its ground goes? What stands on it is not asked here. */
+export const landCarries = ({ water, path }: { readonly water: string | null; readonly path: string | null }): boolean => water === null || isBoards(path);
 
 const GROUNDS = new Set(LAND_GROUNDS), WATERS = new Set(LAND_WATERS), PATHS = new Set(LAND_PATHS), OPEN = new Set(LAND_CLEAR_WATERS);
 
@@ -87,9 +92,13 @@ const nameOf = (x0: number, y0: number, { views, from }: Seen): string => fnv([
   VERSION, x0, y0, ...views.flatMap(view => [...view.name].map(letter => letter.charCodeAt(0))), ...(views.length > 1 ? from : []),
 ]);
 
-/** No land in the square, nor so near that a shore reaches into it. */
-const onlyOpen = ({ views }: Seen): boolean => views.every(({ tiles }) => tiles.every((tile, i) => tile.water !== null && OPEN.has(tile.water)
-  || i % WIDE < NEAR - 1 || i % WIDE > NEAR + SIDE || Math.floor(i / WIDE) < NEAR - 1 || Math.floor(i / WIDE) > NEAR + SIDE));
+/** No land in the square, nor so near that a shore reaches into it, and no boards whose shade does. */
+const onlyOpen = ({ views }: Seen): boolean => {
+  const away = (i: number, wide: number, margin: number): boolean =>
+    i % wide < margin - 1 || i % wide > margin + SIDE || Math.floor(i / wide) < margin - 1 || Math.floor(i / wide) > margin + SIDE;
+  return views.every(({ tiles, paths }) => tiles.every((tile, i) => tile.water !== null && OPEN.has(tile.water) || away(i, WIDE, NEAR))
+    && paths.every((path, i) => !isBoards(path) || away(i, PATH_WIDE, PATH_NEAR)));
+};
 
 /** Name of the finished picture of a square, null when it is open water. Costs next to nothing beside painting. */
 export function landSquareKey(input: LandSquareInput): string | null {

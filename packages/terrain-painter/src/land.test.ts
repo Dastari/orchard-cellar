@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { run, SQUARES } from './ground/layer-golden.mjs';
 import { layerSquare, NEAR, PATH_NEAR, SIDE } from './ground/layer-square.mjs';
 import {
-  LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PATHS, LAND_WATERS, landSquareKey, paintLandSquare, type LandSquareInput, type PaintedGround,
+  LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PATHS, LAND_WATERS, landCarries, landSquareKey, paintLandSquare, type LandSquareInput, type PaintedGround,
 } from './index.js';
 
 const golden = JSON.parse(readFileSync(new URL('./ground/data/layer-golden.json', import.meta.url), 'utf8')) as Readonly<Record<string, string>>;
@@ -44,7 +44,7 @@ describe('land painter', () => {
     expect(seen.size).toBeGreaterThan(8);
   });
 
-  it.each([['a town', town], ['many waters', SQUARES.find(square => square.name === 'every water')!], ['lava', SQUARES.find(square => square.name === 'lava runs into the sea')!]] as const)('paints %s the same whatever lies further away than it says it reads', (_name, square) => {
+  it.each([['a town', town], ['many waters', SQUARES.find(square => square.name === 'every water')!], ['lava', SQUARES.find(square => square.name === 'lava runs into the sea')!], ['boards', SQUARES.find(square => square.name.startsWith('boards'))!]] as const)('paints %s the same whatever lies further away than it says it reads', (_name, square) => {
     const within = (margin: number) => (x: number, y: number): boolean =>
       x >= square.x0 - margin && y >= square.y0 - margin && x < square.x0 + SIDE + margin && y < square.y0 + SIDE + margin;
     const near = within(NEAR), paved = within(PATH_NEAR);
@@ -81,6 +81,21 @@ describe('land painter', () => {
     expect(layerSquare(sea, 0, 0).some(value => value !== 0)).toBe(false);
     expect(landSquareKey({ ...sea, water: () => 'bog' })).not.toBeNull();
     expect(LAND_CLEAR_WATERS).toEqual(['sea', 'fresh']);
+  });
+
+  it('lays boards over open water, and only there does water carry', () => {
+    const pier: LandSquareInput = { x0: 0, y0: 0, ground: () => 'grass', water: () => 'sea', path: (x, y) => y === 7 || y === 8 ? 'green.boards' : null };
+    expect(landSquareKey(pier)).not.toBeNull();
+    expect(paintLandSquare(pier)!.pieces.length).toBeGreaterThan(0);
+    const seen = layerSquare(pier, 0, 0), alpha = (x: number, y: number): number => seen[(y * 512 + x) * 4 + 3]!;
+    for (let x = 0; x < 512; x++) for (let y = 7 * 32 + 6; y < 9 * 32 - 12; y++) expect(alpha(x, y)).toBe(255);
+    expect(alpha(200, 9 * 32 + 4)).toBeGreaterThan(0); // its shade, laid on the game's own water
+    expect(alpha(200, 9 * 32 + 4)).toBeLessThan(255);
+    expect(alpha(200, 40)).toBe(0);
+    expect(landSquareKey({ ...pier, path: (_x, y) => y === SIDE ? 'green.boards' : null })).not.toBeNull();
+    expect(landSquareKey({ ...pier, path: (_x, y) => y === SIDE + 1 ? 'green.boards' : null })).toBeNull();
+    expect(landSquareKey({ ...pier, path: () => 'green.cobble' })).toBeNull();
+    expect([['sea', 'green.boards'], ['sea', 'green.cobble'], ['bog', null], [null, null]].map(([water, path]) => landCarries({ water: water!, path: path! }))).toEqual([true, false, false, true]);
   });
 
   it('refuses names it does not know', () => {

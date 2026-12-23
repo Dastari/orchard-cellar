@@ -24,7 +24,8 @@ After a change in the workshop raise `VERSION` in `square.mjs`, run
 
 `src/land.ts` paints maps with every land: 47 grounds, any beside any other, thirteen waters with their banks, and paths
 for nine lands. No picture is made for a pair: each ground has one edge, and what lies under it shows through. Names are
-in `LAND_GROUNDS`, `LAND_WATERS` and `LAND_PATHS`. Every ground carries, dark cracked ice too; every water is closed to feet.
+in `LAND_GROUNDS`, `LAND_WATERS` and `LAND_PATHS`. Every ground carries, dark cracked ice too; water is closed to feet unless
+boards lie on it (`landCarries`). Boardwalks (`swamp.boards` and so on) are the only path that also lies on water.
 A paved place up to three tiles wide is lively, a wider one calms down towards its middle, so paths are read ten tiles
 round the square and everything else five.
 
