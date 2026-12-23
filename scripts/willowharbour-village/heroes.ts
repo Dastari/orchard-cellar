@@ -30,6 +30,8 @@ export interface HeroFacts {
 export interface HeroArt { readonly assetId: number; readonly name: string; readonly states: readonly string[]; readonly animations: Readonly<Record<string, unknown>>; readonly variants: Readonly<Record<string, unknown>> }
 export interface HeroChange { readonly document: MapDocumentV3; readonly cells: number; readonly swapped: number; readonly added: number; readonly gone: number; readonly moved: number; readonly lifted: number }
 
+/** Looks that lie on grass, not on stone. */
+const GREEN: ReadonlySet<string> = new Set(['village_mown', 'village_crag']);
 const key = (x: number, y: number): string => `${x},${y}`;
 const row = ([y, from, to]: readonly [number, number, number, ...unknown[]]): Tile[] => Array.from({ length: to - from + 1 }, (_, i) => [from + i, y] as const);
 const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted) : value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1).map(([name, inner]) => [name, sorted(inner)])) : value;
@@ -61,14 +63,14 @@ export function buildHero(map: MapDocumentV3, facts: HeroFacts, art: readonly He
 
   const cells = { ...map.cells }, changed = new Set<string>(), level = (x: number, y: number) => cells[key(x, y)]?.elevation ?? 0;
   const write = (x: number, y: number, height: number, family: string | null) => {
-    const raised = height > 0 ? { elevation: height, cliffFamily: 'stone_1' as const } : {}, parts = family === null ? {} : { parts: [{ slot: 'surface' as const, family }] };
-    cells[key(x, y)] = { ...raised, ...parts, surface: family !== null && height === 0 ? 'stone' : 'grass', biome: family !== null && height === 0 ? 'paving' : 'meadow' }; changed.add(key(x, y));
+    const raised = height > 0 ? { elevation: height, cliffFamily: 'stone_1' as const } : {}, parts = family === null ? {} : { parts: [{ slot: 'surface' as const, family }] }, stone = family !== null && height === 0 && !GREEN.has(family);
+    cells[key(x, y)] = { ...raised, ...parts, surface: stone ? 'stone' : 'grass', biome: stone ? 'paving' : 'meadow' }; changed.add(key(x, y));
   };
   const familyAt = (x: number, y: number) => cells[key(x, y)]?.parts?.find(part => part.slot === 'surface')?.family ?? null;
   for (const run of facts.heights) for (const [x, y] of row(run)) { if (cells[key(x, y)]?.surface === 'water') refuse(`${x},${y} is water and cannot rise`); write(x, y, run[3], familyAt(x, y)); }
   for (const run of facts.paving) for (const [x, y] of row(run)) write(x, y, level(x, y), run[3]);
 
-  const known = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), prefabs = new Map(pieces.map(name => { const entry = art.find(piece => piece.name === name) ?? refuse(`run \`npm run assets:build\` first, ${name} is missing`); return [name, prefabOf(entry, assetRegistryRevision)] as const; }));
+  const known = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), shown = new Map(map.prefabs.filter(({ placements }) => placements.length === 1).map(prefab => [prefab.placements[0]!.assetName, prefab])), prefabs = new Map(pieces.map(name => { const old = shown.get(name); if (old !== undefined) return [name, old] as const; const entry = art.find(piece => piece.name === name) ?? refuse(`run \`npm run assets:build\` first, ${name} is missing`); return [name, prefabOf(entry, assetRegistryRevision)] as const; }));
   const objects = new Map(map.objects.map(object => [object.id, object])), touched = new Set<string>();
   const find = (was: string, [x, y]: Tile): MapObjectInstance => {
     const found = map.objects.filter(object => object.tileX === x && object.tileY === y && drawn.get(object.prefabId) === was); if (found.length !== 1) refuse(`${found.length} pieces ${was} stand at ${x},${y}, not one`);

@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, mapDocumentSemanticHash, mapObjectCollisionObstacles, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
-import { boatLine, boatsUnderMapChange } from '../map-change-room.js';
+import { boatLine, boatsUnderMapChange, solidTiles } from '../map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
 import { buildHero, type HeroArt, type HeroFacts } from './heroes.js';
@@ -47,6 +47,10 @@ const reach = (map: MapDocumentV3) => {
 };
 const walkedBefore = reach(base), walked = reach(target), far = Object.entries(facts.goals).filter(([, tile]) => !walked.has(tile.join(','))).map(([name, tile]) => `${name} (${tile.join(',')})`);
 if (far.length > 0) throw new Error(`nobody can walk to ${far.join('; ')}`);
+// The rim of a cliff is nobody's to stand on.
+const high = (x: number, y: number) => target.cells[`${x},${y}`]?.elevation ?? 0, rim = (x: number, y: number) => [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => high(x + dx, y + dy) !== high(x, y)));
+const solid = solidTiles(target), cut = [...walkedBefore].filter(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return !walked.has(tile) && !solid(x, y) && !rim(x, y); });
+if (cut.length > 0) throw new Error(`${cut.length} open tiles can no longer be reached, such as ${cut.slice(0, 40).join('; ')}`);
 
 const lost = rowsUnderMapChange(base, target, tables, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.filter(row => row.fate !== 'stays' && !(words.includes('--walkers-later') && (row.table === 'player_position' || row.table === 'world_npc')));
 if (lost.length > 0) throw new Error(`${lost.length} rows of the world need a decision first. The first: ${lost.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
