@@ -1,4 +1,4 @@
-import type { RecipeContentDefinition } from '@orchard/sim';
+import { questRewardItems, type RecipeContentDefinition } from '@orchard/sim';
 import { ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement } from '@orchard/ui/studio';
 import { itemKindOf } from './pictures.js';
 import type { StudioFrameApp } from './app.js';
@@ -17,7 +17,7 @@ export function itemScreen(app: StudioFrameApp): UiElement {
   const picture = (id: string) => pictures.item(id), recipes = [...registry.recipes.values()], recipe = recipes.find(entry => entry.output.item === item.id);
   const inputs = (entry: RecipeContentDefinition): string[] => entry.recipeKind === 'shaped' ? entry.pattern.flat().filter((id): id is NonNullable<typeof id> => id !== null) : entry.inputs.map(({ item: id }) => id), used = recipes.filter(entry => inputs(entry).includes(item.id));
   const shops = [...registry.shops.values()].filter(shop => shop.offers.some(offer => offer.item === item.id)), owner = (shop: string) => [...registry.npcs.values()].find(npc => npc.shop === shop)?.displayName ?? plain(shop);
-  const quests = [...registry.quests.values()].filter(quest => quest.rewards.items.some(entry => entry.item === item.id)), job = app.itemJob, open = (id: string) => () => { app.itemId = id; app.refresh(); };
+  const quests = [...registry.quests.values()].filter(quest => questRewardItems(quest).includes(item.id)), job = app.itemJob, open = (id: string) => () => { app.itemId = id; app.refresh(); };
   const room = width - UI_STUDIO_JOBS, deep = height - 26 - UI_STUDIO_SHELF, wide = Math.min(room - 16, 640), left = Math.round(wide * .42), right = wide - left - 8, body = Math.min(deep - 60, 300);
   const number = (field: string, name: string, value: number, step: number, unit = ''): UiElement => { const key = `${item.id}.${field}`, now = drafts.get(key) ?? value, set = (next: number) => { if (next === value) drafts.delete(key); else drafts.set(key, Math.max(0, next)); app.refresh(); };
     return ui.flex({ direction: 'row', width: 'grow', align: 'center', gap: 4, shrink: 0, height: uiFixed(20) }, [ui.text(name, { layout: { width: 'grow' } }), ...(drafts.has(key) ? [ui.studio.quiet(`was ${value}`, { layout: { width: uiFixed(52) } })] : []), ui.button({ id: `item.${field}.less`, label: '', ariaLabel: `${name} less`, icon: 'minus', size: 'sm', onPress: () => set(now - step) }), ui.text(`${now}${unit}`, { role: 'header', align: 'center', layout: { width: uiFixed(44) } }), ui.button({ id: `item.${field}.more`, label: '', ariaLabel: `${name} more`, icon: 'plus', size: 'sm', onPress: () => set(now + step) })]); };
