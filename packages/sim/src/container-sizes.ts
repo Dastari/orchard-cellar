@@ -25,9 +25,10 @@ export function mayGoInto(
   return CONTAINER_SIZES.indexOf(thing.size) < CONTAINER_SIZES.indexOf(place);
 }
 
-/** What somebody has at hand takes a filled bag, as a chest does. The backpack is a bag itself. */
+/** Everything somebody has with them takes filled pouches, as a chest does, because a pouch only takes what its tags
+ * allow. A filled chest never lies there: it is carried in the arms. */
 const PLAYER_PLACE_SIZES: Readonly<Record<string, ContainerSize>> = Object.freeze({
-  hotbar: 'large', equipment: 'large', stash: 'large', backpack: 'small',
+  hotbar: 'large', equipment: 'large', stash: 'large', backpack: 'large',
 });
 
 /** The size of one of a player's own containers, or null for one that takes nothing filled. */

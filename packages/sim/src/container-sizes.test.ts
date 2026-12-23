@@ -34,7 +34,7 @@ describe('the storage rule (Craft-D5)', () => {
   });
   it('knows the places a player has', () => {
     expect(['hotbar', 'equipment', 'stash', 'backpack', 'crafting', 'toString'].map(playerPlaceSize))
-      .toEqual(['large', 'large', 'large', 'small', null, null]);
+      .toEqual(['large', 'large', 'large', 'large', null, null]);
   });
 });
 
