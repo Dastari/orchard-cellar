@@ -1,5 +1,5 @@
 import { parseTraversalAbilities } from './traversal-definition.js';
-import { APPEARANCE_FIELDS, type PlayerAppearanceSelection } from '../appearance.js';
+import type { PlayerAppearanceSelection } from '../appearance.js';
 import {HEARTH_FURNISHING_CATEGORIES,type HearthFurnishingCategory} from '../hearth-furnishing-categories.js';
 
 export type NpcDefinitionId = `npc:${string}`;
@@ -78,6 +78,8 @@ export type NpcMountContentDefinition =
   | NpcBoatMountContentDefinition
   | NpcHorseMountContentDefinition;
 
+/** The same names as `APPEARANCE_FIELDS`, which cannot be read here: its file reads the content itself. */
+export const NPC_LOOKS = ['hairKind', 'shirtKind', 'pantsKind', 'shoesKind', 'hairColour', 'skin', 'eyes', 'beard'] as const satisfies readonly (keyof PlayerAppearanceSelection)[];
 /** The places of a person's clothes. A shield is for fighting and stays with the players. */
 export const NPC_OUTFIT_PLACES = ['head', 'body', 'cloak', 'legs', 'feet', 'hands'] as const;
 export type NpcOutfitPlace = typeof NPC_OUTFIT_PLACES[number];
@@ -324,7 +326,7 @@ const outfit = (value: unknown): NpcOutfitContentDefinition => {
   const strange = Object.keys(wears ?? {}).find((place) => !(NPC_OUTFIT_PLACES as readonly string[]).includes(place));
   if (strange !== undefined) throw new Error(`$.outfit.wears.${strange}: unknown place`);
   return {
-    looks: Object.fromEntries(APPEARANCE_FIELDS.map((field) => (
+    looks: Object.fromEntries(NPC_LOOKS.map((field) => (
       [field, stableName(looks[field], `$.outfit.looks.${field}`)]))) as unknown as PlayerAppearanceSelection,
     ...(wears === undefined ? {} : { wears: Object.fromEntries(NPC_OUTFIT_PLACES.flatMap((place) => (
       wears[place] === undefined ? [] : [[place, outfitPiece(wears[place], `$.outfit.wears.${place}`)]]))) }),

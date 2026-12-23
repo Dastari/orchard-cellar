@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
-import { parseNpcDefinition, type NpcContentDefinition, type NpcDayContentDefinition } from '../content/npc-definition.js';
+import { APPEARANCE_FIELDS } from '../appearance.js';
+import { NPC_LOOKS, parseNpcDefinition, type NpcContentDefinition, type NpcDayContentDefinition } from '../content/npc-definition.js';
 import type { ContentRegistry } from '../content/registry.js';
 import { homeFaults, villageHomes, villageHousing } from './harbour.js';
 
@@ -20,7 +21,7 @@ describe('the homes of people', () => {
   });
 
   it('takes a bed from a person\'s own data, and leaves everybody else where they are', () => {
-    const { storage, ...bed } = { ...bedOf('npc:willow_smith'), storage: 0 }; void storage;
+    const bed = bedOf('npc:willow_smith');
     // Smith and carpenter change houses.
     const moved = withPeople(day('npc:willow_smith', { bed: bedOf('npc:willow_carpenter') }), day('npc:willow_carpenter', { bed }));
     const now = villageHousing(moved), at = (id: string) => now.assignments.find(({ actor }) => actor.id === id)!;
@@ -32,15 +33,13 @@ describe('the homes of people', () => {
   });
 
   it('houses somebody new without making them part of the village\'s purse', () => {
-    const { interior } = homeOf('npc:willow_archivist'), taken = new Set(homes.assignments.map(({ bed }) => bed));
+    const taken = new Set(homes.assignments.map(({ bed }) => bed));
     const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && !taken.has(thing)).map((bed) => ({ house, bed })))[0];
-    const spot = free ? { spaceId: free.house.spaceId, tileX: free.bed.tileX, tileY: free.bed.tileY } : null;
-    if (spot) {
-      const now = villageHousing(withPeople(mage({ bed: spot })));
-      expect(now.others.map(({ runtimeId }) => runtimeId)).toEqual(['77001']);
-      expect(now.assignments).toHaveLength(16);
-      expect(homeFaults(withPeople(mage({ bed: spot })))).toEqual([]);
-    } else expect(interior).toBeDefined();
+    expect(free).toBeDefined();
+    const housed = withPeople(mage({ bed: { spaceId: free!.house.spaceId, tileX: free!.bed.tileX, tileY: free!.bed.tileY } })), now = villageHousing(housed);
+    expect(now.others.map(({ runtimeId }) => runtimeId)).toEqual(['77001']);
+    expect(now.assignments).toHaveLength(16);
+    expect(homeFaults(housed)).toEqual([]);
   });
 
   it('names a bed that is not there, a bed for two and a missing cupboard, and never throws', () => {
@@ -57,6 +56,7 @@ describe('the homes of people', () => {
 describe('a person\'s day and outfit', () => {
   const smith = registry.npcs.get('npc:willow_smith')!;
   const looks = { hairKind: 'bun', shirtKind: 'farmer_blue', pantsKind: 'farmer_black', shoesKind: 'brown', hairColour: 'grey', skin: 'tan', eyes: 'natural', beard: 'none' };
+  it('knows the same looks as a player has', () => { expect(NPC_LOOKS).toEqual(APPEARANCE_FIELDS); });
   it('is read as it was written, and is not there when nobody wrote it', () => {
     const day = { hours: { from: 7, to: 15, rest: 11 }, bed: { spaceId: 65_524, tileX: 9, tileY: 13, cupboard: { tileX: 11, tileY: 12 } } };
     const outfit = { looks, wears: { head: { piece: 'head_wizard_hat', way: 'cloth.teal/cloth.purple/metal.gold/-' }, body: { piece: 'body_long_robe' } }, holds: { piece: 'staff_orb' } };
