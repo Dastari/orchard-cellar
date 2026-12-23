@@ -47,6 +47,8 @@ function said(issue: QuestIssue, quest: QuestContentDefinition, words: QuestWord
     default: return `${issue.message[0]!.toUpperCase()}${issue.message.slice(1)}.`;
   }
 }
+const GONE = /surface item must|slot exceeds|resource (?:id|tile)/u;
+const gone = (message: string): string => message.includes('surface item must') ? 'What lies on the table is not what the goal asks for.' : message.includes('slot exceeds') ? 'The table has no such place for it.' : GONE.test(message) ? 'What only this player can see lies outside its place.' : `It names something that is not in the game: ${plain(message.split(': ').at(-1)!)}.`;
 /** Everything wrong with a quest as it is now, the worst first. */
 export function questFaults(quest: QuestContentDefinition, content: Content, live: ContentRegistry, words: QuestWords): readonly QuestFault[] {
   const graph = graphOf(quest, content), got = supplies(live), given = new Set([...graph.onStart ?? [], ...graph.stages.flatMap(stage => [...stage.onEnter ?? [], ...stage.lines.flatMap(line => line.effects ?? [])])].flatMap(effect => effect.kind === 'giveItems' ? effect.items.map(({ itemKind }) => itemKind) : effect.kind === 'placeSurfaceItem' ? [effect.itemKind] : []));
@@ -54,11 +56,11 @@ export function questFaults(quest: QuestContentDefinition, content: Content, liv
   const people = [...content.values()].filter(entry => entry.kind === 'npc'), talk = [...content.values()].filter(entry => entry.kind === 'dialogue');
   const gaps = talkGaps({ npcs: new Map(people.map(entry => [entry.id, entry])), dialogues: new Map(talk.map(entry => [entry.id, entry])) }, quest), giver = words.person(quest.giver);
   // The drawing is checked above; this is what the rest of the content says of it.
-  const rest = questDefinitionIssues(quest, content).filter(({ path = '' }) => /^(?:giver|prerequisites)|npcs\[|surfaceId|[.]slot$|ownResource|moments/u.test(path));
+  const rest = questDefinitionIssues(quest, content).filter(({ code, path = '' }) => code === 'invalid_world_definition' || /^(?:giver|prerequisites)|npcs\[|surfaceId|[.]slot$|ownResource|moments/u.test(path));
   const faults: QuestFault[] = [
     ...issues.map((issue): QuestFault => ({ ...(issue.at === undefined ? {} : { at: issue.at }), ...(issue.line === undefined ? {} : { line: issue.line }), mark: MARKS[issue.code], title: `${MARKS[issue.code]}: ${issue.at === undefined ? quest.title : stageTitle(quest, issue.at)}`, words: said(issue, quest, words), stops: issue.severity === 'error' })),
     ...questBeyondToday(graph).map((what): QuestFault => ({ mark: 'Not yet', title: 'The game cannot play this yet', words: `It uses ${what.replaceAll('"', '')}.`, stops: true })),
-    ...rest.map((issue): QuestFault => { const at = /^stages\[(\d+)\]/u.exec(issue.path ?? '')?.[1], stage = at === undefined ? undefined : quest.stages[Number(at)]; return { at: stage?.id ?? ASKED, mark: 'Not there', title: `Not there: ${stage ? stageTitle(quest, stage.id) : quest.title}`, words: `It names something that is not in the game: ${plain(issue.message.split(': ').at(-1)!)}.`, stops: issue.severity === 'error' }; }),
+    ...rest.map((issue): QuestFault => { const at = /^stages\[(\d+)\]/u.exec(issue.path ?? '')?.[1], stage = at === undefined ? undefined : quest.stages[Number(at)]; return { at: stage?.id ?? ASKED, mark: 'Not there', title: `${GONE.exec(issue.message) ? 'Does not fit' : 'Not there'}: ${stage ? stageTitle(quest, stage.id) : quest.title}`, words: gone(issue.message), stops: issue.severity === 'error' }; }),
     ...(gaps.length === 0 ? [] : [{ at: ASKED, mark: 'No talk', title: `Not in the talk: ${quest.title}`, words: gaps.length === 2 ? `${giver} does not speak of this quest yet, so nobody can take it.` : gaps[0] === 'accept' ? 'No answer in a talk takes this quest.' : 'No answer in a talk hands this quest in.', stops: true, mend: 'talk' as const }]),
   ];
   const seen = new Set<string>(); return faults.filter(fault => { const key = `${fault.title}|${fault.words}`; if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => Number(b.stops) - Number(a.stops));

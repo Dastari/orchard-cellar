@@ -17,9 +17,17 @@ export function freeName(quest: Quest, wish: string): string { const used = name
 export const changeQuest = (quest: Quest, part: Partial<Pick<Quest, 'title' | 'summary' | 'giver' | 'prerequisites' | 'onStart' | 'onAbandon' | 'offerWhen'>>): Quest => clean({ ...quest, ...part });
 export const changeStage = (quest: Quest, id: string, make: Rewrite<QuestStageContent>): Quest => ({ ...quest, stages: replace(quest.stages, id, was => clean(make(was))) });
 export const changeEnding = (quest: Quest, id: string, make: Rewrite<QuestEndingContent>): Quest => ({ ...quest, endings: replace(quest.endings, id, was => clean(make(was))) });
-export const changeGoal = (quest: Quest, stage: string, goal: string, make: Rewrite<QuestGoalContent>): Quest => changeStage(quest, stage, was => ({ ...was, goals: replace(was.goals, goal, make) }));
+/** What lies on a table for a goal changes with what the goal asks for. */
+export function changeGoal(quest: Quest, stage: string, goal: string, make: Rewrite<QuestGoalContent>): Quest {
+  const next = changeStage(quest, stage, was => ({ ...was, goals: replace(was.goals, goal, make) })), now = next.stages.find(({ id }) => id === stage)?.goals.find(({ id }) => id === goal); if (now?.kind !== 'collect') return next;
+  const lay = (effects: readonly QuestEffectContent[] | undefined) => effects?.map(effect => usesGoal(goal)(effect) && effect.kind === 'placeSurfaceItem' && !now.items.some(({ item }) => item === effect.item) ? { ...effect, item: now.items[0]!.item } : effect);
+  return { ...next, ...(next.onStart ? { onStart: lay(next.onStart)! } : {}), stages: next.stages.map(entry => entry.onEnter ? { ...entry, onEnter: lay(entry.onEnter)! } : entry) };
+}
 export const changeLine = (quest: Quest, line: string, make: Rewrite<QuestLineContent>): Quest => ({ ...quest, stages: quest.stages.map(stage => ({ ...stage, lines: replace(stage.lines, line, was => clean(make(was))) })) });
 export const lineOf = (quest: Quest, id: string): { readonly stage: QuestStageContent; readonly line: QuestLineContent } | undefined => { for (const stage of quest.stages) { const line = stage.lines.find(entry => entry.id === id); if (line) return { stage, line }; } return undefined; };
+
+/** Puts a way before the one above it: the first that fits is taken. */
+export const raiseLine = (quest: Quest, id: string): Quest => ({ ...quest, stages: quest.stages.map(stage => { const at = stage.lines.findIndex(line => line.id === id); return at < 1 ? stage : { ...stage, lines: [...stage.lines.slice(0, at - 1), stage.lines[at]!, stage.lines[at - 1]!, ...stage.lines.slice(at + 1)] }; }) });
 
 export function addGoal(quest: Quest, stage: string, goal: QuestGoalContent): { readonly quest: Quest; readonly id: string } {
   const id = freeName(quest, goal.id); return { id, quest: changeStage(quest, stage, was => ({ ...was, goals: [...was.goals, { ...goal, id }] })) };

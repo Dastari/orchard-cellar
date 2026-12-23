@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ASKED, questBoard, questLanes } from './board.js';
 import { addEnding, addGoal, changeEffects, changeQuest, effectsAt, insertStage, joinStages, newQuest, removeEnding, removeGoal, removeLine, removeStage } from './edit.js';
 import { playThrough, questFaults, QuestWalk } from './play-through.js';
-import { changeLetter, questLetters, talkGaps, writeTalk } from './talk.js';
+import { changeLetter, questLetters, removeTalk, talkGaps, writeTalk } from './talk.js';
 import { QuestWords, stageTitle } from './words.js';
 
 const live = bootstrapContentRegistry(), content: ReadonlyMap<string, SupportedContentDefinition> = live.definitions, words = new QuestWords(live), quests = [...live.quests.values()], ids = quests.map(({ id }) => id);
@@ -48,7 +48,7 @@ describe('changing a quest', () => {
   it('takes away what was laid on a table for a goal together with the goal', () => {
     const goal = quest.stages[0]!.goals.find(({ kind }) => kind === 'collect')!, laid = JSON.stringify(quest).includes('placeSurfaceItem'), made = removeGoal(quest, first, goal.id); expect(laid).toBe(true); expect(JSON.stringify(made)).not.toContain('placeSurfaceItem'); read(made);
   });
-  it('writes and clears what happens in one place', () => { const place = { at: 'enter', id: first } as const, made = changeEffects(quest, place, [{ kind: 'giveItems', items: [{ item: 'item:bread', count: 2 }] }]); expect(effectsAt(read(made), place)).toHaveLength(1); expect(changeEffects(made, place, [])).toEqual(changeEffects(quest, place, [])); });
+  it('writes and clears what happens in one place', () => { const place = { at: 'enter', id: first } as const, made = changeEffects(quest, place, [{ kind: 'giveItems', items: [{ item: 'item:strawberry', count: 2 }] }]); expect(effectsAt(read(made), place)).toHaveLength(1); expect(changeEffects(made, place, [])).toEqual(changeEffects(quest, place, [])); });
 });
 
 describe('what Play through finds', () => {
@@ -68,7 +68,7 @@ describe('a new quest', () => {
     const { dialogue, npc } = writeTalk(live, quest)!, all = new Map(content); for (const entry of [quest, dialogue, npc]) { expect(parseContentDefinition(entry.kind, entry)).toEqual(entry); all.set(entry.id, entry); }
     expect(questFaults(quest, all, live, words)).toEqual([]); expect(validateContentDefinitions([...all.values()], { authoredIds: 'all' }).errors).toEqual([]);
     const now = { npcs: new Map([...live.npcs, [npc.id, npc]]), dialogues: new Map([...live.dialogues, [dialogue.id, dialogue]]) }, letters = questLetters(now, quest.id); expect(letters.map(({ moment }) => moment)).toEqual(['asks', 'accepted', 'reminds', 'thanks']);
-    expect(writeTalk(now, quest)!.dialogue).toEqual(dialogue); expect(changeLetter(dialogue, letters[0]!.node.id, 'Bread!').nodes.find(({ id }) => id === letters[0]!.node.id)!.body).toBe('Bread!');
+    expect(removeTalk(dialogue, quest.id)).toEqual(live.dialogues.get(dialogue.id)); expect(writeTalk(now, quest)!.dialogue).toEqual(dialogue); expect(changeLetter(dialogue, letters[0]!.node.id, 'Bread!').nodes.find(({ id }) => id === letters[0]!.node.id)!.body).toBe('Bread!');
   });
 });
 

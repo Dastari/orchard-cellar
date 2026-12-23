@@ -50,3 +50,9 @@ export function writeTalk(registry: Registry, quest: QuestContentDefinition): { 
     ] },
   };
 }
+/** Takes the letters of a quest out of a talk, and nothing else. */
+export function removeTalk(dialogue: DialogueContentDefinition, quest: string): DialogueContentDefinition {
+  const reached = (nodes: DialogueContentDefinition['nodes']): ReadonlySet<string> => { const seen = new Set([dialogue.initialNodeId]), open = [dialogue.initialNodeId]; for (let id = open.pop(); id !== undefined; id = open.pop()) for (const { nextNodeId } of nodes.find(node => node.id === id)?.choices ?? []) if (nextNodeId !== null && !seen.has(nextNodeId)) { seen.add(nextNodeId); open.push(nextNodeId); } return seen; };
+  const nodes = dialogue.nodes.map(node => ({ ...node, choices: node.choices.filter(choice => choice.quest?.quest !== quest) })), before = reached(dialogue.nodes), after = reached(nodes);
+  return { ...dialogue, nodes: nodes.filter(({ id }) => after.has(id) || !before.has(id)) };
+}

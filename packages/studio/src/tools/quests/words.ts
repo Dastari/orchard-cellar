@@ -13,7 +13,7 @@ export const COUNTED_WORK: readonly CountedWork[] = [
   { id: 'fish_caught', verb: 'Catch', of: 'item' }, { id: 'animals_hunted', verb: 'Hunt', of: 'creature' }, { id: 'ore_nodes_depleted', verb: 'Mine', of: 'resource' }, { id: 'resources_gathered', verb: 'Gather', of: 'resource' },
   { id: 'items_sold', verb: 'Sell', of: 'item' }, { id: 'items_bought', verb: 'Buy', of: 'item' }, { id: 'placeables_placed', verb: 'Put down', of: 'item' }, { id: 'trees_cut_down', verb: 'Cut down', of: null, what: 'trees' }, { id: 'rocks_broken', verb: 'Break', of: null, what: 'rocks' },
   { id: 'press_cycles_completed', verb: 'Press fruit', of: null, what: 'times' }, { id: 'bottles_produced', verb: 'Age', of: null, what: 'bottles' }, { id: 'farm_tiles_tilled', verb: 'Till', of: null, what: 'fields' }, { id: 'farm_tiles_watered', verb: 'Water', of: null, what: 'fields' },
-  { id: 'horse_mounts', verb: 'Mount a horse', of: null, what: 'times' }, { id: 'chests_opened', verb: 'Open', of: null, what: 'chests' }, { id: 'quests_completed', verb: 'Finish', of: null, what: 'quests' },
+  { id: 'horse_mounts', verb: 'Mount a horse', of: null, what: 'times' }, { id: 'chests_opened', verb: 'Open', of: null, what: 'chests' },
 ];
 const FURNITURE = { seat: 'a seat', table: 'a table', lamp: 'a lamp', rug: 'a rug' } as const;
 export const plain = (id: string): string => { const words = id.replace(/^[a-z]+:/u, '').replaceAll('_', ' '); return `${words[0]?.toUpperCase() ?? ''}${words.slice(1)}`; };
