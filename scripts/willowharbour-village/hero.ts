@@ -1,15 +1,16 @@
 /**
  * Builds one hero place of Willowharbour into the live map of the day. Offline: reads and writes files, talks to no server.
- *   npx tsx scripts/willowharbour-village/hero.ts <directory with live-state.json> --rows rows.json --place green | harbour [--walkers-later]
+ *   npx tsx scripts/willowharbour-village/hero.ts <directory with live-state.json> --rows rows.json --place green | harbour | basin [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json (the map as it was, for an undo) beside it.
  * `publish.ts --change willow-green` and `--change willow-harbour` run this against a world, with a dry run and an undo.
  * Refuses when the content does not know the pieces yet, when the ground or a piece is not as it was drawn, when the ground rules refuse the map or
  * its undo, when the ground gets a new fault, when two solid things would share a place, when a door or a stall can no longer be reached, and
- * when anything of a player would be buried or cut off.
+ * when anything of a player would be buried or cut off, and when a boat or a mooring would lose its way to the sea (`boat-ways.ts`).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, mapDocumentSemanticHash, mapObjectCollisionObstacles, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { boatFaultLine, boatReport } from '../boat-ways.js';
 import { boatLine, boatsUnderMapChange, solidTiles } from '../map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
@@ -55,8 +56,10 @@ if (cut.length > 0) throw new Error(`${cut.length} open tiles can no longer be r
 const lost = rowsUnderMapChange(base, target, tables, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.filter(row => row.fate !== 'stays' && !(words.includes('--walkers-later') && (row.table === 'player_position' || row.table === 'world_npc')));
 if (lost.length > 0) throw new Error(`${lost.length} rows of the world need a decision first. The first: ${lost.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
 const boats = boatsUnderMapChange(base, target)(tables); if (boats.length > 0) throw new Error(`${boats.length} boats need a decision first: ${boats.map(boatLine).join('; ')}`);
+const shutIn = (map: MapDocumentV3) => new Set(boatReport(map).faults.map(boatFaultLine)), shutBefore = shutIn(base), shutAfter = shutIn(target), shutNow = [...shutAfter].filter(line => !shutBefore.has(line)); if (shutNow.length > 0) throw new Error(`the way to the sea is closed: ${shutNow.join('; ')}`);
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parseMapDocumentV3(applyMapDocumentDelta(base, delta), landmarks)) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
 for (const [file, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['way-back-map.json', base]] as const) writeFileSync(join(directory, file), JSON.stringify(value));
 console.log([`revision ${state.mapRow.revision} (${state.mapRow.contentHash}) + ${facts.label} -> ${mapDocumentSemanticHash(target)}`,
   `${change.cells} tiles of ground change, ${change.swapped} pieces are swapped, ${change.added} added, ${change.gone} taken away, ${change.moved} moved, ${change.lifted} go up with the ground`,
-  `faults of the ground around it before: ${before.size}, after: ${after.size}; tiles people can walk on before: ${walkedBefore.size}, after: ${walked.size}; ${Object.keys(facts.goals).length} places all reachable`].join('\n'));
+  `faults of the ground around it before: ${before.size}, after: ${after.size}; tiles people can walk on before: ${walkedBefore.size}, after: ${walked.size}; ${Object.keys(facts.goals).length} places all reachable`,
+  `boats and moorings without a way to the sea before: ${shutBefore.size}, after: ${shutAfter.size}`].join('\n'));
