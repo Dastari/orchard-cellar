@@ -542,7 +542,7 @@ describe('stranded retired items and over-maximum stacks: spill, drain, connect 
       'playerDebugBackpackSlots', 'withSenderErrors', 'requirePlayerContainerCells', 'sameStoredStack', 'activeItemContainerContent',
       'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'drainPlayerOverflowSafely', 'firstIndexRow', 'runOneHertzTickMaintenance',
     ], {
-      ...sim, ...cells, SenderError: Error, contentRegistry: () => registry,
+      ...sim, ...cells, ...spellPouch, SenderError: Error, contentRegistry: () => registry,
       spellSlotRestrictions: () => undefined, settleSpellSlots: () => {},
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
       riddenShipHold: () => null,
@@ -764,12 +764,12 @@ describe('release-lane batches and status (owner or admin)', () => {
       'requireWorldAdministrationRead', 'migrateLegacyPlayerStorage', 'withSenderErrors', 'ensureContainerCellMigrationControl',
       'ensurePlaceableContainerCells',
     ], {
-      ...sim, ...cells, SenderError: Error, authenticationRejection, membershipRejection, canAdministerWorld, requireOwnerOrAdminRead,
+      ...sim, ...cells, ...spellPouch, SenderError: Error, authenticationRejection, membershipRejection, canAdministerWorld, requireOwnerOrAdminRead,
       resolveStudioScopes,
       contentRegistry: () => registry, CONTAINER_CELL_MIGRATION_CONTROL_ID: 0,
     });
     const dependencies = {
-      ...sim, ...cells, ...helpers, SenderError: Error, Range: class { constructor(readonly bound?: unknown) {} },
+      ...sim, ...cells, ...spellPouch, ...helpers, SenderError: Error, Range: class { constructor(readonly bound?: unknown) {} },
       CONTAINER_CELL_BACKFILL_MAX: 100, CONTAINER_CELL_STATUS_PLAN_MAX: 10_000,
     };
     return {
