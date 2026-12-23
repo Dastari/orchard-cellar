@@ -118,6 +118,13 @@ describe('the settings at the camp', () => {
     stage.offerSettings(null); expect(host.rectOf('cog')).toBeUndefined(); stage.dispose();
   });
 
+  it('leaves the item slots under it their colours, and closes with a press on one', async () => {
+    const { stage } = await campTestStage(WINDOWS['desk']!), { host } = stage; stage.offerSettings(sound()); stage.show(choose()); host.press('cog');
+    const held = host.controls().filter(({ kind }) => kind === 'slot'), last = held.at(-1)!; expect(held.length).toBeGreaterThan(0); expect(held.some(({ disabled }) => disabled)).toBe(false);
+    for (const type of ['down', 'up'] as const) host.pointer({ type, point: { x: last.x / 2 + 10, y: last.y / 2 + 10 }, pointerId: 1, button: 0 });
+    expect(stage.back.settings!.open).toBe(false); stage.dispose();
+  });
+
   it('is only one button more: nothing else moves for it', async () => {
     for (const window of [WINDOWS['desk']!, WINDOWS['phone upright']!]) {
       const { stage, canvas, draw } = await campTestStage(window), screen = choose(); stage.show(screen); await draw(); await draw();

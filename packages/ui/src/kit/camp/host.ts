@@ -245,7 +245,8 @@ export class CampHost {
       } });
   }
   private element(part: Part, live: boolean): UiElement {
-    const id = part.kind === 'slot' ? `${part.id}` : part.id, disabled = !live || part.disabled;
+    // a slot is only looked at, and switched off it would turn grey under what lies over it
+    const { id } = part, disabled = part.disabled || !live && part.kind !== 'slot';
     let element = this.elements.get(id);
     const kind = part.kind === 'write' ? 'input' : undefined;
     if (element && part.kind === 'slot' && element.props['camp'] !== slotKey(part.slot!) || element && (kind === 'input') !== (element.kind === 'input') || element && part.write && element.props['editor'] !== part.write.editor) {
