@@ -66,7 +66,7 @@ const bell = (square: number, width: number): number => {
 const SOFT = .55;
 /** Shores are rounder than cliffs: a river that runs aslant over the island must not show the steps of its tiles. */
 const SHORE = 1;
-/** Lands keep a lone tile of the island as a spot of its own. */
+/** Lands keep a lone tile of the island as a spot of its own, and still get round corners: one sharp look at the tiles and one soft, half and half. */
 const PATCH = .3;
 
 const distance = (dx: number, dy: number): number => Math.sqrt(dx * dx + dy * dy);
@@ -86,7 +86,7 @@ class Island {
   readonly kind: Uint8Array; readonly level: Int16Array; readonly over: Uint8Array;
   /** One land on one height for two tiles round about, so there is nothing to weigh. */
   readonly #plain: Uint8Array;
-  readonly #deep = new Map<number, number>();
+  readonly #deep = new Map<number, number>(); readonly #whole = new Map<number, number>();
   constructor(readonly source: FarmIsland, readonly x: number, readonly y: number, readonly width: number, readonly height: number) {
     const size = width * height, said = new Map<string, { readonly name: string; readonly rule: FarmLandRule }>(), kinds: string[] = [];
     this.kind = new Uint8Array(size); this.level = new Int16Array(size); this.over = new Uint8Array(size); this.#plain = new Uint8Array(size);
@@ -121,17 +121,20 @@ class Island {
     for (let k = 0; k < AROUND; k += 1) into[k]! /= sum;
   }
   /** How much of what lies about the middle of a tile is water (or lava) like its own. A brook has little of it, a lake is full. Other heights do not count: water runs right up to a cliff. */
-  deep(at: number): number {
-    let deep = this.#deep.get(at);
+  deep(at: number): number { return this.#share(this.#deep, this.over, at); }
+  /** A tile that is alone in its land counts for more, or its neighbours would smooth it away. */
+  alone(at: number): number { return Math.max(1, .65 / this.#share(this.#whole, this.kind, at)); }
+  #share(known: Map<number, number>, of: Uint8Array, at: number): number {
+    let deep = known.get(at);
     if (deep === undefined) {
       let own = 0, all = 0;
       for (let k = 0; k < AROUND; k += 1) {
         const other = this.near(at, k), weight = bell((k % 5 - REACH) ** 2 + (Math.floor(k / 5) - REACH) ** 2, SHORE);
         if (this.level[other] !== this.level[at]) continue;
         all += weight;
-        if (this.over[other] === this.over[at]) own += weight;
+        if (of[other] === of[at]) own += weight;
       }
-      this.#deep.set(at, deep = own / all);
+      known.set(at, deep = own / all);
     }
     return deep;
   }
@@ -185,7 +188,7 @@ function withoutCrumbs(labels: Uint8Array, width: number, height: number, least:
 export function farmLand(source: FarmIsland, x: number, y: number, width: number, height: number): FarmLand {
   const X = x - MARGIN, Y = y - MARGIN, W = width + 2 * MARGIN, H = height + 2 * MARGIN, N = W * H, left = Math.floor(X / B) - 4, top = Math.floor(Y / B) - 4;
   const island = new Island(source, left, top, Math.ceil((X + W) / B) + 5 - left, Math.ceil((Y + H) / B) + 5 - top), { names, rules } = island;
-  const us = new Float64Array(N), vs = new Float64Array(N), near = new Float64Array(AROUND), tiles = new Int32Array(N);
+  const us = new Float64Array(N), vs = new Float64Array(N), near = new Float64Array(AROUND), soft = new Float64Array(AROUND), tiles = new Int32Array(N);
   for (let i = 0; i < N; i += 1) { [us[i], vs[i]] = placeOf(X + i % W, Y + Math.floor(i / W)); tiles[i] = island.at(us[i]!, vs[i]!); }
 
   // Heights: the middle one of the island tiles round about, by weight.
@@ -255,8 +258,9 @@ export function farmLand(source: FarmIsland, x: number, y: number, width: number
     const at = tiles[i]!, own = levels[i]! - LOW;
     if (island.plain(at) && island.over[at] === NONE) { lands[i] = island.kind[at]! + 1; continue; }
     island.weights(us[i]!, vs[i]!, PATCH, near);
+    island.weights(us[i]!, vs[i]!, SHORE, soft);
     each.fill(0);
-    for (let k = 0; k < AROUND; k += 1) { const other = island.near(at, k); if (island.over[other] === NONE) each[island.kind[other]! + 1]! += near[k]! * (island.level[other] === own ? 1 : 1e-6); }
+    for (let k = 0; k < AROUND; k += 1) { const other = island.near(at, k); if (island.over[other] === NONE) each[island.kind[other]! + 1]! += (near[k]! + soft[k]!) * island.alone(other) * (island.level[other] === own ? 1 : 1e-6); }
     lands[i] = heaviest();
   }
   lands = withoutCrumbs(lands, W, H, LAND_LEAST, levels);
