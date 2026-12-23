@@ -127,3 +127,13 @@ it.each([480, 640, 1280])('keeps the bench width stable when a workbench warning
   frame.updateCrafting(snapshot); root.arrange(); root.arrange(); expect(bench.rect.width).toBe(before);
   root.dispose();
 });
+
+it('shortens only the list in the recipe book to the search word (BUG-181)', () => {
+  const definition = bootstrapContentDefinitions().find((entry): entry is FrameContentDefinition => entry.id === 'frame:crafting')!, { controller } = uiLabInventory({ activate: vi.fn() });
+  const recipes = ['Wooden Planks', 'Stick', 'Workbench'].map(label => ({ id: label, label, status: 'ready' as const, output: { itemKind: 'plank', quantity: 1 } }));
+  const frame = uiCraftingFrame({ definition, aliases: { crafting: 'crafting', backpack: 'backpack', hotbar: 'hotbar' }, registry: { items: new Map(), processes: new Map() }, controller,
+    crafting: { recipes, selected: null, pattern: [], output: null }, recipeFilter: 'stick', onRecipe: vi.fn(), onRecipeFilter: vi.fn(), onCraft: vi.fn(), bookOpen: true });
+  const root = new UiRoot({ scale: 1 }); root.resize(1280, 720); root.mount(frame); root.arrange(); root.arrange();
+  expect(root.entries().filter(({ element }) => element.kind === 'recipe-row').map(({ element }) => element.label)).toEqual(['Stick']);
+  root.dispose(); controller.dispose();
+});

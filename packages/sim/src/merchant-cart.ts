@@ -168,6 +168,8 @@ export function planMerchantSale(
       for (let index = 0; index < Math.min(container.capacity, slots.length) && remaining > 0; index += 1) {
         const stack = slots[index];
         if (stack?.itemKind !== line.itemKind) continue;
+        // Nobody sells a chest together with what is in it.
+        if (stack.contents !== undefined) continue;
         // Take-only cells are outputs, not stores: automatic sourcing skips
         // them, exactly like the recipe fill (BUG-045, BUG-048).
         if (slotIsTakeOnly(container, index)) continue;
