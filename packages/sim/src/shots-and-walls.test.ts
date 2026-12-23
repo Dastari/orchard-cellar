@@ -34,6 +34,13 @@ describe('what stops an arrow or a spell', () => {
     for (const from of [at(0, 90), at(-120, -20), at(120, -20)]) expect(firstProjectileBlock(from, { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 }, house)).not.toBeNull();
   });
 
+  it('passes behind a house over the ground that its roof covers', () => {
+    const house = open(footObstacles(objectBounds('building_cf_farmhouse')!.feet, 10, 10));
+    const back = Math.min(...house.obstacles!.map(({ top }) => top)) / U - 11 * 16;
+    expect(firstProjectileBlock(at(-120, back - 3), at(120, back - 3), house)).toBeNull();
+    expect(firstProjectileBlock(at(-120, back + 3), at(120, back + 3), house)).not.toBeNull();
+  });
+
   it('passes over a fence, a chest and a Crystal Bed, and stops at a Cauldron and a Sawbench', () => {
     for (const kind of ['fence', 'barrel', 'crystal_bed']) expect(firstProjectileBlock(at(0, 60), at(0, -60), open(placed(kind))), kind).toBeNull();
     for (const kind of ['cauldron', 'sawbench', 'ore_mortar']) expect(firstProjectileBlock(at(8, 60), at(8, -60), open(placed(kind))), kind).not.toBeNull();
