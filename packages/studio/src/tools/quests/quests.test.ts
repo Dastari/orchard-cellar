@@ -57,9 +57,19 @@ describe('what Play through finds', () => {
   const quest = get('quest:fisherman_first_catch'), first = quest.stages[0]!.id, marks = (made: QuestContentDefinition) => questFaults(made, content, live, words).map(({ mark }) => mark);
   it('names a dead end, a card nobody reaches, a goal nobody can do and a word the game does not know yet', () => {
     expect(marks({ ...quest, stages: quest.stages.map(stage => ({ ...stage, lines: [] })) })).toEqual(expect.arrayContaining(['Dead end', 'Not reached']));
-    expect(marks(addGoal(quest, first, { id: 'fight', kind: 'statistic', label: 'Defeat three', statisticKind: 'enemies_defeated', subjectKind: '', count: 3 }).quest)).toContain('Cannot be done');
+    expect(marks(addGoal(quest, first, { id: 'fight', kind: 'statistic', label: 'Take three blows', statisticKind: 'damage_taken', subjectKind: '', count: 3 }).quest)).toContain('Cannot be done');
     expect(marks({ ...quest, endings: quest.endings.map(ending => ({ ...ending, effects: [{ kind: 'changeStanding', with: 'guild:mages', amount: 30 }] })) })).toContain('Not yet');
     expect(marks(changeQuest(quest, { giver: 'npc:nobody' }))).toContain('Not there');
+  });
+  it.each([
+    [{ kind: 'statistic', statisticKind: 'enemies_defeated', subjectKind: 'cinder_skull', count: 3 }, 'Defeat 3 Cinder Skull'],
+    [{ kind: 'statistic', statisticKind: 'enemies_defeated', subjectKind: '', anySubject: true, count: 3, place: 'place:moss_stone' }, 'Defeat 3 enemies of any kind at The Moss Stone'],
+    [{ kind: 'statistic', statisticKind: 'spells_cast', subjectKind: 'rain', count: 2, place: 'place:bob_farm' }, "Cast Summon Rain 2 times at Farmer Bob's farm"],
+    [{ kind: 'statistic', statisticKind: 'spells_cast', subjectKind: '', anySubject: true, count: 1 }, 'Cast any spell'],
+    [{ kind: 'give', npcs: ['npc:marlow'], item: 'item:wood', count: 10 }, 'Give 10 Wood to Marlow'],
+  ] as const)('a goal can be fought, cast or given in parts: %j', (goal, said) => {
+    const { quest: made } = addGoal(quest, first, { id: 'more', label: said, ...goal }); expect(words.goal({ id: 'more', label: said, ...goal }).text).toBe(said);
+    expect(playThrough(read(made), content, live, words).faults).toEqual([]); expect(validateContentDefinitions([...new Map(content).set(made.id, made).values()], { authoredIds: 'all' }).errors).toEqual([]);
   });
   it('says it in words', () => { for (const { title, words: said } of questFaults({ ...quest, start: 'gone' }, content, live, words)) { expect(title).not.toMatch(CODE); expect(said).toMatch(/^[A-Z].*[.]$/u); } });
 });

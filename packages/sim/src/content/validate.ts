@@ -131,7 +131,7 @@ function statisticSubjectIsCoherent(
     case 'item_kind': case 'resource_kind': case 'tool_kind': case 'npc_kind':
     case 'hit_kind': case 'crop_kind': case 'fish_kind': case 'creature_kind':
     case 'combat_target_kind': case 'damage_kind': case 'quest_kind': case 'npc_id':
-    case 'quest_objective': case 'quest_action': case 'upgrade_kind':
+    case 'quest_objective': case 'quest_action': case 'upgrade_kind': case 'spell_kind':
       return subject.trim().length > 0;
     default: return false;
   }
@@ -252,7 +252,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
     case 'balance_group': case 'enemy': case 'progression': case 'place': return [];
     case 'quest': return [
-      ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item)
+      ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
       ...questContentEffects(definition).flatMap(({ effect }) => 'items' in effect ? effect.items.map(({ item }) => item)
         : effect.kind === 'placeSurfaceItem' ? [effect.item] : []),

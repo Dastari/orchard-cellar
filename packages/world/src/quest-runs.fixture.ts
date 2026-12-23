@@ -42,7 +42,7 @@ export class QuestWorld {
   room = Infinity;
   tick = 100n;
   /** What the world looks at after every count. */
-  onCount: (kind: string, subject: string) => void = () => undefined;
+  onCount: (kind: string, subject: string, amount: bigint) => void = () => undefined;
 
   constructor(readonly registry: ContentRegistry) {
     this.db['player_wallet']!.insert({ identity: this.me, balanceBronze: 0n });
@@ -51,7 +51,7 @@ export class QuestWorld {
   count(kind: string, subject = '', amount = 1n): void {
     const key = `${kind}:${subject}`;
     this.statistics.set(key, (this.statistics.get(key) ?? 0n) + amount);
-    this.onCount(kind, subject);
+    this.onCount(kind, subject, amount);
   }
   put(itemKind: string, count: number): boolean {
     if ([...this.bag.values()].reduce((sum, value) => sum + value, 0) + count > this.room) return false;

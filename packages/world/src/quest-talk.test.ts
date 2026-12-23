@@ -1,10 +1,10 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { calendarAtTick, parseContentDefinition, type ContentRegistry } from '@orchard/sim';
+import { calendarAtTick, parseContentDefinition, parseQuestDefinition, type ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { readQuestTalkNode } from '@orchard/sim/quest-engine';
 import { sealedLetter } from '../../sim/src/quest-engine/talk.fixture.js';
-import { refreshQuests } from './quest-runs.js';
+import { acceptQuest, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkShown } from './quest-talk.js';
 
@@ -17,8 +17,8 @@ const registry: ContentRegistry = { ...base, quests: new Map([...base.quests, [l
 
 /** Speaks with somebody the way the reducers do. */
 class Speaker {
-  readonly world = new QuestWorld(registry); npcId = 0n; nodeId = '';
-  constructor() { this.world.onCount = (kind, subject) => refreshQuests(this.world.ctx, this.world.services, this.world.identity, this.world.tick, { kind, subject }); }
+  readonly world: QuestWorld; npcId = 0n; nodeId = '';
+  constructor(content = registry) { this.world = new QuestWorld(content); this.world.onCount = (kind, subject) => refreshQuests(this.world.ctx, this.world.services, this.world.identity, this.world.tick, { kind, subject }); }
   to(npc: typeof ada): this { this.npcId = BigInt(npc!.runtimeId); this.nodeId = 'hello'; this.world.count('quest_npc_talks', this.npcId.toString()); return this; }
   get shown() { return questTalkShown(this.world.ctx, this.world.services, this, this.nodeId === 'hello', () => { throw new Error('nothing here waits for the clock'); }); }
   get menu() { return this.shown.menu.map(({ label, sign }) => sign === undefined ? label : `${label} (${sign})`); }
@@ -87,6 +87,23 @@ describe('quest talk in the world', () => {
     expect(speaker.say('give')).toBe('dialogue_choice_unavailable');
     expect(speaker.to(bram).menu).toEqual([]);
     expect(speaker.to(ada).menu).toEqual([]);
+  });
+
+  it('takes things in parts, as many as are carried and still needed, and stays in the menu', () => {
+    const table = parseQuestDefinition({ id: 'quest:table', kind: 'quest', schemaVersion: 1, title: 'The Long Table', summary: 'Bring wood.', giver: ada!.id, start: 'bring', endings: [{ id: 'feast', outcome: 'success' }],
+      stages: [{ id: 'bring', title: 'Bring it', goals: [{ id: 'wood', kind: 'give', label: 'Give 10 wood', npcs: [ada!.id], item: 'item:wood', count: 10 }], lines: [{ id: 'all', to: 'feast', trigger: { kind: 'done' } }] }] });
+    const speaker = new Speaker({ ...base, quests: new Map([[table.id, table]]) } as ContentRegistry), { world } = speaker, wood = base.items.get('item:wood')!.displayName;
+    acceptQuest(world.ctx, world.services, 'table', world.tick);
+    expect(speaker.to(ada).menu).toEqual([]);
+    world.put('wood', 4);
+    expect(speaker.to(bram).menu).toEqual([]); expect(speaker.to(ada).menu).toEqual([`Give 4 ${wood}, 10 are needed (complete)`]);
+    expect(speaker.pick(`Give 4 ${wood}, 10 are needed`)).toBeNull();
+    expect([speaker.nodeId, world.bag.get('wood') ?? 0, speaker.menu, world.run('table')]).toMatchObject(['hello', 0, [], { stage: 'bring', ending: undefined }]);
+    expect(speaker.say('quest/table/give:wood')).toBe('dialogue_choice_unavailable');
+    world.put('wood', 9);
+    expect(speaker.menu).toEqual([`Give 6 ${wood} (complete)`]);
+    speaker.pick(`Give 6 ${wood}`);
+    expect([world.bag.get('wood'), world.run('table')]).toMatchObject([3, { ending: 'feast' }]); expect(speaker.menu).toEqual([]);
   });
 
   it('leads back to the menu of the person', () => {
