@@ -75,7 +75,8 @@ interface TextDensity { readonly screen: number; readonly size: number; readonly
 function densityFor(uiScale: number, dpr: number): TextDensity {
   const screen = uiScale * dpr;
   if (screen < 1.5) return { screen, size: 1, coarse: true };
-  return { screen, size: uiScale >= 2 && Math.abs(screen / 3 - Math.round(screen / 3)) > .01 ? 1 / 2 : 2 / 3, coarse: false };
+  // at four thirds the smaller letters are as large as the larger ones at 1
+  return { screen, size: uiScale >= 4 / 3 - .005 && Math.abs(screen / 3 - Math.round(screen / 3)) > .01 ? 1 / 2 : 2 / 3, coarse: false };
 }
 let density = densityFor(2, 1), revision = 0, shown: readonly [uiScale: number, dpr: number] = [2, 1];
 /** Says how large the surface about to be laid out or painted is shown: whoever owns a canvas calls it before drawing. */

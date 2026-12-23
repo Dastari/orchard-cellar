@@ -78,7 +78,7 @@ export class GameDockMenu {
     this.shown = next; return true;
   }
   /** Fits the window into the room it may take of the screen, all in CSS pixels, and answers how much of it the window needs. */
-  resize(room: GameDockSize, screen: GameDockSize, dpr: number, scale: 1 | 2 | 3, touch: boolean): GameDockSize {
+  resize(room: GameDockSize, screen: GameDockSize, dpr: number, scale: number, touch: boolean): GameDockSize {
     const { root } = this; this.room = room; this.dpr = dpr;
     root.setScale(scale); root.setZoom(inventoryMenuZoom(touch, Math.floor(screen.width / scale), Math.floor(screen.height / scale), true)); return this.fit();
   }

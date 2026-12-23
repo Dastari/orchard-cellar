@@ -1,7 +1,8 @@
-import { DEFAULT_UI_SCALE, fittedUiScale } from '@orchard/engine/display';
+import { onInterfaceSize } from '@orchard/ui/interface-size';
 import { bootstrapMachineCatalogue, staffable, type Machine, type MachineCatalogue, type Stack, type Works } from '@orchard/sim/automation';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '@orchard/sim/time';
 import { loadUiKitArt, UiRoot, type UiKitArt } from '@orchard/ui/game';
+import { windowUiScale } from './interface-scale.js';
 import {
   ENTERPRISE_LIMITS,
   availableOperatingBronze,
@@ -1205,7 +1206,7 @@ export class EnterpriseOverlayHost {
     readonly cssWidth: number;
     readonly cssHeight: number;
     readonly dpr: number;
-    readonly scale: 1 | 2 | 3;
+    readonly scale: number;
     readonly logicalWidth: number;
     readonly logicalHeight: number;
   } {
@@ -1213,7 +1214,7 @@ export class EnterpriseOverlayHost {
     const cssWidth = Math.max(320, Math.floor(measured.width));
     const cssHeight = Math.max(240, Math.floor(measured.height));
     const dpr = Math.max(1, measured.dpr || 1);
-    const scale = fittedUiScale(DEFAULT_UI_SCALE, cssWidth, cssHeight);
+    const scale = windowUiScale(cssWidth, cssHeight);
     return {
       cssWidth,
       cssHeight,
@@ -1269,7 +1270,8 @@ export class EnterpriseOverlayHost {
     if (typeof window !== 'undefined') {
       const onResize = () => this.syncViewport();
       window.addEventListener('resize', onResize);
-      this.unbindResize = () => window.removeEventListener('resize', onResize);
+      const stop = onInterfaceSize(onResize);
+      this.unbindResize = () => { window.removeEventListener('resize', onResize); stop(); };
     }
   }
 

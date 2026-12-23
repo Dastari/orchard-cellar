@@ -1,4 +1,5 @@
-import { patchMapEditorTerrain } from './editor-terrain-patch.js';
+import { patchMapEditorTerrain, writableMapEditorTerrain, writeMapEditorTerrainCells } from './editor-terrain-patch.js';
+import { invalidateTerrainElevationCaches } from '@orchard/engine/terrain';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
 import { terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
@@ -21,6 +22,7 @@ import {
   type ContentRegistry,
   type MiningNodeClass,
   type MapDocumentV3,
+  type MapDocumentV3CellOverride,
   type MapGameplayAnchor,
   type MapGameplayAnchorKind,
 } from '@orchard/sim';
@@ -474,6 +476,9 @@ export class MapEditorRenderer {
   #terrainPendingIdentity: object | null = null;
   #terrain: TerrainArray | null = null;
   #terrainDocument: MapDocumentV3 | null = null;
+  /** The terrain a stroke began on, while it is being painted. */
+  #strokeBase: TerrainArray | null = null;
+  readonly #strokePoints = new Map<number, { readonly tileX: number; readonly tileY: number }>();
   #terrainDerivativesReady=false;
   #overviewElevationRange={minimum:0,maximum:0};
   #generatedBaseTerrainKey = '';
@@ -615,6 +620,12 @@ export class MapEditorRenderer {
   prepareInspectionTerrain(document: MapDocumentV3, terrainIdentity: object): void {
     if (this.#disposed) return;
     this.terrainFor(document, terrainIdentity);
+  }
+
+  /** Starts from the ground another renderer already has, so a map that differs in a few tiles is there at once. */
+  startFrom(other: MapEditorRenderer): void {
+    if (this.#terrain !== null || other.#strokeBase !== null || !other.#terrainDerivativesReady) return;
+    this.#terrain = other.#terrain; this.#terrainDocument = other.#terrainDocument; this.#terrainDerivativesReady = true;
   }
 
   draw(
@@ -862,32 +873,15 @@ export class MapEditorRenderer {
   }
 
   private terrainFor(mapDocument: MapDocumentV3, terrainIdentity: object): TerrainArray | null {
+    if (this.#strokeBase !== null && this.#terrain !== null) return this.#terrain;
     if (this.#terrainIdentity === terrainIdentity && this.#terrain !== null) return this.#terrain;
     const retained = this.#terrainDocument?.id===mapDocument.id && this.#terrain?.width===mapDocument.width
       &&this.#terrain.height===mapDocument.height ? this.#terrain : null;
     if (this.#terrainPendingIdentity === terrainIdentity) return retained;
     const patch=retained&&this.#terrainDocument&&this.#terrainDerivativesReady?patchMapEditorTerrain(retained,this.#terrainDocument,mapDocument):null;
     if(patch) {
-      if(this.#terrainDerivationTimer!==null)clearTimeout(this.#terrainDerivationTimer);
-      this.#terrainDerivationTimer=null;
       this.#groundCache.adoptSparseTerrain(retained!,patch.terrain,patch.changed);
-      this.#terrain=patch.terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;
-      this.#overviewCache.adoptSparse(terrainIdentity,(image,layer)=>{
-        if(layer==='generated_base')return;
-        const ctx=image.getContext('2d');if(!ctx)return;const pixel=new Uint8ClampedArray(4);
-        for(const point of patch.changed){const index=point.tileY*mapDocument.width+point.tileX;
-          if(layer==='terrain'&&!mapDocument.cells[`${point.tileX},${point.tileY}`]){ctx.clearRect(point.tileX,point.tileY,1,1);continue;}
-          writeEditorMapOverviewPixel(pixel,0,patch.terrain.biomes[index]!,patch.terrain.elevations[index]!,this.#overviewElevationRange.minimum,this.#overviewElevationRange.maximum);
-          ctx.fillStyle=`rgb(${pixel[0]},${pixel[1]},${pixel[2]})`;ctx.fillRect(point.tileX,point.tileY,1,1);}
-      });
-      // Sparse edits retain the previous full overview and base. Only isolated
-      // terrain-layer clipping needs a deferred derivative scan.
-      this.#terrainDerivationTimer=setTimeout(()=>{
-        this.#terrainDerivationTimer=null;
-        if(this.#terrainIdentity!==terrainIdentity||this.#disposed)return;
-        if(this.#generatedBaseTerrain)this.#terrainOverrideInfluenceRuns=mapTerrainOverrideInfluenceRuns(patch.terrain,this.#generatedBaseTerrain);
-        this.invalidate();
-      },0);
+      this.adoptSparse(patch.terrain,mapDocument,terrainIdentity,patch.changed);
       return patch.terrain;
     }
     if (this.#terrainFallbackTimer !== null) clearTimeout(this.#terrainFallbackTimer);
@@ -930,6 +924,62 @@ export class MapEditorRenderer {
       }
     }, 0);
     return retained;
+  }
+
+  /** Takes a terrain that differs from the last one in a few tiles only; the pictures of the rest are kept. */
+  private adoptSparse(terrain:TerrainArray,mapDocument:MapDocumentV3,terrainIdentity:object,changed:readonly {readonly tileX:number;readonly tileY:number}[]):void {
+    if(this.#terrainDerivationTimer!==null)clearTimeout(this.#terrainDerivationTimer);
+    this.#terrainDerivationTimer=null;
+    this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;
+    this.#overviewCache.adoptSparse(terrainIdentity,(image,layer)=>{
+      if(layer==='generated_base')return;
+      const ctx=image.getContext('2d');if(!ctx)return;const pixel=new Uint8ClampedArray(4);
+      for(const point of changed){const index=point.tileY*mapDocument.width+point.tileX;
+        if(layer==='terrain'&&!mapDocument.cells[`${point.tileX},${point.tileY}`]){ctx.clearRect(point.tileX,point.tileY,1,1);continue;}
+        writeEditorMapOverviewPixel(pixel,0,terrain.biomes[index]!,terrain.elevations[index]!,this.#overviewElevationRange.minimum,this.#overviewElevationRange.maximum);
+        ctx.fillStyle=`rgb(${pixel[0]},${pixel[1]},${pixel[2]})`;ctx.fillRect(point.tileX,point.tileY,1,1);}
+    });
+    // Sparse edits retain the previous full overview and base. Only isolated
+    // terrain-layer clipping needs a deferred derivative scan.
+    this.#terrainDerivationTimer=setTimeout(()=>{
+      this.#terrainDerivationTimer=null;
+      if(this.#terrainIdentity!==terrainIdentity||this.#disposed)return;
+      if(this.#generatedBaseTerrain)this.#terrainOverrideInfluenceRuns=mapTerrainOverrideInfluenceRuns(terrain,this.#generatedBaseTerrain);
+      this.invalidate();
+    },0);
+  }
+
+  // ---------- a stroke while it is being painted ----------
+  /** Lets a stroke draw into a private copy of the terrain, so a step repaints only what lies near it.
+   * False while the terrain is still being built. */
+  beginTerrainStroke(mapDocument: MapDocumentV3): boolean {
+    if (this.#terrain === null || !this.#terrainDerivativesReady || this.#terrainDocument !== mapDocument || this.#terrainPendingIdentity !== null) return false;
+    this.#strokeBase = this.#terrain; this.#strokePoints.clear();
+    this.#terrain = writableMapEditorTerrain(this.#terrain, mapDocument);
+    this.#groundCache.adoptSparseTerrain(this.#strokeBase, this.#terrain, []);
+    return true;
+  }
+  stepTerrainStroke(points: readonly { readonly tileX: number; readonly tileY: number }[], cellOf: (key: string) => MapDocumentV3CellOverride | undefined): void {
+    if (this.#strokeBase === null || this.#terrain === null || this.#terrainDocument === null || points.length === 0) return;
+    // Once for the ground that was there and once for the ground that is there now: a cliff stands on other tiles after it.
+    this.#groundCache.adoptSparseTerrain(this.#terrain, this.#terrain, points);
+    writeMapEditorTerrainCells(this.#terrain, this.#terrainDocument, points, cellOf);
+    invalidateTerrainElevationCaches(this.#terrain);
+    this.#groundCache.adoptSparseTerrain(this.#terrain, this.#terrain, points);
+    for (const point of points) this.#strokePoints.set(point.tileY * this.#terrain.width + point.tileX, point);
+  }
+  /** Keeps the painted terrain as that of the finished map, instead of working it out again. */
+  finishTerrainStroke(mapDocument: MapDocumentV3, terrainIdentity: object): void {
+    const painted = this.#terrain; if (this.#strokeBase === null || painted === null) return;
+    const terrain: TerrainArray = { ...painted, version: mapDocument.revision };
+    this.#groundCache.adoptSparseTerrain(painted, terrain, []);
+    this.#strokeBase = null;
+    this.adoptSparse(terrain, mapDocument, terrainIdentity, [...this.#strokePoints.values()]); this.#strokePoints.clear();
+  }
+  cancelTerrainStroke(): void {
+    if (this.#strokeBase === null || this.#terrain === null) return;
+    this.#groundCache.adoptSparseTerrain(this.#terrain, this.#strokeBase, [...this.#strokePoints.values()]);
+    this.#terrain = this.#strokeBase; this.#strokeBase = null; this.#strokePoints.clear();
   }
 
   private acceptTerrain(
@@ -1011,6 +1061,9 @@ export class MapEditorRenderer {
     // product. Returning null keeps an isolated layer safely blank meanwhile.
     return null;
   }
+
+  /** The art the map is drawn with, once it is loaded: pictures of terrain are made of the same tiles. */
+  terrainArt(shellArt: StudioSpatialArt): OverworldArt | null { return this.detailedArt(shellArt); }
 
   private detailedArt(shellArt: StudioSpatialArt): OverworldArt | null {
     if (this.#disposed) return null;

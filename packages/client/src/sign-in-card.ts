@@ -17,6 +17,11 @@ export type SignInPlace = ({ readonly at: 'camp'; readonly hero?: CampHero } | {
 const QUIET_MS = 1_500, FADE_MS = 220;
 const coarse = (): boolean => globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
 
+const hole = (x: number, y: number, under: NonNullable<CampFrameRoom['under']>): string => {
+  const left = under.x - x, top = under.y - y, right = left + under.w, foot = top + under.h;
+  return [[left, top], [left, foot], [right, foot], [right, top], [left, top]].map(([a, b]) => `${a}px ${b}px`).join(', ');
+};
+
 /** Signing in, on a card of the game. The card, its title and the scene are the game's; the fields are the account
  * server's own form, laid exactly into the card. Nothing that is typed there passes through here. */
 export class SignInCard {
@@ -83,13 +88,16 @@ export class SignInCard {
       main: { id: 'go', label: 'Open the page', run: this.host.leave }, other: again };
   }
   /** Lays the form into the card: the same design pixels, so letters and edges are as sharp as the game's own. */
-  private lay({ x, y, w, h, across }: CampFrameRoom): void {
+  private lay({ x, y, w, h, across, under }: CampFrameRoom): void {
     const { frame } = this;
     if (frame === null) return;
-    const box = this.host.canvas.getBoundingClientRect(), scale = box.width / across, key = [box.left + x * scale, box.top + y * scale, w, h, scale].map(value => value.toFixed(3)).join(' ');
+    const box = this.host.canvas.getBoundingClientRect(), scale = box.width / across, key = [box.left + x * scale, box.top + y * scale, w, h, scale].map(value => value.toFixed(3)).join(' ') + (under ? ` ${under.x} ${under.y} ${under.w} ${under.h}` : '');
     if (key === this.laid) return;
     this.laid = key;
-    Object.assign(frame.element.style, { left: `${box.left + x * scale}px`, top: `${box.top + y * scale}px`, width: `${w}px`, height: `${h}px`, transform: scale === 1 ? 'none' : `scale(${scale})`, visibility: 'visible' });
+    Object.assign(frame.element.style, { left: `${box.left + x * scale}px`, top: `${box.top + y * scale}px`, width: `${w}px`, height: `${h}px`, transform: scale === 1 ? 'none' : `scale(${scale})`, visibility: 'visible',
+      // the page lies over the canvas: where the settings are open it lets them through, and it waits meanwhile
+      opacity: under ? '.5' : '1', clipPath: under ? `polygon(evenodd, 0 0, ${w}px 0, ${w}px ${h}px, 0 ${h}px, 0 0, ${hole(x, y, under)})` : 'none' });
+    frame.element.inert = under !== undefined;
   }
   private hide(): void { if (this.frame !== null && this.laid !== '') { this.laid = ''; this.frame.element.style.visibility = 'hidden'; } }
 }

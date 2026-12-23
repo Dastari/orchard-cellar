@@ -2,6 +2,15 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.101.0 / Game 0.73.0 / World 0.48.1 / Sim 0.51.0 / Engine 0.42.0 / Assets 0.40.0 / UI 0.66.0 / Studio 0.27.0 — The main island, mended
+
+- Rivers on the main island run as one stream, and a new spring hill sends a real waterfall over its cliff.
+- Coasts have bays, headlands, beaches of different widths, and rocks on shore and off it. Sand, dry grass and grass meet with clean edges.
+- Every stair stands in a straight piece of cliff. The desert in the west that looked open but stopped you can be walked.
+- A cog on the sign-in and character screens opens interface size, music, effects and reduced flashes. The interface size slider in Settings, Video now works. The camp and the game each keep their own size.
+- Water that falls over a cliff is as wide as the river above it.
+- Studio checks a map for broken stairs, pinched rivers, bare joins and ground that is closed without a sign. A trial of the new map editor, which paints terrain and shapes the cliffs and banks around the brush, is in the code but switched off.
+
 ## Root 0.100.0 / Game 0.72.0 / World 0.48.0 / Sim 0.50.0 / Engine 0.41.0 / Assets 0.39.0 / UI 0.65.0 / Studio 0.26.0 — Music, sound and steady stairs
 
 - The camp piano carries into the world. Short, quiet phrases leave room for the wind, village bells and the sounds of work.

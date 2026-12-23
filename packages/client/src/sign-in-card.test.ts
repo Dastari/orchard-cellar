@@ -27,6 +27,12 @@ describe('signing in on a card of the game', () => {
     const { style } = last().element; expect(style['visibility']).toBe('visible'); expect(Number.parseFloat(style['width']!)).toBeGreaterThan(200); expect(style['height']).toBe('320px'); expect(Number.parseFloat(style['left']!)).toBeGreaterThan(10);
     expect(last().write).toHaveBeenCalledOnce(); at.stage.dispose();
   });
+  it('lets the settings through where they lie over the form, which waits meanwhile', async () => {
+    const at = await card(); at.stage.offerSettings({ volumes: () => ({ master: 1, music: 1, sfx: 1 }), setVolume: vi.fn() }); last().hooks.page(login); await at.draw();
+    const element = last().element as { style: Record<string, string>; inert?: boolean }; expect(element.style['clipPath']).toBe('none'); expect(element.inert).toBe(false);
+    at.stage.host.press('cog'); await at.draw(); expect(element.style['clipPath']).toContain('polygon(evenodd'); expect(element.style['opacity']).toBe('.5'); expect(element.inert).toBe(true);
+    at.stage.host.press('settings-close'); await at.draw(); expect(element.style['clipPath']).toBe('none'); expect(element.style['opacity']).toBe('1'); expect(element.inert).toBe(false); at.stage.dispose();
+  });
   it('hands the session on and takes the fields away with the card', async () => {
     const at = await card(); last().hooks.page(login); last().hooks.busy(); expect(at.host.pressed).toHaveBeenCalled(); last().hooks.done(session());
     expect(at.host.done).toHaveBeenCalledOnce(); expect(last().element.style['opacity']).toBe('0'); at.stage.dispose();

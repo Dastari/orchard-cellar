@@ -419,6 +419,8 @@ export function runtimeTileSetFromDefinition(definition: TilesetContentDefinitio
   const ladder = definition.transitions.ladder;
   const primaryAsset = roleAsset(definition, 'edge') ?? definition.assetIds[0] ?? legacy?.assetId;
   const insetAsset = roleAsset(definition, 'inset');
+  // A definition lists its waterfall among its assets only; without it a river over a cliff is drawn as bare rock.
+  const waterfallAsset = definition.assetIds.find((id) => /_(?:water|lava)fall(?:_\d+)?$/u.test(id));
   const ledgeBank: NonNullable<RaisedTerrainTileSet['ledgeBank']> | null = Object.keys(ledgeEdgeFrames).length === 0
     || Object.keys(ledgeInsetFrames).length === 0 ? legacy?.ledgeBank ?? null : {
       assetId: roleAsset(definition, 'ledge_edge') ?? primaryAsset,
@@ -429,6 +431,7 @@ export function runtimeTileSetFromDefinition(definition: TilesetContentDefinitio
   return deepFreeze({
     assetId: primaryAsset,
     ...(insetAsset === undefined ? {} : { insetAssetId: insetAsset }),
+    ...(waterfallAsset === undefined ? {} : { waterfallAssetId: waterfallAsset }),
     ...(ramp.available ? { rampAssetId: ramp.assetId } : {}),
     ...(stair.available ? { stairAssetId: stair.assetId } : {}),
     ...(ladder.available ? { ladderAssetId: ladder.assetId } : {}),

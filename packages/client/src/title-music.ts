@@ -1,5 +1,5 @@
 import { worldHandoffPending } from './camp-session.js';
-import { AudioBus } from '@orchard/engine/audio/audio-bus';
+import { AudioBus, type AudioSettings } from '@orchard/engine/audio/audio-bus';
 
 /** The title song, from the first screen to the gate of the world. Browsers let it begin with the first press. */
 class TitleMusic {
@@ -7,8 +7,14 @@ class TitleMusic {
   private leaving = false;
   wake(): void {
     if (this.leaving) return;
+    void this.ready().unlock().catch(() => undefined);
+  }
+  /** The saved volumes, for the settings of the camp. */
+  volumes(): Pick<AudioSettings, 'master' | 'music' | 'sfx'> { return this.ready().getSettings(); }
+  setVolume(bus: 'master' | 'music' | 'sfx', value: number): void { this.ready().setVolume(bus, value); }
+  private ready(): AudioBus {
     if (this.bus === null) { this.bus = new AudioBus(false); this.bus.setMusicContext({ scene: 'title' }); }
-    void this.bus.unlock().catch(() => undefined);
+    return this.bus;
   }
   /** The dynamic import keeps our unlocked context alive until the world claims it. */
   claim(): AudioBus {

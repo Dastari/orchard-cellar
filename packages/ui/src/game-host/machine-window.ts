@@ -69,7 +69,7 @@ export class GameMachineWindow {
   }
   update(pane: GameMachinePane): void { this.pane = pane; this.window.updateMachine(pane.model); this.place(); this.root.invalidate(true); }
   /** Chooses the drawn layout that fits: beside each other on a desktop, one column on a phone, two on its side. */
-  resize(width: number, height: number, dpr: number, scale: 1 | 2 | 3, touch: boolean): void {
+  resize(width: number, height: number, dpr: number, scale: number, touch: boolean): void {
     const { root } = this; this.touch = touch;
     root.setScale(scale); root.setZoom(inventoryMenuZoom(touch, Math.floor(width / scale), Math.floor(height / scale), true)); root.resize(width, height, dpr);
     this.place(); root.arrange();
