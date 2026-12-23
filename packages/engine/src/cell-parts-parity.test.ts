@@ -131,9 +131,10 @@ function legacyOverrideLabDocument(): MapDocumentV2 {
 
 const LEGACY_OVERRIDE_PROBES = [[47, 3], [20, 20], [21, 20], [22, 22], [10, 10], [30, 5]] as const;
 
+// Digests taken anew when the tiles along the top of a wall opened (`planes`, see walk-to-the-edge.test.ts in sim); nothing else in them moved.
 describe('cell part stack: legacy compile parity', () => {
   it('compiles the authored terrain lab with legacy overrides identically to origin/main', () => {
-    expect(documentDigest(legacyOverrideLabDocument(), LEGACY_OVERRIDE_PROBES, true)).toBe('6fb8bf80');
+    expect(documentDigest(legacyOverrideLabDocument(), LEGACY_OVERRIDE_PROBES, true)).toBe('b0994d97');
   });
 
   it('compiles an overridden dungeon face fixture identically to origin/main', () => {
@@ -149,12 +150,12 @@ describe('cell part stack: legacy compile parity', () => {
       kind: 'paint', points: [{ tileX: 3, tileY: 3 }],
       patch: { terrainOverride: { contourLevel: 1, role: 'face.lower_wall.middle', family: 'dungeon_2', frameIndex: 89 } },
     }).document;
-    expect(documentDigest(document, [[3, 3], [2, 2], [4, 4]], true)).toBe('78b9db96');
+    expect(documentDigest(document, [[3, 3], [2, 2], [4, 4]], true)).toBe('5c482994');
   });
 
   it('compiles the generated live island base identically to origin/main', () => {
     const document = terrainDocumentForMapV3(createLiveIslandMapDocument());
-    expect(documentDigest(document, [[416, 416], [100, 200]], false)).toBe('fb92eebe');
+    expect(documentDigest(document, [[416, 416], [100, 200]], false)).toBe('80b0f654');
   }, 120_000);
 
   /* Optional local check against a private production snapshot, which is not

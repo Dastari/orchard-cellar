@@ -242,26 +242,22 @@ function movementCrossesBlockedElevation(
     map.originY,
   )) return true;
 
+  const levelAt = (tileX: number, tileY: number): number => terrainElevationAt(
+    elevations, map.width, map.height, tileX - (map.originX ?? 0), tileY - (map.originY ?? 0));
   const footprintViolations = (position: Vec2Fixed): number => {
-    const { left, right, bottom } = playerHitboxBounds(position);
+    const { left, right, top, bottom } = playerHitboxBounds(position);
     const centerTileX = Math.floor(position.x / TILE_SIZE_FIXED);
     const contactTileY = Math.floor(bottom / TILE_SIZE_FIXED);
+    const topTileY = Math.floor(top / TILE_SIZE_FIXED);
     let violations = 0;
-    for (const [bit, sampleX] of [[1, left], [2, right]] as const) {
+    for (const [bit, sampleX] of [[OVER_LEFT, left], [OVER_RIGHT, right]] as const) {
       const sampleTileX = Math.floor(sampleX / TILE_SIZE_FIXED);
-      if (sampleTileX === centerTileX) continue;
-      if (!terrainWalkingStepAllowed(
-        elevations,
-        map.width,
-        map.height,
-        transitions,
-        centerTileX,
-        contactTileY,
-        sampleTileX,
-        contactTileY,
-        map.originX,
-        map.originY,
-      )) violations |= bit;
+      const allowed = (fromTileX: number, toTileY: number) => terrainWalkingStepAllowed(
+        elevations, map.width, map.height, transitions, fromTileX, contactTileY, sampleTileX, toTileY, map.originX, map.originY);
+      if (sampleTileX !== centerTileX && !allowed(centerTileX, contactTileY)) violations |= bit;
+      // The upper side of the foot box too: the shoes end at the back edge of a hill, and at the foot of a wall in every corner.
+      if (topTileY !== contactTileY && levelAt(sampleTileX, topTileY) !== levelAt(sampleTileX, contactTileY)
+        && !allowed(sampleTileX, topTileY)) violations |= OVER_BACK;
     }
     return violations;
   };
@@ -269,14 +265,20 @@ function movementCrossesBlockedElevation(
   const toViolations = footprintViolations(to);
   if (toViolations === 0) return false;
   const fromViolations = footprintViolations(from);
-  if (fromViolations === 0) return true;
-  // A live player may already straddle a contour from the previous centre-only
-  // guard. Permit only the horizontal direction that removes that overlap;
-  // continued pressure into the boundary (including sprint) remains blocked.
-  const escapingLeftEdge = (fromViolations & 1) !== 0 && to.x > from.x;
-  const escapingRightEdge = (fromViolations & 2) !== 0 && to.x < from.x;
-  return !(escapingLeftEdge || escapingRightEdge);
+  // A live player may already straddle a contour. Permit only a step that takes the foot box off one edge and pushes it
+  // over none; continued pressure into the boundary (including sprint) remains blocked.
+  if ((toViolations & ~fromViolations) !== 0) return true;
+  let escaping = false;
+  for (const [side, off] of [[OVER_LEFT, to.x - from.x], [OVER_RIGHT, from.x - to.x], [OVER_BACK, to.y - from.y]] as const) {
+    if ((toViolations & side) === 0) continue;
+    if (off < 0) return true;
+    if (off > 0) escaping = true;
+  }
+  return !escaping;
 }
+
+/** Which side of the foot box hangs over another level. */
+const OVER_LEFT = 1, OVER_RIGHT = 2, OVER_BACK = 4;
 
 /** Resolves an actor's terrain plane from its physical ground-contact point.
  * This is deliberately position-derived: teleports, respawns, and ordinary
