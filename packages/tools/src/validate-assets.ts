@@ -131,13 +131,10 @@ function validateCanonicalSize(asset: AssetSource, errors: string[]): void {
     }
   }
   if (asset.category === 'trees') {
-    const valid = (width === 16 && (height === 16 || height === 32))
-      || (width === 32 && height === 32)
-      || (width === 32 && height === 48 && asset.sourcePaletteMode === 'exact')
-      || (width === 32 && height === 64 && asset.sourcePaletteMode === 'exact')
-      || (width === 48 && height === 64)
-      || (width === 80 && height === 64 && asset.sourcePaletteMode === 'exact');
-    if (!valid) errors.push(`${asset.name}: tree size is not a canonical growth-stage size`);
+    // The trees of the Art Bible are cut to their drawing; a crown reaches at most three tiles to each side and seven up.
+    const drawn = asset.sourcePaletteMode === 'exact' && width % 2 === 0 && width <= 96 && height <= 112;
+    const valid = drawn || (width === 16 && (height === 16 || height === 32)) || (width === 32 && height === 32) || (width === 48 && height === 64);
+    if (!valid) errors.push(`${asset.name}: tree size is not a growth-stage size; at most 96x112, with an even width`);
   }
   if (asset.category === 'buildings' && (width % 16 !== 0 || height % 16 !== 0)) {
     errors.push(`${asset.name}: buildings must use 16px multiples`);

@@ -28,6 +28,8 @@ import { mapObjectCollisionCells, mapObjectPrefab } from './map-object-records.j
 
 /** Pixels from the anchor: x from the tile's middle, y from its foot line; right and bottom are exclusive. */
 export type FootBox = readonly [left: number, top: number, right: number, bottom: number];
+/** What a player's own feet cover, from their foot line. */
+export const FOOT_AREA: FootBox = [-4, -12, 4, -6];
 export type UseSpan = readonly [side: 'north' | 'east' | 'south' | 'west', from: number, to: number];
 export interface ObjectBounds {
   /** Foot line at which actors change from behind to in front, from the anchor's foot line. */
@@ -41,7 +43,16 @@ export interface ObjectBounds {
   readonly differs?: string;
   /** Spans a player must be able to stand against. */
   readonly use?: readonly UseSpan[];
+  /** How far the thing rises above the back edge of its feet; a list gives each box its own. Only the feet block: the
+   * picture above them covers whoever stands behind, right up to that edge. `npm run assets:bible` compares it with the drawing. */
+  readonly height?: number | readonly number[];
+  /** Parts of the picture that are always over people and open round them: an arch, a gate, a balcony. */
+  readonly under?: readonly FootBox[];
+  /** Where fruit hangs, for each drawing of the tree: the stalks, in the order in which fruit hangs there. */
+  readonly hang?: Readonly<Record<string, readonly (readonly [x: number, y: number])[]>>;
 }
+/** Fruit on a full tree. */
+export const HANG_POINTS = 6;
 /** A fence or hedge: one box along the row, one post, and an arm towards the north neighbour. */
 export interface JoinBounds {
   readonly rail: readonly [top: number, bottom: number];

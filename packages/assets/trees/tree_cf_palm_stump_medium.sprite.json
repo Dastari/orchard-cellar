@@ -1,0 +1,70 @@
+{
+  "name": "tree_cf_palm_stump_medium",
+  "category": "trees",
+  "size": [
+    16,
+    18
+  ],
+  "anchor": [
+    8,
+    17
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "......0000......",
+        ".....011110.....",
+        ".....0811650....",
+        ".....0545220....",
+        ".....0433270....",
+        ".....0544320....",
+        "....S0543320....",
+        "....S0000000....",
+        ".....SSSSSS.....",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "vegetation.tree",
+    "vegetation.tree.palm",
+    "resource.choppable.stump"
+  ],
+  "placement": {
+    "layer": "canopy",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#281a24",
+    "1": "#d0a06c",
+    "2": "#60403c",
+    "3": "#8a6450",
+    "4": "#b48c6c",
+    "5": "#d8b890",
+    "6": "#5a2f28",
+    "7": "#3a2430",
+    "8": "#e8c690",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "tree_cf_palm_stump_medium.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/tree_cf_palm_stump_medium.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

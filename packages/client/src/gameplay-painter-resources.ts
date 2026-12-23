@@ -1,4 +1,5 @@
-import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints } from './hanging-fruit.js';
+import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints, hangPlaces, type HangPoint } from './hanging-fruit.js';
+import { hangingFruit } from '@orchard/sim/orchard-harvest';
 import { resourceVisualState } from './resource-visual-state.js';
 import { MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -9,7 +10,8 @@ import { cropGrowthAt } from '@orchard/sim/crops';
 import { resourceIsOpen } from '@orchard/sim/wild-plants';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
-import { drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawHangingFruit, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
+import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawHangingFruit, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
+import { treeVariantFrame } from '@orchard/engine/tree-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { treeSwayOffset } from '@orchard/engine/weather-effects';
@@ -130,8 +132,8 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedLight' | 'objectPresentations'
 >;
 
-/** The crown bends in the wind in proportion to its height above the foot. */
-const FRUIT_TREE_HEIGHT = 53;
+/** The tallest tree stands this far above its foot, beyond the margin that `visible` has. */
+const TREE_OVERHANG_PIXELS = 48;
 
 // A white flash on the struck face, then sparks flying off it, bright then cooling, over MINING_GLANCE_TICKS.
 const GLANCE_SPARKS = [[-1, -1], [1, -1], [-1.4, 0], [1.4, 0], [-0.7, 0.8], [0.7, 0.8]] as const;
@@ -161,16 +163,18 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     projectedLight, objectPresentations,
   } = input;
   // Fruit that falls from one of these is drawn on its way down.
-  const fruitTrees: RenderWorldResource[] = [];
+  const fruitTrees: { readonly tree: RenderWorldResource; readonly places: readonly HangPoint[] }[] = [];
   if (!debugEntitiesHidden) {
     const resourceLists: readonly (readonly RenderWorldResource[])[] = [
       worldResourcesIncludingPersonalQuest(snapshot),
       homesteadSurroundingResources(seed),
     ];
-    for (const resourceList of resourceLists) for (const resource of visibleResourceList(resourceList, visible)) {
+    // The crown of a tall tree is in view before its foot is.
+    const reach = { ...visible, bottom: visible.bottom + TREE_OVERHANG_PIXELS };
+    for (const resourceList of resourceLists) for (const resource of visibleResourceList(resourceList, reach)) {
     const resourceX = resource.tileX * 16 + 8;
     const resourceY = (resource.tileY + 1) * 16;
-    if (!worldPointVisible(resourceX, resourceY, visible)) continue;
+    if (!worldPointVisible(resourceX, resourceY, reach)) continue;
     if (liveMapSuppressesGeneratedResource(snapshot, resource.id)) continue;
     const definition = runtimeResourceDefinition(snapshot.content.registry, resource);
     if (definition === null) continue;
@@ -199,11 +203,15 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       Math.imul(resource.tileX, 73_856_093) ^ Math.imul(resource.tileY, 19_349_663),
     );
     const harvest = (resource as RenderWorldResource).ambientOnly === true ? undefined : definition.fruitHarvest;
-    if (harvest !== undefined) fruitTrees.push(resource);
+    const tree = definition.visual.kind === 'tree' ? authoredResourceVisual(art, resolvedVisual)?.asset : undefined;
+    const shape = tree === undefined ? 'base' : treeVariantFrame(tree, resource.tileX, resource.tileY);
+    const places = harvest === undefined ? [] : hangPlaces(resource.kind, shape);
+    if (harvest !== undefined) fruitTrees.push({ tree: resource, places });
     const drawFruit = (shiftX: number): void => {
       if (harvest === undefined) return;
       const [swayX, swayY] = sway;
-      for (const [x, y] of hangingFruitPoints(resource, harvest, renderAuthorityTick, swayX, swayY, FRUIT_TREE_HEIGHT)) {
+      // The crown bends in the wind in proportion to its height above the foot.
+      for (const [x, y] of hangingFruitPoints(places, hangingFruit(resource, harvest, renderAuthorityTick), swayX, swayY, tree?.anchor[1] ?? 1)) {
         drawHangingFruit(context, art, harvest.item.slice('item:'.length), resourceX + shiftX + x, resourceY + y, cameraX, cameraY, scale);
       }
     };
@@ -266,12 +274,13 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         }
         const shaking = (treeShakeRemaining.get(resource.id) ?? 0) > 0;
         const shakeX = shaking ? (effectPhase < 2 ? -1 : 1) : 0;
-        const drawTree = (): void => drawAuthoredResourceVisual(
+        // A stump does not bend in the wind.
+        const [swayX, swayY] = resource.depleted ? [0, 0] : sway;
+        drawAuthoredResourceVisual(
           context, art, resolvedVisual, 'mature',
           resourceX + shakeX, resourceY, cameraX, cameraY, scale * visualScale,
-          'mixed', 1, 0, sway[0], sway[1],
+          'mixed', 1, 0, swayX, swayY, shape,
         );
-        drawTree();
         drawFruit(shakeX);
       },
     }, resourceY, definition.visual.kind === 'fish' ? 'flat' : 'south');
@@ -344,8 +353,8 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     const age = Number((snapshot.clock?.authorityTick ?? item.droppedAtTick) - item.droppedAtTick);
     let arcHeight = age >= 0 && age < 8 ? Math.round(Math.sin(age / 8 * Math.PI) * 8) : 0, shiftX = 0;
     if (age >= 0 && age < FRUIT_FALL_TICKS && runtimeItemHasTag(snapshot.content.registry, item.itemKind, 'crop.fruit')) {
-      for (const tree of fruitTrees) {
-        const falling = tree.spaceId === item.spaceId ? fallingFruit(tree, item.x, item.y, age) : null;
+      for (const { tree, places } of fruitTrees) {
+        const falling = tree.spaceId === item.spaceId ? fallingFruit(tree, places, item.x, item.y, age) : null;
         if (falling !== null) { arcHeight = falling.height; shiftX = falling.x; break; }
       }
     }

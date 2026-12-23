@@ -53,6 +53,7 @@
     "music:render": "tsx src/render-music.ts",
     "import": "tsx src/import-image.ts",
     "restore-native": "tsx src/restore-native-palettes.ts",
+    "import:bible": "tsx src/import-bible-art.ts",
     "import:machines": "tsx src/import-machine-art.ts",
     "import:kit-hero": "tsx src/import-kit-hero.ts",
     "import:wardrobe": "tsx src/import-wardrobe.ts",
