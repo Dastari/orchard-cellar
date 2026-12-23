@@ -1,14 +1,15 @@
 import { drawCard, type CampBehind, type CampChoice, type CampRow, behind } from './cards.js';
 import { restingDock, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
-import { campShape } from './model.js';
+import { campShape, sideRoom } from './model.js';
 import { beamHeight, button, buttonWidth, main, notice, noticeHeight, over, say, tube, type Notice } from './parts.js';
+import { cog } from './settings.js';
 import type { CampPress, CampUi } from './ui.js';
 
 const even = (value: number): number => Math.round(value / 2) * 2, down = (value: number): number => Math.floor(value / 2) * 2;
 
 /** Where the form belongs, in design pixels, and how many of them the whole window has. */
-export interface CampFrameRoom { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly across: number }
+export interface CampFrameRoom { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly across: number; /** The open settings lie here, over the form, which waits. */ readonly under?: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } }
 export interface CampSignInModel extends CampBehind {
   /** Another page of the form is another screen, so that one fades into the other. */
   readonly name: string;
@@ -36,7 +37,7 @@ export function signInScreen(back: Backdrop, model: CampSignInModel): CampScreen
       // a low window shows part of the form, which then moves under the finger by itself
       ...(form ? [{ h: 14 + Math.min(form.height - RIM * 2, Math.max(80, c.height - beamHeight(c) - 14 - 34)), draw: (x: number, y: number) => {
         const h = Math.min(form.height, Math.max(80, c.height - beamHeight(c) - 14 - 34) + RIM * 2);
-        form.place({ x: x - RIM, y: y + 14 - RIM, w: W + RIM * 2, h, across: c.width });
+        form.place({ x: x - RIM, y: y + 14 - RIM, w: W + RIM * 2, h, across: c.width, ...(back.settings?.open === true && !model.bare && { under: back.settings.box(c) }) });
       } }] : []),
       ...(wait ? [{ h: 64, draw: (x: number, y: number) => { say(c, x, y + 18, wait); tube(c, x, y + 40, W, .18 + .64 * Math.abs((c.view.frame % 24) / 12 - 1), { h: 8, kind: 'waiting' }); } }] : []),
       ...(go || other ? [{ h: 66, draw: (x: number, y: number) => {
@@ -57,6 +58,7 @@ export function arrivalScreen(back: Backdrop, { words, since = 0 }: { readonly w
     const shape = campShape(c.width, c.height);
     behind(c, back, {}, restingDock(c));
     wordmark(c, back.pictures, shape === 'desk' ? 40 : c.width / 2, shape === 'desk' ? 16 : shape === 'upright' && c.height >= 760 ? 52 : 12, { zoom: shape === 'desk' && c.width >= 1180 ? 2 : 1, center: shape !== 'desk' });
+    cog(c, back, c.width - (shape === 'flat' ? sideRoom(c) + 44 : 60), shape === 'upright' ? (c.height >= 760 ? 114 : 76) : 14);
     if (words && performance.now() - since > ARRIVAL_WORDS_MS) over(c, c.width / 2, c.height - 40, words, { align: 'center' });
   }] };
 }

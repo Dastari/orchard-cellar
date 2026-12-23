@@ -5,6 +5,7 @@ import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orcha
 import type { CampHero } from '@orchard/ui/camp';
 import { heroOf } from './camp-people.js';
 import { CampDesk } from './camp-state.js';
+import { offerCampSettings } from './camp-settings.js';
 import { campUrl, keepCampUntilWorld, rememberHero, rememberPlaying } from './camp-session.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { installConnectionLifecycle } from './connection-lifecycle.js';
@@ -35,7 +36,7 @@ export async function openCharacterCamp(): Promise<void> {
   again.know(session);
   const enterWorld = (hero: CampHero): void => {
     rememberPlaying(true); rememberHero(hero);
-    stopWatching();
+    stopWatching(); stage.offerSettings(null);
     // the address of the camp would lead back here after a refresh
     history.replaceState(null, '', slot === null ? '/' : `/?${new URLSearchParams({ slot }).toString()}`);
     keepCampUntilWorld(() => world.dispose());
@@ -87,6 +88,7 @@ export async function openCharacterCamp(): Promise<void> {
   const stopEnded = slot === null ? onOidcSessionEnded(() => location.assign('/')) : () => undefined;
   function stopWatching(): void { stopLifecycle(); stopUpdates(); stopEnded(); again.close(); clearInterval(counting); counting = undefined; }
 
+  offerCampSettings(stage);
   world.start();
   const host = canvas.parentElement, size = [host?.clientWidth || innerWidth, host?.clientHeight || innerHeight] as const;
   await Promise.all([stage.wantSlots(), stage.prepare(...size, { hour: 'night', nobodyYet: true })]);

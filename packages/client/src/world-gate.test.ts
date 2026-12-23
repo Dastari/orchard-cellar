@@ -30,7 +30,7 @@ function fixture() {
     latestSnapshot: { error: null as string | null },
     network: { gameplayReady: false, recoveryState: 'connecting', recoveryWait: null, retryChunkRuntimeEvery: vi.fn() },
     hasRenderedWorldFrame: false, worldArtSettled: false,
-    hudViewportCss: () => ({ width: 800, height: 600 }), fittedUiScale: () => 2, desiredUiScale: 2,
+    hudViewportCss: () => ({ width: 800, height: 600 }), currentUiScale: () => 2,
     overworldUi: { setPwaUpdateStatus: vi.fn(), blockingUpdatePromptVisible: false }, pwaClient: { status: {} },
     canvas: { classList: { add: vi.fn() } }, dismissLoadingScreen: vi.fn(),
     safeAreaInsets: { left: 0, top: 0, right: 0, bottom: 0 }, renderer: { compositeWorld: vi.fn() },

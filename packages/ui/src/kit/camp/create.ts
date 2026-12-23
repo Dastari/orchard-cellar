@@ -1,11 +1,12 @@
 import { sameAppearance, settledAppearance } from '@orchard/sim/appearance';
 import { measureText } from './brush.js';
-import { camp, wordmark, type Backdrop } from './choose.js';
+import { camp, pictureShape, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
 import { lookColours } from './figure.js';
 import type { CampIcon } from './icons.js';
 import { CAMP_TABS, campShape, footRoom, levelLine, nameCheck, sideRoom, type CampLooksDeeds, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampNameCheck } from './model.js';
 import { BENCH, beamButton, beamHeight, bench, blocked, button, dock, eyeButton, field, glass, heading, main, namePlate, notice, over, panel, portrait, quiet, ring, roundButton, say, swatch, tabs } from './parts.js';
+import { cog } from './settings.js';
 import { LOOK } from './tones.js';
 import type { CampPress, CampUi } from './ui.js';
 
@@ -115,6 +116,7 @@ function desk(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLooks
   camp(c, back, sceneOf(model, { dx: 0, dy: -27, r: 8 }));
   wordmark(c, back.pictures, 14, 8); over(c, 22, 64, model.change ? 'Change looks' : 'New character', { face: 'title', colour: LOOK.title });
   troubled(c, 22, 92, 268, model);
+  cog(c, back, c.width - 60, 14);
   figure(c, back, deeds, 0, x - 8, 60, benchTop - 118);
   const parts = partsOf(model), tall = parts.reduce((sum, part) => sum + 27 + PARTS[part][1] + 12, -12), room = benchTop - 12 - y - B - 72, high = Math.min(tall, room);
   const less = (tall - high) / Math.max(1, parts.filter(part => !isColour(part)).length);
@@ -161,7 +163,8 @@ function upright(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLo
     const y = top + 52; glass(c, x, y, w, 86); name(c, x + 12, y + 10, w - 24, model, deeds, check);
     say(c, x + w - 24, y + 28, counted(model), { face: 'small', colour: LOOK.muted, align: 'right' });
   }
-  troubled(c, x, under + 8, w, model);
+  if (dockTop - under >= 112) cog(c, back, x + w - 44, under + 8);
+  troubled(c, x, under + 8, back.settings ? w - 52 : w, model);
   turner(c, deeds, 'left', x, dockTop - 58, true); turner(c, deeds, 'right', x + w - 44, dockTop - 58, true);
   dock(c, dockTop);
   if (room > 0) { tabRow(c, x, even(dockTop + 14), w, model, deeds, 44); choices(c, x, dockTop + 72, w, room, model, deeds); }
@@ -172,18 +175,20 @@ function upright(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLo
 function flat(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLooksDeeds, check: CampNameCheck): void {
   const edge = even(sideRoom(c)), pw = down(Math.min(397, c.width - edge * 2 - 250)), px = even(c.width - edge - pw), short = c.view.writing === true && c.height < 300 && !model.change;
   const h = down(Math.min(362, c.height - 20)), py = even((c.height - h) / 2), left = edge, right = px - 12, wide = right - left;
-  camp(c, back, sceneOf(model, { dx: -26, dy: -40, r: c.height >= 370 ? 6 : c.height >= 320 ? 5 : 4 }));
+  const corner = py >= 62;
+  camp(c, back, sceneOf(model, { dx: -26, dy: pictureShape(c) === 'desk' ? -58 : -40, r: c.height >= 370 ? 6 : c.height >= 320 ? 5 : 4 }));
   figure(c, back, deeds, left, right, 62, c.height - 100);
   quiet(c, { id: 'back', label: 'Back', x: left, y: py, w: 44, h: 44, run: deeds.back }, { icon: 'chevronLeft', see: .8 });
   over(c, left + 56, py + 16, model.change ? 'Change looks' : 'New character', { face: 'title', colour: LOOK.title });
   if (short) {
     // the letters of a lying phone leave one strip: the name and the way on
     glass(c, left, py + 52, wide, 82); name(c, left + 12, py + 62, wide - 24, model, deeds, check);
-    save(c, model, deeds, check, { x: px, y: py + 62, w: pw, h: 52 });
+    save(c, model, deeds, check, { x: px, y: py + 62, w: pw, h: 52 }); cog(c, back, right - 44, py);
     return;
   }
   quiet(c, { id: 'random', label: 'Random looks', x: right - 44, y: py, w: 44, h: 44, run: deeds.random }, { icon: 'dice', see: .8 });
-  troubled(c, left, py + 52, wide, model);
+  if (corner) cog(c, back, c.width - edge - 44, 14); else cog(c, back, right - 44, py + 52);
+  troubled(c, left, py + 52, back.settings && !corner ? wide - 52 : wide, model);
   const inline = wide >= 300, foot = py + h, gw = down(Math.min(330, inline ? wide - 112 : wide)), gx = even(left + (wide - gw) / 2);
   if (model.change) {
     const plate = namePlate(c, left + wide / 2, foot - 56, model.change.name, levelLine(model.change));

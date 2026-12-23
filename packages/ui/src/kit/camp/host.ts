@@ -1,4 +1,5 @@
 import { onArtDetailReady } from '../../art-density.js';
+import { MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH, nearestSize, onInterfaceSize, readInterfaceSize, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
 import { pixelTextRevision, setPixelTextDensity } from '../../pixel-ui.js';
 import type { UiKitArt } from '../components/art.js';
 import { uiButton } from '../components/button.js';
@@ -10,7 +11,7 @@ import { UiRoot } from '../runtime/root.js';
 import { UiTextBridge } from '../runtime/text-bridge.js';
 import { campCanvas, textPens, type CampCanvas } from './brush.js';
 import type { CampArt } from './figure.js';
-import { fieldText } from './parts.js';
+import { fieldText, SLIDER_END } from './parts.js';
 import type { CampPictures } from './pictures.js';
 import { CAMP_FRAMES_A_SECOND, CampScene } from './scene.js';
 import { CampUi, type CampHands, type CampPress, type CampSlot, type CampUiView, type CampWriting } from './ui.js';
@@ -36,13 +37,35 @@ export interface CampHostOptions {
 }
 export interface CampSize { readonly width: number; readonly height: number; readonly density: number }
 
+const devicePixels = (cssWidth: number, cssHeight: number, dpr: number): readonly [number, number] => [Math.max(1, Math.round(cssWidth * dpr)), Math.max(1, Math.round(cssHeight * dpr))];
 /** Whole screen pixels to a design pixel, so letters and pictures are always sharp: as many as leave room for the
  * wide layout, and never fewer than the display's own density asks for. */
-export function campSize(cssWidth: number, cssHeight: number, dpr: number): CampSize {
-  const deviceWidth = Math.max(1, Math.round(cssWidth * dpr)), deviceHeight = Math.max(1, Math.round(cssHeight * dpr));
+function autoDensity(cssWidth: number, cssHeight: number, dpr: number): number {
+  const [deviceWidth, deviceHeight] = devicePixels(cssWidth, cssHeight, dpr);
   let density = Math.max(1, Math.round(dpr - .01), Math.min(Math.floor(deviceWidth / 1180), Math.floor(deviceHeight / 620)));
   while (density > 1 && Math.min(deviceWidth, deviceHeight) / density < 320) density -= 1;
+  return density;
+}
+/** What a camp screen needs when the player makes it larger than Auto does. It is twice the least room of the game's
+ * own interface, which has two design pixels to a logical one. */
+const ROOM = { width: MIN_UI_LOGICAL_WIDTH * 2, height: MIN_UI_LOGICAL_HEIGHT * 2 } as const;
+/** The densities to choose from. A phone has only its own. */
+function densities(cssWidth: number, cssHeight: number, dpr: number): readonly number[] {
+  const [deviceWidth, deviceHeight] = devicePixels(cssWidth, cssHeight, dpr), auto = autoDensity(cssWidth, cssHeight, dpr), found: number[] = [];
+  for (let density = Math.max(1, Math.round(dpr - .01)); density <= auto || deviceWidth / density >= ROOM.width && deviceHeight / density >= ROOM.height; density += 1) found.push(density);
+  return found.length > 1 ? found : [auto];
+}
+/** The kit has two design pixels to a logical one, so this many CSS pixels are one logical pixel. */
+const scaleOf = (density: number, dpr: number): number => density * 2 / dpr;
+export function campSize(cssWidth: number, cssHeight: number, dpr: number, size: InterfaceSize = null): CampSize {
+  const [deviceWidth, deviceHeight] = devicePixels(cssWidth, cssHeight, dpr), all = densities(cssWidth, cssHeight, dpr);
+  const density = size === null ? autoDensity(cssWidth, cssHeight, dpr) : all[nearestSize(all.map(each => scaleOf(each, dpr)), size)]!;
   return { width: Math.ceil(deviceWidth / density), height: Math.ceil(deviceHeight / density), density };
+}
+/** What the slider of the camp shows. */
+export function campSizeModel(cssWidth: number, cssHeight: number, dpr: number, size: InterfaceSize): InterfaceSizeModel {
+  const all = densities(cssWidth, cssHeight, dpr);
+  return { auto: size === null, now: scaleOf(campSize(cssWidth, cssHeight, dpr, size).density, dpr), sizes: all.length > 1 ? all.map(each => scaleOf(each, dpr)) : [] };
 }
 
 type PagePointer = Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId' | 'button' | 'pointerType' | 'isPrimary' | 'shiftKey'>;
@@ -67,6 +90,8 @@ export class CampHost {
   fade = false;
   private wrote = false;
   private size: CampSize = { width: 1280, height: 720, density: 1 };
+  private page: readonly [cssWidth: number, cssHeight: number, dpr: number] = [1280, 720, 1];
+  private auto = 1;
   private screen: CampScreen | null = null;
   private shown = '';
   private readonly elements = new Map<string, UiElement>();
@@ -92,9 +117,13 @@ export class CampHost {
   get writing(): boolean { return this.root.focus.current?.kind === 'input'; }
 
   resize(cssWidth: number, cssHeight: number, dpr: number): void {
-    this.size = campSize(cssWidth, cssHeight, dpr);
+    this.page = [cssWidth, cssHeight, dpr]; this.auto = autoDensity(cssWidth, cssHeight, dpr); this.size = campSize(cssWidth, cssHeight, dpr, readInterfaceSize());
     this.root.resize(this.size.width, this.size.height, this.size.density); this.update();
   }
+  /** The sizes this window has room for. */
+  sizes(): InterfaceSizeModel { return campSizeModel(...this.page, readInterfaceSize()); }
+  /** Gives a control the keyboard. */
+  focus(id: string): void { const element = this.elements.get(id); if (element) this.root.focus.set(element, 'keyboard'); }
   show(screen: CampScreen): void { this.screen = screen; this.update(); }
   invalidate(): void { this.root.invalidate(); }
 
@@ -188,7 +217,7 @@ export class CampHost {
   press(id: string): void { const part = this.parts.get(id), element = this.elements.get(id); if (part?.press && element && !element.disabled) part.press.run?.(); }
   dispose(): void { this.stopDetail(); this.root.dispose(); this.elements.clear(); this.parts.clear(); this.painters.length = 0; this.screen = null; }
 
-  private view(): CampUiView { return { ...this.size, touch: this.touch, writing: this.wrote, frame: this.root.reducedMotion ? 2 : this.frame }; }
+  private view(): CampUiView { return { ...this.size, auto: this.auto, touch: this.touch, writing: this.wrote, frame: this.root.reducedMotion ? 2 : this.frame }; }
   private collecting(found: Part[]): CampHands {
     return {
       press: press => {
@@ -232,6 +261,20 @@ export class CampHost {
     return element;
   }
   private pressable({ id, press }: Part): UiElement {
+    if (press!.slide) {
+      let held = false;
+      const now = () => this.parts.get(id), told = (x: number, done: boolean) => { const part = now(); part?.press?.slide?.(Math.max(0, Math.min(1, (x * 2 - part.x - SLIDER_END) / Math.max(1, part.w - SLIDER_END * 2))), done); };
+      return new UiElement({ id, kind: 'slider', pointerMode: 'capture', style: { position: 'absolute' },
+        onPointer: (event, element) => {
+          if (event.type === 'down' && event.button === 0) { held = true; event.capture(); element.setProps({ pressed: true }, false); told(event.point.x, false); return true; }
+          if (!held) return false;
+          if (event.type === 'move') { told(event.point.x, false); return true; }
+          held = false; event.release(); element.setProps({ pressed: false }, false);
+          if (event.type === 'up') told(event.point.x, true); else now()?.press?.slide?.(null, true);
+          return true;
+        },
+        onKey: event => { if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return false; now()?.press?.nudge?.(event.key === 'ArrowLeft' ? -1 : 1); return true; } });
+    }
     if (press!.drag) {
       let from: number | null = null, moved = false;
       return new UiElement({ id, kind: 'button', pointerMode: 'capture', style: { position: 'absolute' }, onPointer: (event, element) => {
@@ -358,6 +401,7 @@ export function bindCampCanvas(host: CampHost, canvas: HTMLCanvasElement, { onKe
   canvas.addEventListener('pointerleave', () => host.root.input.clearHover(), { signal });
   window.addEventListener('keydown', event => { if (event.target === bridge.input) return; onKey?.(); if (host.key(event)) { event.preventDefault(); bridge.sync(); } }, { signal });
   window.addEventListener('blur', () => { held = false; host.root.input.cancelPointers(); }, { signal });
+  const stopSize = onInterfaceSize(resize);
   window.addEventListener('resize', resize, { signal }); window.visualViewport?.addEventListener('resize', resize, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (waiting !== null) cancelAnimationFrame(waiting); waiting = null; } else resize(); }, { signal });
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -367,7 +411,7 @@ export function bindCampCanvas(host: CampHost, canvas: HTMLCanvasElement, { onKe
   resize();
   return { request, stop: () => {
     if (stopped) return;
-    stopped = true; abort.abort(); clearInterval(clock); bridge.dispose();
+    stopped = true; abort.abort(); stopSize(); clearInterval(clock); bridge.dispose();
     if (waiting !== null) cancelAnimationFrame(waiting);
     canvas.style.touchAction = touchAction; canvas.style.cursor = '';
   } };
