@@ -157,6 +157,18 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     }
     await stage.sleep(500); await ivy.shot(`tower-all-${house + 1}`); console.log(`${pieces.length} pieces, refused: ${refused.join('; ') || 'none'}`);
   },
+  /** All floors of the mage tower, up and down its stairs with the E key, with a picture of every room. */
+  async towerfloors(stage) {
+    const una = await stage.join(`Una${tag}`), space = (name: string) => bootstrapContentRegistry().spaces.get(`space:mage_tower_${name}`)!.spaceId; await una.look(2);
+    const stand = async (name: string, x: number, y: number) => { await una.lever('space', `space:mage_tower_${name}`, x, y); await una.until(name, `window.__orchardOverworld.snapshot().player?.spaceId === ${space(name)} || ${una.at()?.spaceId === space(name)}`, 20_000); await stage.sleep(1500); await una.settled(); };
+    const takes = async (to: string) => { for (let presses = 0; una.at()?.spaceId !== space(to); presses += 1) { if (presses === 5) throw new Error(`no way to ${to}`); await una.key('KeyE'); await stage.sleep(900); } await stage.sleep(1500); await una.settled(); console.log(`to ${to}: ${JSON.stringify(una.at())}`); };
+    await stand('ground', 17, 7); await una.shot('floor-ground-stairs'); await takes('cellar'); await una.shot('floor-cellar'); await takes('ground');
+    await stand('ground', 27, 7); await takes('first'); await una.shot('floor-first'); await takes('ground'); await takes('first');
+    await stand('first', 23, 8); await takes('second'); await una.shot('floor-second'); await takes('first'); await takes('second');
+    await stand('second', 18, 8); await takes('observatory'); await una.shot('floor-observatory'); await takes('second');
+    await una.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
+    for (const [name, room, x, y] of [['cellar', 'vault', 9, 13], ['cellar', 'work-room', 20, 13], ['first', 'scriptorium', 12, 12], ['first', 'enchanting', 32, 14], ['second', 'red-study', 6, 11], ['second', 'violet-study', 27, 11], ['observatory', 'dome', 12, 13]] as const) { await stand(name, x, y); await una.shot(`room-${room}`); }
+  },
   /** One room of it, in all three styles. The first desk is tinted by hand: sapphire dust in the hand, F at the desk. */
   async towerstyles(stage) {
     const ivy = await atHome(stage, 'Isa'); await ivy.look(2);
