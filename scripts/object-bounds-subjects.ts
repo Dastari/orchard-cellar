@@ -115,10 +115,20 @@ function resourceSubjects(): Subject[] {
     const boxes = clientLiveRowObstacles([{ id: 1n, kind, definitionId: resource.id, tileX: T, tileY: T, depleted: false }], [], [], undefined, registry).entries.map(e => box(e.obstacle));
     const states: [string, string, number, readonly Box[]][] = visual.kind === 'ore' && visual.variant !== 'fixed'
       ? ORE.map(v => [v, `resource_cf_${visual.asset}${v === 'mixed' ? '' : `_${v}`}`, 1000, boxes]) : [['', alias(visual.asset), 1000, boxes]];
+    // A wild herb is drawn as the grown plant of its crop; closed, as the stage before.
+    if (resource.wild !== undefined) return ([['open', 3], ['closed', 2]] as const).map(([state, frame]) => ({ id: `resource:${kind}:${state}`, group: 'crops', label: `${kind} ${state}`,
+      pictures: [{ ...picture(visual.asset, 'base'), frame }], boxes, depth: 0 }));
     for (const [state, entry] of Object.entries(visual.states ?? {})) if (entry) states.push([state, alias((entry as readonly [string, number])[0]), (entry as readonly [string, number])[1], state.startsWith('depleted') ? [] : boxes]);
     return states.map(([state, asset, scale, own]) => ({ id: `resource:${kind}:${state}`, group: visual.kind === 'tree' ? 'resources-trees' : 'resources-rocks', label: `${kind} ${state}`,
       pictures: [picture(asset, 'base', 0, scale / 1000)], boxes: own, depth: 0 }));
   });
+}
+
+/** Every growth stage of what grows in a field. Nothing there stops anybody. */
+function cropSubjects(): Subject[] {
+  return [...registry.crops.values()].filter(crop => !crop.retired).flatMap(crop => [0, 1, 2, 3].map((frame): Subject => ({
+    id: `crop:${crop.id.slice('crop:'.length)}:${frame}`, group: 'crops', label: `${crop.id.slice('crop:'.length)} stage ${frame + 1}`, pictures: [{ ...picture(crop.asset, 'base'), frame }], boxes: [], depth: 0,
+  })));
 }
 
 function landmarkSubjects(): Subject[] {
@@ -181,5 +191,5 @@ function machineSubjects(): Subject[] {
 
 export function objectBoundsSubjects(mapPath: string): readonly Subject[] {
   const document = JSON.parse(readFileSync(mapPath, 'utf8')) as MapDocumentV3;
-  return [...mapSubjects(document), ...placeableSubjects(), ...resourceSubjects(), ...landmarkSubjects(), ...fixtureSubjects(), ...machineSubjects()];
+  return [...mapSubjects(document), ...placeableSubjects(), ...resourceSubjects(), ...cropSubjects(), ...landmarkSubjects(), ...fixtureSubjects(), ...machineSubjects()];
 }
