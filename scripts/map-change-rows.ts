@@ -98,8 +98,8 @@ const near = (reached: ReadonlySet<string>, x: number, y: number) =>
 export function rowsUnderMapChange(before: MapDocumentV3, after: MapDocumentV3, tables: RowTables, box: TileBox, start: readonly [number, number]): MapChangeReport {
   const old = ground(before, box), next = ground(after, box), oldReach = old.reach([start]), nextReach = next.reach([start]);
   const lamps = new Map(mapStreetlampPlans(after).map(plan => [String(plan.id), plan]));
-  // A map may move wild trees; they are judged where they come to stand.
-  const placed = new Map((after.resourcePlacements ?? []).map(({ id, tileX, tileY }) => [id, [tileX, tileY] as const]));
+  // A map may move wild trees; they are judged where they come to stand. A tree the new map no longer names goes back to its first place.
+  const placed = new Map([...(before.resourcePlacements ?? []).map(({ id, originTileX, originTileY }) => [id, [originTileX, originTileY] as const] as const), ...(after.resourcePlacements ?? []).map(({ id, tileX, tileY }) => [id, [tileX, tileY] as const] as const)]);
   const given = normalise(tables), rows: RowReport[] = [], missingTables: string[] = [];
   for (const [table, place] of Object.entries(TABLES) as [TableName, { x: string; y: string; label: string; fixed?: true; field?: true; space?: null }][]) {
     const list = given.get(camel(table));

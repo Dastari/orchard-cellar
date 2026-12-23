@@ -99,6 +99,8 @@ export function expectWorld(live: Live, target: { readonly host: string; readonl
   return seen;
 }
 
+/** What an undo may do: a pool or a rock that nobody could walk up to before the change is out of reach again. */
+export const outOfReachAgain = (row: Pick<RowReport, 'table' | 'fate'>): boolean => row.table === 'world_resource' && row.fate === 'cut-off';
 /** Players, people, animals and boats walk away; anything else needs somebody to decide. */
 export const walksAway = (row: Pick<RowReport, 'table'>): boolean => row.table === 'player_position' || row.table === 'world_npc';
 /** The place of every row on the island, without the walkers: the same before and after means nothing was put down or taken away. */
@@ -200,7 +202,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       const { tables } = await rows(), key = thingsKey(tables, place);
       if (checked !== key) {
         if (++checks > 10) throw new Error('things on the island keep changing; try again when it is quieter'); // One check for the start, one for each time somebody put something down or took it away.
-        const lost = (await fates(at('rows.json'))).filter(row => !walksAway(row)); checked = key;
+        const lost = (await fates(at('rows.json'))).filter(row => !walksAway(row) && !(undo && outOfReachAgain(row))); checked = key;
         if (lost.length > 0) { // Making the map again leaves wild trees and rocks out there. The undo has nothing to leave out.
           if (undo || made > 2) throw new NeedsDecision(`nothing was published, ${lost.length} rows of players need a decision: ${lost.slice(0, 8).map(name).join('; ')}`);
           await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = '';

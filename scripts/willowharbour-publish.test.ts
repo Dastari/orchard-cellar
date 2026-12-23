@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
-import { expectWorld, parseOptions, thingsKey, walkersOn } from './willowharbour-village/publish.js';
+import { outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn } from './willowharbour-village/publish.js';
 
 const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token'];
 const registry = bootstrapContentRegistry(), target = { host: 'http://127.0.0.1:38461', database: 'orchard-test' };
@@ -34,6 +34,11 @@ describe('publishing the village', () => {
     expect(() => expectWorld(world({ content: 'cccc3333' }), target, { ...wants, theirs })).toThrow('not the content of this checkout');
     expect(expectWorld(world({ content: 'cccc3333' }), target, { ...wants, theirs, content: 'cccc3333' }).registryHash).toBe('cccc3333');
     expect(() => expectWorld(world(), target, { ...wants, content: 'cccc3333' })).toThrow('not cccc3333');
+  });
+
+  it('lets an undo put a pool out of reach again, and nothing of a player', () => {
+    expect(outOfReachAgain({ table: 'world_resource', fate: 'cut-off' })).toBe(true);
+    for (const row of [{ table: 'world_resource', fate: 'blocked' }, { table: 'world_chest', fate: 'cut-off' }] as const) expect(outOfReachAgain(row)).toBe(false);
   });
 
   it('waits for walkers and notices when something is put down', () => {
