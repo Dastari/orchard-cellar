@@ -7,7 +7,9 @@ import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.
 import { ASKED } from '../quests/board.js';
 import { onto, questChangeWords } from '../quests/changes.js';
 import { QUEST_BLOCKS } from '../quests/desk.js';
+import { removeTalk } from '../quests/talk.js';
 import type { StudioFrameApp } from './app.js';
+import { wipedOut } from './content-publish.js';
 import { QuestScreen } from './quest-screen.js';
 import { TalkSession } from './talk-session.js';
 
@@ -65,6 +67,12 @@ describe('quests from "I am done" to "everybody has it"', () => {
     await screen.goLive.go(session, ''); expect(publish).toHaveBeenCalledWith(expect.objectContaining({ expectedRevision: 4n, note: 'The First Fish', deletes: '[]' })); expect(screen.goLive.sending).toBe(true); expect(screen.news).toBeNull();
     model.receiveHead(createItemsContentHeadSnapshot(DEFINITIONS.map(entry => entry.id === good.id ? { ...good, title: 'The First Fish' } : entry), 5n)); screen.goLive.arrived(); expect(screen.goLive.sending).toBe(false); expect(screen.news?.title).toBe('It is live');
   });
+  it('does not go live while nobody speaks of a quest, and says which one', () => {
+    const { screen, session, show, quest } = desk(); screen.show('quest:fisherman_first_catch'); const giver = quest().giver, dialogue = session.person(giver)!.dialogue; expect(session.change('answer taken away', [removeTalk(session.talk(dialogue)!, quest().id)])).toBe(true);
+    screen.toggle('publish'); const page = show(), go = page.find(element => element.id === 'quest.publish.go')!; expect(session.model.snapshot().validation.errors).toEqual([]); expect(go.disabled).toBe(true); expect(page.some(element => element.id === `quest.publish.mend.${quest().id}`)).toBe(true);
+    screen.unready()[0]!.show(); expect(screen.job).toBe('check'); expect(said(show())).toContain('Write the letters'); session.undo(); screen.desk.edit('name of the quest', { ...quest(), title: 'The First Fish' }); screen.toggle('publish'); expect(show().find(element => element.id === 'quest.publish.go')?.disabled).toBe(false);
+  });
+  it('does not take back a change that made a quest', () => { const quest = registry.quests.get('quest:fisherman_first_catch')!; expect(wipedOut([{ id: quest.id, definitionKind: 'quest', kind: 'delete', before: quest, changedPaths: [] } as never], 'quest')).toEqual([quest.title]); });
 });
 
 it('the rewards of a quest are found from the item', () => {
