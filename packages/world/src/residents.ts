@@ -73,8 +73,9 @@ function buildRoster(registry: ContentRegistry) {
     const rental = rentedHomes.some(([definition]) => definition === actor.id);
     const fire = runtimeLandmarkCampfirePlans(registry).find((f) => f.automation?.actor === actor.id);
     const { from: start, to: end, rest } = workHours(registry, actor);
+    // Beside the fire: a person in front of it would hide the flames from everybody who looks at them.
     const post = fire
-      ? site(fire.spaceId, fire.tileX, fire.tileY + 1)
+      ? site(fire.spaceId, fire.tileX + 1, fire.tileY)
       : site(actor.home.spaceId, actor.home.tileX, actor.home.tileY);
     const street = assignment && islandDoors(registry, assignment.interior.spaceId);
     // A room without a door to the island can be a home too, for somebody who works in the same room.

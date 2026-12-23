@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLiveIslandMapDocument, bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
-import { outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
+import { leftOut, outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
 
 const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token'];
 const registry = bootstrapContentRegistry(), target = { host: 'http://127.0.0.1:38461', database: 'orchard-test' };
@@ -15,6 +15,7 @@ describe('publishing the village', () => {
   it('reads its words, and names the live world only at its own address', () => {
     expect(parseOptions(words)).toMatchObject({ mode: 'publish', host: 'http://127.0.0.1:38461', database: 'orchard-test', tries: 8 });
     expect(parseOptions([...words, '--dry-run']).mode).toBe('dry-run');
+    expect(parseOptions([...words, '--change', 'marlow']).change).toBe('marlow'); expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change');
     expect(() => parseOptions([...words, '--dry-run', '--undo'])).toThrow('do not go together');
     expect(() => parseOptions([...words, '--force'])).toThrow('unknown option');
     expect(() => parseOptions(words.slice(0, 5))).toThrow('--token-file is missing');
@@ -37,6 +38,8 @@ describe('publishing the village', () => {
   });
 
   it('lets an undo put a pool out of reach again, and nothing of a player', () => {
+    // A branch that the new map hides does not lie in the way of anything; a chest can never be hidden.
+    const hidden = new Set(['resource-9']); expect([leftOut({ table: 'world_resource', key: '9' }, hidden), leftOut({ table: 'world_resource', key: '8' }, hidden), leftOut({ table: 'world_chest', key: '9' }, hidden)]).toEqual([true, false, false]);
     expect(outOfReachAgain({ table: 'world_resource', fate: 'cut-off' })).toBe(true);
     for (const row of [{ table: 'world_resource', fate: 'blocked' }, { table: 'world_chest', fate: 'cut-off' }] as const) expect(outOfReachAgain(row)).toBe(false);
   });

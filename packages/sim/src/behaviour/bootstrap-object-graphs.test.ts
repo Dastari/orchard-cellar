@@ -75,10 +75,10 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
-    // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before Willowharbour's hero places;
-    // their 23 pieces (houses, lamps, quay goods) have a picture, a foot and at most a light that follows the clock.
-    const heroes = scenery.filter(({ id }) => id.startsWith('object:willow_'));
-    expect(heroes).toHaveLength(23);
+    // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places.
+    // The 23 pieces of Willowharbour (houses, lamps, quay goods) and the 22 of Marlow's camp have a picture, a foot and at most a light that follows the clock.
+    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle)_/u.test(id));
+    expect(heroes).toHaveLength(23 + 22);
     expect(scenery).toHaveLength(77 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);
