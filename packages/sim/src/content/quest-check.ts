@@ -1,12 +1,16 @@
 import { checkQuestGraph, type QuestCheckWorld } from '../quest-engine/check.js';
-import { questGraphFromContent } from '../quest-engine/content.js';
+import { questGraphFromContent, type QuestPlaces } from '../quest-engine/content.js';
 import { QUEST_COUNTERS_ASLEEP, questBeyondToday } from '../quest-engine/playable.js';
 import type { SupportedContentDefinition } from './definitions.js';
+import { placeArea } from './place-definition.js';
 import { questContentEffects, questContentGoals, questContentTalks, type QuestContentDefinition } from './quest-definition.js';
 import type { ContentValidationIssue } from './validate.js';
 
 type Content = ReadonlyMap<string, SupportedContentDefinition>;
 type OfKind<K extends SupportedContentDefinition['kind']> = Extract<SupportedContentDefinition, { readonly kind: K }>;
+
+/** The named places of content that is not a registry yet. */
+export const contentPlaces = (byId: Content): QuestPlaces => (id) => { const place = byId.get(id), space = place?.kind === 'place' ? byId.get(place.space) : undefined; return place?.kind === 'place' && space?.kind === 'space' ? placeArea(place, space.spaceId) : undefined; };
 
 /** What a quest may ask the rest of the content. */
 export function questCheckWorld(byId: Content): QuestCheckWorld {
@@ -15,7 +19,7 @@ export function questCheckWorld(byId: Content): QuestCheckWorld {
   return {
     has: (kind, id) => {
       // The content has no list of these yet.
-      if (kind === 'skill' || kind === 'place') return true;
+      if (kind === 'skill') return true;
       if (kind === 'npc') return people.has(id);
       return byId.has(kind === 'item' || kind === 'quest' ? `${kind}:${id}` : id);
     },
@@ -36,14 +40,17 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
   quest.prerequisites?.forEach((id, index) => unresolved(id, 'quest', `prerequisites[${index}]`));
 
   const goals = questContentGoals(quest);
-  for (const { goal, path } of goals) if (goal.kind === 'talk') goal.npcs.forEach((npc, index) => unresolved(npc, 'npc', `${path}.npcs[${index}]`));
+  for (const { goal, path } of goals) {
+    if (goal.kind === 'talk') goal.npcs.forEach((npc, index) => unresolved(npc, 'npc', `${path}.npcs[${index}]`));
+    if (goal.kind === 'location' && 'place' in goal) unresolved(goal.place, 'place', `${path}.place`);
+  }
   for (const { talk, path } of questContentTalks(quest)) {
     unresolved(talk.npc, 'npc', `${path}.npc`);
     const npc = byId.get(talk.npc), own = npc?.kind === 'npc' ? byId.get(npc.dialogue ?? '') : undefined, first = own?.kind === 'dialogue' ? own.nodes.find(({ id }) => id === own.initialNodeId) : undefined;
     if (npc?.kind === 'npc' && first?.mode !== 'dialogue') add('invalid_quest', `${npc.displayName} has no menu to put a talk into`, `${path}.npc`);
   }
   // A person who is missing was named above, with the words of the content.
-  const graph = questGraphFromContent(quest, (id) => { const npc = byId.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }), world = questCheckWorld(byId);
+  const graph = questGraphFromContent(quest, (id) => { const npc = byId.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }, contentPlaces(byId)), world = questCheckWorld(byId);
   for (const found of checkQuestGraph(graph, { ...world, has: (kind, id) => kind === 'npc' || world.has!(kind, id) })) {
     const s = quest.stages.findIndex(({ id }) => id === found.at), stage = quest.stages[s];
     const path = stage === undefined ? found.at === undefined ? found.talk === undefined ? 'stages' : 'offer' : `endings[${quest.endings.findIndex(({ id }) => id === found.at)}]`

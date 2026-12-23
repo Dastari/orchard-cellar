@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import before from '../content/fixtures/quests-before-stages.json' with { type: 'json' };
 import { bootstrapDefinitionsOfKind } from '../content/bootstrap-pack-loader.js';
+import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
 import {
   QUEST_DEFINITIONS, questAcceptBaselines, questGraph, questCounterKey, questIsComplete, questObjectiveProgress,
   type QuestDefinition, type QuestItemRequirement, type QuestObjectiveDefinition, type QuestState,
@@ -35,7 +36,7 @@ const asItWas = Object.fromEntries((before as unknown as readonly any[]).map((ro
   }];
 }));
 const written = new Map(bootstrapDefinitionsOfKind('quest').map((quest) => [quest.id.slice(6), quest as QuestContentDefinition]));
-const graphOf = (id: string) => questGraph({ npcs: people } as Parameters<typeof questGraph>[0], written.get(id)!);
+const graphOf = (id: string) => questGraph(bootstrapContentRegistry(), written.get(id)!);
 
 /** One player's things and counters, changed the way the world changes them. */
 class Player {
@@ -150,7 +151,7 @@ describe('the ten quests of today on the new engine', () => {
     expect(questFitsOneList(graphOf(id))).toBe(true);
     expect(checkQuestGraph(graphOf(id))).toEqual([]);
     // The rows that still lie in the live world read as the same quest.
-    expect(parseQuestDefinition(before.find((row) => row.id === `quest:${id}`))).toEqual(written.get(id));
+    expect(questGraph(bootstrapContentRegistry(), parseQuestDefinition(before.find((row) => row.id === `quest:${id}`)))).toEqual(graphOf(id));
   });
 
   it.each(ids)('%s is played through and pays what it always paid', (id) => {

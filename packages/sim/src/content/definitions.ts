@@ -1,4 +1,5 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
+import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
@@ -104,7 +105,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'place',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -143,7 +144,8 @@ export type ContentDefinitionId =
   | WorldRulesDefinitionId
   | GearDefinitionId
   | MachineDefinitionId
-  | SpellDefinitionId;
+  | SpellDefinitionId
+  | PlaceDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -437,7 +439,8 @@ export type SupportedContentDefinition =
   | WorldRulesContentDefinition
   | GearContentDefinition
   | MachineContentDefinition
-  | SpellContentDefinition;
+  | SpellContentDefinition
+  | PlaceContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -879,6 +882,11 @@ export function parseSpellDefinition(json: string | unknown): SpellContentDefini
   return Object.freeze({ ...base(source, 'spell'), ...parseSpellFields(source) }) as SpellContentDefinition;
 }
 
+export function parsePlaceDefinition(json: string | unknown): PlaceContentDefinition {
+  const source = definitionRecord(json, 'place');
+  return Object.freeze({ ...base(source, 'place'), ...parsePlaceFields(source) }) as PlaceContentDefinition;
+}
+
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
   const source = definitionRecord(json, 'shop');
   const currency = record(source.currency, '$.currency');
@@ -1259,6 +1267,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'gear': return parseGearDefinition(json);
     case 'machine': return parseMachineDefinition(json);
     case 'spell': return parseSpellDefinition(json);
+    case 'place': return parsePlaceDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }

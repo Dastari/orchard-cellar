@@ -4,7 +4,7 @@ import type { UiStudioBoardCard } from '@orchard/ui/studio';
 
 export type QuestIcon = UiStudioBoardCard['rows'][number]['icon'];
 export interface Said { readonly icon: QuestIcon; readonly text: string }
-type Names = Pick<ContentRegistry, 'items' | 'npcs' | 'quests' | 'crops' | 'creatures' | 'resources' | 'statistics' | 'spells' | 'recipes'>;
+type Names = Pick<ContentRegistry, 'items' | 'npcs' | 'quests' | 'crops' | 'creatures' | 'resources' | 'statistics' | 'spells' | 'recipes' | 'places'>;
 
 /** Work that is counted, as an author picks it: only what the world really counts today. `of` says what it is done with. */
 export interface CountedWork { readonly id: string; readonly verb: string; readonly of: 'item' | 'crop' | 'creature' | 'resource' | null; readonly what?: string }
@@ -35,6 +35,7 @@ export class QuestWords {
   item(id: string): string { return this.registry.items.get(id)?.displayName ?? plain(id); }
   person(id: string): string { return this.registry.npcs.get(id)?.displayName ?? plain(id); }
   quest(id: string): string { return this.registry.quests.get(id)?.title ?? plain(id); }
+  place(id: string): string { return this.registry.places.get(id)?.name ?? plain(id); }
   things(items: readonly QuestItemAmountContent[]): string { return listed(items.map(({ item, count }) => `${count} ${this.item(item)}`)); }
   /** What counted work is done with. */
   subject(statistic: string, subject: string): string {
@@ -80,7 +81,7 @@ export class QuestWords {
     if ('weather' in asks) return `weather: ${asks.weather}`;
     if ('moon' in asks) return `moon: ${plain(asks.moon)}`;
     if ('partySizeAtLeast' in asks) return `${asks.partySizeAtLeast} players together`;
-    return `is at ${plain(asks.inPlace)}`;
+    return `is at ${this.place(asks.inPlace)}`;
   }
   effect(does: QuestEffectContent): Said {
     switch (does.kind) {

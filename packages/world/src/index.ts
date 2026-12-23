@@ -4324,7 +4324,7 @@ function teleportPlayer(
   ctx.db.active_chest.identity.delete(position.identity);
   clearActivePlaceable(ctx, position.identity);
   ctx.db.active_dialogue.identity.delete(position.identity);
-  visitQuestPlaces(ctx, questServices, nextPosition, authorityTick);
+  visitQuestPlaces(ctx, questServices, nextPosition, authorityTick, position);
 }
 
 /** Lobby travel preserves the ordinary portal transaction, but requires a
@@ -27560,7 +27560,7 @@ export const stepWorld = spacetimedb.reducer(
         ctx.db.player_position.identity.update(next);
       });
       if (!positionUpdated) updateCounters.playerPositionNoopSkips += 1;
-      if (moved) visitQuestPlaces(ctx, questServices, nextPosition, authorityTick);
+      if (moved) visitQuestPlaces(ctx, questServices, nextPosition, authorityTick, row);
       for (const chest of ctx.db.world_chest.by_carrier.filter(row.identity)) {
         const tileX = Math.floor(player.position.x / TILE_SIZE_FIXED);
         const tileY = Math.floor(player.position.y / TILE_SIZE_FIXED);
