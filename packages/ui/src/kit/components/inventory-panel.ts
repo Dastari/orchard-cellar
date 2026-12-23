@@ -49,6 +49,10 @@ export class UiInventoryFilter {
   refresh(): void { for (const listener of this.listeners) listener(); }
 }
 
+/** Whether an item is what the player looks for: `query` in small letters, in its name or its kind. */
+export const uiInventoryMatches = (item: ItemStack, query: string, label?: (item: ItemStack) => string): boolean =>
+  item.itemKind.toLowerCase().includes(query) || (label?.(item) ?? itemDefinition(item.itemKind)?.displayName ?? '').toLowerCase().includes(query);
+
 /** The keys that page a panel's cells: PageUp and PageDown by the visible rows, Home and End, and the arrows. A
  * gamepad's shoulder buttons arrive as PageUp and PageDown (`uiGamepadPagingKeys`). */
 export const UI_INVENTORY_PAGING_KEYS = ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const;
@@ -200,8 +204,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
       if (!query) return true;
       const item = options.controller ? options.controller.model.stack({ container: options.container, index: cell.index }) : options.stack?.(cell.index);
       if (!item) return true;
-      return Boolean((item.itemKind.toLowerCase().includes(query)
-        || (options.itemLabel?.(item) ?? itemDefinition(item.itemKind)?.displayName ?? '').toLowerCase().includes(query)));
+      return uiInventoryMatches(item, query, options.itemLabel);
     });
     const key = shown.map(cell => cell.index).join(',');
     if (key === previous) return;

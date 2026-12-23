@@ -102,7 +102,8 @@ export class MachineWindowHost {
   private subject: MachineSubject | null = null;
   private window: GameMachineWindow | null = null;
   private release: (() => void) | null = null;
-  constructor(host: HTMLElement) {
+  /** `sortBag` puts the backpack in order that stands beside a bin or a freight car. */
+  constructor(host: HTMLElement, private readonly sortBag?: () => void) {
     this.overlay.className = 'machine-overlay';
     this.overlay.setAttribute('role', 'dialog');
     this.overlay.setAttribute('aria-modal', 'true');
@@ -125,6 +126,7 @@ export class MachineWindowHost {
     this.subject = subject;
     const window = this.window = new GameMachineWindow({
       pane, art: this.art, artwork: this.icons, onClose: () => this.close(), onAction: (id, of) => subject.act(id, of),
+      ...(this.sortBag ? { onSortBag: this.sortBag } : {}),
     });
     this.overlay.setAttribute('aria-label', pane.model.title);
     this.overlay.hidden = false;

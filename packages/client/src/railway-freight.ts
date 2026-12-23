@@ -3,7 +3,7 @@ import { maxStackFor } from '@orchard/sim/item-containers';
 import { roomFor, rotate, type Machine, type MachineCatalogue } from '@orchard/sim/automation';
 import { FREIGHT_GOODS, FREIGHT_PLACES, toward, type Direction, type Stack, type Tile } from '@orchard/sim/railway';
 import {
-  gameFreightPane, uiFreightCommand, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture,
+  UI_FREIGHT_SORT, gameFreightPane, uiFreightCommand, uiFreightSorts, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture,
 } from '@orchard/ui/game';
 import type { MachineSubject } from './machine-window.js';
 
@@ -82,7 +82,7 @@ export interface FreightHooks {
   readonly car: () => FreightCar | null;
   readonly around: () => FreightSurroundings | null;
   readonly revision: () => number;
-  readonly send: (action: NonNullable<ReturnType<typeof freightAction>>) => void;
+  readonly send: (action: NonNullable<ReturnType<typeof freightAction>> | { readonly op: 'sort'; readonly train: string; readonly car: number }) => void;
   readonly say: (words: string) => void;
 }
 export function freightSubject(hooks: FreightHooks): MachineSubject {
@@ -93,7 +93,9 @@ export function freightSubject(hooks: FreightHooks): MachineSubject {
   return {
     read: () => { const now = read(); return now && gameFreightPane(now.facts); },
     act(action, of) {
-      const now = read(), command = now && uiFreightCommand(action, now.facts, of);
+      const now = read();
+      if (action === UI_FREIGHT_SORT) { if (now && uiFreightSorts(now.facts)) hooks.send({ op: 'sort', train: now.car.train, car: now.car.index }); return; }
+      const command = now && uiFreightCommand(action, now.facts, of);
       if (!command) return;
       if (command.port === undefined && command.op === 'unload' && !FREIGHT_GOODS.includes(command.stack.itemKind)) {
         hooks.say('Unload that beside a bin or a hopper.');

@@ -57,6 +57,11 @@ export type RailAction =
   | { op: 'go' | 'brake' | 'reverse' | 'coal' | 'water'; train: string }
   | { op: 'schedule'; train: string; stops: Stop[] }
   | {
+      op: 'sort';
+      train: string;
+      car: number;
+    }
+  | {
       op: 'load' | 'unload';
       train: string;
       car: number;

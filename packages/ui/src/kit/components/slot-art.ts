@@ -26,6 +26,9 @@ interface UiSlotArtSource {
   readonly contentRegistry?: () => ContentRegistry | undefined;
 }
 
+/** Lies over what cannot be used here, or is not what the player looks for. */
+export const UI_SLOT_DUSK = 'rgba(43, 25, 29, 0.66)';
+
 const sources = new WeakMap<UiSlotArt, UiSlotArtSource>();
 
 /** Wraps item art for slots. See `UiSlotArt`. */

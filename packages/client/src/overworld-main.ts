@@ -412,7 +412,7 @@ const industry = industryHud(network, () => {
   // On a desktop the menus of the workshop and the railway stand on the player's card.
   const scale = currentUiScale(), height = innerHeight / scale;
   return (height - gameHudCharacterTop(innerWidth / scale, height) + 4) * scale;
-});
+}, () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); });
 /** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
 let homesteadMenus = industry.menus, addedShortcuts = 0;
 function controlPreferences(): typeof touchControlPreferences {

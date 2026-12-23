@@ -5,7 +5,7 @@ import { UI_GROUNDS, UI_STATUS_TONES, type UiGroundInks, type UiStatusState } fr
 import { paintUiSkin } from '../art.js';
 import { paintUiBar, paintUiHeading, paintUiStrip, type UiBarKind, type UiKitIconName } from '../parts.js';
 import { UI_MACHINE_LINE as LINE, icon, itemPicture, paintBeltLink, paintFlame, paintLevelLink, paintWell, text, wrap, type UiMachinePaint } from './paint.js';
-import type { UiMachineAction, UiMachineCard, UiMachineCardPart, UiMachineGoods, UiMachineModel } from './model.js';
+import { UI_STORE_SEARCH, type UiMachineAction, type UiMachineCard, type UiMachineCardPart, type UiMachineGoods, type UiMachineModel } from './model.js';
 
 /** `full`, `belts` and `small` stand on a desktop; `phone` is one column with 44 pt controls; `wide` is the same phone
  * held sideways: two columns of the same parts. */
@@ -26,10 +26,10 @@ export interface UiMachineLayout {
 export function uiMachineShape(m: UiMachineModel): string {
   const action = (a?: UiMachineAction) => a ? `${a.id}|${a.label}|${a.icon ?? ''}|${a.tone ?? ''}|${a.disabled ? 1 : 0}|${a.round ? 1 : 0}` : '';
   const goods = (g: UiMachineGoods) => `${g.slot ?? ''}|${g.name}|${g.words ? 1 : 0}|${g.fill === undefined ? 0 : 1}|${g.note ? 1 : 0}|${g.link ?? ''}`;
-  return [m.id, m.title, m.frame, m.size ?? '', m.made ? `${m.made.name}|${m.made.itemKind ?? ''}|${action(m.made.action)}` : '', m.status.title, m.status.text ?? '', m.status.progress === undefined ? 0 : 1,
+  return [m.id, m.title, m.frame, m.size ?? '', m.made ? `${m.made.name}|${m.made.itemKind ?? ''}|${action(m.made.action)}|${action(m.made.search)}` : '', m.searching ? 1 : 0, m.status.title, m.status.text ?? '', m.status.progress === undefined ? 0 : 1,
     (m.status.time ?? '').length, m.status.short?.title ?? '', m.status.short?.text ?? '', action(m.status.action), ...m.inputs.map(goods), '>', ...m.outputs.map(goods), ...(m.grid ?? []), m.need ? 1 : 0, ...(m.bag ?? []).map(b => b.itemKind), m.inputNote ?? '', action(m.collect),
     (m.goesTo ?? []).length, m.freeIn ? 1 : 0, m.freeOut ? 1 : 0, m.caption ? 1 : 0, m.note ? 1 : 0, ...m.cards.map(c => `${c.title}|${c.weight ?? 1}|${c.parts.map(part => part.kind + ('slot' in part ? part.slot ?? '' : '')).join()}`),
-    ...m.controls.left.map(action), '/', ...m.controls.right.map(action), '/', ...(m.controls.touch ?? []).map(action)].join('\n');
+    ...(m.tools ?? []).map(action), '/', ...m.controls.left.map(action), '/', ...m.controls.right.map(action), '/', ...(m.controls.touch ?? []).map(action)].join('\n');
 }
 export function uiMachineButtonWidth(action: UiMachineAction, height: number): number {
   return action.round ? height : Math.max(18, measurePixelText(action.label, 1, 'bold') + (action.icon ? 13 : 0) + 14);
@@ -57,7 +57,7 @@ export function layoutUiMachine(model: UiMachineModel, arrangement: UiMachineArr
   while (layout.height > (room.height ?? Infinity)) {
     const last = m.cards.at(-1);
     if (last && (m.cards.length > 1 || arrangement === 'wide' && m.note !== undefined) && !last.parts.some(part => 'slot' in part && part.slot)) m = { ...m, cards: m.cards.slice(0, -1) };
-    else if (arrangement === 'wide' && m.made && !m.made.action) { const rest = { ...m }; delete (rest as { made?: unknown }).made; m = rest; } else break;
+    else if (arrangement === 'wide' && m.made && !m.made.action && !m.made.search) { const rest = { ...m }; delete (rest as { made?: unknown }).made; m = rest; } else break;
     layout = arrangeMachine(m, arrangement, room);
   }
   return layout;
@@ -69,7 +69,8 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
   const touch = arrangement === 'phone' || arrangement === 'wide', spec = UI_FRAME_SPECS[m.frame], pad = arrangement === 'full' || arrangement === 'belts' ? 2 : m.frame === 'workshop' ? 1 : 0;
   const width = Math.max(160, Math.min(UI_MACHINE_WIDTHS[arrangement], room.width ?? Infinity)), high = touch ? M.thumb : M.row;
   const x = spec.inset.left + pad, w = width - spec.inset.left - spec.inset.right - pad * 2, top = spec.head + spec.inset.top + M.top;
-  const buttons = touch ? uiMachineTouchControls(m, room.bag !== false) : room.bag ? { left: [UI_MACHINE_BAG, ...m.controls.left], right: m.controls.right } : m.controls;
+  const below = touch && m.grid && !m.outputs.length ? [] : m.tools ?? [];
+  const buttons = touch ? uiMachineTouchControls(m, room.bag !== false) : room.bag ? { left: [UI_MACHINE_BAG, ...below, ...m.controls.left], right: m.controls.right } : { ...m.controls, left: [...below, ...m.controls.left] };
   const ops: Op[] = [], slots: { key: string; rect: UiRect }[] = [], controls: UiMachineControl[] = [];
   const add = (op: Op) => { ops.push(op); };
   const scrolls = m.grid?.length === 1, gridWide = scrolls ? 104 : 84;
@@ -86,6 +87,7 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     const made = m.made!, action = made.action && (touch ? { ...made.action, round: true } : made.action); let right = 0;
     if (made.icon && !made.itemKind) thing(model => model.made?.icon, left, y); else slot('made', left, y);
     if (action) { const size = uiMachineButtonWidth(action, high); right = size + 5; control(action, left + wide - size, y + (touch ? 3 : 6), size); }
+    if (made.search) { const size = uiMachineButtonWidth(made.search, high); right += size + 4; control(made.search, left + wide - right + (action ? 5 : 4), y + (touch ? 3 : 6), size); }
     add((p, model) => { text(p, left + 32, y + 6, model.made!.name, { font: 'title', width: wide - 32 - right }); text(p, left + 32, y + 18, touch ? model.made!.shortRate ?? model.made!.rate : model.made!.rate, { ink: p.ground.muted, width: wide - 32 - right }); });
     return M.head;
   };
@@ -120,13 +122,15 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
     const used = text(p, end - 12, y + 5, `${n.have} / ${n.need}`, { font: 'bold', ink, align: 'right' }); if (n.name) text(p, left + 20, y + 5, n.name, { width: end - 12 - used - 4 - left - 20 });
   });
   const heading = (left: number, y: number, wide: number, title: string) => add(p => paintUiHeading(p.context, p.art, p.ground, left, y, wide, title));
+  /** What stands over a grid of places: its name, or the search field while it is open. */
+  const gridHeading = (left: number, y: number, wide: number) => { if (m.searching) slots.push({ key: UI_STORE_SEARCH, rect: { x: left, y: y - 5, width: wide, height: 16 } }); else heading(left, y, wide, m.inputTitle ?? 'Input'); };
   const inputTitle = m.inputTitle ?? 'Input', outputTitle = m.outputTitle ?? 'Output';
 
   /** Input, machine, output side by side. */
   const flowFull = (left: number, y: number, wide: number) => {
     const outs = m.outputs.length > 0, inWide = m.grid ? gridWide : 70, outWide = outs ? 70 : 0, gap = m.grid ? 15 : 18, wellX = left + inWide + gap, wellW = wide - inWide - outWide - gap * (outs ? 2 : 1), outX = left + wide - outWide, item = 13;
     add((p, model) => { paintWell(p, { x: wellX, y: y + 1, width: wellW, height: 102 }, model.hero); if (model.caption) text(p, wellX + wellW / 2, y + 106, model.caption, { ink: p.ground.muted, align: 'center' }); });
-    heading(left, y, inWide, inputTitle); if (outs) heading(outX, y, outWide, outputTitle);
+    if (m.grid) gridHeading(left, y, inWide); else heading(left, y, inWide, inputTitle); if (outs) heading(outX, y, outWide, outputTitle);
     let v = y + item;
     if (m.grid) { places(left, v); add((p, model) => paintLevelLink(p, 'arrow', model.inputs[0]?.linkState ?? 'empty', left + inWide, wellX, y + 56)); }
     else {
@@ -167,9 +171,11 @@ function arrangeMachine(m: UiMachineModel, arrangement: UiMachineArrangement, ro
   };
   /** A workbench on a phone: its nine places beside what comes out. */
   const flowBench = (left: number, y: number, wide: number) => {
-    heading(left, y, 84, inputTitle); places(left, y + 13);
+    gridHeading(left, y, gridWide); places(left, y + 13);
     // A barrel has no place for what comes out: its crops cure where they lie, so the room is for the barrel itself.
-    if (!m.outputs.length) { add((p, model) => { paintWell(p, { x: left + gridWide + 6, y: y + 2, width: wide - gridWide - 6, height: 100 }, model.hero); }); return scrolls ? 112 : 106; }
+    if (!m.outputs.length) {
+      const tools = m.tools ?? [], from = left + gridWide + 6, room = wide - gridWide - 6; tools.forEach((action, k) => control(action, from + k * (high + 5), y + 102 - high));
+      add((p, model) => { paintWell(p, { x: from, y: y + 2, width: room, height: tools.length ? 96 - high : 100 }, model.hero); }); return scrolls ? 112 : 106; }
     const outX = left + wide - 60; heading(outX, y, 60, outputTitle); slot(m.outputs[0]?.slot, outX, y + 13); words(model => model.outputs[0]!, outX, y + 45, 60);
     add((p, model) => paintLevelLink(p, 'arrow', model.outputs[0]?.linkState ?? 'empty', left + 84, outX, y + 26)); if (m.collect) control(m.collect, outX, y + 78, 60, touch ? M.thumb : M.row); return 106;
   };
