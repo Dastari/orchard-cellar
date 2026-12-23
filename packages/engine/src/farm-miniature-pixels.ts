@@ -123,3 +123,56 @@ export function layMiniature(target: Uint8ClampedArray, width: number, height: n
     for (let c = 0; c < 3; c += 1) target[o + c] = target[o + c]! * (1 - alpha / 255);
   }
 }
+
+/* ---- The whole farm ---- */
+
+/** Picture pixels of a farm tile, and farm tiles each way: the farm stands on three island tiles at the island's double detail. */
+export const MINIATURE_CELL = 3, MINIATURE_TILES = 32, MINIATURE_WIDTH = MINIATURE_CELL * MINIATURE_TILES;
+/** Rows above the land for what stands at its back, and below it for the way from the gate to where one enters. */
+export const MINIATURE_HEAD = 12, MINIATURE_WAY = 32, MINIATURE_HEIGHT = MINIATURE_HEAD + MINIATURE_WIDTH + MINIATURE_WAY;
+const PATH_COLOUR = [184, 121, 79], SOIL_COLOUR = [125, 74, 52], PATH_LEFT = 15, PATH_RIGHT = 17, PATH_TOP = 28;
+const isPath = (x: number, y: number): boolean => y >= PATH_TOP && x >= PATH_LEFT && x <= PATH_RIGHT;
+
+export interface MiniatureStanding { readonly picture: MiniaturePicture; /** Farm tile. */ readonly x: number; readonly y: number }
+/**
+ * Lays a farm out: the path, the dug soil (`y * 32 + x`) and what stands on it, from the back to the front. The ground
+ * itself stays clear, so grass, snow or sand of the island shows through, which is also what the farm itself stands on.
+ */
+export function paintFarmMiniature(soil: ReadonlySet<number>, standing: Iterable<MiniatureStanding>): Uint8ClampedArray {
+  const rgba = new Uint8ClampedArray(MINIATURE_WIDTH * MINIATURE_HEIGHT * 4), cell = MINIATURE_CELL;
+  const isSoil = (x: number, y: number): boolean => x >= 0 && x < MINIATURE_TILES && soil.has(y * MINIATURE_TILES + x);
+  const put = (x: number, y: number, colour: readonly number[], light: number): void => {
+    const o = ((y + MINIATURE_HEAD) * MINIATURE_WIDTH + x) * 4;
+    if (y + MINIATURE_HEAD >= MINIATURE_HEIGHT) return;
+    for (let c = 0; c < 3; c += 1) rgba[o + c] = colour[c]! * light;
+    rgba[o + 3] = 255;
+  };
+  for (let y = 0; y * cell < MINIATURE_WIDTH + MINIATURE_WAY; y += 1) for (let x = 0; x < MINIATURE_TILES; x += 1) {
+    const path = isPath(x, y);
+    if (!path && !isSoil(x, y)) continue;
+    for (let j = 0; j < cell; j += 1) for (let i = 0; i < cell; i += 1) {
+      const first = i === 0, last = i === cell - 1, top = j === 0, bottom = j === cell - 1;
+      const light = path
+        ? (first && !isPath(x - 1, y)) || (last && !isPath(x + 1, y)) || (top && !isPath(x, y - 1)) ? .62 : (x * 7 + i * 3 + y * 5 + j) % 11 === 0 ? 1.12 : 1
+        : (first && !isSoil(x - 1, y)) || (top && !isSoil(x, y - 1)) ? .62 : (last && !isSoil(x + 1, y)) || (bottom && !isSoil(x, y + 1)) ? .74 : top ? 1.14 : bottom ? .82 : 1;
+      put(x * cell + i, y * cell + j, path ? PATH_COLOUR : SOIL_COLOUR, light);
+    }
+  }
+  for (const { picture, x, y } of standing) layMiniature(rgba, MINIATURE_WIDTH, MINIATURE_HEIGHT, picture, x * cell + (cell >> 1), (y + 1) * cell + MINIATURE_HEAD);
+  return rgba;
+}
+
+/** Half as large, for a world shown at one screen pixel for each native one: four pixels become one, solid or clear. */
+export function halveMiniature(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
+  const w = width >> 1, h = height >> 1, out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    let r = 0, g = 0, b = 0, solid = 0, shadow = 0;
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+      const i = ((y * 2 + dy) * width + x * 2 + dx) * 4;
+      if (rgba[i + 3] === 255) { r += rgba[i]!; g += rgba[i + 1]!; b += rgba[i + 2]!; solid += 1; } else shadow += rgba[i + 3]!;
+    }
+    const o = (y * w + x) * 4;
+    if (solid >= 2) { out[o] = r / solid; out[o + 1] = g / solid; out[o + 2] = b / solid; out[o + 3] = 255; } else if (shadow > 0) out[o + 3] = shadow / 4;
+  }
+  return out;
+}

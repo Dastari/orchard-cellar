@@ -469,8 +469,13 @@ export function buildTopsideStaticQueries(
     .where((row) => row.overworldTileX.gte(homesteadMinX)).where((row) => row.overworldTileX.lte(homesteadMaxX))
     .where((row) => row.overworldTileY.gte(homesteadMinY)).where((row) => row.overworldTileY.lte(homesteadMaxY));
 
+  // What stands on those farms, for their small pictures. A farm without a row yet shows its tent.
+  const homesteadLayouts = tables.homesteadLayout
+    .where((row) => row.overworldTileX.gte(homesteadMinX)).where((row) => row.overworldTileX.lte(homesteadMaxX))
+    .where((row) => row.overworldTileY.gte(homesteadMinY)).where((row) => row.overworldTileY.lte(homesteadMaxY));
+
   const core = [resources, soil, crops, placeables, hives, surfaces];
-  const auxiliary = [portals, campfires, homesteads];
+  const auxiliary = [portals, campfires, homesteads, homesteadLayouts];
   return {
     core,
     auxiliary,

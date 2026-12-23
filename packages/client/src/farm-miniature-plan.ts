@@ -1,4 +1,4 @@
-import type { ContentRegistry } from '@orchard/sim';
+import { runtimeCropDefinition, type ContentRegistry } from '@orchard/sim';
 import { machineCatalogue } from '@orchard/sim/automation';
 import { connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectIndex, connectedObjectResolvedFrame, type ConnectedObjectCell } from '@orchard/sim/connected-objects';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
@@ -40,7 +40,8 @@ const MACHINES: Readonly<Record<string, Readonly<Record<string, MachineArt>>>> =
 /** `resourceArt` names the drawing of a resource where the table above does not: the game asks its own art. */
 export function farmMiniaturePlan(layout: string, registry: ContentRegistry, resourceArt: (asset: string) => string | null = () => null): FarmPlan | null {
   const things = decodeFarmSnapshot(layout);
-  if (things.length === 0) return null;
+  // Land with nothing on it but its wild trees is still a tent in the grass.
+  if (things.every(({ look }) => look.startsWith('resource:'))) return null;
   const pieces: FarmPiece[] = [], soil = new Set<number>(), lights: { x: number; y: number; strength: number }[] = [];
   const catalogue = connectedObjectCatalogue(registry.tilesets), machines = machineCatalogue(registry);
   const fence = registry.objects.get('object:fence'), fenceFamily = connectedObjectDefinitionFamily(fence, catalogue);
@@ -55,7 +56,7 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, res
   for (const { look, x, y } of things) {
     if (look === 'soil') { soil.add(y * FARM_TILES + x); continue; }
     const colon = look.indexOf(':'), kind = colon < 0 ? look.split('/')[0]! : look.slice(0, colon), [name = '', state = ''] = look.slice((colon < 0 ? kind.length : colon) + 1).split('/');
-    if (kind === 'crop') pieces.push({ asset: `crop_cf_${name}`, animation: 'base', frame: Number(state) || 0, role: 'crop', x, y });
+    if (kind === 'crop') pieces.push({ asset: runtimeCropDefinition(registry, name)?.assetKey ?? `crop_cf_${name}`, animation: 'base', frame: Number(state) || 0, role: 'crop', x, y });
     else if (kind === 'object') {
       const definition = registry.objects.get(`object:${name}`);
       if (definition === undefined) continue;
@@ -64,9 +65,9 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, res
       if (family !== null) cells.push(cell(family, x, y, definition));
       const lit = state !== 'off', { sprite, light, collision } = resolveObjectDefinitionAppearance(definition, { open: false, lit });
       if (sprite === null) continue;
-      const [wide, deep] = [collision?.footprint?.[0] ?? 1, collision?.footprint?.[1] ?? 1];
-      pieces.push({ asset: sprite.asset, animation: sprite.animation, frame: 0, role: name === 'fence_gate' ? 'fence' : wide * deep >= 4 ? 'building' : 'thing', x, y });
-      if (light !== null && lit) lights.push({ x, y, strength: wide * deep >= 4 ? 1 : 0 });
+      const large = (collision?.footprint.length ?? 1) * (collision?.footprint[0]?.length ?? 1) >= 6;
+      pieces.push({ asset: sprite.asset, animation: sprite.animation, frame: 0, role: name === 'fence_gate' ? 'fence' : large ? 'building' : 'thing', x, y });
+      if (light !== null && lit) lights.push({ x, y, strength: large ? 1 : 0 });
     } else if (kind === 'resource') {
       const visual = registry.resources.get(`resource:${name}`)?.visual;
       if (visual === undefined) continue;

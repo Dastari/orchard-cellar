@@ -8,7 +8,9 @@ import { pathToFileURL } from 'node:url';
 import { createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
 import { bootstrapContentRegistry, connectedObjectCatalogue, connectedObjectResolvedFrame } from '@orchard/sim';
 import { SpritePixels, type FramePixels } from '../packages/tools/src/bounds/pixels.js';
-import { layMiniature, shrinkForMiniature, type MiniaturePicture, type MiniatureRole } from '../packages/engine/src/farm-miniature-pixels.js';
+import { farmMiniaturePlan } from '../packages/client/src/farm-miniature-plan.js';
+import { encodeFarmSnapshot } from '../packages/sim/src/farm-snapshot.js';
+import { MINIATURE_CELL, MINIATURE_WIDTH, paintFarmMiniature, shrinkForMiniature, type MiniaturePicture, type MiniatureRole } from '../packages/engine/src/farm-miniature-pixels.js';
 import { GATE_X, SAMPLE_FARMS, TENT } from './farm-miniature-samples.js';
 import mapping from '../packages/assets/props/automation_mapping.json' with { type: 'json' };
 
@@ -66,22 +68,19 @@ function plain() {
   const c = createCanvas(SIZE, SIZE + HEAD), k = c.getContext('2d'); k.imageSmoothingEnabled = true; k.imageSmoothingQuality = 'high';
   k.drawImage(trueFarm(), 0, 0, 1024, 1152, 0, 0, SIZE, SIZE + HEAD); return c;
 }
-const PATH_COLOUR = [184, 121, 79], SOIL_COLOUR = [125, 74, 52];
-function helped() {
-  const rgba = new Uint8ClampedArray(SIZE * (SIZE + HEAD) * 4);
-  const ground = (x: number, y: number, c: readonly number[]) => { const o = ((y + HEAD) * SIZE + x) * 4; rgba.set([...c, 255], o); };
-  const mix = (c: readonly number[], f: number) => c.map(v => v * f);
-  for (let y = 0; y < 32; y += 1) for (let x = 0; x < 32; x += 1) { const path = isPath(x, y), soil = isSoil.has(`${x},${y}`); if (!path && !soil) continue;
-    for (let j = 0; j < 3; j += 1) for (let i = 0; i < 3; i += 1) {
-      const rim = path ? (i === 0 && !isPath(x - 1, y)) || (j === 0 && !isPath(x, y - 1) && y > 28) : (i === 0 && !isSoil.has(`${x - 1},${y}`)) || (j === 0 && !isSoil.has(`${x},${y - 1}`));
-      const low = !path && ((i === 2 && !isSoil.has(`${x + 1},${y}`)) || (j === 2 && !isSoil.has(`${x},${y + 1}`)));
-      ground(x * 3 + i, y * 3 + j, mix(path ? PATH_COLOUR : SOIL_COLOUR, rim ? .62 : low ? .74 : path ? ((x * 7 + i * 3 + y * 5 + j) % 11 === 0 ? 1.12 : 1) : j === 0 ? 1.14 : j === 2 ? .82 : 1)); } }
-  for (const p of pieces) {
-    let small = shrunk.get(p.key);
-    if (small === undefined) shrunk.set(p.key, small = shrinkForMiniature({ ...p.frame, anchorX: p.ax, anchorY: p.ay }, p.role, 3));
-    layMiniature(rgba, SIZE, SIZE + HEAD, small, p.x * 3 + 1, (p.y + 1) * 3 + HEAD);
-  }
-  return image({ width: SIZE, height: SIZE + HEAD, rgba });
+/** The farm as the game itself puts it together. */
+function helped(redrawn = true) {
+  const plan = farmMiniaturePlan(encodeFarmSnapshot(things), registry)!;
+  const standing = plan.pieces.flatMap(({ asset, animation, frame, role, x, y, anchor }) => {
+    const key = `${asset}/${animation}/${frame}/${redrawn}`; let small = shrunk.get(key);
+    if (small === undefined) {
+      const art = pixels.frame({ asset, animation, frame }, redrawn);
+      if (art === null) { process.stderr.write(`no art: ${asset}\n`); return []; }
+      shrunk.set(key, small = shrinkForMiniature({ ...art, anchorX: anchor?.[0] ?? art.anchor[0], anchorY: anchor?.[1] ?? art.anchor[1] + 1 }, role, MINIATURE_CELL));
+    }
+    return [{ picture: small, x, y }];
+  });
+  return image({ width: MINIATURE_WIDTH, height: HEAD + SIZE, rgba: paintFarmMiniature(plan.soil, standing).slice(0, MINIATURE_WIDTH * (HEAD + SIZE) * 4) });
 }
 async function models() {
   const at = option('models'); if (at === undefined) return null;
@@ -114,7 +113,7 @@ function scene(k: SKRSContext2D, w: number, h: number, farm: ReturnType<typeof c
   const glow = (x: number, y: number, r: number, a: number) => { const X = 3 * T + x * 3 + 1, Y = 7 * T - 32 - SIZE + (y + 1) * 3 - 3, g = k.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, `rgba(255,190,90,${a})`); g.addColorStop(1, 'rgba(255,150,60,0)'); k.save(); k.globalCompositeOperation = 'lighter'; k.fillStyle = g; k.fillRect(X - r, Y - r, r * 2, r * 2); k.restore(); k.fillStyle = '#ffe08a'; k.fillRect(X, Y - 2, 2, 2); };
   glow(TENT.x, TENT.y - 1, 22, .55); for (const t of things) if (/torch|campfire/.test(t.look)) glow(t.x, t.y - 1, 16, .6); else if (/barn|coop|greenhouse|shed/.test(t.look)) glow(t.x, t.y - 1, 14, .4);
 }
-const variants = [['a  plain shrunk render', plain()], ['b  shrunk with help: sharper, dark edge, larger', helped()], ['c  approved small models at the real places', await models()]] as const;
+const variants = [['a  plain shrunk render', plain()], ['b  shrunk with help: sharper, dark edge, larger', helped()], option('native') === undefined ? ['c  approved small models at the real places', await models()] : ['b from the native drawings', helped(false)]] as const;
 const W = 11 * 32, H = 9 * 32, shown = variants.filter(([, art]) => art !== null), zoom = 4, big = (SIZE + 24) * zoom;
 const sheet = createCanvas(shown.length * (big + 12) + 12, 34 + 512 + 30 + big + 30 + H * 2 + 40), k = sheet.getContext('2d');
 k.fillStyle = '#1b1a22'; k.fillRect(0, 0, sheet.width, sheet.height); k.fillStyle = '#ffffff'; k.font = '16px sans-serif';
