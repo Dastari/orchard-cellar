@@ -48,10 +48,19 @@ function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan
   const roomAt = (x: number, y: number, ground: Ground, apart: number) => inMainIsland(x, y) && plan.ground(x, y) === ground && !solid(x, y) && !slope(x, y) && !AREA.slice(0, apart).some(([dx, dy]) => taken.has(key(x + dx, y + dy)))
     && !AREA.slice(0, 9).some(([dx, dy]) => plan.ground(x + dx, y + dy) === 'fresh_water' || plan.ground(x + dx, y + dy) === 'sea')
     && !stairs.some(([sx, sy]) => Math.abs(sx - x) <= 3 && Math.abs(sy - y) <= 3);
+  // The waterline of a pool runs through the shore tiles that touch it, so a tree there has its foot in the water.
+  const byPool = (x: number, y: number) => AREA.slice(0, 9).some(([dx, dy]) => plan.biome(x + dx, y + dy) === 'oasis_water');
   for (const row of [...tables.world_resource ?? []].sort((a, b) => Number(a.id) - Number(b.id))) {
     const x = Number(row.tileX), y = Number(row.tileY);
     const sand = row.kind !== 'tree_palm' && (plan.ground(x, y) === 'beach' && plan.groundBefore(x, y) !== 'beach' || plan.biome(x, y) === 'desert_shore' && plan.groundBefore(x, y) !== 'desert' && row.kind !== 'tree_acacia');
-    if (!isWildTree(row) || Number(row.spaceId ?? 0) !== 0 || !inMainIsland(x, y) || was(x, y) || !solid(x, y) && !sand && !(slope(x, y) && plan.level(x, y) > plan.levelBefore(x, y))) continue;
+    if (!isWildTree(row) || Number(row.spaceId ?? 0) !== 0 || !inMainIsland(x, y) || was(x, y) || !solid(x, y) && !sand && !byPool(x, y) && !(slope(x, y) && plan.level(x, y) > plan.levelBefore(x, y))) continue;
+    // On the shore of a pool a step back is enough, and palms and acacias may stay on the sand.
+    if (byPool(x, y)) {
+      const kinds: readonly Ground[] = sand || row.kind !== 'tree_palm' && row.kind !== 'tree_acacia' ? ['dry_grass', 'grass'] : ['desert', 'dry_grass', 'grass'];
+      const back = [5, 1].reduce<readonly [number, number] | undefined>((found, apart) => found ?? AREA.map(([dx, dy]) => [x + dx, y + dy] as const).find(([tx, ty]) => !byPool(tx, ty) && kinds.some(kind => roomAt(tx, ty, kind, apart))), undefined);
+      if (back === undefined) throw new Error(`no room on the shore near ${x},${y} for ${String(row.kind)}`);
+      taken.delete(key(x, y)); taken.add(key(...back)); moved.push({ id: String(row.id), kind: String(row.kind), from: [x, y], to: back }); continue;
+    }
     // Clear of its neighbours where it can be, and in a dense wood at least on a tile of its own.
     const near = AREA.map(([dx, dy]) => [x + dx, y + dy] as const), ground = plan.groundBefore(x, y), others = (['dry_grass', 'grass'] as const).filter(other => other !== ground);
     const spot = [9, 1].flatMap(apart => [ground, ...others].map(kind => [apart, kind] as const)).reduce<readonly [number, number] | undefined>((found, [apart, kind]) => found ?? near.find(([tx, ty]) => roomAt(tx, ty, kind, apart)), undefined);

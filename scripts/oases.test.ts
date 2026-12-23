@@ -13,7 +13,7 @@ function island(): MapDocumentV3 {
   fill(344, 476, 5, 'freshwater'); fill(499, 490, 5, 'freshwater');
   return normalizeMapDocumentV3({ ...migrateMapDocumentV2(createEmptyMapDocument({ id: 'oases-test', title: 'Oases', width: 620, height: 620 })), cells });
 }
-const tables = { world_resource: [{ id: 1, kind: 'tree_oak', tileX: 506, tileY: 490 }, { id: 2, kind: 'tree_palm', tileX: 492, tileY: 490 }, { id: 3, kind: 'fish_pool', tileX: 499, tileY: 489 }, { id: 4, kind: 'tree_oak', tileX: 499, tileY: 501 }] };
+const tables = { world_resource: [{ id: 1, kind: 'tree_oak', tileX: 506, tileY: 490 }, { id: 2, kind: 'tree_palm', tileX: 492, tileY: 490 }, { id: 3, kind: 'fish_pool', tileX: 499, tileY: 489 }, { id: 4, kind: 'tree_oak', tileX: 499, tileY: 501 }, { id: 5, kind: 'tree_palm', tileX: 505, tileY: 490 }] };
 const NOTHING = { tiles: [], areas: [] };
 
 describe('the shores of the oases', () => {
@@ -30,10 +30,12 @@ describe('the shores of the oases', () => {
     expect(faultsAfter).toEqual([]); expect(surveyMapDocument(document, MAIN_ISLAND)).toEqual([]);
   }, 30_000);
 
-  it('changes nothing far from them, and moves only the trees that do not grow on sand', () => {
+  it('changes nothing far from them, and moves only the trees that do not grow on sand or would stand in the waterline', () => {
     for (const [x, y] of plan.changed()) expect(Math.min(Math.hypot(x - 344, y - 476), Math.hypot(x - 499, y - 490))).toBeLessThan(17);
-    expect(moved.map(({ id }) => id)).toEqual(['1']); expect(plan.ground(...moved[0]!.to as [number, number])).toBe('grass');
-    expect(document.resourcePlacements).toMatchObject([{ id: '1', originTileX: 506, originTileY: 490 }]);
+    expect(moved.map(({ id }) => id)).toEqual(['1', '5']); expect(plan.ground(...moved[0]!.to as [number, number])).toBe('grass');
+    expect(document.resourcePlacements).toMatchObject([{ id: '1', originTileX: 506, originTileY: 490 }, { id: '5', originTileX: 505, originTileY: 490 }]);
+    const [px, py] = moved[1]!.to; expect(Math.hypot(px - 505, py - 490)).toBeLessThan(4);
+    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) expect(plan.biome(px + dx, py + dy)).not.toBe('oasis_water');
   });
 
   it('leaves the ground of a camp alone, is done once, and has its own name for publishing', () => {
