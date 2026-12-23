@@ -192,7 +192,7 @@ export class MapPaintSession {
       const around = new Map<string, number>(), own = new Set(tiles.map(tile => mapCellKey(tile.tileX, tile.tileY))); for (const tile of wide) if (!own.has(mapCellKey(tile.tileX, tile.tileY))) { const other = resolvedMapBiomeAt(document, tile.tileX, tile.tileY); if (other !== biome) around.set(other, (around.get(other) ?? 0) + 1); }
       const most = [...around].sort((a, b) => b[1] - a[1])[0]?.[0], over = PAINT_SETS.find(entry => { const paint = entry.paint(0); return paint.kind === 'ground' && paint.biome === most; }); if (over) ideas.push({ name: 'Paint it over', paint: over.paint(0), tiles }); }
     else if (fault.kind === 'ground_border_missing') ideas.push({ name: 'Put grass between', paint: grass, tiles: wide }, { name: 'More grass between', paint: grass, tiles: wider });
-    else if (fault.kind === 'water_drop_without_fall' || fault.kind === 'fall_off_river' || fault.kind === 'fall_without_cliff') ideas.push(...this.#straightCliff(tiles), { name: 'Make it a river', paint: water, tiles: wide });
+    else if (fault.kind === 'water_drop_without_fall' || fault.kind === 'fall_off_river' || fault.kind === 'fall_without_cliff') ideas.push(...this.#straightCliff(tiles), ...this.#straightRiver(tiles), { name: 'Make it a river', paint: water, tiles: wide });
     const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }; for (const { tileX, tileY } of tiles) { box.minX = Math.min(box.minX, tileX); box.minY = Math.min(box.minY, tileY); box.maxX = Math.max(box.maxX, tileX); box.maxY = Math.max(box.maxY, tileY); }
     const around = { minX: Math.max(0, box.minX - 6), minY: Math.max(0, box.minY - 6), maxX: Math.min(document.width - 1, box.maxX + 6), maxY: Math.min(document.height - 1, box.maxY + 6) }, now = terrainPaintFaultsOf(document, around).length;
     const tried = ideas.map(idea => { const stroke = this.#newStroke(idea.paint); stroke.add(idea.tiles); if (stroke.empty) return { ...idea, left: Infinity }; const cells = { ...Object.fromEntries(stroke.cells()) }, after = { ...document, cells: Object.assign(Object.create(document.cells) as MapDocumentV3['cells'], cells) }; return { ...idea, left: terrainPaintFaultsOf(after, around).length }; });
@@ -210,6 +210,14 @@ export class MapPaintSession {
       const step = columns.flatMap(tileX => Array.from({ length: last - first }, (_, index) => ({ tileX, tileY: first + 1 + index })));
       return [foot, foot + 1].map(elevation => ({ name, paint: { kind: 'level', elevation } as const, tiles: step }));
     }));
+  }
+  /** A river that bends right at its waterfall: the bend is filled in, or the narrow side made as wide as the rest. */
+  #straightRiver(tiles: readonly MapPoint[]): { name: string; paint: TerrainPaint; tiles: MapPoint[] }[] {
+    const name = 'Straighten the river', xs = tiles.map(({ tileX }) => tileX), ys = tiles.map(({ tileY }) => tileY), left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+    const rows = Array.from({ length: bottom - top + 3 }, (_, index) => top - 1 + index), wet = (tileX: number, tileY: number) => resolvedMapBiomeAt(this.document, tileX, tileY) === 'freshwater' || resolvedMapBiomeAt(this.document, tileX, tileY) === 'waterfall';
+    const grass: TerrainPaint = { kind: 'ground', biome: 'meadow', surface: 'grass' }, water: TerrainPaint = { kind: 'water', biome: 'freshwater' }, inside = Array.from({ length: Math.max(0, right - left - 1) }, (_, index) => left + 1 + index);
+    return [...[[left - 1, left - 2], [right + 1, right + 2], [left - 1, left - 2, right + 1, right + 2], [left], [right]].map(columns => ({ name, paint: grass, tiles: rows.flatMap(tileY => columns.map(tileX => ({ tileX, tileY }))).filter(({ tileX, tileY }) => wet(tileX, tileY)) })),
+      { name, paint: water, tiles: rows.flatMap(tileY => inside.map(tileX => ({ tileX, tileY }))) }].filter(({ tiles: all }) => all.length > 0);
   }
   applyFix(place: PaintFaultPlace, fix: PaintFix): void { this.paint(fix.paint, fix.tiles, fix.name.toLowerCase()); if (this.places.length === 0) this.news = { state: 'ready', title: 'Mended' }; this.invalidate(); }
   runCheck(): void {
