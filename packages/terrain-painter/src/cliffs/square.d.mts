@@ -1,4 +1,5 @@
 import type { PainterCell } from '../pack.js';
+import type { MeetingLand } from './mix.mjs';
 
 export interface WallStair {
   /** Upper contour. */
@@ -14,8 +15,8 @@ export interface WallSquareInput {
   readonly y0: number;
   /** Height of a map tile, 0..15. */
   readonly level: (x: number, y: number) => number;
-  /** Rock of a map tile, a name of `STYLES`. */
-  readonly kind: (x: number, y: number) => string;
+  /** Rock of a map tile, a name of `STYLES`; where lands meet, how much of the tile belongs to each. */
+  readonly kind: (x: number, y: number) => string | readonly MeetingLand[];
   /** Every stair up to 12 tiles round the square. */
   readonly stairs?: readonly WallStair[];
   /** Colour of the painted ground at a map pixel (32 a tile); null for water. */
@@ -29,6 +30,8 @@ export interface WallSquare {
   readonly height: number;
   readonly data: Uint8ClampedArray;
   readonly cells: readonly PainterCell[];
+  /** Where one can stand at the edges of raised ground: four rows of four quarters for a map tile, # = closed. */
+  readonly solid: readonly { readonly x: number; readonly y: number; readonly rows: readonly string[] }[];
 }
 
 export const VERSION: number;
