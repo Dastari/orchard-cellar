@@ -10,8 +10,9 @@
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
  *   2. `apply.ts --make-room`, then `native-island-publication.ts`: the new map and its verified chunks, offline.
  *   3. Stages the chunks that changed and calls `publishLiveMapWithChunks` with the revision it read, as Studio does.
- *      Where a player stands on a place that becomes solid, or a boat would lose its water or its shore, it makes the map again around them, three
- *      times at most: they may be away for weeks. Then, and for people and animals, it waits and looks again, `--tries` times.
+ *      Where a player, a person or a horse stands on a place that becomes solid, or a boat would lose its water or its shore, it makes the map again
+ *      around them, three times at most: a player may be away for weeks, and a horse walks only while somebody is near. Then, and for wild animals,
+ *      it waits and looks again, `--tries` times.
  *   4. Reads the map back and writes `published.json`, `changed-chunks.json` and `undo/`.
  * It moves and deletes nothing of a player. It refuses when the content of the world is not the content of this checkout, when the
  * chunks do not belong to the map or to the art of this checkout, and when a dry run in <directory> saw another revision or content.
@@ -224,10 +225,10 @@ export async function main(argv: readonly string[]): Promise<void> {
         }
         attempt--; continue;
       }
-      const boats = solid.boats(tables).map(boatLine), players = walkersOn({ player_position: tables.player_position ?? [] }, solid.shut);
+      const boats = solid.boats(tables).map(boatLine), still = walkersOn({ player_position: tables.player_position ?? [], world_npc: (tables.world_npc ?? []).filter(row => !isWildAnimal(row)) }, solid.shut);
       // The map from before gives a boat no more than it had; it stays where it is, and nothing of it is lost.
       if (undo && boats.length > 0) say(`with the old ground these boats are worse off: ${boats.join(', ')}`);
-      if (!undo && made <= 3 && boats.length + players.length > 0) { say(`making the map again around ${[...players, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
+      if (!undo && made <= 3 && boats.length + still.length > 0) { say(`making the map again around ${[...still, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
       const standing = [...walkersOn(tables, solid.shut, solid.deep), ...(undo ? [] : boats)];
       if (standing.length > 0) { const why = `where something solid comes stands ${standing.slice(0, 5).join(', ')}`; if (mode === 'dry-run') { say(`would wait: ${why}`); break; } await wait(attempt, why); continue; }
       if (mode === 'dry-run') break;
