@@ -80,15 +80,24 @@ export interface WalkGround {
 /** The areas of a part of the picture, one byte for each world pixel as it is drawn. A place where somebody can stand counts at the
  * pixel under their soles; what is blocked counts where it lies. `step`: every how many pixels somebody is tried. */
 export function walkAreas(part: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }, cover: WalkCover, ground: WalkGround, step = 2): Uint8Array {
-  const { left, top, width, height } = part, { collision } = ground, areas = new Uint8Array(width * height), U = FIXED_UNITS_PER_PIXEL, T = TILE_SIZE_PIXELS, last = top + height + ground.highest;
+  const { left, top, width, height } = part, { collision } = ground, areas = new Uint8Array(width * height), stood = new Uint8Array(width * height), U = FIXED_UNITS_PER_PIXEL, T = TILE_SIZE_PIXELS, last = top + height + ground.highest;
   const near = { ...collision, obstacles: (collision.obstacles ?? []).filter(box => box.right / U > left - 8 && box.left / U < left + width + 8 && box.bottom / U > top - 16 && box.top / U < last + 16) };
   const mark = (x: number, y: number, area: number, over: boolean) => { if (x < left || y < top || x >= left + width || y >= top + height) return; const at = (y - top) * width + x - left; if (over || areas[at]! < area) areas[at] = area; };
   // What lies hidden behind higher ground counts too: somebody can stand there.
   for (let soles = Math.floor(top / step) * step; soles < last + step; soles += step) for (let x = Math.floor(left / step) * step; x < left + width; x += step) {
     const footY = soles + WALK_SOLES, lift = ground.lift(x, footY), y = soles - lift; if (y <= top - step || y >= top + height || positionCollides({ x: x * U, y: footY * U }, near)) continue;
-    const area = walkAreaOf(cover.sight(x, Math.round(footY - lift), ground.before(x, footY))); if (area) for (let dy = 0; dy < step; dy++) for (let dx = 0; dx < step; dx++) mark(x + dx, Math.round(y) + dy, area, false);
+    const area = walkAreaOf(cover.sight(x, Math.round(footY - lift), ground.before(x, footY))), row = Math.round(y);
+    if (row >= top && row < top + height && x >= left) stood[(row - top) * width + x - left] = 1;
+    if (area) for (let dy = 0; dy < step; dy++) for (let dx = 0; dx < step; dx++) mark(x + dx, row + dy, area, false);
   }
+  const free = (x0: number, y0: number, y1: number): boolean => {
+    for (let y = Math.max(top, y0); y < Math.min(top + height, y1); y++) for (let x = Math.max(left, x0); x < Math.min(left + width, x0 + T); x++) if (stood[(y - top) * width + x - left]) return true;
+    return false;
+  };
   for (let tileY = Math.floor(top / T); tileY * T < last; tileY++) for (let tileX = Math.floor(left / T); tileX * T < left + width; tileX++) {
+    // The front of a wall (its first row still carries the soles of whoever stands at the edge): between the ground on it and the lower ground south of it nobody can stand. On stairs somebody does.
+    const foot = (tileY + 1) * T, wall = foot - Math.round(ground.tileLift(tileX, tileY)), base = foot - Math.round(ground.tileLift(tileX, tileY + 1));
+    if (wall < base && wall < top + height && base > top && !free(tileX * T, wall + 1, base)) for (let y = wall; y < base; y++) for (let x = tileX * T; x < tileX * T + T; x++) mark(x, y, WALK_BLOCKED, true);
     if (!collisionTileIsBlockedAtPlane(collision, tileX, tileY, ground.plane(tileX, tileY))) continue;
     const y0 = tileY * T - Math.round(ground.tileLift(tileX, tileY)); if (y0 + T <= top || y0 >= top + height) continue;
     for (let y = y0; y < y0 + T; y++) for (let x = tileX * T; x < tileX * T + T; x++) mark(x, y, WALK_BLOCKED, true);

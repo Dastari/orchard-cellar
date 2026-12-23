@@ -46,5 +46,12 @@ describe('where one can walk', () => {
     const area = (y: number) => WALK_AREAS[areas[y * W + 80]!]!;
     // The lowest step of the ground behind is covered at the legs, farther north one stands free.
     expect(area(95)).toBe('behind'); expect(area(70)).toBe('free'); expect(area(120)).toBe('free');
+    // Nobody can stand on the front of the step; right below it the lower ground is free again.
+    expect(area(127)).toBe('free'); expect(area(128)).toBe('blocked'); expect(area(143)).toBe('blocked'); expect(area(144)).toBe('free');
+  });
+  it('leaves stairs open where the ground sinks step by step', () => {
+    const slope = (y: number) => y < 96 ? 16 : y >= 128 ? 0 : (128 - y) / 2;
+    const areas = walkAreas({ left: 0, top: 0, width: W, height: H }, new WalkCover(0, 0, W, H), { collision: open([]), plane: () => 0, lift: (_x, footY) => slope(footY - WALK_SOLES), tileLift: (_x, tileY) => tileY < 7 ? 16 : 0, highest: 16, before: () => 0 });
+    expect(areas.includes(WALK_AREAS.indexOf('blocked'))).toBe(false);
   });
 });
