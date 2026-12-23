@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_bronze_pickaxe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....00000......",
+        "......0111022...",
+        ".......011342...",
+        "........044350..",
+        "........2637110.",
+        ".......28920110.",
+        "......2892..0110",
+        ".....2892...01a0",
+        "....2892....0a0.",
+        "...2892.....00..",
+        "..2892..........",
+        ".2892...........",
+        "2892............",
+        "222.............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#965022",
+    "2": "#34191f",
+    "3": "#574e60",
+    "4": "#f3eee0",
+    "5": "#33171c",
+    "6": "#4d2a2a",
+    "7": "#ddd6c9",
+    "8": "#f0d093",
+    "9": "#b3804f",
+    "a": "#fbe08c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bronze_pickaxe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bronze_pickaxe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

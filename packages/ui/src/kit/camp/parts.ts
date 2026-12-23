@@ -101,14 +101,14 @@ export function beamButton(c: CampUi, right: number, y: number, press: Omit<Camp
   say(c, x + (after ? 36 : 10), middle(y, h), label, { colour: ink }); icon(c, after ? x + 10 : x + w - 27, y + (h >> 1) - 10, name, ink);
   return w;
 }
-export interface Bench { readonly y: number; readonly mid: number; readonly foot: number }
-export const BENCH = 88;
-/** The wooden bench across the foot of a wide window. mid is the middle line for buttons, foot the top of the small letters. */
+export interface Bench { readonly y: number; readonly mid: number }
+export const BENCH = 64;
+/** The wooden bench across the foot of a wide window. mid is the middle line for buttons. */
 export function bench(c: CampUi): Bench {
-  const h = BENCH, foot = 24, y = c.height - h, b = h - foot, D = DARKWOOD, half = (b >> 1) + 2;
-  boards(c, 'bench', 0, y, c.width, h, 260, (i, j) => j === 0 || j === b ? D.o : j === 1 ? D.h : j === 2 ? D.l : j > b ? (j === b + 1 ? '#3b2024' : '#21131b')
+  const h = BENCH, y = c.height - h, b = h, D = DARKWOOD, half = (b >> 1) + 2;
+  boards(c, 'bench', 0, y, c.width, h, 260, (i, j) => j === 0 || j === b ? D.o : j === 1 ? D.h : j === 2 ? D.l
     : j >= b - 4 ? (j === b - 4 ? D.s : D.d) : j === half ? D.k : j === half + 1 ? D.m : fibre(i, j, 5, 260, D.d, D.f) ?? D.s);
-  return { y, mid: y + (b >> 1) - 1, foot: y + b + Math.round((foot - capHeight('small')) / 2) };
+  return { y, mid: y + (b >> 1) - 1 };
 }
 export function gripLines(c: CampUi, x: number, y: number, upright = false): void {
   for (const k of [0, 5]) if (upright) { c.fill(x + k, y, 1, 26, '#1a0a16'); c.fill(x + 1 + k, y, 1, 26, '#d79a62'); } else { c.fill(x, y + k, 26, 1, '#1a0a16'); c.fill(x, y + 1 + k, 26, 1, '#d79a62'); }

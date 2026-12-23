@@ -1,7 +1,5 @@
 import { sentenceCase } from '../../wording.js';
 import { uiBuildPalette, type UiBuildPaletteOptions } from './build-palette.js';
-import { uiDelveConfirmation } from './delve-confirmation.js';
-import { uiDelveRewards, type UiDelveRewardsModel } from './delve.js';
 import { uiChat, type UiChatModel } from './chat.js';
 import { chatCommandSuggestions } from '../../chat-command.js';
 import { uiUpdateReady } from './update-ready.js';
@@ -53,7 +51,6 @@ export interface UiGameSetting { readonly id: string; readonly label: string; re
 export interface UiGameSurfaceOptions {
   readonly id: UiLabMigrationSurfaceId; readonly title?: string; readonly text?: string; readonly rows?: readonly UiGameRow[]; readonly secondaryRows?: readonly UiGameRow[];
   readonly buildPalette?: Pick<UiBuildPaletteOptions, 'model' | 'artwork'>;
-  readonly delve?: UiDelveRewardsModel;
   readonly chat?: UiChatModel; readonly chatDraft?: string;
   readonly characterName?: UiCharacterNameModel;
   readonly gateway?: UiGatewayModel; readonly gatewayLoading?: UiLoadingGatewayModel;
@@ -87,8 +84,6 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
         onPurchase: kind => invoke('purchase-upgrade', kind) });
       return palette.setProps({ migrationSurface: options.id });
     }
-    case 'delve-confirmation': return uiDelveConfirmation({onBegin:()=>invoke('begin-delve'),onCancel:()=>invoke('cancel'),layout:options.layout}).setProps({migrationSurface:options.id});
-    case 'delve-rewards': return !options.delve ? uiText('No Delve reward data') : uiDelveRewards({model:options.delve,onChoose:slot=>invoke('choose-boon',slot),onLeaveShop:()=>invoke('leave-shop'),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'statistics': return uiStatistics({model:options.statistics ?? {statistics:[]},onClose:()=>invoke('close'),onNavigate:page=>invoke('navigate',page),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'inventory': case 'chest': case 'barrel': case 'furnace': case 'cooking': case 'press': case 'fermentation': case 'crafting':
       if (options.inventory) {

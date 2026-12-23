@@ -33,7 +33,8 @@ function processDefinition(adapter: ProcessAdapter, inputKind: string) {
 }
 
 function topology(adapter: ProcessAdapter) {
-  const process = processes.find((definition) => definition.adapter === adapter)!;
+  // The crucible smelts too, with a place more: these tests mean the furnace.
+  const process = processes.find((definition) => definition.adapter === adapter && definition.stationTag !== 'station.crucible')!;
   const object = objects.find((definition) => (
     definition.components.processor?.processTag === process.stationTag
   ));

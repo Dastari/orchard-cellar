@@ -50,7 +50,7 @@ export const PLAYER_CELL_HELPER_NAMES = Object.freeze([
  * no spells; hotbar cells that show one are covered by character-spells.test.ts. */
 export const playerCellDependencies = Object.freeze({
   ...containerCells, riddenShipHold: () => null,
-  spellSlotRestrictions: () => undefined, settleSpellSlots: () => {}, ensureLearnedSpells: () => {},
+  spellSlotRestrictions: () => undefined, settleSpellSlots: () => {}, ensureLearnedSpells: () => {}, spellBook: () => [], playerSkillRanks: () => ({}),
 });
 
 /** An `inventory_migration` stub reporting every player on the current container layout (and protocol). */

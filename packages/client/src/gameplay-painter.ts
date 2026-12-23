@@ -53,7 +53,9 @@ export function createGameplayPainter(input: GameplayPainterInput) {
     worldFootY: number,
     item: WorldDepthItem,
     terrainSampleY = worldFootY,
-    unifiedReceiver: UnifiedLightReceiver = 'south',
+    // Paving, rails and other ground pieces lie flat: they take the light of the
+    // ground pixel by pixel. One sample for a whole piece painted square shadows.
+    unifiedReceiver: UnifiedLightReceiver = item.depthPhase === 'surface' ? 'flat' : 'south',
     shadowContactY = terrainSampleY,
     shadowBody?: ActorShadowBody,
   ): void => {

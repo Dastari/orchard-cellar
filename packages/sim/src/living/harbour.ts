@@ -14,16 +14,16 @@ export const harbourHomes = [
   ['carpenter', 'carpenter', [9, 13, 11, 12]],
   ['smith', 'smith', [9, 13, 11, 12]],
   ['storekeeper', 'general-store', [8, 13, 10, 12]],
-  ['resident_farmer', 'barn', [13, 9, 15, 8]],
+  ['resident_farmer', 'farmhouse', [9, 13, 11, 12]],
 ] as const;
 
 export const kitchenHours = [14, 18] as const;
 
 // Full definition IDs for tenants whose duty posts are outside Willowharbour.
-// Each rents a private wing behind an existing two-way business or cottage door.
+// Each rents a cottage of their own, or a private wing behind a two-way business door.
 export const rentedHomes = [
-  ['npc:farmer_bob', 'garden-cottage', [22, 13, 19, 12]],
-  ['npc:fisherman_fin', 'carpenter', [22, 13, 19, 12]],
+  ['npc:farmer_bob', 'river-cottage', [22, 13, 19, 12]],
+  ['npc:fisherman_fin', 'river-hut', [9, 13, 11, 12]],
   ['npc:marlow', 'guild', [23, 13, 20, 12]],
   ['npc:delve_quartermaster', 'smith', [22, 13, 19, 12]],
 ] as const;

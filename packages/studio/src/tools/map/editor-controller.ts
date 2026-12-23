@@ -49,6 +49,7 @@ import {
   type TerrainSurfaceFamilyId,
   type Direction,
   type AdminJsonObject,
+  pavingFamilyOf,
 } from '@orchard/sim';
 import { overworldPoiDecorationDepthY } from '@orchard/engine';
 import type { TerrainArray } from '@orchard/engine/terrain';
@@ -2110,11 +2111,13 @@ export class MapEditorController {
     if (workspace !== 'terrain') return false;
     const cell = resolvedMapCellAt(terrainDocumentForMapV3(document), tileX, tileY);
     if (this.#editingTool !== null) {
-      this.#material = { surface:cell.surface, feature:cell.feature, surfaceFamily:cell.surfaceFamily, cliffFamily:cell.cliffFamily, collision:cell.collision, collisionReason:cell.collisionReason ?? '', ledge:cell.ledge, terrainOverride:null };
+      const paving = pavingFamilyOf(document.cells[mapCellKey(tileX, tileY)]?.parts);
+      this.#material = { surface:cell.surface, feature:cell.feature, surfaceFamily:cell.surfaceFamily, cliffFamily:cell.cliffFamily, collision:cell.collision, collisionReason:cell.collisionReason ?? '', ledge:cell.ledge, terrainOverride:null,
+        cellPart:{ slot:'surface', ...(paving===null?{}:{family:paving.id}) } };
       this.#materialBiome = resolvedMapBiomeAt(document,tileX,tileY);
       this.#materialId = cell.surface === 'grass' ? cell.surfaceFamily : cell.surface === 'water' ? cell.feature === 'river' ? 'water' : 'ocean' : cell.feature === 'path' || cell.feature === 'farmland' ? cell.feature : cell.surface;
       const choices = mapMaterialChoices(this.#terrainPalette);
-      const match = choices.find(choice=>choice.biome===this.#materialBiome && choice.patch.surface===cell.surface && (choice.patch.feature??'none')===cell.feature && (choice.patch.cliffFamily??'stone_1')===cell.cliffFamily && (choice.patch.surfaceFamily??document.defaultSurfaceFamily??'grass_1')===cell.surfaceFamily);
+      const match = paving!==null?choices.find(choice=>choice.id===paving.id):choices.find(choice=>choice.patch.cellPart?.family===undefined && choice.biome===this.#materialBiome && choice.patch.surface===cell.surface && (choice.patch.feature??'none')===cell.feature && (choice.patch.cliffFamily??'stone_1')===cell.cliffFamily && (choice.patch.surfaceFamily??document.defaultSurfaceFamily??'grass_1')===cell.surfaceFamily);
       if(match)this.#materialId=match.id;
       this.#materialLabel = match?.label ?? this.#materialId.replaceAll('_', ' ');
       this.#editingTool = 'terrain'; this.#eyedropperActive = false;

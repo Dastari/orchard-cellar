@@ -27,6 +27,7 @@ import {
   type SurvivalBiome,
 } from "@orchard/sim";
 import type { OverworldArt } from "./overworld-art.js";
+import { pavingLayersAt } from './paving-ground.js';
 import type { LoadedAsset } from '@orchard/ui';
 import { selectAtlasFrame, snapRectForContext, worldArt, worldArtVersion, drawArt } from '@orchard/ui';
 import { denseCanvas, installCanvasDetail, removeCanvasDetail, worldDetailScale } from './world-detail.js';
@@ -163,8 +164,9 @@ function drawGroundAsset(
   tileX: number,
   tileY: number,
   frameIndex = 0,
+  group = "base",
 ): void {
-  const selected = selectAtlasFrame(asset.metadata, "base", frameIndex);
+  const selected = selectAtlasFrame(asset.metadata, group, frameIndex);
   if (selected === null) return;
   const source = worldAssetFrameSource(context, asset, selected)!;
   context.drawImage(
@@ -1332,6 +1334,10 @@ export class GroundChunkCache {
             localY,
             layer.frame,
           );
+        }
+        for (const layer of pavingLayersAt(terrain, tileX, tileY)) {
+          const asset = art.terrainAssets[layer.assetId];
+          if (asset) drawGroundAsset(context, asset, localX, localY, layer.frame, layer.group);
         }
         // Parts whose smart position was not reached on this cell (for
         // example a shore inset on a non-shore biome) still draw, in order.

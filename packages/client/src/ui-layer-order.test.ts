@@ -122,3 +122,12 @@ it('paints thumb controls beneath the HUD and quest tracker', () => {
  expect(touch).toBeLessThan(main.indexOf('overworldUi.drawHud(uiContext)'));
  expect(touch).toBeLessThan(main.indexOf('questTracker.draw(uiContext)'));
 });
+
+it('gives the doors of the Delve their press before the HUD and the thumb controls, and paints them over the HUD', () => {
+  for (const type of ['down', 'move']) {
+    const start = main.indexOf(`canvas.addEventListener('${type === 'down' ? 'pointerdown' : 'pointermove'}'`, type === 'down' ? main.indexOf('const industryPointers') : 0), own = main.indexOf(`retainedPointers.dispatch('${type}', event, 'delve-run')`, start);
+    expect(own).toBeGreaterThan(start); expect(own).toBeLessThan(main.indexOf(`retainedPointers.dispatch('${type}', event, 'hud-zoneMinimap')`, own)); expect(own).toBeLessThan(main.indexOf(`retainedPointers.dispatch('${type}', event, 'touch-controls')`, own));
+  }
+  const hud = main.indexOf('overworldUi.drawHud(uiContext)');
+  expect(main.indexOf('delve.drawRun(uiContext)', hud)).toBeLessThan(main.indexOf('overworldUi.draw(uiContext, false)', hud));
+});

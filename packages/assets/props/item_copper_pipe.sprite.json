@@ -1,0 +1,64 @@
+{
+  "name": "item_copper_pipe",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........000..",
+        ".........004230.",
+        "......000404240.",
+        ".....0433303290.",
+        "....03311101280.",
+        "...033115501280.",
+        "..0431155607240.",
+        "..0311560006270.",
+        "..031550...000..",
+        ".0431560........",
+        ".0000000........",
+        "022222220.......",
+        "044311760.......",
+        ".00000000.......",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2a0d1c",
+    "1": "#f7ab6a",
+    "2": "#3d1426",
+    "3": "#fff6e2",
+    "4": "#ffdca6",
+    "5": "#b04a30",
+    "6": "#75292c",
+    "7": "#dd7a42",
+    "8": "#2a1726",
+    "9": "#190e1c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_copper_pipe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_copper_pipe.hd2.png"
+}

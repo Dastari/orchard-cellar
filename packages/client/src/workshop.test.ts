@@ -51,7 +51,6 @@ function snapshot(...machines: Machine[]) {
   return {
     works: { ...createWorks('a'), machines },
     site,
-    selected: { kind: 'wood', count: 1 },
   };
 }
 
@@ -110,28 +109,29 @@ describe('Workshop controls', () => {
       capacity: 3,
       slots: [{ itemKind: 'wood', quantity: 5 }, null, null],
     };
-    const ui = new Workshop(
-      () => state,
-      (c, revision) => {
-        if (c.op === 'belts') throw new Error('Unexpected belt run');
-        const result = command(state.works, revision, site, bag, c);
-        if (!result.ok) throw Error(result.error);
-        bag = result.inventory;
-        state.works = result.works;
-      },
-    );
+    const send = (c: Parameters<typeof command>[4], revision = state.works.revision) => {
+      const result = command(state.works, revision, site, bag, c);
+      if (!result.ok) throw Error(result.error);
+      bag = result.inventory;
+      state.works = result.works;
+    };
+    const ui = new Workshop(() => state, (c, revision) => {
+      if (c.op === 'belts') throw new Error('Unexpected belt run');
+      send(c, revision);
+    });
     const tile = machine('hand_mill', 2);
     ui.choose('hand_mill');
     ui.activate(tile);
     ui.select(tile);
-    ui.act('deposit');
-    ui.act('stop');
+    const { id } = ui.machine!;
+    send({ op: 'deposit', id, stack: { kind: 'wood', count: 1 } });
+    send({ op: 'stop', id });
     expect(ui.machine?.enabled).toBe(false);
-    ui.act('start');
-    for (let n = 0; n < 4; n++) ui.act('crank');
-    ui.act('withdraw', { kind: 'plank', count: 1 });
+    send({ op: 'start', id });
+    for (let n = 0; n < 4; n++) send({ op: 'crank', id });
+    send({ op: 'withdraw', id, stack: { kind: 'plank', count: 1 } });
     expect(ui.machine?.output).toEqual([{ kind: 'plank', count: 3 }]);
-    ui.act('remove');
+    send({ op: 'remove', id });
     expect(ui.machine).toBeUndefined();
   });
 });
@@ -249,6 +249,9 @@ describe('Workshop world pass', () => {
     const hopper = machine('hopper', 1, 1, 'south');
     expect(machinePose(hopper, art.automation_hopper!, { ...hopper, state: 'output_full' })).toBe('blocked_south');
     expect(machinePose(hopper, art.automation_hopper!)).toBe('idle_south');
+    // The atlas keeps poses of one picture apart from those that move.
+    const { image, metadata: { animations: { idle_south: still, ...moving } } } = art.automation_hopper!;
+    expect(machinePose(hopper, { image, metadata: { ...art.automation_hopper!.metadata, animations: moving, states: { idle_south: still![0]! } } } as unknown as LoadedAsset)).toBe('idle_south');
     const done = { ...machine('sawmill', 2, 4), state: 'needs_input' as const, output: [{ kind: 'plank', count: 2 }] };
     expect(machinePose(done, art.automation_sawmill!, done)).toBe('done');
   });

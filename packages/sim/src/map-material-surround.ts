@@ -1,6 +1,8 @@
 import {resolvedMapCellAt} from './map-document.js';
 import type {MapPoint} from './map-editing.js';
 import {resolvedMapBiomeAt,terrainDocumentForMapV3,type MapDocumentV3,type MapDocumentV3CellOverride} from './map-document-v3.js';
+import {upsertCellPart} from './map-cell-parts.js';
+import {pavingFamilyOf} from './paving-ground.js';
 import {planLocalTerrainInsets} from './local-terrain-insets.js';
 
 const grassBiomes=new Set(['plains','meadow','forest','valley','highland','ridge']);
@@ -17,7 +19,7 @@ export function surroundMapMaterialGeometry(after:MapDocumentV3,points:readonly 
  const interim={...terrainDocumentForMapV3(after),cells};
  const inside=(x:number,y:number)=>x>=0&&y>=0&&x<after.width&&y<after.height;
  const at=(x:number,y:number)=>resolvedMapCellAt(interim,x,y);
- const material=(x:number,y:number):string=>{const cell=at(x,y);const family=cell.surface==='grass'?(cell.surfaceFamily??after.defaultSurfaceFamily??'grass_1'):'';return `${cell.surface}/${cell.feature}/${family}`;};
+ const material=(x:number,y:number):string=>{const cell=at(x,y);const family=cell.surface==='grass'?(cell.surfaceFamily??after.defaultSurfaceFamily??'grass_1'):'';return `${cell.surface}/${cell.feature}/${family}/${pavingFamilyOf(cells[`${x},${y}`]?.parts)?.id??''}`;};
  const protectedKeys=new Set(points.map(p=>`${p.tileX},${p.tileY}`));
  const groups=new Map<string,MapPoint[]>();
  for(const point of points){
@@ -54,6 +56,11 @@ export function surroundMapMaterialGeometry(after:MapDocumentV3,points:readonly 
            cliffFamily:source.cliffFamily,
            biome:cells[sourceKey]?.biome??resolvedMapBiomeAt(after,donor.tileX,donor.tileY)};
          delete replacement.terrainOverride;
+         const paving=pavingFamilyOf(cells[sourceKey]?.parts);
+         if(paving!==null||pavingFamilyOf(replacement.parts)!==null){
+           const parts=upsertCellPart(replacement.parts,{slot:'surface',...(paving===null?{}:{family:paving.id})});
+           delete replacement.parts;if(parts.length>0)replacement.parts=parts;
+         }
          cells[`${point.tileX},${point.tileY}`]=replacement;
          updatedKeys.add(`${point.tileX},${point.tileY}`);
          pending.splice(i,1);copied=true;

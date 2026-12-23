@@ -30,40 +30,6 @@ export function meteorArt(id: string, height: number, lean: number, tones: Tones
     const wide = 5.2 * (1 - along / 38) + (spellNoise(along * .35 - frame * 2, side * .4, 4) - .5) * 2.4; return Math.abs(side) > wide ? -1 : clamp(tones[1] - 1 - along / 38 * 4 - Math.abs(side) / wide * 1.6, tones[0], tones[1]);
   }) };
 }
-/** A long crystal, seen from sixteen directions. */
-export function shardArt(id: string, long: number, tones: Tones): SpellArt {
-  const side = Math.ceil(long + 2) * 2;
-  return art(id, side, side, 16, side / 2, (x, y, p) => {
-    const a = p * TAU, u = x * Math.cos(a) + y * Math.sin(a), v = -x * Math.sin(a) + y * Math.cos(a), t = u / long; if (t > 1 || t < -1) return -1;
-    const wide = t > .25 ? (1 - t) / .75 * 3 : 3 * (1 + t) ** .6 * .82; if (Math.abs(v) > wide) return -1;
-    const lit = v * Math.cos(a) < 0; return Math.abs(v) < .55 && t > -.6 ? tones[1] : lit ? tones[1] - 1 : Math.abs(v) > wide - .8 ? tones[0] : tones[0] + 2;
-  });
-}
-/** Crystals that shoot up from the ground, stand, and break. */
-export function iceArt(id: string, tall: number, tones: Tones, half: Half, frames = 14): SpellArt {
-  const spikes = (half === 'front' ? [[-10, 1, .52, -.5], [-3.5, 4, .42, -.16], [5, 4, .5, .22], [11, 1, .44, .55]] : [[-8, -3, .8, -.32], [0, -5, 1, .04], [8, -3, .74, .36]]) as [number, number, number, number][];
-  return art(id, 54, Math.ceil(tall + 16), frames, Math.ceil(tall + 5), (x, y, p) => {
-    let tone = -1, near = -99;
-    for (const [cx, cy, size, lean] of spikes) {
-      const rise = clamp(p / .16 - spellChance(8, cx + 20) * .35), fall = clamp((p - .72) / .28), h = tall * size * (1 - (1 - rise) ** 3) * (1 - fall * .55); if (h < 1 || cy < near) continue;
-      const up = (cy - y) / h; if (up < 0 || up > 1) continue; const wide = (up < .7 ? 3.5 - up : (1 - up) / .3 * 2.8) * (.7 + size * .5), dx = x - cx - lean * (cy - y); if (Math.abs(dx) > wide) continue;
-      if (fall > 0 && spellNoise(x * .7, y * .7 + fall * 3, 6) < fall * 1.1) continue;
-      near = cy; tone = Math.abs(dx + wide * .2) < .55 ? tones[1] : dx < -wide * .2 ? tones[1] - 1 - (up < .2 ? 1 : 0) : Math.abs(dx) > wide - .8 ? tones[0] : tones[0] + 2 - (up < .25 ? 1 : 0);
-    }
-    return tone;
-  });
-}
-/** Threads of light that wind up round someone. Loops. */
-export function helixArt(id: string, wide: number, tall: number, half: Half, tones: Tones, strands = 2, frames = 8): SpellArt {
-  return art(id, Math.ceil(wide + 3) * 2, tall + 8, frames, tall + 4, (x, y, p) => {
-    const up = -y / tall; if (up < 0 || up > 1) return -1; let tone = -1;
-    for (let k = 0; k < strands; k += 1) {
-      const a = up * 5.6 - p * TAU + k / strands * TAU; if (Math.sin(a) > 0 !== (half === 'front')) continue; const body = Math.sin(Math.PI * up) ** .6, r = wide * (1 - up * .45), d = Math.abs(x - Math.cos(a) * r), thick = (.35 + Math.abs(Math.sin(a)) * 1.1) * body + Math.abs(Math.cos(a)) * .25; if (d > thick || body < .3 && spellNoise(x, y * .9 + p * 9, 5) > body * 2.4) continue;
-      const run = Math.sin(up * 9 - p * TAU * 2 + k * 2.2) * .5 + .5; tone = Math.max(tone, clamp(tones[0] + (body * .5 + run * .55) * (tones[1] - tones[0]) - d * .8, tones[0], tones[1]));
-    }
-    return tone;
-  });
-}
 /** A shell of flat panes round someone: rim, pane edges and a sheen that travels. `state` p: it closes, holds or shatters. */
 export function shellArt(id: string, wide: number, tall: number, part: 'pane' | 'edge', tones: Tones, state: 'close' | 'hold' | 'break', frames = 8): SpellArt {
   const foot = wide * .34;
@@ -81,16 +47,6 @@ export function shellArt(id: string, wide: number, tall: number, part: 'pane' | 
 /** A blow on the shell: rings that run over it from the point that was struck. */
 export function dentArt(id: string, reach: number, tones: Tones, frames = 7): SpellArt {
   return art(id, reach * 2 + 6, reach * 2 + 6, frames, reach + 3, (x, y, p) => { const d = Math.hypot(x * 1.8, y); if (p < .2) return d < reach * .4 ? tones[1] : -1; for (const [at, thick] of [[ease(p), 1.5], [ease(p) * .55, .9]] as const) if (Math.abs(d - at * reach) < thick * (1.2 - p)) return clamp(tones[1] - p * 4, tones[0], tones[1]); return -1; });
-}
-/** A sign on the ground that is drawn stroke by stroke, holds and goes. */
-export function sigilArt(id: string, reach: number, tones: Tones, strokes: number, frames = 16, squash = .5, pace = .45): SpellArt {
-  return art(id, Math.ceil(reach + 3) * 2, Math.ceil(reach * squash + 3) * 2, frames, Math.ceil(reach * squash + 3), (x, y, p) => {
-    const v = y / squash, d = Math.hypot(x, v), a = (Math.atan2(v, x) / TAU + 1.25) % 1, drawn = clamp((p + .5 / frames) / pace), gone = clamp((p - .8) / .2); if (gone > 0 && spellNoise(x * .8, v * .8, 3) < gone * 1.1) return -1;
-    const pen = Math.abs(a - drawn) < .035 && drawn < 1, tone = pen ? tones[1] : p < .5 ? tones[1] - 1 : tones[1] - 1.6;
-    if (a <= drawn && Math.abs(d - reach) < .95) return tone; if (a <= drawn && Math.abs(d - reach * .68) < .6) return tone - 1;
-    for (let k = 0; k < strokes; k += 1) { const at = (k + .5) / strokes; if (at > drawn) break; const c = (at - .25) * TAU, bend = k % 2 ? .16 : -.16; if (segment(x, v, Math.cos(c) * reach * .73, Math.sin(c) * reach * .73, Math.cos(c + bend) * reach * .93, Math.sin(c + bend) * reach * .93) < .75) return tone; }
-    return -1;
-  });
 }
 /** A shaft of light: bright edges, streaks that rise in it. */
 export function shaftArt(id: string, wide: number, tall: number, half: Half, tones: Tones, mode: 'grow' | 'hold' | 'thin', frames = 8): SpellArt {

@@ -14,6 +14,9 @@ it('builds Studio symbols independently and refreshes copies from one source', a
     const skills = new URL('packages/ui/public/ui/skills/', root);
     await mkdir(skills, { recursive: true });
     await writeFile(new URL('road-combat.png', skills), 'road');
+    const travel = new URL('packages/ui/public/ui/travel/', root);
+    await mkdir(travel, { recursive: true });
+    await writeFile(new URL('far-lands.png', travel), 'lands');
     await writeFile(new URL('map.svg', source), '<svg/>');
     await copyUiPublic(['studio'], root);
     const studio = new URL('packages/studio/public/ui/lucide/map.svg', root);
@@ -25,5 +28,6 @@ it('builds Studio symbols independently and refreshes copies from one source', a
     expect(await readFile(studio, 'utf8')).toBe('<svg>updated</svg>');
     expect(await readFile(client, 'utf8')).toBe('<svg>updated</svg>');
     expect(await readFile(new URL('packages/client/public/ui/skills/road-combat.png', root), 'utf8')).toBe('road');
+    expect(await readFile(new URL('packages/client/public/ui/travel/far-lands.png', root), 'utf8')).toBe('lands');
   } finally { await rm(path, { recursive: true, force: true }); }
 });

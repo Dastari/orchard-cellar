@@ -27,7 +27,7 @@ describe('orchard fruit state and source content', () => {
       expect(registry.resources.get(`resource:tree_${fruit}`)?.fruitHarvest)
         .toEqual({ item: `item:${fruit}`, quantity: 2, cooldownTicks: AUTHORITY_TICKS_PER_DAY });
       expect(resolveResourceHitLoot(registry.loots, `tree_${fruit}`, 0, 3))
-        .toEqual([{ itemKind: 'wood', quantity: 3 }]);
+        .toEqual([{ itemKind: 'wood', quantity: 3 }, { itemKind: 'bark', quantity: 2 }]);
     }
   });
   it('rejects zero duration, nonfruit, missing and retired harvest references', () => {

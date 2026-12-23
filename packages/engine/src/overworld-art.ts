@@ -1,5 +1,5 @@
 import { markCanvasRevision } from './webgl/hooks.js';
-import { actorPose, drawFigurePortrait, drawFigurePreview, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
 export type { DrawnFigure } from './player-figure.js';
 import { sloopArt, sloopHeading } from '@orchard/sim/boats';
@@ -12,7 +12,7 @@ import {authoredNpcArt} from './authored-npc-art.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
-import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, RogueDirection, RogueRoomKind, RogueTheme, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
+import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
 import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { runtimeCreaturePresentation } from '@orchard/sim/content/runtime';
@@ -21,6 +21,7 @@ import { miningNodeArtVariant } from '@orchard/sim/mining';
 import { HORSE_JUMP_DURATION_TICKS } from '@orchard/sim/npc';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { SURVIVAL_ORE_KINDS } from '@orchard/sim/survival-resource-catalog';
+import { PAVING_FAMILIES } from '@orchard/sim/paving-ground';
 import { TERRAIN_CLIFF_FAMILIES, TERRAIN_SURFACE_FAMILIES } from '@orchard/sim/terrain-tilesets';
 
 export {
@@ -138,7 +139,6 @@ export interface OverworldArt {
   readonly rogueDungeonFloor: LoadedAsset;
   readonly rogueDungeonWall: LoadedAsset;
   readonly rogueCaveDoorway: LoadedAsset;
-  readonly rogueDungeonDoorway: LoadedAsset;
   readonly hearthDescentDoor: LoadedAsset;
   readonly caveSupport: LoadedAsset;
   readonly grass: LoadedAsset;
@@ -567,6 +567,7 @@ export function additionalTerrainAssetIds(): readonly string[] {
     terrainAssetIds.add(family.rampBanks.wood.assetId);
     terrainAssetIds.add(family.rampBanks.stone.assetId);
   }
+  for (const { assetId } of PAVING_FAMILIES) terrainAssetIds.add(assetId);
   for (const assetId of PRELOADED_TERRAIN_ASSET_IDS) terrainAssetIds.delete(assetId);
   return [...terrainAssetIds];
 }
@@ -844,7 +845,6 @@ export const WORLD_ART_ASSET_NAMES = {
   rogueDungeonFloor: 'tile_cf_rogue_dungeon_floor',
   rogueDungeonWall: 'tile_cf_rogue_dungeon_wall',
   rogueCaveDoorway: 'prop_cf_cave_doorway',
-  rogueDungeonDoorway: 'prop_cf_dungeon_doorway',
   hearthDescentDoor: 'prop_cf_dungeon_door_closed',
   caveSupport: LEGACY_LANDMARK_ASSET_NAMES.cellar_support,
   grass: 'tile_cf_grass',
@@ -2064,73 +2064,6 @@ export function drawOverworldPoiDecoration(
   }
 }
 
-const ROGUE_DOOR_GLOW: Readonly<Record<RogueRoomKind, string>> = {
-  combat: '#776db5',
-  elite: '#b66ce0',
-  shop: '#f5ba49',
-  recovery: '#79cf8b',
-  treasure: '#8bc5e8',
-  boss: '#e94b4b',
-};
-
-/** Draws an authored open doorway at the room boundary. Side exits rotate the
- * complete 2x2 composition around its foot so all directions retain the same
- * interaction anchor and depth behaviour. */
-export function drawOverworldRogueDoor(
-  context: CanvasRenderingContext2D,
-  art: OverworldArt,
-  theme: RogueTheme,
-  direction: string,
-  destinationKind: string,
-  worldX: number,
-  worldY: number,
-  cameraX: number,
-  cameraY: number,
-  zoom: number,
-): void {
-  const asset = theme === 'dungeon' ? art.rogueDungeonDoorway : art.rogueCaveDoorway;
-  const selected = frame(asset, 'base', theme === 'dungeon' ? 0 : 2);
-  if (selected === null) return;
-  const source = worldAssetFrameSource(context, asset, selected);
-  if (source === null) return;
-  const screenX = Math.round((worldX - cameraX) * zoom);
-  const screenY = Math.round((worldY - cameraY) * zoom);
-  const normalizedDirection: RogueDirection = direction === 'east' || direction === 'west' || direction === 'south'
-    ? direction
-    : 'north';
-  const normalizedDestination: RogueRoomKind = destinationKind === 'elite'
-    || destinationKind === 'shop' || destinationKind === 'recovery'
-    || destinationKind === 'treasure' || destinationKind === 'boss'
-    ? destinationKind
-    : 'combat';
-  const rotation = normalizedDirection === 'east' ? Math.PI / 2
-    : normalizedDirection === 'west' ? -Math.PI / 2
-      : normalizedDirection === 'south' ? Math.PI : 0;
-  const previousAlpha = context.globalAlpha;
-  const previousFill = context.fillStyle;
-  const savedTransform = saveSpriteTransform(context, true);
-  context.translate(screenX, screenY);
-  context.rotate(rotation);
-  context.globalAlpha = 0.52;
-  context.fillStyle = ROGUE_DOOR_GLOW[normalizedDestination];
-  context.fillRect(-5 * zoom, -19 * zoom, 10 * zoom, 17 * zoom);
-  context.globalAlpha = 1;
-  context.drawImage(
-    source.image,
-    source.x,
-    source.y,
-    source.width,
-    source.height,
-    -asset.anchor[0] * zoom,
-    -asset.anchor[1] * zoom,
-    source.width * zoom,
-    source.height * zoom,
-  );
-  context.globalAlpha = previousAlpha;
-  context.fillStyle = previousFill;
-  restoreSpriteTransform(context, savedTransform);
-}
-
 export function drawOverworldItem(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -2431,12 +2364,14 @@ export function drawOverworldAvatar(
   heldLightAnimationFrame = 0,
   heldLightLit = true,
   palette: AvatarPalette = "normal",
+  /** They cast a spell, and no other work is in hand. */
+  cast: ActorMotion["cast"] = null,
 ): DrawnFigure | undefined {
 
   const place = { x, y, cameraX, cameraY, zoom }, stone = palette === "stone";
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
   const look = appearanceLook(appearance, heldItemKind, heldLightLit);
-  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame }, wardrobeArt.wardrobe);
+  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast }, wardrobeArt.wardrobe);
   const bodyPose = acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
     ...(moving && actionVisual.animation.startsWith("ranged_weapon_")
       ? { stride: { group: avatarAnimationForDirection(facing), index: locomotionFrame % 6, bob: bowLocomotionBobOffset(locomotionFrame) } } : {}) } : pose;
@@ -4020,7 +3955,7 @@ export function actionVisualForDirection(
   return null;
 }
 
-/** Closed until the explicit Begin Delve admission action succeeds. */
+/** Closed until the explicit admission to a Delve succeeds. */
 export function drawHearthDescentDoor(context:CanvasRenderingContext2D,art:OverworldArt,
   x:number,y:number,cameraX:number,cameraY:number,zoom:number):void{
   drawAnchored(context,art.hearthDescentDoor,'base',0,x,y,cameraX,cameraY,zoom);

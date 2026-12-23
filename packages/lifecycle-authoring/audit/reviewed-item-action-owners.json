@@ -262,7 +262,8 @@
       "item:wisp_scroll"
     ],
     "reducers": [
-      "castSpell"
+      "castSpell",
+      "castSpellAt"
     ]
   }
 }

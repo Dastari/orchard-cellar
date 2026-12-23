@@ -140,7 +140,7 @@ export function npcLook(definition: NpcContentDefinition | null, activity: strin
 }
 
 type Point = { x: number; y: number };
-export type PlayerAnchor = Point & { hand?: Point; tip?: Point; holding?: boolean };
+export type PlayerAnchor = Point & { lift?: number; hand?: Point; tip?: Point; holding?: boolean };
 type Cell = {
   revision: number;
   image: HTMLCanvasElement;

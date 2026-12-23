@@ -154,6 +154,31 @@ export const WILLOW_INTERIOR_DESIGNS:Readonly<Record<string,Design>>={
    ...bedroom(9,12,false,{bed:'rustic_pink_bed',rug:'townhouse_red_round_rug',plants:['rustic_rose_tub','townhouse_potted_salvia'],corner:'books'}),
    ...bathroom(17,12,'rustic_climbing_ivy')],
   windows:[[15,20],[13,12],[21,12]],floors:[{bounds:[11,20,17,21],style:'checker'},{bounds:[17,12,22,16],style:'bluetile'}],service:[16,22],approach:[16,24]},
+ // Fin's hut above the north bridge: one front room with a stove, a table and the fire, and a bedroom behind.
+ 'river-hut':{rooms:[[11,20,19,27],[9,12,14,16],[12,17,13,19]],
+  fixtures:[
+   t('icebox',11,20),...counter('rustic_kitchen_counter',14,14,20,{14:'townhouse_table_pot'}),r('kitchen_sink',15,20),r('cooking_range',16,20),t('range_hood',16,21),r('oven_cloths',14,20),r('hearth',18,20),
+   ...on(r('dining_table',13,25),['rustic_table_mug',0],['townhouse_table_candle',1],['rustic_table_bread',2]),r('chair',12,23),r('chair',14,23),r('chair_right',11,25),r('chair_back',13,26),
+   ...barrels([11,22]),r('potted_cactus',11,27),t('blue_rug',18,26),...on(t('side_table',18,25),['rustic_table_book',0]),t('green_armchair_left',19,23),r('guitar',17,23),r('potted_fern',11,23),
+   ...bedroom(9,12,false,{rug:'townhouse_round_rug',plants:['rustic_potted_cactus','rustic_climbing_ivy'],corner:'trunk',top:'rustic_table_mug'})],
+  windows:[[15,20],[13,12]],floors:[{bounds:[11,20,17,21],style:'checker'}],service:[16,22],approach:[16,24]},
+ // Bob's cottage by the main bridge: kitchen, fire and table in one room, and a bedroom behind.
+ 'river-cottage':{rooms:[[11,20,21,27],[17,12,22,16],[18,17,19,19]],
+  fixtures:[
+   r('apple_barrel',11,20),r('herb_barrel',12,20),...counter('townhouse_red_counter',14,14,20,{14:'townhouse_table_plate'}),r('kitchen_sink',15,20),r('cooking_range',16,20),t('range_hood',16,21),r('oven_cloths',14,20),r('hearth',20,20),
+   ...nook('red_tea_table',12,26,['rustic_table_bread',0],['rustic_table_mug',1]),r('potted_sunflower',11,23),
+   ...lounge('green','green_rug',19,27,['rustic_table_book',0],['rustic_table_lily',1]),r('potted_fern',21,22),
+   ...bedroom(17,12,true,{bed:'rustic_pink_bed',rug:'townhouse_red_round_rug',plants:['rustic_potted_sunflower','rustic_potted_lavender'],top:'rustic_table_mug'})],
+  windows:[[15,20],[18,12]],floors:[{bounds:[11,20,17,21],style:'checker'}],service:[16,22],approach:[16,24]},
+ // Otto's farmhouse above the barn: kitchen and fire in one room, his bedroom and a larder behind it.
+ farmhouse:{rooms:[[11,20,22,27],[9,12,14,16],[12,17,13,19],[17,12,21,15],[18,16,19,19]],
+  fixtures:[
+   r('apple_barrel',11,20),...counter('rustic_kitchen_counter',14,14,20,{14:'rustic_table_cheese'}),r('kitchen_sink',15,20),r('cooking_range',16,20),t('range_hood',16,21),...counter('rustic_kitchen_counter',17,17,20,{17:'rustic_table_bread'}),r('pan_rack',14,20),r('hearth',21,20),
+   ...on(r('dining_table',13,25),['rustic_table_mug',0],['townhouse_table_candle',1],['townhouse_table_plate',2]),r('chair',12,23),r('chair',14,23),r('chair_right',11,25),r('stool',12,26),r('stool',14,26),r('potted_sunflower',11,27),
+   ...lounge('red','red_rug',20,27,['rustic_table_mug',0],['rustic_table_fern',1]),r('firewood',22,22),
+   ...bedroom(9,12,false,{rug:'townhouse_green_round_rug',plants:['rustic_potted_sunflower','rustic_potted_lavender'],corner:'trunk',top:'rustic_table_mug'}),
+   r('cider_keg',17,12),r('cider_keg',18,12),r('low_sideboard',20,12),r('apple_barrel',17,14),r('herb_barrel',17,15),...barrels([21,14],[21,15])],
+  windows:[[15,20],[13,12],[20,12]],floors:[{bounds:[11,20,17,21],style:'checker'},{bounds:[17,12,21,15],style:'stone'}],service:[16,22],approach:[16,24]},
  // Barn: hay on one side, tools and feed on the other, an earth aisle from the doors, a bunk room behind.
  barn:{rooms:[[9,16,22,27],[13,8,18,12],[15,13,16,15]],
   fixtures:[

@@ -9,7 +9,7 @@ const statement = source.statements.filter(ts.isVariableStatement).flatMap(node 
 if (!statement.initializer || !ts.isCallExpression(statement.initializer)) throw new Error('missing reducer');
 const callback = statement.initializer.arguments.find(ts.isArrowFunction)!;
 // The reducer reads and writes carried storage through the production sparse-cell helpers.
-const helpers = ['loadPlayerInventory', 'writePlayerInventory', 'withSenderErrors', 'requirePlayerContainerCells'].map(name => {
+const helpers = ['loadPlayerInventory', 'writePlayerInventory', 'requireRecipeAllowed', 'withSenderErrors', 'requirePlayerContainerCells'].map(name => {
   const node = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name);
   if (!node) throw new Error(`Missing ${name}`);
   return node.getText(source);
@@ -54,7 +54,7 @@ function fixture(recipeId: string) {
     storedDurability: () => 0, storedLit: () => false,
     playerInventoryCursor: () => cursor, writePlayerInventoryCursor: (_ctx: unknown, _identity: unknown, next: sim.ItemStack | null) => { cursor = next; },
     sameStoredStack: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
-    merchantContent: () => sim.BOOTSTRAP_ITEM_CONTAINER_CONTENT, updateEquippedForIdentity: () => {}, recordPlayerStatistic: () => {},
+    merchantContent: () => sim.BOOTSTRAP_ITEM_CONTAINER_CONTENT, updateEquippedForIdentity: () => {}, recordCrafted: () => {},
   };
   const craft = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
   return { rows, updates, craft: (recipeId: string, craftAll = true) => craft(ctx, { recipeId, craftAll }),

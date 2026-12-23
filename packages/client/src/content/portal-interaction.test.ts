@@ -96,7 +96,7 @@ describe('authored space portal prompts', () => {
 
 it('labels every village building entrance and exit from its active authored name',()=>{
   const interiors=authoredSpaces.filter(space=>space.generator==='village_interior');
-  expect(interiors).toHaveLength(10);
+  expect(interiors).toHaveLength(13);
   for(const interior of interiors){
     for(const portal of interior.portals??[]){
       const entering=portal.toSpace===interior.id;

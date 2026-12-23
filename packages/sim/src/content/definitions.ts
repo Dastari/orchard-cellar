@@ -1,4 +1,5 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
+import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
 import { parseRuleCatalogue, type RuleCatalogue } from '../rule-catalogue.js';
@@ -102,7 +103,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -140,7 +141,8 @@ export type ContentDefinitionId =
   | EncounterDefinitionId
   | WorldRulesDefinitionId
   | GearDefinitionId
-  | MachineDefinitionId;
+  | MachineDefinitionId
+  | SpellDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -253,7 +255,15 @@ export interface ItemQuantity {
   readonly count: number;
 }
 
+/** The five trades of the Journeyman track. */
+export const TRADES = ['smithing', 'leather', 'tailoring', 'woodwork', 'jewels'] as const;
+export type TradeId = typeof TRADES[number];
+
 interface RecipeContentDefinitionBase extends DefinitionBase<'recipe', RecipeDefinitionId> {
+  /** The trade the recipe belongs to. The bench names it. */
+  readonly trade?: TradeId;
+  /** Journeyman experience for making it once, before the bonus for the first piece of its kind. Needs a trade. */
+  readonly experience?: number;
   /** Opt-in progression gate; ordinary manual recipes remain knowledge-free. */
   readonly requiresKnowledge?: boolean;
   readonly output: ItemQuantity;
@@ -423,7 +433,8 @@ export type SupportedContentDefinition =
   | EncounterContentDefinition
   | WorldRulesContentDefinition
   | GearContentDefinition
-  | MachineContentDefinition;
+  | MachineContentDefinition
+  | SpellContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -741,8 +752,13 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
     ? undefined
     : record(source.stationRequirement, '$.stationRequirement');
   const unlock = source.unlockHint === undefined ? undefined : record(source.unlockHint, '$.unlockHint');
+  const trade = source.trade === undefined ? undefined : stringValue(source.trade, '$.trade');
+  if (trade !== undefined && !(TRADES as readonly string[]).includes(trade)) fail('invalid_type', '$.trade', `unknown trade ${trade}`);
+  if (source.experience !== undefined && trade === undefined) fail('invalid_type', '$.experience', 'a recipe with experience needs a trade');
   const shared = {
     ...base(source, 'recipe'),
+    ...(trade === undefined ? {} : { trade: trade as TradeId }),
+    ...(source.experience === undefined ? {} : { experience: integer(source.experience, '$.experience', 1) }),
     ...(source.requiresKnowledge === undefined ? {} : { requiresKnowledge: booleanValue(source.requiresKnowledge, '$.requiresKnowledge') }),
     output: itemQuantity(source.output, '$.output'),
     ...(skillRequirement === undefined ? {} : { skillRequirement: {
@@ -845,6 +861,11 @@ export function processInputs(process: Pick<ProcessContentDefinition, 'input' | 
 export function parseMachineDefinition(json: string | unknown): MachineContentDefinition {
   const source = definitionRecord(json, 'machine');
   return Object.freeze({ ...base(source, 'machine'), ...parseMachineFields(source) }) as MachineContentDefinition;
+}
+
+export function parseSpellDefinition(json: string | unknown): SpellContentDefinition {
+  const source = definitionRecord(json, 'spell');
+  return Object.freeze({ ...base(source, 'spell'), ...parseSpellFields(source) }) as SpellContentDefinition;
 }
 
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
@@ -1226,6 +1247,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'world_rules': return parseWorldRulesDefinition(json);
     case 'gear': return parseGearDefinition(json);
     case 'machine': return parseMachineDefinition(json);
+    case 'spell': return parseSpellDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }
