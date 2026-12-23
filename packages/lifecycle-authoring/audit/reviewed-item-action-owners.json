@@ -328,7 +328,8 @@
       "item:memory_stone_forest",
       "item:memory_stone_home",
       "item:memory_stone_worn",
-      "item:wisp_scroll"
+      "item:wisp_scroll",
+      "item:spell_pouch"
     ],
     "reducers": [
       "castSpell",

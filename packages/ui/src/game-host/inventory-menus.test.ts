@@ -840,6 +840,9 @@ describe('Spell Pouch', () => {
       expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('pouch', 0, ['backpack', 'hotbar']);
       f.click(f.slot('backpack', 0), { shiftKey: true });
       expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('backpack', 0, ['pouch', 'hotbar']);
+      // An empty cell names what belongs there, and says so when nobody can make it yet.
+      const said = (index: number) => { f.ui.pointerMove(f.point(f.slot('pouch', index))); return f.ui.feedbackHud(0).tooltip?.text; };
+      expect([said(2), said(9), said(11)]).toEqual(['Cinder Heart', 'Grave Dust', 'Black Candle\nNobody knows yet how to make it']);
       f.update({ pouch: undefined }); f.root.arrange();
       expect(cells()).toBe(0);
     } finally { f.dispose(); }

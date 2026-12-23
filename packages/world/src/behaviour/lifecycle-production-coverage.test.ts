@@ -91,8 +91,8 @@ describe('lifecycle registration versus production raise coverage', () => {
 
     expect(matrix).toEqual({
       // Furniture, memorial and three streetlamp mode branches add use handlers.
-      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar and cauldron one each, the wild herbs three.
-      use: { registrations: 59, production: 'raised' },
+      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar, cauldron and saddler's bench one each, the wild herbs three.
+      use: { registrations: 60, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
       // Seventy-five plan graphs, three dusts that tint, cooking-range light/put_out.
@@ -102,7 +102,7 @@ describe('lifecycle registration versus production raise coverage', () => {
       useWith: { registrations: 110, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 18, production: 'raised' },
-      place: { registrations: 82, production: 'raised' },
+      place: { registrations: 83, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },
       // Authored object graphs plus the active resource-definition loot bridge.

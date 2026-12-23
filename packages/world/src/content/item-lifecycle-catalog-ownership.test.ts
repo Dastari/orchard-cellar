@@ -1,3 +1,4 @@
+import { SPELL_POUCH_ITEM } from '@orchard/sim/spell-pouch';
 import { spellBook } from '@orchard/sim/spell-book';
 import { readFileSync } from 'node:fs';
 import {
@@ -116,17 +117,17 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(29);
-    expect(items).toHaveLength(774);
-    expect(callbackIds).toHaveLength(234);
+    expect(lifecycleSource.revision).toBe(30);
+    expect(items).toHaveLength(776);
+    expect(callbackIds).toHaveLength(235);
     expect(inertIds).toHaveLength(229);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 774,
+      bootstrapItemCount: 776,
       dataGraphItemCount: 147,
-      transactionItemCount: 164,
-      lifecycleRevision: 29,
+      transactionItemCount: 165,
+      lifecycleRevision: 30,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 234,
+      authoredCallbackCount: 235,
       inertItemCount: 229,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
@@ -225,9 +226,10 @@ it('proves the additional action owners against the actual registry and resolved
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
   // Mark and the lodestones work on the memory stones, and nothing else does.
   const stones: string[] = [...built.registry.items.values()].filter(({ tags }) => tags.includes('magic.memory_stone')).map(({ id }) => id);
-  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:thunderhead_book', 'item:daybreak_book', ...stones.sort(), 'item:wisp_scroll']); expect(stones).toHaveLength(7);
+  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:thunderhead_book', 'item:daybreak_book', ...stones.sort(), 'item:wisp_scroll', 'item:spell_pouch']); expect(stones).toHaveLength(7);
+  // The Spell Pouch is put on by the request that reads a primer.
   const { primers, scrolls } = spellBook(built.registry);
-  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id)));
+  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id) && id !== `item:${SPELL_POUCH_ITEM}`));
   for (const id of actionOwners.spellTransactions.itemIds) {
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);

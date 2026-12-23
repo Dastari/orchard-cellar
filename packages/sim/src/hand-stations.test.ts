@@ -10,6 +10,7 @@ const registry = bootstrapContentRegistry();
 /** Every station worked by hand, and what is made there. Its powered machine runs on the same tag. */
 const STATIONS: Readonly<Record<string, readonly string[]>> = {
   saw: ['beam', 'cut_stone'],
+  saddler: ['spell_pouch'],
   crusher: ['charged_dust', 'crystal_shard', 'fire_salt', 'grave_dust', 'moon_powder'],
   still: ['bottled_storm', 'cinder_heart', 'ember_phial', 'full_moon_draught', 'moon_oil', 'storm_glass'],
 };

@@ -4,6 +4,9 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- New to build at the workbench: the **Saddler's Bench**. On it you sew the **Spell Pouch** from two leather and a string.
+- The **Spell Pouch** holds up to 99 of each spell ingredient, beside your bag. Select it and press F to put it on. Its slots show over the hotbar in your inventory, and spells take from it first.
+
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
 
 - New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
