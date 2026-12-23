@@ -8,3 +8,11 @@ browser and in Node. It runs where the map is made (Studio, the publisher), neve
 - `src/cliffs/data/golden.json` holds eight squares and the hash of their pictures. A change of a pixel needs a
   higher `VERSION` in `square.mjs` (it is part of a picture's name) and new hashes:
   `node packages/terrain-painter/src/cliffs/golden.mjs --write` in the workshop, where its test map lies.
+
+## Ground
+
+`src/ground/*.mjs` is the ground painter: sand, shades of grass, bare grounds, banks and seams. It reads five tiles
+round the square, and `src/ground.ts` puts all of them into the picture's name. Open water stays clear.
+
+After a change in the workshop raise `VERSION` in `square.mjs`, run
+`node families/ground/golden.mjs --write` there and copy the files and `data/golden.json` again.

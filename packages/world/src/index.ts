@@ -361,7 +361,9 @@ import {
   bowShotForTarget,
   boundsOverlap,
   directionFromAim,
-  firstProjectileTerrainHit,
+  anchorAbove,
+  firstProjectileBlock,
+  shotObstructed,
   forwardSwingTargetInReach,
   normalizedBowAim,
   projectileTargetAtLanding,
@@ -4502,7 +4504,7 @@ function collisionForSpace(
     if (target.carriedBy !== undefined || activeCombatTargetHealth(ctx, target) === null) continue;
     const tile = combatTargetTile(target);
     const asset = runtimeObjectDefinition(registry, combatTargetObjectReference(target))?.components.sprite?.asset;
-    obstacles.push(...standingObjectObstacles(asset, tile.tileX, tile.tileY));
+    obstacles.push(...standingObjectObstacles(asset, tile.tileX, tile.tileY, true));
   }
   for (const hive of ctx.db.world_hive.by_chunk.filter(spaceId)) {
     obstacles.push(...hiveObstacles(hive));
@@ -24395,7 +24397,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       if(npc!.wanderDirection==='recovery'&&tick<profile.nextAttackTick&&authored.behavior.engine!=='orbit')continue;
       if(distanceSquared<=range*range&&distanceSquared>=attackProfile.minimumRange**2&&tick>=profile.nextAttackTick
         &&[...ctx.db.enemy_attack.by_target.filter(target.identity)].length<MAX_COMMITTED_ATTACKERS
-        &&outdoorHostileSegment(policy,npc!,target)&&!combatSegmentObstructed(npc!,target,actorCollision)) {
+        &&outdoorHostileSegment(policy,npc!,target)&&!shotObstructed(npc!,target,actorCollision)) {
         const baseCommitment=commitEnemyAttack(attackProfile.pattern,tick,tick,npc!,target,range);
         const timing=authored.behavior.engine==='warden'?hearthWardenAttack(profile.wardenPhase as HearthWardenPhase,profile.attackCycle):baseCommitment;
         const commitment={...baseCommitment,tellTicks:timing.tellTicks,activeTicks:timing.activeTicks,recoveryTicks:timing.recoveryTicks};
@@ -24466,7 +24468,7 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
     {spaceId:npc.spaceId,tileX:npc.x/TILE_SIZE_FIXED,tileY:npc.y/TILE_SIZE_FIXED}))return false;
   return combatElevationAt(collision,npc.x,npc.y)===definition.elevation
     &&combatElevationAt(collision,origin.x,origin.y)===definition.elevation
-    && !combatSegmentObstructed(origin,npc,collision);
+    && !(attackOrigin===undefined?combatSegmentObstructed:shotObstructed)(origin,npc,collision);
 }
 
 function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:WorldReducerContext['sender'],
@@ -24825,7 +24827,7 @@ function stepCommittedRogueAttack(
   if(segment!==null) {
     // Frozen foot-plane and the complete origin-to-impact obstruction test stop
     // attacks passing through a wall or hitting a different cliff course.
-    const clear=!combatSegmentObstructed({x:attack.originX,y:attack.originY},segment.to,collision)
+    const clear=!shotObstructed({x:attack.originX,y:attack.originY},segment.to,collision)
       &&combatElevationAt(collision,segment.to.x,segment.to.y)===attack.elevation
       &&(outdoor===undefined||outdoorHostileSegment(outdoor.policy,{x:attack.originX,y:attack.originY},segment.to));
     const members=outdoor?.players??[...ctx.db.rogue_run_member.by_run.filter(run!.id)];
@@ -24837,7 +24839,7 @@ function stepCommittedRogueAttack(
         ||combatElevationAt(collision,victim.x,victim.y)!==attack.elevation
         ||!combatPointWithinSegment(victim,segment.from,segment.to,radius))continue;
       const contact=closestCombatPointOnSegment(victim,segment.from,segment.to);
-      if(combatSegmentObstructed(contact,victim,collision)
+      if(shotObstructed(contact,victim,collision)
         ||(outdoor!==undefined&&(!outdoorHostileSegment(outdoor.policy,contact,victim)
           ||outdoorRecoveryPosition(ctx,outdoor.policy,collision)===null)))continue;
       const stats=advancePlayerStats(ctx,member.identity,authorityTick);
@@ -27755,7 +27757,7 @@ export const stepWorld = spacetimedb.reducer(
       const entityHit = flyingOn
         ? piercingTarget(from, to, targets, launch.piercedNpcId.toString())
         : landingStep ? projectileTargetAtLanding(to, targets) : null;
-      const terrainHit = firstProjectileTerrainHit(from, to, collision);
+      const terrainHit = firstProjectileBlock(from, to, collision);
       const hit = entityHit === null ? terrainHit
         : terrainHit === null || entityHit.fraction <= terrainHit.fraction ? entityHit : terrainHit;
       if (hit !== null) {
@@ -27810,7 +27812,7 @@ export const stepWorld = spacetimedb.reducer(
             const chargedDamage=launch.damageCenti;
             const rogueProfile = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
             if(ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null) {
-              damageOutdoorEnemy(ctx,npc,projectile.owner,chargedDamage,launch.critical,authorityTick,from);
+              damageOutdoorEnemy(ctx,npc,projectile.owner,chargedDamage,launch.critical,authorityTick,anchorAbove(from));
             } else if (rogueProfile !== null
               && rogueRunForIdentity(ctx, projectile.owner)?.id === rogueProfile.runId) {
               damageRogueEnemy(
