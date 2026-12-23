@@ -163,8 +163,8 @@ export class StudioShellApp {
     private readonly canvasTools: StudioCanvasToolRegistry = defaultStudioCanvasToolRegistry,
     private readonly place: StudioShellPlace | null = null) {}
   /** The map editor of before has another address here, because the new one stands under its own. */
-  private readonly routeOf = (path: string): string => path === '/' || path === this.place?.oldMapPath ? '/build/map' : path;
-  private readonly addressOf = (route: string): string => route === '/build/map' ? this.place?.oldMapPath ?? route : route;
+  private readonly routeOf = (path: string): string => this.place?.routeOf(path) ?? (path === '/' ? '/build/map' : path);
+  private readonly addressOf = (route: string): string => this.place?.addressOf(route) ?? route;
 
   mount(): void {
     try { const saved = JSON.parse(sessionStorage.getItem(DRAWER_WIDTHS_KEY) ?? 'null') as { left?: unknown; right?: unknown } | null;

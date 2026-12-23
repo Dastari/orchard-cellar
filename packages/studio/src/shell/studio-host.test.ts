@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { StudioShellController } from './controller.js';
-import { STUDIO_OLD_MAP_PATH, StudioHost, type StudioShellPlace } from './studio-host.js';
+import { STUDIO_OLD_ITEMS_PATH, STUDIO_OLD_MAP_PATH, StudioHost, type StudioShellPlace } from './studio-host.js';
 
 function harness(start: string) {
   const controller = new StudioShellController(async () => { throw new Error('unused'); }, null), told: string[] = [];
@@ -23,10 +23,16 @@ describe('one page for the new frame and the tools of before', () => {
   });
   it('gives the canvas to a tool and takes it back when the tool asks for the map', async () => {
     const { host, told, at, place, settle } = harness('/'); host.mount(); await vi.waitFor(() => { expect(told).toContain('frame /'); }); told.length = 0;
-    host.open('/author/items'); expect(at()).toBe('/author/items'); expect(told).toEqual(['frame sleeps', 'tools /author/items']);
+    host.open('/author/npcs'); expect(at()).toBe('/author/npcs'); expect(told).toEqual(['frame sleeps', 'tools /author/npcs']);
     expect(place().leave('/author/quests')).toBe(false); expect(place().leave('/build/map')).toBe(true);
     // The tool ends the press that asked for it first.
     expect(told).toHaveLength(2); settle(); expect(at()).toBe('/build/map'); expect(told.slice(2).filter(word => !word.endsWith('draws'))).toEqual(['tools close', 'frame /build/map']);
+  });
+  it('has the items in the new frame and the item editor of before beside them', async () => {
+    const { host, told, at, place } = harness('/author/items'); host.mount(); await vi.waitFor(() => { expect(told).toContain('frame /author/items'); }); told.length = 0;
+    host.open(STUDIO_OLD_ITEMS_PATH); expect(told).toEqual(['frame sleeps', `tools ${STUDIO_OLD_ITEMS_PATH}`]); expect(at()).toBe(STUDIO_OLD_ITEMS_PATH);
+    // The old shell knows its tools by their routes; the address says which of the two pages it is.
+    expect(place().routeOf(STUDIO_OLD_ITEMS_PATH)).toBe('/author/items'); expect(place().addressOf('/author/items')).toBe(STUDIO_OLD_ITEMS_PATH); expect(place().routeOf(STUDIO_OLD_MAP_PATH)).toBe('/build/map'); expect(place().addressOf('/author/npcs')).toBe('/author/npcs');
   });
   it('lets only one of the two map editors hold the draft', async () => {
     const { host, told, goBack } = harness('/build/map'); host.mount(); await vi.waitFor(() => { expect(told).toContain('frame /build/map'); }); told.length = 0;

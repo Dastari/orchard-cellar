@@ -1,5 +1,5 @@
 import type { UiStudioPictureSource } from '@orchard/ui/studio';
-import { STUDIO_OLD_MAP_PATH } from '../../shell/studio-host.js';
+import { STUDIO_OLD_ITEMS_PATH, STUDIO_OLD_MAP_PATH } from '../../shell/studio-host.js';
 import type { StudioFrameApp } from './app.js';
 
 /** A tool that still stands in the old frame, by the name of what one does there. */
@@ -28,6 +28,7 @@ export const STUDIO_TOOLS: readonly StudioToolEntry[] = [
   { path: '/author/pack', name: 'Packs', words: 'Take content in and out', picture: icon('load') },
   { path: '/author/ui-lab', name: 'Parts of the screens', words: 'Buttons, windows, slots', picture: icon('tools') },
   { path: STUDIO_OLD_MAP_PATH, name: 'Map editor of before', words: 'Names on the map, live people and things, exact tiles', picture: icon('wrench') },
+  { path: STUDIO_OLD_ITEMS_PATH, name: 'Item editor of before', words: 'Every fact, machines, what happens on use', picture: icon('wrench') },
 ];
 /** The tools this person may open. */
-export function studioTools(app: StudioFrameApp): readonly StudioToolEntry[] { const role = app.controller.session.snapshot().role; return STUDIO_TOOLS.filter(({ path }) => app.controller.tools.resolve(path === STUDIO_OLD_MAP_PATH ? '/build/map' : path, role) !== null); }
+export function studioTools(app: StudioFrameApp): readonly StudioToolEntry[] { const role = app.controller.session.snapshot().role; return STUDIO_TOOLS.filter(({ path }) => app.controller.tools.resolve(path === STUDIO_OLD_MAP_PATH ? '/build/map' : path === STUDIO_OLD_ITEMS_PATH ? '/author/items' : path, role) !== null); }

@@ -2,13 +2,17 @@ import type { StudioShellController } from './controller.js';
 
 /** Where the map editor of before stays until its last pages have moved: people and living things, names of places, single edge pieces. */
 export const STUDIO_OLD_MAP_PATH = '/build/map/old';
-/** The pages of the new frame. Every other address belongs to a tool that still stands in the old one. */
-const FRAME_PATHS: readonly string[] = ['/', '/build/map'];
+/** Where the item editor of before stays: every single fact, machines, shops, and what happens when a thing is used. */
+export const STUDIO_OLD_ITEMS_PATH = '/author/items/old';
+/** The pages of the new frame, with the address of the tool whose rights they need. Every other address belongs to a tool that still stands in the old one. */
+const FRAME_PATHS: Readonly<Record<string, string>> = { '/': '/build/map', '/build/map': '/build/map', '/author/items': '/author/items' };
+/** Tools of before beside a page that replaces them, and the address the old shell knows them by. */
+const OLD_PATHS: Readonly<Record<string, string>> = { [STUDIO_OLD_MAP_PATH]: '/build/map', [STUDIO_OLD_ITEMS_PATH]: '/author/items' };
 
 /** How the old shell is told apart from the page around it. */
 export interface StudioShellPlace {
-  /** The address under which the old map editor is shown. */
-  readonly oldMapPath: string;
+  /** The route of the old shell for an address, and the address for a route: what the new frame has taken over lives beside it. */
+  readonly routeOf: (path: string) => string; readonly addressOf: (route: string) => string;
   /** Asked before the shell goes somewhere: true when somebody else takes it from there. */
   readonly leave: (path: string) => boolean;
 }
@@ -35,11 +39,11 @@ export class StudioHost {
   open(path: string): void { if (path !== this.page.pathname()) this.page.push(path); this.#show(path); }
 
   /** An address that no tool has, or one of a page that is gone, is the start page. */
-  #known(path: string): string { return FRAME_PATHS.includes(path) || path === STUDIO_OLD_MAP_PATH || this.controller.tools.tools().some(({ routes }) => routes.includes(path)) ? path : '/'; }
+  #known(path: string): string { return path in FRAME_PATHS || path in OLD_PATHS || this.controller.tools.tools().some(({ routes }) => routes.includes(path)) ? path : '/'; }
   #show(asked: string): void {
     const path = this.#known(asked), turn = ++this.#turn; if (path !== asked) this.page.replace(path);
-    if (FRAME_PATHS.includes(path)) {
-      this.#shell?.dispose(); this.#shell = null; this.#shown = 'frame'; this.controller.navigate('/build/map');
+    if (path in FRAME_PATHS) {
+      this.#shell?.dispose(); this.#shell = null; this.#shown = 'frame'; this.controller.navigate(FRAME_PATHS[path]!);
       if (this.#frame) { this.#frame.wake(path); return; }
       void this.parts.frame().then(frame => { this.#frame ??= frame; if (turn === this.#turn) this.#frame.wake(path); }, () => { if (turn === this.#turn) this.open(STUDIO_OLD_MAP_PATH); });
       return;
@@ -47,7 +51,7 @@ export class StudioHost {
     this.#frame?.sleep(path === STUDIO_OLD_MAP_PATH);
     // The shell follows its own addresses; it only has to be there.
     if (this.#shell) { this.#shown = 'shell'; return; }
-    this.#shell = this.parts.shell({ oldMapPath: STUDIO_OLD_MAP_PATH, leave: next => { if (!FRAME_PATHS.includes(next)) return false; this.page.later(() => { this.open(next); }); return true; } });
+    this.#shell = this.parts.shell({ routeOf: path => path === '/' ? '/build/map' : OLD_PATHS[path] ?? path, addressOf: route => Object.keys(OLD_PATHS).find(old => OLD_PATHS[old] === route) ?? route, leave: next => { if (!(next in FRAME_PATHS)) return false; this.page.later(() => { this.open(next); }); return true; } });
     this.#shown = 'shell'; this.#shell.mount();
   }
 }
