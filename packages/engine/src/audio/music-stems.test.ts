@@ -1,5 +1,6 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { StemDeck, type StemManifest } from './music-stems.js';
+import { guardianPeak, StemDeck, type GuardianManifest, type StemManifest } from './music-stems.js';
 import { compileSong } from './sequencer.js';
 
 const manifest: StemManifest = {
@@ -98,4 +99,46 @@ it('rejects a missing bar, padded renders or a late section instead of starting 
   audio.currentTime = bar(2) + 0.01;
   await vi.waitFor(() => expect(ended).toHaveBeenCalledWith(expect.any(Error)));
   expect(sources).toHaveLength(4);
+});
+
+it('requires the boss level, matching guardian and an authored closing wave before loading any stems', () => {
+  for (const [theme, rule] of [['dungeon', 'crypt_guardian'], ['cave', 'cavern_guardian'], ['volcanic', 'caldera_guardian']] as const) {
+    for (const level of [0, 1, 2, 3]) expect(guardianPeak(level, theme, rule)).toBeNull();
+    expect(guardianPeak(4, null, rule)).toBeNull();
+    expect(guardianPeak(4, theme, 'pursuit')).toBeNull();
+    expect(guardianPeak(4, theme, rule)).toBe(theme);
+  }
+});
+
+it('accounts for every distributed guardian stem, including sparse sections and source credits', () => {
+  const root = new URL('../../../assets/music/guardians/', import.meta.url);
+  const credits = JSON.parse(readFileSync(new URL('credits.json', root), 'utf8'));
+  for (const theme of readdirSync(root).filter(id => id !== 'credits.json')) {
+    const data = JSON.parse(readFileSync(new URL(theme + '/manifest.json', root), 'utf8')) as GuardianManifest;
+    expect(data.sections.peak).toBe(data.sections.pickup + 1);
+    expect(data.sections.rest).toBeLessThan(data.score.loopBars);
+    const files = readdirSync(new URL(theme, root)).filter(f => f !== 'manifest.json').sort();
+    expect(data.chunks.flatMap(c => Object.values(c.files)).sort()).toEqual(files);
+    const credit = credits.tracks[theme];
+    expect(credit.files.sort()).toEqual(files);
+    expect(credit.sourceIds.length).toBeGreaterThan(0);
+    for (const id of credit.sourceIds) {
+      const source = credits.sources[id];
+      for (const key of ['file', 'source', 'author', 'changes', 'licenceUrl', 'checked']) expect(source[key], id + ' ' + key).toBeTruthy();
+      expect(['CC-BY-4.0', 'CC0-1.0']).toContain(source.licence);
+    }
+  }
+});
+
+it('allows a quiet MP3 section without downloading or waiting for silent parts', async () => {
+  const { prepare, sources, read } = fixture();
+  const deck = await prepare(0, { ...manifest, chunks: manifest.chunks.map(c => ({
+    ...c, files: { orchestra: 'orch_' + c.startBar + '.mp3' },
+  })) });
+  deck.start(0, vi.fn());
+  await vi.waitFor(() => expect(sources).toHaveLength(2));
+  sources[0]!.onended();
+  await vi.waitFor(() => expect(sources).toHaveLength(3));
+  expect(read).toHaveBeenCalledTimes(3);
+  deck.stop();
 });

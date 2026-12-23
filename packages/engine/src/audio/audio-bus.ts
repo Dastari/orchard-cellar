@@ -8,7 +8,8 @@ import {
 } from './music-director.js';
 import { MusicMixer, type MusicDeck } from './music-synth.js';
 import { arrangeForDevice, compileSong, Sequencer, type CompiledSong } from './sequencer.js';
-import { bridge, inKey, markers, planJoin, RecoveryMusic } from './transitions.js';
+import { guardianPeak, StemDeck, type GuardianManifest } from './music-stems.js';
+import { bridge, inKey, markers, planJoin, RecoveryMusic, withTension } from './transitions.js';
 import { RecordedSounds, type WorldSound } from './recorded.js';
 import { playSynthSfx } from './sfx.js';
 import type { AmbienceTime, SfxSource, SongSource } from './types.js';
@@ -273,6 +274,7 @@ export class AudioBus implements GameAudio {
   private readonly recovery = new RecoveryMusic();
   private lament = false;
   private liveLevel = 0;
+  private peak: { theme: string; controller: AbortController; playback: SongPlayback; deck?: StemDeck } | null = null;
   private readonly bookmarks = new Map<string, number>();
   private readonly retiringPlaybacks = new Set<SongPlayback>();
   private readonly songCache = new Map<string, Promise<CompiledSong>>();
@@ -338,9 +340,61 @@ export class AudioBus implements GameAudio {
     this.runDirector();
   }
 
-  observeEncounter(frame: { defeated: boolean; interrupt: boolean; moving: boolean; intensity: number }): void {
+  /** Keep the live clock running beneath the print. A slow or cancelled download
+   * leaves the chamber arrangement playing, and a completed peak plays only once. */
+  private followGuardian(level: number, theme: string | null): void {
+    const playback = this.activePlayback;
+    const target = guardianPeak(level, theme, playback?.rule ?? null);
+    if (this.peak?.theme === target && this.peak.playback === playback) return;
+    this.stopPeak();
+    if (!target || !playback || !this.context || !this.music) return;
+    const controller = new AbortController();
+    this.peak = { theme: target, controller, playback };
+    void this.playPeak(target, controller, playback, this.context, this.music).catch(() => {
+      if (!controller.signal.aborted) playback.deck.fadeTo(1, 0.4);
+    });
+  }
+
+  private async playPeak(theme: string, controller: AbortController, playback: SongPlayback, context: AudioContext, destination: GainNode) {
+    const root = '/generated/music/guardians/' + theme + '/';
+    const read = async (file: string) => {
+      const response = await fetch(root + file, { signal: controller.signal });
+      if (!response.ok) throw new Error('Guardian audio unavailable');
+      return response;
+    };
+    const manifest = await (await read('manifest.json')).json() as GuardianManifest;
+    const { pickup, peak, rest } = manifest.sections;
+    if (pickup + 1 !== peak || rest <= peak || rest >= manifest.score.loopBars) throw new Error('Invalid guardian entry');
+    const deck = await StemDeck.prepare(context, destination, manifest, async file => (await read(file)).arrayBuffer(), pickup);
+    if (controller.signal.aborted || !this.peak || this.activePlayback !== playback) { deck.stop(); return; }
+    this.peak.deck = deck;
+    const song = playback.deck.song;
+    const step = playback.positionSteps();
+    const next = song.barSteps.find(s => song.secondsAt(s) > song.secondsAt(step) + 0.12);
+    const at = context.currentTime + (next === undefined ? song.lengthSeconds - song.secondsAt(step) + song.secondsAt(song.barSteps[1]!)
+      : song.secondsAt(next) - song.secondsAt(step));
+    deck.start(at, () => {
+      if (!controller.signal.aborted && this.activePlayback === playback) playback.deck.fadeTo(1, 0.8);
+    }, { drums: 0.52, band: 0.52, lead: 0.52, orchestra: 0.52 });
+    deck.mixAtBar(rest, { drums: 0, band: 0, orchestra: 0.6, lead: 0.42 });
+    playback.deck.fadeTo(0, 0.22, at);
+  }
+
+  private stopPeak(): void {
+    if (!this.peak) return;
+    const { controller, playback, deck } = this.peak;
+    this.peak = null;
+    controller.abort();
+    deck?.stop();
+    if (deck && this.activePlayback === playback) playback.deck.fadeTo(1, 0.45);
+  }
+
+  observeEncounter(frame: {
+    defeated: boolean; interrupt: boolean; moving: boolean; intensity: number; level: number; guardian: string | null;
+  }): void {
     if (!this.context || !this.mixer || this.manualSong) return;
     this.liveLevel = frame.intensity;
+    this.followGuardian(frame.defeated || this.lament ? 0 : frame.level, frame.guardian);
     if (frame.defeated) {
       const now = this.musicNow();
       this.lament = true;
@@ -352,8 +406,7 @@ export class AudioBus implements GameAudio {
       });
     } else if (this.lament && this.recovery.interrupt(this.musicNow(), frame.moving, frame.interrupt)) {
       this.endLament();
-    } else if (!this.lament && (this.activePlayback?.rule === 'combat'
-      || this.activePlayback?.song === 'audition_crossing')) {
+    } else if (!this.lament && this.activePlayback?.rule) {
       this.activePlayback.live(this.liveLevel);
     }
   }
@@ -370,6 +423,7 @@ export class AudioBus implements GameAudio {
     songUrl(name);
     if (this.lament) this.endLament();
     if (this.manualSong === name && this.activePlayback?.song === name) return;
+    this.stopPeak();
     this.manualSong = name;
     if (!this.context || !this.mixer) return;
     const compiled = await this.loadSong(name);
@@ -405,6 +459,7 @@ export class AudioBus implements GameAudio {
 
   stop(): void {
     this.lament = false;
+    this.stopPeak();
     this.bookmarks.clear();
     this.recorded?.stop();
     this.musicTransitionGeneration += 1;
@@ -618,7 +673,8 @@ export class AudioBus implements GameAudio {
     if (!this.context || !this.mixer) return;
     this.pausedMusic = null;
     const generation = ++this.musicTransitionGeneration;
-    const compiled = await this.relatedCue(song, tonic);
+    const cue = await this.relatedCue(song, tonic);
+    const compiled = rule && rule !== 'title' ? withTension(cue) : cue;
     if (generation !== this.musicTransitionGeneration || !this.context || !this.mixer) return;
     const previous = this.activePlayback;
     const playback = new SongPlayback(this.context, this.mixer, song, compiled, loop, rule);
@@ -645,11 +701,12 @@ export class AudioBus implements GameAudio {
     } else if (previous) this.retirePlayback(previous, fadeSeconds);
     this.activePlayback = playback;
     playback.start(entry, fadeSeconds, () => this.onMusicEnded(playback), start);
-    if (rule === 'combat' || (rule && song === 'audition_crossing')) playback.live(this.liveLevel);
+    if (rule) playback.live(this.liveLevel);
     this.saveMusicPlayback();
   }
 
   private retirePlayback(playback: SongPlayback, fadeSeconds: number, at = this.context?.currentTime ?? 0): void {
+    if (this.peak?.playback === playback) this.stopPeak();
     playback.fadeOut(fadeSeconds, at);
     this.retiringPlaybacks.add(playback);
     const delay = Math.max(0, at - (this.context?.currentTime ?? 0));
@@ -734,6 +791,7 @@ export class AudioBus implements GameAudio {
   }
 
   private pauseMusicForBackground(): void {
+    this.stopPeak();
     if (this.pausedAtMs !== null) return;
     this.pausedAtMs = performance.now();
     const active = this.activePlayback;

@@ -8,13 +8,26 @@ export type StemMix = Partial<Record<Layer, number>>;
 interface Section {
   readonly startBar: number;
   readonly endBar: number;
-  readonly files: Readonly<Record<Layer, string>>;
+  readonly files: Readonly<Partial<Record<Layer, string>>>;
 }
 
 export interface StemManifest {
   readonly sampleRate: number;
   readonly score: SongSource;
   readonly chunks: readonly Section[];
+}
+
+/** Only a matching encounter and live chamber arrangement can authorize a printed peak. */
+export function guardianPeak(level: number, theme: string | null, rule: string | null) {
+  if (level !== 4) return null;
+  if (theme === 'cave' && rule === 'cavern_guardian') return theme;
+  if (theme === 'volcanic' && rule === 'caldera_guardian') return theme;
+  if (theme === 'dungeon' && rule === 'crypt_guardian') return theme;
+  return null;
+}
+
+export interface GuardianManifest extends StemManifest {
+  readonly sections: { readonly pickup: number; readonly peak: number; readonly rest: number };
 }
 
 type Reader = (file: string, signal: AbortSignal) => Promise<ArrayBuffer>;
@@ -31,7 +44,7 @@ export class StemDeck {
   private readonly strips = new Map<Layer, GainNode>();
   private readonly active = new Set<AudioBufferSourceNode>();
   private readonly abort = new AbortController();
-  private first?: Buffers;
+  private first: Buffers | undefined;
   private origin?: number;
   private readonly index: number;
   private lastBar = -1;
@@ -47,7 +60,8 @@ export class StemDeck {
     let next = 0;
     for (const chunk of manifest.chunks) {
       if (chunk.startBar !== next || !Number.isSafeInteger(chunk.endBar) || chunk.endBar <= next ||
-        layers.some(k => !/^[a-z0-9_-]+\.flac$/iu.test(chunk.files[k]))) throw new Error('Invalid stem section');
+        !layers.some(k => chunk.files[k]) ||
+        Object.entries(chunk.files).some(([k, file]) => !layers.includes(k as Layer) || !/^[a-z0-9_-]+\.(flac|mp3)$/iu.test(file))) throw new Error('Invalid stem section');
       next = chunk.endBar;
     }
     if (next !== this.song.source.loopBars || !Number.isSafeInteger(fromBar) || fromBar < 0 || fromBar >= next ||
@@ -85,12 +99,14 @@ export class StemDeck {
     // Two decodes at a time. A partial section can never reach the output.
     const work = async (layer: Layer) => {
       signal.throwIfAborted();
-      const bytes = await this.read(files[layer], signal);
+      const file = files[layer];
+      if (!file) return;
+      const bytes = await this.read(file, signal);
       signal.throwIfAborted();
       const buf = await this.context.decodeAudioData(bytes);
       signal.throwIfAborted();
-      if (buf.numberOfChannels !== 2 || Math.abs(buf.length - frames * buf.sampleRate / rate) > 1) {
-        throw new Error('Stem length or channel mismatch: ' + files[layer]);
+      if (buf.numberOfChannels !== 2 || Math.abs(buf.length - frames * buf.sampleRate / rate) > (buf.sampleRate === rate ? 1 : 2)) {
+        throw new Error('Stem length or channel mismatch: ' + file + ' got ' + buf.length + ' expected ' + frames * buf.sampleRate / rate);
       }
       buffers.set(layer, buf);
     };
@@ -128,12 +144,12 @@ export class StemDeck {
       const when = (base + frame(start)) / rate;
       const until = (base + frame(endBar)) / rate;
       if (index !== this.index && when < this.context.currentTime) throw new Error('Stem decode missed downbeat');
-      let remaining = layers.length;
+      let remaining = buffers.size;
       for (const [layer, buf] of buffers) {
         const source = this.context.createBufferSource();
         source.buffer = buf;
         const offsetFrames = frame(start) - frame(startBar);
-        // Native-rate playback stays at unity. Resampling can add or lose one frame.
+        // Native-rate playback stays at unity. Resampling can add or lose two frames.
         source.playbackRate.value = (buf.length - offsetFrames) / (frame(endBar) - frame(start));
         source.connect(this.strips.get(layer)!);
         this.active.add(source);
