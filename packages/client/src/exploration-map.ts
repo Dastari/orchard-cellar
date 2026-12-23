@@ -2,10 +2,13 @@ import type { Exploration } from './exploration.js';
 import { BIOME_COLORS } from '@orchard/engine/terrain-sampling';
 
 type Point = { x: number; y: number };
-export function hasFieldMap(rows: Iterable<{ itemKind: string; quantity: number }>): boolean {
-  for (const row of rows) if (row.itemKind === 'field_map' && row.quantity > 0) return true;
+type Rows = Iterable<{ itemKind: string; quantity: number }>;
+function carries(rows: Rows, kind: string): boolean {
+  for (const row of rows) if (row.itemKind === kind && row.quantity > 0) return true;
   return false;
 }
+export const hasFieldMap = (rows: Rows): boolean => carries(rows, 'field_map');
+export const hasCompass = (rows: Rows): boolean => carries(rows, 'compass');
 
 export class ChartView {
   zoom = 4;

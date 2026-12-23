@@ -143,7 +143,11 @@ describe('the helm under the keys', () => {
   });
   it('says in one line how the ship does', () => {
     const state = startSailing(ship, { x: 0, y: 0, heading: HEADING_TURN / 8 });
-    expect(helmLine({ ...state, throttle: 1 }, ship, weather)).toBe('Half sail, heading north-east, wind from the west');
-    expect(helmLine({ ...state, anchor: 'down' }, ship, weather)).toBe('At anchor, heading north-east, wind from the west');
+    expect(helmLine({ ...state, throttle: 1 }, ship, weather, true)).toBe('Half sail, heading north-east, wind from the west');
+    expect(helmLine({ ...state, anchor: 'down' }, ship, weather, true)).toBe('At anchor, heading north-east, wind from the west');
+  });
+  it('names no course and no wind for a captain without a compass', () => {
+    const seen = [0, 1, 2, 3, 4, 5, 6, 7].map(turn => helmLine({ ...startSailing(ship, { x: 0, y: 0, heading: turn * HEADING_TURN / 8 }), throttle: 2 }, ship, weather, false));
+    expect(seen.map(line => line.replace('Full sail, wind from ', ''))).toEqual(['the side', 'behind', 'behind', 'behind', 'the side', 'ahead', 'ahead', 'ahead']);
   });
 });
