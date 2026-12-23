@@ -216,6 +216,7 @@ export const CharacterSpell = __t.object("CharacterSpell", {
   slot: __t.i8(),
   readyTick: __t.u64(),
   cooldownTicks: __t.u32(),
+  castsLeft: __t.u16(),
 });
 export type CharacterSpell = __Infer<typeof CharacterSpell>;
 
@@ -841,6 +842,12 @@ export type OnlinePlayerAppearances = __Infer<typeof OnlinePlayerAppearances>;
 export const OnlinePlayerPublic = __t.object("OnlinePlayerPublic", {});
 export type OnlinePlayerPublic = __Infer<typeof OnlinePlayerPublic>;
 
+export const OpenedSpellIngredient = __t.object("OpenedSpellIngredient", {
+  spell: __t.string(),
+  castsLeft: __t.u16(),
+});
+export type OpenedSpellIngredient = __Infer<typeof OpenedSpellIngredient>;
+
 export const OutdoorEncounter = __t.object("OutdoorEncounter", {
   id: __t.string(),
   generation: __t.u64(),
@@ -1160,6 +1167,9 @@ export const OwnSpell = __t.object("OwnSpell", {
   cooldownTicks: __t.u32(),
 });
 export type OwnSpell = __Infer<typeof OwnSpell>;
+
+export const OwnSpellCasts = __t.object("OwnSpellCasts", {});
+export type OwnSpellCasts = __Infer<typeof OwnSpellCasts>;
 
 export const OwnSpells = __t.object("OwnSpells", {});
 export type OwnSpells = __Infer<typeof OwnSpells>;

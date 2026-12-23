@@ -1,25 +1,28 @@
 import { markCanvasDensity, registerArtDetail } from '../art-density.js';
 import type { WardrobeArt } from './art.js';
 import type { WardrobeDensity } from './catalogue.js';
-import { composeFigure, FIGURE_SIZE, heldTip, type FigureOptions } from './compose.js';
+import { composeFigure, FIGURE_FOOT, FIGURE_SIZE, heldTip, type FigureOptions } from './compose.js';
 import { figureLayers, type FigureLayer } from './layers.js';
 import type { WardrobeLook } from './look.js';
 
 export interface FigurePose extends FigureOptions { readonly group: string; readonly index: number; /** A staff or wand is at work: the tip is its head, not the point of a blade. */ readonly focus?: true }
 /** A last change to the finished pixels, for example the grey of a sleeping player's statue. Runs once per cached picture. */
 export interface FigureFinish { readonly key: string; readonly apply: (rgba: Uint8ClampedArray, width: number, height: number) => void }
+export interface FigureReach { readonly top: number; readonly bottom: number; readonly side: number }
 export interface Figure {
   /** 64x64 native pixels, foot at (32, 47). Its 2x copy is registered with `art-density`. */
   readonly image: HTMLCanvasElement;
   /** Grows when the canvas is painted again. */
   readonly revision: number;
   readonly layers: readonly FigureLayer[];
+  /** The rows that are drawn, and how far the picture reaches to either side of the foot. */
+  readonly reach: FigureReach;
   /** The highest pixel of the held thing, if it is drawn. */
   readonly tip?: readonly [number, number] | undefined;
   /** The same picture at 2x for the world pass, marked with its density. Null while a sheet is missing. Ask in the frame that draws it. */
   readonly redrawn: () => { readonly image: HTMLCanvasElement; readonly revision: number } | null;
 }
-interface Slot { tip?: readonly [number, number] | undefined; image: HTMLCanvasElement; detail?: HTMLCanvasElement; dense?: { image: HTMLCanvasElement; revision: number; of: number }; redrawn: Figure['redrawn']; revision: number; layers: readonly FigureLayer[]; paint: (density: WardrobeDensity) => ImageData | null }
+interface Slot { reach: FigureReach; tip?: readonly [number, number] | undefined; image: HTMLCanvasElement; detail?: HTMLCanvasElement; dense?: { image: HTMLCanvasElement; revision: number; of: number }; redrawn: Figure['redrawn']; revision: number; layers: readonly FigureLayer[]; paint: (density: WardrobeDensity) => ImageData | null }
 
 /**
  * Finished figures, at most `limit` of them (256 are 4 MB, and 16 MB more when the world shows them at 2x).
@@ -55,10 +58,10 @@ export class FigureCache {
       return new ImageData(rgba, side, side);
     };
     const image = slot?.image ?? canvas(FIGURE_SIZE), context = image.getContext('2d'); if (context === null) return null;
-    context.putImageData(pixels(1), 0, 0);
+    const native = pixels(1), reach = figureReach(native.data); context.putImageData(native, 0, 0);
     const revision = ++this.#revision;
-    if (slot === undefined) { const made: Slot = { image, revision, layers, paint: () => null, redrawn: () => this.#dense(made) }; slot = made; this.#register(slot); }
-    slot.revision = revision; slot.layers = layers; slot.tip = heldTip(layers, pose.group, pose.index, art.reader(1));
+    if (slot === undefined) { const made: Slot = { image, revision, layers, reach, paint: () => null, redrawn: () => this.#dense(made) }; slot = made; this.#register(slot); }
+    slot.revision = revision; slot.layers = layers; slot.reach = reach; slot.tip = heldTip(layers, pose.group, pose.index, art.reader(1));
     slot.paint = density => layers.every(layer => art.has(layer.sheet, density)) ? pixels(density) : null;
     this.#slots.set(key, slot); this.painted?.(image, revision);
     if (slot.detail !== undefined) this.#repaintDetail(slot);
@@ -95,5 +98,10 @@ export class FigureCache {
     }
     this.painted?.(detail, ++this.#revision); return image !== null;
   }
+}
+export function figureReach(rgba: ArrayLike<number>): FigureReach {
+  const [foot] = FIGURE_FOOT; let top = FIGURE_SIZE, bottom = 0, side = 0;
+  for (let y = 0; y < FIGURE_SIZE; y++) for (let x = 0; x < FIGURE_SIZE; x++) if (rgba[(y * FIGURE_SIZE + x) * 4 + 3]! > 0) { top = Math.min(top, y); bottom = y + 1; side = Math.max(side, Math.abs(x + .5 - foot)); }
+  return { top, bottom, side: Math.ceil(side) };
 }
 function canvas(side: number): HTMLCanvasElement { const made = document.createElement('canvas'); made.width = made.height = side; return made; }

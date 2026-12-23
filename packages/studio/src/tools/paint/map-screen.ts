@@ -205,13 +205,14 @@ export class MapScreen {
     const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height; const context = canvas.getContext('2d'); if (!context) return null;
     this.drawStill(context, { x: 0, y: 0, width, height }, at, zoom); return canvas;
   }
-  drawStill(context: CanvasRenderingContext2D, viewport: UiRect, at: MapPoint, zoom: number): void {
+  /** `without`: somebody who is shown at another place by whoever asked for the picture. */
+  drawStill(context: CanvasRenderingContext2D, viewport: UiRect, at: MapPoint, zoom: number, without: string | null = null): void {
     const { session, app } = this, snapshot = { ...session.controller.snapshot(), viewport, camera: { x: Math.round(at.tileX * 16 - viewport.width / 2 / zoom), y: Math.round(at.tileY * 16 - viewport.height / 2 / zoom), zoom } };
-    session.renderer.draw(context, session.model, this.#withoutMoving(snapshot), false, app.art!);
+    session.renderer.draw(context, session.model, this.#withoutMoving(snapshot, false, without), false, app.art!);
   }
   /** What the picture asks the controller for, without the trees that the stroke will move. */
-  #withoutMoving(snapshot: ReturnType<MapEditorController['snapshot']>, picking = false): MapEditorController {
-    const { controller } = this.session, markers = this.session.standing(controller.liveMarkers());
+  #withoutMoving(snapshot: ReturnType<MapEditorController['snapshot']>, picking = false, without: string | null = null): MapEditorController {
+    const { controller } = this.session, all = this.session.standing(controller.liveMarkers()), markers = without === null ? all : all.filter(marker => marker.id !== without || marker.entityKind !== 'npc');
     return { snapshot: () => snapshot, liveMarkers: () => markers, adoptPickingTerrain: (identity: object, terrain: TerrainArray) => { if (picking) controller.adoptPickingTerrain(identity, terrain); } } as never;
   }
 

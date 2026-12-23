@@ -11,7 +11,7 @@ import type { UiSlotArt } from '../slot-art.js';
 import { paintStudioGlyph, type UiStudioGlyph } from './glyphs.js';
 
 /** The picture of a thing in the editor: a piece of its own art, or a canvas its host painted. */
-export interface UiStudioImage { readonly image: CanvasImageSource; readonly frame: UiRect; /** Pixels of the image per art pixel, for a host-painted canvas. */ readonly density?: number }
+export interface UiStudioImage { readonly image: CanvasImageSource; readonly frame: UiRect; /** Pixels of the image per art pixel, for a host-painted canvas. */ readonly density?: number; /** Shown the other way round, for somebody who looks left. */ readonly flip?: boolean }
 /** An item of the game. The slot module finds and draws its art, as everywhere. */
 export interface UiStudioItem { readonly item: string; readonly art: UiSlotArt }
 export type UiStudioPicture = UiStudioImage | UiStudioItem | { readonly icon: UiKitIconName } | { readonly glyph: UiStudioGlyph };
@@ -25,13 +25,14 @@ export function paintStudioPicture(context: CanvasRenderingContext2D, art: UiKit
   if ('icon' in picture) { paintUiKitIcon(context, art, picture.icon, Math.round(r.x + (r.width - UI_KIT_ICON_SIZE) / 2), Math.round(r.y + (r.height - UI_KIT_ICON_SIZE) / 2), ink); return; }
   if ('glyph' in picture) { paintStudioGlyph(context, picture.glyph, r, ink); return; }
   if ('item' in picture) { const size = Math.floor(Math.min(r.width, r.height)); paintUiItemPicture(context, picture.art, picture.item, Math.round(r.x + (r.width - size) / 2), Math.round(r.y + (r.height - size) / 2), size); return; }
-  const { image, frame, density = 1 } = picture, wide = frame.width / density, tall = frame.height / density;
+  const { image, frame, density = 1, flip = false } = picture, wide = frame.width / density, tall = frame.height / density;
   if (wide <= 0 || tall <= 0) return;
   const exact = fit === 'cover' ? Math.max(r.width / wide, r.height / tall) : Math.min(r.width / wide, r.height / tall);
   // Half steps keep the pixels of small art even; larger art may shrink to any size.
   const scale = exact >= 1 ? fit === 'cover' ? Math.ceil(exact * 2) / 2 : Math.floor(exact * 2) / 2 : exact, width = wide * scale, height = tall * scale;
   context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip();
   const x = Math.round((r.x + (r.width - width) / 2) * 2) / 2, y = Math.round((r.y + (r.height - height) / 2) * 2) / 2;
+  if (flip) { context.translate(x * 2 + width, 0); context.scale(-1, 1); }
   if (density > 1) context.drawImage(image, frame.x, frame.y, frame.width, frame.height, x, y, width, height);
   else drawArt(context, image, frame.x, frame.y, frame.width, frame.height, x, y, width, height);
   context.restore();

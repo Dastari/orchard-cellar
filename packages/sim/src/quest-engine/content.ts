@@ -1,11 +1,16 @@
 import type {
   QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestLineContent, QuestRewardContent, QuestStageContent, QuestTalkContent,
 } from '../content/quest-definition.js';
+import type { PlaceArea } from '../content/place-definition.js';
 import type { QuestItemRequirement, QuestRewardDefinition } from '../quests.js';
 import type { QuestCondition, QuestEffect, QuestGoal, QuestGraph, QuestLine, QuestLineTrigger, QuestStage, QuestTalk } from './model.js';
 
 /** Who a written person is in the world. */
 export type QuestPeople = (npcId: string) => bigint;
+/** Where a named place is. */
+export type QuestPlaces = (placeId: string) => PlaceArea | undefined;
+/** A place that is not in the content: nobody can stand there. The check names it, `quest-check.ts`. */
+const NOWHERE: PlaceArea = { spaceId: 0xffff, x: 0, y: 0, radiusFixed: 1 };
 const kindOf = (item: string): string => item.slice('item:'.length);
 const questOf = (quest: string): string => quest.slice('quest:'.length);
 const amount = ({ item, count }: QuestItemAmountContent): QuestItemRequirement => ({ itemKind: kindOf(item), count });
@@ -39,8 +44,9 @@ function effect(written: QuestEffectContent): QuestEffect {
   }
 }
 
-function goal(written: QuestGoalContent, people: QuestPeople): QuestGoal {
+function goal(written: QuestGoalContent, people: QuestPeople, places: QuestPlaces): QuestGoal {
   switch (written.kind) {
+    case 'location': { if (!('place' in written)) return written; const { place, ...rest } = written; return { ...rest, ...places(place) ?? NOWHERE }; }
     case 'collect': return { ...written, items: written.items.map(amount) };
     case 'talk': { const { npcs, ...rest } = written; return { ...rest, npcIds: npcs.map(people) }; }
     case 'condition': return { ...written, when: condition(written.when) };
@@ -71,23 +77,23 @@ const talk = ({ npc, conditions, pages, ...rest }: QuestTalkContent, people: Que
     })),
   })),
 });
-function stage(written: QuestStageContent, quest: QuestContentDefinition, people: QuestPeople): QuestStage {
+function stage(written: QuestStageContent, quest: QuestContentDefinition, people: QuestPeople, places: QuestPlaces): QuestStage {
   const { goals, onEnter, moments, talks, lines, title = quest.title, text, ...rest } = written, words = text ?? (written.title === undefined ? quest.summary : undefined);
   return {
-    ...rest, title, ...(words === undefined ? {} : { text: words }), goals: goals.map((entry) => goal(entry, people)),
+    ...rest, title, ...(words === undefined ? {} : { text: words }), goals: goals.map((entry) => goal(entry, people, places)),
     ...(onEnter === undefined ? {} : { onEnter: onEnter.map(effect) }), ...(moments === undefined ? {} : { moments: moments.map((moment) => ({ ...moment, effects: moment.effects.map(effect) })) }),
     ...(talks === undefined ? {} : { talks: talks.map((entry) => talk(entry, people)) }), lines: lines.map(line),
   };
 }
 
 /** Reads a quest as it is written in the content. */
-export function questGraphFromContent(quest: QuestContentDefinition, people: QuestPeople): QuestGraph {
+export function questGraphFromContent(quest: QuestContentDefinition, people: QuestPeople, places: QuestPlaces = () => undefined): QuestGraph {
   return {
     id: questOf(quest.id), title: quest.title, summary: quest.summary, giverNpcId: people(quest.giver),
     ...(quest.prerequisites === undefined ? {} : { prerequisiteQuestIds: quest.prerequisites.map(questOf) }),
     ...(quest.offerWhen === undefined ? {} : { offerWhen: quest.offerWhen.map(condition) }), ...(quest.offer === undefined ? {} : { offer: talk(quest.offer, people) }), ...(quest.repeat === undefined ? {} : { repeat: quest.repeat }),
     start: quest.start, ...(quest.onStart === undefined ? {} : { onStart: quest.onStart.map(effect) }), ...(quest.onAbandon === undefined ? {} : { onAbandon: quest.onAbandon.map(effect) }),
-    stages: quest.stages.map((entry) => stage(entry, quest, people)),
+    stages: quest.stages.map((entry) => stage(entry, quest, people, places)),
     endings: quest.endings.map(({ title = quest.title, reward: pays, chooseOne, effects, ...rest }) => ({
       ...rest, title, ...(pays === undefined ? {} : { reward: reward(pays) }),
       ...(chooseOne === undefined ? {} : { chooseOne: chooseOne.map((option) => ({ ...option, reward: reward(option.reward) })) }), ...(effects === undefined ? {} : { effects: effects.map(effect) }),

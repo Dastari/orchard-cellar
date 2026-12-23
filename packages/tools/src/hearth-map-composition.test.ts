@@ -16,7 +16,7 @@ it('preserves the reviewed map, prefab, and object composition hashes at the too
   // Reviewed workbench native dimensions/anchor change only its prefab; object positions remain stable.
   // The trees of the art pass are taller and wider: only the size and pivot of eight tree prefabs change; every object, and the tile under each trunk, stays.
   expect(sha256(serializeMapDocumentV3ForTransport(document))).toBe('b6175146cb8c37f19ccbfa9e92c0c4e343dcbfc39cd5e79f8b61ca1111eeda05');
-  expect(sha256(JSON.stringify(document.prefabs))).toBe('1e0c1fa93299024180b88c2f0e3f493b5eb5bea215fec1762b1d2e7cf1112f43');
+  expect(sha256(JSON.stringify(document.prefabs))).toBe('5fd72f814d100a6879959e17e6624538626b0b21f5b1fc0ad469f8c9e3c75821');
   expect(sha256(JSON.stringify(document.objects))).toBe('74dd1cba00c950f5fb631c8c2a6b5ee04c2b43e8a943b1210ad1f57bcbd0022c');
 });
 it('composes once, preserves original authoring and is exactly idempotent',()=>{

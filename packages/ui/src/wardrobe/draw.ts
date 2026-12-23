@@ -1,7 +1,7 @@
 import type { Direction } from '@orchard/sim';
 import { drawArt } from '../art-density.js';
-import type { FigureCache } from './figures.js';
-import { FIGURE_SIZE } from './compose.js';
+import type { Figure, FigureCache } from './figures.js';
+import { FIGURE_FOOT, FIGURE_SIZE } from './compose.js';
 import type { WardrobeLook } from './look.js';
 import { actorPose, facesLeft } from './pose.js';
 
@@ -29,4 +29,14 @@ export function drawFigurePreview(context: CanvasRenderingContext2D, figures: Fi
   const foot = Math.round(box.y + box.height), middle = Math.round(box.x + box.width / 2);
   stamp(context, figure.image, { x: 0, y: 0, width: FIGURE_SIZE, height: 48 }, middle - 32 * scale, foot - 48 * scale, scale, facesLeft(facing));
   return true;
+}
+/** The head, the clothes below it, or all of a person. */
+export type FigureView = 'face' | 'clothes' | 'whole';
+/** The part of a finished figure to show in a list or on a page. A plain person fills it; high hats, staffs and wide sleeves make it larger, and
+ * the person stays in its middle. */
+export function figureCrop({ reach: size }: Pick<Figure, 'reach'>, part: FigureView): Box {
+  const [foot] = FIGURE_FOOT;
+  if (part === 'clothes') return { x: foot - 8, y: 27, width: 16, height: 14 };
+  if (part === 'face') { const top = Math.min(size.top, 22), tall = 40 - top; return { x: foot - tall / 2, y: top, width: tall, height: tall }; }
+  const top = Math.min(size.top, 24) - 1, side = Math.max(size.side, 9); return { x: foot - side, y: top, width: side * 2, height: Math.max(size.bottom, 40) + 1 - top };
 }
