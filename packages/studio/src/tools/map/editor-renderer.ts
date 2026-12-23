@@ -622,6 +622,12 @@ export class MapEditorRenderer {
     this.terrainFor(document, terrainIdentity);
   }
 
+  /** Starts from the ground another renderer already has, so a map that differs in a few tiles is there at once. */
+  startFrom(other: MapEditorRenderer): void {
+    if (this.#terrain !== null || other.#strokeBase !== null || !other.#terrainDerivativesReady) return;
+    this.#terrain = other.#terrain; this.#terrainDocument = other.#terrainDocument; this.#terrainDerivativesReady = true;
+  }
+
   draw(
     context: CanvasRenderingContext2D,
     model: MapEditorModel,

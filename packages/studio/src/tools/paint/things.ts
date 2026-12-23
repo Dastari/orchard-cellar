@@ -11,7 +11,9 @@ export interface Thing { readonly prefab: MapPrefabDocumentV2; readonly name: st
 /** A name a person would say. Most things on the map only carry the name of their picture file. */
 export function thingTitle(title: string, asset: string): string {
   if (!/_/u.test(title)) return title;
-  const words = asset.replace(/^(tile|prop|tree|nature|building|structure|scenery|sign|vehicle|wildlife|crop)_/u, '').split('_').filter(word => !['cf', 'village', 'hearth', 'willow', 'join', 'mature', 'camp', 'idle', 'cinder', 'summit'].includes(word));
+  const words: string[] = asset.replace(/^(tile|prop|tree|nature|building|structure|scenery|sign|vehicle|wildlife|crop)_/u, '').split('_').filter(word => !['cf', 'village', 'hearth', 'willow', 'join', 'mature', 'camp', 'idle', 'cinder', 'summit', 'furniture', 'detail', 'flow', 'boundary'].includes(word) && !/^(\d+|[a-z])$/u.test(word));
+  // A lamp of the yard is a yard lamp, and a spruce that is young a young spruce.
+  const front = words.findIndex(word => ['young', 'large', 'small', 'tall', 'wide', 'big', 'little'].includes(word)); if (front > 0) words.unshift(...words.splice(front, 1)); if (words[0] === 'lamp' && words.length > 1) words.push(words.shift()!);
   const name = (words.join(' ') || asset.replaceAll('_', ' ')).trim(); return `${name[0]?.toUpperCase() ?? ''}${name.slice(1)}`;
 }
 /** Every thing the map knows, one entry a name, the most used first. */
@@ -20,7 +22,10 @@ export function mapThings(document: Pick<MapDocumentV3, 'prefabs' | 'objects'>):
   const byName = new Map<string, Thing>();
   for (const prefab of document.prefabs) {
     const asset = prefab.placements[0]?.assetName; if (!asset || asset.startsWith('tile_')) continue;
-    const joins = prefab.tags.includes('studio.smart-family'), name = joins ? prefab.title : thingTitle(prefab.title, asset), kind = joins ? 'walls' : THING_KINDS.find(entry => entry.test.test(asset))!.id, count = counts.get(prefab.id) ?? 0, known = byName.get(name);
+    const joins = prefab.tags.includes('studio.smart-family'), kind = joins ? 'walls' : THING_KINDS.find(entry => entry.test.test(asset))!.id, count = counts.get(prefab.id) ?? 0, plain = joins ? prefab.title : thingTitle(prefab.title, asset);
+    // Two pictures of the same thing are two things to choose from.
+    let name = plain; for (let number = 2; !joins && byName.has(name) && byName.get(name)!.prefab.placements[0]?.assetName !== asset; number += 1) name = `${plain} ${number}`;
+    const known = byName.get(name);
     if (known && (known.joins || !joins && known.count >= count)) { byName.set(name, { ...known, count: known.count + count }); continue; }
     byName.set(name, { prefab, name, kind, count: count + (known?.count ?? 0), joins });
   }

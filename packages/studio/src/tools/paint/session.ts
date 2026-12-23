@@ -9,7 +9,7 @@ import type { MapEditorModel } from '../map/model.js';
 import type { MapEditorRenderer } from '../map/editor-renderer.js';
 import { mapEditorObjectOccupiedCells, mapEditorObjectPlacementConflict } from '../map/connected-object-footprint.js';
 import { planMapEditorTransition, type MapEditorTransitionPlan } from '../map/transition-authoring.js';
-import { isPaintJob, PAINT_SETS, paintSet, type MapJob, type PaintJob, type PaintSet, type PaintShape, type StairKind } from './sets.js';
+import { isPaintJob, PAINT_SETS, paintSet, type MapJob, type PaintJob, type PaintSet, type PaintShape } from './sets.js';
 
 /** One step of work, by the name it is undone by. */
 export interface PaintStep { readonly from: MapDocumentV3; readonly to: MapDocumentV3; readonly name: string; readonly set?: string; readonly prefab?: string; readonly tiles: number; readonly at: MapPoint }
@@ -49,7 +49,7 @@ const grown = (tiles: readonly MapPoint[], by: number): MapPoint[] => [...new Ma
 export class MapPaintSession {
   job: MapJob = 'ground';
   readonly #chosen: Record<PaintJob, string> = { ground: 'meadow', water: 'river', path: 'setts', height: 'raise' };
-  size = 3; shape: PaintShape = 'brush'; stairKind: StairKind = 'stairs'; stairWidth: 2 | 3 | 4 = 2;
+  size = 3; shape: PaintShape = 'brush'; stairWidth: 2 | 3 | 4 = 2;
   thing: MapPrefabDocumentV2 | null = null;
   hover: MapPoint | null = null;
   news: PaintNews | null = null;
@@ -187,7 +187,10 @@ export class MapPaintSession {
     if (fault.kind === 'bank_without_ground') ideas.push({ name: 'Make it water', paint: water, tiles }, { name: 'Make it wider', paint: grass, tiles: wide });
     else if (fault.kind === 'water_closed_by_banks' || fault.kind === 'water_pinched') ideas.push({ name: 'Make it wider', paint: water, tiles: wide }, { name: 'Fill it with grass', paint: grass, tiles: wide });
     else if (fault.kind === 'cliff_too_thin') ideas.push({ name: 'Make it wider', paint: { kind: 'level', elevation }, tiles: wide }, { name: 'Take it down', paint: { kind: 'level', elevation: elevation - 1 }, tiles }, { name: 'Fill the gap', paint: { kind: 'level', elevation: elevation + 1 }, tiles });
-    else if (fault.kind === 'ground_too_thin') { const set = PAINT_SETS.find(entry => { const paint = entry.paint(0); return paint.kind === 'ground' && paint.biome === biome; }); if (set) ideas.push({ name: 'Make it wider', paint: set.paint(0), tiles: wide }); ideas.push({ name: 'Make it grass', paint: grass, tiles }); }
+    else if (fault.kind === 'ground_too_thin') { const set = PAINT_SETS.find(entry => { const paint = entry.paint(0); return paint.kind === 'ground' && paint.biome === biome; }); if (set) ideas.push({ name: 'Make it wider', paint: set.paint(0), tiles: wide }); ideas.push({ name: 'Make it grass', paint: grass, tiles });
+      // A crumb that the brush left over goes to the ground around it.
+      const around = new Map<string, number>(), own = new Set(tiles.map(tile => mapCellKey(tile.tileX, tile.tileY))); for (const tile of wide) if (!own.has(mapCellKey(tile.tileX, tile.tileY))) { const other = resolvedMapBiomeAt(document, tile.tileX, tile.tileY); if (other !== biome) around.set(other, (around.get(other) ?? 0) + 1); }
+      const most = [...around].sort((a, b) => b[1] - a[1])[0]?.[0], over = PAINT_SETS.find(entry => { const paint = entry.paint(0); return paint.kind === 'ground' && paint.biome === most; }); if (over) ideas.push({ name: 'Paint it over', paint: over.paint(0), tiles }); }
     else if (fault.kind === 'ground_border_missing') ideas.push({ name: 'Put grass between', paint: grass, tiles: wide }, { name: 'More grass between', paint: grass, tiles: wider });
     else if (fault.kind === 'water_drop_without_fall' || fault.kind === 'fall_off_river' || fault.kind === 'fall_without_cliff') ideas.push(...this.#straightCliff(tiles), { name: 'Make it a river', paint: water, tiles: wide });
     const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }; for (const { tileX, tileY } of tiles) { box.minX = Math.min(box.minX, tileX); box.minY = Math.min(box.minY, tileY); box.maxX = Math.max(box.maxX, tileX); box.maxY = Math.max(box.maxY, tileY); }
@@ -208,7 +211,7 @@ export class MapPaintSession {
       return [foot, foot + 1].map(elevation => ({ name, paint: { kind: 'level', elevation } as const, tiles: step }));
     }));
   }
-  applyFix(place: PaintFaultPlace, fix: PaintFix): void { this.paint(fix.paint, fix.tiles, `${fix.name.toLowerCase()} at ${place.at.tileX}, ${place.at.tileY}`); if (this.places.length === 0) this.news = { state: 'ready', title: 'Mended' }; this.invalidate(); }
+  applyFix(place: PaintFaultPlace, fix: PaintFix): void { this.paint(fix.paint, fix.tiles, fix.name.toLowerCase()); if (this.places.length === 0) this.news = { state: 'ready', title: 'Mended' }; this.invalidate(); }
   runCheck(): void {
     const groups = surveyMapDocument(this.document);
     this.survey = groups.map(fault => { const tiles = fault.tiles.map(([tileX, tileY]) => ({ tileX, tileY })); return { kind: fault.kind, words: plainWords(terrainFaultMessage(fault)), fresh: false, tiles, at: middle(tiles), fixes: [] }; });
@@ -222,14 +225,14 @@ export class MapPaintSession {
     let near: MapEditorTransitionPlan | null = null;
     for (const [dy, dx] of [[0, 0], [1, 0], [-1, 0], [2, 0], [-2, 0], [0, -1], [0, 1], [3, 0], [-3, 0], [1, -1], [1, 1], [-1, -1], [-1, 1]] as const) {
       const x = tile.tileX + dx, y = tile.tileY + dy, low = terrainElevationAt(terrain, x, y), high = terrainElevationAt(terrain, x, y - 1); if (high <= low) continue;
-      const plan = planMapEditorTransition(this.document, { tileX: x, tileY: y }, { tileX: x, tileY: y - (high - low) }, this.stairKind, this.stairWidth, terrain);
+      const plan = planMapEditorTransition(this.document, { tileX: x, tileY: y }, { tileX: x, tileY: y - (high - low) }, 'slope', this.stairWidth, terrain);
       if (plan.error === null) return plan; near ??= plan;
     }
     return near;
   }
   placeStairs(plan: MapEditorTransitionPlan): void {
     if (plan.command === null) return; const from = this.document, result = this.model.apply({ kind: 'terrain', command: plan.command }); if (result.document === from) return;
-    this.survey = null; this.#remember({ from, to: this.document, name: plan.kind === 'stairs' ? 'steps' : 'slope', tiles: plan.transitions.length, at: plan.from }); this.news = { state: 'ready', title: 'Steps are in place' }; this.invalidate();
+    this.survey = null; this.#remember({ from, to: this.document, name: 'steps', tiles: plan.transitions.length, at: plan.from }); this.news = { state: 'ready', title: 'Steps are in place' }; this.invalidate();
   }
 
   // ---------- things ----------

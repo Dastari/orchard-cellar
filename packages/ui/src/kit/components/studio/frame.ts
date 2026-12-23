@@ -12,7 +12,7 @@ import { paintStudioPicture, studioPicture, type UiStudioPictureFit, type UiStud
 
 /** The frame every Studio tool stands in: a strip on top (where you are, what you did, what goes live), the jobs down the
  * left, and a shelf at the foot with what the job works with. The thing being made has all the room that is left. */
-export const UI_STUDIO_TOP = 26, UI_STUDIO_JOBS = 74, UI_STUDIO_SHELF = 50, UI_STUDIO_CHOICE = 46;
+export const UI_STUDIO_TOP = 26, UI_STUDIO_JOBS = 80, UI_STUDIO_SHELF = 50, UI_STUDIO_CHOICE = 46;
 export type UiStudioEdge = 'top' | 'left' | 'bottom' | 'none';
 
 const IRON = ['#140a12', '#5a6a86', '#333c56', '#0f0b14'] as const;
@@ -42,7 +42,8 @@ export function uiStudioBand(options: { readonly id?: string; readonly edge: UiS
     } });
 }
 
-const inkOf = (element: UiElement) => uiElementGround(element) ?? UI_GROUNDS.smoked;
+/** Buttons have no ground of their own, so their ink is that of what they stand on. */
+const groundOf = (element: UiElement) => uiElementGround(element) ?? (element.parent ? uiElementGround(element.parent) : null), inkOf = (element: UiElement) => groundOf(element) ?? UI_GROUNDS.smoked;
 /** A light behind what is under the pointer, and the raised plate of what is chosen. */
 function plate(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, state: { readonly chosen: boolean; readonly hovered: boolean; readonly focused: boolean; readonly pressed: boolean; readonly disabled: boolean }): void {
   if (state.chosen) paintUiSkin(context, art.skin.button, `primary.${r.height >= 22 ? 'lg' : r.height >= 18 ? 'md' : 'sm'}.chamfered.${state.pressed ? 'pressed' : 'idle'}`, r);
@@ -159,7 +160,7 @@ export function uiStudioRow(options: UiStudioButtonOptions & { readonly words?: 
   const lines = options.words ? options.lines ?? 1 : 0, tall = options.words ? 16 + lines * 10 : 20;
   const button = uiButton({ id: options.id, label: options.label, disabled: options.disabled, onPress: options.onPress, layout: { height: uiFixed(tall), width: 'grow', shrink: 0, ...options.layout },
     face(element, paint) {
-      const { context, art } = paint, r = element.rect, ground = uiElementGround(element) ?? UI_GROUNDS.paper, state = stateOf(element, paint);
+      const { context, art } = paint, r = element.rect, ground = groundOf(element) ?? UI_GROUNDS.paper, state = stateOf(element, paint);
       if (state.chosen || paint.hovered || paint.focused) { context.fillStyle = uiMixInk(ground.face, ground.dark ? ground.accent : ground.line, state.chosen ? .26 : .14); context.fillRect(r.x, r.y, r.width, r.height); }
       if (state.chosen) { context.fillStyle = '#c47a30'; context.fillRect(r.x, r.y, 2, r.height); }
       const picture = studioPicture(options.picture), size = Math.min(tall, 26) - 4; let x = r.x + 4;

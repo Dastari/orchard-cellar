@@ -32,7 +32,7 @@ export class TalkScreen {
           ui.textArea({ id: 'talk.body', label: node.id === dialogue.initialNodeId ? 'What they say first' : 'What they say now', editor: text, rows: lines, layout: { width: 'grow' } }),
           ui.flex({ direction: 'row', gap: 4, shrink: 0 }, [ui.button({ id: 'talk.back', label: 'Back', icon: 'left', size: 'md', disabled: this.#way.length === 0, onPress: () => { this.#node = this.#way.pop() ?? null; app.refresh(); } }), ui.button({ id: 'talk.first', label: 'To the start', icon: 'turn', size: 'md', disabled: node.id === dialogue.initialNodeId, onPress: () => { this.#way = []; this.#node = dialogue.initialNodeId; app.refresh(); } })]),
         ] }), right ])]),
-        studio.band({ id: 'talk.shelf', edge: 'bottom', layout: { width: 'grow', height: uiFixed(UI_STUDIO_SHELF), padding: { left: 6, right: 6, top: 4 }, gap: 2, overflow: 'clip', ...(room > 900 ? { justify: 'center' as const } : {}) }, children: people.slice(0, Math.floor((room - 12) / 48)).map(npc => studio.choice({ id: `talk.person.${npc.displayName}`, label: npc.displayName, picture: face(npc), fit: 'contain', chosen: npc.id === person.id, onPress: () => this.#open(npc.displayName) })) })]),
+        studio.band({ id: 'talk.shelf', edge: 'bottom', layout: { width: 'grow', height: uiFixed(UI_STUDIO_SHELF), padding: { left: 6, right: 6, top: 4 }, gap: 2, overflow: 'clip', ...(room > 900 ? { justify: 'center' as const } : {}) }, children: people.slice(0, Math.floor((room - 12) / 58)).map(npc => studio.choice({ id: `talk.person.${npc.displayName}`, label: npc.displayName, picture: face(npc), fit: 'contain', layout: { width: uiFixed(56) }, chosen: npc.id === person.id, onPress: () => this.#open(npc.displayName) })) })]),
     ]);
   }
 }

@@ -7,7 +7,7 @@ interface Found { readonly name: string; readonly words: string; readonly kind: 
 export class StudioFinder {
   open = false; #at = 0; #editor: CanvasTextEditor;
   constructor(readonly app: StudioFrameApp) { this.#editor = new CanvasTextEditor({ maxLength: 60, onChange: () => { this.#at = 0; app.refresh(); } }); }
-  show(value: string): void { this.#editor = new CanvasTextEditor({ value, maxLength: 60, onChange: () => { this.#at = 0; this.app.refresh(); } }); this.#at = 0; this.open = true; this.app.refresh(); queueMicrotask(() => queueMicrotask(() => { const field = this.app.root.entries().find(({ element }) => element.props['editor'] === this.#editor)?.element; if (field) this.app.root.focus.set(field, 'pointer'); })); }
+  show(value: string): void { this.#editor = new CanvasTextEditor({ value, maxLength: 60, onChange: () => { this.#at = 0; this.app.refresh(); } }); this.#at = 0; this.open = true; this.app.refresh(); setTimeout(() => { this.app.root.arrange(); const field = this.app.root.entries().find(({ element }) => element.props['editor'] === this.#editor)?.element; if (field) this.app.root.focus.set(field, 'pointer'); }, 0); }
   close(): void { if (!this.open) return; this.open = false; this.app.refresh(); }
   toggle(): void { if (this.open) this.close(); else this.show(''); }
   key(key: string): boolean {
