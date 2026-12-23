@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FREIGHT_PLACES, type Car } from '@orchard/sim/railway';
-import { cellsInside, CONTAINER_NUMBER_BASE, stowInWagon, takeFromWagon } from './filled-containers.js';
+import { CONTAINER_NUMBER_BASE, filledCellsInSight, stowInWagon, takeFromWagon } from './filled-containers.js';
 import { alice, BOAT, bob, CHEST, row, storageWorld, type Row, type Stack, type StorageWorld } from './storage-world.fixture.js';
 vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
 
@@ -250,9 +250,14 @@ describe('a move that is cut off half way', () => {
 
 it('is seen by whoever has it, down to the pouch in the chest in the hold', () => {
   const w = storageWorld({ ship: true, aboard: false }); armful(w); w.call(alice, 'stowCarriedContainer', { boatId: BOAT });
-  const holdRows = w.db.placeable_container_cell.all().filter(({ placeableId }) => placeableId === hold(w).container);
-  const seen = [...cellsInside(w.db as never, holdRows as never)];
-  expect(seen.map(({ itemKind, quantity }) => `${itemKind}x${quantity}`).sort()).toEqual(['arrowx20', 'quiver_hunterx1', 'woodx12']);
+  const seen = (who: typeof alice, trade?: string) => filledCellsInSight(w.db as never, who as never, trade).map(({ itemKind, quantity }) => `${itemKind}x${quantity}`).sort();
+  expect(seen(alice)).toEqual(['arrowx20', 'chestx1', 'quiver_hunterx1', 'woodx12']);
+  expect(seen(bob)).toEqual([]);
+  // In a trade the other side sees what is in the pouch, and nothing else.
+  w.give(alice, 'hotbar', 1, w.filled('quiver_basket', 90n, [arrows(3)]));
+  expect(seen(bob, 'trade')).toEqual([]);
+  w.call(alice, 'setTradeOfferItem', { tradeId: 'trade', inventoryContainer: 'hotbar', inventoryIndex: 1, tradeSlot: 0, quantity: 1 });
+  expect(seen(bob, 'trade')).toEqual(['arrowx3']);
 });
 
 it('finds every kind of fault', () => {

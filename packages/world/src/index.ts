@@ -61,7 +61,7 @@ import {
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
 import {
-  cellsInside, containerClaims, loadPouch, packObject, pouchPlace, readHoldCells, settlePouches, stowInWagon, takeFromWagon,
+  containerClaims, filledCellsInSight, loadPouch, packObject, pouchPlace, readHoldCells, settlePouches, stowInWagon, takeFromWagon,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
@@ -8650,26 +8650,13 @@ export const ownShipHolds = spacetimedb.view(
   ctx => [...ctx.db.ship_hold.by_owner.filter(ctx.sender)],
 );
 
-/** What lies in the filled containers the sender can look into: those they carry, keep in the stash, offer in a trade,
- * have in their own ships or see in the chest that is open. The number is `contents` of the stack that is the container.
+/** What lies in the filled containers the sender can look into: those they carry, keep in the stash, have in their own
+ * ships, see in the chest that is open, or find on either side of their trade. The number is `contents` of the stack that is the container.
  * The filled stacks of a hold are here too, under the hold's number, because its list has only the plain goods. */
 export const ownFilledContainerCells = spacetimedb.view(
   { name: 'own_filled_container_cells', public: true },
   t.array(placeable_container_cell.rowType),
-  (ctx) => {
-    const cursor = ctx.db.inventory_cursor.identity.find(ctx.sender);
-    const active = ctx.db.active_placeable.identity.find(ctx.sender);
-    const shipped = [...ctx.db.ship_hold.by_owner.filter(ctx.sender)].flatMap(({ container }) => (container === undefined ? []
-      : [...ctx.db.placeable_container_cell.by_placeable.filter(container)].filter(hasContents)));
-    return [...shipped, ...cellsInside(ctx.db, [
-      ...shipped,
-      ...ctx.db.player_container_cell.by_identity.filter(ctx.sender),
-      ...(cursor === null ? [] : [cursor]),
-      ...ctx.db.inventory_overflow.by_identity.filter(ctx.sender),
-      ...ctx.db.player_trade_offer.by_owner.filter(ctx.sender),
-      ...(active === null ? [] : ctx.db.placeable_container_cell.by_placeable.filter(active.placeableId)),
-    ])];
-  },
+  ctx => filledCellsInSight(ctx.db, ctx.sender, tradeForPlayer(ctx, ctx.sender)?.id),
 );
 
 export const ownActiveHearthStash=spacetimedb.view(

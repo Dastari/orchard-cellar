@@ -54,7 +54,7 @@ export function storageWorld({ ship = false, aboard = ship }: { readonly ship?: 
     inventory_overflow: plain('id', { by_identity: byOwner }), inventory_overflow_retry: plain('identity'), inventory_cursor: plain('identity'),
     player_skill_node: plain('id', { by_identity: byOwner }), world_clock: plain('id'), membership: plain('identity'), freight_lot: plain('id'),
     ship_hold: plain('id', { by_owner: found => found['owner'] }, ['boatId']), world_npc: plain('id', { by_rider: found => found['rider'] }),
-    world_item: plain('id'), player_trade_offer: plain('id'), player_wallet: plain('identity'),
+    world_item: plain('id'), player_trade_offer: plain('id', { by_trade: found => found['tradeId'] }), player_wallet: plain('identity'),
   };
   db.world_clock.insert({ id: 0, authorityTick: 10n });
   for (const who of [alice, bob]) {

@@ -14,7 +14,7 @@ import {
   type SparseContainerBuild,
   type StoredStackCodec,
 } from '@orchard/sim';
-import { applyPlaceableContainerWrites, placeableCellRows, putPlaceableCell, type PlaceableCellRow } from './container-cells.js';
+import { applyPlaceableContainerWrites, hasContents, placeableCellRows, putPlaceableCell, type PlaceableCellRow } from './container-cells.js';
 import type { WorldReducerContext } from './index.js';
 
 /**
@@ -376,4 +376,33 @@ export function* cellsInside(
     yield* rows;
     yield* cellsInside(db, rows, depth - 1);
   }
+}
+
+type Filled = { readonly contents: bigint | undefined };
+interface Listed<Key, Row> { filter(key: Key): Iterable<Row> }
+/** The tables a player's own containers are found in. Views read them, so this asks for no more than finding. */
+interface SightDb {
+  readonly placeable_container_cell: { readonly by_placeable: Listed<bigint, PlaceableCellRow> };
+  readonly player_container_cell: { readonly by_identity: Listed<Identity, Filled> };
+  readonly inventory_overflow: { readonly by_identity: Listed<Identity, Filled> };
+  readonly inventory_cursor: { readonly identity: { find(identity: Identity): Filled | null } };
+  readonly active_placeable: { readonly identity: { find(identity: Identity): { readonly placeableId: bigint } | null } };
+  readonly ship_hold: { readonly by_owner: Listed<Identity, { readonly container: bigint | undefined }> };
+  readonly player_trade_offer: { readonly by_trade: Listed<string, Filled> };
+}
+
+/** All goods in filled containers that `viewer` may see. Both sides of a trade see what is in an offered pouch, or
+ * nobody could tell a full one from one with a single arrow in it. */
+export function filledCellsInSight(db: SightDb, viewer: Identity, trade: string | undefined): PlaceableCellRow[] {
+  const cursor = db.inventory_cursor.identity.find(viewer), open = db.active_placeable.identity.find(viewer);
+  const shipped = [...db.ship_hold.by_owner.filter(viewer)].flatMap(({ container }) => (container === undefined ? []
+    : [...db.placeable_container_cell.by_placeable.filter(container)].filter(hasContents)));
+  return [...shipped, ...cellsInside(db, [
+    ...shipped,
+    ...db.player_container_cell.by_identity.filter(viewer),
+    ...(cursor === null ? [] : [cursor]),
+    ...db.inventory_overflow.by_identity.filter(viewer),
+    ...(trade === undefined ? [] : db.player_trade_offer.by_trade.filter(trade)),
+    ...(open === null ? [] : db.placeable_container_cell.by_placeable.filter(open.placeableId)),
+  ])];
 }
