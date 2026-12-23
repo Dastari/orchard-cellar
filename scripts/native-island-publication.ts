@@ -1,5 +1,6 @@
 /** v1.0.0 — Prepare the normal atomic map/chunk payload offline; never uploads. */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { materializeLiveMapPublication } from "../packages/studio/src/world-chunks/publication-materialize.js";
 import type { ContentDefinitionRow } from "../packages/sim/src/index.js";
@@ -13,6 +14,15 @@ const state = JSON.parse(
   contentHead: { contentHash: string };
   contentRows: ContentDefinitionRow[];
 };
+// The chunks the world shows now (ground-pictures/published.ts), for the painted ground in them. Without them the new chunks show none.
+const shownNow = resolve(output, "published-chunks");
+const publishedChunks = existsSync(shownNow)
+  ? await Promise.all(
+      (await readdir(shownNow)).map(
+        async (name) => new Uint8Array(await readFile(resolve(shownNow, name))),
+      ),
+    )
+  : [];
 const publication = materializeLiveMapPublication(
   {
     head: state.mapRow,
@@ -20,6 +30,7 @@ const publication = materializeLiveMapPublication(
     expectedRevision: state.mapRow.revision,
     clientMutationId: `native-islands-r${state.mapRow.revision}`,
     contentRows: state.contentRows,
+    publishedChunks,
     atlasIndexSource: await readFile(
       resolve(
         import.meta.dirname,
@@ -53,6 +64,10 @@ const report = {
   registryContentHash: publication.registryContentHash,
   chunks: publication.blobs.length,
   blobBytes: publication.blobs.reduce((n, b) => n + b.bytes.length, 0),
+  // Squares of 16 x 16 tiles that show tiles until their ground is painted again.
+  stalePictures: (publication.stalePictures ?? []).map(
+    ({ squareX, squareY }) => `${squareX},${squareY}`,
+  ),
   maximumBlobBytes: Math.max(...publication.blobs.map((b) => b.bytes.length)),
 };
 await writeFile(

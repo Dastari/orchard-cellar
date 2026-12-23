@@ -547,6 +547,32 @@ WORLD_CHUNKS_TOKEN_FILE=/private/rejoin-tokens.json WORLD_CHUNKS_TOKEN_LABEL=own
   --chunk-dir /home/toby/.local/share/orchard/world-chunks --report /private/evidence/install.json
 ```
 
+**Painted ground.** The chunks also name the finished pictures of the ground, one for each
+square of 16 x 16 tiles. They are no part of the map, so every publication (this command,
+Studio, `native-island-publication.ts`) reads the published chunks first and keeps each
+picture that still fits the map. A release needs no extra option. Squares changed since then
+show tiles until somebody paints them. Paint outside the release, then publish:
+
+```bash
+# Which squares are old, for example after a map publish from Studio (exit 3: there are some). Reads only.
+WORLD_CHUNKS_TOKEN_FILE=/private/rejoin-tokens.json WORLD_CHUNKS_TOKEN_LABEL=owner \
+  npx tsx scripts/ground-pictures/paint.ts --host http://127.0.0.1:3000 --database orchard-cellar-world \
+  --origin https://orchard.dastari.net --out /private/ground --list
+# The same without --list paints them into /private/ground. Then `plan`, and `publish` with the
+# printed confirmation, as above, each with this option added:
+#   --ground-pictures /private/ground
+# The way back: the same map without any picture.
+#   --ground-pictures none
+```
+
+Pictures go into the chunk directory as `0/<hash>.bin` (one file, no siblings), are checked
+over the origin, and are handed to the world with `stageTerrainPictures` before the heads.
+The report says how many squares show a picture (`pictures.squares`), how many show tiles
+instead (`pictures.stale`) and how many pictures an older painter made (`pictures.older`). If
+a published chunk can be read neither from the origin nor from the world, the run stops with
+`published_chunk_unreadable` instead of dropping the pictures in it. To make every client
+ignore pictures without publishing, build it with `VITE_GROUND_PICTURES=off`.
+
 **Candidate and live-row parity.** `--candidate-out DIR` (with `plan` or `publish`, an
 absolute path whose parent exists and which does not) keeps exactly what the run
 materialised. For `publish` it saves only once the confirmation is accepted, so an exit
