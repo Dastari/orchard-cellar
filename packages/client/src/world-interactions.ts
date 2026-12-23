@@ -6,6 +6,8 @@ export interface WorldInteraction<Payload = unknown> extends InteractionCandidat
   readonly reachFixed?: number;
   /** An exclusive state action, such as dismount, owns E until it ends. */
   readonly exclusive?: boolean;
+  /** For what is everywhere, such as a belt: it gets E only while nothing else in reach wants it. */
+  readonly last?: boolean;
   readonly prompt: string | null;
   readonly activate: () => void;
   readonly payload?: Payload;
@@ -41,6 +43,7 @@ export class WorldInteractionRegistry<Context, Payload = unknown> {
       }
     }
     const exclusive = candidates.filter(candidate => candidate.exclusive);
-    return nearestInteractionCandidate(playerX, playerY, exclusive.length > 0 ? exclusive : candidates);
+    const first = candidates.filter(candidate => !candidate.last);
+    return nearestInteractionCandidate(playerX, playerY, exclusive.length > 0 ? exclusive : first.length > 0 ? first : candidates);
   }
 }

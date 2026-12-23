@@ -105,6 +105,7 @@ import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
+import CastSpellAtReducer from "./cast_spell_at_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
 import ChooseRogueDoorReducer from "./choose_rogue_door_reducer";
 import ChooseRogueRewardReducer from "./choose_rogue_reward_reducer";
@@ -151,7 +152,9 @@ import InviteToPartyReducer from "./invite_to_party_reducer";
 import JoinChatChannelReducer from "./join_chat_channel_reducer";
 import JumpHorseReducer from "./jump_horse_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
+import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
+import MakeAtStationReducer from "./make_at_station_reducer";
 import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
 import MoveInventoryItemReducer from "./move_inventory_item_reducer";
@@ -227,7 +230,9 @@ import TendAnimalReducer from "./tend_animal_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
 import ThrowMenuItemReducer from "./throw_menu_item_reducer";
 import ToggleHomesteadGateReducer from "./toggle_homestead_gate_reducer";
+import TouchLodestoneReducer from "./touch_lodestone_reducer";
 import TravelHearthFerryReducer from "./travel_hearth_ferry_reducer";
+import TravelLandReadyReducer from "./travel_land_ready_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
@@ -276,6 +281,7 @@ import ActiveRailwayRow from "./active_railway_table";
 import CellarExcavationRow from "./cellar_excavation_table";
 import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
+import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import HomesteadRow from "./homestead_table";
 import LiveMapHeadRow from "./live_map_head_table";
@@ -304,6 +310,7 @@ import OwnContentEditorGrantRow from "./own_content_editor_grant_table";
 import OwnContentRevisionsRow from "./own_content_revisions_table";
 import OwnCookingJobRow from "./own_cooking_job_table";
 import OwnCurrentHomesteadRow from "./own_current_homestead_table";
+import OwnDelveRecordRow from "./own_delve_record_table";
 import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
@@ -326,6 +333,7 @@ import OwnPlacedPlaceableContainerCellsRow from "./own_placed_placeable_containe
 import OwnPlacedPlaceableDamageRow from "./own_placed_placeable_damage_table";
 import OwnPlacedPlaceableSlotsRow from "./own_placed_placeable_slots_table";
 import OwnPlayerContainerCellsRow from "./own_player_container_cells_table";
+import OwnPlayerIndustryRow from "./own_player_industry_table";
 import OwnPlayerPredictionRow from "./own_player_prediction_table";
 import OwnPlayerQuestBaselinesRow from "./own_player_quest_baselines_table";
 import OwnPlayerQuestsRow from "./own_player_quests_table";
@@ -350,6 +358,7 @@ import OwnSupportGrantRow from "./own_support_grant_table";
 import OwnSurvivalRow from "./own_survival_table";
 import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
+import OwnTravelRow from "./own_travel_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
 import OwnWorkshopRow from "./own_workshop_table";
@@ -363,8 +372,13 @@ import RogueEnemyProfileRow from "./rogue_enemy_profile_table";
 import RuntimeContentDefinitionsRow from "./runtime_content_definitions_table";
 import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
+import SpellStateRow from "./spell_state_table";
+import TravelCastRow from "./travel_cast_table";
+import TravelPassageRow from "./travel_passage_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
+import VisitedMachineRow from "./visited_machine_table";
+import VisitedWorkshopRow from "./visited_workshop_table";
 import WillowCartRow from "./willow_cart_table";
 import WorldCampfireStateRow from "./world_campfire_state_table";
 import WorldChestRow from "./world_chest_table";
@@ -436,6 +450,17 @@ const tablesSchema = __schema({
       { name: 'content_head_pack_id_key', constraint: 'unique', columns: ['packId'] },
     ],
   }, ContentHeadRow),
+  delveWins: __table({
+    name: 'delve_wins',
+    indexes: [
+      { accessor: 'identity', name: 'delve_wins_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+    ],
+    constraints: [
+      { name: 'delve_wins_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, DelveWinsRow),
   enemyAttack: __table({
     name: 'enemy_attack',
     indexes: [
@@ -643,6 +668,55 @@ const tablesSchema = __schema({
       { name: 'space_portal_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, SpacePortalRow),
+  spellState: __table({
+    name: 'spell_state',
+    indexes: [
+      { accessor: 'id', name: 'spell_state_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_space', name: 'spell_state_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'spell_state_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, SpellStateRow),
+  travelCast: __table({
+    name: 'travel_cast',
+    indexes: [
+      { accessor: 'id', name: 'travel_cast_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_owner', name: 'travel_cast_owner_idx_btree', algorithm: 'btree', columns: [
+        'owner',
+      ] },
+      { accessor: 'by_chunk', name: 'travel_cast_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'travel_cast_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, TravelCastRow),
+  travelPassage: __table({
+    name: 'travel_passage',
+    indexes: [
+      { accessor: 'id', name: 'travel_passage_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_chunk', name: 'travel_passage_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'travel_passage_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, TravelPassageRow),
   willowCart: __table({
     name: 'willow_cart',
     indexes: [
@@ -1224,6 +1298,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnCurrentHomesteadRow),
+  ownDelveRecord: __table({
+    name: 'own_delve_record',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnDelveRecordRow),
   ownEffects: __table({
     name: 'own_effects',
     indexes: [
@@ -1378,6 +1459,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerContainerCellsRow),
+  ownPlayerIndustry: __table({
+    name: 'own_player_industry',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPlayerIndustryRow),
   ownPlayerPrediction: __table({
     name: 'own_player_prediction',
     indexes: [
@@ -1546,6 +1634,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnTradeSessionRow),
+  ownTravel: __table({
+    name: 'own_travel',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnTravelRow),
   ownVillageOrders: __table({
     name: 'own_village_orders',
     indexes: [
@@ -1588,6 +1683,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, VisibleWorldSpeechRow),
+  visitedMachine: __table({
+    name: 'visited_machine',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, VisitedMachineRow),
+  visitedWorkshop: __table({
+    name: 'visited_workshop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, VisitedWorkshopRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
@@ -1663,6 +1772,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
+  __reducerSchema("cast_spell_at", CastSpellAtReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
   __reducerSchema("choose_rogue_door", ChooseRogueDoorReducer),
   __reducerSchema("choose_rogue_reward", ChooseRogueRewardReducer),
@@ -1709,7 +1819,9 @@ const reducersSchema = __reducers(
   __reducerSchema("join_chat_channel", JoinChatChannelReducer),
   __reducerSchema("jump_horse", JumpHorseReducer),
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
+  __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
+  __reducerSchema("make_at_station", MakeAtStationReducer),
   __reducerSchema("move_chest_item", MoveChestItemReducer),
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
   __reducerSchema("move_inventory_item", MoveInventoryItemReducer),
@@ -1785,7 +1897,9 @@ const reducersSchema = __reducers(
   __reducerSchema("tend_tree", TendTreeReducer),
   __reducerSchema("throw_menu_item", ThrowMenuItemReducer),
   __reducerSchema("toggle_homestead_gate", ToggleHomesteadGateReducer),
+  __reducerSchema("touch_lodestone", TouchLodestoneReducer),
   __reducerSchema("travel_hearth_ferry", TravelHearthFerryReducer),
+  __reducerSchema("travel_land_ready", TravelLandReadyReducer),
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
@@ -1837,6 +1951,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "content_definition": Omit<typeof tablesSchema.schemaType.tables["contentDefinition"], "accessorName"> & { readonly accessorName: "content_definition" };
     /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
     readonly "content_head": Omit<typeof tablesSchema.schemaType.tables["contentHead"], "accessorName"> & { readonly accessorName: "content_head" };
+    /** @deprecated Use `delveWins` instead. This alias will be removed in the next major version. */
+    readonly "delve_wins": Omit<typeof tablesSchema.schemaType.tables["delveWins"], "accessorName"> & { readonly accessorName: "delve_wins" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
@@ -1861,6 +1977,12 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "space_admin_flag": Omit<typeof tablesSchema.schemaType.tables["spaceAdminFlag"], "accessorName"> & { readonly accessorName: "space_admin_flag" };
     /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
     readonly "space_portal": Omit<typeof tablesSchema.schemaType.tables["spacePortal"], "accessorName"> & { readonly accessorName: "space_portal" };
+    /** @deprecated Use `spellState` instead. This alias will be removed in the next major version. */
+    readonly "spell_state": Omit<typeof tablesSchema.schemaType.tables["spellState"], "accessorName"> & { readonly accessorName: "spell_state" };
+    /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
+    readonly "travel_cast": Omit<typeof tablesSchema.schemaType.tables["travelCast"], "accessorName"> & { readonly accessorName: "travel_cast" };
+    /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
+    readonly "travel_passage": Omit<typeof tablesSchema.schemaType.tables["travelPassage"], "accessorName"> & { readonly accessorName: "travel_passage" };
     /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
     readonly "willow_cart": Omit<typeof tablesSchema.schemaType.tables["willowCart"], "accessorName"> & { readonly accessorName: "willow_cart" };
     /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
@@ -1926,6 +2048,7 @@ const tableAccessorAliases = {
   "cellar_excavation": "cellarExcavation",
   "content_definition": "contentDefinition",
   "content_head": "contentHead",
+  "delve_wins": "delveWins",
   "enemy_attack": "enemyAttack",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
@@ -1938,6 +2061,9 @@ const tableAccessorAliases = {
   "rogue_enemy_profile": "rogueEnemyProfile",
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
+  "spell_state": "spellState",
+  "travel_cast": "travelCast",
+  "travel_passage": "travelPassage",
   "willow_cart": "willowCart",
   "world_campfire_state": "worldCampfireState",
   "world_chest": "worldChest",
@@ -1988,6 +2114,8 @@ export type Tables = __TablesBase & {
   readonly "content_definition": __TablesBase["contentDefinition"];
   /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
   readonly "content_head": __TablesBase["contentHead"];
+  /** @deprecated Use `delveWins` instead. This alias will be removed in the next major version. */
+  readonly "delve_wins": __TablesBase["delveWins"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
@@ -2012,6 +2140,12 @@ export type Tables = __TablesBase & {
   readonly "space_admin_flag": __TablesBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
   readonly "space_portal": __TablesBase["spacePortal"];
+  /** @deprecated Use `spellState` instead. This alias will be removed in the next major version. */
+  readonly "spell_state": __TablesBase["spellState"];
+  /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
+  readonly "travel_cast": __TablesBase["travelCast"];
+  /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
+  readonly "travel_passage": __TablesBase["travelPassage"];
   /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
   readonly "willow_cart": __TablesBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */

@@ -8,7 +8,7 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { humanoidShadowContactY, horseShadowBody } from '@orchard/engine/overworld-art';
 import type { Direction } from '@orchard/sim';
 import { runtimeNpcMount } from '@orchard/sim/content/npc-runtime';
-import { runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
+import { objectSmelts, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
@@ -22,6 +22,7 @@ import { terrainContactWorldYForPlayer } from '@orchard/engine/terrain-sampling'
 import { interpolateFixedPosition, presentationMoving } from './overworld-prediction.js';
 import { worldPlayerIsOffline } from './player-presence.js';
 import { withPlayerArt } from '@orchard/engine/player-figure';
+import type { CastStance } from './spell-bar.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 function carriedObjectStateJson(
@@ -52,9 +53,11 @@ type Inputs = Pick<GameplayPainterInputs,
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
 > & {
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
+  /** Drawn elsewhere now, as light: somebody who goes or comes by magic. */
+  passing?: (playerId: string) => boolean;
   lanternWatchTiles?: number;
-  /** The staff or wand a casting player draws in place of what they hold (its light still shines). */
-  castFocus?: (playerId: string) => string | null;
+  /** A casting player: the staff or wand they draw in place of what they hold (its light still shines), and how they stand. */
+  castStance?: (playerId: string) => CastStance | null;
 };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -114,7 +117,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const footY = footYFixed / FIXED_UNITS_PER_PIXEL;
     const terrainContactY = seated?.anchor.y ?? terrainContactWorldYForPlayer(footY);
     const playerProjection = projectionAt(x, terrainContactY);
-    renderedPlayerAnchors.set(id, { x, y: y - playerProjection });
+    renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection });
     const inView = worldPointVisible(x, y, visible);
     const inLightView = collectLights && !offline && player.actionKind !== 'sitting' && worldPointVisible(x, y, lightVisible);
     if (!inView && !inLightView) continue;
@@ -159,7 +162,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         profile: equippedLight.profile === 'flicker' ? 'flame' : 'steady',
       }, terrainContactY));
     }
-    if (!inView) continue;
+    if (!inView || input.passing?.(id) === true) continue;
     const mount = offline ? null : mountForRider(id);
     const mountVariant = mount === null ? 0 : wildlifeProfile(snapshot, mount.id)?.variant ?? 0;
     if (!local && !offline) targetableEntities.push({
@@ -169,7 +172,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const authoritativeFacing = (local ? predicted?.facing ?? player.facing : display?.facing ?? player.facing) as Direction;
     const localEquipped = local ? selectedItem(snapshot) : player.equippedKind;
     const defending = player.actionKind === 'dodge' || player.actionKind === 'block';
-    const facing = local && !defending
+    const stance = offline ? null : input.castStance?.(id) ?? null;
+    const facing = stance?.facing && mount === null ? stance.facing : local && !defending
       ? liveEquippedItemFacing(snapshot, localEquipped, authoritativeFacing, cursorFacing())
       : authoritativeFacing;
     const mountFacing = mount === null ? facing : mount.facing as Direction;
@@ -186,7 +190,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       displayedDy,
       jumpPresentation !== null,
     );
-    const focus = offline ? null : input.castFocus?.(id) ?? null;
+    const focus = stance?.focus ?? null;
     const shown = focus ?? equipped, shownLit = focus !== null || equippedLit;
     const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, shown, shownLit);
     nameplates.push({
@@ -213,7 +217,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       : runtimeObjectDefinition(snapshot.content.registry, handsPlaceable);
     const handsLit = handsPlaceable === undefined
       ? false
-      : handsDefinition?.components.identity?.tags.includes('station.furnace') === true
+      : objectSmelts(handsDefinition)
         ? handsPlaceable.smeltStartTick !== undefined
         : handsPlaceable.lit;
     const handsPresentation = handsPlaceable === undefined || handsDefinition === null
@@ -350,11 +354,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             cameraX, cameraY, scale, actionFrame, actionVisual, appearance, shown,
             reducedMotionPreference.matches && !heldLightEquipped ? 0 : horseAnimationFrame,
             shownLit,
-            offline ? 'stone' : 'normal',
+            offline ? 'stone' : 'normal', stance,
           );
           if (anchors !== undefined && !offline) {
             const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
-            renderedPlayerAnchors.set(id, { x, y: y - playerProjection, holding: anchors.holding,
+            renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection, holding: anchors.holding,
               hand: project(anchors.hand), ...(anchors.tip ? { tip: project(anchors.tip) } : {}) });
           }
           if (snapshot.chests.find((chest) => chest.carriedBy?.toHexString() === id)) {

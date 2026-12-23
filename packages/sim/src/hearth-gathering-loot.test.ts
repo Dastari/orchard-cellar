@@ -7,7 +7,7 @@ const registry = bootstrapContentRegistry();
 describe('Hearth gathering catalogue', () => {
   it('allows every current pickaxe to mine the three materials without changing original generator species', () => {
     const pickaxes = [...registry.items.values()].filter(item => item.tool?.specialization === 'mining' && item.tool.mineableResources !== undefined && !item.retired);
-    expect(pickaxes).toHaveLength(8);
+    expect(pickaxes).toHaveLength(9);
     for (const item of pickaxes) for (const kind of ['rock_basalt', 'ore_cinder', 'ore_emberglass']) {
       expect(runtimeToolCanMineResource(registry, item.id.slice(5), kind)).toBe(true);
       expect(runtimeToolCanMineResource(registry, 'axe', kind)).toBe(false);

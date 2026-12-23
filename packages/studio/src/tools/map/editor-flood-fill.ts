@@ -1,4 +1,6 @@
 import {
+  mapCellKey,
+  pavingFamilyOf,
   resolvedMapCellAt,
   resolvedMapBiomeAt,
   terrainDocumentForMapV3,
@@ -61,6 +63,7 @@ export function startMapEditorSurfaceFloodFill(
     const terrain = terrainDocumentForMapV3(document);
     const source = resolvedMapCellAt(terrain, start.tileX, start.tileY);
     const biome = resolvedMapBiomeAt(document,start.tileX,start.tileY);
+    const paving = pavingFamilyOf(document.cells[mapCellKey(start.tileX, start.tileY)]?.parts);
     const length = document.width * document.height;
     const visited = new Uint8Array(length);
     const queue = new Int32Array(length);
@@ -80,7 +83,8 @@ export function startMapEditorSurfaceFloodFill(
         const tileY = Math.floor(offset / document.width);
         const cell = resolvedMapCellAt(terrain, tileX, tileY);
         if (resolvedMapBiomeAt(document,tileX,tileY) !== biome || cell.surface !== source.surface || cell.elevation !== source.elevation
-          || cell.surfaceFamily !== source.surfaceFamily || cell.feature !== source.feature) continue;
+          || cell.surfaceFamily !== source.surfaceFamily || cell.feature !== source.feature
+          || pavingFamilyOf(document.cells[mapCellKey(tileX, tileY)]?.parts) !== paving) continue;
         matched.push({ tileX, tileY });
         const enqueue = (candidate: number): void => {
           if (visited[candidate] === 1) return;

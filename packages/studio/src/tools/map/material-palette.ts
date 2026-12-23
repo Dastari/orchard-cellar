@@ -1,4 +1,4 @@
-import { MAP_BIOME_IDS, type TerrainSurfaceFamilyId, type MapBiomeId, type MapCellPatch, type MapPrefabDocumentV2 } from '@orchard/sim';
+import { MAP_BIOME_IDS, PAVING_FAMILIES, type TerrainSurfaceFamilyId, type MapBiomeId, type MapCellPatch, type MapPrefabDocumentV2 } from '@orchard/sim';
 import { terrainCliffFamilyChoices, terrainSurfaceFamilyChoices, type TerrainAuthoringPalette, type TerrainPalettePreview } from './terrain-authoring-palette.js';
 
 export interface MapMaterialChoice {
@@ -24,6 +24,9 @@ export function mapMaterialChoices(palette: TerrainAuthoringPalette, query = '')
     { id:'path', label:'Path', biome:'dirt_terrace', preview:{assetId:'tile_cf_path',frameIndex:0}, patch:{surface:'dirt',feature:'path',terrainOverride:null} },
     { id:'farmland', label:'Farmland', biome:'dirt_terrace', preview:{assetId:'tile_cf_farmland',frameIndex:0}, patch:{surface:'dirt',feature:'farmland',terrainOverride:null} },
   );
+  for (const family of PAVING_FAMILIES) choices.push({ id:family.id, label:family.label, biome:family.biome,
+    preview:{assetId:family.assetId,group:'full',frameIndex:0},
+    patch:{surface:family.surface,feature:'none',terrainOverride:null,cellPart:{slot:'surface',family:family.id}} });
   for (const choice of terrainCliffFamilyChoices('', palette)) choices.push({
     id:choice.familyId, label:choice.label, preview:choice.preview, biome:choice.familyId.startsWith('desert')?'desert':choice.familyId.startsWith('volcanic')?'volcanic_ash':'highland',
     patch:{ surface:choice.familyId.startsWith('desert') ? 'sand' : choice.familyId === 'cave' || choice.projectionStyle === 'interior' ? 'cave_floor' : 'stone', feature:'none', cliffFamily:choice.familyId, surfaceFamily:choice.familyId.startsWith('stone_')?`grass_${choice.familyId.slice(-1)}` as TerrainSurfaceFamilyId:choice.familyId==='basic'?'grass_1':null, terrainOverride:null },
@@ -43,7 +46,8 @@ export function mapMaterialChoices(palette: TerrainAuthoringPalette, query = '')
       collision:biome==='lava'?'force_block':'inherit',collisionReason:biome==='lava'?'Lava terrain':'',terrainOverride:null,
     }});
   const terms = query.toLowerCase().trim().split(/\s+/u).filter(Boolean);
-  return choices.map(choice=>({...choice,patch:{collision:'inherit' as const,collisionReason:'',cliffFamily:'stone_1',surfaceFamily:null,ledge:false,...choice.patch}})).filter(choice => terms.every(term => `${choice.id} ${choice.label}`.toLowerCase().includes(term)));
+  // A brush without a paving family takes away the one that lay there.
+  return choices.map(choice=>({...choice,patch:{cellPart:{slot:'surface' as const},collision:'inherit' as const,collisionReason:'',cliffFamily:'stone_1',surfaceFamily:null,ledge:false,...choice.patch}})).filter(choice => terms.every(term => `${choice.id} ${choice.label}`.toLowerCase().includes(term)));
 }
 
 export const MAP_OBJECT_FILTERS = ['all', 'plants', 'fences', 'buildings', 'prefabs', 'other'] as const;

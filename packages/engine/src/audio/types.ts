@@ -114,6 +114,8 @@ export interface InstrumentOverrides {
 
 /** `[step, note, lengthInSteps, velocity?]`; velocity is 0–1 and defaults to 0.8. */
 export interface RowEffects {
+  /** Deliberate pickup or rolled chord that may brush a neighbouring row. */
+  readonly grace?: 1;
   /** Fractions of one step, then number of evenly spaced attacks. */
   readonly delay?: number;
   readonly retrigger?: number;
@@ -132,7 +134,7 @@ export type SampleName = 'upright' | 'cello' | 'spiccato' | 'timpani'
   | 'riff' | 'mute' | 'picked' | 'lead' | 'harmonic' | 'distant'
   | 'lowtom' | 'hightom' | 'snare' | 'kick' | 'hat' | 'crash' | 'floor'
   | 'knell' | 'keyOff' | 'grand' | 'violins' | 'violas' | 'cellos' | 'basses' | 'shortViolins' | 'shortViolas'
-  | 'shortBasses' | 'harp' | 'horn' | 'drum';
+  | 'shortBasses' | 'flute' | 'harp' | 'horn' | 'drum';
 export type SongNote = readonly [step: number, note: string, length: number, velocity?: number, effects?: RowEffects];
 
 export interface SongPattern {
@@ -141,6 +143,8 @@ export interface SongPattern {
 }
 
 export interface SongChannel {
+  /** One-shot and staccato recordings should decay even when a pattern leaves a long gate. */
+  readonly articulation?: 'short' | 'oneShot';
   readonly chokeGroup?: number;
   /** Second microphone, doubled guitar, ornamental parts, etc. */
   readonly optional?: boolean;
@@ -169,6 +173,8 @@ export interface SongFx {
 }
 
 export interface SongSource {
+  /** Notes sharing a row share one timing gesture. Piano hands also share a seat and sends. */
+  readonly sharedPulse?: boolean;
   readonly kind?: 'theme' | 'piece' | 'combat' | 'sting';
   /** Repedal at each event even if the depth repeats. Default is one pedal per quiet bar. */
   readonly pedal?: readonly (readonly [step: number, depth: 'down' | 'half' | 'up'])[];
@@ -196,23 +202,27 @@ export interface SongSource {
   readonly fx?: SongFx;
 }
 
+export interface SfxSynth {
+  readonly wave: OscillatorType;
+  readonly frequencyHz: number;
+  readonly attackMs: number;
+  readonly decayMs: number;
+  readonly sustain: number;
+  readonly releaseMs: number;
+  readonly slideHzPerSecond: number;
+  readonly noiseMix: number;
+  readonly filter: { readonly type: BiquadFilterType; readonly frequencyHz: number; readonly q: number };
+  readonly reverbSend: number;
+}
+
 export interface SfxSource {
   readonly name: string;
   readonly category: string;
   readonly bus: 'sfx' | 'ambience';
   readonly gainDb: number;
-  readonly synth: {
-    readonly wave: OscillatorType;
-    readonly frequencyHz: number;
-    readonly attackMs: number;
-    readonly decayMs: number;
-    readonly sustain: number;
-    readonly releaseMs: number;
-    readonly slideHzPerSecond: number;
-    readonly noiseMix: number;
-    readonly filter: { readonly type: BiquadFilterType; readonly frequencyHz: number; readonly q: number };
-    readonly reverbSend: number;
-  };
+  readonly synth: SfxSynth;
+  /** Further voices of the same sound, each with its own start and loudness beside the first. */
+  readonly layers?: readonly { readonly synth: SfxSynth; readonly gainDb: number; readonly delayMs?: number }[];
   readonly jitter: {
     readonly pitch: readonly [number, number];
     readonly decay: readonly [number, number];

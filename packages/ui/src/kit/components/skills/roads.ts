@@ -32,7 +32,7 @@ export function skillTracksOf(nodes: readonly SkillNodeDefinition[]): readonly s
 export interface SkillLane { readonly id: string; readonly name: string; readonly later?: { readonly ranks: number; readonly picture: number } }
 const LANES: Readonly<Record<string, readonly SkillLane[]>> = {
   combat: [{ id: 'bow', name: 'Bow' }, { id: 'blade', name: 'Blade' }, { id: 'guard', name: 'Guard' }],
-  magic: [{ id: 'fire', name: 'Firebolt' }, { id: 'rain', name: 'Summon Rain' }, { id: 'wisp', name: 'Wisp Light' }],
+  magic: [{ id: 'fire', name: 'Fire' }, { id: 'storm', name: 'Storm' }, { id: 'rain', name: 'Rain' }, { id: 'wisp', name: 'Light' }, { id: 'ways', name: 'Ways' }],
   farming: [{ id: 'farming', name: 'Fields' }, { id: 'woodcutting', name: 'Woods' }, { id: 'fishing', name: 'Water' }, { id: 'animal_husbandry', name: 'Animals' }, { id: 'mining', name: 'Mine' }],
   explorer: [{ id: 'way', name: 'Wayfaring' }, { id: 'sailing', name: 'Sailing' },
     { id: 'smithing', name: 'Smithing', later: { ranks: 18, picture: 0 } }, { id: 'leather', name: 'Leather', later: { ranks: 13, picture: 1 } },
@@ -66,9 +66,11 @@ export function skillLanesOf(track: string, nodes: readonly SkillNodeDefinition[
 /** `step`: a small step with ranks. `major`: a skill of its own. `cap`: the end of a branch. */
 export type SkillKind = 'root' | 'step' | 'major' | 'cap';
 const CAPS = new Set(['perfect_volley', 'blade_dancer', 'horizon_chaser', 'cartographer', 'harvest_festival', 'mother_lode', 'ore_mapping', 'master_angler', 'master_forester',
-  'herd_keeper', 'hive_keeper', 'magic_fire_recovery', 'magic_rain_recovery', 'magic_wisp_recovery', 'ind_foundry', 'ind_night', 'ind_still', 'ind_engineer', 'sail_captain']);
+  'herd_keeper', 'hive_keeper', 'ind_foundry', 'ind_night', 'ind_still', 'ind_engineer', 'sail_captain']);
+/** The skills that teach a spell stand on a square plate, however many ranks they have. */
+const SPELLS = new Set(['fire_mastery', 'fire_kindle', 'storm_spark', 'rain_mastery', 'rain_quicken', 'rain_frost_shard', 'wisp_mastery', 'wisp_mend', 'ways_hearth', 'ways_blink'].map(id => `magic_${id}`));
 export function skillKindOf(node: SkillNodeDefinition): SkillKind {
-  return node.root ? 'root' : CAPS.has(node.id) ? 'cap' : node.maxRank === 1 && (node.pointCost > 1 || node.id === 'ind_eye') ? 'major' : 'step';
+  return node.root ? 'root' : CAPS.has(node.id) ? 'cap' : SPELLS.has(node.id) || node.maxRank === 1 && (node.pointCost > 1 || node.id === 'ind_eye') ? 'major' : 'step';
 }
 export const skillLevelOf = (node: SkillNodeDefinition): number => Math.max(1, node.requiresLevel ?? 0);
 
@@ -113,7 +115,7 @@ export interface SkillRoadLink {
   /** One end is a skill that comes later. The way leads through it, so the link shows how far the skills on both sides of it are. */ readonly carries?: readonly (readonly [string, string])[];
 }
 export interface SkillRoad {
-  readonly id: SkillRoadId; readonly small: boolean; readonly width: number; readonly height: number; readonly lanes: readonly string[]; readonly link: SkillLinkKind;
+  readonly id: SkillRoadId; readonly land: string; readonly small: boolean; readonly width: number; readonly height: number; readonly lanes: readonly string[]; readonly link: SkillLinkKind;
   readonly columns: SkillRoadPlaces['columns']; readonly places: ReadonlyMap<string, SkillRoadPlace>; readonly links: readonly SkillRoadLink[];
 }
 export const skillLinkKey = (a: string, b: string): string => a < b ? `${a}|${b}` : `${b}|${a}`;
@@ -161,18 +163,19 @@ export function placeSkillRoad(id: SkillRoadId, nodes: readonly SkillNodeDefinit
     const start = places.get(node.id)!, forward = start.x <= target.x;
     links.push({ from: forward ? node.id : other, to: forward ? other : node.id, bend: drawn.bend[key] ?? 0 });
   }
-  return { id, small: drawn.small, width, height: drawn.height, lanes: drawn.lanes, link: id === 'sailing' ? 'rope' : skillTrackLook(drawn.track).link, columns, places,
+  return { id, land: drawn.land ?? id, small: drawn.small, width, height: drawn.height, lanes: drawn.lanes, link: id === 'sailing' ? 'rope' : skillTrackLook(drawn.track).link, columns, places,
     links: links.map(link => { const carries = carried.get(skillLinkKey(link.from, link.to)); return carries ? { ...link, carries } : link; }) };
 }
 
 /** The small picture of a skill at work. One for each kind of work; new skills borrow the one of their lane. */
-export type SkillScene = 'archery' | 'volley' | 'duel' | 'firebolt' | 'harvest' | 'mining' | 'leap' | 'sails' | 'furnace';
+const SPELL_SCENES = { fire: 'firebolt', fire_kindle: 'spell-kindle', storm: 'spell-spark', rain: 'spell-rain', rain_quicken: 'spell-quicken-growth', rain_frost_shard: 'spell-frost-shard', wisp: 'spell-wisp', wisp_mend: 'spell-mend', ways: 'spell-hearth-recall', ways_blink: 'spell-blink' } as const;
+export type SkillScene = typeof SPELL_SCENES[keyof typeof SPELL_SCENES] | 'archery' | 'volley' | 'duel' | 'harvest' | 'mining' | 'leap' | 'sails' | 'furnace';
 export function skillSceneOf(node: SkillNodeDefinition): SkillScene {
   const lane = skillLaneOf(node);
   if (node.id === 'multishot' || node.id === 'perfect_volley') return 'volley';
   if (lane === 'bow') return 'archery';
   if (node.track === 'combat') return 'duel';
-  if (node.track === 'magic') return 'firebolt';
+  if (node.track === 'magic') { const scenes: Readonly<Record<string, SkillScene>> = SPELL_SCENES; return scenes[node.id.replace('magic_', '')] ?? scenes[lane ?? 'fire'] ?? 'firebolt'; }
   if ((node.track as string) === 'industry') return 'furnace';
   if (node.track === 'explorer') return lane === 'sailing' ? 'sails' : 'leap';
   return lane === 'mining' ? 'mining' : 'harvest';

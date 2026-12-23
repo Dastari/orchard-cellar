@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_magic_wisp_deep_well",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "4400001117300044",
+        "400017ccc7340004",
+        "0001cdddd43e1000",
+        "007cddcdc3eee740",
+        "01c5bdddd36cee10",
+        "1cdbb56aaa66ee10",
+        "1eec569a3e46bf10",
+        "1ee669944e966f12",
+        "1e55499bb995cf17",
+        "71556699996b5f13",
+        "011f5569966b5872",
+        "071fbb6666688223",
+        "33115f666d882233",
+        "333728888882223a",
+        "333322222222334a",
+        "4333aaa2273aaaa4"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3c4c80",
+    "1": "#3a5888",
+    "2": "#5e7eac",
+    "3": "#6476a8",
+    "4": "#0a0c26",
+    "5": "#0a3058",
+    "6": "#27708d",
+    "7": "#0d1f37",
+    "8": "#5888b1",
+    "9": "#1a9ec0",
+    "a": "#a0b4d4",
+    "b": "#a8fbec",
+    "c": "#162b4e",
+    "d": "#194060",
+    "e": "#253f68",
+    "f": "#386792"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    112,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_wisp_deep_well",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -219,9 +219,9 @@ describe('versioned restore bundle validation', () => {
 
       // Exercise the release's actual test-child environment filter against this real verified archive.
       const releaseSource = readFileSync(new URL('../../../scripts/world-release.sh', import.meta.url), 'utf8');
-      const testGate = releaseSource.split('\n').find(line => line.startsWith('env ') && line.endsWith(' npm test'));
+      const testGate = releaseSource.split('\n').find(line => line.startsWith('env ') && line.endsWith(' npm run test:release'));
       expect(testGate).toBeDefined();
-      const testEnvironmentArgs = testGate!.split(' ').slice(1, -2);
+      const testEnvironmentArgs = testGate!.split(' ').slice(1, -3);
       const run = () => spawnSync(
         'env',
         [...testEnvironmentArgs, 'bash', 'ops/orchard-runtime/bin/restore-world-rehearsal.sh', backup,

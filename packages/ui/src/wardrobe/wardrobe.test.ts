@@ -2,7 +2,7 @@ import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
 import { drawArt } from '../art-density.js';
-import { actorPose, carriedInFront, composeFigure, FigureCache, figureFace, figureLayers, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, sheetCell,
+import { actorPose, carriedInFront, composeFigure, figureAnchors, FigureCache, figureFace, figureLayers, heldTip, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, sheetCell,
   tintPalette, WardrobeArt, type FigurePart, type Wardrobe, type WardrobeLook, type WornSlot } from './index.js';
 import { localWardrobe, repositoryWardrobe } from './testing.js';
 
@@ -186,6 +186,18 @@ describe('poses', () => {
     expect(actorPose(with_('sword_iron'), { facing: 'left', moving: true, frame: 7 }, wardrobe)).toEqual({ group: 'walk_right', index: 1 });
     expect(actorPose(with_('torch_rag'), { facing: 'up', moving: true, frame: 7 }, wardrobe)).toEqual({ group: 'hold_walk_up', index: 2 });
     expect(actorPose(with_('torch_rag'), { facing: 'up', moving: false, frame: 0, flame: 9 }, wardrobe)).toEqual({ group: 'hold_idle_up', index: 3 });
+  });
+  it('draws a staff back, thrusts it, and lifts it on standing legs, with the spell at its head', async () => {
+    const look: WardrobeLook = { ...person, held: { design: 'staff_root', lit: true } }; await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
+    const at = (gesture: 'thrust' | 'call', released: boolean, moving = false) => actorPose(look, { facing: 'left', moving, frame: 2, cast: { gesture, released } }, wardrobe);
+    expect([at('thrust', false), at('thrust', true)].map(({ group, index }) => [group, index])).toEqual([['swing_sword_right', 3], ['swing_sword_right', 0]]);
+    expect(at('call', false)).toEqual({ group: 'jump_right', index: 2, focus: true, stride: { group: 'idle_right', index: 0, bob: 6 } });
+    expect(at('call', true, true).stride).toEqual({ group: 'walk_right', index: 2, bob: 7 });
+    const tips = [at('thrust', false), at('thrust', true), at('call', false), at('call', true)].map(pose => {
+      const layers = figureLayers(look, pose.group, pose.index, wardrobe, sheet => art.has(sheet))!; expect(layers.some(layer => layer.part === 'held')).toBe(true);
+      return figureAnchors(pose, false, heldTip(layers, pose.group, pose.index, art.reader(1))).tip!; });
+    // Behind them, then well in front of them; the call stands still and its staff points up.
+    expect(tips[1]!.x - tips[0]!.x).toBeGreaterThan(8); expect(Math.abs(tips[3]!.x - tips[2]!.x)).toBeLessThan(4); for (const tip of tips) expect(tip.y).toBeLessThan(34);
   });
   it('keeps walking under a drawn bow, and cuts a boatman at the waist', async () => {
     const look = { ...person, held: { design: 'bow_wooden' } }; await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));

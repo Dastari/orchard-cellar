@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
-import { bestFocus, focuses, primers } from '@orchard/sim/pixel-magic';
+import { bestFocus, focuses } from '@orchard/sim/pixel-magic';
 import * as cells from './container-cells.js';
 import * as characterSpells from './character-spells.js';
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
@@ -59,7 +59,7 @@ function authority(functions: readonly string[], reducers: readonly string[], de
 const person = (hex: string) => ({ toHexString: () => hex, isEqual: (other: { toHexString(): string }) => other.toHexString() === hex });
 type Person = ReturnType<typeof person>;
 const mage = person('a1');
-const SPELLS = primers['aether_primer']!;
+const BOOK = sim.spellBook(sim.bootstrapContentRegistry()), SPELLS = BOOK.primers.get('aether_primer')!;
 
 function world(sender: Person = mage) {
   const byOwner = { by_identity: (row: Row) => [row['identity']] };
@@ -94,7 +94,7 @@ function world(sender: Person = mage) {
     requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false, riddenShipHold: () => null,
     advancePlayerStats: () => {}, updateEquippedForIdentity: equipped, refreshSenderQuestsFromInventory: () => {},
     stashOverflow: (_ctx: unknown, identity: Person, stack: Row) => db.inventory_overflow.insert({ id: 0n, identity, ...stack }),
-    processorRuntimeForPlaceableBehaviour: () => null, deepPocketsRank: () => pockets.rank,
+    processorRuntimeForPlaceableBehaviour: () => null, playerSkillRanks: () => ({}), deepPocketsRank: () => pockets.rank,
   });
   const put = (container: string, index: number, itemKind: string, quantity = 1, durability = 0, identity = sender) =>
     db.player_container_cell.insert({
@@ -146,12 +146,12 @@ describe('learning', () => {
   });
   it('gives a character who read the primer earlier their spells on entering the world, and nobody else', () => {
     const w = world();
-    characterSpells.ensureLearnedSpells(w.db as never, mage as never);
+    characterSpells.ensureLearnedSpells(w.db as never, mage as never, BOOK, {});
     expect(w.layout().spells).toEqual({});
     w.db.spell_book.insert({ identity: mage, learned: true });
-    characterSpells.ensureLearnedSpells(w.db as never, mage as never);
+    characterSpells.ensureLearnedSpells(w.db as never, mage as never, BOOK, {});
     w.place('fire', -1);
-    characterSpells.ensureLearnedSpells(w.db as never, mage as never);
+    characterSpells.ensureLearnedSpells(w.db as never, mage as never, BOOK, {});
     expect(w.layout().spells).toEqual({ fire: -1, rain: 1, wisp: 2 });
   });
   it('keeps the bars of two characters of one account apart', () => {
@@ -160,7 +160,7 @@ describe('learning', () => {
     w.place('fire', 7);
     expect(w.layout().spells).toEqual({ fire: 7, rain: 1, wisp: 2 });
     expect(w.layout(second).spells).toEqual({ fire: 0, rain: 1, wisp: 2 });
-    expect(characterSpells.ownSpellRows(w.db as never, second as never).map(row => row.slot)).toEqual([0, 1, 2]);
+    expect(characterSpells.ownSpellRows(w.db as never, second as never, BOOK).map(row => row.slot)).toEqual([0, 1, 2]);
   });
   it('keeps the cooldown of a scroll without teaching the spell', () => {
     const w = world();
@@ -173,6 +173,18 @@ describe('learning', () => {
 });
 
 describe('placing a spell', () => {
+  it('knows a spell from a skill for as long as the skill has a rank, and keeps what a primer taught', () => {
+    const w = world(), row = { ...BOOK.spells.get('wisp')!, id: 'spell:spark' as const, learn: { skill: 'magic_spark' } };
+    const book = { ...BOOK, spells: new Map([...BOOK.spells, ['spark', row]]) };
+    const sync = (ranks: Record<string, number>) => characterSpells.ensureLearnedSpells(w.db as never, mage as never, book, ranks);
+    w.db.spell_book.insert({ identity: mage, learned: true });
+    sync({}); expect(w.layout().spells).toEqual({ fire: 0, rain: 1, wisp: 2 });
+    sync({ magic_spark: 1 }); expect(w.layout().spells).toMatchObject({ spark: 3 });
+    const known = () => characterSpells.ownSpellRows(w.db as never, mage as never, book).filter(({ learned }) => learned).map(({ spell }) => spell);
+    expect(known()).toEqual(['fire', 'spark', 'rain', 'wisp']);
+    sync({}); expect(known()).toEqual(['fire', 'rain', 'wisp']); expect(w.layout().spells).toMatchObject({ spark: -1 });
+    sync({ magic_spark: 2 }); expect(known()).toContain('spark');
+  });
   it('refuses spells nobody has learned, unknown ids and cells outside the bar', () => {
     const w = world();
     expect(() => w.place('fire', 0)).toThrow('spell_not_learned');

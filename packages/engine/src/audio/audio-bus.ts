@@ -146,7 +146,8 @@ export interface GameAudio {
   setMusicContext(update: MusicContextUpdate): void;
   /** Audition one song directly, bypassing the director (Studio). */
   playSong(name: string): Promise<void>;
-  playSfx(name: string): Promise<void>;
+  /** `gain` below 1 is a sound from farther away. */
+  playSfx(name: string, gain?: number): Promise<void>;
   playFootstep(surface: 'grass' | 'path' | 'cellar'): Promise<void>;
   fadeOutForNavigation(): Promise<void>;
   stop(): void;
@@ -331,13 +332,13 @@ export class AudioBus implements GameAudio {
     void this.recorded.play(event).catch(() => undefined);
   }
 
-  async playSfx(name: string): Promise<void> {
+  async playSfx(name: string, gain = 1): Promise<void> {
     if (document.hidden && !this.settings.soundsInBackground) return;
     if (!this.context || !this.sfx || !this.reverb || this.context.state !== 'running') return;
     const source = await this.loadSfx(name);
     if (document.hidden && !this.settings.soundsInBackground) return;
     const output = source.bus === 'ambience' && this.ambience ? this.ambience : this.sfx;
-    playSynthSfx(this.context, output, this.reverb, source);
+    playSynthSfx(this.context, output, this.reverb, source, gain);
   }
 
   async playFootstep(surface: 'grass' | 'path' | 'cellar'): Promise<void> {

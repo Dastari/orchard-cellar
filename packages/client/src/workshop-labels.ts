@@ -1,9 +1,9 @@
 import type { IndustrySkillEffects } from '@orchard/sim';
+import { nearestInReach, tilesAway } from './content/station-labels.js';
 import { MADE_PART_TICKS, footprint, key, machineView, type Machine, type MachineCatalogue, type Tile, type Works } from '@orchard/sim/automation';
 
 /** Workshop Eye and Flow Reader: one short line over the machine under the pointer, or over the nearest one. */
 
-const REACH_TILES = 3;
 const TICKS_PER_SECOND = 20;
 const number = (value: number) => String(Math.round(value * 10) / 10);
 
@@ -33,14 +33,12 @@ export function labelledMachine(works: Works, catalogue: MachineCatalogue, point
   const at = pointed && key(pointed);
   const under = at === null ? undefined : works.machines.find((m) => footprint(m, catalogue).some((tile) => key(tile) === at));
   if (under) return under;
-  let nearest: Machine | undefined, distance = REACH_TILES;
-  for (const machine of works.machines) {
+  const from = { x: player.tileX, y: player.tileY };
+  return nearestInReach(works.machines, (machine) => {
     // Belts are everywhere. Without a pointer only the machines between them speak, unless a belt is right here.
     const belt = catalogue.machines.get(machine.kind)?.engine.type === 'belt' ? 1.5 : 0;
-    const away = Math.hypot(machine.tileX + 0.5 - player.tileX, machine.tileY + 0.5 - player.tileY) + belt;
-    if (away < distance) { nearest = machine; distance = away; }
-  }
-  return nearest;
+    return tilesAway(machine, from) + belt;
+  }) ?? undefined;
 }
 
 /** Keeps the last line, because the workshop changes ten times a second and the screen sixty. */
@@ -58,6 +56,6 @@ export class WorkshopLabels {
         text: machineLabel(works, machine, catalogue, skills, Math.max(now, works.tick)) };
     }
     const { text } = this.last!;
-    return text === null ? null : { x: machine.tileX * 16 + 8, y: machine.tileY * 16 - 4, name: text };
+    return text === null ? null : { away: tilesAway(machine, { x: player.tileX, y: player.tileY }), pointed: pointed !== null && footprint(machine, catalogue).some((tile) => key(tile) === key(pointed)), x: machine.tileX * 16 + 8, y: machine.tileY * 16 - 4, name: text };
   }
 }

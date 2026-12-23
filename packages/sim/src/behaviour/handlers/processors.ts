@@ -189,7 +189,7 @@ export function stationFireRules(
   return {
     kind: adapter === 'smelting' ? 'furnace' : 'campfire',
     definitions: definitionsFor(definitions, adapter),
-    inputSlot: options.topology.inputSlots[0]!, fuelSlot, outputSlots: options.topology.outputSlots,
+    inputSlot: options.topology.inputSlots[0]!, moreInputSlots: options.topology.inputSlots.slice(1), fuelSlot, outputSlots: options.topology.outputSlots,
     maxStackForItem: options.maxStackForItem ?? maxStackFor,
     ...(options.catchUpCap === undefined ? {} : { catchUpCap: options.catchUpCap }),
     ...(options.rates === undefined ? {} : { rates: options.rates }),

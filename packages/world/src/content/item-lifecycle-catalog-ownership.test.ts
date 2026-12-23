@@ -1,4 +1,4 @@
-import { primers, scrolls } from '@orchard/sim/pixel-magic';
+import { spellBook } from '@orchard/sim/spell-book';
 import { readFileSync } from 'node:fs';
 import {
   AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS,
@@ -116,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(24);
-    expect(items).toHaveLength(671);
-    expect(callbackIds).toHaveLength(223);
-    expect(inertIds).toHaveLength(206);
+    expect(lifecycleSource.revision).toBe(25);
+    expect(items).toHaveLength(680);
+    expect(callbackIds).toHaveLength(225);
+    expect(inertIds).toHaveLength(213);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 671,
+      bootstrapItemCount: 680,
       dataGraphItemCount: 138,
       transactionItemCount: 104,
-      lifecycleRevision: 24,
+      lifecycleRevision: 25,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 223,
-      inertItemCount: 206,
+      authoredCallbackCount: 225,
+      inertItemCount: 213,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -215,10 +215,11 @@ it('proves the additional action owners against the actual registry and resolved
     expect(result,id).toEqual({effects:[{learnRecipes:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
-  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell']);
-  expect(world).toContain('export const castSpell = spacetimedb.reducer');
+  expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt']);
+  for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
   expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:wisp_scroll']);
-  expect([...Object.keys(primers), ...Object.keys(scrolls)].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds);
+  const { primers, scrolls } = spellBook(built.registry);
+  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds);
   for (const id of actionOwners.spellTransactions.itemIds) {
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);
