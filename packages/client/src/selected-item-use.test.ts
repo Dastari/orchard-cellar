@@ -3,6 +3,7 @@ import { bootstrapContentRegistry, type ItemContentDefinition } from '@orchard/s
 import {
   selectedLightEquipRequest,
   selectedCellarToolAction,
+  selectedChangeAction,
   selectedContextualWorldToolAction,
   selectedFarmToolAction,
   selectedFishingToolAction,
@@ -224,5 +225,21 @@ describe('selected item use lifecycle', () => {
       prompt: 'PLANT SEEDS',
     });
     expect(selectedItemUseAction(carrotSeeds)).toBeNull();
+  });
+});
+
+describe('an item used on a placed thing', () => {
+  const { items, objects } = bootstrapContentRegistry(), dust = items.get('item:emerald_dust'), desk = objects.get('object:furniture_tower_guild_desk');
+  it('tints furniture that has styles, and is not used up when nothing would change', () => {
+    expect(selectedChangeAction(dust, desk, { style: 'tower' })?.effects).toEqual([{ setState: { style: 'grave' } }, { consumeSelected: 1 }]);
+    expect(selectedChangeAction(dust, desk, { style: 'grave' })).toBeNull();
+    expect(selectedItemLifecyclePrompt(dust, 'secondary')).toBe('[F] Tint it with grave light');
+    // Without a piece in reach the dust offers nothing.
+    expect([selectedItemUseAction(dust), selectedItemUsePrompt(dust)]).toEqual([null, null]);
+  });
+  it('leaves alone what has no styles, and does nothing with other items', () => {
+    expect(selectedChangeAction(dust, objects.get('object:barrel'), {})).toBeNull();
+    expect(selectedChangeAction(items.get('item:ruby_dust'), desk, { style: 'tower' })).toBeNull();
+    expect(selectedChangeAction(dust, null, {})).toBeNull();
   });
 });

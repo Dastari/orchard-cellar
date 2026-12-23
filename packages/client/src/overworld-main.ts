@@ -34,7 +34,7 @@ import { projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
 import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
-import { placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { placeableReach, placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
 import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt } from './orchard-presentation.js';
@@ -247,6 +247,7 @@ import {
   selectedFarmToolAction,
   type SelectedFarmToolMode,
   selectedFishingToolAction,
+  selectedChangeAction,
   selectedItemLifecycleAction,
   selectedItemLifecyclePrompt,
   selectedItemUseAction,
@@ -3990,6 +3991,16 @@ function targetPlaceable(snapshot: OverworldView): WorldPlaceable | null {
   );
 }
 
+/** The placed thing that the held item would change, such as furniture that gem dust tints: what lies on a table before the table. */
+function targetToChange(snapshot: OverworldView, definition: ReturnType<typeof liveItemContentDefinition>): WorldPlaceable | null {
+  if (predicted === null || selectedItemLifecycleAction(definition, 'secondary') === null) return null;
+  const actor = { x: predicted.position.x, y: predicted.position.y, facing: predicted.facing }, { registry } = snapshot.content;
+  const reached = [...snapshot.placeables].filter(row => row.carriedBy === undefined && row.spaceId === activeSpaceDefinition.spaceId
+    && placeableReach(registry, row, actor) !== null
+    && selectedChangeAction(definition, placeableObjectDefinition(registry, row), objectPresentations.resolve(snapshot.content, row).state) !== null);
+  return reached.find(row => objectPresentations.resolve(snapshot.content, row).collision?.blocksMovement !== true) ?? reached[0] ?? null;
+}
+
 /** A damaged tool faced at an anvil is repaired by F rather than swung. The
  * authority re-checks the facing tile, durability and repair material. */
 function targetAnvilRepairReady(
@@ -6120,7 +6131,10 @@ function renderFrame(alpha = 1): void {
       : `[F] ${nearbyCampfire.lit ? 'Extinguish' : 'Light'} campfire`;
   const actionPrompt = promptBase === null ? campfirePrompt
     : campfirePrompt === null ? promptBase : `${promptBase}  ${campfirePrompt}`;
-  const targetPrompt = lightPrompt === null
+  const changePrompt = debugEntitiesHidden || targetToChange(snapshot, selectedContentDefinition) === null ? null
+    : selectedItemLifecyclePrompt(selectedContentDefinition, 'secondary');
+  const targetPrompt = changePrompt !== null ? [actionPrompt, changePrompt].filter(Boolean).join('  ')
+    : lightPrompt === null
     || (interaction?.payload?.kind === 'world_item'
       && selectedItemLifecycleAction(
         liveItemContentDefinition(snapshot, interaction.payload.item.itemKind),
@@ -7672,6 +7686,12 @@ window.addEventListener('keydown', (event) => {
       && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
       && selectedItemLifecycleAction(selectedUseDefinition, 'useWith') !== null) {
       showResult(network.useSelected('use_with', { targetKind: 'placeable', entityId: actionPlaceable.id }).then(() => worldSounds.action('repair')), 'Tool repaired', undefined, ANVIL_FAILURES);
+      event.preventDefault();
+      return;
+    }
+    const changed = targetToChange(snapshot, selectedUseDefinition);
+    if (changed !== null) {
+      showResult(network.useSelected('secondary', { targetKind: 'placeable', entityId: changed.id }), `${liveItemLabel(snapshot, changed.kind)} tinted`);
       event.preventDefault();
       return;
     }

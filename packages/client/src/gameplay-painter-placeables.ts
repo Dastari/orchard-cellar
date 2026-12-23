@@ -11,6 +11,7 @@ import { hearthFurnitureScene, hearthFurnitureDrawGroup } from '@orchard/sim/hea
 import { hearthFurnitureShapeForPlaceable } from '@orchard/sim/hearth-furniture-state';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { drawAuthoredOverworldObject, drawOverworldChest, drawOverworldHive, drawOverworldItem, drawOverworldPlaceable, drawOverworldPoiDecoration } from '@orchard/engine/overworld-art';
+import { placedPicture } from '@orchard/engine/dressed-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
@@ -182,10 +183,10 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
             for (const member of group) {
               const row = snapshot.placeables.get(BigInt(member.placement.id));
               if (!row) continue;
-              const sprite = objectPresentations.resolve(snapshot.content, row).sprite;
+              const { sprite, state } = objectPresentations.resolve(snapshot.content, row);
               if (!sprite?.asset) continue;
-              const draw = () => { drawAuthoredOverworldObject(context, sprite.asset!, sprite.animation,
-                Math.floor(performance.now() / 125), member.anchor.x, member.anchor.y, cameraX, cameraY, scale, sprite.scale); };
+              const shown = placedPicture(sprite.asset, sprite.animation, state['style'], performance.now());
+              const draw = () => { drawAuthoredOverworldObject(context, shown.asset, shown.animation, shown.frame, member.anchor.x, member.anchor.y, cameraX, cameraY, scale, sprite.scale); };
               if (member.placement.shape.layer === 'floor') draw();
               else drawSouthFacingReceiver(member.contact.x, member.contact.y, draw);
             }

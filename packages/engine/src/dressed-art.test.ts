@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { LoadedAsset } from '@orchard/ui';
 import { artStyleMap } from './art-styles.js';
-import { bendPixels, bentBox, dress, shiningSpans, stylePixels, type Pixels } from './dressed-art.js';
+import { bendPixels, bentBox, dress, placedPicture, shiningSpans, stylePixels, type Pixels } from './dressed-art.js';
 
 const picture = (width: number, height: number, colour: (x: number, y: number) => number): Pixels => {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -50,6 +51,11 @@ describe('dressed pictures', () => {
     const bend = { radius: 88, offset: 0, middleY: 0 }, { pixels } = dress(new Given(), { style: 'tower', bend, foot: 5 }, 1);
     expect(pixels).toEqual(bendPixels({ width: 8, height: 5, data: plain.data }, bend, 1));
     expect(dress(new Given(), { style: 'tower', foot: 5 }, 1).pixels.width).toBe(8);
+  });
+  it('keeps the pace of the drawing for a placed piece, and draws it untouched where its row says no style', () => {
+    const asset = (fps?: number) => ({ metadata: { animationMeta: fps === undefined ? {} : { base: { fps } } } }) as unknown as LoadedAsset, slow = asset(2);
+    for (const style of [undefined, 'tower ', 'pink']) expect(placedPicture(slow, 'base', style, 1600)).toEqual({ asset: slow, animation: 'base', frame: 3 });
+    expect(placedPicture(asset(), 'base', undefined, 1600).frame).toBe(12);
   });
   it('turns colours, lets shadows be and keeps light at full tone', () => {
     const lit = picture(2, 1, x => x === 0 ? 0xffa214 : 0x808080), bent = bendPixels(picture(9, 1, () => 0xffa214), { radius: 40, offset: 25, middleY: 0 }, 1);
