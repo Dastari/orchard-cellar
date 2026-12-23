@@ -36,6 +36,7 @@ lies alone on a single tile. Lava makes its own bank in every land, and where it
 meets other water it ends in black pillows, foam and steam. No pair is mentioned anywhere, so a new land is one more row. `meet-pairs.test.ts` tries every pair, `meet-triples.test.ts` every third group of three.
 A land marked `draft` waits for the owner's yes and does not belong on a map that players see.
 
+Open green land, beach and desert show the same things in the same places with both painters.
 One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.
 
 After a change in the workshop raise `VERSION` in `layer-square.mjs`, run `node families/ground/layer-golden.mjs --write`
