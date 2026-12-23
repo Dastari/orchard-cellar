@@ -48,7 +48,9 @@ export function land(O, V, { bare = false, mask = null } = {}) {
   const each = (c, s, f) => { for (let b = Math.floor(Y0 / c); b * c < Y0 + H; b++) for (let a = Math.floor(X0 / c); a * c < X0 + W; a++) { const x = Math.floor((a + hash(a, b, s)) * c), y = Math.floor((b + hash(a, b, s + 1)) * c); f(x - X0, y - Y0, x, y, hash(a, b, s + 2), Math.floor(hash(a, b, s + 3) * 1e6)); } };
   for (const k of new Set(L.map(e => e.k))) GROUNDS[k].life?.({ each, put: (i, j, c) => { const e = i < 0 || j < 0 || i >= W || j >= H ? 0 : E[j * W + i]; if (e && L[e - 1].k === k) put(i, j, c); }, room: (i, j, r) => { for (const [a, b] of [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r], [-r, -r], [r, r], [r, -r], [-r, r]]) { const e = at(i + a, j + b); if (!e || L[e - 1].k !== k || quiet(i + a, j + b)) return false; } return true; } }, GROUNDS[k]);
   // ---- water, with its banks
-  if (V.water) WATERS.paint({ ...ctx, id: idAt, each, clear: !!V.clear, river: FR, flat: (i, j) => { const e = at(i, j); return e > 0 && FLAT.has(L[e - 1].k); } });
+  const met = new Set(); if (V.water) for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { const k = V.water(x, y); if (k) met.add(k === 'sea' ? 'fresh' : k); } met.delete('lava');
+  const kin = met.size > 1 ? [...met].sort().map(k => [k, depth(w, h, (x, y) => { const a = V.water(x, y); return a === k || k === 'fresh' && a === 'sea'; }, 3)]) : [];
+  if (V.water) WATERS.paint({ ...ctx, id: idAt, each, clear: !!V.clear, river: FR, kin, flat: (i, j) => { const e = at(i, j); return e > 0 && FLAT.has(L[e - 1].k); } });
   // ---- the edges: rim of the upper ground, blades over the lower one, shade on it. The same whatever lies below.
   const rise = (a, b) => z[a] > z[b] && !same(a, b);
   /** Blocks of 8 x 8 px with one ground as far as an edge reaches: nothing to do there. */
