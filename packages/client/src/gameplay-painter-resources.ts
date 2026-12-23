@@ -128,7 +128,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'miningClassFromWire' | 'cropDefinitionForSnapshot' | 'renderAuthorityTick' | 'cropAutomaticallyWateredForSnapshot' | 'cropCalendarOffsetForSnapshot' |
   'cropGreenhouseProtectedForSnapshot' | 'collectLights' | 'lightVisible' | 'pointLights' |
   'projectedLight' | 'objectPresentations'
->;
+> & { readonly farmGround?: ReadonlySet<string> };
 
 // A white flash on the struck face, then sparks flying off it, bright then cooling, over MINING_GLANCE_TICKS.
 const GLANCE_SPARKS = [[-1, -1], [1, -1], [-1.4, 0], [1.4, 0], [-0.7, 0.8], [0.7, 0.8]] as const;
@@ -155,7 +155,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     scale, visualTickClock, treeShakeRemaining, resourceGlanceRemaining, effectPhase, drawSouthFacingReceiver,
     miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot, cropCalendarOffsetForSnapshot,
     cropGreenhouseProtectedForSnapshot, collectLights, lightVisible, pointLights,
-    projectedLight, objectPresentations,
+    projectedLight, objectPresentations, farmGround,
   } = input;
   if (!debugEntitiesHidden) {
     const resourceLists: readonly (readonly RenderWorldResource[])[] = [
@@ -169,6 +169,8 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     if (liveMapSuppressesGeneratedResource(snapshot, resource.id)) continue;
     const definition = runtimeResourceDefinition(snapshot.content.registry, resource);
     if (definition === null) continue;
+    // Grass and flowers to pick would stand as giants in the small picture of a farm.
+    if (farmGround?.has(`${resource.tileX}:${resource.tileY}`) === true && definition.interaction.mode === 'gather' && definition.wild === undefined) continue;
     const visualState = resourceVisualState(resource, definition, renderAuthorityTick);
     const objectId = naturalObjectId(definition.id);
     const object = snapshot.content.registry.objects.get(objectId);

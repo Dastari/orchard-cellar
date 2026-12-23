@@ -1,4 +1,4 @@
-import type { ContentRegistry } from '@orchard/sim';
+import { homesteadMarkerPlacementTiles, type ContentRegistry } from '@orchard/sim';
 import {
   halveMiniature, MINIATURE_CELL, MINIATURE_HEAD, MINIATURE_HEIGHT, MINIATURE_WIDTH, paintFarmMiniature, shrinkForMiniature,
   type MiniaturePicture, type MiniatureSource, type MiniatureStanding,
@@ -56,11 +56,13 @@ export class FarmMiniatures {
   work(budget = FARM_WORK_MS): void {
     const started = this.now(), done = () => this.now() - started >= budget;
     if (this.#job !== null && this.#job.key !== this.#job.entry.wanted) this.#job = null;
-    this.#job ??= this.#next();
+    // Reading a layout and laying the pieces down are the two larger steps: each has a frame of its own.
+    if (this.#job === null) { this.#job = this.#next(); this.#longest = Math.max(this.#longest, this.now() - started); return; }
+    const small = this.#job.missing.length > 0;
     // What has not arrived yet goes to the back of the line, so that everything is asked for at once.
     for (let waiting = 0; this.#job !== null && !done();) {
       const job = this.#job, piece = job.missing.at(-1);
-      if (piece === undefined) { this.#finish(job); this.#job = null; break; }
+      if (piece === undefined) { if (!small) { this.#finish(job); this.#job = null; } break; }
       job.missing.pop();
       if (this.#shrink(piece, job) !== 'pending') { waiting = 0; continue; }
       job.missing.unshift(piece);
@@ -152,6 +154,14 @@ function createPicture(rgba: Uint8ClampedArray, detail: FarmDetail): HTMLCanvasE
   if (!half) markCanvasDensity(canvas, detail);
   markCanvasRevision(canvas);
   return canvas;
+}
+
+/** The tiles under farms that show a picture. The grass and flowers of the island would stand there as giants, because
+ * the ground of a small farm is the island's own. */
+export function farmGroundTiles(markers: Iterable<{ readonly tileX: number; readonly tileY: number; readonly farm: FarmMiniature | null }>): ReadonlySet<string> {
+  const tiles = new Set<string>();
+  for (const { farm, tileX, tileY } of markers) if (farm !== null) for (const tile of homesteadMarkerPlacementTiles(tileX, tileY)) tiles.add(`${tile.tileX}:${tile.tileY}`);
+  return tiles;
 }
 
 /** Draws a farm where its marker stands. `x`, `y` are the middle of the marker's foot line, in native world pixels. */

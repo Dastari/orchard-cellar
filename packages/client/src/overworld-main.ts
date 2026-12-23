@@ -5624,9 +5624,9 @@ function renderFrame(alpha = 1): void {
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;
   const painterContext = { ...painterInput, ...painter, horseAnimationFrame: 0 };
-  enqueueGameplayDecorations(painterContext);
+  const { farmGround } = enqueueGameplayDecorations(painterContext);
   farmMiniatures.work();
-  enqueueGameplayResources(painterContext);
+  enqueueGameplayResources({ ...painterContext, farmGround });
   enqueueGameplayProjectiles(painterContext);
   const painterPlaceables = enqueueGameplayPlaceables(painterContext);
   animatedOpenChestId = painterPlaceables.animatedOpenChestId;

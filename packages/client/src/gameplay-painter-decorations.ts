@@ -9,7 +9,6 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
 import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, authorityDayProgress, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
 import { drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
-import { homesteadMarkerPlacementTiles } from '@orchard/sim/spaces';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { lunarNightWeightAtProgress, unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
@@ -17,7 +16,7 @@ import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
-import { drawFarmMiniature } from './farm-miniature.js';
+import { drawFarmMiniature, farmGroundTiles } from './farm-miniature.js';
 import type { ContentRegistry } from '@orchard/sim';
 import type { GameplayPainterInputs, RuntimeSurvivalDecoration } from './gameplay-painter-inputs.js';
 
@@ -182,7 +181,7 @@ type Inputs = Pick<GameplayPainterInputs,
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
-function buildEnqueueGameplayDecorations(input: Inputs): void {
+function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: ReadonlySet<string> } {
   const {
     collectLights, snapshot, objectPresentations, lightVisible, pointLights,
     projectedLight, debugEntitiesHidden, activeSpaceDefinition, homesteadSurroundingDecorations, seed,
@@ -278,9 +277,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
   const markers = debugEntitiesHidden ? [] : homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)
     .filter(({ tileX, tileY }) => worldPointVisible(tileX * 16 + 8, (tileY + 1) * 16, visible))
     .map(target => ({ ...target, farm: target.interior ? null : farmMiniature(target.spaceId) }));
-  // The grass and flowers of the island would stand as giants in a small farm, whose ground is the island's own.
-  const farmGround = new Set<string>();
-  for (const { farm, tileX, tileY } of markers) if (farm !== null) for (const tile of homesteadMarkerPlacementTiles(tileX, tileY)) farmGround.add(`${tile.tileX}:${tile.tileY}`);
+  const farmGround = farmGroundTiles(markers);
   if (!debugEntitiesHidden && (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
     || activeSpaceDefinition.generator === 'homestead')) {
     const authoredMapDocument = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords : null;
@@ -444,6 +441,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       });
     }
   }
+  return { farmGround };
 }
 
 export const enqueueGameplayDecorations = profilePainterProducer('decorations', buildEnqueueGameplayDecorations);

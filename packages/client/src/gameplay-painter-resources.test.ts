@@ -34,6 +34,21 @@ it('checks only resources inside the padded view and refreshes wind and suppress
   expect(paint(24, 3n)).toEqual({ checked: [2n, 3n], drawn: ['resource:2'], wind: [2] });
 });
 
+it('leaves the grass to pick out of the small picture of a farm, and nothing that stands in the way', () => {
+  const registry = bootstrapContentRegistry(), rows = [...registry.resources.values()].filter(row => !row.retired);
+  const grass = rows.find(row => row.interaction.mode === 'gather' && row.wild === undefined)!, tree = rows.find(row => row.visual.kind === 'tree')!;
+  const queued: unknown[] = [];
+  enqueueGameplayResources({
+    snapshot: { content: { registry }, crops: [], worldItems: [] }, debugEntitiesHidden: false, farmGround: new Set(['1:0', '2:0']),
+    worldResourcesIncludingPersonalQuest: () => [grass, grass, tree].map((row, tileX) => ({
+      id: BigInt(tileX), tileX, tileY: 0, kind: row.runtimeKind, definitionId: row.id, depleted: false, growthStage: 3 })),
+    homesteadSurroundingResources: () => [], visible: { left: 0, right: 64, top: 0, bottom: 16 },
+    liveMapSuppressesGeneratedResource: () => false, renderAuthorityTick: 1n, renderWeather: { wind: 0 }, weatherVisualTick: 0, windTrees: [],
+    enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => queued.push(item.tie),
+  } as unknown as Parameters<typeof enqueueGameplayResources>[0]);
+  expect(queued).toEqual(['resource:0', 'resource:2']);
+});
+
 it('skips content and soil lookups for offscreen crops and dropped items', () => {
   // Deliberately omit the registry and soil. Neither is needed outside the padded view.
   enqueueGameplayResources({
