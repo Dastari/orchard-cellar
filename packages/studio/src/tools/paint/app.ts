@@ -107,7 +107,7 @@ export class StudioFrameApp {
     else if (this.map === null && readiness !== null) this.#show(loadingScreen(this, readiness));
     else {
       if (this.map === null) this.#openMap();
-      const page = this.screen === 'start' ? startScreen(this) : this.screen === 'map' ? this.map!.page() : this.screen === 'items' ? this.items.page() : this.talk.page();
+      const page = this.screen === 'start' ? startScreen(this) : this.screen === 'map' ? this.map!.page() : this.content!.page();
       this.#show(ui.stack({ width: 'grow', height: 'grow' }, [ui.flex({ width: 'grow', height: 'grow' }, [studioTopBand(this), page]), ...(this.finder.open ? [this.finder.page()] : [])]));
       // How far a map is on its way is told once a second.
       if (this.map!.goLive.sending) this.#clock ??= setTimeout(() => { this.#clock = null; this.refresh(); }, 1000);
