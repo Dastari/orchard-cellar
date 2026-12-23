@@ -8,7 +8,7 @@ import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js'
 import { parseProgressionDefinition, type ProgressionContentDefinition, type ProgressionDefinitionId } from './progression-definition.js';
 import { CONTENT_DEFINITION_ID_PATTERN as ID_PATTERN } from './definition-id.js';
 export { definitionSlug } from './definition-id.js';
-import { CONTAINER_SIZES, isContainerSize, type ContainerSize } from '../container-sizes.js';
+import { CONTAINER_SIZES, isContainerSize, type ContainerSize, type GoodsRule } from '../container-sizes.js';
 import type { Modifier } from '../modifiers.js';
 import { BLOWS, blowTotal, type BlowCounts } from '../smithing.js';
 import {
@@ -170,6 +170,12 @@ export type ContentToolSpecialization = 'farming' | 'mining' | 'fishing' | 'wood
 export type ItemPurchaseGrant = 'homestead_claim';
 export type ItemSalePremium = 'estate_vintage';
 
+/** What an item holds as a container (Craft-D5): the goods by their tags, and for a pouch its number of places. */
+export interface ItemHolds extends GoodsRule {
+  /** Only for a pouch. The places of something that stands in the world belong to its object. */
+  readonly places?: number;
+}
+
 export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefinitionId> {
   readonly displayName: string;
   readonly icon: {
@@ -197,6 +203,8 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
   /** For something that holds things: a bag is small, a chest large, a boat or a cart a vehicle. With things in it, it
    * only goes into a bigger one. */
   readonly containerSize?: ContainerSize;
+  /** What a container takes. Every small one (a pouch) has it, a large one only if it is made for certain goods. */
+  readonly holds?: ItemHolds;
   /** Omitted means ordinary world dropping is allowed. */
   readonly droppable?: boolean;
   readonly durability?: {
@@ -594,6 +602,17 @@ function parseModifier(value: unknown, path: string): Modifier {
   };
 }
 
+function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
+  const takes = source.takes === undefined ? undefined : strings(source.takes, '$.holds.takes');
+  const refuses = source.refuses === undefined ? undefined : strings(source.refuses, '$.holds.refuses');
+  if (takes?.length === 0) fail('invalid_type', '$.holds.takes', 'a container that takes nothing is of no use');
+  return {
+    ...(source.places === undefined ? {} : { places: integer(source.places, '$.holds.places', 1, MAX_CONTAINER_CAPACITY) }),
+    ...(takes === undefined ? {} : { takes }),
+    ...(refuses === undefined ? {} : { refuses }),
+  };
+}
+
 export function parseItemDefinition(json: string | unknown): ItemContentDefinition {
   const source = definitionRecord(json, 'item');
   const icon = record(source.icon, '$.icon');
@@ -646,6 +665,11 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   if (containerSize !== undefined && !isContainerSize(containerSize)) {
     fail('invalid_type', '$.containerSize', `expected one of ${CONTAINER_SIZES.join(', ')}`);
   }
+  const holds = source.holds === undefined ? undefined : parseItemHolds(record(source.holds, '$.holds'));
+  if (holds !== undefined && containerSize === undefined) fail('invalid_type', '$.holds', 'only a container holds things');
+  if (holds?.places !== undefined && containerSize !== 'small') {
+    fail('invalid_type', '$.holds.places', 'the places of a container that stands in the world belong to its object');
+  }
   const onUse = source.onUse === undefined ? [] : array(source.onUse, '$.onUse')
     .map((entry, index) => parseInteractionDefinition({
       ...record(entry, `$.onUse[${index}]`),
@@ -696,6 +720,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       ...(salePremium === undefined ? {} : { salePremium: salePremium as ItemSalePremium }),
     },
     ...(containerSize === undefined ? {} : { containerSize }),
+    ...(holds === undefined ? {} : { holds }),
     ...(source.droppable === undefined ? {} : { droppable: booleanValue(source.droppable, '$.droppable') }),
     ...(durability === undefined ? {} : { durability: {
       max: integer(durability.max, '$.durability.max', 1),

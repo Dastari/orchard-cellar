@@ -25,6 +25,19 @@ export function mayGoInto(
   return CONTAINER_SIZES.indexOf(thing.size) < CONTAINER_SIZES.indexOf(place);
 }
 
+/** Which goods a container takes, by their tags. An item with several tags fits as soon as one of them is on the list,
+ * so a herb that is also a reagent goes into both kinds of pouch. A refused tag always wins. */
+export interface GoodsRule {
+  /** Any one of these is enough. Missing: everything that is not refused. */
+  readonly takes?: readonly string[];
+  readonly refuses?: readonly string[];
+}
+
+export function goodsRuleAccepts(rule: GoodsRule, hasTag: (tag: string) => boolean): boolean {
+  if (rule.refuses?.some(hasTag) === true) return false;
+  return rule.takes === undefined || rule.takes.some(hasTag);
+}
+
 /** Everything somebody has with them takes filled pouches, as a chest does, because a pouch only takes what its tags
  * allow. A filled chest never lies there: it is carried in the arms. */
 const PLAYER_PLACE_SIZES: Readonly<Record<string, ContainerSize>> = Object.freeze({

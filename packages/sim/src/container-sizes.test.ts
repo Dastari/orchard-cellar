@@ -5,6 +5,7 @@ import {
   fillCraftingRecipeFromInventory, insertItemStack, insertItemStackPartial, itemContainerContentResolver, mayGoInto, moveItemStacks,
   parseItemDefinition, pickupAllToCursor, planMerchantSale, playerPlaceSize, quickCraftCursorStack, quickMoveAllMatchingStacks,
   quickMoveItemStack, runtimeItemContainerSize, runtimeObjectContainerSize, runtimeStoredStackCodec, sortAndStackContainer,
+  bootstrapContentDefinitions, goodsRuleAccepts, runtimeItemHolds, validateContentDefinitions, type ItemContentDefinition,
   type ContainerSize, type ContainerSnapshot, type ItemStack, type RecipeDefinition,
 } from './index.js';
 import { FREIGHT_GOODS, move as moveFreight, type Stack as FreightStack } from './railway/freight.js';
@@ -16,7 +17,7 @@ const place = (id: string, size: ContainerSize | undefined, slots: readonly (Ite
   id, capacity: slots.length, slots, ...(size === undefined ? {} : { size }), ...more,
 });
 const filled = (itemKind: string, contents: bigint): ItemStack => ({ itemKind, quantity: 1, contents });
-const bag = filled('backpack', 1n), chest = filled('chest', 2n), boat = filled('boat', 3n);
+const bag = filled('quiver_hunter', 1n), chest = filled('chest', 2n), boat = filled('boat', 3n);
 
 describe('the storage rule (Craft-D5)', () => {
   it('lets something filled only into a bigger size', () => {
@@ -44,11 +45,11 @@ describe('sizes in the content', () => {
     expect(parseItemDefinition(chestRow).containerSize).toBe('large');
     expect(() => parseItemDefinition({ ...chestRow, containerSize: 'huge' })).toThrow('containerSize');
   });
-  it('are given to bags, chests and boats', () => {
+  it('are given to pouches, chests and boats, and not to the backpack that is worn', () => {
     const of = (kind: string) => runtimeItemContainerSize(registry, kind);
     expect(['backpack', 'travellers_pack', 'quiver_hunter', 'chest', 'barrel', 'boat', 'orchard_sloop', 'wood'].map(of))
-      .toEqual(['small', 'small', 'small', 'large', 'large', 'vehicle', 'vehicle', null]);
-    for (const item of registry.items.values()) if (item.equip?.inventoryCapacity !== undefined) expect(item.containerSize, item.id).toBe('small');
+      .toEqual([null, null, 'small', 'large', 'large', 'vehicle', 'vehicle', null]);
+    for (const item of registry.items.values()) if (item.equip?.inventoryCapacity !== undefined) expect(item.containerSize, item.id).toBeUndefined();
   });
   it('are given to every placed container that is there to store things, and to no oven or press', () => {
     for (const object of registry.objects.values()) {
@@ -56,6 +57,56 @@ describe('sizes in the content', () => {
       const works = object.components.processor !== undefined && object.id !== 'object:barrel';
       expect(runtimeObjectContainerSize(registry, object), object.id).toBe(works ? null : 'large');
     }
+  });
+});
+
+describe('the goods a container takes', () => {
+  const tags = (...list: string[]) => (tag: string) => list.includes(tag);
+  it('are those with at least one of its tags and none it refuses', () => {
+    const satchel = { takes: ['item.herb', 'item.potion'], refuses: ['item.poison'] };
+    expect([tags('item.herb'), tags('item.herb', 'item.reagent'), tags('item.reagent'), tags('item.potion', 'item.poison'), tags()].map(has => goodsRuleAccepts(satchel, has)))
+      .toEqual([true, true, false, false, false]);
+    expect(goodsRuleAccepts({ refuses: ['item.poison'] }, tags())).toBe(true);
+  });
+  const quiver = () => place('quiver', 'small', [null, null], { goods: runtimeItemHolds(registry, 'quiver_hunter')! });
+  it('are asked on every way in, as the sizes are', () => {
+    for (const [itemKind, allowed] of [['arrow', true], ['iron_bar', false], ['quiver_basket', false], ['chest', false]] as const) {
+      const stack: ItemStack = { itemKind, quantity: 1 }, all = { hand: place('hand', 'large', [stack]), quiver: quiver() };
+      const at = { fromContainer: 'hand', fromIndex: 0 };
+      expect(moveItemStacks(all, { ...at, toContainer: 'quiver', toIndex: 0, quantity: 1 }, content).ok, itemKind).toBe(allowed);
+      expect(quickMoveItemStack(all, { ...at, toContainers: ['quiver'] }, content).ok, itemKind).toBe(allowed);
+      expect(quickMoveAllMatchingStacks(all, { itemKind, fromContainers: ['hand'], toContainers: ['quiver'] }, content).ok, itemKind).toBe(allowed);
+      expect(distributeItemStack(all, { ...at, targets: [{ container: 'quiver', index: 0 }, { container: 'quiver', index: 1 }] }, content).ok, itemKind).toBe(allowed);
+      expect(clickContainerSlot(all, stack, { container: 'quiver', index: 0, button: 'left' }, content).ok, itemKind).toBe(allowed);
+      expect(quickCraftCursorStack(all, stack, { mode: 'even', targets: [{ container: 'quiver', index: 0 }] }, content).ok, itemKind).toBe(allowed);
+      expect(insertItemStack(quiver(), stack).ok, itemKind).toBe(allowed);
+      expect(insertItemStackPartial(quiver(), stack, content).ok, itemKind).toBe(allowed);
+    }
+    const swap = { quiver: { ...quiver(), slots: [{ itemKind: 'arrow', quantity: 3 }, null] }, hand: place('hand', 'large', [{ itemKind: 'iron_bar', quantity: 3 }]) };
+    expect(moveItemStacks(swap, { fromContainer: 'quiver', fromIndex: 0, toContainer: 'hand', toIndex: 0, quantity: 3 }, content)).toEqual({ ok: false, code: 'slot_rejects_item' });
+  });
+  it('are written on the item, and only on a container', () => {
+    const row = (more: object) => ({ ...registry.items.get('item:quiver_hunter'), ...more });
+    expect(parseItemDefinition(row({})).holds).toEqual({ places: 6, takes: ['ammo.arrow', 'ammo.bolt'] });
+    expect(() => parseItemDefinition(row({ holds: { places: 6, takes: [] } }))).toThrow('holds.takes');
+    expect(() => parseItemDefinition({ ...registry.items.get('item:wood'), holds: { takes: ['ammo.arrow'] } })).toThrow('only a container');
+    // A chest for certain goods names them too, and even pouches; its places belong to the object that stands there.
+    const large = { ...registry.items.get('item:chest'), holds: { takes: ['item.document', 'container.capsa'], refuses: ['item.letter'] } };
+    expect(parseItemDefinition(large).holds).toEqual(large.holds);
+    expect(() => parseItemDefinition({ ...large, holds: { places: 3 } })).toThrow('holds.places');
+  });
+  it('are named by every small container, and never include a container', () => {
+    const all = bootstrapContentDefinitions();
+    const problems = (change: Partial<ItemContentDefinition>, authoredIds: 'all' | ReadonlySet<string> = 'all') => {
+      const report = validateContentDefinitions(all.map(entry => entry.id === 'item:quiver_hunter' ? parseItemDefinition({ ...entry, ...change }) : entry), { authoredIds });
+      return [report.errors, report.warnings].map(list => list.filter(({ path }) => path?.startsWith('holds')).map(({ message }) => message));
+    };
+    expect(problems({})).toEqual([[], []]);
+    expect(problems({ holds: { places: 4 } })[0]).toHaveLength(1);
+    expect(problems({ holds: { places: 4, takes: ['ammo.arrow', 'item.quiver'] } })[0]).toHaveLength(3);
+    expect(problems({ holds: { places: 4, takes: ['ammo.arrow', 'item.quiver'], refuses: ['item.quiver'] } })[0]).toEqual([]);
+    // Content that is live already still loads.
+    expect(problems({ holds: { places: 4 } }, new Set())).toMatchObject([[], [expect.any(String)]]);
   });
 });
 
@@ -89,7 +140,7 @@ describe('every move in the sim asks the rule', () => {
     const swap = { fromContainer: 'backpack', fromIndex: 0, toContainer: 'chest', toIndex: 0, quantity: 5 };
     const both = { backpack: place('backpack', 'small', [{ itemKind: 'wood', quantity: 5 }]), chest: place('chest', 'large', [bag]) };
     expect(moveItemStacks(both, swap, content)).toEqual({ ok: false, code: 'slot_rejects_item' });
-    expect(moveItemStacks({ ...both, chest: place('chest', 'large', [{ itemKind: 'backpack', quantity: 1 }]) }, swap, content).ok).toBe(true);
+    expect(moveItemStacks({ ...both, chest: place('chest', 'large', [{ itemKind: 'quiver_hunter', quantity: 1 }]) }, swap, content).ok).toBe(true);
   });
   it('leaves a filled chest where it is when it is clicked, and lets a filled bag into the hand', () => {
     const hold = { hold: place('hold', 'vehicle', [bag, chest]) };
@@ -112,7 +163,7 @@ describe('every move in the sim asks the rule', () => {
     expect(quick('chest')).toEqual({ ok: false, code: 'slot_rejects_item' });
   });
   it('leaves everything as it was when the bigger place is full', () => {
-    const before = { hotbar: place('hotbar', 'large', [bag]), chest: place('chest', 'large', [{ itemKind: 'backpack', quantity: 1 }]) };
+    const before = { hotbar: place('hotbar', 'large', [bag]), chest: place('chest', 'large', [{ itemKind: 'quiver_hunter', quantity: 1 }]) };
     const copy = structuredClone(before);
     expect(quickMoveItemStack(before, { fromContainer: 'hotbar', fromIndex: 0, toContainers: ['chest'] }, content)).toEqual({ ok: false, code: 'container_full' });
     expect(before).toEqual(copy);
@@ -128,7 +179,7 @@ describe('every move in the sim asks the rule', () => {
 describe('ways around the rule', () => {
   it('does not fill a bag that lies in a bag', () => {
     const wood: ItemStack = { itemKind: 'wood', quantity: 5 };
-    const start = { hotbar: place('hotbar', 'large', [{ itemKind: 'travellers_pack', quantity: 1 }, wood]), backpack: place('backpack', 'small', [null]) };
+    const start = { hotbar: place('hotbar', 'large', [{ itemKind: 'quiver_basket', quantity: 1 }, wood]), backpack: place('backpack', 'small', [null]) };
     // The empty bag is an ordinary item, so it may go in.
     const inside = moveItemStacks(start, { fromContainer: 'hotbar', fromIndex: 0, toContainer: 'backpack', toIndex: 0, quantity: 1 }, content);
     expect(inside.ok).toBe(true);
@@ -180,11 +231,13 @@ describe('storing it', () => {
     expect(diffDenseContainer(build, other, codec).upserts).toMatchObject([{ index: 0, stack: { contents: 8n } }]);
     expect(() => buildDenseContainer({ id: 'x', capacity: 1, cells: [{ ...row, quantity: 2 }], codec })).toThrow('container_cell_row_invalid');
   });
-  it("makes a ship's hold a vehicle, and refuses to cut a filled chest down to a plain one", () => {
+  it("makes a ship's hold a vehicle, and keeps a filled chest in it whole", () => {
     const hold = { id: 1n, boatId: 2n, capacity: 2, cells: [] };
     const container = cargoContainer(hold, codec);
     expect(container.size).toBe('vehicle');
-    expect(() => cargoChanges(hold, { ...container, slots: [chest, null] }, codec)).toThrow('item_not_tradeable');
+    expect(cargoChanges(hold, { ...container, slots: [chest, null] }, codec)).toMatchObject([{ index: 0, itemKind: 'chest', contents: 2n }]);
+    const gear = { itemKind: 'copper_sword', quantity: 1, gear: { id: 1n } as never };
+    expect(() => cargoChanges(hold, { ...container, slots: [gear, null] }, codec)).toThrow('item_not_tradeable');
   });
 });
 
@@ -211,8 +264,8 @@ describe('random moves', () => {
     const next = random(seed), pick = <T>(list: readonly T[]): T => list[Math.floor(next() * list.length)]!;
     let containers: Readonly<Record<string, ContainerSnapshot>> = {
       hotbar: place('hotbar', 'large', [bag, { itemKind: 'wood', quantity: 60 }, null, { itemKind: 'chest', quantity: 3 }]),
-      backpack: place('backpack', 'small', [{ itemKind: 'backpack', quantity: 1 }, { itemKind: 'wood', quantity: 90 }, null]),
-      chest: place('chest', 'large', [filled('travellers_pack', 4n), null, { itemKind: 'stone', quantity: 10 }]),
+      backpack: place('backpack', 'small', [{ itemKind: 'quiver_hunter', quantity: 1 }, { itemKind: 'wood', quantity: 90 }, null]),
+      chest: place('chest', 'large', [filled('quiver_basket', 4n), null, { itemKind: 'stone', quantity: 10 }]),
       hold: place('hold', 'vehicle', [chest, filled('barrel', 5n), null, null]),
       furnace: place('furnace', undefined, [null, null]),
       inBag: place('inBag', 'small', [null, null], { lyingIn: 'small' }),
@@ -258,7 +311,7 @@ describe('random moves', () => {
 });
 
 it('gives previews the same sizes as the live content', () => {
-  for (const kind of ['chest', 'backpack', 'boat', 'wood']) {
+  for (const kind of ['chest', 'quiver_hunter', 'boat', 'wood']) {
     expect(BOOTSTRAP_ITEM_CONTAINER_CONTENT.containerSizeFor!(kind)).toBe(runtimeItemContainerSize(registry, kind));
   }
 });

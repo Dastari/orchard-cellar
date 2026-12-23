@@ -1,7 +1,7 @@
 import { CONTAINER_CELL_CAPACITY_LIMIT, containerCellIndex } from './container-addressing.js';
 import { runtimeDurabilityDefinition } from './content/runtime.js';
 import type { ContentRegistry } from './content/registry.js';
-import type { ContainerSize } from './container-sizes.js';
+import type { ContainerSize, GoodsRule } from './container-sizes.js';
 import type { ContainerSnapshot, ItemStack, SlotRestriction } from './item-containers.js';
 import type { ItemGear } from './item-gear.js';
 
@@ -25,7 +25,7 @@ export interface ContainerCellStack {
   readonly durability: number;
   readonly lit: boolean;
   readonly gear?: ItemGear;
-  readonly contents?: bigint;
+  readonly contents?: bigint | undefined;
 }
 export interface ContainerCellRow extends ContainerCellStack {
   readonly index: number;
@@ -115,6 +115,7 @@ export interface SparseContainerInput<R extends ContainerCellRow> {
   readonly restrictions?: Readonly<Record<number, SlotRestriction>>;
   /** How big a container this is, for `mayGoInto`; missing or null takes nothing filled. */
   readonly size?: ContainerSize | null;
+  readonly goods?: GoodsRule | null;
   /** Every stored row of this one container, in any order. */
   readonly cells: readonly R[];
   readonly codec: StoredStackCodec;
@@ -162,6 +163,7 @@ export function buildDenseContainer<R extends ContainerCellRow>(input: SparseCon
       id: input.id, capacity, slots,
       ...(input.restrictions === undefined ? {} : { restrictions: input.restrictions }),
       ...(input.size == null ? {} : { size: input.size }),
+      ...(input.goods == null ? {} : { goods: input.goods }),
     }),
     cellsByIndex,
     spill: Object.freeze(spill.sort(byIndex)),

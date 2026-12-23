@@ -472,7 +472,6 @@
       "buy": 1500,
       "sell": 70
     },
-    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 20
@@ -20694,6 +20693,13 @@
       "sell": 32
     },
     "containerSize": "small",
+    "holds": {
+      "places": 4,
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 4
@@ -20734,6 +20740,13 @@
       "sell": 372
     },
     "containerSize": "small",
+    "holds": {
+      "places": 8,
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 22
@@ -20766,6 +20779,13 @@
       "sell": 195
     },
     "containerSize": "small",
+    "holds": {
+      "places": 6,
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 14
@@ -24287,7 +24307,6 @@
       "buy": null,
       "sell": 185
     },
-    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 32
