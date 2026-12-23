@@ -5,7 +5,7 @@ import { parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, type Ma
 import { CLIFF, GEOLOGY, inIsland, ISLAND, PAVING, readCinderGround } from './cinderwake/ground.js';
 import { type ArtEntry, mendCinderwake } from './cinderwake/mend.js';
 import { misplacedFights, newPockets, onFoot, type OnFoot } from './cinderwake/on-foot.js';
-import { ashShore, buildPlace, BURNS, type CinderPlace, foundersGate, placeMark } from './cinderwake/places.js';
+import { ashShore, buildPlace, BURNS, type CinderPlace, FLAT, foundersGate, placeMark } from './cinderwake/places.js';
 import { reshape } from './cinderwake/reshape.js';
 import { cliffSheet, surveyCinderwake } from './cinderwake/survey.js';
 
@@ -24,6 +24,15 @@ function hidden(map: MapDocumentV3, { things }: CinderPlace): string[] {
   }
   return found;
 }
+/** What lies on the ground is painted before the cliffs: the rim in front of it, or a corner that is cut off, would cover its edge. */
+function overhang(map: MapDocumentV3, { things }: CinderPlace): string[] {
+  const ground = readCinderGround(map);
+  return things.filter(({ art }) => FLAT.has(art)).flatMap(({ art, at: [x, y] }) => {
+    const { size: [width, height], anchor: [left, up] } = sprite(art), column = (pixel: number) => x + Math.floor((8 - left + pixel) / 16), row = (pixel: number) => y + 1 + Math.floor((pixel - up) / 16), found: string[] = [];
+    for (let at = column(0); at <= column(width - 1); at += 1) for (let line = row(0); line <= row(height - 1); line += 1) if (ground.level(at, line) !== ground.level(x, y)) found.push(`${art} over ${at},${line}`);
+    return found;
+  });
+}
 let today: MapDocumentV3, before: OnFoot; beforeAll(() => { today = mendCinderwake(parseMapDocumentV3(gunzipSync(read('./cinderwake/before.json.gz')).toString()), ART, 'art').document; before = onFoot(today); }, 120_000);
 
 describe('the places of Cinderwake', () => {
@@ -36,7 +45,9 @@ describe('the places of Cinderwake', () => {
     const places = [foundersGate(), ashShore()], target = places.reduce(build, today);
     expect(faults(target)).toEqual([]); expect(terrainPlacementRefusal(today, target)).toBeNull(); expect(terrainPlacementRefusal(target, today)).toBeNull();
     const after = onFoot(target), seen = after.reached; expect(newPockets(before, after)).toEqual([]); expect(places.flatMap(({ goals }) => goals.filter(({ at }) => !seen.has(at.join())))).toEqual([]);
-    expect(places.flatMap(place => hidden(target, place))).toEqual([]);
+    expect(places.flatMap(place => [...hidden(target, place), ...overhang(target, place)])).toEqual([]);
+    // Every piece that was drawn for the two places is used.
+    expect(new Set(places.flatMap(({ things }) => things.map(({ art }) => art))).size).toBe(37);
     // The Warden stands on the yard: its row goes from height 3 to 4 before the map does.
     const warden = { id: 'encounter:cinder_caldera_warden', tileX: 721, tileY: 117, members: [{ enemy: 'enemy:caldera_warden', tileX: 721, tileY: 117 }] } as const, level = (map: MapDocumentV3) => { const ground = readCinderGround(map); return (x: number, y: number) => ground.level(x, y); };
     expect(seen.has('721,117')).toBe(true); expect(misplacedFights([{ ...warden, elevation: 3 }], level(today))).toEqual([]); expect(misplacedFights([{ ...warden, elevation: 4 }], level(target))).toEqual([]);

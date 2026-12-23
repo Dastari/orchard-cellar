@@ -8,7 +8,7 @@ import type { ArtEntry } from './mend.js';
 import { reshape, type GroundChange } from './reshape.js';
 
 /** What lies on the ground, so that everybody is drawn over it, and what burns. Feet and heights are in `object-bounds.json`. */
-const FLAT: ReadonlySet<string> = new Set(['gate_deck', 'gutter', 'key_mould']);
+export const FLAT: ReadonlySet<string> = new Set(['gate_deck', 'gutter', 'key_mould']);
 export const BURNS: ReadonlySet<string> = new Set(['basalt_pillar_1', 'basalt_pillar_2', 'brazier', 'founder_statue', 'founders_keep']);
 export interface Thing { readonly art: string; readonly at: readonly [x: number, y: number] }
 export interface CinderPlace {
@@ -30,7 +30,7 @@ export function foundersGate(): CinderPlace {
   box(711, 94, 731, 101, (x, y) => set(x, y, { open: true }));
   // Two terraces, the upper one for the keep. Their corners are cut off, and the upper one ends right behind the walls of the keep.
   box(MID - 13, top, MID + 13, yard, (x, y) => { const cut = Math.max(0, Math.abs(x - MID) - 10); if (y >= top + cut && y <= yard - cut) set(x, y, { level: 4 }); });
-  // The upper one is as wide as the walls and ends at their foot beside the towers: a strip of ground between wall and rim would be a pocket nobody gets into.
+  // The upper one is as wide as the walls and ends at their foot beside the towers: a strip of ground between wall and rim would be a pocket nobody gets into, and the walls would cover whatever stands on it.
   box(MID - 8, top + 5, MID + 8, front, (x, y) => { if (y <= (Math.abs(x - MID) > 5 ? front - 2 : front)) set(x, y, { level: 5 }); });
   // An arm of the western river runs round the front and ends in a pool.
   const flow = (x0: number, y0: number, x1: number, y1: number) => box(x0, y0, x1, y1, (x, y) => set(x, y, { kind: 'lava' }));
@@ -52,12 +52,12 @@ export function foundersGate(): CinderPlace {
   const foot = front - 2, y4 = (y: number) => yard - y;
   // Tall things stand on the yard, not at the foot of its cliff: the game paints higher ground over what stands in front of it (BUG-175).
   const things: Thing[] = [
-    { art: 'founders_keep', at: [MID, foot] }, { art: 'brazier', at: [MID - 5, front] }, { art: 'brazier', at: [MID + 5, front] }, { art: 'chain', at: [MID - 8, foot] }, { art: 'chain', at: [MID + 6, foot] },
+    { art: 'founders_keep', at: [MID, foot] }, { art: 'brazier', at: [MID - 5, front] }, { art: 'brazier', at: [MID + 5, front] }, { art: 'chain', at: [MID - 8, front + 1] }, { art: 'chain', at: [MID + 6, front + 1] },
     { art: 'basalt_pillar_1', at: [MID - 4, yard] }, { art: 'basalt_pillar_2', at: [MID + 4, yard] }, { art: 'basalt_pillar_1', at: [MID - 4, moat + 4] }, { art: 'basalt_pillar_2', at: [MID + 4, moat + 4] }, { art: 'gate_deck', at: [MID, moat + 3] },
     { art: 'founder_statue', at: [MID - 4, y4(6)] }, { art: 'founder_broken', at: [MID + 4, y4(6)] },
     { art: 'door_sun', at: [MID - 11, y4(6)] }, { art: 'door_burnt', at: [MID - 9, y4(6)] }, { art: 'door_hand', at: [MID - 7, y4(6)] }, { art: 'door_tree', at: [MID - 11, y4(1)] }, { art: 'door_moon', at: [MID - 9, y4(1)] }, { art: 'door_ring', at: [MID - 7, y4(1)] },
-    { art: 'crucible', at: [MID + 9, y4(6)] }, { art: 'gutter', at: [MID + 9, y4(6)] }, { art: 'key_mould', at: [MID + 9, y4(1)] }, { art: 'anvil', at: [MID + 6, y4(7)] }, { art: 'slag_heap', at: [MID + 11, y4(8)] },
-    { art: 'iron_post', at: [MID - 4, yard + 2] }, { art: 'iron_post', at: [MID + 4, yard + 2] }, { art: 'columns_1', at: [MID - 11, top - 2] }, { art: 'columns_2', at: [MID + 9, top - 2] }, { art: 'blade', at: [MID + 6, moat + 4] }, { art: 'blade', at: [MID - 7, moat + 4] },
+    { art: 'crucible', at: [MID + 9, y4(6)] }, { art: 'gutter', at: [MID + 9, y4(6)] }, { art: 'key_mould', at: [MID + 8, y4(2)] }, { art: 'anvil', at: [MID + 6, y4(7)] }, { art: 'slag_heap', at: [MID + 11, y4(8)] },
+    { art: 'iron_post', at: [MID - 4, yard + 2] }, { art: 'iron_post', at: [MID + 4, yard + 2] }, { art: 'columns_1', at: [MID - 11, top - 2] }, { art: 'columns_2', at: [MID + 9, top - 2] }, { art: 'columns_3', at: [MID + 10, moat + 2] }, { art: 'blade', at: [MID + 6, moat + 4] }, { art: 'blade', at: [MID - 7, moat + 4] },
     { art: 'iron_post', at: [704, 133] }, { art: 'iron_post', at: [708, 133] },
   ];
   return {

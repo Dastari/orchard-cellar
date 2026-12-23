@@ -110,7 +110,7 @@ describe('talk that belongs to a stage', () => {
     const { talk } = ownTalk(forked.quest, forked.talk!)!, page = talk.pages[0]!.id, more = addAnswer(forked.quest, talk.id, page, 'The baker hid it'), { quest, id } = addPage(more.quest, { talk: talk.id, page, answer: more.id });
     expect([more.id, id]).toEqual(['answer', 'letter']); const tells = (made: QuestContentDefinition) => questFaults(made, content, live, words).filter(({ mark }) => mark === 'Tells'); expect(tells(quest)).toEqual([]);
     const named = changeTalk(quest, talk.id, was => ({ ...was, pages: was.pages.map(entry => entry.id === page ? { ...entry, answers: entry.answers!.map(answer => answer.id === more.id ? { ...answer, id: 'baker_did_it' } : answer) } : entry) }));
-    expect(tells(named)).toEqual([expect.objectContaining({ title: 'An inner name tells something: Baker did it', stops: false })]);
+    expect(tells(named)).toEqual([expect.objectContaining({ title: 'An inner name tells something', words: expect.stringContaining('"Baker did it"') as string, stops: false })]);
   });
   it('knows that an answer can give what a goal asks for', () => {
     const got = new Set(supplyGraph(live).items.filter(({ sources, producedBy }) => sources.length + producedBy.length > 0).map(({ id }) => id)), rare = [...live.items.keys()].find(id => !got.has(id)) as `item:${string}`, { quest } = addGoal(plainQuest, 'first', { id: 'bring', kind: 'collect', label: 'Bring it', items: [{ item: rare, count: 1 }] });

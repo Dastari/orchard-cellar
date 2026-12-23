@@ -2,6 +2,7 @@ import type { CellPart, MapSurfaceKind, RuntimeTilesetResolver, TerrainOverride,
 import { WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, WORLD_CHUNK_VOID, type ChunkArray, type ChunkJson, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { TERRAIN_PICTURE_RECORD, parseTerrainPicture, type TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { isGroundPicture, terrainPictureKey } from './ground-pictures.js';
+import { isWallPicture } from './wall-pictures.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainIndexAt } from './terrain-index.js';
 import { terrainRaisedFaceReach } from './terrain-sampling.js';
@@ -115,6 +116,8 @@ interface ChunkRecordsView {
   readonly transitions: readonly { readonly ordinal: number; readonly value: TerrainTransition }[];
   /** Painted ground by square. A record this client cannot read is left out: tiles are drawn there. */
   readonly groundPictures: ReadonlyMap<string, TerrainPicture>;
+  /** Painted cliffs by square of the screen grid. */
+  readonly wallPictures: ReadonlyMap<string, TerrainPicture>;
 }
 /** Decoded chunks are immutable: their terrain records are extracted once. */
 const recordViews = new WeakMap<WorldChunk, ChunkRecordsView>();
@@ -123,16 +126,17 @@ function chunkRecords(chunk: WorldChunk): ChunkRecordsView {
   if (view === undefined) {
     const overrides: { tileX: number; tileY: number; value: TerrainOverride }[] = [];
     const transitions: { ordinal: number; value: TerrainTransition }[] = [];
-    const groundPictures = new Map<string, TerrainPicture>();
+    const groundPictures = new Map<string, TerrainPicture>(), wallPictures = new Map<string, TerrainPicture>();
     for (const record of chunk.records) {
       if (record.kind === 'terrainOverride') overrides.push({ tileX: record.tileX, tileY: record.tileY, value: record.value as unknown as TerrainOverride });
       else if (record.kind === 'transition') transitions.push({ ordinal: record.ordinal, value: record.value as unknown as TerrainTransition });
       else if (record.kind === TERRAIN_PICTURE_RECORD) {
         const picture = parseTerrainPicture(record);
-        if (picture !== null && isGroundPicture(picture)) groundPictures.set(terrainPictureKey(picture.squareX, picture.squareY), picture);
+        const pictures = picture === null ? undefined : isGroundPicture(picture) ? groundPictures : isWallPicture(picture) ? wallPictures : undefined;
+        pictures?.set(terrainPictureKey(picture!.squareX, picture!.squareY), picture!);
       }
     }
-    view = { overrides, transitions, groundPictures };
+    view = { overrides, transitions, groundPictures, wallPictures };
     recordViews.set(chunk, view);
   }
   return view;
@@ -237,6 +241,8 @@ export function buildChunkTerrainWindow(source: ChunkWindowSource, rect: ChunkWi
   }
   const groundPictures = new Map(chunks.flatMap(({ chunk }) => [...chunkRecords(chunk).groundPictures]));
   if (groundPictures.size > 0) optional['groundPictures'] = groundPictures;
+  const wallPictures = new Map(chunks.flatMap(({ chunk }) => [...chunkRecords(chunk).wallPictures]));
+  if (wallPictures.size > 0) optional['wallPictures'] = wallPictures;
   for (const field of ['generator', 'defaultCliffFamily', 'defaultSurfaceFamily', 'cliffFamilyIds', 'projectionStyle', 'baseDatum',
     'fixedTerrainPlane', 'raisedTerrainCollisionClassified'] as const) {
     if (meta[field] !== undefined) optional[field] = meta[field];

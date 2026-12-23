@@ -1,0 +1,39 @@
+{
+ "id": "basin",
+ "label": "the open basins",
+ "window": [208, 380, 226, 402],
+ "ground": "e05b196dd3bd",
+ "heights": [],
+ "stairs": [],
+ "paving": [],
+ "water": [[396, 219, 220], [397, 219, 220], [398, 219, 220]],
+ "swaps": [],
+ "gone": [
+  { "was": "tile_village_quay_cap", "at": [219, 396] },
+  { "was": "tile_village_quay_cap", "at": [220, 396] },
+  { "was": "tile_village_quay_cap", "at": [219, 397] },
+  { "was": "tile_village_quay_cap", "at": [220, 397] },
+  { "was": "tile_village_quay_cap", "at": [219, 398] },
+  { "was": "tile_village_quay_cap", "at": [220, 398] },
+  { "was": "tile_village_quay_front", "at": [220, 399] },
+  { "was": "tile_village_quay_front", "at": [218, 396] },
+  { "was": "tile_village_quay_cap", "at": [220, 395] }
+ ],
+ "laid": [
+  { "prefab": "village-tile-quay-front-timber", "at": [218, 396] },
+  { "prefab": "village-tile-quay-front-timber", "at": [219, 396] },
+  { "prefab": "village-tile-quay-front-timber-r", "at": [220, 396] },
+  { "prefab": "village-tile-quay-cap-timber-4", "at": [219, 395] },
+  { "prefab": "village-tile-quay-cap-timber-6", "at": [220, 395] }
+ ],
+ "moved": [
+  { "was": "prop_willow_quay_lamp", "at": [219, 397], "to": [220, 395] },
+  { "was": "prop_willow_dolphin", "at": [220, 397], "to": [217, 395] },
+  { "was": "prop_village_rowboat_red", "at": [215, 397], "to": [214, 397] },
+  { "was": "nature_village_searock_d", "at": [217, 388], "to": [223, 386] },
+  { "was": "nature_village_searock_b", "at": [221, 388], "to": [225, 385] },
+  { "was": "scenery_village_fish_trap", "at": [222, 389], "to": [225, 392] }
+ ],
+ "things": [],
+ "goals": { "head of the pier": [220, 394], "northern arm of the pier": [219, 392], "berth beside the post": [218, 395], "stone pier": [218, 400], "quay beside the crane": [210, 403], "bench on the headland": [214, 383] }
+}

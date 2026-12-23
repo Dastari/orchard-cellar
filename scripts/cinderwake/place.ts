@@ -3,12 +3,13 @@
  *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json beside it.
  * Refuses when the ground rules refuse the map or its undo, when the ground gets a fault, when anything of a player or of the world would be buried or cut
- * off, when a goal of the place cannot be reached, when a new pocket appears that nobody can get into, and when a fight
+ * off, when a goal of the place cannot be reached, when the map reaches further than publishing allows, when a new pocket appears that nobody can get into, and when a fight
  * stands on ground of another height than the live content says (`--draft` only tells of that). `--draft` works before the pictures are in the game; such a map cannot be published.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow } from '../../packages/sim/src/index.js';
+import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, liveMapHeadSource, mapDocumentSemanticHash, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow } from '../../packages/sim/src/index.js';
+import { assertMapRecordsReach } from '../../packages/studio/src/world-chunks/materialize.js';
 import { boatLine, boatsUnderMapChange } from '../map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { ISLAND, readCinderGround } from './ground.js';
@@ -34,6 +35,8 @@ const after = onFoot(target), cut = all.filter(row => isGround(row) && row.fate 
 const lost = all.filter(row => !isGround(row) && row.fate !== 'stays' && !(words.includes('--walkers-later') && (row.table === 'player_position' || row.table === 'world_npc'))); if (lost.length > 0) wrong.push(`${lost.length} rows of the world need a decision first: ${lost.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
 // A fight belongs to one height. The content that is live has to fit the new ground already: content first, then the map.
 const ground = readCinderGround(target), fights = misplacedFights(registry.encounters.values(), (x, y) => ground.level(x, y)); if (fights.length > 0) (draft ? console.log : (line: string) => wrong.push(line))(`publish the content first, ${fights.join('; ')}`);
+// The same check as in publishing: nothing may reach further than the ground a player has loaded. High ground costs reach too.
+try { const revision = Number(state.mapRow.revision) + 1; assertMapRecordsReach({ mapId: target.id, revision, ...liveMapHeadSource(target, revision) }, registry); } catch (error) { (draft ? console.log : (line: string) => wrong.push(line))(String(error)); }
 const boats = boatsUnderMapChange(base, target)(tables); if (boats.length > 0) wrong.push(`${boats.length} boats need a decision first: ${boats.map(boatLine).join('; ')}`);
 const pockets = newPockets(onFoot(base), after); if (pockets.length > 0) wrong.push(`${pockets.length} tiles are pockets nobody can get into, such as ${pockets.slice(0, 40).join('; ')}`);
 for (const { place } of built) for (const { at, what } of place.goals) if (!after.reached.has(at.join())) wrong.push(`nobody gets to ${what} (${at.join()})`);

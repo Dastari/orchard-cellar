@@ -1,7 +1,8 @@
 /**
- * Paths: seven kinds, and a look for each land. They are the top layer and carry their own see-through edge: whole stones and bricks lie at the rim, and between them the ground shows, whatever it is.
+ * Paths: eight kinds, and a look for each land. They are the top layer and carry their own see-through edge: whole stones and bricks lie at the rim, and between them the ground shows, whatever it is.
  * An id is 'land.kind', for example 'snow.brick'.
  * Paving is lively at its rim and on ways up to three tiles wide. Further in it turns calm by itself: one colour, soft joints, most stones only hinted at, nothing growing. So a square is quieter than what stands on it. V.calm = false switches it off.
+ * boards: planks on posts, planks.mjs. They lie on top of every other path, and as the only kind on water too.
  * road: two or three tiles wide, two ruts that follow its edge, the ground left standing between them. trodden: the ground itself, pressed down, in its own colour (snow, sand, ash, grass).
  */
 import { share, dist, noise2, fbm, wob, mix, hash, clamp } from './fields.mjs'; import { P, cell, LAND_OF } from './grounds.mjs'; import * as S from './stamps.mjs';
@@ -31,7 +32,7 @@ export const LOOKS = {
   ethereal: { brick: ['setts', [P.MOON], 4], cobble: ['round', [P.MOON], 3], paved: ['slabs', [P.MOON], 4], bed: P.SEAM[1], dirt: [P.SILVERMOSS, 1], track: P.PALETURF[1], cover: { c: [P.SEAM[1], P.SEAM[2], P.SEAM[3], P.SEAM[4]], much: .42 } },
   desolate: { brick: ['setts', [P.TARSTONE], 4], cobble: ['round', [P.TARSTONE], 4], paved: ['slabs', [P.TARSTONE], 3], bed: P.DEADMOSS[0], dirt: [P.HUMP, 1], track: P.SEDGE[1], cover: { c: [P.DEADMOSS[1], P.DEADMOSS[2], P.DEADMOSS[3], P.DEADMOSS[4]], much: .46 } },
 };
-export const KINDS = ['brick', 'cobble', 'paved', 'dirt', 'track', 'road', 'trodden'], ORDER = ['track', 'trodden', 'dirt', 'road', 'cobble', 'brick', 'paved'];
+export const KINDS = ['brick', 'cobble', 'paved', 'dirt', 'track', 'road', 'trodden', 'boards'], ORDER = ['track', 'trodden', 'dirt', 'road', 'cobble', 'brick', 'paved', 'boards'];
 export const PATHS = { paint({ W, H, X0, Y0, E, put, V, w, h, each, tone, near }) {
   const [KX, KY, KW, KH] = near(24), ids = new Set(); for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { const p = V.path(x, y); if (p) ids.add(p); } const order = ORDER;
   /**
@@ -47,7 +48,7 @@ export const PATHS = { paint({ W, H, X0, Y0, E, put, V, w, h, each, tone, near }
   const calm = (cx, cy) => { if (V.calm === false) return 0; const u = (cx - X0) / 32 - .5 + wob(cx, cy, 71, 1395) * 1.1, v = (cy - Y0) / 32 - .5 + wob(cx, cy, 71, 1396) * 1.1, a = Math.floor(u), b = Math.floor(v), s = u - a, r = v - b, k = (calmTile(a, b) * (1 - s) + calmTile(a + 1, b) * s) * (1 - r) + (calmTile(a, b + 1) * (1 - s) + calmTile(a + 1, b + 1) * s) * r; return k <= 0 ? 0 : clamp(k * 1.12 + (noise2(cx, cy, 88, 1397) * .7 + noise2(cx, cy, 31, 1398) * .3 - .5) * 1.15 * Math.min(1, k * 2) * (k > .8 ? 1 - (k - .8) * 3.4 : 1), 0, 1); };
   /** Which path lies on top: the harder kind; of one kind, the land that comes later in LOOKS. The lower one runs on under it. */
   const lands = Object.keys(LOOKS), rank = p => { if (!p) return -1; const [l, k] = p.split('.'); return order.indexOf(k) * 100 + lands.indexOf(l); };
-  for (const id of [...ids].sort((a, b) => rank(a) - rank(b))) { const [landName, kind] = id.split('.'), K = LOOKS[landName], F = share(w, h, (x, y) => V.path(x, y) === id), A = share(w, h, (x, y) => { const p = V.path(x, y); return p === id || rank(p) > rank(id) && [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => V.path(x + a, y + b) === id); }), hit = new Uint8Array(W * H), at = (i, j) => hit[clamp(j, 0, H - 1) * W + clamp(i, 0, W - 1)];
+  for (const id of [...ids].sort((a, b) => rank(a) - rank(b))) { const [landName, kind] = id.split('.'); if (kind === 'boards') continue; const K = LOOKS[landName], F = share(w, h, (x, y) => V.path(x, y) === id), A = share(w, h, (x, y) => { const p = V.path(x, y); return p === id || rank(p) > rank(id) && [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => V.path(x + a, y + b) === id); }), hit = new Uint8Array(W * H), at = (i, j) => hit[clamp(j, 0, H - 1) * W + clamp(i, 0, W - 1)];
     // (see calm above) where two kinds of path meet, the lower one runs on under the upper one
     const own = o => F[o] > 0 ? dist(A[o]) : -33;
     if (kind === 'trodden') { const HARD = new Set(['ice', 'thinice', 'darkice', 'lavarock']); const sink = new Uint8Array(W * H);

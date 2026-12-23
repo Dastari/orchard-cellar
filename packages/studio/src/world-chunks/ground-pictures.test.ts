@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, type SurvivalBiome } from '@orchard/sim';
 import { terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { fitGroundPictures, groundPicture, groundPicturesIn, groundSquareReader, groundSquares, withGroundPictures, type GroundSquare, type GroundTerrain } from './ground-pictures.js';
+import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, type GroundSquare, type GroundTerrain } from './ground-pictures.js';
+import { mapPicturesIn, withMapPictures } from './map-pictures.js';
 import { groundSquareKey } from '@orchard/terrain-painter';
 import type { WorldChunkSnapshot } from './materialize.js';
 
@@ -48,6 +49,14 @@ describe('painted ground of a map', () => {
     expect([kind(12, 20), kind(14, 24), kind(12, 40)]).toEqual(['sand', 'grass', 'grass']);
   });
 
+  it('lets a brook run on under planks', () => {
+    const planks = 22 * SIZE + 41, terrain = { ...island(({ biome }) => { for (let y = 20; y < 25; y += 1) biome([41, y], y === 22 ? 'paving' : 'freshwater'); biome([44, 22], 'paving'); }),
+      cellParts: new Map([[planks, [{ slot: 'water', exact: { frame: 4 } }] as never], [planks + 3, [{ slot: 'water', exact: { frame: 4 } }] as never]]) };
+    const { kind } = groundSquareReader(terrain)(2, 1)!.input;
+    // The second tile has no water beside it to run on from.
+    expect([kind(41, 21), kind(41, 22), kind(41, 23), kind(44, 22)]).toEqual(['fresh', 'fresh', 'fresh', 'grass']);
+  });
+
   it('keeps every picture while the map stays, and only loses those near a change', () => {
     const before = island(), pictures = groundSquares(before).map(painted);
     expect(fitGroundPictures(before, pictures)).toEqual({ pictures, older: [], stale: [] });
@@ -73,16 +82,16 @@ describe('painted ground of a map', () => {
   it('says nothing about a map that has no pictures', () => {
     expect(fitGroundPictures(island(), [])).toEqual({ pictures: [], older: [], stale: [] });
     const snapshot = { terrain: island(), records: [] } as unknown as WorldChunkSnapshot;
-    expect(withGroundPictures(snapshot, []).snapshot).toBe(snapshot);
+    expect(withMapPictures(snapshot, []).snapshot).toBe(snapshot);
   });
 
   it('goes into the records of the map and comes back out of them', () => {
     const terrain = island(), pictures = groundSquares(terrain).map(painted), other = { kind: 'transition', ordinal: 0, tileX: 0, tileY: 0, value: {} };
-    const { snapshot, fit } = withGroundPictures({ terrain, records: [other] } as unknown as WorldChunkSnapshot, pictures);
+    const { snapshot, fit } = withMapPictures({ terrain, records: [other] } as unknown as WorldChunkSnapshot, pictures);
     expect(snapshot.records).toEqual([other, ...pictures.map(terrainPictureRecord)]); expect(fit.stale).toEqual([]);
-    expect(groundPicturesIn([{ records: snapshot.records }])).toEqual(pictures);
-    // Pictures of walls and records of a later form are not ground.
-    const wall = terrainPictureRecord({ ...pictures[0]!, painter: 'walls' }, 0), later = { ...wall, value: { ...(wall.value as object), schema: 2 } };
-    expect(groundPicturesIn([{ records: [wall, later] }])).toEqual([]);
+    expect(mapPicturesIn([{ records: snapshot.records }])).toEqual(pictures);
+    // Pictures of an unknown painter and records of a later form are left out.
+    const other_ = terrainPictureRecord({ ...pictures[0]!, painter: 'clouds' }, 0), later = { ...other_, value: { ...(other_.value as object), schema: 2 } };
+    expect(mapPicturesIn([{ records: [other_, later] }])).toEqual([]);
   });
 });

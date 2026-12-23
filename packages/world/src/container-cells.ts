@@ -59,6 +59,32 @@ function firstOf<T>(rows: Iterable<T>): T | undefined {
   return undefined;
 }
 
+// --- containers with things in them (Craft-D5) ---
+
+/** A stored stack may name the contents of a filled container. No table has that column yet: until it comes, these read
+ * nothing from real rows, every rule already asks them, and a stack with contents is refused rather than cut short. */
+interface MaybeFilled { readonly itemKind: string; readonly contents?: bigint }
+
+export function hasContents(row: MaybeFilled): boolean {
+  return row.contents !== undefined;
+}
+
+/** For copying a row's contents into a stack: `{ ..., ...contentsOf(row) }`. */
+export function contentsOf(row: MaybeFilled): { readonly contents?: bigint } {
+  return row.contents === undefined ? {} : { contents: row.contents };
+}
+
+/** For every way out of storage that has no place for contents: a drop, a trade, custody. */
+export function refuseContents(row: MaybeFilled): void {
+  if (hasContents(row)) fail('container_not_empty');
+}
+
+/** The columns every stack table has. */
+function stackColumns(stack: ContainerCellStack) {
+  refuseContents(stack);
+  return { itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit };
+}
+
 // --- player cells ---
 
 type PlayerCellDb = Pick<Db, 'player_container_cell'>;
@@ -95,8 +121,7 @@ export function carriedPlayerCellRows(db: PlayerCellDb, identity: Identity): Pla
 
 function playerCellValues(identity: Identity, container: PlayerContainerId, index: number, stack: ContainerCellStack) {
   return {
-    id: playerCellId(identity, container, index), identity, container, index,
-    itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit,
+    id: playerCellId(identity, container, index), identity, container, index, ...stackColumns(stack),
   };
 }
 
@@ -153,6 +178,7 @@ export function spillPlayerCells(
   const kept: PlayerCellRow[] = [];
   let spilled = 0;
   for (const row of build.spill) {
+    refuseContents(row);
     const maximum = maxStack(row.itemKind);
     if (maximum === null || !Number.isSafeInteger(maximum) || maximum < 1) { kept.push(row); continue; }
     for (let remaining = row.quantity; remaining > 0; remaining -= maximum) {
@@ -184,8 +210,7 @@ export function placeableCellRows(db: PlaceableCellDb, placeableId: bigint): Pla
 
 function placeableCellValues(placeableId: bigint, index: number, stack: ContainerCellStack) {
   return {
-    id: placeableCellId(placeableId, index), placeableId, index,
-    itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit,
+    id: placeableCellId(placeableId, index), placeableId, index, ...stackColumns(stack),
   };
 }
 
