@@ -314,7 +314,7 @@ export function questCounterKey(questId: string, objective: QuestObjectiveDefini
 }
 
 export function questAcceptBaselines(
-  definition: QuestDefinition,
+  definition: Pick<QuestDefinition, 'id' | 'objectives'>,
   source: QuestProgressSource,
   admittedSpeakerNpcId?:bigint,
 ): Readonly<Record<string, bigint>> {
@@ -343,7 +343,7 @@ function counterProgress(current: bigint, baseline: bigint, target: bigint, labe
 }
 
 export function questObjectiveProgress(
-  definition: QuestDefinition,
+  definition: Pick<QuestDefinition, 'id'>,
   objective: QuestObjectiveDefinition,
   baseline: bigint,
   source: QuestProgressSource,

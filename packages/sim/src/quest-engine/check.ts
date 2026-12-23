@@ -1,0 +1,231 @@
+import { validateQuestDefinition } from '../quests.js';
+import {
+  MAX_QUEST_EFFECTS_PER_STEP, MAX_QUEST_GOALS_PER_STAGE, MAX_QUEST_LINES_PER_STAGE, MAX_QUEST_STAGES,
+  type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage,
+} from './model.js';
+
+export type QuestIssueCode =
+  | 'too_many' | 'duplicate_id' | 'missing_start' | 'missing_target' | 'unreachable' | 'dead_end' | 'no_way_out' | 'may_stick'
+  | 'no_good_ending' | 'endless_loop' | 'never_tried' | 'impossible_goal' | 'bad_clock' | 'missing_reference' | 'choice_not_offered'
+  | 'choice_unknown' | 'memory_never_written' | 'invalid_goal' | 'invalid_reward';
+
+export interface QuestIssue {
+  readonly code: QuestIssueCode;
+  /** An error keeps the quest from going live. A warning is shown. */
+  readonly severity: 'error' | 'warning';
+  /** Where to look: a stage, an ending, or the quest itself. */
+  readonly at?: string;
+  readonly line?: string;
+  readonly goal?: string;
+  readonly message: string;
+}
+
+export type QuestReferenceKind = 'item' | 'npc' | 'spell' | 'recipe' | 'guild' | 'quest' | 'skill' | 'place';
+
+/** What the rest of the content knows. A part that is missing is not checked. */
+export interface QuestCheckWorld {
+  readonly has?: (kind: QuestReferenceKind, id: string) => boolean;
+  /** Whether anything in the game ever raises this counter. */
+  readonly countable?: (counter: QuestCounter) => boolean;
+  /** Whether a player can get this item at all. */
+  readonly obtainable?: (itemKind: string) => boolean;
+  readonly guildRank?: (guildId: string, rank: string) => boolean;
+  /** Whether a quest has this ending. */
+  readonly questEnding?: (questId: string, endingId: string) => boolean;
+  /** Every answer some talk offers for this quest. */
+  readonly offeredChoices?: ReadonlySet<string>;
+  /** Every memory some quest, talk or object writes. */
+  readonly writtenMemories?: ReadonlySet<string>;
+}
+
+type Add = (issue: Omit<QuestIssue, 'severity'> & { readonly severity?: QuestIssue['severity'] }) => void;
+type Where = Pick<QuestIssue, 'at' | 'line' | 'goal'>;
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Two lines of which one always fits, such as "has the key" and "has not the key". */
+const opposite = (a: readonly QuestCondition[], b: readonly QuestCondition[]): boolean => {
+  if (a.length !== 1 || b.length !== 1) return false;
+  const [x] = a, [y] = b;
+  return x !== undefined && y !== undefined && (('not' in x && same(x.not, y)) || ('not' in y && same(y.not, x)));
+};
+const free = (line: QuestLine): boolean => line.conditions === undefined || line.conditions.length === 0;
+/** Lines of the same trigger together cover every case: one is free, or two are opposites. */
+const covers = (lines: readonly QuestLine[]): boolean => lines.some(free)
+  || lines.some((a, i) => lines.slice(i + 1).some((b) => opposite(a.conditions ?? [], b.conditions ?? [])));
+/** Taken as soon as the stage begins, whatever the player does. */
+const falls = (stage: QuestStage, line: QuestLine): boolean => free(line) && (line.trigger.kind === 'when'
+  || (line.trigger.kind === 'done' && (stage.need === 0 || !stage.goals.some((goal) => goal.optional !== true))));
+
+function checkCondition(condition: QuestCondition, world: QuestCheckWorld, add: Add, where: Where): void {
+  const missing = (kind: QuestReferenceKind, id: string) => {
+    if (world.has?.(kind, id) === false) add({ code: 'missing_reference', ...where, message: `asks for ${kind} ${id}, which is not there` });
+  };
+  if ('allOf' in condition) condition.allOf.forEach((part) => checkCondition(part, world, add, where));
+  else if ('anyOf' in condition) condition.anyOf.forEach((part) => checkCondition(part, world, add, where));
+  else if ('not' in condition) checkCondition(condition.not, world, add, where);
+  else if ('memory' in condition) {
+    if (world.writtenMemories?.has(condition.memory.key) === false) add({ code: 'memory_never_written', ...where, message: `asks for the memory ${condition.memory.key}, which nothing writes` });
+  } else if ('questState' in condition) missing('quest', condition.questState.questId);
+  else if ('questEnding' in condition) {
+    const { questId, endingId } = condition.questEnding;
+    missing('quest', questId);
+    if (world.has?.('quest', questId) !== false && world.questEnding?.(questId, endingId) === false) add({ code: 'missing_reference', ...where, message: `asks for the ending ${endingId} of ${questId}, which it does not have` });
+  } else if ('guild' in condition) {
+    const { id, rankAtLeast } = condition.guild;
+    missing('guild', id);
+    if (rankAtLeast !== undefined && world.guildRank?.(id, rankAtLeast) === false) add({ code: 'missing_reference', ...where, message: `asks for the rank ${rankAtLeast}, which ${id} does not have` });
+  } else if ('standing' in condition) { if (condition.standing.with.startsWith('guild:')) missing('guild', condition.standing.with); }
+  else if ('knowsSpell' in condition) missing('spell', condition.knowsSpell);
+  else if ('knowsRecipe' in condition) missing('recipe', condition.knowsRecipe);
+  else if ('wears' in condition) missing('item', condition.wears);
+  else if ('hasItem' in condition) missing('item', condition.hasItem.itemKind);
+  else if ('skillRank' in condition) missing('skill', condition.skillRank.skillId);
+  else if ('inPlace' in condition) missing('place', condition.inPlace);
+}
+
+function checkEffects(effects: readonly QuestEffect[], world: QuestCheckWorld, add: Add, where: Where): void {
+  const missing = (kind: QuestReferenceKind, id: string) => {
+    if (world.has?.(kind, id) === false) add({ code: 'missing_reference', ...where, message: `uses ${kind} ${id}, which is not there` });
+  };
+  for (const effect of effects) {
+    if ('items' in effect) effect.items.forEach((item) => missing('item', item.itemKind));
+    else if (effect.kind === 'placeSurfaceItem') missing('item', effect.itemKind);
+    else if (effect.kind === 'reward') effect.reward.items.forEach((item) => missing('item', item.itemKind));
+    else if (effect.kind === 'offerReward') effect.options.forEach(({ reward }) => reward.items.forEach((item) => missing('item', item.itemKind)));
+    else if (effect.kind === 'learnSpell') missing('spell', effect.spellId);
+    else if (effect.kind === 'learnRecipe') missing('recipe', effect.recipeId);
+    else if ('guildId' in effect) {
+      missing('guild', effect.guildId);
+      if (effect.kind === 'setGuildRank' && world.guildRank?.(effect.guildId, effect.rank) === false) add({ code: 'missing_reference', ...where, message: `gives the rank ${effect.rank}, which ${effect.guildId} does not have` });
+    }
+  }
+}
+
+function checkGoal(goal: QuestGoal, world: QuestCheckWorld, add: Add, where: Where): void {
+  if (goal.kind === 'condition') { checkCondition(goal.when, world, add, where); return; }
+  if (goal.kind === 'days') {
+    if (![goal.perDay, goal.days].every((value) => Number.isSafeInteger(value) && value > 0)) add({ code: 'invalid_goal', ...where, message: 'needs a number of days, and of times a day' });
+    if (world.countable?.(goal.counter) === false) add({ code: 'impossible_goal', ...where, message: `nothing in the game counts ${goal.counter.statisticKind}` });
+    return;
+  }
+  // The rules for a single goal are the ones that hold for the quests written as a flat list.
+  const problems = validateQuestDefinition({ id: 'q', title: 't', summary: 's', giverNpcId: 1n, objectives: [goal], rewards: { bronze: 0n, experience: [], items: [] } });
+  problems.forEach((message) => add({ code: 'invalid_goal', ...where, message }));
+  if (goal.kind === 'collect') for (const { itemKind } of goal.items) {
+    if (world.has?.('item', itemKind) === false) add({ code: 'missing_reference', ...where, message: `asks for item ${itemKind}, which is not there` });
+    else if (world.obtainable?.(itemKind) === false) add({ code: 'impossible_goal', ...where, message: `nobody can get ${itemKind}` });
+  }
+  if (goal.kind === 'talk') for (const npcId of goal.npcIds) {
+    if (world.has?.('npc', npcId.toString()) === false) add({ code: 'missing_reference', ...where, message: `asks for person ${npcId}, who is not there` });
+  }
+  const counter = goal.kind === 'statistic' ? goal : goal.kind === 'action' ? { statisticKind: 'quest_actions', subjectKind: goal.actionKind } : null;
+  if (counter !== null && world.countable?.({ statisticKind: counter.statisticKind, subjectKind: counter.subjectKind }) === false) {
+    add({ code: 'impossible_goal', ...where, message: `nothing in the game counts ${counter.statisticKind} ${counter.subjectKind}`.trimEnd() });
+  }
+}
+
+function reach(from: Iterable<string>, next: (id: string) => Iterable<string>): Set<string> {
+  const seen = new Set(from), open = [...seen];
+  for (let id = open.pop(); id !== undefined; id = open.pop()) for (const to of next(id)) if (!seen.has(to)) { seen.add(to); open.push(to); }
+  return seen;
+}
+
+/** Everything that would leave a player stuck, or never be seen. Studio shows it, and publishing refuses the errors. */
+export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}): readonly QuestIssue[] {
+  const issues: QuestIssue[] = [], add: Add = (issue) => { issues.push({ ...issue, severity: issue.severity ?? 'error' }); };
+  const stages = new Map(graph.stages.map((stage) => [stage.id, stage])), endings = new Map<string, QuestEnding>(graph.endings.map((ending) => [ending.id, ending]));
+  const ids = [...graph.stages, ...graph.endings].map(({ id }) => id);
+  if (graph.stages.length > MAX_QUEST_STAGES) add({ code: 'too_many', message: `has ${graph.stages.length} stages; ${MAX_QUEST_STAGES} are allowed` });
+  for (const id of new Set(ids.filter((id, index) => ids.indexOf(id) !== index))) add({ code: 'duplicate_id', at: id, message: `the name ${id} is used twice` });
+  if (!stages.has(graph.start)) add({ code: 'missing_start', message: `begins at ${graph.start}, which is not a stage` });
+  if (!graph.endings.some((ending) => ending.outcome === 'success')) add({ code: 'no_good_ending', message: 'has no ending that is a success' });
+  graph.offerWhen?.forEach((condition) => checkCondition(condition, world, add, {}));
+  checkEffects([...graph.onStart ?? [], ...graph.onAbandon ?? []], world, add, {});
+
+  const lineIds = new Set<string>(), usedChoices = new Set<string>();
+  for (const stage of graph.stages) {
+    const at = stage.id, required = stage.goals.filter((goal) => goal.optional !== true);
+    if (stage.goals.length > MAX_QUEST_GOALS_PER_STAGE) add({ code: 'too_many', at, message: `has ${stage.goals.length} goals; ${MAX_QUEST_GOALS_PER_STAGE} are allowed` });
+    if (stage.lines.length > MAX_QUEST_LINES_PER_STAGE) add({ code: 'too_many', at, message: `has ${stage.lines.length} lines; ${MAX_QUEST_LINES_PER_STAGE} are allowed` });
+    if (new Set(stage.goals.map(({ id }) => id)).size !== stage.goals.length) add({ code: 'duplicate_id', at, message: 'has two goals with the same name' });
+    if (stage.need !== undefined && (!Number.isInteger(stage.need) || stage.need < 0 || stage.need > required.length)) add({ code: 'impossible_goal', at, message: `needs ${stage.need} of ${required.length} goals` });
+    stage.goals.forEach((goal) => checkGoal(goal, world, add, { at, goal: goal.id }));
+    checkEffects(stage.onEnter ?? [], world, add, { at });
+    if (stage.clockTicks !== undefined && (!Number.isSafeInteger(stage.clockTicks) || stage.clockTicks <= 0)) add({ code: 'bad_clock', at, message: 'the clock must run for some time' });
+    const timeouts = stage.lines.filter((line) => line.trigger.kind === 'timeout');
+    if (stage.clockTicks === undefined && timeouts.length > 0) add({ code: 'bad_clock', at, line: timeouts[0]?.id ?? '', message: 'waits for a clock the stage does not have' });
+    if (stage.clockTicks !== undefined && !covers(timeouts)) add({ code: 'bad_clock', at, message: 'the clock can run out with nowhere to go' });
+    if (stage.lines.length === 0) add({ code: 'dead_end', at, message: 'no line leads on' });
+    // A player can always do something only if some way on asks for nothing beyond itself.
+    else if (!['done', 'handIn', 'timeout', 'choice', 'when'].some((kind) => covers(stage.lines.filter((line) => line.trigger.kind === kind)))) {
+      add({ code: 'may_stick', at, severity: 'warning', message: 'every line that leads on has a condition; a player who meets none stays here' });
+    }
+    const passed: QuestLine[] = [];
+    for (const line of stage.lines) {
+      const where = { at, line: line.id };
+      if (lineIds.has(line.id)) add({ code: 'duplicate_id', ...where, message: `the line name ${line.id} is used twice` });
+      lineIds.add(line.id);
+      if (!stages.has(line.to) && !endings.has(line.to)) add({ code: 'missing_target', ...where, message: `leads to ${line.to}, which is not there` });
+      if (passed.some((earlier) => same(earlier.trigger, line.trigger) && (free(earlier) || same(earlier.conditions, line.conditions)))) add({ code: 'never_tried', ...where, severity: 'warning', message: 'a line above it always comes first' });
+      passed.push(line);
+      line.conditions?.forEach((condition) => checkCondition(condition, world, add, where));
+      const ending = endings.get(line.to), after = stages.get(line.to)?.onEnter ?? ending?.effects ?? [], size = (line.effects?.length ?? 0) + after.length;
+      if (size > MAX_QUEST_EFFECTS_PER_STEP) add({ code: 'too_many', ...where, message: `does ${size} things at once; ${MAX_QUEST_EFFECTS_PER_STEP} are allowed` });
+      checkEffects(line.effects ?? [], world, add, where);
+      if (line.trigger.kind === 'event') {
+        if (!Number.isSafeInteger(line.trigger.count) || line.trigger.count <= 0) add({ code: 'impossible_goal', ...where, message: 'must wait for at least one event' });
+        if (world.countable?.(line.trigger.counter) === false) add({ code: 'impossible_goal', ...where, severity: 'warning', message: `nothing in the game counts ${line.trigger.counter.statisticKind}` });
+      }
+      if (line.trigger.kind === 'choice') {
+        usedChoices.add(line.trigger.choiceId);
+        if (world.offeredChoices?.has(line.trigger.choiceId) === false) add({ code: 'choice_not_offered', ...where, message: `waits for the answer ${line.trigger.choiceId}, which no talk offers` });
+      }
+    }
+  }
+  for (const choice of world.offeredChoices ?? []) if (!usedChoices.has(choice)) add({ code: 'choice_unknown', message: `a talk offers the answer ${choice}, which no stage waits for` });
+  for (const ending of graph.endings) {
+    const rewards = [...ending.reward === undefined ? [] : [ending.reward], ...ending.chooseOne?.map(({ reward }) => reward) ?? []];
+    checkEffects([...ending.effects ?? [], ...rewards.map((reward) => ({ kind: 'reward', reward } as const))], world, add, { at: ending.id });
+    if (ending.chooseOne !== undefined && (ending.chooseOne.length < 2 || ending.chooseOne.length > 4 || new Set(ending.chooseOne.map(({ id }) => id)).size !== ending.chooseOne.length)) add({ code: 'invalid_reward', at: ending.id, message: 'a choice needs two to four different rewards' });
+  }
+
+  const forward = (id: string): string[] => (stages.get(id)?.lines ?? []).map((line) => line.to).filter((to) => stages.has(to) || endings.has(to));
+  const reached = reach(stages.has(graph.start) ? [graph.start] : [], forward);
+  if (stages.has(graph.start)) for (const id of new Set(ids)) if (!reached.has(id)) add({ code: 'unreachable', at: id, message: 'no line leads here' });
+  const leadsHere = new Map<string, string[]>();
+  for (const stage of graph.stages) for (const to of forward(stage.id)) leadsHere.set(to, [...leadsHere.get(to) ?? [], stage.id]);
+  const canEnd = reach(endings.keys(), (id) => leadsHere.get(id) ?? []);
+  for (const stage of graph.stages) if (!canEnd.has(stage.id) && stage.lines.length > 0) add({ code: 'no_way_out', at: stage.id, message: 'no ending can be reached from here' });
+  for (const stage of graph.stages) {
+    const fall = (id: string): string[] => { const from = stages.get(id); return from === undefined ? [] : from.lines.filter((line) => falls(from, line)).map((line) => line.to); };
+    if (reach(fall(stage.id), fall).has(stage.id)) add({ code: 'endless_loop', at: stage.id, message: 'goes round without the player doing anything' });
+  }
+  return issues;
+}
+
+export const questGraphPasses = (issues: readonly QuestIssue[]): boolean => !issues.some((issue) => issue.severity === 'error');
+
+export interface QuestRoad {
+  /** Lines in the order they are walked. */
+  readonly lines: readonly string[];
+  readonly stages: readonly string[];
+  /** The ending it reaches, or undefined where it stops. */
+  readonly ending?: string;
+}
+export const MAX_QUEST_ROADS = 500;
+
+/** Every way through the quest, each line walked at most once. For the play-through in Studio. */
+export function questRoads(graph: QuestGraph, limit = MAX_QUEST_ROADS): { readonly roads: readonly QuestRoad[]; readonly complete: boolean } {
+  const stages = new Map(graph.stages.map((stage) => [stage.id, stage])), endings = new Set(graph.endings.map(({ id }) => id)), roads: QuestRoad[] = [];
+  let complete = true;
+  const walk = (id: string, lines: readonly string[], seen: readonly string[]): void => {
+    if (roads.length >= limit) { complete = false; return; }
+    const stage = stages.get(id);
+    if (stage === undefined) { roads.push({ lines, stages: seen, ...(endings.has(id) ? { ending: id } : {}) }); return; }
+    const open = stage.lines.filter((line) => !lines.includes(line.id));
+    if (open.length === 0) roads.push({ lines, stages: [...seen, id] });
+    for (const line of open) walk(line.to, [...lines, line.id], [...seen, id]);
+  };
+  walk(graph.start, [], []);
+  return { roads, complete };
+}
