@@ -26,7 +26,7 @@ function play(graph: QuestGraph, w = world()) {
     handIn: (option?: string) => { const answer = handInQuest(graph, run, w.facts, tick, option); if (!answer.ok) return answer.reason; settle(run, answer.step); return run.ending ?? run.stage; },
   };
 }
-const toSela = () => { const game = play(missingPage); for (const npc of [71n, 73n, 72n]) { game.w.count('quest_npc_talks', npc.toString()); game.look(); } game.w.facts.minuteOfDay = 1380; game.w.count('quest_locations_reached', 'mages_missing_page:reading_room'); game.look(); return game; };
+const toTamsin = () => { const game = play(missingPage); for (const npc of [71n, 73n, 72n]) { game.w.count('quest_npc_talks', npc.toString()); game.look(); } game.w.facts.minuteOfDay = 1380; game.w.count('quest_locations_reached', 'mages_missing_page:reading_room'); game.look(); return game; };
 const small = (stage: Partial<QuestStage> & Pick<QuestStage, 'goals' | 'lines'>, more: Partial<QuestGraph> = {}): QuestGraph => ({
   id: 'small', title: 'Small', summary: 'Small', giverNpcId: 1n, start: 'one', stages: [{ id: 'one', title: 'One', ...stage }], endings: [{ id: 'end', title: 'End', outcome: 'success' }], ...more,
 });
@@ -40,11 +40,11 @@ describe('a quest with branches', () => {
     game.w.count('quest_npc_talks', '71'); expect(game.look()).toBe('ask');
     game.w.count('quest_npc_talks', '73'); expect(game.look()).toBe('wait');
     game.w.count('quest_locations_reached', 'mages_missing_page:reading_room'); expect(game.look()).toBe('wait');
-    game.w.facts.minuteOfDay = 30; expect(game.look()).toBe('sela');
-    expect(game.run.road).toEqual(['asked', 'sela_comes']);
+    game.w.facts.minuteOfDay = 30; expect(game.look()).toBe('tamsin');
+    expect(game.run.road).toEqual(['asked', 'tamsin_comes']);
   });
   it('goes the way of the answer, remembers it and shuts the other', () => {
-    const told = toSela(), silent = toSela();
+    const told = toTamsin(), silent = toTamsin();
     expect(openQuestChoices(missingPage, told.run, told.w.facts)).toEqual(['tell', 'keep_silent']);
     expect(told.choose('tell')).toBe('marks');
     expect(told.w.memory.get('mages.missing_page')).toBe('told');
@@ -53,7 +53,7 @@ describe('a quest with branches', () => {
     expect(silent.w.memory.get('mages.missing_page')).toBe('silent');
   });
   it('asks for a reward before the good ending, and gives the chosen one', () => {
-    const game = toSela(); game.choose('keep_silent');
+    const game = toTamsin(); game.choose('keep_silent');
     game.w.count('quest_actions', 'mages_circle_held'); game.look();
     expect(game.handIn()).toBe('quest_reward_choice_required');
     expect(game.handIn('crown')).toBe('quest_reward_choice_unknown');
@@ -63,7 +63,7 @@ describe('a quest with branches', () => {
     expect(game.look()).toBe('hold');
   });
   it('fails with the clock, and goes back to try again the next night', () => {
-    const game = toSela(); game.choose('tell'); game.w.count('quest_actions', 'mages_mark_found', 3n); expect(game.look()).toBe('close');
+    const game = toTamsin(); game.choose('tell'); game.w.count('quest_actions', 'mages_mark_found', 3n); expect(game.look()).toBe('close');
     expect(game.look(3599n)).toBe('close');
     // The circle breaks and drops through to the library within the same event.
     game.w.facts.minuteOfDay = 720; expect(game.look(1n)).toBe('wait');
@@ -71,18 +71,18 @@ describe('a quest with branches', () => {
     expect(game.run.ending).toBeUndefined();
   });
   it('takes the goal, not the clock, when both come in one tick', () => {
-    const game = toSela(); game.choose('tell'); game.w.count('quest_actions', 'mages_mark_found', 3n); game.look();
+    const game = toTamsin(); game.choose('tell'); game.w.count('quest_actions', 'mages_mark_found', 3n); game.look();
     game.w.count('quest_actions', 'mages_circle_closed'); game.look(3600n);
     expect(game.run.ending).toBe('seal');
   });
   it('counts a stage from its beginning, not from the first quest', () => {
     const w = world(); w.count('quest_actions', 'mages_mark_found', 9n);
-    const game = toSela(); game.w.count('quest_actions', 'mages_mark_found', 5n); game.choose('tell');
+    const game = toTamsin(); game.w.count('quest_actions', 'mages_mark_found', 5n); game.choose('tell');
     expect(game.look()).toBe('marks');
     expect(questGoalViews(missingPage, game.run, game.w.facts)[0]?.components[0]).toMatchObject({ current: 0n, target: 3n });
   });
   it('listens only to what its stage needs', () => {
-    const game = toSela(); expect(questTopics(missingPage, game.run)).toEqual([]);
+    const game = toTamsin(); expect(questTopics(missingPage, game.run)).toEqual([]);
     game.choose('tell'); expect(questTopics(missingPage, game.run)).toEqual(['statistic:quest_actions:mages_mark_found']);
     game.w.count('quest_actions', 'mages_mark_found', 3n); game.look(); expect(questTopics(missingPage, game.run)).toEqual(['clock', 'statistic:quest_actions:mages_circle_closed']);
   });

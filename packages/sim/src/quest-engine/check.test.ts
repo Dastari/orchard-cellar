@@ -73,7 +73,7 @@ describe('walking every road', () => {
     const { roads, complete } = questRoads(missingPage);
     expect(complete).toBe(true);
     expect(new Set(roads.map(({ ending }) => ending))).toEqual(new Set(['seal', 'open_page', undefined]));
-    expect(roads.filter(({ ending }) => ending === 'seal').map(({ lines }) => lines)).toContainEqual(['asked', 'sela_comes', 'told', 'marks_found', 'closed']);
+    expect(roads.filter(({ ending }) => ending === 'seal').map(({ lines }) => lines)).toContainEqual(['asked', 'tamsin_comes', 'told', 'marks_found', 'closed']);
   });
   it('shows where a road stops, and gives up in time', () => {
     expect(questRoads(quest([stage('a', [go('x', 'end'), go('y', 'b')]), stage('b', [])])).roads).toEqual([{ lines: ['x'], stages: ['a'], ending: 'end' }, { lines: ['y'], stages: ['a', 'b'] }]);
