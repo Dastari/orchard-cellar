@@ -1,9 +1,8 @@
 import { Identity } from 'spacetimedb';
 import { describe, expect, it } from 'vitest';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type Direction } from '@orchard/sim';
-import { HEADING_TURN, shipClear, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
-import { sailingShip } from '@orchard/sim/sailing';
-import { ShipHelm } from '../packages/client/src/ship-helm.js';
+import { HEADING_TURN, sailingShip, shipClear, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
+import { ShipHelm, helmRow } from '../packages/client/src/ship-helm.js';
 import { helmTable } from '../packages/world/src/ship-helm.fixture.js';
 import { mannedHelm, orderHelm, sailHelm, type ShipHelmRow } from '../packages/world/src/ship-helm.js';
 
@@ -43,11 +42,8 @@ function trip(line: Line, seconds: number, hand: (second: number, next: () => nu
       }
     }
     while (down[0] !== undefined && down[0].at <= now) row = down.shift()!.row;
-    const old = client.state, result = client.update({ boatId: boat.id, kind: 'orchard_sloop', row, mine: row !== null, direction: hand(now / 1000, next), water, keepOpen: [], weather });
-    if (result?.correctedFrom != null && old !== null && now > 3_000) {
-      // The step the client went on in the same update is not a correction.
-      corrections.push(Math.max(0, Math.hypot(result.state!.x - old.x, result.state!.y - old.y) - ship.topSpeed * 1.1 / 256) / FIXED_UNITS_PER_PIXEL);
-    }
+    const result = client.update({ boatId: boat.id, kind: 'orchard_sloop', row: row === null ? null : helmRow(row), mine: row !== null, direction: hand(now / 1000, next), water, keepOpen: [], weather });
+    if (result?.corrected != null && now > 3_000) corrections.push(Math.hypot(result.corrected.to.x - result.corrected.from.x, result.corrected.to.y - result.corrected.from.y) / FIXED_UNITS_PER_PIXEL);
     if (client.state !== null && now > 3_000) { leadSum += Math.hypot(client.state.x - place.x, client.state.y - place.y) / FIXED_UNITS_PER_PIXEL; leads += 1; }
   }
   corrections.sort((a, b) => a - b);

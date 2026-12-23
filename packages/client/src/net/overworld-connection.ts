@@ -20,6 +20,8 @@ import {
 import { clientSpaceDefinition, spaceStreamingKey } from '../content/space-authority.js';
 import type { Identity } from 'spacetimedb';
 import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bindings';
+import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
+import type { HelmOrder } from '@orchard/sim/sailing';
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
@@ -380,6 +382,7 @@ export interface CombatTextCommit {
 }
 
 export type NetworkDirection = InputDirection;
+interface HelmSubscription { readonly boatId: bigint; handle?: SubscriptionHandle; retryAt?: number }
 function identityHex(identity: Identity): string { return identity.toHexString(); }
 
 function isUnifiedChest(
@@ -481,6 +484,8 @@ export class OverworldConnection {
   private readonly timeRecoverySubscriptions: SubscriptionHandle[] = [];
   private globalSubscription: SubscriptionHandle | null = null;
   private selfSubscription: SubscriptionHandle | null = null;
+  private helmSubscription: HelmSubscription | undefined;
+  private helmRow: ShipHelmTableRow | null = null;
   private enterpriseSubscription?: { handle?: SubscriptionHandle; ready: boolean; retryAt?: number };
   private regionSubscription: SubscriptionHandle | null = null;
   private regionAuxiliarySubscription: SubscriptionHandle | null = null;
@@ -867,7 +872,7 @@ export class OverworldConnection {
   }
 
   private releaseConnection(): void {
-    this.enterpriseSubscription = undefined;
+    this.enterpriseSubscription = undefined; this.helmSubscription = undefined; this.helmRow = null;
     const connection = this.connection;
     this.chunkRuntime?.dispose(); this.chunkRuntime = undefined;
     this.connection = null;
@@ -1191,6 +1196,30 @@ export class OverworldConnection {
     }, RADIUS_SETTLE_MS);
   }
 
+  /** The world's row for the ship this player is on. Pass null on land and in a rowing boat. */
+  watchHelm(boatId: bigint | null): ShipHelmTableRow | null {
+    const connection = this.connection, current = this.helmSubscription;
+    if (boatId === null || connection === null || !this.gameplayReady) {
+      if (current?.handle?.isActive()) current.handle.unsubscribe();
+      this.helmSubscription = undefined; this.helmRow = null;
+      return null;
+    }
+    if (current?.boatId !== boatId || (current.retryAt !== undefined && Date.now() >= current.retryAt)) {
+      if (current?.handle?.isActive()) current.handle.unsubscribe();
+      this.helmRow = null;
+      const slot: HelmSubscription = { boatId };
+      this.helmSubscription = slot;
+      slot.handle = connection.subscriptionBuilder()
+        .onApplied(() => { if (this.helmSubscription !== slot && slot.handle?.isActive()) slot.handle.unsubscribe(); })
+        .onError(() => { slot.retryAt = Date.now() + 2_000; })
+        .subscribe([tables.shipHelm.where(row => row.boatId.eq(boatId))]);
+    }
+    return this.helmRow;
+  }
+  steerShip(boatId: bigint, sequence: number, order: HelmOrder): Promise<void> {
+    this.activitySinceHeartbeat = true;
+    return this.reducer(connection => connection.reducers.steerShip({ boatId, sequence, ...order }));
+  }
   combatDefense(action: 'dodge' | 'block' | 'release', aimX = 0, aimY = 1): Promise<void> {
     const sequence = ++this.defenseSequence;
     return this.reducer(connection => connection.reducers.combatDefense({action, aimX, aimY, sequence}));
@@ -2544,6 +2573,9 @@ export class OverworldConnection {
       }
       else this.placeables.delete(row.id);
     }));
+    const helm = (row: ShipHelmTableRow) => { if (row.boatId === this.helmSubscription?.boatId) this.helmRow = row; };
+    connection.db.shipHelm.onInsert((context, row) => incoming(context.event.id, () => helm(row)));
+    connection.db.shipHelm.onUpdate((context, _old, row) => incoming(context.event.id, () => helm(row)));
     connection.db.worldNpc.onInsert((context, row) => incoming(context.event.id, () => this.setNpc(row)));
     connection.db.worldNpc.onUpdate((context, old, row) => incoming(context.event.id, () => {
       this.setNpc(row);

@@ -1,7 +1,11 @@
-import { anchorRefusal, headingPicture, sailingShip, windHeading, type AnchorRefusal, type Helm, type HelmOrder, type Sailing, type SailingWeather, type Ship } from '@orchard/sim/sailing';
+import { anchorRefusal, headingPicture, sailingShip, windHeading, type AnchorRefusal, type Helm, type HelmOrder, type NoAnchor, type Sailing, type SailingWeather, type Ship } from '@orchard/sim/sailing';
 import type { CollisionMap, Direction, Vec2Fixed } from '@orchard/sim';
-import type { NoAnchor } from '@orchard/sim/sailing';
+import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
 import { HelmPrediction, type HelmReport, type HelmSea } from './net/helm-prediction.js';
+
+export const SHIP_HELM_KEY = 'orchard.ship-helm';
+/** Off until the ships are drawn on all their headings: `VITE_SHIP_HELM=on` for a build, or `on` under the key for one browser. */
+export const shipHelmWanted = (build: string | undefined, storage: Pick<Storage, 'getItem'>): boolean => build === 'on' || storage.getItem(SHIP_HELM_KEY) === 'on';
 
 /** The row `ship_helm` of the world, as far as the helm needs it. */
 export interface ShipHelmRow extends Sailing { readonly sequence: number; readonly orderTick: bigint; readonly authorityTick: bigint }
@@ -11,7 +15,11 @@ export interface HelmView {
   readonly direction: Direction | 'idle';
   readonly water: CollisionMap; readonly keepOpen: readonly NoAnchor[]; readonly weather: SailingWeather;
 }
+export const helmRow = (row: ShipHelmTableRow): ShipHelmRow => row as ShipHelmTableRow & Pick<Sailing, 'steer' | 'pole' | 'anchor'>;
 export type SendHelm = (boatId: bigint, sequence: number, order: HelmOrder) => void;
+
+/** The world saw the ship somewhere else than the prediction. */
+export interface Correction { readonly from: Vec2Fixed; readonly to: Vec2Fixed }
 
 const REPEAT_STEPS = 60, ASK_AGAIN_STEPS = 120;
 const goesUp = (direction: Direction | 'idle') => direction === 'up' || direction === 'upLeft' || direction === 'upRight';
@@ -53,23 +61,23 @@ export class ShipHelm {
   underWay(): boolean { const { state, ship } = this; return state !== null && ship !== null && Math.abs(state.speed) > ship.poleSpeed; }
 
   /** One sixtieth of a second. `null` when nobody sails here: on foot, on a horse, in a rowing boat. */
-  update(view: HelmView | null): { readonly state: Sailing | null; readonly correctedFrom: Vec2Fixed | null } | null {
+  update(view: HelmView | null): { readonly state: Sailing | null; readonly corrected: Correction | null } | null {
     const ship = view === null ? null : sailingShip(view.kind);
     if (view === null || ship === null) { if (this.boatId !== null) this.leave(); return null; }
     if (view.boatId !== this.boatId) { this.leave(); this.boatId = view.boatId; }
     const sea = this.sea = { ship, water: view.water, keepOpen: view.keepOpen, weather: view.weather };
-    const correctedFrom = this.hear(view, sea);
+    const corrected = this.hear(view, sea);
     if (!this.manned) this.takeHelm(view, sea);
     else this.steer(view.direction, sea);
     this.prediction.advance(sea);
-    return { state: this.state, correctedFrom };
+    return { state: this.state, corrected };
   }
 
   private leave(): void {
     this.prediction = new HelmPrediction(); this.boatId = null; this.sea = null; this.last = null; this.manned = false;
     this.sequence = 0; this.asked = 0; this.quiet = 0; this.seen = ''; this.taps = 0; this.wantsAnchor = 0; this.pushing = false;
   }
-  private hear({ row, mine, direction }: HelmView, sea: HelmSea): Vec2Fixed | null {
+  private hear({ row, mine, direction }: HelmView, sea: HelmSea): Correction | null {
     if (row === null || !mine) { if (this.manned) { this.manned = false; this.prediction = new HelmPrediction(); this.asked = 0; } return null; }
     const now = `${row.authorityTick}:${row.sequence}`;
     if (this.manned && now === this.seen) return null;
@@ -78,7 +86,7 @@ export class ShipHelm {
     if (!this.manned) { this.manned = true; this.taps = 0; this.wasUp = goesUp(direction); this.wasDown = goesDown(direction); }
     const report: HelmReport = { sailing: row, sequence: row.sequence, orderTick: row.orderTick, tick: row.authorityTick };
     const after = this.prediction.receive(report, sea);
-    return before === null || (before.x === after.x && before.y === after.y) ? null : before;
+    return before === null || (before.x === after.x && before.y === after.y) ? null : { from: before, to: after };
   }
   private takeHelm({ row }: HelmView, sea: HelmSea): void {
     if (this.asked > 0) { this.asked = (this.asked + 1) % ASK_AGAIN_STEPS; return; }

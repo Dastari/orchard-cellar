@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { TILE_SIZE_FIXED, type CollisionMap, type Direction } from '@orchard/sim';
+import { HEADING_TURN, sailingShip, startSailing, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
+import { SHIP_HELM_KEY, ShipHelm, helmLine, shipHelmWanted, type ShipHelmRow } from './ship-helm.js';
+
+const ship = sailingShip('orchard_sloop')!, weather: SailingWeather = { wind: HEADING_TURN / 4, legs: 0, trim: 0 };
+/** Water with land from the 60th column on. */
+const water: CollisionMap = { width: 100, height: 100, blocked: Uint8Array.from({ length: 10_000 }, (_, at) => at % 100 >= 60 ? 1 : 0) };
+const row = (some: Partial<ShipHelmRow> = {}): ShipHelmRow => ({
+  ...startSailing(ship, { x: 30 * TILE_SIZE_FIXED, y: 50 * TILE_SIZE_FIXED, heading: HEADING_TURN / 4 }), sequence: 1, orderTick: 10n, authorityTick: 10n, ...some,
+});
+function helmsman(first: ShipHelmRow | null = row()) {
+  const sent: { sequence: number; order: HelmOrder }[] = [], helm = new ShipHelm((_, sequence, order) => sent.push({ sequence, order }));
+  let world = first;
+  return {
+    helm, sent, get order() { return sent.at(-1)?.order; }, set world(next: ShipHelmRow | null) { world = next; },
+    hold(direction: Direction | 'idle', steps = 1, mine = world !== null) {
+      for (let step = 0; step < steps; step += 1) helm.update({ boatId: 100n, kind: 'orchard_sloop', row: world, mine, direction, water, keepOpen: [], weather });
+      return helm.state;
+    },
+  };
+}
+
+describe('the helm under the keys', () => {
+  it('is off unless a build or a browser asks for it', () => {
+    const storage = (value: string | null) => ({ getItem: (key: string) => key === SHIP_HELM_KEY ? value : null });
+    expect([shipHelmWanted(undefined, storage(null)), shipHelmWanted('off', storage(null)), shipHelmWanted('on', storage(null)), shipHelmWanted(undefined, storage('on'))]).toEqual([false, false, true, true]);
+  });
+  it('asks for the helm once and waits for the world', () => {
+    const { helm, hold, sent } = helmsman(null);
+    hold('up', 100);
+    expect(sent).toEqual([{ sequence: 1, order: { throttle: 0, steer: 0, pole: 0, anchor: 0 } }]);
+    expect(helm.state).toBeNull();
+    hold('idle', 30);
+    expect(sent).toHaveLength(2);
+  });
+  it('goes on counting after the last pilot, whose orders do not count for it', () => {
+    const man = helmsman(row({ sequence: 41 }));
+    man.hold('idle', 1, false);
+    expect(man.sent).toEqual([{ sequence: 42, order: { throttle: 0, steer: 0, pole: 0, anchor: 0 } }]);
+  });
+  it('sets one step of sail for each press, however long it is held', () => {
+    const man = helmsman();
+    man.hold('idle', 2);
+    expect(man.hold('up', 20)!.throttle).toBe(1);
+    man.hold('idle', 2);
+    expect(man.hold('up', 20)!.throttle).toBe(2);
+    man.hold('idle', 2); man.hold('up', 2);
+    expect(man.hold('idle', 2)!.throttle).toBe(2);
+    expect(man.hold('downLeft', 20)!).toMatchObject({ throttle: 1, steer: -1, pole: 0 });
+    expect(man.hold('idle')!.steer).toBe(0);
+  });
+  it('counts a press that is over before the next step looks, and counts it once', () => {
+    const man = helmsman();
+    man.hold('idle', 2); man.helm.tap('up');
+    expect(man.hold('idle', 5)!.throttle).toBe(1);
+    man.helm.tap('up');
+    expect(man.hold('up', 5)!.throttle).toBe(2);
+  });
+  it('pushes astern only for a press that began with the sails down', () => {
+    const man = helmsman();
+    man.hold('idle', 2); man.hold('up', 2); man.hold('idle', 2);
+    expect(man.hold('down', 60)).toMatchObject({ throttle: 0, pole: 0 });
+    man.hold('idle', 2);
+    expect(man.hold('down', 5)).toMatchObject({ throttle: 0, pole: -1 });
+    expect(man.hold('idle', 1)).toMatchObject({ pole: 0 });
+  });
+  it('does not raise a sail that the world has lowered', () => {
+    const man = helmsman();
+    man.hold('idle', 2); man.hold('up', 20);
+    expect(man.hold('idle', 5)!.throttle).toBe(1);
+    man.world = row({ sequence: 2, authorityTick: 100n });
+    man.hold('idle');
+    expect(man.hold('left', 5)).toMatchObject({ throttle: 0, steer: -1 });
+    expect(man.order).toMatchObject({ throttle: 0, steer: -1 });
+  });
+  it('gives a sign of life each second under sail, and none at rest', () => {
+    const man = helmsman();
+    man.hold('idle', 300);
+    expect(man.sent).toHaveLength(0);
+    man.helm.tap('up'); man.hold('idle', 1);
+    const [first] = man.sent;
+    man.hold('idle', 60);
+    expect(man.sent).toEqual([first, first]);
+  });
+  it('waits where it is when the world says nothing for two seconds under way', () => {
+    const man = helmsman();
+    man.hold('idle', 300); man.helm.tap('up');
+    expect(man.hold('idle', 100)!.speed).toBeGreaterThan(0);
+    const held = man.hold('idle', 60)!;
+    expect(held).toMatchObject({ speed: 0, throttle: 0 });
+  });
+  it('lets the anchor go once, near land only, and hauls it up again', () => {
+    const far = helmsman();
+    far.hold('idle', 2);
+    expect(far.helm.anchor()).toBe('too_deep');
+    const man = helmsman(row({ x: 55 * TILE_SIZE_FIXED }));
+    man.hold('idle', 2);
+    expect(man.helm.anchor()).toBeNull();
+    man.hold('idle', 5);
+    expect(man.sent.map(({ order }) => order.anchor)).toEqual([1]);
+    expect(man.helm.state!.anchor).toBe('down');
+    man.hold('up', 5);
+    expect(man.helm.state).toMatchObject({ throttle: 0, anchor: 'down' });
+    expect(man.helm.anchor()).toBeNull();
+    man.hold('idle', 5);
+    expect(man.helm.state!.anchor).toBe('raising');
+    expect(man.helm.anchor()).toBe('busy');
+  });
+  it('has nothing to do with rowing boats, horses and land', () => {
+    const { helm, sent } = helmsman();
+    expect(helm.update({ boatId: 100n, kind: 'boat', row: null, mine: false, direction: 'up', water, keepOpen: [], weather })).toBeNull();
+    expect(helm.update(null)).toBeNull();
+    expect(sent).toHaveLength(0);
+  });
+  it('says in one line how the ship does', () => {
+    const state = startSailing(ship, { x: 0, y: 0, heading: HEADING_TURN / 8 });
+    expect(helmLine({ ...state, throttle: 1 }, ship, weather)).toBe('Half sail, heading north-east, wind from the west');
+    expect(helmLine({ ...state, anchor: 'down' }, ship, weather)).toBe('At anchor, heading north-east, wind from the west');
+  });
+});

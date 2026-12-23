@@ -30,6 +30,8 @@ export class HelmPrediction {
   private ahead: number | null = null;
   private arrival = 0;
   private sinceReport = 0;
+  /** Steps under way without a word from the world. A ship at rest has nothing to report. */
+  private unheard = 0;
   state: Sailing | null = null;
   /** How many steps the last report was run ahead. */ lead = 0;
 
@@ -52,7 +54,7 @@ export class HelmPrediction {
     this.orders = this.orders.filter(order => order.sequence >= sequence);
     const waiting = this.orders.filter(order => order.sequence > sequence);
     this.lead = Math.max(0, Math.min(MAX_LEAD_STEPS, Math.round(arrival - this.ahead)));
-    this.sinceReport = 0;
+    this.sinceReport = 0; this.unheard = 0;
     let state = sailing;
     for (let at = this.step - this.lead; at < this.step; at += 1) {
       while (waiting[0] !== undefined && waiting[0].step <= at) state = this.take(state, waiting.shift()!.order, sea);
@@ -66,8 +68,8 @@ export class HelmPrediction {
   advance(sea: HelmSea): void {
     this.step += 1; this.sinceReport += 1;
     if (this.state === null) return;
-    // A resting ship has nothing to report, and running it on changes nothing either.
-    this.state = this.sinceReport > MAX_LEAD_STEPS && this.state.speed !== 0 ? layUp(this.state, sea.ship) : stepSailing(this.state, sea.ship, sea.water, sea.weather);
+    this.unheard = this.state.speed === 0 ? 0 : this.unheard + 1;
+    this.state = this.unheard > MAX_LEAD_STEPS ? layUp(this.state, sea.ship) : stepSailing(this.state, sea.ship, sea.water, sea.weather);
   }
 
   private take(state: Sailing, order: HelmOrder, { ship, water, keepOpen }: HelmSea): Sailing { return takeOrder(state, ship, order, water, keepOpen); }
