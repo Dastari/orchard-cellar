@@ -1,0 +1,64 @@
+{
+  "name": "icon_tower_raven",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......1.........",
+        "....11811.......",
+        "..11433001......",
+        ".1884b0001......",
+        ".133400001......",
+        "1111400001......",
+        "1..14000401.....",
+        "...133400031....",
+        "...133000001....",
+        "...1330000001...",
+        "....13000003a1..",
+        "....130003043711",
+        ".....14440137771",
+        ".22222919222261.",
+        ".25555666555552.",
+        ".22222222222222."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2e2e44",
+    "1": "#080712",
+    "2": "#150a14",
+    "3": "#4a4c64",
+    "4": "#0d0c19",
+    "5": "#7e4030",
+    "6": "#1c0d18",
+    "7": "#1b1a2c",
+    "8": "#a9aebb",
+    "9": "#e6cda4",
+    "a": "#74788e",
+    "b": "#f4fffd"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_tower_raven.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_tower_raven.hd2.png",
+  "tags": [
+    "ui.icon",
+    "item.furniture",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

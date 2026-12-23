@@ -1,1 +1,75 @@
-{"name":"prop_village_lobster_pot","category":"props","size":[16,16],"anchor":[8,15],"frameKinds":{"base":"state"},"approved":true,"tags":["village"],"placement":{"layer":"object","footprint":[1,1],"blocksMovement":true,"builderAvailable":false},"importedFrom":"prop_village_lobster_pot.hd2.png","sourcePath":"packages/assets/detail/village/prop_village_lobster_pot.hd2.png","sourcePaletteMode":"exact","sourcePalette":{"0":"#120a16","1":"#190e1c","2":"#240e1c","3":"#3d1c1e","4":"#7c372c","5":"#a36636","6":"#cf9450","7":"#d17f49","8":"#fde3b0","9":"#00000064"},"bakedShadowColor":"#00000064","frames":{"base":[["................","................","................","................","................",".....000000.....","...8888888888...","..611615651666..","..615651615666..",".66516156516666.",".06156516156666.",".06516156516666.",".03116115113330.","2777777777777772","2444444444444442","....99999999...."]]}}
+{
+  "name": "prop_village_lobster_pot",
+  "category": "props",
+  "size": [
+    24,
+    20
+  ],
+  "anchor": [
+    12,
+    16
+  ],
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "village"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "importedFrom": "prop_village_lobster_pot.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_village_lobster_pot.hd2.png",
+  "sourcePaletteMode": "exact",
+  "sourcePalette": {
+    "0": "#1c0d18",
+    "1": "#150a14",
+    "2": "#c98a5a",
+    "3": "#38191f",
+    "4": "#c8a154",
+    "5": "#1e1216",
+    "6": "#7a3f2c",
+    "7": "#a37b38",
+    "8": "#ecbc88",
+    "9": "#e4c67c",
+    "a": "#a05e3e",
+    "b": "#58291f",
+    "c": "#2a1a1c",
+    "d": "#f8e6ae",
+    "S": "#00000064"
+  },
+  "frames": {
+    "base": [
+      [
+        "........................",
+        "..........1111..........",
+        "........11343411........",
+        ".......1393434071.......",
+        "......193932240701......",
+        ".....1332234340a771.....",
+        ".....13239343407a01.....",
+        ".....123322222a7061.....",
+        "....1033222202227001....",
+        "....1092200000022001....",
+        "....1022000000002a01SSS.",
+        "....1020404444040201SSS.",
+        "....1004040000400201SSS.",
+        "....188084000088880555S.",
+        "....1b666bbb6666a00dc95.",
+        ".....11111111111555555..",
+        ".....SSSSSSSSSSSSSSSS...",
+        "........................",
+        "........................",
+        "........................"
+      ]
+    ]
+  },
+  "bakedShadowColor": "#00000064"
+}

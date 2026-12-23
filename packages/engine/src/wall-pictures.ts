@@ -49,13 +49,14 @@ export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' |
     if (layer === 'stair') for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) stairs.add(tileKey(level, i, j));
   }
   // Water falls over everything in its tile: over the rim of the high ground at the top, over the rock below it.
-  const over = new Map<number, { level: number; rim: boolean }>();
+  const over = new Map<number, { level: number; rim: boolean; rank: number }>();
   for (const { layer, level, x, y, w, h } of picture.pieces) {
     if (layer !== 'cap' && layer !== 'face' && layer !== 'foot') continue;
-    const rim = layer === 'cap', own = rim ? level : level - 1;
+    // At one height the rim lies over the ground at the foot, and the rock of the next wall stands on it.
+    const rim = layer === 'cap', own = rim ? level : level - 1, rank = own * 3 + (layer === 'foot' ? 0 : rim ? 1 : 2);
     for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) {
       const at = tileKey(0, i, j), before = over.get(at);
-      if (before === undefined || own > before.level || (own === before.level && rim)) over.set(at, { level: own, rim });
+      if (before === undefined || rank > before.rank) over.set(at, { level: own, rim, rank });
     }
   }
   const strips: WallStrip[] = [];
@@ -89,12 +90,14 @@ export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' |
 export class PaintedWallSquare {
   readonly strips: readonly WallStrip[];
   readonly #caps = new Set<number>();
+  readonly #falls = new Set<number>();
   readonly #sheets: readonly HTMLCanvasElement[];
   readonly #native: HTMLCanvasElement[] = [];
   constructor(readonly picture: TerrainPicture, images: readonly CanvasImageSource[], private readonly createCanvas: () => HTMLCanvasElement) {
     this.strips = wallStrips(picture);
     for (const { layer, level, x, y, w, h } of picture.pieces) {
       if (layer === 'cap') for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) this.#caps.add(tileKey(level, i, j));
+      if (layer === 'fall') for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) this.#falls.add(tileKey(0, i, j));
     }
     this.#sheets = images.map((image, at) => this.#copy(image, picture.images[at]!.width, picture.images[at]!.height, 1));
     for (const sheet of this.#sheets) denseCanvas(sheet, this.#density);
@@ -109,6 +112,7 @@ export class PaintedWallSquare {
   }
   /** The picture holds the high ground of this tile of the square, with its rim: the game leaves out its own. */
   hasCap(level: number, x: number, y: number): boolean { return this.#caps.has(tileKey(level, x, y)); }
+  hasFall(x: number, y: number): boolean { return this.#falls.has(tileKey(0, x, y)); }
   /** The picture for a world pass: as painted, or averaged for one that shows a single pixel for each native one. */
   sheet(context: CanvasRenderingContext2D, image: number): HTMLCanvasElement {
     if (this.#density === 1 || worldDetailScale(context) > 1) return this.#sheets[image]!;
@@ -137,4 +141,19 @@ export function wallPictureAt(terrain: Pick<TerrainArray, 'wallPictures'>, squar
   const square = new PaintedWallSquare(picture, images, createCanvas);
   ready.set(picture, { version, square });
   return square;
+}
+
+/** Falls that stand on the map as an object, made for the old walls. */
+const PLACED_FALLS: ReadonlySet<string> = new Set(['prop_cf_cliff_waterfall', 'prop_cf_willow_waterfall']);
+/** Rows between the foot of such an object and the water of the wall it stands on. */
+const FALL_REACH = 4;
+/** An old fall is left out while a painted one shows in its place, and comes back with the tiles. */
+export function underPaintedFall(terrain: Pick<TerrainArray, 'wallPictures'>, assetName: string, tileX: number, tileY: number): boolean {
+  if (!PLACED_FALLS.has(assetName) || terrain.wallPictures === undefined) return false;
+  const size = TERRAIN_PICTURE_SQUARE, squareX = Math.floor(tileX / size);
+  for (let y = tileY - FALL_REACH; y <= tileY + FALL_REACH; y += 1) {
+    const squareY = Math.floor(y / size);
+    if (wallPictureAt(terrain, squareX, squareY)?.hasFall(tileX - squareX * size, y - squareY * size)) return true;
+  }
+  return false;
 }

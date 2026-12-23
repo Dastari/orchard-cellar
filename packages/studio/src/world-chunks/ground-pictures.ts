@@ -63,6 +63,13 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
     const dry = AROUND.map(([dx, dy]) => biome(x + dx, y + dy)).find(land => land !== 'paving' && land !== 'water' && !WET.has(land));
     return dry === undefined ? 'sea' : landOf(dry);
   };
+  /** Water that runs on below planks: the map keeps it as a part of the paving tile. Null for all other tiles. */
+  const underPlanks = (x: number, y: number): string | null => {
+    const i = at(x, y);
+    if (i < 0 || biome(x, y) !== 'paving' || !terrain.cellParts?.get(i)?.some(({ slot }) => slot === 'water')) return null;
+    const wet = AROUND.map(([dx, dy]) => biome(x + dx, y + dy)).find(land => WET.has(land) || land === 'water');
+    return wet === undefined ? null : GROUND_OF_BIOME[wet] ?? null;
+  };
   const flows = (x: number, y: number): boolean => WET.has(biome(x, y)) || biome(x, y) === 'waterfall';
   const crest = (x: number, y: number): boolean => cliffs && flows(x, y) && flows(x, y + 1) && level(x, y) > level(x, y + 1);
   const landOf = (land: string): string => (!cliffs && GREEN.has(land) ? 'grass' : GROUND_OF_BIOME[land] ?? 'grass');
@@ -73,7 +80,7 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
     if (crest(x, y)) return GROUND_OF_BIOME[land === 'waterfall' ? 'freshwater' : land] ?? 'grass';
     if (WET.has(land) && onRim(x, y)) return 'grass';
     // Paving is laid on top of the picture; under it, and round its edge, lies the grass of the place.
-    return underQuay(x, y) ?? landOf(land);
+    return underPlanks(x, y) ?? underQuay(x, y) ?? landOf(land);
   };
   const quiet = (x: number, y: number): boolean => {
     const i = at(x, y);

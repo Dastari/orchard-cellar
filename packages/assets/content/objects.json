@@ -9606,7 +9606,7 @@
     "id": "object:furniture_tower_raven",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Raven on a Skull",
+    "displayName": "Raven on a Perch",
     "components": {
       "identity": {
         "tags": [
