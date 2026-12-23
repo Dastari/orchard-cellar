@@ -94,10 +94,11 @@ describe('placing something with two feet', () => {
     ui.hover({ ...tile(4, 4), spaceId: 2 }); expect(ui.halfway).toBe(false);
   });
   it('lets the way be measured without the materials, but builds nothing', () => {
-    const { ui, send } = open('rope_drive', () => 0);
+    const { ui, send } = open('rope_drive', (kind) => (kind === 'rope' ? 1 : 9));
     expect(ui.press(tile(2, 2))).toBe(true);
     ui.release(tile(2, 2));
     expect(ui.hover(tile(10, 2))?.error).toBe('materials');
+    expect(words(ui)).toContain('Missing 1 × Rope');
     expect(ui.press(tile(10, 2))).toBe(false);
     expect(send).not.toHaveBeenCalled();
   });

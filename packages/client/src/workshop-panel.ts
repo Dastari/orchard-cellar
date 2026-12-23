@@ -40,12 +40,12 @@ function byLength(kind: string, machines: MachineCatalogue) {
   return ` · And ${stock(span.cost)} for ${tiles === 1 ? 'each tile' : `every ${tiles} tiles`} of ${unit}`;
 }
 /** What to do next with a part that stands in two places, or how long it gets. */
-function spanWords(controller: Workshop, part: string, machines: MachineCatalogue, missing: string): string {
+function spanWords(controller: Workshop, part: string, machines: MachineCatalogue, lacks: string, available: Carried | undefined): string {
   const { ghost, halfway, span } = controller, trestle = span?.kind === 'trestle', title = name(part, machines);
-  if (!halfway) return [title, trestle ? 'Choose a tile beside the water' : 'Choose where the first wheel stands', missing].filter(Boolean).join(' · ');
+  if (!halfway) return [title, trestle ? 'Choose a tile beside the water' : 'Choose where the first wheel stands', lacks].filter(Boolean).join(' · ');
   if (!ghost?.plan.end) return `${title} · ${trestle ? 'Now choose the water, or the other bank' : 'Now choose where the other wheel stands'}, up to ${span?.reach} tiles`;
   const { tileX, tileY, end } = ghost.plan, tiles = trestle ? ghost.tiles.length - 2 : Math.ceil(Math.hypot(end[0] - tileX, end[1] - tileY));
-  return [`${tiles} of ${span?.reach} tiles`, stock(ghost.cost), ghost.reason].filter(Boolean).join(' · ');
+  return [`${tiles} of ${span?.reach} tiles`, stock(ghost.cost), ghost.error === 'materials' && available ? missing(ghost.cost, available) : ghost.reason].filter(Boolean).join(' · ');
 }
 
 /** For somebody who can add to a workshop but take nothing out. */
@@ -66,7 +66,7 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
   const facing = label(ghost?.plan.direction ?? controller.direction), warning = ghost?.reason ?? null;
   const lacks = part && available ? missing(cost(part, machines), available) : '';
   const words = part && controller.span && (controller.halfway || !warning || ghost?.error === 'materials')
-    ? spanWords(controller, part, machines, lacks)
+    ? spanWords(controller, part, machines, lacks, available)
     : ghost?.pieces
     ? [ghost.pieces.length + ' belts', stock(ghost.cost), warning].filter(Boolean).join(' · ')
     : warning ?? (part
