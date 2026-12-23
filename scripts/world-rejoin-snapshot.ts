@@ -72,14 +72,19 @@ export const PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownOpenStationFire', reason: 'in-flight station UI session; the fire of the open furnace or campfire moves with the clock' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_QUEST_TALK_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS,
   { accessor: 'visitedWorkshop', reason: "somebody else's workshop where the viewer is; its owner and its machines change it at any time" },
   { accessor: 'visitedMachine', reason: "the running machines of somebody else's workshop near the viewer" },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_QUEST_TALK_REJOIN_EXCLUSIONS,
+  { accessor: 'ownQuestTalk', reason: 'what the person spoken with says; follows ownActiveDialogue' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */

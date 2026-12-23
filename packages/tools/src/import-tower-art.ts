@@ -77,6 +77,12 @@ const THINGS: Readonly<Record<string, Thing>> = {
 const characters = Object.keys((await loadPalette()).colors), detail = fileURLToPath(new URL('detail/tower/', assetsRoot));
 await mkdir(detail, { recursive: true });
 const rgb = (data: Uint8ClampedArray, at: number): number => data[at]! << 16 | data[at + 1]! << 8 | data[at + 2]!;
+/** One empty native row below the foot: the anchor of a picture has to lie inside it. */
+const footed = ({ width, height, data }: Picture): Picture => {
+  const more = new Uint8ClampedArray(width * (height + 2) * 4);
+  more.set(data);
+  return { width, height: height + 2, data: more };
+};
 /** The drawing without its flame. Glass that held one gets the darkest colour beside it. */
 function putOut({ width, height, data: from }: Picture, how: 'clear' | 'dark'): Picture {
   const data = from.slice();
@@ -94,6 +100,7 @@ for (const name of only.length > 0 ? only : Object.keys(THINGS)) {
   const [count, fps] = thing.loop ?? [1, 0], frames: Record<string, Picture[]> = { base: Array.from({ length: count }, (_, index) => thing.draw(count > 1 ? { a: index / count } : {})) };
   if (thing.off !== undefined) frames['off'] = [putOut(frames['base']![0]!, thing.off)];
   if (thing.night !== undefined) frames['night'] = [thing.night()];
+  for (const list of Object.values(frames)) list.forEach((picture, index) => { list[index] = footed(picture); });
   const all = Object.values(frames).flat(), { width, height } = all[0]!, size = [width / 2, height / 2] as const;
   const cells = Object.fromEntries(Object.entries(frames).map(([animation, list]) => [animation, list.map(cellOf)])), { named, sourcePalette } = namedColours(Object.values(cells).flat(), characters);
   const strip = new Uint8Array(width * all.length * height * 4);
@@ -101,7 +108,7 @@ for (const name of only.length > 0 ? only : Object.keys(THINGS)) {
   const asset = `prop_tower_${name}`, file = `${asset}.hd2.png`, glowing = Object.values(sourcePalette).filter(colour => GLOWING.has(Number.parseInt(colour.slice(1), 16)));
   await writeFile(join(detail, file), encodePng(width * all.length, height, strip));
   await writeFile(fileURLToPath(new URL(`props/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify({
-    name: asset, category: 'props', size, anchor: [size[0] / 2, size[1]],
+    name: asset, category: 'props', size, anchor: [size[0] / 2, size[1] - 1],
     frames: Object.fromEntries(Object.entries(cells).map(([animation, list]) => [animation, list.map(cell => pixelGrid(cell, named))])),
     frameKinds: Object.fromEntries(Object.entries(cells).map(([animation, { length }]) => [animation, length > 1 ? 'animation' : 'state'])),
     ...(count > 1 ? { fps: 8, animationFps: { base: fps } } : {}), lintAllow: ['sparkle'], tags: ['furniture', 'tower'],
@@ -109,7 +116,7 @@ for (const name of only.length > 0 ? only : Object.keys(THINGS)) {
     sourcePalette, sourcePaletteMode: 'exact', approved: true, importedFrom: file, sourcePath: `packages/assets/detail/tower/${file}`,
   }, null, 2)}\n`);
   // How wide the thing is where it touches the floor, for its collision box.
-  const last = all[0]!, rows = Array.from({ length: 12 }, (_, row) => height - 1 - row);
+  const last = all[0]!, rows = Array.from({ length: 12 }, (_, row) => height - 3 - row);
   let left = width, right = 0;
   for (const y of rows) for (let x = 0; x < width; x += 1) if (last.data[(y * width + x) * 4 + 3] === 255) { left = Math.min(left, x); right = Math.max(right, x + 1); }
   console.log(`${asset} ${size.join('x')} foot ${left / 2 - size[0] / 2}..${right / 2 - size[0] / 2}; ${Object.entries(frames).map(([animation, { length }]) => `${animation} ${length}`).join(', ')}; ${Object.keys(sourcePalette).length} colours`);

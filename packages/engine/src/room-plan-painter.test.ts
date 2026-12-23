@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
-import { ROOM_FLOORS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, roomPlanCollisionForSpace, roomPlanForSpace, type RoomInlay, type RoomPlan } from '@orchard/sim/room-plan';
+import { ROOM_FLOORS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, type RoomInlay, type RoomPlan } from '@orchard/sim/room-plan';
+import { roomPlanCollisionForSpace, roomPlanForSpace } from '@orchard/sim/room-plan-space';
 import { nativeRoomPicture, paintRoomPlan } from './room-plan-painter.js';
 import { spaceTerrain } from './space-terrain.js';
 

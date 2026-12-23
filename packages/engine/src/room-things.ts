@@ -2,13 +2,15 @@ import type { ArtStyle, ContentRegistry } from '@orchard/sim';
 import { roomAt, roomWallAbove, type RoomPlan, type RoomThing } from '@orchard/sim/room-plan';
 import { atlasFrames, type LoadedAsset } from '@orchard/ui';
 import { roomLight } from './art-styles.js';
-import { dressedArt, type Bend } from './dressed-art.js';
+import { dressedArt, silhouette, type Bend } from './dressed-art.js';
 import { artSlot } from './lazy-art.js';
 import { LIGHT_FIELD_TEXEL, lightField } from './light-field.js';
 import type { PointLight, RgbColor } from './lighting.js';
 import { drawAuthoredOverworldObject } from './overworld-art.js';
+import { coveredShare, coverOpacity } from './person-cover.js';
 import type { WorldDepthItem } from './renderer.js';
-import { FITTING_SHADOW, fittingPaint, nearFittings } from './room-fittings.js';
+import { FITTING_SHADOW, fittingPaint } from './room-fitting-paint.js';
+import { nearFittings } from './room-fittings.js';
 
 /** Everything that stands and hangs in planned rooms (wiki: Roadmap/Mage Tower). It belongs to the plan; no row is stored for it. */
 interface Placed {
@@ -45,6 +47,8 @@ export interface RoomThingsFrame {
   /** Milliseconds, for things that move. */
   readonly now: number;
   readonly night: boolean;
+  /** Everybody in the room, by their foot point. Asked when a piece is drawn, after all of them have moved. */
+  readonly people?: () => Iterable<{ readonly x: number; readonly y: number }>;
   readonly visible: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
   readonly enqueue: (x: number, y: number, item: WorldDepthItem, terrainSampleY?: number, receiver?: 'flat' | 'south') => void;
 }
@@ -53,16 +57,38 @@ export function thingFrame(asset: LoadedAsset, now: number, night: boolean, phas
   const { metadata } = asset, animation = night && atlasFrames(metadata, 'night').length > 0 ? 'night' : 'base', count = atlasFrames(metadata, animation).length;
   return { animation, frame: count > 1 ? (Math.floor(now / 1000 * (metadata.animationMeta?.[animation]?.fps ?? 8)) + phase) % count : 0 };
 }
-export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { context, cameraX, cameraY, scale, now, night, visible, enqueue }: RoomThingsFrame): void {
+export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { context, cameraX, cameraY, scale, now, night, people, visible, enqueue }: RoomThingsFrame): void {
   const near = (x: number, y: number, reach: number) => x > visible.left - reach && x < visible.right + reach && y > visible.top - reach && y < visible.bottom + reach;
-  placedThings(registry, plan).forEach(({ asset: name, style, bend, x, y, foot, up, phase }, index) => {
+  const placed = placedThings(registry, plan), fittings = plan.rooms.flatMap(nearFittings);
+  /** How solid each piece is drawn, worked out when the first is drawn: all that covers somebody counts, also a bench along the wall. */
+  let solid: Map<number, number> | undefined;
+  const seen = (piece: number): number => {
+    if (people === undefined) return 1;
+    if (solid === undefined) {
+      solid = new Map();
+      for (const person of people()) {
+        const share = (asset: LoadedAsset | undefined, x: number, foot: number, y: number) => {
+          const outline = asset === undefined || person.y >= foot || person.y < foot - 80 || Math.abs(person.x - x) > 64 ? null : silhouette(asset);
+          return outline === null ? 0 : coveredShare(outline, person.x - x, person.y - y, person.y - foot);
+        };
+        const by = placed.flatMap(({ asset, bend, x, foot, up }, index) => { const part = bend === undefined ? share(artSlot(asset).loaded, x, foot, foot - up) : 0; return part > 0 ? [[index, part] as const] : []; });
+        const clear = coverOpacity(by.reduce((sum, [, part]) => sum + part, 0) + fittings.reduce((sum, { asset, x, y, foot }) => sum + share(asset, x, foot, y), 0));
+        for (const [index] of by) solid.set(index, Math.min(solid.get(index) ?? 1, clear));
+      }
+    }
+    return solid.get(piece) ?? 1;
+  };
+  placed.forEach(({ asset: name, style, bend, x, y, foot, up, phase }, index) => {
     if (!near(x, y, 96)) return;
     const asset = artSlot(name).loaded;
     if (asset === undefined) return;
     enqueue(x, y, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-thing:${index}`, draw: () => {
       const { animation, frame } = thingFrame(asset, now, night, phase), dressed = dressedArt(asset, animation, style, bend);
+      const clear = bend === undefined ? seen(index) : 1, before = context.globalAlpha;
+      if (clear < 1) context.globalAlpha = before * clear;
       if (dressed === null) drawAuthoredOverworldObject(context, asset, animation, frame, x, y - up, cameraX, cameraY, scale);
       else drawAuthoredOverworldObject(context, dressed[frame]!, 'base', 0, x, y - up, cameraX, cameraY, scale);
+      if (clear < 1) context.globalAlpha = before;
     } });
   });
   plan.rooms.forEach((room, index) => nearFittings(room).forEach(({ asset, x, y, foot }, piece) => {
