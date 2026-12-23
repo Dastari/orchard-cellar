@@ -87,7 +87,7 @@ import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
 import { chunkHistoryBlobReferences, chunkHistoryRestoreRetryMatches, publicationMapHead, repinChunkHistoryManifest, retireTopsideAuditDocuments, validatedChunkHistoryRestoreDocument, verifiedChunkHistoryDocument } from './live-map-chunk-history.js';
 import { DELVE_COMPLETION_FLAG, DELVE_COMPLETION_STATISTIC, delveCompletionTotal, delveCompletionRecipe, nextDelveRecord, rogueUpgradeModifiers, type DelveOutcome } from '@orchard/sim';
-import { orchardHarvestResult, orchardFruitStatus } from '@orchard/sim';
+import { orchardHarvestResult, hangingFruit, fruitTaken, fruitYield, fallenFruitPlace } from '@orchard/sim';
 import { executeToolSwing, type SwingTarget, type ToolSwingContact } from './behaviour/tool-swing.js';
 import { toolSwingContains, toolSwingChunks, runtimeResourceTargetVector } from '@orchard/sim';
 import { npcBehaviourDefinitionId } from './behaviour/npc-target.js';
@@ -284,7 +284,6 @@ import {
   resourceIsOpen,
   foresterDoublesWood,
   foresterStumpProgress,
-  graftedFruitQuantity,
   stepFollowingWildlife,
   WILD_HIVE_HONEY_CAPACITY,
   wildHiveHoneycombs,
@@ -23424,14 +23423,10 @@ function pickOrchardFruit(
   if (result !== 'ok') throw new SenderError(result);
   const harvest = runtimeResourceDefinition(registry, resource)!.fruitHarvest!;
   const skills = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
-  const drops = [{ itemKind: harvest.item.slice('item:'.length), quantity: graftedFruitQuantity(harvest.quantity, skills) }];
-  const seed = fruitSeedDrop(registry, resource, drops, skills.orchardSeedSaver,
-    [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal]);
-  if (seed !== null) drops.push(seed);
-  ctx.db.world_resource.id.update({ ...resource,
-    fruitReadyAtTick: authorityTick + BigInt(harvest.cooldownTicks),
-    activationOrdinal: (resource.activationOrdinal + 1) >>> 0,
-  });
+  // One press, one fruit: the one that hangs last on the tree.
+  const picked = fruitYield(registry, resource, harvest, 1, skills, ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
+  const drops = [{ itemKind: picked.itemKind, quantity: picked.fruit[0]! }, ...(picked.seed === null ? [] : [picked.seed])];
+  ctx.db.world_resource.id.update(fruitTaken(resource, harvest, authorityTick, 1));
   applyLootDropsBehaviour(ctx, drops, {
     x: position.x, y: position.y, spaceId: resource.spaceId, authorityTick,
     recipient: ctx.sender, inventoryFirst: true,
@@ -23441,7 +23436,7 @@ function pickOrchardFruit(
   ctx.db.player_position.identity.update({ ...position, actionKind: 'pickup',
     actionStartedTick: nextActionStartedTick(position.actionStartedTick, authorityTick) });
   recordPlayerStatistic(ctx, ctx.sender, 'resources_gathered', 1n, authorityTick, resource.kind);
-  grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), 'orchard_harvest', harvest.quantity));
+  grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), 'orchard_harvest', 1));
 }
 
 /** The checks every hands-on farm action shares. */
@@ -25012,18 +25007,36 @@ function pushEnemy(ctx: WorldReducerContext, npcId: bigint, from: { x: number; y
     return;
   }
 }
-/** Ripe fruit falls beside the tree, for the caster first. */
+/** All fruit that hangs on a tree falls to the ground in front of it, each below its own place, and lies there. A place
+ * nobody could stand on is left out: that fruit rolls to the foot of the tree. Returns how many fruit fell. */
+function dropHangingFruit(
+  ctx: WorldReducerContext, tree: WorldResourceRow, hanging: number, picker: WorldReducerContext['sender'], tick: bigint,
+  delivery: Pick<Parameters<typeof applyLootDropsBehaviour>[2], 'recipient' | 'reservedUntilTick' | 'recordItemsObtained'>,
+): number {
+  const registry = contentRegistry(ctx), harvest = runtimeResourceDefinition(registry, tree)?.fruitHarvest;
+  if (harvest === undefined || hanging <= 0) return 0;
+  const fallen = fruitYield(registry, tree, harvest, hanging, farmingSkillEffects(registry, playerSkillRanks(ctx, picker)),
+    ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
+  const ground = collisionForSpace(ctx, tree.spaceId);
+  const foot = { x: tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: (tree.tileY + 1) * TILE_SIZE_FIXED + 2 * FIXED_UNITS_PER_PIXEL };
+  const lay = (itemKind: string, quantity: number, place: { readonly x: number; readonly y: number }): void =>
+    applyLootDropsBehaviour(ctx, [{ itemKind, quantity }], { ...place, spaceId: tree.spaceId, authorityTick: tick, ...delivery }, lootAuthorityDependencies);
+  for (const [index, quantity] of fallen.fruit.entries()) {
+    const place = fallenFruitPlace(tree.tileX, tree.tileY, index);
+    lay(fallen.itemKind, quantity, positionCollides(anchorAbove(place), ground) ? foot : place);
+  }
+  if (fallen.seed !== null) lay(fallen.seed.itemKind, fallen.seed.quantity, foot);
+  return fallen.fruit.reduce((sum, quantity) => sum + quantity, 0);
+}
+/** Ripe fruit falls from the tree, for the caster first. */
 function shakeFruit(ctx: WorldReducerContext, player: PlayerPositionRow, tree: WorldResourceRow, tick: bigint): boolean {
   const registry = contentRegistry(ctx), harvest = runtimeResourceDefinition(registry, tree)?.fruitHarvest;
-  if (harvest === undefined || orchardFruitStatus(tree, tick) !== 'ok') return false;
+  const hanging = harvest === undefined ? 0 : hangingFruit(tree, harvest, tick);
+  if (harvest === undefined || hanging === 0) return false;
   if (homesteadForSpace(ctx, tree.spaceId) ? !mutableFarmTileAuthorized(ctx, player, tree.tileX, tree.tileY)
     : isAuthoredHearthResourceSiteId(registry, tree.id)) return false;
-  ctx.db.world_resource.id.update({ ...tree, fruitReadyAtTick: tick + BigInt(harvest.cooldownTicks), activationOrdinal: (tree.activationOrdinal + 1) >>> 0 });
-  applyLootDropsBehaviour(ctx, [{ itemKind: harvest.item.slice('item:'.length),
-    quantity: graftedFruitQuantity(harvest.quantity, farmingSkillEffects(registry, playerSkillRanks(ctx, player.identity))) }], {
-    x: tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + 6 * FIXED_UNITS_PER_PIXEL, y: (tree.tileY + 1) * TILE_SIZE_FIXED + 3 * FIXED_UNITS_PER_PIXEL,
-    spaceId: tree.spaceId, authorityTick: tick, recipient: player.identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
-  }, lootAuthorityDependencies);
+  ctx.db.world_resource.id.update(fruitTaken(tree, harvest, tick, hanging));
+  dropHangingFruit(ctx, tree, hanging, player.identity, tick, { recipient: player.identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS });
   return true;
 }
 
@@ -25502,9 +25515,8 @@ function applyHarvestResourceLifecycle(
     const treeGrowthStage = normalizeTreeGrowthStage(resource.growthStage);
     const masterForester = nextHealth === 0 && resourceDefinition.statistics.depletion === 'tree'
       ? farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).masterForester : 0;
-    const ripeFruitBeforeFell = nextHealth === 0
-      && resourceDefinition.fruitHarvest !== undefined
-      && orchardFruitStatus(resource, clock.authorityTick) === 'ok';
+    const hangingBeforeFell = nextHealth === 0 && resourceDefinition.fruitHarvest !== undefined
+      ? hangingFruit(resource, resourceDefinition.fruitHarvest, clock.authorityTick) : 0;
     ctx.db.world_resource.id.update({
       ...resource,
       health: nextHealth,
@@ -25558,20 +25570,10 @@ function applyHarvestResourceLifecycle(
     ])) drops.splice(0, drops.length, ...drops.map((drop) => (
       runtimeItemHasTag(registry, drop.itemKind, 'material.wood') ? { ...drop, quantity: drop.quantity * 2 } : drop
     )));
-    let consumedFruitReadyAtTick: bigint | null = null;
     if (resourceDefinition.fruitHarvest !== undefined) {
       for (let i = drops.length - 1; i >= 0; i--) {
         if (runtimeItemHasTag(registry, drops[i]!.itemKind, 'crop.fruit')
           || `item:${drops[i]!.itemKind}` === resourceDefinition.seedItem) drops.splice(i, 1);
-      }
-      if (ripeFruitBeforeFell) {
-        const harvest = resourceDefinition.fruitHarvest;
-        const skills = farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender));
-        drops.push({ itemKind: harvest.item.slice('item:'.length), quantity: graftedFruitQuantity(harvest.quantity, skills) });
-        const ripeSeed = fruitSeedDrop(contentRegistry(ctx), resource, drops, skills.orchardSeedSaver,
-          [ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED, resource.id, resource.activationOrdinal]);
-        if (ripeSeed !== null) drops.push(ripeSeed);
-        consumedFruitReadyAtTick = clock.authorityTick + BigInt(harvest.cooldownTicks);
       }
     }
     const seedDrop = resourceDefinition.fruitHarvest === undefined && treeGrowthStage === 3 && resourceDefinition.seedItem !== undefined
@@ -25581,12 +25583,14 @@ function applyHarvestResourceLifecycle(
     if (seedDrop !== null) drops.push(seedDrop);
     if (resourceDefinition.tags.includes('resource.fruit_tree')) {
       const current = ctx.db.world_resource.id.find(resource.id)!;
-      ctx.db.world_resource.id.update({
-        ...current,
-        activationOrdinal: (resource.activationOrdinal + 1) >>> 0,
-        ...(consumedFruitReadyAtTick === null ? {} : { fruitReadyAtTick: consumedFruitReadyAtTick }),
-      });
+      ctx.db.world_resource.id.update(hangingBeforeFell > 0
+        ? fruitTaken(current, resourceDefinition.fruitHarvest!, clock.authorityTick, hangingBeforeFell)
+        : { ...current, activationOrdinal: (resource.activationOrdinal + 1) >>> 0 });
     }
+    const delivery = resourceDefinition.lootDelivery === 'actor_reserved' ? { recipient: ctx.sender,
+      reservedUntilTick: clock.authorityTick + MINING_DROP_RESERVATION_TICKS, recordItemsObtained: true } : {};
+    const fallen = dropHangingFruit(ctx, resource, hangingBeforeFell, ctx.sender, clock.authorityTick, delivery);
+    if (fallen > 0) grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(registry, 'resource_fruit_harvest', fallen));
     if (drops.length === 0) return;
     const itemX = resource.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + 10 * FIXED_UNITS_PER_PIXEL;
     const itemY = (resource.tileY + 1) * TILE_SIZE_FIXED + 3 * FIXED_UNITS_PER_PIXEL;
@@ -25595,9 +25599,7 @@ function applyHarvestResourceLifecycle(
       y: itemY,
       spaceId: resource.spaceId,
       authorityTick: clock.authorityTick,
-      ...(resourceDefinition.lootDelivery === 'actor_reserved' ? { recipient: ctx.sender,
-        reservedUntilTick: clock.authorityTick + MINING_DROP_RESERVATION_TICKS,
-        recordItemsObtained: true } : {}),
+      ...delivery,
       horizontalSpacing: 4 * FIXED_UNITS_PER_PIXEL,
     }, lootAuthorityDependencies);
     for (const drop of drops) {

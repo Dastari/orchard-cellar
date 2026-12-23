@@ -37,10 +37,10 @@ import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, typ
 import { placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
 import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
-import { orchardHarvestPrompt } from './orchard-presentation.js';
+import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
-import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
+import { ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
@@ -4724,7 +4724,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     }
     case 'orchard':
-      if (orchardFruitStatus(target.resource, snapshot.clock?.authorityTick ?? 0n) !== 'ok') return;
+      if (!orchardHasFruit(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n)) return;
       showResult(network.gatherWorldResource(target.resource.id), 'Fruit picked', startPredictedAction('pickup'));
       return;
     case 'gatherable':

@@ -2094,6 +2094,17 @@ export function drawOverworldItem(
   );
 }
 
+/** How large the picture of an item hangs in a tree that has no picture of a hanging fruit yet. */
+const HANGING_ITEM_SCALE = 0.45;
+/** One fruit on a tree; x and y are where its stalk is fixed. */
+export function drawHangingFruit(
+  context: CanvasRenderingContext2D, art: OverworldArt, itemKind: string, x: number, y: number,
+  cameraX: number, cameraY: number, zoom: number,
+): void {
+  const asset = art.groundItems[itemKind] ?? art.itemIcons[itemKind] ?? art.missingItem;
+  drawAnchoredScaled(context, asset, x, y + asset.anchor[1] * HANGING_ITEM_SCALE, cameraX, cameraY, zoom, HANGING_ITEM_SCALE);
+}
+
 export function drawOverworldPlaceable(
   context: CanvasRenderingContext2D,
   art: OverworldArt,

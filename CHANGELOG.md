@@ -17,6 +17,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Two more stations from the workbench turn herbs and crystal into ingredients for spells. The **Ore Mortar** grinds 25 raw goods into 5 refined ones. The **Cauldron** boils them into fine and perfect ones, together with Essence, glass and cut gems.
 - **Quartz** hides in the walls of your cellar, far from the ladder. The mortar breaks one piece into 8 crystal shards.
 - Arrows and spells stop at the foot of a wall or a tree trunk, at the same place where your own feet stop, for you and for your enemies. Crowns, roofs and everything high above the ground let them pass, and so do low things: fences, chests, stumps. The line of a drawn bow ends where the arrow will.
+- Fruit hangs on the trees piece by piece. You pick one at a time and it is gone from the tree, for everybody. A grown tree carries up to six fruit and two ripen each day, one after the other. The hint at the tree says how many hang there.
+- Fell a fruit tree, or shake it with **Thunderclap**, and the fruit that hangs on it drops to the ground around the trunk. **Grafting** gives one more for every second fruit.
 - Quests can now branch: they have stages, choices, talk that belongs to a stage, and more than one ending. The ten quests of today play as before and your progress is kept.
 - On hills your feet stop at the foot of the wall at every step, not only at the lowest.
 - Cinderwake: cliffs, coasts and lava rivers join without gaps.

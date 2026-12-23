@@ -1145,7 +1145,7 @@
         "iconAsset": "icon_skill_grafting",
         "track": "farming",
         "name": "Grafting",
-        "description": "Every fruit tree you pick or fell gives 1 more fruit.",
+        "description": "Every second fruit you pick or bring down gives 1 more.",
         "position": [
           -140,
           70

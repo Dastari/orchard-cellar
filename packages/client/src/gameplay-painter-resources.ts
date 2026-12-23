@@ -1,3 +1,4 @@
+import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints } from './hanging-fruit.js';
 import { resourceVisualState } from './resource-visual-state.js';
 import { MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -8,7 +9,7 @@ import { cropGrowthAt } from '@orchard/sim/crops';
 import { resourceIsOpen } from '@orchard/sim/wild-plants';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
-import { drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
+import { drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawHangingFruit, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { treeSwayOffset } from '@orchard/engine/weather-effects';
@@ -129,6 +130,9 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedLight' | 'objectPresentations'
 >;
 
+/** The crown bends in the wind in proportion to its height above the foot. */
+const FRUIT_TREE_HEIGHT = 53;
+
 // A white flash on the struck face, then sparks flying off it, bright then cooling, over MINING_GLANCE_TICKS.
 const GLANCE_SPARKS = [[-1, -1], [1, -1], [-1.4, 0], [1.4, 0], [-0.7, 0.8], [0.7, 0.8]] as const;
 export function drawGlanceSparks(context: CanvasRenderingContext2D, worldX: number, worldY: number,
@@ -156,6 +160,8 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     cropGreenhouseProtectedForSnapshot, collectLights, lightVisible, pointLights,
     projectedLight, objectPresentations,
   } = input;
+  // Fruit that falls from one of these is drawn on its way down.
+  const fruitTrees: RenderWorldResource[] = [];
   if (!debugEntitiesHidden) {
     const resourceLists: readonly (readonly RenderWorldResource[])[] = [
       worldResourcesIncludingPersonalQuest(snapshot),
@@ -168,7 +174,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     if (liveMapSuppressesGeneratedResource(snapshot, resource.id)) continue;
     const definition = runtimeResourceDefinition(snapshot.content.registry, resource);
     if (definition === null) continue;
-    const visualState = resourceVisualState(resource, definition, renderAuthorityTick);
+    const visualState = resourceVisualState(resource, definition);
     const objectId = naturalObjectId(definition.id);
     const object = snapshot.content.registry.objects.get(objectId);
     const appearance = object === undefined ? null : resolveObjectDefinitionAppearance(object, { stage: visualState });
@@ -192,6 +198,15 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       weatherVisualTick,
       Math.imul(resource.tileX, 73_856_093) ^ Math.imul(resource.tileY, 19_349_663),
     );
+    const harvest = (resource as RenderWorldResource).ambientOnly === true ? undefined : definition.fruitHarvest;
+    if (harvest !== undefined) fruitTrees.push(resource);
+    const drawFruit = (shiftX: number): void => {
+      if (harvest === undefined) return;
+      const [swayX, swayY] = sway;
+      for (const [x, y] of hangingFruitPoints(resource, harvest, renderAuthorityTick, swayX, swayY, FRUIT_TREE_HEIGHT)) {
+        drawHangingFruit(context, art, harvest.item.slice('item:'.length), resourceX + shiftX + x, resourceY + y, cameraX, cameraY, scale);
+      }
+    };
     enqueueWorldDepth(resourceX, resourceY, {
       footY: resourceY,
       tie: `resource:${resource.id}`,
@@ -204,6 +219,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           if (sprite?.asset !== null && sprite?.asset !== undefined) {
             drawAuthoredOverworldObject(context, sprite.asset, sprite.animation, Math.floor(visualTickClock.renderTick),
               resourceX, resourceY, cameraX, cameraY, scale, sprite.scale);
+            drawFruit(0);
             return;
           }
         }
@@ -256,6 +272,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           'mixed', 1, 0, sway[0], sway[1],
         );
         drawTree();
+        drawFruit(shakeX);
       },
     }, resourceY, definition.visual.kind === 'fish' ? 'flat' : 'south');
     }
@@ -325,7 +342,13 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     }
     if (!inView) continue;
     const age = Number((snapshot.clock?.authorityTick ?? item.droppedAtTick) - item.droppedAtTick);
-    const arcHeight = age >= 0 && age < 8 ? Math.round(Math.sin(age / 8 * Math.PI) * 8) : 0;
+    let arcHeight = age >= 0 && age < 8 ? Math.round(Math.sin(age / 8 * Math.PI) * 8) : 0, shiftX = 0;
+    if (age >= 0 && age < FRUIT_FALL_TICKS && runtimeItemHasTag(snapshot.content.registry, item.itemKind, 'crop.fruit')) {
+      for (const tree of fruitTrees) {
+        const falling = tree.spaceId === item.spaceId ? fallingFruit(tree, item.x, item.y, age) : null;
+        if (falling !== null) { arcHeight = falling.height; shiftX = falling.x; break; }
+      }
+    }
     // A stone from a sling lies like any other stone.
     const landedArrowDirection = runtimeIsRecoverableProjectileItem(
       snapshot.content.registry, item.itemKind, item.durability,
@@ -352,7 +375,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           return;
         }
         drawOverworldItem(
-          context, art, item.itemKind, x, y, arcHeight, cameraX, cameraY, scale, item.lit,
+          context, art, item.itemKind, x + shiftX, y, arcHeight, cameraX, cameraY, scale, item.lit,
         );
       },
     });
