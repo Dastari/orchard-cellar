@@ -299,6 +299,7 @@ import ContentHeadRow from "./content_head_table";
 import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import HomesteadRow from "./homestead_table";
+import HomesteadLayoutRow from "./homestead_layout_table";
 import LiveMapHeadRow from "./live_map_head_table";
 import MagicCastRow from "./magic_cast_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
@@ -520,6 +521,21 @@ const tablesSchema = __schema({
       { name: 'homestead_space_id_key', constraint: 'unique', columns: ['spaceId'] },
     ],
   }, HomesteadRow),
+  homesteadLayout: __table({
+    name: 'homestead_layout',
+    indexes: [
+      { accessor: 'by_overworld_location', name: 'homestead_layout_overworld_tile_x_overworld_tile_y_idx_btree', algorithm: 'btree', columns: [
+        'overworldTileX',
+        'overworldTileY',
+      ] },
+      { accessor: 'spaceId', name: 'homestead_layout_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'homestead_layout_space_id_key', constraint: 'unique', columns: ['spaceId'] },
+    ],
+  }, HomesteadLayoutRow),
   magicCast: __table({
     name: 'magic_cast',
     indexes: [
@@ -2029,6 +2045,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "delve_wins": Omit<typeof tablesSchema.schemaType.tables["delveWins"], "accessorName"> & { readonly accessorName: "delve_wins" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
+    /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
+    readonly "homestead_layout": Omit<typeof tablesSchema.schemaType.tables["homesteadLayout"], "accessorName"> & { readonly accessorName: "homestead_layout" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
     readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
     /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
@@ -2126,6 +2144,7 @@ const tableAccessorAliases = {
   "content_head": "contentHead",
   "delve_wins": "delveWins",
   "enemy_attack": "enemyAttack",
+  "homestead_layout": "homesteadLayout",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
   "player_appearance": "playerAppearance",
@@ -2195,6 +2214,8 @@ export type Tables = __TablesBase & {
   readonly "delve_wins": __TablesBase["delveWins"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
+  /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
+  readonly "homestead_layout": __TablesBase["homesteadLayout"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
   readonly "magic_cast": __TablesBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */

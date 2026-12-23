@@ -5,6 +5,7 @@ import {
   applyPlayerWorkshopCommand, automationUnlocked, caughtUp, fillJars, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
+import { farmLayout, farmMarkerMoved, stepFarmLayouts } from './farm-snapshot.js';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
 import {
   creditBuiltMachines, creditMade, engineerBoostReady, industrySkills, machineCharacter, placeableIsMachine, refreshWorkshopSkills,
@@ -158,6 +159,7 @@ import {
   FIRST_HOMESTEAD_SPACE_ID,
   HOMESTEAD_ENTRY_TILE,
   HOMESTEAD_EXIT_TILE,
+  HOMESTEAD_PLOT_MIN_TILE,
   HOMESTEAD_TENT_TILE,
   HOMESTEAD_GATE_TILE,
   PLAYER_HITBOX_FOOT_OFFSET, parseHearthArchitectureState, parseHearthArchitectureEdits, serializeHearthArchitectureState,
@@ -2321,6 +2323,22 @@ const homestead = table(
   },
 );
 
+/** What stands on a farm, for the small picture of it on the island: kinds of things and their tiles (`@orchard/sim/farm-snapshot`),
+ * never what they hold or who is there. A row of its own, so that everybody who follows `homestead` is left in peace. */
+const homestead_layout = table(
+  {
+    name: 'homestead_layout',
+    public: true,
+    indexes: [{ accessor: 'by_overworld_location', algorithm: 'btree', columns: ['overworldTileX', 'overworldTileY'] }],
+  },
+  { spaceId: t.u16().primaryKey(), overworldTileX: t.u16(), overworldTileY: t.u16(), revision: t.u32(), layout: t.string() },
+);
+/** Farms whose layout is to be worked out again, and when. Private: it says where somebody is or has just been. */
+const homestead_layout_due = table(
+  { name: 'homestead_layout_due' },
+  { spaceId: t.u16().primaryKey(), dueTick: t.u64(), visited: t.bool() },
+);
+
 /** Sparse permanent estate progression. Private storage is exposed through a
  * caller-filtered view so clients never subscribe to every offline estate. */
 const homestead_upgrade = table(
@@ -3535,6 +3553,8 @@ const spacetimedb = schema({
   world_seed,
   space_portal,
   homestead,
+  homestead_layout,
+  homestead_layout_due,
   homestead_upgrade,
   world_surface,
   homestead_guest,
@@ -5102,6 +5122,34 @@ function cropAutomaticallyWatered(
     placeable.carriedBy === undefined
     && runtimeObjectIrrigatesTile(registry, placeable, tileX, tileY)
   ));
+}
+
+/** The rows of a farm's own land as its public layout: four chunks, read by index. */
+function currentFarmLayout(ctx: WorldReducerContext, spaceId: number, authorityTick: bigint): string {
+  const registry = contentRegistry(ctx), first = Math.floor(HOMESTEAD_PLOT_MIN_TILE / SURVIVAL_CHUNK_TILES);
+  const chunks = [0, 1, 2, 3].map((n): [number, number, number] => [spaceId, first + (n & 1), first + (n >> 1)]);
+  const placeables = chunks.flatMap(chunk => [...ctx.db.world_placeable.by_chunk.filter(chunk)]).filter(row => row.carriedBy === undefined);
+  const soil = new Map(chunks.flatMap(chunk => [...ctx.db.world_soil.by_chunk.filter(chunk)]).map(row => [row.id, row]));
+  const irrigators = placeables.filter(row => runtimeObjectIrrigatesTile(registry, row, row.tileX, row.tileY));
+  const calendarOffset = cropCalendarOffset(ctx), greenhouse = cropGreenhouseProtected(ctx, spaceId);
+  const definitions = new Map<string, ReturnType<typeof cropDefinitionForHomestead>>();
+  const crops = chunks.flatMap(chunk => [...ctx.db.world_crop.by_chunk.filter(chunk)]).flatMap((crop) => {
+    const key = `${crop.cropKind}:${crop.owner.toHexString()}`, ground = soil.get(crop.id);
+    if (!definitions.has(key)) definitions.set(key, cropDefinitionForHomestead(ctx, spaceId, crop.cropKind, crop.owner));
+    const definition = definitions.get(key);
+    if (definition == null || ground === undefined) return [];
+    const { stage } = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, ground.wateredAtTick, authorityTick, ground.watered,
+      irrigators.some(row => runtimeObjectIrrigatesTile(registry, row, crop.tileX, crop.tileY)), calendarOffset, greenhouse);
+    return [{ tileX: crop.tileX, tileY: crop.tileY, cropKind: crop.cropKind, stage }];
+  });
+  const works = ctx.db.workshop.spaceId.find(spaceId), rails = ctx.db.rail_network.spaceId.find(spaceId);
+  return farmLayout(registry, {
+    placeables, crops, soil: soil.values(),
+    chests: chunks.flatMap(chunk => [...ctx.db.world_chest.by_chunk.filter(chunk)]),
+    resources: chunks.flatMap(chunk => [...ctx.db.world_resource.by_chunk.filter(chunk)]),
+    machines: works === null ? [] : rememberWorkshop(spaceId, works.stateJson, machineCatalogue(registry)).works.machines,
+    rails: rails === null ? [] : Object.values((JSON.parse(rails.stateJson) as RailwayState).network),
+  }, authorityTick);
 }
 
 /** Rain is the world's own watering can. While a shower runs, every crop in an
@@ -17956,6 +18004,7 @@ function writeAdminWorldControlAction(
   const exit = ctx.db.space_portal.id.find(adminWorldPortalId(action.spaceId) * 2 + 1);
   if (entrance === null || exit === null) throw new SenderError('admin_world_revision_conflict');
   ctx.db.homestead.spaceId.update({ ...home, overworldTileX: action.tileX, overworldTileY: action.tileY });
+  farmMarkerMoved(ctx.db, { spaceId, overworldTileX: action.tileX, overworldTileY: action.tileY }, 0n);
   ctx.db.space_portal.id.update({ ...entrance, fromTileX: action.entranceTileX, fromTileY: action.entranceTileY });
   ctx.db.space_portal.id.update({ ...exit, toTileX: action.exitTileX, toTileY: action.exitTileY });
 }
@@ -19104,6 +19153,7 @@ export const adminMoveHomestead = spacetimedb.reducer(
     }
 
     ctx.db.homestead.spaceId.update({ ...home, overworldTileX: tileX, overworldTileY: tileY });
+    farmMarkerMoved(ctx.db, { spaceId, overworldTileX: tileX, overworldTileY: tileY }, 0n);
     ctx.db.space_portal.id.update({ ...entrance, fromTileX: tileX, fromTileY: tileY + 1 });
     ctx.db.space_portal.id.update({ ...exit, toTileX: tileX, toTileY: tileY + 2 });
     insertLegacyAdminAudit(ctx, {
@@ -20943,6 +20993,7 @@ function establishHomesteadAt(
     sizeTier: 0, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
     accessMode: 'owner_gate', establishedTick: authorityTick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false,
   });
+  farmMarkerMoved(ctx.db, { spaceId, overworldTileX: tileX, overworldTileY: tileY }, authorityTick);
   ctx.db.space_portal.insert({
     id: spaceId * 2, kind: `homestead_enter:${ownerName}`, fromSpace: TOPSIDE_SPACE_ID,
     fromTileX: tileX, fromTileY: tileY + 1, toSpace: spaceId,
@@ -27139,6 +27190,11 @@ export const stepWorld = spacetimedb.reducer(
         if (trimmedClientErrors >= 256) break;
       }
     }
+    // Before the world goes to sleep below: the pictures of farms are ready when the first player is back after an update.
+    stepFarmLayouts(ctx.db, {
+      tick: authorityTick, tickOfDay: calendarTick % BigInt(AUTHORITY_TICKS_PER_DAY), present: activePresences,
+      build: spaceId => currentFarmLayout(ctx, spaceId, authorityTick),
+    });
     tickStageTiming(telemetryTimingSample, 'expiry', true);
     // The coarse world/NPC simulation may sleep with no connected players, but
     // authority time must continue so effects expire and lazy vital regen can
