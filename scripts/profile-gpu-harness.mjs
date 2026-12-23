@@ -20,7 +20,7 @@ async function importViteBuild() {
 
 export async function bundleHarness() {
   const build = await importViteBuild();
-  const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring']
+  const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring', 'terrain-painter']
     .flatMap((name) => {
       const root = resolve('packages', name);
       return Object.entries(JSON.parse(readFileSync(root + '/package.json', 'utf8')).exports ?? {})
