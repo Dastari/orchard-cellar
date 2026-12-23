@@ -7,8 +7,9 @@ import { key, readCinderGround, type Kind } from './ground.js';
 import type { ArtEntry } from './mend.js';
 import { reshape, type GroundChange } from './reshape.js';
 
-/** What blocks and what covers, in game pixels from the foot of the piece. */
-export interface PieceFacts { readonly name: string; readonly feet: readonly (readonly [number, number, number, number])[]; readonly height: number; readonly flat?: boolean; readonly light?: readonly [number, number, number] }
+/** What lies on the ground, so that everybody is drawn over it, and what burns. Feet and heights are in `object-bounds.json`. */
+const FLAT: ReadonlySet<string> = new Set(['gate_deck', 'gutter', 'key_mould']);
+export const BURNS: ReadonlySet<string> = new Set(['basalt_pillar_1', 'basalt_pillar_2', 'brazier', 'founder_statue', 'founders_keep']);
 export interface Thing { readonly art: string; readonly at: readonly [x: number, y: number] }
 export interface CinderPlace {
   readonly id: string; readonly label: string; readonly ground: GroundChange; readonly things: readonly Thing[];
@@ -29,7 +30,8 @@ export function foundersGate(south: number): CinderPlace {
   box(711, 94, 731, 101, (x, y) => set(x, y, { open: true }));
   // Two terraces, the upper one for the keep. Their corners are cut off, and the upper one ends right behind the walls of the keep.
   box(MID - 13, top, MID + 13, yard, (x, y) => { const cut = Math.max(0, Math.abs(x - MID) - 10); if (y >= top + cut && y <= yard - cut) set(x, y, { level: 4 }); });
-  box(MID - 10, top + 3, MID + 10, front, (x, y) => { const off = Math.abs(x - MID); if (y >= top + 5 && y <= front - Math.max(0, off - 8)) set(x, y, { level: 5 }); });
+  // The upper one is as wide as the walls and ends at their foot beside the towers: a strip of ground between wall and rim would be a pocket nobody gets into.
+  box(MID - 8, top + 5, MID + 8, front, (x, y) => { if (y <= (Math.abs(x - MID) > 5 ? front - 2 : front)) set(x, y, { level: 5 }); });
   // An arm of the western river runs round the front and ends in a pool.
   const flow = (x0: number, y0: number, x1: number, y1: number) => box(x0, y0, x1, y1, (x, y) => set(x, y, { kind: 'lava' }));
   flow(695, moat - 21 + (south === 0 ? 1 : 0), 705, moat - 17 + (south === 0 ? 1 : 0)); flow(701, moat - 17, 705, moat + 3); flow(701, moat, MID + (south === 0 ? 6 : 5), moat + 3); if (south === 0) flow(700, 104, 700, 104); // One tile of ash between two rivers would be too thin.
@@ -53,7 +55,7 @@ export function foundersGate(south: number): CinderPlace {
   const foot = front - 2, y4 = (y: number) => yard - y;
   // Tall things stand on the yard, not at the foot of its cliff: the game paints higher ground over what stands in front of it (BUG-175).
   const things: Thing[] = [
-    { art: 'founders_keep', at: [MID, foot] }, { art: 'brazier', at: [MID - 5, front] }, { art: 'brazier', at: [MID + 5, front] }, { art: 'chain', at: [MID - 7, front - 1] }, { art: 'chain', at: [MID + 6, front - 1] },
+    { art: 'founders_keep', at: [MID, foot] }, { art: 'brazier', at: [MID - 5, front] }, { art: 'brazier', at: [MID + 5, front] }, { art: 'chain', at: [MID - 8, foot] }, { art: 'chain', at: [MID + 6, foot] },
     { art: 'basalt_pillar_1', at: [MID - 4, yard] }, { art: 'basalt_pillar_2', at: [MID + 4, yard] }, { art: 'basalt_pillar_1', at: [MID - 4, moat + 4] }, { art: 'basalt_pillar_2', at: [MID + 4, moat + 4] }, { art: 'gate_deck', at: [MID, moat + 3] },
     { art: 'founder_statue', at: [MID - 4, y4(6)] }, { art: 'founder_broken', at: [MID + 4, y4(6)] },
     { art: 'door_sun', at: [MID - 11, y4(6)] }, { art: 'door_burnt', at: [MID - 9, y4(6)] }, { art: 'door_hand', at: [MID - 7, y4(6)] }, { art: 'door_tree', at: [MID - 11, y4(1)] }, { art: 'door_moon', at: [MID - 9, y4(1)] }, { art: 'door_ring', at: [MID - 7, y4(1)] },
@@ -94,25 +96,22 @@ export function ashShore(): CinderPlace {
   };
 }
 
-/** The picture and the tiles its feet touch. The foot table of the content then says how much of a tile is closed. */
-function prefabOf(name: string, art: ArtEntry, { feet, flat = false }: PieceFacts, assetRegistryRevision: string): MapPrefabDocumentV2 {
-  const closed = new Set(feet.flatMap(([l, t, r, b]) => { const list: string[] = []; for (let y = Math.floor((t + 16) / 16); y <= Math.min(1, Math.floor((b + 15) / 16)); y += 1) for (let x = Math.floor((l + 8) / 16); x <= Math.floor((r + 7) / 16); x += 1) list.push(key(x, y)); return list; })), all = [...closed, '0,0'].map(tile => tile.split(',').map(Number) as [number, number]);
-  const left = Math.min(...all.map(([x]) => x)), right = Math.max(...all.map(([x]) => x)), up = Math.min(...all.map(([, y]) => y)), down = Math.max(...all.map(([, y]) => y)), pivot = { tileX: -left, tileY: -up };
-  return { schemaVersion: 2, kind: 'map_prefab', id: `cinderwake-place-${name.replaceAll('_', '-')}`, title: art.name, width: right - left + 1, height: down - up + 1, tileSize: 16, pivot, revision: 1, assetRegistryRevision, tags: ['authored.scenery'],
-    collection: { id: 'cinderwake-places', label: 'Cinderwake places', color: '#c3401c' }, behaviors: [{ kind: 'static' }],
-    placements: [{ id: 'visual', assetId: art.assetId, assetName: art.name, visual: { kind: 'state', name: 'base', frameIndex: 0 }, ...pivot, elevation: 0, layer: flat ? 'ground' : 'object', quarterTurns: 0, flipX: false }],
-    cells: [...closed].map(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return { id: `solid-${x - left}-${y - up}`, tileX: x - left, tileY: y - up, elevation: 0, collisionMask: 65535 }; }) };
+/** The picture alone. `object-bounds.json` says where its feet block; a wide piece with blocked tiles of its own would reach past the ground a player has loaded. */
+function prefabOf(name: string, art: ArtEntry, assetRegistryRevision: string): MapPrefabDocumentV2 {
+  return { schemaVersion: 2, kind: 'map_prefab', id: `cinderwake-place-${name.replaceAll('_', '-')}`, title: art.name, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision, tags: ['authored.scenery'],
+    collection: { id: 'cinderwake-places', label: 'Cinderwake places', color: '#c3401c' }, behaviors: [{ kind: 'static' }], cells: [],
+    placements: [{ id: 'visual', assetId: art.assetId, assetName: art.name, visual: BURNS.has(name) ? { kind: 'animation', name: 'burn', frameIndex: 0 } : { kind: 'state', name: 'base', frameIndex: 0 }, tileX: 0, tileY: 0, elevation: 0, layer: FLAT.has(name) ? 'ground' : 'object', quarterTurns: 0, flipX: false }] };
 }
 
 export const placeMark = (id: string): string => `cinder-${id}-`;
 export interface BuiltPlace { readonly document: MapDocumentV3; readonly cells: number; readonly dropped: readonly string[]; readonly things: number }
-/** `pieces` say what a thing blocks; `artOf` finds its picture. */
-export function buildPlace(map: MapDocumentV3, place: CinderPlace, pieces: Readonly<Record<string, PieceFacts>>, artOf: (piece: string) => ArtEntry, art: readonly ArtEntry[], assetRegistryRevision: string): BuiltPlace {
+/** `artOf` finds the picture of a piece. */
+export function buildPlace(map: MapDocumentV3, place: CinderPlace, artOf: (piece: string) => ArtEntry, art: readonly ArtEntry[], assetRegistryRevision: string): BuiltPlace {
   const mark = placeMark(place.id); if (map.objects.some(({ id }) => id.startsWith(mark))) throw new Error(`${place.label} is already built`);
   const { document, cells, dropped } = reshape(map, place.ground, art, assetRegistryRevision), ground = readCinderGround(document), prefabs = new Map(document.prefabs.map(prefab => [prefab.id, prefab]));
   const objects = place.things.map(({ art: name, at: [tileX, tileY] }): MapObjectInstance => {
-    const facts = pieces[name]; if (facts === undefined) throw new Error(`nothing is known of ${name}`); const made = prefabOf(name, artOf(name), facts, assetRegistryRevision), prefab = prefabs.get(made.id) ?? made; prefabs.set(made.id, prefab);
-    return { id: `${mark}${name.replaceAll('_', '-')}-${tileX}-${tileY}`, prefabId: prefab.id, prefabRevision: prefab.revision, tileX, tileY, elevation: ground.level(tileX, tileY), layer: facts.flat === true ? 'ground' : 'objects', quarterTurns: 0, flipX: false, enabled: true };
+    const made = prefabOf(name, artOf(name), assetRegistryRevision), prefab = prefabs.get(made.id) ?? made; prefabs.set(made.id, prefab);
+    return { id: `${mark}${name.replaceAll('_', '-')}-${tileX}-${tileY}`, prefabId: prefab.id, prefabRevision: prefab.revision, tileX, tileY, elevation: ground.level(tileX, tileY), layer: FLAT.has(name) ? 'ground' : 'objects', quarterTurns: 0, flipX: false, enabled: true };
   });
   return { document: normalizeMapDocumentV3({ ...document, prefabs: [...prefabs.values()], objects: [...document.objects, ...objects] }), cells, dropped, things: objects.length };
 }
