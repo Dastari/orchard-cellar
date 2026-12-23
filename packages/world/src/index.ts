@@ -28570,11 +28570,11 @@ const magicServices = {
   questDone: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], quest: string) => [...ctx.db.player_quest.by_identity.filter(identity)]
     .some(row => (row.questId === quest || `quest:${row.questId}` === quest) && (row.completedTick !== undefined || row.turnedInTick !== undefined)),
   settleProcessorPlaceable, isAuthoredLandmarkPlaceable,
-  /** Real rain, where no roof keeps it off. */
+  /** Real rain, where no roof keeps it off. The environment's own calendarTick is a snapshot that stands still. */
   rainFallsIn(ctx: WorldReducerContext, spaceId: number): boolean {
     const environment = ctx.db.world_environment.id.find(0), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
     return environment !== null && space !== undefined && spaceReceivesRain(space, effectiveSpaceAdminBoolean(ctx, spaceId, 'weather'))
-      && rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', environment.calendarTick);
+      && rainForWeatherMode(isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', cropCalendarTick(ctx));
   },
   /** How long the fruit of a tree takes to ripen; 0 for anything that bears none. */
   fruitCooldownTicks: (ctx: WorldReducerContext, row: WorldResourceRow): bigint =>
