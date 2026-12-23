@@ -58,6 +58,21 @@ describe('rock where lands meet', () => {
     expect(Buffer.compare(Buffer.from(near.data), Buffer.from(plain.data))).toBe(0);
   });
 
+  it('leaves out the ground of a terrace that ends behind a higher one', () => {
+    // Two edges run north to south-east, one three rows of the map behind the other: on the screen they fall into one.
+    const level = (x: number, y: number): number => {
+      const edge = (x - 2) * 2;
+      if (x < 2 || x > 12 || y > 22) return 0;
+      return y >= edge + 8 ? 5 : y >= edge + 5 ? 2 : 0;
+    };
+    const painted = paintWallSquare({ x0: 0, y0: 0, level, kind: () => 'mountain' })!;
+    // Here the higher edge bends away. The terrace behind it (map row 17) lies in the same row of the screen and would show as a whole tile.
+    const x = 8, row = 15;
+    expect([level(x, row + 5), level(x, row + 2), level(x, row)]).toEqual([5, 2, 0]);
+    const caps = painted.pieces.filter(one => one.layer === 'cap' && one.x <= x && one.x + one.w > x && one.y <= row && one.y + one.h > row).map(one => one.level);
+    expect(caps.sort()).toEqual([2, 5]);
+  });
+
   it('refuses a rock it does not know', () => {
     expect(() => paintWallSquare({ ...square, kind: () => [{ land: 'green', share: 1 }] })).toThrow('no rock green');
   });

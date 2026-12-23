@@ -9,13 +9,13 @@
  * -> { width: 512, height, data (RGBA), cells: [{ x, y, layer, level, foot?, at }] }, cells in drawing order. No walls here: cells is empty.
  *   x, y  tile in the square (screen grid); at: place in the picture, 16 cells a row, 32 px each.
  *   foot  lies on the ground of level - 1, under everybody. Brings its own ground where the wall leaves a part of the tile open.
- *   cap   the raised ground at an edge, with rim and side rock. Whole: the game leaves out its own ground of map tile (x, y + level) there.
+ *   cap   the raised ground at an edge, with rim and side rock. Whole: the game leaves out its own ground of map tile (x, y + level) there. An empty one: the tile lies behind higher ground, and what shows there is the ground below.
  * -> solid: [{ x, y (map tiles), rows: ['....', '.##.', '.##.', '####'] }]: where one can stand at the edges, see feet() below.
  *   face  the wall.   stair  steps, foot = px from the top of the square where the lowest step ends.   stand  stones and bushes on the edge, foot = where they stand.
  */
 import { cliffs, STAIR, STAND } from './cliff.mjs'; import { dress, stick } from './dress.mjs'; import { STYLES } from './styles.mjs'; import { hewn } from './steps.mjs'; import { boulder } from './facade.mjs'; import { Sheet } from './sheet.mjs'; import { standing } from './pen.mjs'; import { mainOf, sharesOf, textOf } from './mix.mjs';
 /** Part of the key of a finished picture. Up by one with every change of a px. */
-export const VERSION = 2;
+export const VERSION = 3;
 const N = 16, SIDE = 7, made = new Map(), styleOf = k => { let s = made.get(k); if (!s) { if (!STYLES[k]) throw new Error('no rock ' + k); made.set(k, s = STYLES[k]()); } return s; };
 /** FNV-1a in two lanes over a list of small whole numbers. */
 export const fnv = u => { let a = 0x811c9dc5, b = 0x1000193; for (let i = 0; i < u.length; i++) { a = Math.imul(a ^ u[i], 0x01000193); b = Math.imul(b ^ (u[i] + i), 0x85ebca6b); } return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0'); };
@@ -42,7 +42,7 @@ export function wallSquare({ x0, y0, level, kind, stairs = [], ground = null, so
   O.ox = origin[0]; O.oy = origin[1]; for (const s of runs) { if (s.x + s.w < X || s.x > X + w || s.y < Y - 3 || s.y > Y + h) continue; const k = styleOf(mainOf(kind(s.x, s.y + s.level - 1))), foot = (s.y + 3) * 32; standing(O, STAIR, s.level, foot, () => flight(O, k, s.x, s.y, s.w, foot)); } O.ox = O.oy = 0;
   // the ground in open parts: of this tile if it lies on that level, else of the nearest tile that does
   const g = ground ?? ((x, y) => (styleOf(mainOf(kind(x >> 5, y >> 5))).turf ?? styleOf('layers').turf).rgb[2]), px = (x, y, l) => { const tx = x >> 5, ty = y >> 5, my = ty + l - 1, mx = x + X * 32, m = y + (PY + l - 1) * 32; if (lv(tx, my) === l) return g(mx, m); let best = 1e9, a = 0, b = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (lv(tx + i, my + j) === l) { const u = (x & 31) - 16 - i * 32, v = (y & 31) - 16 - j * 32, d = u * u + v * v; if (d < best) { best = d; a = i; b = j; } } return !soil || soil(tx + X, my + PY) === soil(tx + a + X, my + b + PY) ? g(mx, m) : g(mx + a * 32, m + b * 32); };
-  const solid = feet(O, res, { x0, y0, X, Y, w, level, top, runs }); O.under(top, px); return { ...O.pack(), solid };
+  const solid = feet(O, res, { x0, y0, X, Y, w, level, top, runs }); O.under(top, px, (x, y, l) => lv(x, y + l - 1) === l); return { ...O.pack(), solid };
 }
 /**
  * Where one can stand on raised ground: quarter tiles of 4 x 4 px of the game, # = closed. FOOTPRINT AND HEIGHT: closed are only the stones of the rim, boulders and corners that are cut off; the turf up to them is open, so one walks to the real edge.
