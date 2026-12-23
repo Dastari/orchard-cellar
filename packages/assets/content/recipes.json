@@ -4647,6 +4647,1621 @@
     ]
   },
   {
+    "id": "recipe:furniture_tower_arch_desk",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_arch_desk",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:parchment",
+        "item:gold_filigree",
+        "item:parchment"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:leather",
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_armillary",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_armillary",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_star_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:bronze_bar",
+        null
+      ],
+      [
+        "item:bronze_bar",
+        "item:cut_sapphire",
+        "item:bronze_bar"
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_banner",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_banner",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:linen_cloth",
+        "item:wool_cloth",
+        "item:linen_cloth"
+      ],
+      [
+        null,
+        "item:gold_filigree",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_bookcase",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_bookcase",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:leather",
+        "item:plank"
+      ],
+      [
+        "item:parchment",
+        "item:parchment",
+        "item:parchment"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_bookcase_narrow",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_bookcase_narrow",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:leather",
+        "item:plank"
+      ],
+      [
+        "item:parchment",
+        "item:coal",
+        "item:parchment"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_bottle_case",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_bottle_case",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ],
+      [
+        "item:glass_pane",
+        "item:glass_pane",
+        "item:glass_pane"
+      ],
+      [
+        "item:plank",
+        "item:leather",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_candelabrum",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_candelabrum",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_lamp_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:candle",
+        "item:candle",
+        "item:candle"
+      ],
+      [
+        "item:bronze_bar",
+        "item:bronze_bar",
+        "item:bronze_bar"
+      ],
+      [
+        null,
+        "item:bronze_bar",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_cauldron",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_cauldron",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_pipe",
+        null,
+        "item:copper_pipe"
+      ],
+      [
+        "item:iron_plate",
+        "item:emerald_dust",
+        "item:iron_plate"
+      ],
+      [
+        "item:iron_plate",
+        "item:iron_plate",
+        "item:iron_plate"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_chair_down",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_chair_down",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        null,
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_chair_up",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_chair_up",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        null,
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_crystal_cluster",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_crystal_cluster",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_enchanting_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:cut_amethyst",
+        null
+      ],
+      [
+        "item:cut_amethyst",
+        "item:arcane_essence",
+        "item:cut_amethyst"
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_crystal_stand",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_crystal_stand",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_enchanting_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:arcane_essence",
+        null
+      ],
+      [
+        null,
+        "item:cut_amethyst",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_desk_lamp",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_desk_lamp",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_lamp_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:glass_pane",
+        null
+      ],
+      [
+        null,
+        "item:candle",
+        null
+      ],
+      [
+        null,
+        "item:bronze_bar",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_enchant_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_enchant_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_enchanting_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_amethyst",
+        "item:arcane_essence",
+        "item:cut_topaz"
+      ],
+      [
+        "item:cut_stone",
+        "item:gold_filigree",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        null,
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_flask_shelf",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_flask_shelf",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:glass_pane",
+        null,
+        "item:glass_pane"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        null,
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_floating_books",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_floating_books",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_enchanting_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:leather",
+        "item:arcane_essence",
+        "item:leather"
+      ],
+      [
+        "item:parchment",
+        null,
+        "item:parchment"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_globe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_globe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:copper_plate",
+        null
+      ],
+      [
+        "item:bronze_bar",
+        "item:glass_pane",
+        "item:bronze_bar"
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_guild_desk",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_guild_desk",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:gold_filigree",
+        "item:nails"
+      ],
+      [
+        "item:plank",
+        "item:leather",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_herb_rack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_herb_rack",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:fiber",
+        "item:nails",
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        null,
+        "item:fiber"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_ivy",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_ivy",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:fiber",
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:stick",
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:stick",
+        "item:fiber"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_ivy_small",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_ivy_small",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:fiber",
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:stick",
+        "item:fiber"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_ladder",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_ladder",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:stick",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_lectern",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_lectern",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:leather",
+        "item:plank"
+      ],
+      [
+        null,
+        "item:parchment",
+        null
+      ],
+      [
+        "item:nails",
+        "item:plank",
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_notice_board",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_notice_board",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:leather",
+        "item:plank"
+      ],
+      [
+        "item:parchment",
+        "item:coal",
+        "item:parchment"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_orrery",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_orrery",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_star_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bronze_bar",
+        "item:cut_sapphire",
+        "item:bronze_bar"
+      ],
+      [
+        "item:copper_plate",
+        "item:glass_pane",
+        "item:copper_plate"
+      ],
+      [
+        null,
+        "item:bronze_bar",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_owl",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_owl",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:feather",
+        null
+      ],
+      [
+        "item:feather",
+        "item:cut_topaz",
+        "item:feather"
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_parchment_line",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_parchment_line",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:nails",
+        "item:stick"
+      ],
+      [
+        "item:parchment",
+        "item:parchment",
+        "item:parchment"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_planter_glow",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_planter_glow",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:arcane_essence",
+        "item:fiber"
+      ],
+      [
+        "item:compost",
+        "item:compost",
+        "item:compost"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_planter_lavender",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_planter_lavender",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:amethyst_dust",
+        "item:fiber"
+      ],
+      [
+        "item:compost",
+        "item:compost",
+        "item:compost"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_planter_red",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_planter_red",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:wool_cloth",
+        "item:fiber"
+      ],
+      [
+        "item:compost",
+        "item:compost",
+        "item:compost"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_planter_white",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_planter_white",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:linen_cloth",
+        "item:fiber"
+      ],
+      [
+        "item:compost",
+        "item:compost",
+        "item:compost"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_portrait_blue",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_portrait_blue",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:coal",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_portrait_red",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_portrait_red",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:wool_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:coal",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_potion_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_potion_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:glass_pane",
+        "item:clay",
+        "item:glass_pane"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:linen_cloth",
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_potted_fern",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_potted_fern",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:fiber",
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:compost",
+        "item:fiber"
+      ],
+      [
+        null,
+        "item:clay",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_reading_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_reading_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:parchment",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:linen_cloth",
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_rune_lamp",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_rune_lamp",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_lamp_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:glass_pane",
+        null
+      ],
+      [
+        "item:bronze_bar",
+        "item:arcane_essence",
+        "item:bronze_bar"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_sconce",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_sconce",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_lamp_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:glass_pane",
+        null
+      ],
+      [
+        "item:bronze_bar",
+        "item:candle",
+        "item:bronze_bar"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_scribe_desk",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_scribe_desk",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:parchment",
+        "item:coal",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:linen_cloth",
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_scroll_rack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_scroll_rack",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:parchment",
+        "item:plank"
+      ],
+      [
+        "item:parchment",
+        "item:leather",
+        "item:parchment"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_skull_candles",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_skull_candles",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_lamp_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:candle",
+        "item:candle",
+        "item:candle"
+      ],
+      [
+        "item:bone",
+        null,
+        "item:bone"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_specimen_jars",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_specimen_jars",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
+      ],
+      [
+        "item:glass_pane",
+        "item:emerald_dust",
+        "item:glass_pane"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_star_chart",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_star_chart",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_star_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:parchment",
+        "item:coal",
+        "item:parchment"
+      ],
+      [
+        "item:parchment",
+        "item:sapphire_dust",
+        "item:parchment"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_star_chart_small",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_star_chart_small",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_star_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:parchment",
+        "item:coal",
+        "item:parchment"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_still",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_still",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_potion_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_plate",
+        "item:copper_pipe",
+        "item:copper_pipe"
+      ],
+      [
+        "item:copper_plate",
+        "item:iron_plate",
+        "item:copper_plate"
+      ],
+      [
+        "item:brick",
+        "item:brick",
+        "item:brick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_tapestry",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_tapestry",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:wool_cloth",
+        "item:linen_cloth",
+        "item:wool_cloth"
+      ],
+      [
+        "item:wool_cloth",
+        "item:gold_filigree",
+        "item:wool_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_telescope",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_telescope",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_star_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_plate",
+        "item:copper_pipe",
+        "item:bronze_bar"
+      ],
+      [
+        "item:glass_pane",
+        "item:cut_sapphire",
+        "item:copper_pipe"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_throne",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_throne",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:gold_filigree",
+        "item:plank"
+      ],
+      [
+        "item:leather",
+        "item:wool_cloth",
+        "item:leather"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_window",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_window",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:glass_pane",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        "item:glass_pane",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        "item:stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_window_small",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_window_small",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_wall_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:glass_pane",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        "item:stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_townhouse_armchair",
     "kind": "recipe",
     "schemaVersion": 1,

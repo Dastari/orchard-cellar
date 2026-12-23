@@ -10,6 +10,8 @@ export interface HearthFurnitureShape {
   readonly base?:{readonly halfWidth:number;readonly depth:number};
   readonly tabletopSurface?:{readonly insetLeft:number;readonly insetTop:number;readonly width:number;readonly height:number;readonly liftPixels:number};
   readonly seatPoseOffsetPixels?:number;
+  /** A wall piece hangs this far above the floor. */
+  readonly wallLiftPixels?:number;
 }
 
 /** Builds native furniture geometry exclusively from one active object. Grid
@@ -37,6 +39,9 @@ export function hearthFurnitureShapeFromDefinition(
   if(placement.layer==='overlay'&&authored===undefined)return {id:itemKind,layer:'floor',width,height};
   if(placement.layer==='overlay'&&authored?.length===1&&(authored[0]==='t'||authored[0]==='w')){
     return {id:itemKind,layer:authored[0]==='t'?'tabletop':'wall',width,height};
+  }
+  if(placement.layer==='overlay'&&authored?.length===2&&authored[0]==='w'){
+    return {id:itemKind,layer:'wall',width,height,wallLiftPixels:authored[1]};
   }
   return null;
 }
@@ -205,7 +210,7 @@ export function hearthFurnitureHasAttachments(id:string,items:readonly HearthFur
  * so choosing its upper logical row never subtracts that row's height twice. */
 export function hearthFurniturePresentationAnchor(item:HearthFurniturePlacement,items:readonly HearthFurniturePlacement[]):{x:number;y:number}|null{
   const x=(item.tileX+(item.shape.width%2===0?1:.5))*16;
-  if(item.shape.layer!=='tabletop')return {x:x+(item.offsetX??0),y:(item.tileY+1)*16+(item.offsetY??0)};
+  if(item.shape.layer!=='tabletop')return {x:x+(item.offsetX??0),y:(item.tileY+1)*16+(item.offsetY??0)-(item.shape.wallLiftPixels??0)};
   const support=items.find(candidate=>candidate.id===item.supportId),surface=support?.shape.tabletopSurface;
   if(!support||!surface)return null;
   const surfaceBottom=support.tileY-support.shape.height+surface.insetTop+surface.height;

@@ -1,0 +1,59 @@
+{
+  "name": "prop_willow_coil",
+  "category": "props",
+  "size": [
+    14,
+    12
+  ],
+  "anchor": [
+    7,
+    10
+  ],
+  "frames": {
+    "base": [
+      [
+        "....111111....",
+        "...13000251...",
+        "..1422240001..",
+        ".102332330021.",
+        ".120000423041.",
+        "10020200032631",
+        "10500023222431",
+        "10020220032221",
+        "15200023230231",
+        ".100202000221.",
+        "..1123032311..",
+        "....111111...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "village",
+    "willowharbour"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#e4c78e",
+    "1": "#24161a",
+    "2": "#c49e64",
+    "3": "#9a7446",
+    "4": "#6a4a30",
+    "5": "#f8e8bc",
+    "6": "#3a2620"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_willow_coil.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_willow_coil.hd2.png"
+}

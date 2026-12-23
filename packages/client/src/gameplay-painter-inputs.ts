@@ -13,6 +13,7 @@ import type { LocalProjectilePrediction } from './overworld-prediction.js';
 import type { SelectedEntityTarget, TargetableWorldEntity } from './entity-targeting.js';
 import type { LiveObjectPresentationCache } from './content/object-presentation.js';
 import type { AuthoredActionArt } from './content/action-art.js';
+import type { FarmMiniature } from './farm-miniature.js';
 import type { TopsideMapRecords } from '@orchard/engine/chunk-map-records';
 
 export interface PendingBowProjectile extends LocalProjectilePrediction {
@@ -58,6 +59,8 @@ export interface GameplayPainterInputs {
   /** Gather light sources into pointLights. Every lighting mode uses them; Basic draws hard-edged pools (BUG-061). */
   readonly collectLights: boolean;
   readonly objectPresentations: LiveObjectPresentationCache;
+  /** The small picture of a farm in the place of its marker's tent, when there is one. */
+  readonly farmMiniature: (spaceId: number) => FarmMiniature | null;
   readonly lightVisible: import("@orchard/engine/camera").VisibleWorldBounds;
   readonly pointLights: PointLight[];
   readonly projectedLight: (light: PointLight, terrainSampleY?: number, terrainSampleX?:number) => PointLight;

@@ -18,7 +18,7 @@ it('draws and animates fishing pools using the shipped fish sprite animation', (
     metadata: { image: 'fish.png', animations, states: {} },
   };
   const art = {
-    hearthResources: {}, fruitTrees: {}, poiDecorations: {},
+    hearthResources: {}, fruitTrees: {}, fruits: {}, poiDecorations: {},
     natureDecorations: { nature_fish_shadow: [asset] },
   } as unknown as OverworldArt;
   const context = { drawImage: vi.fn(), save: vi.fn(), restore: vi.fn() } as unknown as CanvasRenderingContext2D;

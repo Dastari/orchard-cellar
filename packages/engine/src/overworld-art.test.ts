@@ -286,7 +286,7 @@ describe('overworld art topology', () => {
     const fishShadow = { name: 'nature_cf_fish_shadow_01' } as unknown as LoadedAsset;
     const missingItem = { name: 'system_missing_asset' } as unknown as LoadedAsset;
     const art = {
-      hearthResources: {}, fruitTrees: {}, poiDecorations: {}, oreNodes: {},
+      hearthResources: {}, fruitTrees: {}, fruits: {}, poiDecorations: {}, oreNodes: {},
       natureDecorations: { nature_fish_shadow: [fishShadow] },
       missingItem,
     } as unknown as OverworldArt;
