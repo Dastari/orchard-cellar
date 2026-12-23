@@ -1,0 +1,79 @@
+[
+  {
+    "id": "place:bob_farm",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Farmer Bob's farm",
+    "words": "The yard between the house, the crops and the gate.",
+    "space": "space:island",
+    "at": { "tileX": 382, "tileY": 379 },
+    "radius": 8,
+    "shown": "always"
+  },
+  {
+    "id": "place:fin_dock",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Fin's dock",
+    "words": "The shore of the lake where Fin fishes and the ferry leaves.",
+    "space": "space:island",
+    "at": { "tileX": 407, "tileY": 317 },
+    "radius": 6,
+    "shown": "always"
+  },
+  {
+    "id": "place:half_buried_stone",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Half-Buried Stone",
+    "words": "A travel stone in the sand of the south-west.",
+    "space": "space:island",
+    "at": { "tileX": 292, "tileY": 453 },
+    "radius": 4,
+    "shown": "always"
+  },
+  {
+    "id": "place:marlow_camp",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Marlow's camp",
+    "words": "The tent and the fire where Marlow sells tools.",
+    "space": "space:island",
+    "at": { "tileX": 338, "tileY": 361 },
+    "radius": 7,
+    "shown": "always"
+  },
+  {
+    "id": "place:middle_stone",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Middle Stone",
+    "words": "The travel stone where the roads of the island meet.",
+    "space": "space:island",
+    "at": { "tileX": 386, "tileY": 399 },
+    "radius": 4,
+    "shown": "always"
+  },
+  {
+    "id": "place:moss_stone",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Moss Stone",
+    "words": "A travel stone in the southern forest.",
+    "space": "space:island",
+    "at": { "tileX": 478, "tileY": 517 },
+    "radius": 4,
+    "shown": "always"
+  },
+  {
+    "id": "place:willowharbour_landing",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "Willowharbour landing",
+    "words": "Where the ferry puts in, at the quay of the harbour town.",
+    "space": "space:island",
+    "at": { "tileX": 209, "tileY": 400 },
+    "radius": 8,
+    "shown": "always"
+  }
+]

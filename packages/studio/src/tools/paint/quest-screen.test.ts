@@ -21,7 +21,7 @@ const IDS = [...registry.quests.keys()], CODE = /\b(?:item|npc|quest|recipe|spel
 function desk(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const publish = vi.fn(async () => undefined), kept = new Map<string, string>(), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
   const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, controller: { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } }, map: { backdrop: () => ui.flex({}), places: () => [{ name: 'Lighthouse', words: 'The east quay', at: { tileX: 201, tileY: 384 } }] } };
-  const model = createItemsTool({ access, head: HEAD, history: [] as ContentRevisionRecord[], kinds: ['npc', 'dialogue', 'quest'], persistence: { load: key => kept.get(key) ?? null, save: (key, value) => { kept.set(key, value); }, remove: key => { kept.delete(key); } }, createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
+  const model = createItemsTool({ access, head: HEAD, history: [] as ContentRevisionRecord[], kinds: ['npc', 'dialogue', 'quest', 'place'], persistence: { load: key => kept.get(key) ?? null, save: (key, value) => { kept.set(key, value); }, remove: key => { kept.delete(key); } }, createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
   const screen = new QuestScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'session', 'get').mockReturnValue(session);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
   return { root, screen, session, model, publish, kept, show, quest: () => screen.quest()! };
@@ -59,6 +59,30 @@ describe('every block on the shelf', () => {
     const { screen, quest } = desk(), block = QUEST_BLOCKS.find(entry => entry.id === id)!; screen.show('quest:fisherman_first_catch'); block.make(screen.desk, goal => { screen.desk.edit('new goal', { ...quest(), stages: quest().stages.map(stage => ({ ...stage, goals: [...stage.goals, goal] })) }); });
     const { picking } = screen.desk; expect(picking!.all.length).toBeGreaterThan(0); for (const { name, words } of picking!.all) expect(`${name} ${words ?? ''}`).not.toMatch(CODE); picking!.pick(picking!.all[0]!.id); const made = quest().stages[0]!.goals.at(-1)!; expect(made.label).not.toMatch(/^-$|_/u); expect(quest().stages[0]!.goals).toHaveLength(2);
     if (id !== 'bring') expect(screen.played(quest()).faults).toEqual([]);
+  });
+});
+
+describe('named places', () => {
+  const GO = { id: 'go', kind: 'location', label: 'Go to a spot', spaceId: 0, x: 300 * 256 + 128, y: 310 * 256 + 128, radiusFixed: 5 * 256 } as const;
+  const withGoal = () => { const made = desk(), { screen, quest } = made, first = () => quest().stages[0]!; screen.show('quest:fisherman_first_catch'); screen.desk.edit('new goal', { ...quest(), stages: quest().stages.map(stage => stage.id === first().id ? { ...stage, goals: [...stage.goals, GO] } : stage) }); screen.open(first().id, 'goals'); screen.desk.open = `quest.goal.${first().id}.go`; return { ...made, goal: () => first().goals.at(-1)! }; };
+  it('come first in the list, by the name players read', () => {
+    const { screen, quest } = desk(); screen.show('quest:fisherman_first_catch'); QUEST_BLOCKS.find(({ id }) => id === 'go')!.make(screen.desk, goal => { screen.desk.edit('new goal', { ...quest(), stages: quest().stages.map(stage => ({ ...stage, goals: [...stage.goals, goal] })) }); });
+    expect(screen.desk.picking!.all.slice(0, registry.places.size).map(({ name }) => name).sort()).toEqual([...registry.places.values()].map(({ name }) => name).sort()); screen.desk.picking!.pick(screen.desk.picking!.all.find(({ name }) => name === 'The Middle Stone')!.id);
+    expect(quest().stages[0]!.goals.at(-1)).toEqual({ id: 'go', kind: 'location', label: 'Go to The Middle Stone', place: 'place:middle_stone' }); expect(screen.played(quest()).faults).toEqual([]);
+  });
+  it('a spot can be given a name, and is a place from then on that every quest can use', () => {
+    const { screen, session, show, goal } = withGoal(); expect(show().some(({ id }) => id?.endsWith('.go.called'))).toBe(true); expect(screen.desk.newPlace("Bell's End!", GO)).toBe('place:bells_end');
+    expect(session.definitions.get('place:bells_end')).toEqual({ id: 'place:bells_end', kind: 'place', schemaVersion: 1, name: "Bell's End!", space: 'space:island', at: { tileX: 300, tileY: 310 }, radius: 5, shown: 'found' }); expect(screen.desk.newPlace("Bell's End!", GO)).toBe('place:bells_end_2');
+    expect(goal()).toEqual(GO); expect(screen.desk.newPlace('!!', GO)).toBeNull();
+  });
+  it('are moved in the place, not in the quest', () => {
+    const { screen, session, show, quest } = desk(); screen.show('quest:hearth_willowharbour_arrival'); const stage = quest().stages[0]!, was = quest(); screen.open(stage.id, 'goals'); screen.desk.open = `quest.goal.${stage.id}.reach_harbour`;
+    const page = show(), more = page.find(({ id }) => id === 'quest.place.willowharbour_landing.near.more')!; expect(said(page)).toContain('Willowharbour landing'); screen.app.root.focus.set(more); screen.app.root.key({ key: 'Enter' } as KeyboardEvent);
+    expect(session.definitions.get('place:willowharbour_landing')).toMatchObject({ radius: 9 }); expect(quest()).toEqual(was); expect(session.changes.map(({ id }) => id)).toEqual(['place:willowharbour_landing']);
+  });
+  it('can be asked for at a way: only while the player is there', () => {
+    const { screen } = desk(), pick = vi.fn(); screen.show('quest:fisherman_first_catch'); screen.desk.pick(screen.desk.aCondition('What must be so?', '', pick)); screen.desk.picking!.pick('place'); expect(screen.desk.picking!.all).toHaveLength(registry.places.size); screen.desk.picking!.pick('0');
+    expect(pick).toHaveBeenCalledWith({ inPlace: 'place:bob_farm' }); expect(screen.desk.words.condition({ inPlace: 'place:bob_farm' })).toBe("is at Farmer Bob's farm");
   });
 });
 
