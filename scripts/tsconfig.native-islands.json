@@ -47,6 +47,10 @@
     "cinderwake/apply.ts",
     "cinderwake/cliff-art.ts",
     "cinderwake-cliffs.test.ts",
-    "cinderwake-pieces.test.ts"
+    "cinderwake-pieces.test.ts",
+    "boat-ways.ts",
+    "boat-ways.test.ts",
+    "willowharbour-village/hero.ts",
+    "willowharbour-heroes.test.ts"
   ]
 }
