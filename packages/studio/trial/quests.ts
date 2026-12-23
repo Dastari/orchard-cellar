@@ -2,22 +2,21 @@ import '../src/shell/shell.css';
 import { bootstrapContentDefinitions, buildContentRegistry, contentDefinitionTransportValue, definitionSlug } from '@orchard/sim';
 import { loadUiKitArt, ui, uiFixed, UiRoot, UI_STUDIO_TOP, type UiElement } from '@orchard/ui/studio';
 import type { StudioFrameApp } from '../src/tools/paint/index.js';
-import { ItemSession } from '../src/tools/paint/item-session.js';
 import { StudioPictures } from '../src/tools/paint/pictures.js';
 import * as edit from '../src/tools/quests/edit.js';
 import { QuestScreen } from '../src/tools/paint/quest-screen.js';
+import { TalkSession } from '../src/tools/paint/talk-session.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../src/tools/items/model.js';
-import { STORY_DRAFT_KEY, STORY_DRAFT_KINDS } from '../src/tools/narrative/story-model.js';
 
 /** Development only: the quest page on the content of this checkout. No world, no sign-in, and nothing can go live from it. */
 if (!import.meta.env.DEV) throw new Error('quest_trial_is_for_development');
 const canvas = document.querySelector<HTMLCanvasElement>('#studio')!, scale = Number(new URLSearchParams(location.search).get('scale')) || 2, definitions = bootstrapContentDefinitions();
 const { registry } = buildContentRegistry(definitions.map(entry => ({ id: entry.id, kind: entry.kind, slug: definitionSlug(entry.id) ?? undefined, json: contentDefinitionTransportValue(entry) })));
-const root = new UiRoot({ scale: scale === 1 || scale === 3 ? scale : 2, label: 'Quests' }), session = new ItemSession(createItemsTool({ access: 'write', head: createItemsContentHeadSnapshot(definitions, 1n), kinds: STORY_DRAFT_KINDS, draftKey: STORY_DRAFT_KEY, createPublishAdapter: () => ({ publishContentChangeSet: () => Promise.reject(new Error('content_publish_unavailable')), restoreContentRevision: () => Promise.reject(new Error('content_restore_unavailable')) }) }), () => refresh());
+const root = new UiRoot({ scale: scale === 1 || scale === 3 ? scale : 2, label: 'Quests' }), session = new TalkSession(createItemsTool({ access: 'write', head: createItemsContentHeadSnapshot(definitions, 1n), kinds: ['npc', 'dialogue', 'quest'], createPublishAdapter: () => ({ publishContentChangeSet: () => Promise.reject(new Error('content_publish_unavailable')), restoreContentRevision: () => Promise.reject(new Error('content_restore_unavailable')) }) }), () => refresh());
 let mounted: UiElement | null = null, waits = false, down = false;
 const places = [{ name: 'Willowharbour', at: { tileX: 148, tileY: 398 }, words: 'The harbour town' }, { name: 'Lighthouse', at: { tileX: 201, tileY: 384 }, words: 'The east quay' }];
 const app = { root, registry, pictures: new StudioPictures(() => refresh(), () => null, () => registry), map: { places: () => places }, refresh: () => refresh() } as unknown as StudioFrameApp;
-class TrialQuests extends QuestScreen { override get session(): ItemSession { return session; } }
+class TrialQuests extends QuestScreen { override get session(): TalkSession { return session; } override get writable(): boolean { return true; } }
 const quests = new TrialQuests(app);
 function band(): UiElement {
   const { studio } = ui, many = session.changes.length, undo = session.undoName;

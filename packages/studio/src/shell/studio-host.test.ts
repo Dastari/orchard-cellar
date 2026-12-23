@@ -28,6 +28,9 @@ describe('one page for the new frame and the tools of before', () => {
     // The tool ends the press that asked for it first.
     expect(told).toHaveLength(2); settle(); expect(at()).toBe('/build/map'); expect(told.slice(2).filter(word => !word.endsWith('draws'))).toEqual(['tools close', 'frame /build/map']);
   });
+  it('has the talks in the new frame, also when a tool of before asks for one', async () => {
+    const { host, told, at, place, settle } = harness('/author/npcs'); host.mount(); expect(told).toEqual(['tools /author/npcs']); expect(place().leave('/author/dialogue')).toBe(true); settle(); await vi.waitFor(() => { expect(told).toContain('frame /author/dialogue'); }); expect(at()).toBe('/author/dialogue');
+  });
   it('has the items in the new frame and the item editor of before beside them', async () => {
     const { host, told, at, place } = harness('/author/items'); host.mount(); await vi.waitFor(() => { expect(told).toContain('frame /author/items'); }); told.length = 0;
     host.open(STUDIO_OLD_ITEMS_PATH); expect(told).toEqual(['frame sleeps', `tools ${STUDIO_OLD_ITEMS_PATH}`]); expect(at()).toBe(STUDIO_OLD_ITEMS_PATH);

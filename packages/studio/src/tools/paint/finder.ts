@@ -24,15 +24,16 @@ export class StudioFinder {
   }
   #all(): Found[] {
     if (this.#tools) return this.#open();
-    const { app } = this, { pictures } = app, map = app.map!, { session } = map, open = (act: () => void) => () => { app.go('map'); act(); };
+    const { app } = this, { pictures } = app, map = app.map!, { session } = map, waits = (app.content ? app.content.session?.changes ?? [] : session.changes).length, open = (act: () => void) => () => { app.go('map'); act(); };
     return [
       ...PAINT_SETS.map((set): Found => ({ name: set.name, words: set.words, kind: 'Paint', picture: () => pictures.terrain(set.sample), go: open(() => session.chooseSet(set.id)) })),
       ...MAP_JOBS.map((job): Found => ({ name: job.name, words: job.words, kind: 'Job', picture: () => { const sample = JOB_SAMPLES[job.id]; return sample ? pictures.terrain(sample) : { icon: job.id === 'check' ? 'warn' : 'search' }; }, go: open(() => map.job(job.id)) })),
-      { name: 'Undo', words: (app.screen === 'items' ? app.items.session?.undoName : session.undoName) ?? 'Nothing to take back', kind: 'Do', picture: { glyph: 'undo' }, go: () => { if (app.screen === 'items') app.items.session?.undo(); else session.undo(); } }, { name: 'Publish', words: session.changes.length === 0 ? 'Nothing waits' : session.changes.length === 1 ? '1 change waits' : `${session.changes.length} changes wait`, kind: 'Do', picture: { icon: 'load' }, go: open(() => map.togglePanel('publish')) },
+      { name: 'Undo', words: (app.content ? app.content.session?.undoName : session.undoName) ?? 'Nothing to take back', kind: 'Do', picture: { glyph: 'undo' }, go: () => { if (app.content) app.content.session?.undo(); else session.undo(); } }, { name: 'Publish', words: waits === 0 ? 'Nothing waits' : waits === 1 ? '1 change waits' : `${waits} changes wait`, kind: 'Do', picture: { icon: 'load' }, go: app.content ? () => app.content?.toggle('publish') : open(() => map.togglePanel('publish')) },
       { name: 'Layers', words: 'Show, hide and lock', kind: 'Do', picture: { glyph: 'layers' }, go: open(() => map.togglePanel('layers')) },
       ...this.#open(),
       ...map.places().map((place): Found => ({ name: place.name, words: 'Go there', kind: 'Place', picture: { icon: 'dot' }, go: open(() => map.goTo(place.at, 2)) })),
       ...map.things().slice(0, 500).map((entry): Found => ({ name: entry.name, words: `${entry.count} on this map`, kind: 'Thing', picture: () => pictures.prefab(entry.prefab), go: open(() => map.chooseThing(entry.prefab)) })),
+      ...(studioTools(app).some(({ path }) => path === '/author/dialogue') ? app.talk.session?.people() ?? [] : []).map((person): Found => ({ name: person.displayName, words: 'What they say', kind: 'Talk', picture: () => pictures.person(person.actorAsset), go: () => { app.talk.show(person.id); app.go('talk'); } })),
       ...[...(app.registry?.items.values() ?? [])].map((item): Found => ({ name: item.displayName, words: 'Item', kind: 'Item', picture: pictures.item(item.id), go: () => { app.items.show(item.id); app.go('items'); } })).filter(() => studioTools(app).some(({ path }) => path === '/author/items')),
     ];
   }

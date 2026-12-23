@@ -9,6 +9,7 @@ import {
   serializeContentDefinitionForTransport,
   type ContentValidationReport,
   type ItemContentDefinition,
+  type SupportedContentKind,
   type SupportedContentDefinition,
 } from '@orchard/sim';
 import type {
@@ -56,9 +57,8 @@ export interface CreateItemsToolOptions {
   readonly persistence?: ItemsDraftPersistenceAdapter;
   readonly assetPicker?: ItemsAssetPickerAdapter;
   readonly createPublishAdapter?: ItemsPublishAdapterFactory;
-  /** What this draft may change, and where it is kept. Absent: items, recipes, processes and shops. */
-  readonly kinds?: readonly SupportedContentDefinition['kind'][];
-  readonly draftKey?: string;
+  /** What this draft may change. Items, recipes, processes and shops when it does not say. */
+  readonly kinds?: readonly SupportedContentKind[];
 }
 
 function rows(definitions: readonly SupportedContentDefinition[]) {
@@ -115,14 +115,12 @@ export function verifyItemsContentHeadSnapshot(head: ItemsContentHeadSnapshot): 
   return verified;
 }
 
-type EditableKinds = readonly SupportedContentDefinition['kind'][];
-
-function parseEditableDefinition(value: unknown, kinds: EditableKinds): SupportedContentDefinition {
+function parseEditableDefinition(value: unknown, kinds: readonly string[]): SupportedContentDefinition {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error('invalid_items_definition');
   }
   const kind = (value as { readonly kind?: unknown }).kind;
-  if (typeof kind !== 'string' || !(kinds as readonly string[]).includes(kind)) throw new Error('unsupported_items_definition_kind');
+  if (typeof kind !== 'string' || !kinds.includes(kind)) throw new Error('unsupported_items_definition_kind');
   return parseContentDefinition(kind, value);
 }
 
@@ -185,7 +183,7 @@ function serializeDraft(
   return JSON.stringify(document);
 }
 
-function parseDraft(value: string, kinds: EditableKinds): ItemsDraftDocument {
+function parseDraft(value: string, kinds: readonly string[]): ItemsDraftDocument {
   let decoded: unknown;
   try {
     decoded = JSON.parse(value) as unknown;
@@ -226,11 +224,10 @@ interface ValidatedDraft {
 
 export class ItemsToolModel {
   readonly #access: ItemsToolAccess;
+  readonly #kinds: readonly string[];
   readonly #adapter: ItemsPublishAdapter | null;
   readonly #persistence: ItemsDraftPersistenceAdapter | null;
   readonly #assetPicker: ItemsAssetPickerAdapter | null;
-  readonly #kinds: EditableKinds;
-  readonly #draftKey: string;
   #history: readonly ContentRevisionRecord[];
   #remoteHead: ItemsContentHeadSnapshot;
   #baseDefinitions: readonly SupportedContentDefinition[];
@@ -245,7 +242,6 @@ export class ItemsToolModel {
   constructor(options: CreateItemsToolOptions) {
     this.#access = options.access;
     this.#kinds = options.kinds ?? ITEMS_TOOL_CONTENT_KINDS;
-    this.#draftKey = options.draftKey ?? ITEMS_TOOL_DRAFT_KEY;
     this.#remoteHead = verifyItemsContentHeadSnapshot(options.head ?? createItemsContentHeadSnapshot());
     this.#baseDefinitions = this.#remoteHead.definitions;
     this.#baseRevision = this.#remoteHead.revision;
@@ -411,15 +407,15 @@ export class ItemsToolModel {
 
   persistDraft(): void {
     if (this.#persistence === null) return;
-    if (this.#localIds().length === 0) this.#persistence.remove(this.#draftKey);
-    else this.#persistence.save(this.#draftKey, serializeDraft(
+    if (this.#localIds().length === 0) this.#persistence.remove(ITEMS_TOOL_DRAFT_KEY);
+    else this.#persistence.save(ITEMS_TOOL_DRAFT_KEY, serializeDraft(
       this.#baseRevision, this.#baseContentHash, this.#upserts, this.#deletes,
     ));
   }
 
   restorePersistedDraft(): ItemsToolSnapshot {
     this.#assertEditable();
-    const encoded = this.#persistence?.load(this.#draftKey);
+    const encoded = this.#persistence?.load(ITEMS_TOOL_DRAFT_KEY);
     if (encoded === null || encoded === undefined) return this.snapshot();
     const draft = parseDraft(encoded, this.#kinds);
     this.#upserts.clear();
@@ -444,7 +440,7 @@ export class ItemsToolModel {
     this.#baseRevision = this.#remoteHead.revision;
     this.#baseContentHash = this.#remoteHead.contentHash;
     this.#baseKnown = true;
-    this.#persistence?.remove(this.#draftKey);
+    this.#persistence?.remove(ITEMS_TOOL_DRAFT_KEY);
     return this.snapshot();
   }
 
@@ -460,7 +456,7 @@ export class ItemsToolModel {
       this.#baseRevision = next.revision;
       this.#baseContentHash = next.contentHash;
       this.#baseKnown = true;
-      if (localContentHash !== null) this.#persistence?.remove(this.#draftKey);
+      if (localContentHash !== null) this.#persistence?.remove(ITEMS_TOOL_DRAFT_KEY);
     }
     return this.snapshot();
   }

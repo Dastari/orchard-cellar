@@ -5,7 +5,7 @@ export const STUDIO_OLD_MAP_PATH = '/build/map/old';
 /** Where the item editor of before stays: every single fact, machines, shops, and what happens when a thing is used. */
 export const STUDIO_OLD_ITEMS_PATH = '/author/items/old';
 /** The pages of the new frame, with the address of the tool whose rights they need. Every other address belongs to a tool that still stands in the old one. */
-const FRAME_PATHS: Readonly<Record<string, string>> = { '/': '/build/map', '/build/map': '/build/map', '/author/items': '/author/items' };
+const FRAME_PATHS: Readonly<Record<string, string>> = { '/': '/build/map', '/build/map': '/build/map', '/author/items': '/author/items', '/author/dialogue': '/author/dialogue' };
 /** Tools of before beside a page that replaces them, and the address the old shell knows them by. */
 const OLD_PATHS: Readonly<Record<string, string>> = { [STUDIO_OLD_MAP_PATH]: '/build/map', [STUDIO_OLD_ITEMS_PATH]: '/author/items' };
 

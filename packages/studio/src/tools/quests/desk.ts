@@ -1,3 +1,5 @@
+import { DraftFields } from '../paint/draft-fields.js';
+import { onto } from './changes.js';
 import { parseContentDefinition, SKILL_TRACKS, type ContentRegistry, type SupportedContentDefinition } from '@orchard/sim';
 import type { QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestRewardContent } from '@orchard/sim/quest-engine';
 import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
@@ -27,7 +29,7 @@ const TILE = 256;
 /** The fields every panel of a quest is made of. A field keeps what is typed in it; when nobody types it says what the draft says. */
 export class QuestDesk {
   /** The part of a list that lies open. */ open: string | null = null; picking: Picking | null = null; #search = new CanvasTextEditor({ maxLength: 40, onChange: () => this.host.refresh() });
-  readonly #fields = new Map<string, CanvasTextEditor>(); readonly #takes = new Map<string, (value: string) => void>(); readonly #scrolls = new Map<string, number>(); #words: { readonly from: object; readonly value: QuestWords } | null = null;
+  readonly #fields = new DraftFields(); readonly #scrolls = new Map<string, number>(); #words: { readonly from: object; readonly value: QuestWords } | null = null;
   constructor(readonly host: DeskHost) {}
 
   /** Names from the draft: a person or a quest that is new has one too. */
@@ -36,16 +38,15 @@ export class QuestDesk {
     const live = this.host.live(), of = <K extends 'npc' | 'quest'>(kind: K) => new Map([...from].filter((entry): entry is [string, Extract<SupportedContentDefinition, { kind: K }>] => entry[1].kind === kind));
     const value = new QuestWords({ ...live, npcs: of('npc'), quests: of('quest') } as ContentRegistry); this.#words = { from, value }; return value;
   }
-  /** Changes that the game would not read are not taken, and say why. */
-  edit(name: string, value: SupportedContentDefinition, more = false): boolean {
-    try { return this.host.change(name, [parseContentDefinition(value.kind, value)], more); } catch (error: unknown) { this.host.refuse(error instanceof Error ? error.message : String(error)); return false; }
+  /** Changes that the game would not read are not taken, and say why. `base` is the reading of the draft that the change was made to. */
+  edit(name: string, value: SupportedContentDefinition, more = false, base?: SupportedContentDefinition): boolean {
+    try { return this.host.change(name, [parseContentDefinition(value.kind, base ? onto(base, value, this.host.content().get(value.id)) : value)], more); } catch (error: unknown) { this.host.refuse(error instanceof Error ? error.message : String(error)); return false; }
   }
 
   // ---------- fields ----------
-  editor(key: string, value: string, take: (value: string) => void, most = 60, multiline = false): CanvasTextEditor {
-    let made = this.#fields.get(key); if (!made) { let ready = false; made = new CanvasTextEditor({ value, maxLength: most, multiline, onChange: ({ value: next, focused }) => { if (ready && focused) this.#takes.get(key)?.(next); } }); ready = true; this.#fields.set(key, made); }
-    if (!made.snapshot().focused && made.snapshot().value !== value) made.setValue(value); this.#takes.set(key, take); return made;
-  }
+  editor(key: string, value: string, take: (value: string) => void, most = 60, lines = false): CanvasTextEditor { return this.#fields.field(key, value, take, { most, lines }); }
+  /** What was typed last goes into the draft. */
+  settle(): void { this.#fields.settle(); }
   text(id: string, name: string, value: string, set: (value: string) => void, options: { readonly most?: number; readonly none?: string } = {}): UiElement {
     return row([ui.text(name, { layout: { width: uiFixed(58) } }), ui.input({ id, label: name, editor: this.editor(id, value, next => { const said = next.trim(); if ((said !== '' || options.none !== undefined) && said !== value) set(said); }, options.most), readOnly: !this.host.writable(), ...(options.none === undefined ? {} : { placeholder: options.none }), layout: wide })]);
   }

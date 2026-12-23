@@ -5,7 +5,7 @@ import type { ItemsPublishAdapter } from './items/contracts.js';
 import { ITEMS_TOOL_ENGINE_VERSION } from './items/model.js';
 
 // A retained draft can outlive its original connection. Resolve authority again at dispatch.
-export function contentDraftPublisher({ controller, route }: Pick<StudioCanvasToolContext, 'controller' | 'route'>): ItemsPublishAdapter {
+export function contentDraftPublisher({ controller, route }: StudioCanvasToolContext): ItemsPublishAdapter {
   const environment = controller.session.snapshot().environment;
   const identity = controller.liveAdapter()?.view().identity;
   function current(expectedRevision: bigint) {
