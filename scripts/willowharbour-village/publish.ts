@@ -10,7 +10,9 @@
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
  *   2. `apply.ts --make-room`, then `native-island-publication.ts`: the new map and its verified chunks, offline.
  *   3. Stages the chunks that changed and calls `publishLiveMapWithChunks` with the revision it read, as Studio does.
- *      Where a player, person or animal stands on a place that becomes solid it waits and looks again, `--tries` times.
+ *      Where a player, a person or a horse stands on a place that becomes solid, or a boat would lose its water or its shore, it makes the map again
+ *      around them, three times at most: a player may be away for weeks, and a horse walks only while somebody is near. Then, and for wild animals,
+ *      it waits and looks again, `--tries` times.
  *   4. Reads the map back and writes `published.json`, `changed-chunks.json` and `undo/`.
  * It moves and deletes nothing of a player. It refuses when the content of the world is not the content of this checkout, when the
  * chunks do not belong to the map or to the art of this checkout, and when a dry run in <directory> saw another revision or content.
@@ -27,9 +29,10 @@ import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
-import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
+import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
+import { boatLine, boatsIn, isBoat, isWildAnimal, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
-import { solidTiles, WATER_BIRDS } from '../main-island/change.js';
+import { WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_ISLAND } from '../main-island/ground.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
@@ -120,13 +123,12 @@ export function thingsKey(tables: RowTables, { minX, minY, maxX, maxY }: Place =
   }
   return list.sort().join('\n');
 }
-const ANIMALS: ReadonlySet<string> = new Set(['chicken', 'rooster', 'pig', 'sheep', 'horse', 'cow', 'butterfly', 'snail', 'frog', 'duck', 'goose', 'swan', 'mouse', 'capybara', 'camel', 'scarab', 'vulture', 'bee']);
 /** The walkers that stand on one of `solid` right now. `deep`: the tiles of it with no free tile beside them. An animal at the edge walks out by
  * itself, the world allows every step out of a wall; on a whole island of animals one of them always stands at some edge. Water birds are at home on
- * water, the only solid ground that ever comes where they sit. */
+ * water, the only solid ground that ever comes where they sit. Boats are too: `boatsUnderMapChange` asks what they need. */
 export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: ReadonlySet<string> = solid): string[] {
-  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !WATER_BIRDS.has(String(row.kind)))
-    .map(row => ({ animal: ANIMALS.has(String(row.kind)), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person, animal or boat'} at ${tile}`));
+  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !WATER_BIRDS.has(String(row.kind)) && !isBoat(row))
+    .map(row => ({ animal: isWildAnimal(row), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
 }
 class NeedsDecision extends Error {}
 
@@ -152,7 +154,12 @@ export async function main(argv: readonly string[]): Promise<void> {
   };
   const must = async (script: string, ...args: string[]) => { const { code, out } = await run(script, ...args); if (code === 0) return out;
     const why = /^(?:\w*Error: )(.*)/mu.exec(out)?.[1] ?? out.trim().slice(-600); throw why.includes('need a decision') ? new NeedsDecision(`nothing was published: ${why}`) : new Error(`${script}: ${why}`); };
-  const rows = async () => { const { tables, refused } = await readRows(options.host, options.database, token); await save(at('rows.json'), { capturedAt: new Date().toISOString(), tables }); return { tables, refused }; };
+  const rows = async () => { let { tables, refused } = await readRows(options.host, options.database, token);
+    // Wake-up places, memory stones and the like are private. The world names their places to an Admin, without a word about whose they are.
+    if (refused.length > 0) try { const things = JSON.parse(await withTimeout('things_on_the_island', world.connection.procedures.thingsOnTheIsland({}), 60_000)) as RowTables;
+      tables = { ...tables, ...Object.fromEntries(refused.flatMap(table => things[table] === undefined ? [] : [[table, [...things[table]]]])) }; refused = refused.filter(table => things[table] === undefined);
+    } catch (error) { if (/timeout/u.test(String(error))) throw error; /* An older world has no such answer; what is not checked is said below. */ }
+    await save(at('rows.json'), { capturedAt: new Date().toISOString(), tables }); return { tables, refused }; };
   /** What the new map does to rows of a file. */
   const fates = async (file: string): Promise<RowReport[]> => {
     const { arrival } = place, report = file.replace(/\.json$/u, '-report.json');
@@ -160,6 +167,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     if (code !== 0 && code !== 2) throw new Error(`the check of the players' things could not run: ${out.trim().slice(-400)}`);
     return (await readJson<MapChangeReport>(report)).rows.filter(row => row.fate !== 'stays');
   };
+  /** What it does to boats, and with a report of closed tiles, which of them lie deep. */
+  const room = async (file: string, ...shut: string[]): Promise<RoomReport> => { await must('scripts/map-change-room.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--out', join(work, 'room.json'), ...shut); return readJson<RoomReport>(join(work, 'room.json')); };
   const name = (row: RowReport) => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`;
 
   try {
@@ -183,7 +192,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     /** Makes the map around what players own right now, then its chunks, and stages the ones the world lacks. */
     const make = async () => {
       if (undo) {
-        const landmarks = activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(live.mapRow.documentJson, landmarks);
+        const landmarks = activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(live.mapRow.documentJson, landmarks); await sleep(50); // The world wants an answer now and then.
         const back = withoutGoneTrees(base, parseMapDocumentV3(await wayBack(), landmarks), (await readJson<{ tables: RowTables }>(at('rows.json'))).tables);
         await save(join(work, 'candidate-map.json'), back); await save(join(work, 'candidate-delta.json'), createMapDocumentDelta(base, back));
       } else say((await must(maker[0]!, directory, '--rows', at('rows.json'), ...maker.slice(1), '--walkers-later')).trim());
@@ -192,7 +201,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       changed = [...new Set(manifest.chunks.map(head => head.contentHash))].filter(hash => !known.has(hash)); say(`${changed.length} of ${manifest.chunks.length} chunks change`);
       await save(at(undo ? 'undo-changed-chunks.json' : 'changed-chunks.json'), changed);
       if (mode === 'dry-run') return;
-      for (const hash of changed) await world.connection.reducers.stageWorldChunkBlob({ bytes: new Uint8Array(await readFile(join(work, 'verified-chunks', `${hash}.json`))) });
+      for (const hash of changed) await withTimeout('stage_chunk', world.connection.reducers.stageWorldChunkBlob({ bytes: new Uint8Array(await readFile(join(work, 'verified-chunks', `${hash}.json`))) }), 120_000);
       say('the changed chunks are in the world, not in use yet');
     };
     /** Every tile a walker could stand on that becomes solid or cut off: asked once, so the last look takes a second. */
@@ -200,12 +209,16 @@ export async function main(argv: readonly string[]): Promise<void> {
       const { minX, minY, maxX, maxY } = place, half = TILE_SIZE_FIXED / 2, tiles: object[] = [];
       for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) tiles.push({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId: 0 });
       await save(join(work, 'tiles.json'), { tables: { player_position: tiles } }); const shut = new Set((await fates(join(work, 'tiles.json'))).map(row => `${row.tileX},${row.tileY}`));
-      const walled = solidTiles(parseMapDocumentV3(await readFile(join(work, 'candidate-map.json'), 'utf8')));
-      return { shut, deep: options.change === 'village' ? shut : new Set([...shut].filter(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return walled(x - 1, y) && walled(x + 1, y) && walled(x, y - 1) && walled(x, y + 1); })) };
+      const key = (tables: RowTables) => JSON.stringify(boatsIn(tables).map(row => [row.id, row.x, row.y, row.facing].map(String)).sort());
+      const { boats: harmed, deep } = await room(at('rows.json'), '--shut', join(work, 'tiles-report.json')); let known = { key: key((await readJson<{ tables: RowTables }>(at('rows.json'))).tables), boats: harmed };
+      /** Asked again only when a boat has moved. */
+      const boats = async (tables: RowTables): Promise<readonly HarmedBoat[]> => { if (known.key !== key(tables)) known = { key: key(tables), boats: (await room(at('rows.json'))).boats }; return known.boats; };
+      return { boats, shut, deep: options.change === 'village' ? shut : new Set(deep) };
     };
     const { refused } = await rows(); if (refused.length > 0) say(`only the owner of the database can read these, so they are not checked: ${refused.join(', ')}`);
     await make();
     let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, checked = '', checks = 0;
+    const again = async () => { await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = ''; };
     for (let attempt = 1; ; attempt++) {
       const { tables } = await rows(), key = thingsKey(tables, place);
       if (checked !== key) {
@@ -213,17 +226,21 @@ export async function main(argv: readonly string[]): Promise<void> {
         const lost = (await fates(at('rows.json'))).filter(row => !walksAway(row) && !(undo && outOfReachAgain(row))); checked = key;
         if (lost.length > 0) { // Making the map again leaves wild trees and rocks out there. The undo has nothing to leave out.
           if (undo || made > 2) throw new NeedsDecision(`nothing was published, ${lost.length} rows of players need a decision: ${lost.slice(0, 8).map(name).join('; ')}`);
-          await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = '';
+          await again();
         }
         attempt--; continue;
       }
-      const standing = walkersOn(tables, solid.shut, solid.deep);
+      const boats = (await solid.boats(tables)).map(boatLine), still = walkersOn({ player_position: tables.player_position ?? [], world_npc: (tables.world_npc ?? []).filter(row => !isWildAnimal(row)) }, solid.shut);
+      // The map from before gives a boat no more than it had; it stays where it is, and nothing of it is lost.
+      if (undo && boats.length > 0) say(`with the old ground these boats are worse off: ${boats.join(', ')}`);
+      if (!undo && made <= 3 && boats.length + still.length > 0) { say(`making the map again around ${[...still, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
+      const standing = [...walkersOn(tables, solid.shut, solid.deep), ...(undo ? [] : boats)];
       if (standing.length > 0) { const why = `where something solid comes stands ${standing.slice(0, 5).join(', ')}`; if (mode === 'dry-run') { say(`would wait: ${why}`); break; } await wait(attempt, why); continue; }
       if (mode === 'dry-run') break;
       let refusal = ''; if (!undo) await save(at('publishing.json'), { ...seen, contentHash: predicted.contentHash, revision: predicted.revision, from: seen.revision });
       try {
-        await world.connection.reducers.publishLiveMapWithChunks({ mapId: predicted.mapId, expectedRevision: seen.revision, documentJson: await readFile(join(work, 'candidate-delta.json'), 'utf8'),
-          clientMutationId: `${mutation}-r${seen.revision}`, manifestJson: await readFile(join(work, 'candidate-manifest.json'), 'utf8'), contentHash: seen.registryHash, expectedChunkRevision: live.published.shadow!.revision });
+        await withTimeout('publish', world.connection.reducers.publishLiveMapWithChunks({ mapId: predicted.mapId, expectedRevision: seen.revision, documentJson: await readFile(join(work, 'candidate-delta.json'), 'utf8'),
+          clientMutationId: `${mutation}-r${seen.revision}`, manifestJson: await readFile(join(work, 'candidate-manifest.json'), 'utf8'), contentHash: seen.registryHash, expectedChunkRevision: live.published.shadow!.revision }), 180_000);
       } catch (error) { refusal = error instanceof Error ? error.message : String(error); }
       // A live world does not say why it refused, so look at what is there.
       await refreshLiveMapBase(world); const { mapRow } = now();
