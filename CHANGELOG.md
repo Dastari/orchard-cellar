@@ -4,6 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- The lamps of Willowharbour's quay, yards and gardens and its lighthouse light up from six in the evening to six in the morning, by the clock on your screen. Before, their pictures stayed dark.
 - Ready for new animals and people: every movement of a drawing can have its own speed, an animal can show its own pictures when it is hit, and people with a trade can be seen working at their place during their working hours. People drawn with a picture of themselves asleep lie in their bed at night, their head on the pillow. Everybody who is in the game today moves as before.
 
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
