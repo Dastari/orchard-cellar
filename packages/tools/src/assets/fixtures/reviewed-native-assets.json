@@ -1,7 +1,6 @@
 {
   "packages/assets/buildings/building_cf_cinder_tower.sprite.json": "0d0ec092e42ae8ccfaaa5ce9b9945568edbe5b9d1d4fcd6b02f2915b0b4cad95",
   "packages/assets/buildings/building_cf_coop.sprite.json": "10b8ed276fb4cdc27f1721f811755633a3d8444ef4fb294ea72b13180dc9b89a",
-  "packages/assets/buildings/building_cf_fisherman_hut.sprite.json": "2b046da013833e6c62e132dd90bbdcc03c02928676fcf7dcb608b206137f6035",
   "packages/assets/buildings/building_cf_greenhouse.sprite.json": "61ca08c16329a4f86b7a191e7b320353250e99e7a539801e22453702ac2f6fbe",
   "packages/assets/buildings/building_cf_hearth_barn.sprite.json": "c2a7aa50326f31de3dd640122909107cbe8f5311a1c3158960effd2b7dc16f11",
   "packages/assets/buildings/building_cf_hearth_carpenter.sprite.json": "29bfb53f01723db4be07bc9520ebfe84e4946083851288e6dce483ecb8089332",
@@ -549,7 +548,6 @@
   "packages/assets/props/prop_cf_dungeon_door_closed.sprite.json": "50bdf93a8f4978d0b9ac7925c32e7ff0480f9811878747b87b9115c2f96647f7",
   "packages/assets/props/prop_cf_dungeon_doorway.sprite.json": "f349d30711288876f792e4c1cf9c96c6b87865a71e8601f74bdcb2df501f8b6b",
   "packages/assets/props/prop_cf_farm_grave.sprite.json": "9efe7b50d05b0a2bf02af633b87942c858e2ceeede1fa0f68a10c87f6f81459a",
-  "packages/assets/props/prop_cf_fishing_dock.sprite.json": "0c19b0fb0ab0601ac3435de8182c6e6ef66f41c5b38de0026d59e110dd9b11ae",
   "packages/assets/props/prop_cf_flowers_gold.sprite.json": "eb60e1e173126dc556933f24ecd471242cfba14c577464da630ecc6bc3aa62af",
   "packages/assets/props/prop_cf_flowers_pink.sprite.json": "e8cb8315cee2fb8270c694944a96ae6588216e338e4980b1a40c7d711a9a1007",
   "packages/assets/props/prop_cf_furnace.sprite.json": "2c4e63665fcae44d514b768a30641c8fef1fbba4f5930d94880ec20446b8392c",
@@ -680,7 +678,6 @@
   "packages/assets/props/prop_cf_interior_bookshelf.sprite.json": "c4925bb0b0f6338ec0ff83cf457b2d2392427e400168e69b1f1b4277cd72894b",
   "packages/assets/props/prop_cf_interior_door.sprite.json": "4e75f0634b65f563e98b8008f4d90727d43181e206dbe9c1825cd0aa1c9b76e9",
   "packages/assets/props/prop_cf_interior_table.sprite.json": "6886a5f1235469e09f93d24b320d90b425512bd57990af8c40f56c2ddedd7d9a",
-  "packages/assets/props/prop_cf_poi_rock_small.sprite.json": "b87fcf5ebc91187d4099fcb10f22203a76a49132af33303e0885f6c36868cb94",
   "packages/assets/props/prop_cf_pond.sprite.json": "75c5e1dd6b23a97b72a622c8bbeb069aa462d9bb1fe0b327b5d2003c5c5dded0",
   "packages/assets/props/prop_cf_sign.sprite.json": "e92c3d8140df44b005704889fe820fefca6406a2a78072c148a201f728e164a2",
   "packages/assets/props/prop_cf_sprinkler.sprite.json": "b79f32eac4e93760df5845fa152ebec384a8b3ea0ce1606731682ed75ff07ad8",
