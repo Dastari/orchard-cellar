@@ -45,6 +45,11 @@ describe('publishing the village', () => {
     const map = createLiveIslandMapDocument(), tree = (id: string) => ({ id, originTileX: 300, originTileY: 300 + Number(id), tileX: 302, tileY: 300 + Number(id) }), live = { ...map, resourcePlacements: [tree('1'), tree('2')] };
     expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }, { id: 2 }] })).toBe(map);
     expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }] }).resourcePlacements).toEqual([tree('2')]);
+    // Somebody who is away stands where the first tree would go back to, or put a chest there: it stays where it is.
+    const both = [{ id: 1, kind: 'tree_oak', tileX: 302, tileY: 301 }, { id: 2, kind: 'tree_oak', tileX: 302, tileY: 302 }], ground = { ...map, cells: { ...map.cells, ...Object.fromEntries([301, 302].map(y => [`302,${y}`, { elevation: 0, surface: 'grass' as const, biome: 'meadow' as const }])) }, objects: [] };
+    for (const rows of [{ player_position: [{ x: 300 * TILE_SIZE_FIXED + 20, y: 301 * TILE_SIZE_FIXED + 128, spaceId: 0 }] }, { world_chest: [{ id: 9, tileX: 300, tileY: 301, spaceId: 0 }] }])
+      expect(withoutGoneTrees(live, ground, { world_resource: both, ...rows }).resourcePlacements).toEqual([tree('1')]);
+    expect(withoutGoneTrees(live, ground, { world_resource: both, player_position: [{ x: 300 * TILE_SIZE_FIXED, y: 310 * TILE_SIZE_FIXED, spaceId: 0 }] })).toBe(ground);
   });
 
   it('waits for walkers and notices when something is put down', () => {
