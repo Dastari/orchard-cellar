@@ -39,7 +39,7 @@ import {
 } from './freight-voyage-helpers.js';
 
 const port = Number(process.argv[2]);
-const mapPath = process.argv[3];
+const mapPath = process.argv[3]!;
 assert(Number.isInteger(port) && port > 3000 && port <= 65535, 'Expected valid loopback port');
 assert(typeof mapPath === 'string' && mapPath.length > 0, 'Expected local live-map.json path');
 
