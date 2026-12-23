@@ -3,6 +3,7 @@
 # disposable local SpacetimeDB world. Only the disposable local auth seams
 # change inside the temporary workspace; client 1 is an unenrolled regular player.
 # Pass orchard or cinderwake as the second argument to choose the voyage.
+# WORLD_CHECK=sailing-trial runs the new helm of ships (Ship-D1) in the same kind of world instead.
 set -euo pipefail
 umask 077
 
@@ -128,5 +129,7 @@ if grep -E '(^Error: Uncaught|^Error: Errors occurred:|could not extract schema|
 fi
 grep -E "Created new database|Updated database|Migrat|Updating database" publish.log || true
 
-cp "$root"/scripts/freight-voyage-check.ts "$root"/scripts/freight-voyage-helpers.ts scripts/
-timeout 600 node node_modules/tsx/dist/cli.mjs scripts/freight-voyage-check.ts "$port" "$map" "${2:-cinderwake}"
+check=${WORLD_CHECK:-freight-voyage}
+cp "$root"/scripts/{freight-voyage,sailing-trial}-*.ts scripts/
+git -C "$root" archive "$ref" packages/client/src/{ship-helm.ts,net/helm-prediction.ts,net/netcode.ts} | tar -x
+timeout 600 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$map" "${2:-cinderwake}"
