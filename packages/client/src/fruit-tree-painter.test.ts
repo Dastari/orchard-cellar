@@ -81,7 +81,7 @@ describe('authoritative fruit tree rendering', () => {
     const stumps = [art.treeFruitStumpSmall, art.treeFruitStumpMedium, art.treeFruitStump];
     for (let growthStage = 1; growthStage <= 3; growthStage++) {
       const resource = { ...ripe, fruitReadyAtTick: 20n, growthStage };
-      expect(render(resource).drawImage.mock.calls[0]![0]).toBe(stages[growthStage - 1]!.image);
+      expect(render(resource, 10n, [0, 0], growthStage === 3 ? 5 : 0).drawImage.mock.calls[0]![0]).toBe(stages[growthStage - 1]!.image);
       expect(render({ ...resource, depleted: true }).drawImage.mock.calls[0]![0]).toBe(stumps[growthStage - 1]!.image);
     }
   });
