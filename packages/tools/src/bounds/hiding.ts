@@ -60,18 +60,24 @@ function drawnTop(frames: readonly FramePixels[], columns: FootBox | null): numb
   for (let y = -Math.max(...frames.map(frame => frame.anchor[1])); y < 0; y += 0.5) if (count([left, y, right, y + 0.5]) > 0) return y;
   return 0;
 }
+export interface BackEdge { readonly height: number; /** Where the feet end now, and where the height puts that edge. */ readonly stated: number; readonly real: number; readonly from: number; readonly to: number }
 /** A thing stands on its footprint and rises by its height, so its top is drawn `height` above the back edge of the
  * footprint. Too thin a footprint lets people walk into the back of it; too deep a one is a wall on open ground. */
+export function backEdges({ height, feet }: Pick<ObjectBounds, 'feet' | 'height'>, frames: readonly FramePixels[]): readonly BackEdge[] {
+  if (height === undefined) return [];
+  const edge = (each: number, boxes: readonly FootBox[], columns: FootBox | null): BackEdge => ({
+    height: each, stated: Math.min(...boxes.map(box => box[1])), real: Math.round(drawnTop(frames, columns) + each), from: Math.min(...boxes.map(box => box[0])), to: Math.max(...boxes.map(box => box[2])),
+  });
+  return typeof height === 'number' ? [edge(height, feet, null)] : height.map((each, index) => edge(each, [feet[index]!], feet[index]!));
+}
 export function depthProblem(bounds: Pick<ObjectBounds, 'feet' | 'height'>, frames: readonly FramePixels[]): string | null {
   const { height, feet } = bounds;
   if (height === undefined) return 'covers a whole player, but states no `height`';
   if (typeof height !== 'number' && height.length !== feet.length) return `states ${height.length} heights for ${feet.length} boxes`;
-  const parts = typeof height === 'number' ? [{ height, top: Math.min(...feet.map(box => box[1])), columns: null }]
-    : height.map((each, index) => ({ height: each, top: feet[index]![1], columns: feet[index]! }));
-  for (const part of parts) {
-    if (part.height <= 0) return 'has no height; leave it out for flat things';
-    const back = Math.round(drawnTop(frames, part.columns) + part.height), off = part.top - back;
-    if (Math.abs(off) > DEPTH_PIXELS) return `blocks ${Math.abs(off)} px too ${off > 0 ? 'little' : 'much'} ground at its back: it is ${part.height} high, so its back edge stands at ${back}, not at ${part.top}`;
+  for (const { height: high, stated, real } of backEdges(bounds, frames)) {
+    if (high <= 0) return 'has no height; leave it out for flat things';
+    const off = stated - real;
+    if (Math.abs(off) > DEPTH_PIXELS) return `blocks ${Math.abs(off)} px too ${off > 0 ? 'little' : 'much'} ground at its back: it is ${high} high, so its back edge stands at ${real}, not at ${stated}`;
   }
   return null;
 }

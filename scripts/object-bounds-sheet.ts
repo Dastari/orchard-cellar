@@ -10,14 +10,14 @@
  * One cell shows the object (red: blocked; yellow: the line at which an actor changes from behind to in front; cross:
  * anchor), then a player at the nearest reachable place north, south, west and east, then at the four corners. The check
  * picture shows players who walked as far as they can from every side, one deep behind, then the ground: red what the
- * footprint blocks, blue the free ground the picture covers, green free ground under an arch. Whoever is covered shows
+ * footprint blocks, blue the free ground the picture covers, green free ground under an arch, white the back edge by its height. Whoever is covered shows
  * through a round hole, about as in the game.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Canvas, createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
 import { objectBounds, playerHitboxBounds, FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
-import { coveredShare } from '../packages/tools/src/bounds/hiding.js';
+import { backEdges, coveredShare } from '../packages/tools/src/bounds/hiding.js';
 import { SpritePixels, drawnFoot, type FramePixels } from '../packages/tools/src/bounds/pixels.js';
 import { objectBoundsSubjects, type Box, type Picture, type Subject } from './object-bounds-subjects.js';
 
@@ -108,6 +108,10 @@ function panel(context: SKRSContext2D, subject: Subject, shape: Shape, x: number
   for (const [l, , r] of assets === undefined ? [] : objectBounds(subject.pictures.at(-1)!.asset)?.under ?? []) context.fillRect(x + l * zoom, y + foot[1] * zoom, (r - l) * zoom, (foot[3] - foot[1]) * zoom);
   context.fillStyle = 'rgba(255,0,0,0.45)'; context.strokeStyle = '#ff2020'; context.lineWidth = 1;
   for (const [l, t, r, b] of shape.boxes) { context.fillRect(x + l * zoom, y + t * zoom, (r - l) * zoom, (b - t) * zoom); context.strokeRect(x + l * zoom + 0.5, y + t * zoom + 0.5, (r - l) * zoom - 1, (b - t) * zoom - 1); }
+  // White: where the back edge stands by the height of the thing.
+  const subjectBounds = assets === undefined ? null : objectBounds(subject.pictures.at(-1)!.asset), drawing = subjectBounds && sprite(subject.pictures.at(-1)!)?.frame;
+  context.fillStyle = '#ffffff';
+  if (subjectBounds && drawing) for (const { real, from, to } of backEdges(subjectBounds, [drawing])) context.fillRect(x + from * zoom, y + real * zoom - 1, (to - from) * zoom, 2);
   if (depth !== null) { context.fillStyle = '#ffe14d'; context.fillRect(x - Math.max(12, foot[2] + 4) * zoom, y + depth * zoom, Math.max(12, foot[2] + 4) * 2 * zoom, 1); }
   context.fillStyle = '#39c6ff'; context.fillRect(x - 4, y, 9, 1); context.fillRect(x, y - 4, 1, 9);
 }
