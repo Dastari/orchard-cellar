@@ -467,6 +467,10 @@ describe('the sawmill and the crusher, which are content rows only', () => {
     for (const gem of ['amethyst', 'emerald', 'ruby', 'sapphire', 'topaz'])
       expect(made('crusher', [`${gem}_ore`, 2])).toMatchObject({ input: [], output: [{ kind: `${gem}_dust`, count: 8 }] });
   });
+  it('grinds the raw goods of the spells as the mortar does', () => {
+    expect(made('crusher', ['crystal_shard', 25])).toMatchObject({ input: [], output: [{ kind: 'charged_dust', count: 5 }] });
+    expect(made('crusher', ['quartz', 2])).toMatchObject({ input: [], output: [{ kind: 'crystal_shard', count: 16 }] });
+  });
   it('work in one line: a hopper feeds the crusher, and one shaft turns both', () => {
     let w = build(['waterwheel', 1, 1], ['sawmill', 2, 2], ['hopper', 5, 3, 'north'], ['belt_corner', 5, 2, 'east'], ['shaft', 5, 1], ['crusher', 6, 2], ['belt_straight', 8, 2], ['bin', 9, 2]);
     w.machines[1]!.input = [{ kind: 'wood', count: 1 }];

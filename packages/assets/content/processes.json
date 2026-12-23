@@ -85,6 +85,23 @@
     "ticksPerUnit": 200
   },
   {
+    "id": "process:crush_crystal_shard",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:crystal_shard",
+      "count": 25
+    },
+    "outputs": [
+      {
+        "item": "item:charged_dust",
+        "count": 5
+      }
+    ],
+    "ticksPerUnit": 1000
+  },
+  {
     "id": "process:crush_emerald",
     "kind": "process",
     "schemaVersion": 1,
@@ -100,6 +117,86 @@
       }
     ],
     "ticksPerUnit": 200
+  },
+  {
+    "id": "process:crush_fireleaf",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:fireleaf",
+      "count": 25
+    },
+    "moreInputs": [
+      {
+        "item": "item:coal",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:fire_salt",
+        "count": 5
+      }
+    ],
+    "ticksPerUnit": 1000
+  },
+  {
+    "id": "process:crush_graveroot",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:graveroot",
+      "count": 25
+    },
+    "moreInputs": [
+      {
+        "item": "item:bone",
+        "count": 2
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:grave_dust",
+        "count": 5
+      }
+    ],
+    "ticksPerUnit": 1000
+  },
+  {
+    "id": "process:crush_moonwort",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:moonwort",
+      "count": 25
+    },
+    "outputs": [
+      {
+        "item": "item:moon_powder",
+        "count": 5
+      }
+    ],
+    "ticksPerUnit": 1000
+  },
+  {
+    "id": "process:crush_quartz",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crusher",
+    "input": {
+      "item": "item:quartz",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:crystal_shard",
+        "count": 8
+      }
+    ],
+    "ticksPerUnit": 100
   },
   {
     "id": "process:crush_ruby",

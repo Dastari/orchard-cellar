@@ -91,6 +91,8 @@ export function supplyGraph(registry: ContentRegistry) {
   }
   // The undead of the delve leave a little; the server rolls it (`findDelveEssence`).
   if (evidence.has('item:arcane_essence')) source('item:arcane_essence', 'encounter', 'enemy:rogue_skeleton');
+  // One deep cellar wall in four (`cellarWallHoldsQuartz`).
+  if (evidence.has('item:quartz')) source('item:quartz', 'loot', 'cellar_wall');
   // Mark turns an empty memory stone into the stone of a land; its last journey wears it out (`memory-stones.ts` of the world).
   for (const item of registry.items.values()) if (!item.retired && item.tags.includes('magic.marked_stone')) source(item.id, 'spell', 'spell:mark');
   for (const q of registry.quests.values()) {
