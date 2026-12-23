@@ -232,10 +232,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Learn Hearth Recall and Blink in the Magic skills, then put them on your hotbar.',
     'Hearth Recall takes you to your own hearth. Stand still for eight seconds.',
     'Blink: tap its slot, then tap a place up to three tiles away.',
+    'Portal: tap its slot and choose a stone. Tap Step through beside the door.',
   ], entries: [
     'Hearth Recall (Magic 6) takes you to your own hearth from anywhere on the islands. Stand still for eight seconds; a step or a hit breaks it, and then it costs nothing. It rests for 20 minutes.',
     'Blink (Magic 14) moves you at once, up to three tiles, four at rank 2. It crosses a brook or a fallen tree, never a wall, a gate or a cliff, and only goes where you could also walk.',
-    'The rules for lodestones count for Hearth Recall too: no fight in the last ten seconds, no delve, no cargo.',
+    'Portal (Magic 30) tears a door of light to a stone you have woken. It costs 80 Mana and 8 Essence, needs three awake lodestones and rests for 15 minutes.',
+    'The door stands for 30 seconds and lets eight people through, you among them. Press E beside it. Friends may use it to a stone they have not woken, but never past a gate they have not passed. It dims and beats before it shuts, and it leads one way.',
+    'The rules for lodestones count for Hearth Recall and for stepping through a door too: no fight in the last ten seconds, no delve, no cargo.',
   ] },
   { title: 'Boats and cargo', touchEntries: [
     'Select a boat on the hotbar. Aim at open water near shore and tap F to launch.',

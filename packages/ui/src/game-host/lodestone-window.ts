@@ -21,6 +21,7 @@ export interface GameLodestoneRow {
 export interface GameLodestoneModel {
   readonly title: string; readonly essence: number; readonly rows: readonly GameLodestoneRow[];
   /** What holds for every way from here now, such as the rest that is still to be waited. */ readonly notice: string; readonly warns: boolean;
+  /** What the button beside a way says; `Go` if not said. */ readonly action?: string;
 }
 export interface GameLodestoneWindowOptions {
   readonly model: GameLodestoneModel; readonly art?: UiKitArt; readonly pictures?: CanvasImageSource;
@@ -47,7 +48,7 @@ function picture(row: GameLodestoneRow, strip: () => CanvasImageSource | undefin
 /** The ways that lead from a lodestone: every stone, what it costs to go there and why not. */
 export class GameLodestoneWindow {
   readonly root: UiRoot;
-  private readonly list: UiElement; private readonly foot: UiElement; private readonly held: UiElement;
+  private readonly list: UiElement; private readonly foot: UiElement; private readonly body: UiElement; private readonly held: UiElement;
   private shown = '';
   pictures: CanvasImageSource | undefined;
   constructor(private readonly options: GameLodestoneWindowOptions) {
@@ -55,20 +56,23 @@ export class GameLodestoneWindow {
     this.list = uiFlex({ direction: 'column', gap: 4, alignSelf: 'stretch', shrink: 0 });
     this.held = uiFact({ name: 'Essence in your bag', value: '0', tone: 'accent' });
     this.foot = uiText('', { overflow: 'wrap', layout: { alignSelf: 'stretch' } });
-    const window = uiWindow({ id: 'lodestone', title: options.model.title, frame: 'arcane', onClose: options.onClose, layout: { gap: 8, width: uiFixed(236) }, children: [this.held, this.list, this.foot] });
+    // Why no way is open stands above the stones, because on a phone the end of the list is out of sight.
+    this.body = uiFlex({ direction: 'column', gap: 8, alignSelf: 'stretch', shrink: 0 });
+    const window = uiWindow({ id: 'lodestone', title: options.model.title, frame: 'arcane', onClose: options.onClose, layout: { gap: 8, width: uiFixed(236) }, children: [this.held, this.body] });
     this.root = new UiRoot({ art: options.art, label: options.model.title });
     this.root.mount(uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [window])); this.update(options.model);
   }
-  private row(row: GameLodestoneRow): UiElement {
+  private row(row: GameLodestoneRow, action = 'Go'): UiElement {
     const ground = UI_GROUNDS.rune, name = uiText(row.name, { role: 'label', overflow: 'ellipsis', layout: { alignSelf: 'stretch' } }), note = uiText(row.note, { overflow: 'wrap', maxLines: 2, layout: { alignSelf: 'stretch' } });
     name.setProps({ ink: row.known ? ground.text : ground.muted }); note.setProps({ ink: row.shut && row.known ? ground.bad : ground.muted });
     return uiFlex({ direction: 'row', align: 'center', gap: 8, alignSelf: 'stretch', shrink: 0 }, [picture(row, () => this.pictures), uiFlex({ direction: 'column', gap: 2, width: 'grow' }, [name, note]),
-      ...(row.known ? [uiButton({ id: `lodestone.go.${row.id}`, label: 'Go', ariaLabel: `Travel to ${row.name}`, tone: 'success', size: 'sm', disabled: row.shut, layout: { width: uiFixed(30), shrink: 0 }, onPress: () => this.options.onTravel(row.id) })] : [])]);
+      ...(row.known ? [uiButton({ id: `lodestone.go.${row.id}`, label: action, ariaLabel: action === 'Go' ? `Travel to ${row.name}` : `${action} a door to ${row.name}`, tone: 'success', size: 'sm', disabled: row.shut, layout: { width: uiFixed(action.length > 2 ? 40 : 30), shrink: 0 }, onPress: () => this.options.onTravel(row.id) })] : [])]);
   }
   update(model: GameLodestoneModel): void {
     const key = JSON.stringify(model); if (key === this.shown) return; this.shown = key;
-    this.held.setProps({ value: String(model.essence) }); this.list.replaceChildren(model.rows.map(row => this.row(row)));
-    this.foot.setProps({ text: model.notice, ink: model.warns ? UI_GROUNDS.rune.warn : UI_GROUNDS.rune.muted }); this.root.invalidate(true);
+    this.held.setProps({ value: String(model.essence) }); this.list.replaceChildren(model.rows.map(row => this.row(row, model.action)));
+    this.foot.setProps({ text: model.notice, ink: model.warns ? UI_GROUNDS.rune.warn : UI_GROUNDS.rune.muted });
+    this.body.replaceChildren(model.warns ? [this.foot, this.list] : [this.list, this.foot]); this.root.invalidate(true);
   }
   resize(width: number, height: number, dpr: number, scale: number, touch: boolean): void {
     const { root } = this; root.setScale(scale); root.setZoom(inventoryMenuZoom(touch, Math.floor(width / scale), Math.floor(height / scale), true)); root.resize(width, height, dpr); root.arrange();

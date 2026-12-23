@@ -1,10 +1,10 @@
 import {
-  FIXED_UNITS_PER_PIXEL as U, RESIDENCE_ENTRY_TILE, TILE_SIZE_FIXED as T, blinkTarget, runtimeResourceObstacle, survivalResourceObstacle, tileAnchor, travelLanding,
+  FIXED_UNITS_PER_PIXEL as U, RESIDENCE_BED_TILE, RESIDENCE_ENTRY_TILE, TILE_SIZE_FIXED as T, TRAVEL, anchorTile, blinkTarget, lodestoneNetwork, portalPlace, refusePortalPlace, runtimeResourceObstacle, survivalResourceObstacle, tileAnchor, travelLanding,
   type CollisionObstacle, type Vec2Fixed,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
 import type { SpellBehaviour, SpellMoment } from './spell-kinds.js';
-import { depart, refuseJourney, say } from './travel.js';
+import { depart, hasWoken, openPortal, payEssence, portalLanding, refuseEssence, refuseGate, refuseJourney, say, type Traveller } from './travel.js';
 
 /**
  * The spells of the road Ways: they move their caster. The common path (`overworld-magic.ts`) has seen to the staff, the
@@ -66,6 +66,49 @@ export const home: SpellBehaviour = {
   release(moment) {
     const { ctx, s, player, tick, practise } = moment, landing = homeLanding(moment);
     if (typeof landing !== 'string') { practise(); depart(ctx, s, player, 'hearth', landing, tick); }
+    return { flightTicks: 0, stayTicks: 1 };
+  },
+};
+
+/** What a door must keep away from: house doors and gates, beds, whoever sells there, lodestones and other doors of light. */
+function portalKeepsOff({ ctx, s, player }: SpellMoment): { tileX: number; tileY: number }[] {
+  const at = anchorTile(player), near = 8, tiles: { tileX: number; tileY: number }[] = [], keep = (tileX: number, tileY: number): void => { if (Math.abs(tileX - at.tileX) <= near && Math.abs(tileY - at.tileY) <= near) tiles.push({ tileX, tileY }); };
+  for (const gate of ctx.db.space_portal.iter()) if (gate.fromSpace === player.spaceId) keep(gate.fromTileX, gate.fromTileY); else if (gate.toSpace === player.spaceId) keep(gate.toTileX, gate.toTileY);
+  const network = lodestoneNetwork(s.contentRegistry(ctx)); if (network?.spaceId === player.spaceId) for (const stone of network.stones) { keep(stone.tileX, stone.tileY); keep(stone.tileX + 1, stone.tileY); }
+  for (const other of ctx.db.travel_portal.iter()) if (other.spaceId === player.spaceId) { const { tileX, tileY } = anchorTile(other); keep(tileX, tileY); }
+  if (s.homesteadForSpace(ctx, player.spaceId)?.residenceSpaceId === player.spaceId) keep(RESIDENCE_BED_TILE.tileX, RESIDENCE_BED_TILE.tileY);
+  const reach = near * T, from = { x: chunkAt(player.x - reach), y: chunkAt(player.y - reach) }, to = { x: chunkAt(player.x + reach), y: chunkAt(player.y + reach) };
+  for (let x = from.x; x <= to.x; x += 1) for (let y = from.y; y <= to.y; y += 1) {
+    for (const { kind, tileX, tileY, carriedBy } of ctx.db.world_placeable.by_chunk.filter([player.spaceId, x, y])) if (carriedBy === undefined && /(?:^|_)(?:bed|bunk|door|gate|counter|stall)(?:_|$)/u.test(kind)) keep(tileX, tileY);
+    for (const npc of ctx.db.world_npc.by_chunk.filter([player.spaceId, x, y])) if ((ctx.db.world_merchant.npcId.find(npc.id)?.shopId ?? '') !== '') { const { tileX, tileY } = anchorTile(npc); keep(tileX, tileY); }
+  }
+  return tiles;
+}
+/** The stone a door is to lead to, or why it cannot. */
+function portalGoal(moment: SpellMoment) {
+  const { ctx, s, cast, player } = moment, network = lodestoneNetwork(s.contentRegistry(ctx)), stone = network?.byId.get(cast.subject);
+  if (!network || !stone) return 'Choose a lodestone';
+  if (s.spaceIsDelve(ctx, player.spaceId)) return 'No door leads out of a delve';
+  if ([...ctx.db.player_lodestone.by_identity.filter(player.identity)].length < TRAVEL.portal.stones) return `Wake ${TRAVEL.portal.stones} lodestones first`;
+  if (!hasWoken(ctx, player.identity, stone.id)) return `You have not woken the ${stone.name}`;
+  return refuseGate(ctx, s, player.identity, stone) ?? refuseEssence(ctx, s, player.identity, TRAVEL.portal.essence) ?? { network, stone };
+}
+/** A door of light to a lodestone, for eight people and half a minute. Going through is a journey, opening it is none. */
+export const portal: SpellBehaviour = {
+  place(moment) {
+    const { ctx, s, cast, player, tick } = moment, keep = portalKeepsOff(moment), collision = s.collisionForSpace(ctx, player.spaceId);
+    // Once it gathers it stays where everyone sees it, unless something has come to stand there.
+    const chosen = tick > cast.start ? anchorTile({ x: cast.aimX, y: cast.aimY }) : null, place = chosen === null ? portalPlace(player, player.facing, collision, keep) : refusePortalPlace(player, chosen, collision, keep) ?? chosen;
+    if (typeof place !== 'string') return tileAnchor(place.tileX, place.tileY);
+    return told(moment, place === 'too_near' ? 'Too near to a door, a bed, a shop or a lodestone' : 'There is no free ground for a door here')!;
+  },
+  refuse(moment) {
+    const goal = portalGoal(moment), landing = typeof goal === 'string' ? goal : portalLanding(moment.ctx, moment.s, goal.network, goal.stone);
+    return told(moment, typeof landing === 'string' ? landing : null);
+  },
+  release(moment) {
+    const { ctx, s, cast, player, tick, practise } = moment, goal = portalGoal(moment), landing = typeof goal === 'string' ? goal : portalLanding(ctx, s, goal.network, goal.stone);
+    if (typeof goal !== 'string' && typeof landing !== 'string') { payEssence(ctx, s, player.identity, TRAVEL.portal.essence); practise(); openPortal(ctx, player as Traveller, goal.network, goal.stone, { x: cast.aimX, y: cast.aimY }, landing, tick); }
     return { flightTicks: 0, stayTicks: 1 };
   },
 };

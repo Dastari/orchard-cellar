@@ -130,6 +130,7 @@ import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
 import EnterAsCharacterReducer from "./enter_as_character_reducer";
+import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
@@ -375,6 +376,7 @@ import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
+import TravelPortalRow from "./travel_portal_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
 import VisitedMachineRow from "./visited_machine_table";
@@ -717,6 +719,25 @@ const tablesSchema = __schema({
       { name: 'travel_passage_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, TravelPassageRow),
+  travelPortal: __table({
+    name: 'travel_portal',
+    indexes: [
+      { accessor: 'by_door', name: 'travel_portal_door_idx_btree', algorithm: 'btree', columns: [
+        'door',
+      ] },
+      { accessor: 'id', name: 'travel_portal_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_chunk', name: 'travel_portal_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'travel_portal_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, TravelPortalRow),
   willowCart: __table({
     name: 'willow_cart',
     indexes: [
@@ -1797,6 +1818,7 @@ const reducersSchema = __reducers(
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
   __reducerSchema("enter_as_character", EnterAsCharacterReducer),
+  __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
@@ -1983,6 +2005,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "travel_cast": Omit<typeof tablesSchema.schemaType.tables["travelCast"], "accessorName"> & { readonly accessorName: "travel_cast" };
     /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
     readonly "travel_passage": Omit<typeof tablesSchema.schemaType.tables["travelPassage"], "accessorName"> & { readonly accessorName: "travel_passage" };
+    /** @deprecated Use `travelPortal` instead. This alias will be removed in the next major version. */
+    readonly "travel_portal": Omit<typeof tablesSchema.schemaType.tables["travelPortal"], "accessorName"> & { readonly accessorName: "travel_portal" };
     /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
     readonly "willow_cart": Omit<typeof tablesSchema.schemaType.tables["willowCart"], "accessorName"> & { readonly accessorName: "willow_cart" };
     /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
@@ -2064,6 +2088,7 @@ const tableAccessorAliases = {
   "spell_state": "spellState",
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
+  "travel_portal": "travelPortal",
   "willow_cart": "willowCart",
   "world_campfire_state": "worldCampfireState",
   "world_chest": "worldChest",
@@ -2146,6 +2171,8 @@ export type Tables = __TablesBase & {
   readonly "travel_cast": __TablesBase["travelCast"];
   /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
   readonly "travel_passage": __TablesBase["travelPassage"];
+  /** @deprecated Use `travelPortal` instead. This alias will be removed in the next major version. */
+  readonly "travel_portal": __TablesBase["travelPortal"];
   /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
   readonly "willow_cart": __TablesBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */

@@ -437,6 +437,7 @@ function castSpellAtPointer(spell: Spell): void {
   const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
   const row = liveSpellBook().spells.get(spell);
   if (!row) return;
+  if (row.target.kind === 'chosen') return travel.choosePortal(travelView(latestSnapshot, renderTickClock.renderTick), subject => sendMagic(spell, { x: 0, y: 0, target: 0n, subject }));
   const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
     predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
   const tileX = Math.floor(x / 16), tileY = Math.floor((y + depth) / 16);
@@ -887,13 +888,17 @@ const travel = new TravelClient({ network, root: document.body,
   figure: (id, context, solesX, solesY, scale) => {
     const player = latestSnapshot.players.get(id), facing = (id === latestSnapshot.identityHex ? predicted?.facing : undefined) ?? (player?.facing as Direction | undefined) ?? 'down';
     const kind = player?.equippedKind ?? 'empty', look = dressedAppearance(latestSnapshot, id, latestSnapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, kind, true);
-    if (art !== null) drawOverworldAvatar(context, art, solesX, solesY + SOLES, facing, false, 0, 0, 0, scale, null, null, look, kind);
+    return art !== null && drawOverworldAvatar(context, art, solesX, solesY + SOLES, facing, false, 0, 0, 0, scale, null, null, look, kind) !== undefined;
   } });
 travel.stage.sound = (name, x, y) => {
   const at = predicted?.position; if (at === undefined) return;
   // Full beside it, fainter with every step, silent from twenty tiles on.
   const gain = 1 - Math.hypot(x - at.x / FIXED_UNITS_PER_PIXEL, y - at.y / FIXED_UNITS_PER_PIXEL) / 340; if (gain > .05) void audio.playSfx(name, gain * gain).catch(() => undefined);
 };
+/** The light a traveller goes through. Deep, not white: at night a pale screen would blind. */
+function drawTravelVeil(context: CanvasRenderingContext2D, width: number, height: number, amount: number): void {
+  context.save(); context.globalAlpha = amount * .92; context.fillStyle = '#17545e'; context.fillRect(0, 0, width, height); context.restore();
+}
 function travelView(snapshot: OverworldView, tick: number): TravelView {
   const { registry } = snapshot.content;
   return { registry, spaceId: activeSpaceDefinition.spaceId, own: snapshot.identityHex, tick,
@@ -5298,7 +5303,9 @@ function renderFrame(alpha = 1): void {
         WORLD_GAP_GRACE_MS, terrainWait,
       );
       lastFramePresentation = gap.kind;
-      if (gap.kind === 'initial-loading') worldGate.loading(loadingStage);
+      const crossing = terrainWait === 'terrain' && (gap.kind === 'resyncing' || gap.kind === 'retained-world') ? travel.crossing(now, snapshot.identityHex) : undefined;
+      if (crossing !== undefined) { worldGate.close(); renderer.compositeWorld(); drawTravelVeil(renderer.beginUi(1), renderer.cssWidth, renderer.cssHeight, crossing); renderer.endUi(); }
+      else if (gap.kind === 'initial-loading') worldGate.loading(loadingStage);
       else if (gap.kind === 'recovery') worldGate.recovery(gap.state, network.recoveryWait);
       else if (gap.kind === 'resyncing') worldGate.note(gap.reason);
       else { worldGate.close(); renderer.compositeWorld(); }
@@ -5649,7 +5656,7 @@ function renderFrame(alpha = 1): void {
   for (const light of industry.lights()) if (inSight(light.worldX, light.worldY)) pointLights.push(light);
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   const journeys = travelView(snapshot, renderTickClock.renderTick);
-  travel.update(journeys, { tick: renderTickClock.renderTick, project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
+  travel.update(journeys, { tick: renderTickClock.renderTick, reducedFlashes: readReducedFlashes(), project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
     viewerX: localX, viewerY: localY, centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches, ambient: frameAmbient });
   for (const stone of travel.stones(journeys)) {
     if (!inSight(stone.x, stone.y)) continue;
@@ -6977,7 +6984,7 @@ function renderFrame(alpha = 1): void {
     uiContext.restore();
   }
   const veil = travel.veil(performance.now());
-  if (veil > 0) { uiContext.save(); uiContext.globalAlpha = veil * (reducedMotionPreference.matches ? .5 : .85); uiContext.fillStyle = '#d6f4f2'; uiContext.fillRect(0, 0, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale); uiContext.restore(); }
+  if (veil > 0) drawTravelVeil(uiContext, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale, veil);
   worldGate.fade(uiContext);
   renderer.endUi();
   settleWorldArt(standInsBeforeFrame, performance.now());
@@ -8656,7 +8663,8 @@ Object.assign(window, {
     predictedPosition: () => predicted === null ? null : { ...predicted.position },
     travelStatus: () => ({ tick: renderTickClock.renderTick, stones: [...network.ownTravel()?.stones ?? []], word: network.ownTravel()?.word ?? '',
       casts: [...network.travelCasts()].map(cast => ({ owner: cast.owner.toHexString(), kind: cast.kind, start: Number(cast.start), ends: Number(cast.ends), ready: cast.ready })),
-      passages: [...network.travelPassages()].map(row => ({ owner: row.owner.toHexString(), coming: row.coming, tick: Number(row.tick) })) }),
+      passages: [...network.travelPassages()].map(row => ({ owner: row.owner.toHexString(), coming: row.coming, tick: Number(row.tick) })),
+      doors: [...network.travelPortals()].map(row => ({ entrance: row.entrance, stone: row.stone, guests: row.guests, opened: Number(row.opened), closes: Number(row.closes) })) }),
     remoteBufferDepths: () => [...remoteBuffers.entries()].map(([identity, buffer]) => ({ identity, depth: buffer.depth })),
     setWorldZoom: (zoom: number) => {
       worldZoom = Math.max(renderer.minimumZoom(activeSpaceDefinition.sizeTiles * 16), Math.min(MAX_WORLD_ZOOM, zoom));

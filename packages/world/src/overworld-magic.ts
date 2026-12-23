@@ -166,8 +166,10 @@ function checkCast(moment: SpellMoment): Point | Refusal {
     return `${row.name} needs open sky`;
   }
   if (row.harms && (safe(cast) || safe({ x: cast.aimX, y: cast.aimY }))) return 'No magic that harms works in Willowharbour';
-  const aim = checkTarget(moment);
-  return typeof aim === 'string' ? aim : SPELL_BEHAVIOURS[row.spellKind].refuse?.(moment) ?? aim;
+  const behaviour = SPELL_BEHAVIOURS[row.spellKind], target = checkTarget(moment);
+  if (typeof target === 'string') return target;
+  const aim = behaviour.place?.(moment) ?? target;
+  return typeof aim === 'string' ? aim : behaviour.refuse?.(moment) ?? aim;
 }
 // A disconnect only interrupts the windup. Released effects, mana and the
 // replay watermark belong to the character and survive reconnection.

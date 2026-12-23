@@ -7,6 +7,7 @@ import {
   lodestoneArrival,
   lodestoneFoot,
   lodestoneNetwork,
+  portalFarPlace,
   refuseFreight,
   runtimeActivityExperience,
   statelessRoll,
@@ -50,8 +51,8 @@ export const travel_cast = table(
   },
   {
     id: t.u64().primaryKey().autoInc(), owner: t.identity(), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(),
-    /** 'wake' or 'stone'. */ kind: t.string(),
-    x: t.i32(), y: t.i32(), /** The stone that is touched. */ stone: t.string(), /** The stone it goes to, or ''. */ to: t.string(),
+    /** 'wake', 'stone' or 'door'. */ kind: t.string(),
+    x: t.i32(), y: t.i32(), /** The stone that is touched, or the number of the door. */ stone: t.string(), /** The stone it goes to, or ''. */ to: t.string(),
     start: t.u64(), ends: t.u64(), /** The traveller's own screen has the far land. */ ready: t.bool(),
   },
 );
@@ -59,6 +60,21 @@ export const travel_cast = table(
 export const travel_passage = table(
   { name: 'travel_passage', public: true, indexes: [{ accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
   { id: t.u64().primaryKey().autoInc(), owner: t.identity(), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(), kind: t.string(), coming: t.bool(), x: t.i32(), y: t.i32(), tick: t.u64() },
+);
+/** One end of a door of light. Every door has two rows, so that whoever is near one end knows all about it. */
+export const travel_portal = table(
+  {
+    name: 'travel_portal', public: true,
+    indexes: [
+      { accessor: 'by_door', algorithm: 'btree', columns: ['door'] },
+      { accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] },
+    ],
+  },
+  {
+    id: t.u64().primaryKey().autoInc(), door: t.u64(), owner: t.identity(), /** The end that leads to the stone, not the one beside it. */ entrance: t.bool(),
+    spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(), x: t.i32(), y: t.i32(), /** The other end. */ otherSpace: t.u16(), otherX: t.i32(), otherY: t.i32(),
+    stone: t.string(), opened: t.u64(), closes: t.u64(), /** How many more may go through. */ guests: t.u8(),
+  },
 );
 /** Essence that somebody has knocked out of the undead on this descent. The bag is shut down there, so it is handed out at
  * the way out. */
@@ -107,14 +123,14 @@ export function ownTravelSnapshot(db: OwnDb, identity: Identity) {
 
 const seconds = (ticks: bigint): string => { const all = Number((ticks + BigInt(AUTHORITY_HZ) - 1n) / BigInt(AUTHORITY_HZ)); return all >= 90 ? `${Math.ceil(all / 60)} minutes` : all === 1 ? '1 second' : `${all} seconds`; };
 
-/** Why this character cannot give its whole mind to a journey now, or null. */
-function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, tick: bigint): string | null {
+/** Why this character cannot give its whole mind to a journey now, or null. `walks`: it may be on its feet. */
+function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, tick: bigint, walks = false): string | null {
   const id = p.identity;
   if (ctx.db.player_public.identity.find(id)?.online !== true) return 'You are away';
   if (s.advancePlayerStats(ctx, id, tick).healthCenti <= 0) return 'You are knocked out';
   if (s.mountedNpcFor(ctx, id) !== null) return 'Dismount first. Animals stay behind';
   if (s.handsOccupiedFor(ctx, id)) return 'Put down what you carry';
-  if (p.moving || (p.jumpUntilTick ?? 0n) > tick) return 'Stand still';
+  if (!walks && p.moving || (p.jumpUntilTick ?? 0n) > tick) return 'Stand still';
   if (ctx.db.player_seat.identity.find(id) !== null || ctx.db.rail_rider.identity.find(id) !== null) return 'Stand up first';
   if (s.tradeForPlayer(ctx, id) !== null) return 'Finish the trade first';
   if (ctx.db.bow_charge.identity.find(id) !== null || ctx.db.fishing_cast.identity.find(id) !== null) return 'Your hands are not free';
@@ -122,8 +138,8 @@ function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, tick: big
 }
 /** The rules that every journey shares, whatever carries it: where from, after which rest, with which load. `rests`: it
  * also keeps the two minutes between journeys. */
-export function refuseJourney(ctx: Context, s: TravelServices, p: Traveller, tick: bigint, rests = true): string | null {
-  const standing = refuseStanding(ctx, s, p, tick); if (standing !== null) return standing;
+export function refuseJourney(ctx: Context, s: TravelServices, p: Traveller, tick: bigint, rests = true, walks = false): string | null {
+  const standing = refuseStanding(ctx, s, p, tick, walks); if (standing !== null) return standing;
   if (s.rogueRunForIdentity(ctx, p.identity) !== null || s.spaceIsDelve(ctx, p.spaceId)) return 'No journey leads out of a delve';
   const state = stateOf(ctx.db, p.identity), fight = after(state.fightTick, TRAVEL.fightRest), rest = after(state.journeyTick, TRAVEL.journeyRest);
   if (fight > tick) return `Not in a fight. Wait ${seconds(fight - tick)}`;
@@ -180,7 +196,7 @@ function stoneBeside(ctx: Context, s: TravelServices, p: Traveller, id: string):
 function refuseStone(ctx: Context, s: TravelServices, p: Traveller, network: LodestoneNetwork, from: Lodestone, to: Lodestone, tick: bigint): string | null {
   if (from.id === to.id) return 'You are already here';
   if (!hasWoken(ctx, p.identity, from.id)) return `${from.name} still sleeps. Hold your hand on it`;
-  if (!hasWoken(ctx, p.identity, to.id)) return `You have not woken ${to.name}`;
+  if (!hasWoken(ctx, p.identity, to.id)) return `You have not woken the ${to.name}`;
   return refuseGate(ctx, s, p.identity, to) ?? refuseJourney(ctx, s, p, tick) ?? refuseEssence(ctx, s, p.identity, journeyEssence(network, from.land, to.land));
 }
 /** A hand on a stone: wakes it, or begins the journey to another one. `to` is '' to wake. */
@@ -201,7 +217,46 @@ export function touchLodestone(ctx: Context, s: TravelServices, { stone: id, to 
 /** The traveller's own screen has loaded the land at the other end. */
 export function travelReady(ctx: Context, id: bigint): void { const cast = ctx.db.travel_cast.id.find(id); if (cast !== null && cast.owner.isEqual(ctx.sender) && !cast.ready) ctx.db.travel_cast.id.update({ ...cast, ready: true }); }
 
+// ---- doors of light --------------------------------------------------------------------------------------------------------
+type Door = NonNullable<ReturnType<Context['db']['travel_portal']['id']['find']>>;
+/** Where the far end would stand, or why it cannot. */
+export function portalLanding(ctx: Context, s: TravelServices, network: LodestoneNetwork, stone: Lodestone): { tileX: number; tileY: number } | string {
+  if (stone.land !== network.homeLand && !s.landIsOpen(ctx, stone.land)) return `${stone.name} cannot be reached yet`;
+  const policy = s.liveIslandCombatPolicy(ctx), doors = [...ctx.db.travel_portal.iter()].filter(door => door.spaceId === network.spaceId).map(door => anchorTile(door));
+  return portalFarPlace(stone, s.collisionForSpace(ctx, network.spaceId), doors, (tileX, tileY) => policy?.allowsHostileDamage({ spaceId: network.spaceId, tileX, tileY }) !== true) ?? `There is no free ground at ${stone.name}`;
+}
+/** Opens a door at `place` that leads to the stone. Whoever calls has checked and been paid. */
+export function openPortal(ctx: Context, p: Traveller, network: LodestoneNetwork, stone: Lodestone, place: { x: number; y: number }, far: { tileX: number; tileY: number }, tick: bigint): void {
+  const other = tileAnchor(far.tileX, far.tileY), both = { id: 0n, owner: p.identity, stone: stone.id, opened: tick, closes: tick + BigInt(TRAVEL.portal.openTicks), guests: TRAVEL.portal.passengers };
+  const near = ctx.db.travel_portal.insert({ ...both, door: 0n, entrance: true, spaceId: p.spaceId, chunkX: chunkAt(place.x), chunkY: chunkAt(place.y), ...place, otherSpace: network.spaceId, otherX: other.x, otherY: other.y });
+  ctx.db.travel_portal.id.update({ ...near, door: near.id });
+  ctx.db.travel_portal.insert({ ...both, door: near.id, entrance: false, spaceId: network.spaceId, chunkX: chunkAt(other.x), chunkY: chunkAt(other.y), ...other, otherSpace: p.spaceId, otherX: place.x, otherY: place.y });
+}
+function refuseDoor(ctx: Context, s: TravelServices, p: Traveller, door: Door | null, tick: bigint): string | null {
+  if (door === null || !door.entrance || tick >= door.closes) return 'The door has closed';
+  if (p.spaceId !== door.spaceId || !withinTiles(p, door, TRAVEL.doorTiles + 1)) return 'Go closer to the door';
+  if (door.guests === 0) return 'The door lets nobody else through';
+  const stone = lodestoneNetwork(s.contentRegistry(ctx))?.byId.get(door.stone); if (stone === undefined) return 'The door leads nowhere';
+  return refuseGate(ctx, s, p.identity, stone) ?? refuseJourney(ctx, s, p, tick, true, true);
+}
+/** One step into a door. It takes a moment, in which everyone sees the traveller drawn in. */
+export function enterPortal(ctx: Context, s: TravelServices, id: bigint): void {
+  const p = ctx.db.player_position.identity.find(ctx.sender), tick = ctx.db.world_clock.id.find(0)?.authorityTick; if (p === null || tick === undefined) throw new SenderError('player_not_ready');
+  if ([...ctx.db.travel_cast.by_owner.filter(p.identity)].length > 0) return;
+  const door = ctx.db.travel_portal.id.find(id), refusal = refuseDoor(ctx, s, p, door, tick); if (refusal !== null) throw new SenderError(refusal);
+  ctx.db.travel_cast.insert({ id: 0n, ...row(p), kind: 'door', stone: String(id), to: door!.stone, start: tick, ends: tick + BigInt(TRAVEL.doorTicks), ready: false });
+}
+function passDoor(ctx: Context, s: TravelServices, cast: Cast, p: Traveller, tick: bigint): void {
+  // Whoever was on the threshold when it shut still comes through.
+  const door = ctx.db.travel_portal.id.find(BigInt(cast.stone)), refusal = refuseDoor(ctx, s, p, door, door !== null && cast.start < door.closes ? cast.start : tick); if (door === null || refusal !== null) { say(ctx, p.identity, refusal ?? 'The door has closed', tick); return; }
+  const end = anchorTile({ x: door.otherX, y: door.otherY }), landing = travelLanding({ tileX: end.tileX, tileY: end.tileY + 1 }, s.collisionForSpace(ctx, door.otherSpace), { turn: TRAVEL.portal.passengers - door.guests });
+  if (landing === null) { say(ctx, p.identity, 'There is no free ground behind the door', tick); return; }
+  for (const side of [...ctx.db.travel_portal.by_door.filter(door.door)]) ctx.db.travel_portal.id.update({ ...side, guests: door.guests - 1 });
+  noteJourney(ctx, p.identity, tick); depart(ctx, s, p, 'door', { spaceId: door.otherSpace, ...tileAnchor(landing.tileX, landing.tileY) }, tick);
+}
+
 function finish(ctx: Context, s: TravelServices, cast: Cast, p: Traveller, tick: bigint): void {
+  if (cast.kind === 'door') { passDoor(ctx, s, cast, p, tick); return; }
   const network = lodestoneNetwork(s.contentRegistry(ctx)), from = network?.byId.get(cast.stone); if (network === null || from === undefined) return;
   if (cast.kind === 'wake') {
     if (hasWoken(ctx, p.identity, from.id)) return;
@@ -223,11 +278,14 @@ export function stepTravel(ctx: Context, s: TravelServices, tick: bigint): void 
   if (tick % 1200n === 0n) { const network = lodestoneNetwork(s.contentRegistry(ctx)); if (network !== null) clearGround(ctx, network); }
   for (const cast of [...ctx.db.travel_cast.iter()]) {
     const p = ctx.db.player_position.identity.find(cast.owner), fight = ctx.db.player_travel.identity.find(cast.owner)?.fightTick ?? 0n;
-    const broken = p === null || p.spaceId !== cast.spaceId || p.x !== cast.x || p.y !== cast.y ? 'You moved' : fight > cast.start ? 'You were hit' : refuseStanding(ctx, s, p, tick);
-    if (broken !== null) { ctx.db.travel_cast.id.delete(cast.id); if (p !== null) say(ctx, cast.owner, `${broken}. ${cast.kind === 'wake' ? 'The stone still sleeps' : 'The journey broke off, and nothing was paid'}`, tick); continue; }
+    const door = cast.kind === 'door', moved = p !== null && !door && (p.x !== cast.x || p.y !== cast.y);
+    const broken = p === null || p.spaceId !== cast.spaceId || moved ? 'You moved' : fight > cast.start ? 'You were hit' : refuseStanding(ctx, s, p, tick, door);
+    if (broken !== null) { ctx.db.travel_cast.id.delete(cast.id); if (p !== null) say(ctx, cast.owner, `${broken}. ${cast.kind === 'wake' ? 'The stone still sleeps' : door ? 'You did not go through' : 'The journey broke off, and nothing was paid'}`, tick); continue; }
     if (tick < cast.ends || !cast.ready && tick < cast.ends + BigInt(TRAVEL.farPatience)) continue;
     ctx.db.travel_cast.id.delete(cast.id); finish(ctx, s, cast, p!, tick);
   }
+  // Somebody may still stand on the threshold when it shuts.
+  for (const door of [...ctx.db.travel_portal.iter()]) if (tick >= door.closes + BigInt(TRAVEL.doorTicks + TRAVEL.farPatience)) ctx.db.travel_portal.id.delete(door.id);
   for (const passage of [...ctx.db.travel_passage.iter()]) if (tick >= passage.tick + PASSAGE_TICKS) ctx.db.travel_passage.id.delete(passage.id);
 }
 /** The tile on which somebody stands, for places that are kept. */

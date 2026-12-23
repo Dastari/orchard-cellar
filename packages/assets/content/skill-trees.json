@@ -3088,7 +3088,8 @@
           -210
         ],
         "connects": [
-          "magic_ways_hearth"
+          "magic_ways_hearth",
+          "magic_ways_portal"
         ],
         "maxRank": 2,
         "pointCost": 1,
@@ -3171,6 +3172,27 @@
         ],
         "capabilities": [
           "magic_rain_ice_path"
+        ]
+      },
+      {
+        "id": "magic_ways_portal",
+        "iconAsset": "icon_skill_magic_ways_portal",
+        "track": "magic",
+        "name": "Portal",
+        "description": "Tears a door of light to a lodestone you have woken. You and 7 others can step through for 30 seconds. Takes 8 Essence, and three stones awake.",
+        "position": [
+          330,
+          -315
+        ],
+        "connects": [
+          "magic_ways_blink"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 30,
+        "implemented": true,
+        "prerequisites": [
+          "magic_ways_blink"
         ]
       }
     ]

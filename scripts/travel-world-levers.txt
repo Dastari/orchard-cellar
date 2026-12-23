@@ -2,9 +2,21 @@
 // ---- only in the disposable copy that scripts/travel-world.sh publishes ----
 export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), kind: t.string(), count: t.u32(), slot: t.u16() }, (ctx, { who, what, kind, count, slot }) => {
   const identity = Identity.fromString(who);
-  if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: 0, lit: false });
+  if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: storedDurability(ctx, kind), lit: false });
   else if (what === 'skill') grantSkillExperience(ctx, identity, kind as never, BigInt(count));
   else if (what === 'rested') { const row = ctx.db.player_travel.identity.find(identity); if (row !== null) ctx.db.player_travel.identity.update({ ...row, journeyTick: 0n, fightTick: 0n }); }
+  else if (what === 'door' || what === 'blink') {
+    // The ways themselves, without the spell that opens them.
+    const p = ctx.db.player_position.identity.find(identity)!, tick = ctx.db.world_clock.id.find(0)!.authorityTick, map = collisionForSpace(ctx, p.spaceId);
+    if (what === 'door') {
+      const network = leverSim.lodestoneNetwork(contentRegistry(ctx))!, stone = network.byId.get(kind)!, place = leverSim.portalPlace(p, p.facing, map, []), far = leverTravel.portalLanding(ctx, magicServices, network, stone);
+      if (typeof place === 'string' || typeof far === 'string') throw new SenderError(`${String(place)} ${String(far)}`);
+      leverTravel.openPortal(ctx, p, network, stone, leverSim.tileAnchor(place.tileX, place.tileY), far, tick);
+    } else {
+      const end = leverSim.blinkTarget(p, { x: p.x + count - 5000, y: p.y + slot - 5000 }, map); if (end === null) throw new SenderError('no way');
+      leverTravel.depart(ctx, magicServices, p, 'blink', { spaceId: p.spaceId, ...end }, tick);
+    }
+  }
   // A skill at a rank, and the spell it teaches on a slot of the hotbar: `kind` is `node|spell`.
   else if (what === 'spell') {
     const [nodeId = '', spell = ''] = kind.split('|'), hex = identity.toHexString(), id = playerSkillNodeId(hex, nodeId), row = { id, identity, track: 'magic', nodeId, rank: count };
@@ -12,6 +24,7 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
     ensureLearnedSpells(ctx.db, identity, spellBook(contentRegistry(ctx)), playerSkillRanks(ctx, identity));
     for (const own of ctx.db.character_spell.by_identity.filter(identity)) if (own.spell === spell) ctx.db.character_spell.id.update({ ...own, slot, readyTick: 0n });
   }
+  else if (what === 'woken') { const id = `${identity.toHexString()}:${kind}`; if (ctx.db.player_lodestone.id.find(id) === null) ctx.db.player_lodestone.insert({ id, identity, stone: kind, wokenTick: 1n }); }
   // A small estate of one's own at a place nobody looks at, with its house.
   else if (what === 'home') {
     const spaceId = nextHomesteadSpaceId(ctx);
@@ -21,3 +34,5 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
   }
   else throw new SenderError('no_such_lever');
 });
+import * as leverSim from '@orchard/sim';
+import * as leverTravel from './travel.js';
