@@ -4,6 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- The two basins of Willowharbour's harbour open to the sea, once their map change is published: the pier no longer runs down to the stone pier, and the rocks and fish traps leave the fairway. Every moored boat gets out, and you can row in and tie up.
 - The village's handcart, hay cart, flower barrow, bird bath and bean rows are drawn anew, and so are the things on the quay: rowing boats, nets, lobster pots, anchor, net winch, lifebuoy, signs and crates.
 - Bob's farmhouse has light in its windows from six in the evening to six in the morning, and on your own farm the lantern of your barn burns at those hours.
 - The village's stalls, benches, tables, flower tubs, notice board, woodpile and lamps are drawn anew. Every stall shows what it sells.
