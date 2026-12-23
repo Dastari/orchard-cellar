@@ -66,8 +66,9 @@ describe('page and files are of one release', () => {
 });
 
 /** Every place that writes the address of a built file must say which release it means: through `releaseFile`, with `?rev=` from an index
- * that did, or with a hash in the name. The last kind cannot be seen from the text, so those places are named here. */
-const HASHED = new Map([
+ * that did, or with a hash in the name. What cannot be seen from the line itself is named here. */
+const KNOWN = new Map([
+  ['engine/src/audio/sample-bank.ts', /base = '\/generated\/music\/'/u], // through `releaseFile` with the name; see sample-bank.test.ts
   ['ui/src/assets.ts', /`\/generated\/\$\{filename\}`\)/u], // pack-<hash>.json; the name is checked right above
   ['ui/src/atlas-page-loader.ts', /\? `\/generated\/\$\{filename\}`/u], // atlas-<hash>.png
   ['ui/src/atlas-detail.ts', /loadHtmlImage\(`\/generated\/\$\{file\}`/u], // FILE: a hashed name
@@ -84,7 +85,7 @@ describe('addresses of built files in the sources', () => {
       const name = relative(packages, file).replaceAll('\\', '/');
       readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
         if (!/['"`]\/(?:generated|ui)\//u.test(line) || /^\s*(?:\/\/|\*|\/\*)/u.test(line)) return;
-        if (/releaseFile\(\s*['"`]\/(?:generated|ui)\//u.test(line) || line.includes('?rev=') || HASHED.get(name)?.test(line)) return;
+        if (/releaseFile\(\s*['"`]\/(?:generated|ui)\//u.test(line) || line.includes('?rev=') || KNOWN.get(name)?.test(line)) return;
         plain.push(`${name}:${index + 1} ${line.trim().slice(0, 120)}`);
       });
     }
