@@ -6,6 +6,7 @@ import { sloopArt, sloopHeading } from '@orchard/sim/boats';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
+import { litHousePicture } from './window-lights.js';
 import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
@@ -1901,6 +1902,8 @@ export function drawOverworldPoiDecoration(
   frameIndex = 0,
   lit = true,
   waterShimmerFrame: number | null = null,
+  /** A house with an `on` drawing shows its lit windows. */
+  windowsLit = false,
 ): void {
   if (kind === 'farm_fence' || kind === 'farm_gate') {
     drawOverworldPlaceable(
@@ -2009,7 +2012,7 @@ export function drawOverworldPoiDecoration(
   drawAnchored(
     context,
     asset,
-    kind === "camp_campfire" ? (lit ? "burn" : "off") : "base",
+    kind === "camp_campfire" ? (lit ? "burn" : "off") : litHousePicture(asset.name, windowsLit) ?? "base",
     kind === "camp_campfire" && lit ? frameIndex : 0,
     x,
     y,
