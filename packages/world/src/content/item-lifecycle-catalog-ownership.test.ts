@@ -117,13 +117,13 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(29);
-    expect(items).toHaveLength(774);
+    expect(items).toHaveLength(798);
     expect(callbackIds).toHaveLength(234);
     expect(inertIds).toHaveLength(229);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 774,
-      dataGraphItemCount: 147,
-      transactionItemCount: 164,
+      bootstrapItemCount: 798,
+      dataGraphItemCount: 149,
+      transactionItemCount: 186,
       lifecycleRevision: 29,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 234,
@@ -199,8 +199,8 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(147);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(152);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(149);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(174);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost'};
   const towerRecipes=[...built.registry.recipes.keys()].filter(id=>id.startsWith('recipe:furniture_tower_')), learned: string[]=[];
@@ -219,7 +219,7 @@ it('proves the additional action owners against the actual registry and resolved
     expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
   // Every piece of the tower can be learned, from one book only.
-  expect(learned.sort()).toEqual(towerRecipes.sort()); expect(learned).toHaveLength(50);
+  expect(learned.sort()).toEqual(towerRecipes.sort()); expect(learned).toHaveLength(72);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);

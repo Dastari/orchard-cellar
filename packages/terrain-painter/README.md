@@ -40,6 +40,7 @@ A tile with a `level` below 0 lies in a hollow: `paintLandSquare` lays shade ove
 every step down, most under the near rim and beside the left wall. Open water darkens as well. The walls of a hollow are
 the wall painter's, which takes levels from 0 up until its own change is in.
 
+Open green land, beach and desert show the same things in the same places with both painters.
 One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.
 
 After a change in the workshop raise `VERSION` in `layer-square.mjs`, run `node families/ground/layer-golden.mjs --write`

@@ -111,6 +111,20 @@ export function runtimeRogueEnemyAttackPattern(
   return null;
 }
 
+/** Which enemy of the content a creature of the Delve is. There a creature only
+ * carries the name of its picture, and two enemies may share one: then it is the
+ * one the Delve's own list calls by name. Null when the content cannot tell. */
+export function runtimeRogueEnemyKind(registry: ContentRegistry, npcKind: string): string | null {
+  const active = [...registry.enemies.values()].filter((definition) => definition.retired !== true);
+  const own = active.filter((definition) => definition.npcKind === npcKind);
+  const known = own.length > 0 ? own : active.filter((definition) => definition.aliases?.includes(npcKind) === true);
+  if (known.length === 1) return known[0]!.runtimeKind;
+  const names = new Set(active.flatMap((definition) => definition.delvePools ?? [])
+    .flatMap(([, entries]) => entries.filter(([kind]) => kind === npcKind).map(([, displayName]) => displayName)));
+  const named = known.filter((definition) => names.has(definition.displayName));
+  return named.length === 1 ? named[0]!.runtimeKind : null;
+}
+
 function runtimeReward(definition:EncounterContentDefinition):EncounterRewardProfile {
   return Object.freeze({revision:definition.reward.revision,combatExperience:definition.reward.combatExperience,
     drops:Object.freeze(definition.reward.drops.map(drop=>Object.freeze({itemKind:drop.item.slice('item:'.length),

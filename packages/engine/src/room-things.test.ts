@@ -64,6 +64,14 @@ describe('what stands in planned rooms', () => {
     expect(grave[1]).toBeGreaterThan(Math.max(grave[0], grave[2]));
     expect(frost[2]).toBeGreaterThan(Math.max(frost[0], frost[1]));
   });
+  it('gives a lamp that lights a wall the style of the room below', () => {
+    for (const [id, channel] of [['space:grave_light_hall', 1], ['space:frost_light_hall', 2]] as const) {
+      const { plan } = roomPlanForSpace(bootstrapContentRegistry(), bootstrapContentRegistry().spaces.get(id)!.spaceId)!, lamp = { at: [408, 80], radius: 64, light: 'warm' } as const;
+      const { left, top, width, pixels } = roomPlanLights({ ...plan, lamps: [lamp] }, { r: 100, g: 100, b: 100 })[0]!.field!, colour = [...pixels.subarray(((80 - top) / 4 * width + (408 - left) / 4) * 4).slice(0, 3)];
+      expect(Math.max(...colour), id).toBe(colour[channel]);
+      expect(colour[channel]).toBeGreaterThan(colour[0]!);
+    }
+  });
   it('adds lamps up, on top of the light that is everywhere', () => {
     const plan = roomPlanForSpace(bootstrapContentRegistry(), 65518)!.plan, lamp = { at: [128, 176], radius: 64, light: 'rune', strength: 300 } as const, ambient = { r: 60, g: 60, b: 60 };
     const middle = (count: number) => { const { left, top, width, pixels } = roomPlanLights({ ...plan, lamps: Array.from({ length: count }, () => lamp) }, ambient)[0]!.field!; return pixels[((176 - top) / 4 * width + (128 - left) / 4) * 4 + 1]!; };

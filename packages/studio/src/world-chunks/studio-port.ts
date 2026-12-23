@@ -1,4 +1,5 @@
 import type { DbConnection } from '@orchard/world-bindings';
+import { validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import type { LiveMapPublicationPort } from './publication.js';
 import type { ChunkMapBlobReader } from './map-head.js';
@@ -47,6 +48,20 @@ export function studioChunkBlobReader(connection: DbConnection, fetchImpl: typeo
   };
 }
 
+/** Every blob of a publication, checked against its manifest. The browser has them already from loading the map, so this costs next to nothing. */
+export async function publishedChunkBlobs(manifestJson: string, readBlob: ChunkMapBlobReader, concurrency = 8): Promise<readonly Uint8Array[]> {
+  const manifest = validateRuntimeManifest(JSON.parse(manifestJson)), blobs: Uint8Array[] = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (next < manifest.chunks.length) {
+      const at = next++, head = manifest.chunks[at]!, bytes = await readBlob({ spaceId: manifest.spaceId, ...head });
+      verifyRuntimeChunk(bytes, manifest, head.cx, head.cy);
+      blobs[at] = bytes;
+    }
+  }));
+  return blobs;
+}
+
 /** The live world port for a Studio chunk publication over a connected Studio session. */
 export function studioChunkPublicationPort(connection: DbConnection, fetchImpl: typeof fetch = fetch): LiveMapPublicationPort {
   return {
@@ -60,7 +75,9 @@ export function studioChunkPublicationPort(connection: DbConnection, fetchImpl: 
           if (shadow !== null && shadow !== undefined) {
             try { assetRevision = String((JSON.parse(shadow.manifestJson) as { assetRevision?: unknown }).assetRevision ?? ''); } catch { assetRevision = ''; }
           }
-          resolve({ revision: shadow === null || shadow === undefined ? 0 : Number(shadow.revision), contentHashes, assetRevision });
+          const manifestJson = shadow?.manifestJson;
+          resolve({ revision: shadow === null || shadow === undefined ? 0 : Number(shadow.revision), contentHashes, assetRevision,
+            blobs: async () => manifestJson === undefined ? [] : publishedChunkBlobs(manifestJson, studioChunkBlobReader(connection, fetchImpl)) });
           if (handle.isActive()) handle.unsubscribe();
         })
         .onError(() => reject(new Error('chunk_publication_unavailable')))

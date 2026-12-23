@@ -37,6 +37,7 @@ import {
 } from './map-object-presentation.js';
 import type { WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain.js';
+import { WebGLCanvasAdapter } from './webgl/canvas-adapter.js';
 
 /** Deterministic, position-dependent terrain answers. The adapter reaches them
  * through the mocked `terrain.ts`; the direct call uses its own sampler. */
@@ -615,6 +616,28 @@ it('matches fresh draw commands after panning and advancing the animation and la
   expect(second).not.toEqual(first);
   expect(second).toEqual(render({ ...records }, 161.25, 200, 22));
   expect(render(records, 150, 0, 12)).toEqual(first);
+});
+
+it.each(['prop_village_lamp_quay', 'structure_village_lighthouse'])('%s shines at night and is dark by day, in Canvas and in WebGL', async (assetName) => {
+  const lamp = prefab('map-lamp', { placements: [placement('lamp', assetName, { kind: 'state', name: 'base' })] });
+  const records: MapObjectRecords = { id: 'lamps', layers: [{ id: 'objects', order: 0 }], prefabs: [lamp], objects: [{
+    id: 'lamp', prefabId: lamp.id, prefabRevision: lamp.revision, tileX: 5, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }] };
+  await preloadMapObjectAssets(records);
+  const image = vi.fn(), sink = { canvas: { width: 320, height: 320 } as HTMLCanvasElement, image, fill: vi.fn(), clear: vi.fn(), vector: vi.fn(), valid: vi.fn() };
+  const webgl = new WebGLCanvasAdapter(sink), canvas = recordingContext();
+  /** The column of the picture that each renderer takes: 64 is the dark one, 80 the lit one. */
+  const drawn = (hour: number): unknown[] => {
+    image.mockClear(); canvas.log.length = 0;
+    for (const context of [canvas, webgl.context]) enqueueMapObjects(records, { context, contentRegistry: registry, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0,
+      calendarTick: tick(hour), materializedStreetlamps: true, visible: () => true, enqueue: (_x, _y, item) => item.draw() });
+    return [canvas.log.filter(call => (call as unknown[])[0] === 'drawImage').map(call => (call as unknown[])[2]), image.mock.calls.map(call => call[1])];
+  };
+  // The age of the world says noon all the time; only the time of day moves.
+  const lights = (hour: number) => mapObjectPointLights(records, registry, tick(12), true, undefined, tick(hour)).length;
+  for (const [hour, column, count] of [[12, 64, 0], [17, 64, 0], [18, 80, 1], [22, 80, 1], [5, 80, 1], [6, 64, 0]] as const) {
+    expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
+    expect(lights(hour), `${hour}:00`).toBe(count);
+  }
 });
 
 // Isolate submission and projected culling from canvas and GPU timings.

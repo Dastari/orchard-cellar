@@ -1,7 +1,8 @@
 import { questConditionsMet, type QuestFacts } from './conditions.js';
 import { chooseInQuest, handInQuest, questGoalsMet, type QuestRefusal, type QuestRun, type QuestStep } from './engine.js';
 import { handsInByItself } from './playable.js';
-import { runtimeQuestGraph } from './record.js';
+import { questObjectiveProgress } from '../quests.js';
+import { openQuestGoals, runtimeQuestGraph } from './record.js';
 import { questStage, type QuestGraph, type QuestStage, type QuestTalk, type QuestTalkAnswer } from './model.js';
 
 /**
@@ -52,6 +53,16 @@ export function openQuestTalks(place: QuestTalkPlace, facts: QuestFacts, npcId?:
   return talks.filter(({ goals }) => goals === undefined || (goals === 'done') === met)
     // Somebody waits for the player when an answer of theirs does something that can be done now.
     .map((talk) => opening(talk, talk.pages.some((page) => page.answers.some((answer) => works(answer) && stateOf(place, talk, page.id, answer, facts, ways) === 'open')) ? 'complete' : undefined));
+}
+
+/** What a player can hand to this person now, for goals that take it in parts. `left` is what the goal still needs. */
+export interface QuestGift { readonly goalId: string; readonly itemKind: string; readonly count: number; readonly left: number }
+export function openQuestGifts(graph: QuestGraph, run: QuestRun | null, npcId: bigint, facts: Pick<QuestFacts, 'statistic' | 'itemCount'>): readonly QuestGift[] {
+  return !runs(run) ? [] : openQuestGoals(graph, run).flatMap((goal): QuestGift[] => {
+    if (goal.kind !== 'give' || !goal.npcIds.includes(npcId) || run.goals[goal.id]!.doneTick !== undefined) return [];
+    const given = Number(questObjectiveProgress(graph, goal, run.goals[goal.id]!.baseline, facts).components[0]!.current), left = goal.count - given, count = Math.min(left, facts.itemCount(goal.itemKind));
+    return count > 0 ? [{ goalId: goal.id, itemKind: goal.itemKind, count, left }] : [];
+  });
 }
 
 interface Ways { readonly met: boolean; readonly handIn: boolean; readonly choices: ReadonlySet<string> }
@@ -137,6 +148,7 @@ export function questSignOver(registry: Parameters<typeof runtimeQuestGraph>[0],
     } else if (state !== 'turned_in') {
       const run = player.run(questId), stage = questStage(graph, run?.stage ?? graph.start);
       if (state === 'complete' && graph.giverNpcId === npcId && (stage === undefined || !handsInByItself(stage))) return 'complete';
+      if (openQuestGifts(graph, run, npcId, player.facts).length > 0) return 'complete';
       if (stage?.talks?.some((talk) => talk.npcId === npcId) === true && openQuestTalks({ graph, run, offered: false, trusted: true }, player.facts, npcId).some(({ sign }) => sign === 'complete')) return 'complete';
     }
   }
