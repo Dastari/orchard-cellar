@@ -718,7 +718,7 @@
     "base28w",
     "base23w",
     "base28w",
-    "base32w",
+    "base32w_turn",
     "base40w",
     "base30w",
     "base42w",
@@ -2896,6 +2896,7 @@
   }
  ],
  "patterns": {
+  "base32w_turn": {"steps": 12, "notes": [[0, "D3", 11, 0.48, {"endVolume": 0.38}]]},
   "base1": {
    "steps": 16,
    "notes": []
