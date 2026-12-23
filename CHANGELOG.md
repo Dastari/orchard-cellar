@@ -27,6 +27,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - On top of a hill you can walk to the real edge. A ring one tile wide was closed there. The island opens it with its next map.
 - Behind a tree, a house or a hill you still see yourself: a small see-through circle opens around you.
 - Every tree is drawn anew: oak, birch, spruce, apple, cherry, peach, pear, palm, acacia, ashwood and cactus. Each has its own look when small, medium and big, and a stump for each size. Big trees come in more than one shape, and the cactus is greener. The trunk blocks as before, however large the crown is.
+- Marlow's and Fin's camps are drawn anew: both tents, the camp fire in its ring of stones with a flame that climbs and throws sparks, the cooking fire with a pot under a tripod, log bench, stump seat, stool, folding chair and fishing rod. The barrels everywhere look the same way.
 - Furniture of the mage tower for your own house: 50 pieces, each with a recipe at the workbench. Willowharbour's furnisher sells six books of plans that teach them. Hold gem dust, face a piece and press F to change its light: topaz for the tower's own colours, emerald for grave light, sapphire for frost light.
 - Cinderwake: cliffs, coasts and lava rivers join without gaps.
 - The world refuses to take away the definition of anything a player still carries, stores or has built, and of a quest somebody is in the middle of. It says what is in use and how many.
