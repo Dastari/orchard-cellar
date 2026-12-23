@@ -36,6 +36,10 @@ export const SPELL_KINDS = {
   wall: ['damageCenti', 'durationTicks', 'strikeEveryTicks', 'strikesPerTarget', 'targets'],
   /** Strikes one place after another inside a ring; each is announced before it falls. */
   storm: ['damageCenti', 'targets', 'strikesPerTarget', 'strikeEveryTicks', 'warnTicks', 'reachPixels'],
+  /** Fills storm jars. */
+  charge: ['jars', 'jarTicks'],
+  /** Lets every crop of a field give one more, once a season. */
+  moon: ['radiusTiles', 'durationTicks'],
   /** Moves the caster a few tiles at once, as far as the range goes. */
   blink: [],
   /** Takes the caster home to their own hearth. */
@@ -60,6 +64,7 @@ export const SPELL_NUMBERS = [
   /** 1: hurts only the undead. */ 'undeadOnly',
   /** 1: shakes ripe fruit from the trees in the ring. */ 'shakesFruit',
   /** 1: lights torches and fires in the ring. */ 'lightsFires',
+  /** At most this many storm jars, and how long a machine runs on each. */ 'jars', 'jarTicks',
   /** World pixels a tick. */ 'speed',
   /** Tiles round the middle one; for an arc, how far it jumps. */ 'radiusTiles',
   /** World pixels round the middle, for a ring. */ 'reachPixels',

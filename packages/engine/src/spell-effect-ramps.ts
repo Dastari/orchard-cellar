@@ -21,5 +21,6 @@ export const SPELL_RAMPS = {
   /** A thundercloud, and the same lit from within. */
   thunder: ['#10131f', '#1b2033', '#2a3148', '#3d4762', '#586482', '#7d8aa6'],
   thunderLit: ['#39426e', '#5a6aa6', '#8ea4e0', '#bcd0ff', '#e4efff', '#ffffff'],
+  moon: ['#2c3a66', '#54679c', '#8ea2cc', '#c2cfe8', '#eaf0fb', '#ffffff'],
   spirit: ['#0c3a5c', '#12689a', '#1fa4cf', '#52dcea', '#a6fbf4', '#f2fffc'],
 } as const satisfies Record<string, SpellRamp>;

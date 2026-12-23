@@ -5642,6 +5642,7 @@ function renderFrame(alpha = 1): void {
     } });
   worldSounds.spells(spellStage.views(), activeSpaceDefinition.spaceId, (x, y) => impactGround(terrainBiomeAt(terrain, Math.floor(x / 16), Math.floor(y / 16)), activeSpaceDefinition.environment === 'indoor'));
   spellStage.pushLights(pointLights);
+  for (const light of industry.lights()) if (inSight(light.worldX, light.worldY)) pointLights.push(light);
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   const journeys = travelView(snapshot, renderTickClock.renderTick);
   travel.update(journeys, { tick: renderTickClock.renderTick, project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
@@ -8160,7 +8161,8 @@ canvas.addEventListener('pointerdown', (event) => {
   if (wasChatOpen) { chatOverlay.blurInput(); event.preventDefault(); return; }
   const worldPointerAvailable = interfaceHidden
     || (overworldUi.openWindow === null && !chatOverlay.isOpen);
-  if (event.button === 0 && worldPointerAvailable && !touchControlsBlocked() && industry.pointer(canvasX, canvasY, latestRenderedZoom, 'down', event.pointerId)) {
+  // An armed spell is cast at a machine, not swallowed by it: its window stays shut.
+  if (event.button === 0 && worldPointerAvailable && !touchControlsBlocked() && spellCaster.armed === null && industry.pointer(canvasX, canvasY, latestRenderedZoom, 'down', event.pointerId)) {
     industryPointers.add(event.pointerId);
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();

@@ -96,6 +96,57 @@
     }
   },
   {
+    "id": "spell:charge",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Charge",
+    "road": "storm",
+    "order": 205,
+    "icon": "magic_storm_charge",
+    "spellKind": "charge",
+    "target": {
+      "kind": "tile",
+      "range": 40,
+      "prompt": "a storm jar"
+    },
+    "price": {
+      "manaCenti": 2500
+    },
+    "castTicks": 30,
+    "cooldownTicks": 200,
+    "recoveryTicks": 5,
+    "numbers": {
+      "jars": 1,
+      "jarTicks": 1200
+    },
+    "training": [
+      {
+        "capability": "magic_storm_charge",
+        "ranks": 2,
+        "above": 1,
+        "adds": {
+          "jarTicks": 600
+        }
+      },
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "practice": 12,
+    "budget": "help",
+    "effect": "charge",
+    "sounds": {
+      "impact": "spell_charge"
+    },
+    "learn": {
+      "skill": "magic_storm_charge"
+    }
+  },
+  {
     "id": "spell:daybreak",
     "kind": "spell",
     "schemaVersion": 1,
@@ -444,6 +495,48 @@
     },
     "learn": {
       "skill": "magic_rain_frost_shard"
+    }
+  },
+  {
+    "id": "spell:harvest_moon",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Harvest Moon",
+    "road": "rain",
+    "order": 350,
+    "icon": "magic_rain_harvest_moon",
+    "spellKind": "moon",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 8000
+    },
+    "castTicks": 80,
+    "cooldownTicks": 600,
+    "recoveryTicks": 5,
+    "numbers": {
+      "radiusTiles": 5,
+      "durationTicks": 126000
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "openSky": true,
+    "practice": 60,
+    "budget": "help",
+    "effect": "harvest_moon",
+    "sounds": {
+      "impact": "spell_harvest_moon"
+    },
+    "learn": {
+      "skill": "magic_rain_harvest_moon"
     }
   },
   {
@@ -911,7 +1004,9 @@
       "strikeEveryTicks": 36,
       "warnTicks": 4,
       "reachPixels": 32,
-      "speed": 16
+      "speed": 16,
+      "jars": 2,
+      "jarTicks": 1200
     },
     "training": [
       {

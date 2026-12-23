@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_magic_rain_harvest_moon",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "f5553d88dd335555",
+        "555d881c66c33555",
+        "5538c111616cd355",
+        "533c1111111bbbbb",
+        "5d8111111177abbb",
+        "388116111177ac33",
+        "38816661177a6c33",
+        "3386116666aa6833",
+        "532711777aa66225",
+        "f0927027a2962092",
+        "f09220ea60e2209f",
+        "0093009220023092",
+        "00e2009220022092",
+        "002400e4400940e2",
+        "0024002440024204",
+        "42444e4444044444"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#fffac8",
+    "1": "#fff4bc",
+    "2": "#1a0818",
+    "3": "#55354d",
+    "4": "#2a1238",
+    "5": "#2a1650",
+    "6": "#f0b448",
+    "7": "#ffe48a",
+    "8": "#945c58",
+    "9": "#f0c044",
+    "a": "#ffcc5c",
+    "b": "#5c2c70",
+    "c": "#8c3a3c",
+    "d": "#704060",
+    "e": "#c88a26",
+    "f": "#140c30"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    16,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_rain_harvest_moon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
