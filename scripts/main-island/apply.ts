@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, lodestoneArrival, lodestoneNetwork, mapDocumentSemanticHash, parseMapDocumentV3, runtimeHearthFerryNetwork, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type TerrainFault } from '../../packages/sim/src/index.js';
-import { boatLine, boatsUnderMapChange } from '../map-change-boats.js';
+import { boatLine, boatsUnderMapChange } from '../map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { changeMainIsland, FALL_ART, solidTiles, wayBack } from './change.js';
 import { inMainIsland, MAIN_ISLAND } from './ground.js';

@@ -1,14 +1,26 @@
 /**
- * What a new map does to boats. A parked boat never leaves its place, and the check on foot cannot judge it: water is solid there. So a boat has to
- * float where it floats today, on water as open as before, and somebody has to be able to step ashore and come back. Moves nothing.
+ * What a new map leaves alone: the places of players and their things, and the berths of boats. Moves nothing.
+ * A parked boat never leaves its place, and the check on foot (map-change-rows.ts) cannot judge it: water is solid there. So a boat has to float
+ * where it floats today, on water as open as before, and somebody has to be able to step ashore and come back.
  */
 import { collisionMapForCompiledMapDocument, compileMapDocument, findBoatDismountPosition, resolvedMapBiomeAt, terrainDocumentForMapV3, TILE_SIZE_FIXED, type BoatFacing, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
+import { MAP_CHANGE_TABLES, type MapChangeTable } from '../packages/engine/src/map-change-rows.js';
 import type { Row, RowTables } from './map-change-rows.js';
 
 const KINDS: ReadonlySet<string> = new Set(['boat', 'orchard_sloop']), WATER: ReadonlySet<string> = new Set(['water', 'freshwater', 'oasis_water']);
 export const isBoat = (row: Row): boolean => KINDS.has(String(row.kind));
 export const tileOf = (row: Row): readonly [number, number] => [Math.floor(Number(row.x) / TILE_SIZE_FIXED), Math.floor(Number(row.y) / TILE_SIZE_FIXED)];
+/** Animals that find their own way out of a wall. Not horses and camels: they belong to whoever rides them, so the world lets no map wall them in, and
+ * while nobody is near they stand still for days. */
+const WILD: ReadonlySet<string> = new Set(['chicken', 'rooster', 'pig', 'sheep', 'cow', 'butterfly', 'snail', 'frog', 'duck', 'goose', 'swan', 'mouse', 'capybara', 'scarab', 'vulture', 'bee']);
+export const isWildAnimal = (row: Row): boolean => WILD.has(String(row.kind));
+export interface StandingRow { readonly table: MapChangeTable; readonly row: Row; readonly tileX: number; readonly tileY: number }
+/** Every row with its tile in the open world, by the columns the check of the world reads. */
+export function rowPlaces(tables: RowTables): readonly StandingRow[] {
+  return (Object.entries(MAP_CHANGE_TABLES) as [MapChangeTable, readonly { x: string; y: string; fixed?: true; space?: string | null }[]][]).flatMap(([table, places]) => (tables[table] ?? []).flatMap(row => places
+    .filter(({ space }) => space === null || Number(row[space ?? 'spaceId'] ?? 0) === 0).map(({ x, y, fixed }) => ({ table, row, tileX: fixed ? Math.floor(Number(row[x]) / TILE_SIZE_FIXED) : Number(row[x]), tileY: fixed ? Math.floor(Number(row[y]) / TILE_SIZE_FIXED) : Number(row[y]) }))));
+}
 /** The boats of the open world. */
 export const boatsIn = (tables: RowTables): readonly Row[] => (tables.world_npc ?? []).filter(row => isBoat(row) && Number(row.spaceId ?? 0) === 0);
 

@@ -54,7 +54,7 @@ describe('publishing the village', () => {
     expect(walkersOn(tables, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`, `a person or animal at ${minX + 5},${minY + 5}`]);
     // A duck is at home on the water that comes back under it.
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'duck' }] }, solid)).toEqual([]);
-    // Nor does a boat walk away from water: what it needs is asked in map-change-boats.ts.
+    // Nor does a boat walk away from water: what it needs is asked in map-change-room.ts.
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'orchard_sloop' }] }, solid)).toEqual([]);
     const key = thingsKey(tables);
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);

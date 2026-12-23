@@ -3,7 +3,7 @@ import { createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, s
 import { changeMainIsland, type MainIslandChange, solidTiles, wayBack } from './main-island/change.js';
 import { MAIN_ISLAND } from './main-island/ground.js';
 import { ROCK_PREFABS } from './main-island/rocks.js';
-import { boatsUnderMapChange } from './map-change-boats.js';
+import { boatsUnderMapChange } from './map-change-room.js';
 import { rowsUnderMapChange, type Row, type RowTables } from './map-change-rows.js';
 import { parseOptions } from './willowharbour-village/publish.js';
 
@@ -95,8 +95,8 @@ describe('the room for what never walks away', () => {
   const before = oldIsland(), feet = (x: number, y: number): Row => ({ x: x * 256 + 128, y: y * 256 + 128, spaceId: 0 });
   const boat = (id: number, x: number, y: number): Row => ({ ...feet(x, y), id, kind: 'boat', homeX: x * 256 + 128, homeY: y * 256 + 128, facing: 'right' });
   const make = (rows: RowTables) => changeMainIsland(before, { ...tables, ...rows, world_npc: [...tables.world_npc, ...rows.world_npc ?? []] }, { tiles: [[419, 440]], areas: [] }, ART, 'art');
-  // Parked at the ruled shore that the change bends; pulled up on the bank that the wider river takes; and a player away on that bank.
-  const parked = boat(100, 309, 385), stranded = boat(102, 419, 365), away = { world_npc: [parked, stranded], player_position: [{ ...feet(416, 400), identity: 'away' }] };
+  // Parked at the ruled shore that the change bends; left on the bank that the wider river takes; and what else stands on that bank.
+  const parked = boat(100, 309, 385), stranded = boat(102, 419, 365), away = { world_npc: [parked, stranded, { ...feet(416, 450), kind: 'horse', homeX: 0, homeY: 0 }], player_position: [{ ...feet(416, 400), identity: 'away' }], player_spawn: [{ tileX: 416, tileY: 430 }], memory_mark: [{ tileX: 416, tileY: 440 }] };
   let alone: MainIslandChange, roomy: MainIslandChange; beforeAll(() => { alone = make({}); roomy = make(away); }, 120_000);
 
   it('would take the water from the parked boat and the ground from the player, did it not know of them', () => {
@@ -112,10 +112,10 @@ describe('the room for what never walks away', () => {
     expect(roomy.faultsAfter).toEqual([]); expect(surveyMapDocument(roomy.document, MAIN_ISLAND)).toEqual([]);
   }, 60_000);
 
-  it('lets a stranded boat float, which the check on foot takes for a loss, and says what an undo does to it', () => {
-    expect(roomy.plan.ground(419, 365)).toBe('fresh_water');
-    expect(rowsUnderMapChange(before, roomy.document, { world_npc: [stranded] }, MAIN_ISLAND, [380, 400]).rows.map(({ fate }) => fate)).toEqual(['blocked']);
-    expect(boatsUnderMapChange(roomy.document, before)(away)).toMatchObject([{ id: '102', because: 'it would lie on dry ground' }]);
+  it('floods no boat that lies on the bank and wakes nobody up in the river: the world would refuse such a map', () => {
+    const fates = (change: MainIslandChange, rows: RowTables) => rowsUnderMapChange(before, change.document, rows, MAIN_ISLAND, [380, 400]).rows.map(({ fate }) => fate);
+    expect(fates(alone, { ...away, world_npc: away.world_npc.slice(1) })).toEqual(['blocked', 'blocked', 'blocked', 'blocked', 'blocked']);
+    expect(fates(roomy, away)).toEqual(['stays', 'stays', 'stays', 'stays', 'stays', 'stays']);
   }, 60_000);
 
   it('also sees a boat that is closed in, or that nobody can reach any more', () => {

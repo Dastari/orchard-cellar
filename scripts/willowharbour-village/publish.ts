@@ -28,8 +28,8 @@ import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
-import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
-import { boatLine, boatsUnderMapChange, isBoat } from '../map-change-boats.js';
+import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
+import { boatLine, boatsUnderMapChange, isBoat, isWildAnimal } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { solidTiles, WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_ISLAND } from '../main-island/ground.js';
@@ -122,13 +122,12 @@ export function thingsKey(tables: RowTables, { minX, minY, maxX, maxY }: Place =
   }
   return list.sort().join('\n');
 }
-const ANIMALS: ReadonlySet<string> = new Set(['chicken', 'rooster', 'pig', 'sheep', 'horse', 'cow', 'butterfly', 'snail', 'frog', 'duck', 'goose', 'swan', 'mouse', 'capybara', 'camel', 'scarab', 'vulture', 'bee']);
 /** The walkers that stand on one of `solid` right now. `deep`: the tiles of it with no free tile beside them. An animal at the edge walks out by
  * itself, the world allows every step out of a wall; on a whole island of animals one of them always stands at some edge. Water birds are at home on
  * water, the only solid ground that ever comes where they sit. Boats are too: `boatsUnderMapChange` asks what they need. */
 export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: ReadonlySet<string> = solid): string[] {
   return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !WATER_BIRDS.has(String(row.kind)) && !isBoat(row))
-    .map(row => ({ animal: ANIMALS.has(String(row.kind)), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
+    .map(row => ({ animal: isWildAnimal(row), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
 }
 class NeedsDecision extends Error {}
 
@@ -154,7 +153,12 @@ export async function main(argv: readonly string[]): Promise<void> {
   };
   const must = async (script: string, ...args: string[]) => { const { code, out } = await run(script, ...args); if (code === 0) return out;
     const why = /^(?:\w*Error: )(.*)/mu.exec(out)?.[1] ?? out.trim().slice(-600); throw why.includes('need a decision') ? new NeedsDecision(`nothing was published: ${why}`) : new Error(`${script}: ${why}`); };
-  const rows = async () => { const { tables, refused } = await readRows(options.host, options.database, token); await save(at('rows.json'), { capturedAt: new Date().toISOString(), tables }); return { tables, refused }; };
+  const rows = async () => { let { tables, refused } = await readRows(options.host, options.database, token);
+    // Wake-up places, memory stones and the like are private. The world names their places to an Admin, without a word about whose they are.
+    if (refused.length > 0) try { const things = JSON.parse(await withTimeout('things_on_the_island', world.connection.procedures.thingsOnTheIsland({}), 60_000)) as RowTables;
+      tables = { ...tables, ...Object.fromEntries(refused.flatMap(table => things[table] === undefined ? [] : [[table, [...things[table]]]])) }; refused = refused.filter(table => things[table] === undefined);
+    } catch { /* An older world has no such answer; what is not checked is said below. */ }
+    await save(at('rows.json'), { capturedAt: new Date().toISOString(), tables }); return { tables, refused }; };
   /** What the new map does to rows of a file. */
   const fates = async (file: string): Promise<RowReport[]> => {
     const { arrival } = place, report = file.replace(/\.json$/u, '-report.json');

@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { activeSurvivalLandmarks, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, mapDocumentSemanticHash, parseMapDocumentV3, applyMapDocumentDelta, mapObjectCollisionCells, terrainPlacementRefusal, TOPSIDE_SPACE_ID,
   type ContentDefinitionRow } from '../../packages/sim/src/index.js';
-import { boatLine, boatsUnderMapChange } from '../map-change-boats.js';
+import { boatLine, boatsUnderMapChange } from '../map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 // @ts-expect-error plain module without types
 import { withIsland } from './island.mjs';
