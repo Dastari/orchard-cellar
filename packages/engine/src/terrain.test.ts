@@ -558,16 +558,16 @@ describe("shared client terrain array", () => {
     expect(
       terrainContourBoundaryBetween(terrainWithTransition, 1, 1, 1, 2),
     ).toBe("transition");
-    expect(terrainProjectedElevationAtFoot(terrainWithTransition, 24, 40)).toBe(
+    expect(terrainProjectedElevationAtFoot(terrainWithTransition, 24, 48)).toBe(
       0,
     );
-    expect(terrainProjectedElevationAtFoot(terrainWithTransition, 24, 32)).toBe(
+    expect(terrainProjectedElevationAtFoot(terrainWithTransition, 24, 35)).toBe(
       0.5,
     );
-    expect(terrainProjectedElevationAtFoot(terrainWithTransition, 24, 24)).toBe(
+    expect(terrainProjectedElevationAtFoot(terrainWithTransition, 24, 22)).toBe(
       1,
     );
-    expect(terrainProjectedDepthAtFoot(terrainWithTransition, 24, 32)).toBe(8);
+    expect(terrainProjectedDepthAtFoot(terrainWithTransition, 24, 35)).toBe(8);
   });
 
   it("World/Map & Terrain: raising then lowering an editor cell restores identical contour plans", () => {

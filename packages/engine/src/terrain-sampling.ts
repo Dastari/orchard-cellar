@@ -36,7 +36,11 @@ import {
   terrainElevationAt as sampleTerrainElevation,
   terrainProjectedDepthOffset,
   terrainTransitionLaneAt,
+  terrainStairAt,
+  terrainStairFlightAt,
+  terrainStairFlights,
   terrainWalkingStepAllowed,
+  type TerrainStairFlight,
 } from '@orchard/sim/terrain-elevation';
 import { farmlandRuleLayers } from '@orchard/sim/terrain-rule-catalogue';
 import { cliffFamilyAtIndex, TERRAIN_CLIFF_FAMILY_IDS, terrainCliffTileSet } from '@orchard/sim/terrain-tilesets';
@@ -739,6 +743,7 @@ const transitionLaneCache = new WeakMap<
   TerrainArray,
   Map<string, TerrainTransitionLane | null>
 >();
+const stairFlightCache = new WeakMap<TerrainArray, ReadonlyMap<number, TerrainStairFlight>>();
 const elevationCacheRevision = new WeakMap<TerrainArray, number>();
 
 /** Monotonic per-terrain revision incremented by `invalidateTerrainElevationCaches`.
@@ -981,40 +986,59 @@ function terrainTransitionsByTile(
   return byTile;
 }
 
-/** Continuous presentation elevation along an authored crossing. Collision
- * remains integer and authoritative; only the 2.5D screen projection blends
- * between the lower and upper tile centres. */
+const NO_FLIGHTS: ReadonlyMap<number, TerrainStairFlight> = new Map();
+
+function stairFlightsOf(terrain: TerrainArray): ReadonlyMap<number, TerrainStairFlight> {
+  let flights = stairFlightCache.get(terrain);
+  if (flights === undefined) {
+    // A chunk-backed terrain builds its list anew on every read, so keep the answer with the terrain.
+    const transitions = terrain.terrainTransitions;
+    flights = transitions === undefined || transitions.length === 0 ? NO_FLIGHTS : terrainStairFlights(transitions);
+    stairFlightCache.set(terrain, flights);
+  }
+  return flights;
+}
+
+export function terrainStairFlightAtTile(terrain: TerrainArray, tileX: number, tileY: number): TerrainStairFlight | null {
+  return terrainStairFlightAt(stairFlightsOf(terrain), tileX, tileY);
+}
+
+/** The stair whose drawn steps lie under a foot, and how far up it stands (0 to 1). */
+function terrainStairAtFoot(
+  terrain: TerrainArray,
+  worldX: number,
+  worldFootY: number,
+): ReturnType<typeof terrainStairAt> {
+  if (terrainFixedPlane(terrain) !== undefined) return null;
+  return terrainStairAt(stairFlightsOf(terrain), worldX, worldFootY, Math.floor(worldX / 16), Math.floor((worldFootY - 0.001) / 16));
+}
+
+/** Continuous presentation elevation along an authored crossing: it rises only on the drawn steps, evenly from the first to the
+ * last. Collision remains integer and authoritative; only the 2.5D screen projection blends between the levels. */
 export function terrainProjectedElevationAtFoot(
   terrain: TerrainArray,
   worldX: number,
   worldFootY: number,
 ): number {
-  const tileX = Math.floor(worldX / 16);
-  const tileY = Math.floor((worldFootY - 0.001) / 16);
   const fixedPlane = terrainFixedPlane(terrain);
   if (fixedPlane !== undefined) return fixedPlane;
-  const baseElevation = terrainElevationAt(terrain, tileX, tileY);
-  // Same hand-kept sparse key as terrainTransitionsByTile (feet may be off-map).
-  const transitions =
-    terrainTransitionsByTile(terrain).get(terrainSparseKey(terrain, tileX, tileY)) ?? [];
-  for (const transition of transitions) {
-    if (transition.kind !== "slope" && transition.kind !== "stairs") continue;
-    const lowerX = (transition.lowerTileX + 0.5) * 16;
-    const lowerY = (transition.lowerTileY + 0.5) * 16;
-    const deltaX = (transition.upperTileX - transition.lowerTileX) * 16;
-    const deltaY = (transition.upperTileY - transition.lowerTileY) * 16;
-    const distanceSquared = deltaX * deltaX + deltaY * deltaY;
-    const progress =
-      ((worldX - lowerX) * deltaX + (worldFootY - lowerY) * deltaY) /
-      distanceSquared;
-    if (progress < 0 || progress > 1) continue;
-    const perpendicular =
-      Math.abs((worldX - lowerX) * deltaY - (worldFootY - lowerY) * deltaX) /
-      Math.sqrt(distanceSquared);
-    if (perpendicular > 8) continue;
-    return transition.contourLevel - 1 + progress;
-  }
-  return baseElevation;
+  const stair = terrainStairAtFoot(terrain, worldX, worldFootY);
+  if (stair !== null) return stair.flight.bottomLevel + (stair.flight.topLevel - stair.flight.bottomLevel) * stair.progress;
+  return terrainElevationAt(terrain, Math.floor(worldX / 16), Math.floor((worldFootY - 0.001) / 16));
+}
+
+/** Where a figure's shadow falls. The steps are painted as part of their top level, so on a stair the shadow belongs to that
+ * level, right under the drawn feet; elsewhere to the plane it stands on. */
+export function terrainShadowContactAtFoot(
+  terrain: TerrainArray,
+  worldX: number,
+  worldFootY: number,
+): { readonly level: number; readonly offsetY: number } {
+  const stair = terrainStairAtFoot(terrain, worldX, worldFootY);
+  if (stair === null) return { level: terrainElevationAtWorldFoot(terrain, worldX, worldFootY), offsetY: 0 };
+  const { topLevel, bottomLevel } = stair.flight;
+  return { level: topLevel,
+    offsetY: (topLevel - bottomLevel) * (1 - stair.progress) * terrainVisualProjectionRowsPerLevel(terrain) * 16 };
 }
 
 const TERRAIN_PLANE_SORT_EPSILON = 1 / 1_024;
@@ -1157,6 +1181,7 @@ export function invalidateTerrainElevationCaches(terrain: TerrainArray): void {
   plateauGridCache.delete(terrain);
   transitionsByTileCache.delete(terrain);
   transitionLaneCache.delete(terrain);
+  stairFlightCache.delete(terrain);
   elevationCacheRevision.set(terrain, (elevationCacheRevision.get(terrain) ?? 0) + 1);
 }
 
