@@ -5,7 +5,7 @@ import type {WorldDepthItem} from './renderer.js';
 import {resolveHearthFixtureRenderer} from './hearth-fixture-presentation.js';
 
 /** Wall pieces are stored on the floor below their wall. Two-tile ones end at the skirting; small ones hang at eye level. */
-const wallLift=(item:HearthFurniturePlacement)=>item.shape.layer!=='wall'?0:item.shape.height>1?32:24;
+const wallLift=(item:HearthFurniturePlacement)=>item.shape.layer!=='wall'||item.shape.wallLiftPixels!==undefined?0:item.shape.height>1?32:24;
 /** Shared by the game painter and native interior review captures. */
 export function enqueueHearthInteriorFurniture(context:CanvasRenderingContext2D,art:OverworldArt,
   registry:ContentRegistry,spaceId:number,cameraX:number,cameraY:number,scale:number,enqueue:(x:number,y:number,item:WorldDepthItem,terrainSampleY?:number,receiver?:'flat'|'south')=>void):void{
