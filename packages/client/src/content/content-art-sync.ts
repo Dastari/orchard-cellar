@@ -5,12 +5,13 @@ import type { ContentRegistry } from '@orchard/sim';
 import {
   createGeneratedContentAssetRequests,
   createSkillNodeArtRequests,
+  skillEmblems,
   type GeneratedContentAssetLoader,
   type LoadedAsset,
 } from '@orchard/ui';
 import type { LiveContentState } from './live-content.js';
 
-type ArtRegistry = Pick<ContentRegistry, 'items' | 'crops' | 'skillTrees' | 'contentHash'>;
+type ArtRegistry = Pick<ContentRegistry, 'items' | 'crops' | 'skillTrees' | 'contentHash'> & Partial<Pick<ContentRegistry, 'spells'>>;
 
 export interface ClientContentArtTarget {
   readonly itemIcons: Readonly<Record<string, LoadedAsset>>;
@@ -165,13 +166,9 @@ export class ClientContentArtSynchronizer {
       plans.push({ family: 'crop', runtimeKey, assetKey: definition.asset,
         request: async () => await overworld.crop(runtimeKey) });
     }
-    for (const tree of registry.skillTrees.values()) {
-      if (tree.retired === true) continue;
-      for (const node of tree.nodes) {
-        if (this.#skillAssetKeys.get(node.id) === node.iconAsset) continue;
-        plans.push({ family: 'skill', runtimeKey: node.id, assetKey: node.iconAsset,
-          request: async () => await skills.request(node.id) });
-      }
+    for (const [id, emblem] of skillEmblems(registry)) {
+      if (this.#skillAssetKeys.get(id) === emblem) continue;
+      plans.push({ family: 'skill', runtimeKey: id, assetKey: emblem, request: async () => await skills.request(id) });
     }
     return plans;
   }
@@ -240,14 +237,11 @@ export class ClientContentArtSynchronizer {
       this.#cropAssetKeys.set(runtimeKey, definition.asset);
       this.#knownAssets.set(definition.asset, asset);
     }
-    for (const tree of registry.skillTrees.values()) {
-      if (tree.retired === true) continue;
-      for (const node of tree.nodes) {
-        const asset = this.#target.uiSkin.skillIcons[node.id];
-        if (asset === undefined) continue;
-        this.#skillAssetKeys.set(node.id, node.iconAsset);
-        this.#knownAssets.set(node.iconAsset, asset);
-      }
+    for (const [id, emblem] of skillEmblems(registry)) {
+      const asset = this.#target.uiSkin.skillIcons[id];
+      if (asset === undefined) continue;
+      this.#skillAssetKeys.set(id, emblem);
+      this.#knownAssets.set(emblem, asset);
     }
   }
 }

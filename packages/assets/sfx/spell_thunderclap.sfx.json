@@ -1,0 +1,37 @@
+{
+  "name": "spell_thunderclap",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -12,
+  "polyphony": 2,
+  "synth": {
+    "wave": "sawtooth",
+    "frequencyHz": 88,
+    "attackMs": 1,
+    "decayMs": 380,
+    "sustain": 0.04,
+    "releaseMs": 520,
+    "slideHzPerSecond": -70,
+    "noiseMix": 0.74,
+    "filter": {
+      "type": "lowpass",
+      "frequencyHz": 1700,
+      "q": 0.9
+    },
+    "reverbSend": 0.3
+  },
+  "jitter": {
+    "pitch": [
+      -0.05,
+      0.05
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -1.2,
+      0.6
+    ]
+  }
+}

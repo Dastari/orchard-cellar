@@ -67,7 +67,7 @@ function beltGoing(m: Machine, step: number, ranks: WorkshopRanks): Going {
 function shareState(m: Machine, unit: Unit | undefined, step: number, catalogue: MachineCatalogue): State {
   const spec = catalogue.machines.get(m.kind), belt = spec?.engine.type === 'belt', ranks = unit?.ranks ?? {};
   // A piece on a machine that burns goes on burning only while it works.
-  const burns = unit && m.burning && (unit.burn > 0 || (unit.rate > 0 && unit.spec.burnPermille > 0))
+  const burns = unit && m.burning && spec?.engine.type === 'jar' ? unit.burn : unit && m.burning && (unit.burn > 0 || (unit.rate > 0 && unit.spec.burnPermille > 0))
     ? burnRate(STEP_TICKS * unit.spec.burnPermille, ranks) : 0;
   const progress = belt
     ? (unit && m.input.length && m.progress < fullProgress(m, catalogue) ? beltGoing(m, step, ranks) : m.progress)

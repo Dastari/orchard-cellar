@@ -4,14 +4,16 @@ import {activeHearthEncounterDefinitions,HEARTH_ENCOUNTERS,
 import {loadBootstrapPackDefinitions} from './content/bootstrap-pack-loader.js';
 import {bootstrapContentRows} from './content/bootstrap-registry.js';
 import {buildContentRegistry} from './content/registry.js';
+import {spellBook} from './spell-book.js';
 
 describe('reviewed Cinderwake encounter sites',()=>{
-  it('resolves every completion drop to a stackable authored material',()=>{
+  it('resolves every completion drop to a stackable authored material, or to a book that teaches a spell',()=>{
     const definitions=loadBootstrapPackDefinitions();
     for(const camp of HEARTH_ENCOUNTERS)for(const drop of camp.reward.drops){
       const item=definitions.find(row=>row.id===`item:${drop.itemKind}`);
       expect(item,`${camp.id}: missing ${drop.itemKind}`).toBeDefined();
       if(item?.kind!=='item')throw new Error(`Reward is not an item: ${drop.itemKind}`);
+      if(spellBook(buildContentRegistry(bootstrapContentRows()).registry).primers.has(drop.itemKind))continue;
       expect(item.maxStack).toBeGreaterThan(1);
       expect(item.icon.asset).toBeTruthy();
       expect(item.tags).toContain('item.material');

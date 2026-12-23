@@ -37,3 +37,22 @@ export function bestFocus<T extends CarriedFocus>(carried: readonly T[], offHand
 // Wide rain uses the cast power field for its 25-bit mask. Old 3×3 rows only use bits 0–8 of cells.
 export const WIDE_RAIN = 1 << 15;
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** The tiles of a wall that stands across the way from `from` to `aim`, by their middles, from one
+ * end to the other. Authority and painter both read it. */
+export const WALL_TILES = 5;
+export function wallPlaces(from: Point, aim: Point, tile: number): Point[] {
+  const upright = Math.abs(aim.x - from.x) > Math.abs(aim.y - from.y);
+  return Array.from({ length: WALL_TILES }, (_, i) => {
+    const step = (i - (WALL_TILES - 1) / 2) * tile;
+    return upright ? { x: aim.x, y: aim.y + step } : { x: aim.x + step, y: aim.y };
+  });
+}
+/** One strike of a storm: when it falls, where, and the enemy it struck. */
+export interface Strike extends Point { readonly tick: number; readonly npc: string }
+/** Strikes travel in the `subject` of a cast, one after the other. */
+export const writeStrikes = (strikes: readonly Strike[]): string => strikes.map(({ tick, x, y, npc }) => `${tick}:${x}:${y}:${npc}`).join(',');
+export const readStrikes = (subject: string): Strike[] => subject === '' ? [] : subject.split(',').map(part => {
+  const [tick, x, y, npc = ''] = part.split(':');
+  return { tick: Number(tick), x: Number(x), y: Number(y), npc };
+});

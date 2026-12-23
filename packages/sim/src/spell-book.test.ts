@@ -4,7 +4,7 @@ import { parseContentDefinition } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
 import { spellDefinitionIssues, type SpellContentDefinition } from './content/spell-definition.js';
 import { isProtectedPlace } from './protected-places.js';
-import { spellBook, trainedSpellNumbers } from './spell-book.js';
+import { primerLevel, primerNote, spellBook, trainedSpellNumbers } from './spell-book.js';
 import { SPELL_BUDGET, spellBudgetIssues } from './spell-budget.js';
 import { runtimeSkillPurchaseRejection, skillExperienceForLevel, skillNodesForTrack } from './skill-trees.js';
 
@@ -33,7 +33,7 @@ it('keeps the first three spells exactly as they were before they had rows', () 
   expect([...book.spells].filter(([id]) => FIRST.includes(id)).map(([id, { name, price, cooldownTicks, castTicks, target, icon }]) => [id, name, price.manaCenti, cooldownTicks, castTicks, target.kind, target.range, icon])).toEqual([
     ['fire', 'Firebolt', 1200, 28, 6, 'enemy', 224, 'magic_fire_mastery'], ['rain', 'Summon Rain', 2400, 60, 6, 'tile', 208, 'magic_rain_mastery'],
     ['wisp', 'Wisp Light', 800, 40, 6, 'self', undefined, 'magic_wisp_mastery']]);
-  expect([[...book.primers], [...book.scrolls]]).toEqual([[['aether_primer', ['fire', 'rain', 'wisp']]], [['wisp_scroll', 'wisp']]]);
+  expect([[...book.primers], [...book.scrolls]]).toEqual([[['aether_primer', ['fire', 'rain', 'wisp']], ['flame_wall_book', ['flame_wall']], ['thunderhead_book', ['thunderhead']], ['daybreak_book', ['daybreak']]], [['wisp_scroll', 'wisp']]]);
 });
 it('reads the shipped rows while the active content has none', () => {
   expect([...spellBook({ ...registry, spells: new Map() }).spells.keys()]).toEqual([...book.spells.keys()]);
@@ -115,8 +115,8 @@ it('finds what a row alone cannot tell', () => {
   expect(issues({ icon: 'magic_none', learn: { skill: 'magic_none' } })).toEqual(['icon', 'learn.skill']);
   expect(issues({ learn: {} }, { training: [{ capability: 'magic_none', ranks: 1, adds: { speed: 1 } }] })).toEqual(['learn', 'training[0].capability']);
   expect(issues({ scroll: 'item:a' }, { scroll: 'item:a' }, { scroll: 'item:aether_primer' })).toEqual(['scroll', 'scroll']);
-  // Each magic skill trains a spell: a capability that no row names would do nothing.
-  const used = new Set([...book.spells.values()].flatMap(({ training }) => training.map(({ capability }) => capability as string)));
+  // Each magic skill trains a spell or teaches one: a capability that no row names would do nothing.
+  const used = new Set([...book.spells.values()].flatMap(({ training, learn }) => [...training.map(({ capability }) => capability as string), learn.skill]));
   for (const node of nodes) for (const capability of node.capabilities ?? []) expect(used.has(capability), capability).toBe(true);
 });
 
@@ -127,4 +127,10 @@ it('protects Willowharbour with every room behind its doors, and nothing else', 
   expect(rooms.length).toBeGreaterThan(5);
   for (const { spaceId, id } of rooms) expect(at(spaceId), id).toBe(true);
   expect([at(10_000), at(30_001)]).toEqual([false, false]);
+});
+it('says on a spell book who can read it, and nothing on the first primer', () => {
+  expect(primerNote(book, 'flame_wall_book')).toBe('Teaches Flame Wall. You can read it from Magic level 24');
+  expect([primerLevel(book, 'thunderhead_book'), primerLevel(book, 'daybreak_book'), primerLevel(book, 'aether_primer'), primerLevel(book, 'plank')]).toEqual([26, 20, 0, 0]);
+  expect([primerNote(book, 'aether_primer'), primerNote(book, 'plank')]).toEqual([null, null]);
+  for (const learn of [{ skill: 'magic_fire_flame_wall', level: 24 }, { primer: 'item:flame_wall_book', level: 0 }]) expect(() => parseContentDefinition('spell', { ...fire, learn })).toThrow();
 });

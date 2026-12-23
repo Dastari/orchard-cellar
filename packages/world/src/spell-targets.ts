@@ -3,6 +3,7 @@ import { combatSegmentObstructed, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, 
 import { distance, type Point } from '@orchard/sim/pixel-magic';
 import type { WorldReducerContext as Context } from './index.js';
 import type { SpellMoment } from './spell-kinds.js';
+import { npcSubject, spellState } from './spell-state.js';
 import { chunkAt } from './world-rules.js';
 
 /** What the caster asked for: the point chosen, the id of a creature or placed object, and a name for anything else
@@ -36,6 +37,15 @@ export function strikeEnemy(moment: SpellMoment, npc: Npc, damageCenti: number, 
   return profile ? s.damageRogueEnemy(ctx, npc, profile, cast.owner, damageCenti, false, tick)
     : s.damageOutdoorEnemy(ctx, npc, cast.owner, damageCenti, false, tick, origin, 'magic');
 }
+
+/** The one hit with the caster's Intelligence at the release. */
+export const hitCenti = ({ ctx, s, tick, cast, numbers }: SpellMoment) => numbers.damageCenti + numbers.damagePerIntCenti
+  * (numbers.damagePerIntCenti ? s.resolvedStatsForRow(ctx, s.advancePlayerStats(ctx, cast.owner, tick), cast.owner, tick).attributes.int : 0);
+
+/** Water on an enemy: it burns no more, cold slows it further and a spark jumps twice as far to it. */
+export const WET = { ticks: 200n, slowPercent: 30, reach: 2 } as const;
+export const isWet = ({ ctx, s, cast, tick }: SpellMoment, npcId: bigint): boolean =>
+  spellState(ctx.db, npcSubject(npcId), 'wet', tick) !== null || s.rainFallsIn(ctx, cast.spaceId);
 
 /** Living enemies round a point, the nearest first. Wildlife and villagers are none. */
 export function enemiesNear({ ctx, cast }: SpellMoment, at: Point, reach: number): Npc[] {

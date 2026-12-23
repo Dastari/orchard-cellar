@@ -29,15 +29,17 @@ describe('authored placement and repair migration', () => {
       'item:orchard_sloop',
       'item:homestead_deed',
     ].sort());
-    expect(handlers).toHaveLength(25);
+    expect(handlers).toHaveLength(27);
     expect(handlers.every(({ triggers }) => triggers?.[0] === 'place')).toBe(true);
     expect(metadata.handlers.filter(({ id }) => id.endsWith('.place')))
-      .toHaveLength(25);
+      .toHaveLength(27);
   });
 
   it('gives every durability-bearing tool and weapon one exact anvil callback', () => {
     const expected = [...bootstrapContentRegistry().items.values()]
-      .filter((item) => item.retired !== true && item.durability !== undefined)
+      .filter((item) => item.retired !== true && item.durability !== undefined
+        // A memory stone counts journeys, not wear. A lodestone fills it, no anvil.
+        && !item.tags.includes('magic.memory_stone'))
       .map(({ id }) => id)
       .sort();
     const expectedIds: ReadonlySet<string> = new Set(expected);

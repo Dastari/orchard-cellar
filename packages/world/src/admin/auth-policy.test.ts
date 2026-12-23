@@ -35,7 +35,7 @@ describe('Studio administration role policy', () => {
 
   it('keeps support remedies and moderator actions narrower than administrator authority', () => {
     const operations: readonly AdminOperation[] = [
-      'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'reset_skill_tree',
+      'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'set_skill_level', 'reset_skill_tree',
       'set_quest_state', 'reset_quests', 'give_items', 'remove_items', 'clear_cursor',
       'drain_overflow', 'set_slot', 'set_spawn', 'respawn', 'unstick', 'teleport_player',
       'set_display_name', 'kick', 'notify', 'spawn_entity', 'despawn_entity', 'move_entity',

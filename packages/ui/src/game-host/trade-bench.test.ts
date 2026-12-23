@@ -2,6 +2,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, type ItemStack } from '@orchard/sim';
 import { uiTestArt } from '../kit/lab/testing/art.js';
+import { newHotPiece, type HotPiece } from '@orchard/sim/smithing';
 import type { UiKitArt } from '../kit/components/art.js';
 import { TradeBenchWindow, tradeBenchPieces, type TradeBenchFacts } from './trade-bench.js';
 
@@ -73,5 +74,87 @@ describe('the bench window', () => {
     window.root.key({ key: 'Escape' }); expect(close).toHaveBeenCalledOnce();
     window.root.key({ key: 'i' }); expect(key).toHaveBeenCalledWith('KeyI');
     window.update(null, DESKTOP); expect(window.active).toBe(false);
+  });
+});
+
+describe('hot work at the anvil', () => {
+  const TICK = 1000n, RECIPE = 'arming_sword', needed = registry.compiled.recipes[RECIPE]!.blows!;
+  const hot = (changes: Partial<HotPiece> = {}, fuelHeats = 1) => ({ piece: { ...newHotPiece(RECIPE, 0n), ...changes }, fuelHeats });
+  function smithy(screen: typeof DESKTOP, first: Partial<TradeBenchFacts>) {
+    let now = 5000, tick = TICK, state = facts(GOODS, { hearth: true, trough: true, ...first });
+    const calls = { make: vi.fn(), close: vi.fn(), key: vi.fn(() => true), forge: vi.fn(), pump: vi.fn(), strike: vi.fn(), quench: vi.fn(), putDown: vi.fn() };
+    const window = new TradeBenchWindow(art, calls, undefined, () => now); open.push(window); window.update(state, { ...screen, tick });
+    const node = (id: string) => window.root.entries().find((entry) => entry.element.id === `trade-bench.${id}`)?.element;
+    return { window, calls, node, change: (next: Partial<TradeBenchFacts>) => { state = { ...state, ...next }; window.update(state, { ...screen, tick }); },
+      wait: (ms: number) => { now += ms; tick += BigInt(ms / 50); window.update(state, { ...screen, tick }); },
+      tap: (id: string) => {
+        const { x, y, width, height } = node(id)!.rect, by = window.root.zoom, point = { x: (x + width / 2) * by, y: (y + height / 2) * by }, pointerType = screen.touch ? 'touch' : 'mouse';
+        for (const type of ['down', 'up'] as const) window.root.pointer({ type, point, button: 0, pointerId: 1, pointerType });
+      } };
+  }
+
+  it('offers to forge a piece only where a hearth stands near', () => {
+    const near = smithy(DESKTOP, { made: new Set([RECIPE]) });
+    expect(tradeBenchPieces(facts(GOODS, { hearth: true, made: new Set([RECIPE]) })).find(({ id }) => id === RECIPE)).toMatchObject({ experience: 35, forge: { near: true, experience: 52 } });
+    near.tap('forge'); expect(near.calls.forge).toHaveBeenCalledOnce();
+    near.change({ hearth: false }); expect(near.node('forge')?.rect.width ?? 0).toBe(0);
+  });
+
+  for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE], ['phone on its side', { width: 780, height: 360, touch: true }]] as const) it(`shows the anvil while a piece lies on it, all of it on the screen (${name})`, () => {
+    const { window, node, calls, tap, change } = smithy(screen, { hot: hot({ brightTick: TICK, heats: 1 }) });
+    expect(node('make')).toBeUndefined();
+    const view = window.root.viewport;
+    for (const id of ['draw', 'flatten', 'bend', 'punch', 'pump', 'put-down', 'close']) {
+      const { x, y, width, height } = node(id)!.rect;
+      expect(width).toBeGreaterThan(0); expect(x).toBeGreaterThanOrEqual(0); expect(y).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(view.width); expect(y + height).toBeLessThanOrEqual(view.height);
+    }
+    tap('draw'); expect(calls.strike).toHaveBeenCalledWith('draw');
+    tap('put-down'); expect(calls.putDown).toHaveBeenCalledOnce();
+    change({ hot: null }); expect(node('make')).toBeDefined(); expect(node('draw')).toBeUndefined();
+  });
+
+  it('keeps one press during a blow for the next, and lets it fall when the hammer is free', () => {
+    const { calls, tap, wait } = smithy(PHONE, { hot: hot({ brightTick: TICK, heats: 1 }) });
+    tap('draw'); wait(100); tap('flatten'); wait(100); tap('draw');
+    expect(calls.strike).toHaveBeenCalledTimes(1);
+    wait(1000); expect(calls.strike.mock.calls).toEqual([['draw'], ['draw']]);
+    wait(1200); expect(calls.strike).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for the server when its clock is the slower one', () => {
+    const { calls, tap, wait } = smithy(PHONE, { hot: hot({ brightTick: TICK, heats: 1, freeTick: TICK + 40n }) });
+    tap('draw'); wait(1200); expect(calls.strike).not.toHaveBeenCalled();
+    wait(800); expect(calls.strike).toHaveBeenCalledOnce();
+  });
+
+  it('lets no blow fall on dark metal or where none is needed, and pumps until it is bright', () => {
+    const { calls, tap, node, wait, change } = smithy(DESKTOP, { hot: hot() });
+    tap('draw'); expect(calls.strike).not.toHaveBeenCalled();
+    tap('pump'); expect(calls.pump).toHaveBeenCalledOnce();
+    change({ hot: hot({ brightTick: TICK, heats: 1, done: { ...needed, punch: needed.punch - 1 } }) });
+    tap('pump'); expect(calls.pump).toHaveBeenCalledOnce();
+    tap('draw'); expect(calls.strike).not.toHaveBeenCalled();
+    // Bright turns to red and then to dark with the time alone.
+    wait(9000); expect(node('pump')!.disabled).toBe(false); expect(node('punch')!.disabled).toBe(false);
+    wait(16000); expect(node('punch')!.disabled).toBe(true);
+  });
+
+  it('works by key: numbers for the blows, the space bar for bellows and trough', () => {
+    const { window, calls, change, wait } = smithy(DESKTOP, { hot: hot() });
+    window.root.key({ key: ' ' }); expect(calls.pump).toHaveBeenCalledOnce();
+    change({ hot: hot({ brightTick: TICK, heats: 1 }) });
+    window.root.key({ key: '1' }); expect(calls.strike).toHaveBeenCalledWith('draw');
+    change({ hot: hot({ brightTick: TICK, heats: 1, done: needed }) }); wait(1200);
+    window.root.key({ key: ' ' }); expect(calls.quench).toHaveBeenCalledOnce();
+    change({ trough: false }); window.root.key({ key: ' ' }); expect(calls.quench).toHaveBeenCalledOnce();
+  });
+
+  it('needs fuel in the bag or on the hearth', () => {
+    const { node, change } = smithy(DESKTOP, { hot: hot({}, 0) });
+    expect(node('pump')!.disabled).toBe(true);
+    change({ hot: hot({}, 1) }); expect(node('pump')!.disabled).toBe(false);
+    const coal = facts([...GOODS, { itemKind: 'coal', quantity: 1 }]);
+    change({ hot: hot({}, 0), carried: coal.carried }); expect(node('pump')!.disabled).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import type { WorldReducerContext as Context } from './index.js';
  * One row per subject and kind, public, so that every viewer sees it without following the cast that made it. A new
  * one takes the place of the old. The painter of a kind is in the engine's `SPELL_STATE_EFFECTS`.
  */
-export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed'] as const;
+export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'felled', 'warded', 'moonlit', 'ice'] as const;
 export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
 export const spell_state = table(
   {
@@ -17,10 +17,10 @@ export const spell_state = table(
     /** `subject|kind` */
     id: t.string().primaryKey(),
     spaceId: t.u16(),
-    /** `npc:12`, `player:<identity>` or `object:7`. */
+    /** `npc:12`, `player:<identity>`, `object:7`, `field:<space>:<tileX>:<tileY>` or `ice:<tileX>:<tileY>,...`. */
     subject: t.string(),
     kind: t.string(),
-    /** What the kind counts: percent slower, hundredths of Health still to come. */
+    /** What the kind counts: percent slower, hundredths of Health still to come, or of the damage a ward still takes; for a field, its reach in tiles. */
     amount: t.u32(),
     since: t.u64(),
     until: t.u64(),
@@ -47,6 +47,32 @@ export function setSpellState(db: Db, state: Omit<SpellState, 'id' | 'kind'> & {
 /** Takes away what is over. */
 export function endSpellStates(db: Db, tick: bigint): void {
   for (const row of [...db.spell_state.iter()]) if (row.until <= tick) db.spell_state.id.delete(row.id);
+}
+
+/** Roots (`held`) or a fall (`felled`) keep an enemy where it is: it neither walks nor begins an attack. */
+export const enemyHeld = (db: Db, npcId: bigint, tick: bigint): boolean => (['held', 'felled'] as const).some(kind => spellState(db, npcSubject(npcId), kind, tick) !== null);
+/** Takes from a blow what the ward of this player still holds; the answer is what comes through. */
+export function throughWard(db: Db, identity: Context['sender'], damageCenti: number, tick: bigint): number {
+  const ward = damageCenti > 0 ? spellState(db, playerSubject(identity), 'warded', tick) : null;
+  if (!ward) return damageCenti;
+  const taken = Math.min(ward.amount, damageCenti);
+  if (taken === ward.amount) db.spell_state.id.delete(ward.id);
+  else db.spell_state.id.update({ ...ward, amount: ward.amount - taken });
+  return damageCenti - taken;
+}
+
+/** Whether a Harvest Moon shone on this crop: then it gives one more. A crop that was planted later has none of it. */
+export function moonlitCrop(db: Db, crop: { readonly spaceId: number; readonly tileX: number; readonly tileY: number; readonly plantedAtTick: bigint }, tick: bigint, mine: (caster: Context['sender']) => boolean): boolean {
+  return [...db.spell_state.by_space.filter(crop.spaceId)].some(row => {
+    if (row.kind !== 'moonlit' || row.until <= tick || crop.plantedAtTick > row.since || !mine(row.owner)) return false;
+    const [, , x, y] = row.subject.split(':').map(Number);
+    return Math.abs(crop.tileX - x!) <= row.amount && Math.abs(crop.tileY - y!) <= row.amount;
+  });
+}
+
+/** The frozen paths of a place, each as its list of tiles. */
+export function icePaths(db: Db, spaceId: number, tick: bigint): string[] {
+  return [...db.spell_state.by_space.filter(spaceId)].filter(row => row.kind === 'ice' && row.until > tick).map(row => row.subject.slice('ice:'.length));
 }
 
 /** How fast an enemy still moves, in percent. */

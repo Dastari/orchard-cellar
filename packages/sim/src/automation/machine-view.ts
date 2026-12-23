@@ -80,7 +80,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   const inOnly = geometry?.goodsIn.filter((port) => !geometry.goodsOut.some((out) => out.x === port.x && out.y === port.y && out.side === port.side)) ?? [];
 
   const engine = spec?.engine;
-  const own = engine?.type === 'wheel' || engine?.type === 'steam_engine' ? engine.gives : 0;
+  const own = engine?.type === 'wheel' || engine?.type === 'steam_engine' || engine?.type === 'jar' ? engine.gives : 0;
   const lines = self ? sources.filter(({ unit, loads, shafts }) => unit === self || shafts.includes(self) || loads.some((load) => load.unit === self)) : [];
   // Two sources can turn the same shaft; each machine on it counts once.
   const users = new Map(lines.flatMap(({ loads }) => loads.map(({ unit, speed: turns }) => [unit, powerNeed(unit.spec.power * turns, unit.ranks)] as const)).reverse());
@@ -127,6 +127,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
       sources: lines.map(({ unit, ready, gives: most }) => ({ ...link(() => !ready || unit.m.state === 'no_water')(unit), gives: most / 1000 })),
       users: [...users].map(([unit, wants]) => ({ id: unit.m.id, kind: unit.m.kind, name: unit.spec.definition.displayName, need: wants })),
     } : null,
+    charge: engine?.type === 'jar' ? { leftTicks: (machine.burning?.left ?? 0) / WORK_PER_TICK, totalTicks: engine.holdsTicks } : null,
     fuel: spec?.burns.length ? {
       burning: machine.burning && { kind: machine.burning.kind, leftTicks, totalTicks: burnTicks(machine.burning.kind) },
       stock: machine.fuel.map(({ kind, count }) => ({ kind, count })),

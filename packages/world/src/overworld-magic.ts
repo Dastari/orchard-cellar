@@ -1,14 +1,14 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_TICKS_PER_DAY, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
+  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
-import { ensureLearnedSpells, learnSpells, spellRow, startCooldown } from './character-spells.js';
+import { ensureLearnedSpells, FIRST_PRIMER, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
-import { SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
+import { meltIce, SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
 import { endSpellStates } from './spell-state.js';
-import { checkTarget, chooseTarget, type Refusal } from './spell-targets.js';
+import { checkTarget, chooseTarget, type Refusal, type SpellAim } from './spell-targets.js';
 
 /**
  * The one path of every spell (wiki: Systems/Spells). A `spell` row says what it costs and whom it may be aimed at
@@ -146,6 +146,11 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
     ctx, s, tick, cast, player, row,
     get numbers() { return numbers ??= trainedSpellNumbers(registry, untrained ? {} : s.playerSkillRanks(ctx, cast.owner), row); },
     onceToday: (name, mark) => firstToday(ctx, name, tick, mark),
+    onceASeason(name, mark) {
+      // The row keeps the number of the season in place of the day.
+      const season = (tick + s.cropCalendarOffset(ctx)) / BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
+      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, season * BigInt(AUTHORITY_TICKS_PER_DAY), mark);
+    },
     practise(targets = ['']) {
       if (untrained || s.rogueRunForIdentity(ctx, cast.owner)) return;
       const fresh = targets.filter(target => firstToday(ctx, `${cast.owner.toHexString()}:${target ? `${cast.spell}:${target}` : cast.spell}`, tick));
@@ -154,15 +159,17 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
   };
 }
 /** The place and the aim, for the start and for the release; the answer is where the spell is aimed now. */
-function checkCast(moment: SpellMoment): Point | Refusal {
+function checkCast(moment: SpellMoment): SpellAim | Refusal {
   const { ctx, s, cast, row } = moment, registry = s.contentRegistry(ctx);
   const safe = ({ x, y }: Point) => isProtectedPlace(registry, cast.spaceId, Math.floor(x / T), Math.floor(y / T));
   if (row.openSky && s.activeSpaceDefinition(ctx, cast.spaceId, s.instanceForSpace(ctx, cast.spaceId))?.environment !== 'outdoor') {
     return `${row.name} needs open sky`;
   }
   if (row.harms && (safe(cast) || safe({ x: cast.aimX, y: cast.aimY }))) return 'No magic that harms works in Willowharbour';
-  const aim = checkTarget(moment);
-  return typeof aim === 'string' ? aim : SPELL_BEHAVIOURS[row.spellKind].refuse?.(moment) ?? aim;
+  const behaviour = SPELL_BEHAVIOURS[row.spellKind], target = checkTarget(moment);
+  if (typeof target === 'string') return target;
+  const aim = behaviour.place?.(moment) ?? target;
+  return typeof aim === 'string' ? aim : behaviour.refuse?.(moment) ?? aim;
 }
 // A disconnect only interrupts the windup. Released effects, mana and the
 // replay watermark belong to the character and survive reconnection.
@@ -210,10 +217,12 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
     if (!slot || !taught) throw new SenderError('Hold a primer to read it');
     ensureLearnedSpells(ctx.db, owner, spells, s.playerSkillRanks(ctx, owner));
     if (taught.every(spell => spellRow(ctx.db, owner, spell)?.learned)) throw new SenderError('You already know these spells');
+    if (slot.itemKind === FIRST_PRIMER) book.learned = true;
+    const level = primerLevel(spells, slot.itemKind);
+    if (s.skillLevel(ctx, owner, 'magic') < level) throw new SenderError(`You need Magic level ${level} to read ${s.itemName(ctx, slot.itemKind)}`);
     // The primer goes first, so the cell it held can take a spell.
     consume(ctx, s, slot);
     learnSpells(ctx.db, owner, taught);
-    book.learned = true;
   } else {
     // 'scroll' reads the selected scroll. A spell id casts a learned spell with a carried staff or wand.
     const spell: Spell | undefined = scroll ? spells.scrolls.get(slot?.quantity ? slot.itemKind : '') : request;
@@ -239,7 +248,7 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
     Object.assign(cast, { aimX: aim.x, aimY: aim.y, target: aim.target ?? 0n, subject: aim.subject ?? '' });
     const checked = checkCast(moment);
     if (typeof checked === 'string') throw new SenderError(checked);
-    Object.assign(cast, { aimX: checked.x, aimY: checked.y });
+    Object.assign(cast, { aimX: checked.x, aimY: checked.y, subject: checked.subject ?? cast.subject });
     book.chargeHealth = stats.healthCenti;
     ctx.db.magic_cast.insert(cast);
   }
@@ -280,6 +289,7 @@ function stepCharge(moment: SpellMoment): void {
 }
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;
+  meltIce(ctx, s, tick);
   if (tick % 20n === 0n) endSpellStates(ctx.db, tick);
   for (const { id } of [...casts.iter()]) {
     // An earlier cast of this tick may have ended this one.

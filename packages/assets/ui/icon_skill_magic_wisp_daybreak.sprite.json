@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_magic_wisp_daybreak",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1001110011001111",
+        "1100124422401110",
+        "1100214422411100",
+        "1124422422422440",
+        "0222d55dcd555442",
+        "445558c8c855d522",
+        "24dcc88668685554",
+        "2338866bb66cc334",
+        "300786baab687003",
+        "03076baaaab67030",
+        "23376baaaab67334",
+        "d0370e0eeee07305",
+        "00309f9ffff90300",
+        "0037999999997300",
+        "0037000000007300",
+        "0030000000000300"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c0e34",
+    "1": "#8d8170",
+    "2": "#a58a82",
+    "3": "#8c6484",
+    "4": "#4a2464",
+    "5": "#ca9886",
+    "6": "#ffe07a",
+    "7": "#ffe8b0",
+    "8": "#e07850",
+    "9": "#34184c",
+    "a": "#ffffff",
+    "b": "#fff6c0",
+    "c": "#f0b478",
+    "d": "#94406c",
+    "e": "#ffd060",
+    "f": "#6a2c58"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    64,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_wisp_daybreak",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

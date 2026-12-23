@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 25,
-  "bundleSha256": "158774dc1d868e55b6376e67e0755ed37372c8eccc6967f42e0d525c3c4b71fc",
+  "revision": 26,
+  "bundleSha256": "267808db9bb483075abc7b94901eaf4f28ec39da098dc467b6a58440d9c2d50b",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -646,6 +646,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:forge_hearth",
+      "event": "onUse",
+      "id": "item:forge_hearth.place",
+      "prompt": "PLACE FORGE HEARTH",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -1549,6 +1558,15 @@
       "event": "onUse",
       "id": "item.pumpkin-seeds.on-use",
       "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:quench_trough",
+      "event": "onUse",
+      "id": "item:quench_trough.place",
+      "prompt": "PLACE QUENCH TROUGH",
       "triggers": [
         "place"
       ]

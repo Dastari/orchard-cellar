@@ -100,11 +100,13 @@ export const UI_MACHINE_HEROES: Readonly<Record<Exclude<UiMachineHeroArt, 'steam
   workbench: { width: 64, height: 64, box: [0, 12, 64, 62], states: { base: 1 } },
   sawmill: { width: 96, height: 88, box: [0, 4, 96, 88], states: { idle: 1, run: 4, done: 1, blocked: 2 }, pace: 90 },
   engine: { width: 32, height: 64, box: [0, 3, 32, 64], states: { idle: 1, run: 4 }, pace: 160 },
+  // The hammer reaches past the box on the right.
+  forging: { width: 100, height: 100, box: [5, 10, 83, 99], states: { empty: 1, dark: 1, red: 1, bright: 1, strike_red: 6, strike_bright: 6, done: 1 } },
   boiler: { width: 32, height: 64, box: [0, 3, 32, 64], states: { idle: 1, run: 4 }, pace: 160 },
 };
-function standHero(p: UiMachinePaint, name: keyof typeof UI_MACHINE_HEROES, state: string, middle: number, floor: number, room: UiRect, dim: boolean): void {
+function standHero(p: UiMachinePaint, name: keyof typeof UI_MACHINE_HEROES, state: string, middle: number, floor: number, room: UiRect, dim: boolean, still?: number): void {
   const hero = UI_MACHINE_HEROES[name], count = hero.states[state] ?? 0, group = count ? state : Object.keys(hero.states)[0]!, frames = hero.states[group]!;
-  const key = `hero.${name === 'engine' ? 'steam_engine' : name}.${group}.${p.still || frames < 2 ? 0 : Math.floor(p.now / (hero.pace ?? 130)) % frames}`;
+  const key = `hero.${name === 'engine' ? 'steam_engine' : name}.${group}.${still !== undefined ? Math.min(frames - 1, still) : p.still || frames < 2 ? 0 : Math.floor(p.now / (hero.pace ?? 130)) % frames}`;
   const entry = p.art.skin.kit[key], source = entry && uiSkinFrame(entry); if (!entry || !source) return;
   const [x0, y0, x1, y1] = hero.box, wide = x1 - x0, tall = y1 - y0;
   // Half steps only, so a machine's pixels keep one size: small machines stand up to twice as large where there is room.
@@ -145,7 +147,7 @@ function workCloth(p: UiMachinePaint, inner: UiRect, middle: number, over: UiMac
 }
 export function paintWell(p: UiMachinePaint, r: UiRect, hero: UiMachineHero): void {
   const inner = { x: r.x + 4, y: r.y + 4, width: r.width - 7, height: r.height - 9 }, lit = hero.lit !== false;
-  const burning = hero.state === 'burn' || hero.state === 'run' || hero.room !== 'fire';
+  const burning = hero.state === 'burn' || hero.state === 'run' || hero.room !== 'fire' || hero.frame !== undefined;
   drawRoom(p, lit ? hero.room === 'fire' && !burning ? 'dusk' : hero.room ?? 'shop' : 'dark', inner);
   paintUiSkin(p.context, p.art.skin.kit, `well.${RIMS[p.groundName] ?? 'wood'}`, r);
   const floor = inner.y + inner.height - Math.round(inner.height * .24 * .32), middle = inner.x + inner.width / 2;
@@ -155,7 +157,7 @@ export function paintWell(p: UiMachinePaint, r: UiRect, hero: UiMachineHero): vo
   if (hero.art === 'hands') { workCloth(p, inner, middle, hero.over); return; }
   if (hero.art === 'world') { if (!hero.world?.run) shadow(p, middle, floor, 26, lit); standWorld(p, hero, middle, floor, inner, !lit); return; }
   const box = UI_MACHINE_HEROES[hero.art].box; shadow(p, middle, floor, Math.min(inner.width / 2, (box[2] - box[0]) * .56 + 1), lit);
-  standHero(p, hero.art, hero.state, middle, floor, inner, !lit);
+  standHero(p, hero.art, hero.state, middle, floor, inner, !lit, hero.frame);
   if (hero.food !== undefined) {
     standHero(p, 'campfire_spit', 'base', middle, floor, { ...inner, width: Math.max(inner.width, 80) }, !lit);
     itemPicture(p, hero.food, Math.round(middle - 12), floor - 66, 24);

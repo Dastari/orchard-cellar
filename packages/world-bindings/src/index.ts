@@ -83,6 +83,7 @@ import AdminSetEntityStateReducer from "./admin_set_entity_state_reducer";
 import AdminSetLegacyFarmRetirementPhaseReducer from "./admin_set_legacy_farm_retirement_phase_reducer";
 import AdminSetMotdReducer from "./admin_set_motd_reducer";
 import AdminSetQuestStateReducer from "./admin_set_quest_state_reducer";
+import AdminSetSkillLevelReducer from "./admin_set_skill_level_reducer";
 import AdminSetSlotReducer from "./admin_set_slot_reducer";
 import AdminSetSpaceFlagsReducer from "./admin_set_space_flags_reducer";
 import AdminSetSpawnReducer from "./admin_set_spawn_reducer";
@@ -101,6 +102,7 @@ import AdminVerifyLegacyFarmRetirementReducer from "./admin_verify_legacy_farm_r
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
+import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
@@ -130,6 +132,7 @@ import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
 import EnterAsCharacterReducer from "./enter_as_character_reducer";
+import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
@@ -159,6 +162,7 @@ import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
 import MoveInventoryItemReducer from "./move_inventory_item_reducer";
 import MovePlaceableItemReducer from "./move_placeable_item_reducer";
+import NameLiveMapReducer from "./name_live_map_reducer";
 import OpenHearthStashReducer from "./open_hearth_stash_reducer";
 import OpenHearthSupplyCacheReducer from "./open_hearth_supply_cache_reducer";
 import PickupEmbeddedArrowReducer from "./pickup_embedded_arrow_reducer";
@@ -172,9 +176,12 @@ import PublishContentChangeSetReducer from "./publish_content_change_set_reducer
 import PublishLiveMapDocumentReducer from "./publish_live_map_document_reducer";
 import PublishLiveMapWithChunksReducer from "./publish_live_map_with_chunks_reducer";
 import PublishWorldChunkShadowReducer from "./publish_world_chunk_shadow_reducer";
+import PumpForgeReducer from "./pump_forge_reducer";
 import PurchaseHomesteadUpgradeReducer from "./purchase_homestead_upgrade_reducer";
 import PurchaseResidenceExpansionReducer from "./purchase_residence_expansion_reducer";
 import PurchaseSkillNodeReducer from "./purchase_skill_node_reducer";
+import PutDownForgingReducer from "./put_down_forging_reducer";
+import QuenchForgingReducer from "./quench_forging_reducer";
 import QuickMoveAllMenuItemsReducer from "./quick_move_all_menu_items_reducer";
 import QuickMoveMenuItemReducer from "./quick_move_menu_item_reducer";
 import RailwayActionReducer from "./railway_action_reducer";
@@ -224,9 +231,12 @@ import SortMenuContainerReducer from "./sort_menu_container_reducer";
 import StageTownReducer from "./stage_town_reducer";
 import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
+import StartForgingReducer from "./start_forging_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
+import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
+import TendMemoryStoneReducer from "./tend_memory_stone_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
 import ThrowMenuItemReducer from "./throw_menu_item_reducer";
 import ToggleHomesteadGateReducer from "./toggle_homestead_gate_reducer";
@@ -264,6 +274,8 @@ import * as InspectWorldChunkShadowProcedure from "./inspect_world_chunk_shadow_
 import * as ListLiveMapChunkHistoryProcedure from "./list_live_map_chunk_history_procedure";
 import * as LiveMapChunkHistoryCopyStatusProcedure from "./live_map_chunk_history_copy_status_procedure";
 import * as PreviewStudioScopeProcedure from "./preview_studio_scope_procedure";
+import * as PreviousLiveMapDocumentProcedure from "./previous_live_map_document_procedure";
+import * as PreviousLiveMapsProcedure from "./previous_live_maps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
 import * as ReadStagedTownProcedure from "./read_staged_town_procedure";
@@ -271,6 +283,7 @@ import * as ReadTownActivationProcedure from "./read_town_activation_procedure";
 import * as ReadWorldChunkBlobProcedure from "./read_world_chunk_blob_procedure";
 import * as StudioScopeReceiptProcedure from "./studio_scope_receipt_procedure";
 import * as StudioScriptReviewProcedure from "./studio_script_review_procedure";
+import * as ThingsOnTheIslandProcedure from "./things_on_the_island_procedure";
 import * as VerifyLiveMapChunkHistoryProcedure from "./verify_live_map_chunk_history_procedure";
 
 // Import all table schema definitions
@@ -318,6 +331,7 @@ import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
 import OwnHomesteadMembersRow from "./own_homestead_members_table";
 import OwnHomesteadUpgradesRow from "./own_homestead_upgrades_table";
+import OwnHotWorkRow from "./own_hot_work_table";
 import OwnInnBoardRow from "./own_inn_board_table";
 import OwnInventoryCursorRow from "./own_inventory_cursor_table";
 import OwnInventoryOverflowRow from "./own_inventory_overflow_table";
@@ -375,6 +389,7 @@ import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
+import TravelPortalRow from "./travel_portal_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
 import VisitedMachineRow from "./visited_machine_table";
@@ -717,6 +732,25 @@ const tablesSchema = __schema({
       { name: 'travel_passage_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, TravelPassageRow),
+  travelPortal: __table({
+    name: 'travel_portal',
+    indexes: [
+      { accessor: 'by_door', name: 'travel_portal_door_idx_btree', algorithm: 'btree', columns: [
+        'door',
+      ] },
+      { accessor: 'id', name: 'travel_portal_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_chunk', name: 'travel_portal_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'travel_portal_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, TravelPortalRow),
   willowCart: __table({
     name: 'willow_cart',
     indexes: [
@@ -1354,6 +1388,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnHomesteadUpgradesRow),
+  ownHotWork: __table({
+    name: 'own_hot_work',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnHotWorkRow),
   ownInnBoard: __table({
     name: 'own_inn_board',
     indexes: [
@@ -1750,6 +1791,7 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_set_legacy_farm_retirement_phase", AdminSetLegacyFarmRetirementPhaseReducer),
   __reducerSchema("admin_set_motd", AdminSetMotdReducer),
   __reducerSchema("admin_set_quest_state", AdminSetQuestStateReducer),
+  __reducerSchema("admin_set_skill_level", AdminSetSkillLevelReducer),
   __reducerSchema("admin_set_slot", AdminSetSlotReducer),
   __reducerSchema("admin_set_space_flags", AdminSetSpaceFlagsReducer),
   __reducerSchema("admin_set_spawn", AdminSetSpawnReducer),
@@ -1768,6 +1810,7 @@ const reducersSchema = __reducers(
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
+  __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
@@ -1797,6 +1840,7 @@ const reducersSchema = __reducers(
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
   __reducerSchema("enter_as_character", EnterAsCharacterReducer),
+  __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
@@ -1826,6 +1870,7 @@ const reducersSchema = __reducers(
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
   __reducerSchema("move_inventory_item", MoveInventoryItemReducer),
   __reducerSchema("move_placeable_item", MovePlaceableItemReducer),
+  __reducerSchema("name_live_map", NameLiveMapReducer),
   __reducerSchema("open_hearth_stash", OpenHearthStashReducer),
   __reducerSchema("open_hearth_supply_cache", OpenHearthSupplyCacheReducer),
   __reducerSchema("pickup_embedded_arrow", PickupEmbeddedArrowReducer),
@@ -1839,9 +1884,12 @@ const reducersSchema = __reducers(
   __reducerSchema("publish_live_map_document", PublishLiveMapDocumentReducer),
   __reducerSchema("publish_live_map_with_chunks", PublishLiveMapWithChunksReducer),
   __reducerSchema("publish_world_chunk_shadow", PublishWorldChunkShadowReducer),
+  __reducerSchema("pump_forge", PumpForgeReducer),
   __reducerSchema("purchase_homestead_upgrade", PurchaseHomesteadUpgradeReducer),
   __reducerSchema("purchase_residence_expansion", PurchaseResidenceExpansionReducer),
   __reducerSchema("purchase_skill_node", PurchaseSkillNodeReducer),
+  __reducerSchema("put_down_forging", PutDownForgingReducer),
+  __reducerSchema("quench_forging", QuenchForgingReducer),
   __reducerSchema("quick_move_all_menu_items", QuickMoveAllMenuItemsReducer),
   __reducerSchema("quick_move_menu_item", QuickMoveMenuItemReducer),
   __reducerSchema("railway_action", RailwayActionReducer),
@@ -1891,9 +1939,12 @@ const reducersSchema = __reducers(
   __reducerSchema("stage_town", StageTownReducer),
   __reducerSchema("stage_world_chunk_blob", StageWorldChunkBlobReducer),
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
+  __reducerSchema("start_forging", StartForgingReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
+  __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
+  __reducerSchema("tend_memory_stone", TendMemoryStoneReducer),
   __reducerSchema("tend_tree", TendTreeReducer),
   __reducerSchema("throw_menu_item", ThrowMenuItemReducer),
   __reducerSchema("toggle_homestead_gate", ToggleHomesteadGateReducer),
@@ -1933,6 +1984,8 @@ const proceduresSchema = __procedures(
   __procedureSchema("list_live_map_chunk_history", ListLiveMapChunkHistoryProcedure.params, ListLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("live_map_chunk_history_copy_status", LiveMapChunkHistoryCopyStatusProcedure.params, LiveMapChunkHistoryCopyStatusProcedure.returnType),
   __procedureSchema("preview_studio_scope", PreviewStudioScopeProcedure.params, PreviewStudioScopeProcedure.returnType),
+  __procedureSchema("previous_live_map_document", PreviousLiveMapDocumentProcedure.params, PreviousLiveMapDocumentProcedure.returnType),
+  __procedureSchema("previous_live_maps", PreviousLiveMapsProcedure.params, PreviousLiveMapsProcedure.returnType),
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
   __procedureSchema("read_staged_town", ReadStagedTownProcedure.params, ReadStagedTownProcedure.returnType),
@@ -1940,6 +1993,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("read_world_chunk_blob", ReadWorldChunkBlobProcedure.params, ReadWorldChunkBlobProcedure.returnType),
   __procedureSchema("studio_scope_receipt", StudioScopeReceiptProcedure.params, StudioScopeReceiptProcedure.returnType),
   __procedureSchema("studio_script_review", StudioScriptReviewProcedure.params, StudioScriptReviewProcedure.returnType),
+  __procedureSchema("things_on_the_island", ThingsOnTheIslandProcedure.params, ThingsOnTheIslandProcedure.returnType),
   __procedureSchema("verify_live_map_chunk_history", VerifyLiveMapChunkHistoryProcedure.params, VerifyLiveMapChunkHistoryProcedure.returnType),
 );
 
@@ -1983,6 +2037,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "travel_cast": Omit<typeof tablesSchema.schemaType.tables["travelCast"], "accessorName"> & { readonly accessorName: "travel_cast" };
     /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
     readonly "travel_passage": Omit<typeof tablesSchema.schemaType.tables["travelPassage"], "accessorName"> & { readonly accessorName: "travel_passage" };
+    /** @deprecated Use `travelPortal` instead. This alias will be removed in the next major version. */
+    readonly "travel_portal": Omit<typeof tablesSchema.schemaType.tables["travelPortal"], "accessorName"> & { readonly accessorName: "travel_portal" };
     /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
     readonly "willow_cart": Omit<typeof tablesSchema.schemaType.tables["willowCart"], "accessorName"> & { readonly accessorName: "willow_cart" };
     /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
@@ -2064,6 +2120,7 @@ const tableAccessorAliases = {
   "spell_state": "spellState",
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
+  "travel_portal": "travelPortal",
   "willow_cart": "willowCart",
   "world_campfire_state": "worldCampfireState",
   "world_chest": "worldChest",
@@ -2146,6 +2203,8 @@ export type Tables = __TablesBase & {
   readonly "travel_cast": __TablesBase["travelCast"];
   /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
   readonly "travel_passage": __TablesBase["travelPassage"];
+  /** @deprecated Use `travelPortal` instead. This alias will be removed in the next major version. */
+  readonly "travel_portal": __TablesBase["travelPortal"];
   /** @deprecated Use `willowCart` instead. This alias will be removed in the next major version. */
   readonly "willow_cart": __TablesBase["willowCart"];
   /** @deprecated Use `worldCampfireState` instead. This alias will be removed in the next major version. */
