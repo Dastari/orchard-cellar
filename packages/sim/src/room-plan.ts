@@ -1,3 +1,4 @@
+import type { ArtStyle } from './art-styles.js';
 import type { ContentRegistry } from './content/registry.js';
 import { positionCollides } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type CollisionObstacle } from './state.js';
@@ -19,21 +20,30 @@ export type RoomFloor = typeof ROOM_FLOORS[number];
 export type RoomRoundInlay = typeof ROOM_ROUND_INLAYS[number];
 export type RoomLongInlay = typeof ROOM_LONG_INLAYS[number];
 export interface RoomInlay { readonly look: RoomRoundInlay | RoomLongInlay; readonly shape: RoomShape }
+type Rectangle = readonly [left: number, top: number, right: number, bottom: number];
+/** Another floor laid into a part of a room. A brass strip marks the join, so any two floors meet cleanly. */
+export interface RoomPatch { readonly floor: RoomFloor; readonly shapes: readonly RoomShape[] }
 export interface RoomPlanRoom {
   readonly id: string;
   readonly shapes: readonly RoomShape[];
+  /** Solid parts inside the shapes: pillars, corners cut off, walls between. */
+  readonly solid?: readonly Rectangle[];
   /** Height of the far wall. */
   readonly height: number;
   readonly wall: RoomWall;
   readonly floor: RoomFloor;
-  /** The first one lies on top. */
+  readonly style?: ArtStyle;
+  /** The first one lies on top, here and in `inlays`; inlays lie on patches. */
+  readonly patches?: readonly RoomPatch[];
   readonly inlays?: readonly RoomInlay[];
 }
-/** An opening through a wall: the floor that runs through it, with or without stone posts and a brass sill. */
+/** An opening through a wall and the floor that runs through it. Stone posts and brass sills are for a way that leads `side`ways, or to the `front`. */
+export const ROOM_POSTS = ['side', 'front'] as const;
 export interface RoomPlanDoor {
-  readonly bounds: readonly [left: number, top: number, right: number, bottom: number];
+  readonly bounds: Rectangle;
   readonly floor: RoomFloor;
-  readonly posts?: boolean;
+  readonly posts?: typeof ROOM_POSTS[number];
+  readonly style?: ArtStyle;
   readonly inlays?: readonly RoomInlay[];
 }
 export interface RoomPlan {
@@ -44,10 +54,13 @@ export interface RoomPlan {
   readonly doors: readonly RoomPlanDoor[];
 }
 
-type Box = readonly [left: number, top: number, right: number, bottom: number];
+type Box = Rectangle;
 const TILE = 16;
 const isRound = (shape: RoomShape): shape is readonly [number, number, number] => shape.length === 3;
-export const roomPlanShapes = (plan: RoomPlan): readonly RoomShape[] => [...plan.rooms.flatMap(room => room.shapes), ...plan.doors.map(door => door.bounds)];
+/** Width of the posts of a way to the front; they stand in the way itself. */
+export const ROOM_POST_WIDTH = 4;
+const opening = ({ bounds: [left, top, right, bottom], posts }: RoomPlanDoor): Box => posts === 'front' ? [left + ROOM_POST_WIDTH, top, right - ROOM_POST_WIDTH, bottom] : [left, top, right, bottom];
+export const roomPlanShapes = (plan: RoomPlan): readonly RoomShape[] => [...plan.rooms.flatMap(room => room.shapes), ...plan.doors.map(opening)];
 
 /** Distance from a point to the edge of a shape, negative inside. */
 export function roomShapeDistance(shape: RoomShape, x: number, y: number): number {
@@ -55,6 +68,10 @@ export function roomShapeDistance(shape: RoomShape, x: number, y: number): numbe
   const dx = Math.max(shape[0] - x, x - shape[2]), dy = Math.max(shape[1] - y, y - shape[3]);
   return Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy));
 }
+
+/** Whether a point is floor of this room. */
+export const roomHolds = (room: Pick<RoomPlanRoom, 'shapes' | 'solid'>, x: number, y: number): boolean =>
+  room.shapes.some(shape => roomShapeDistance(shape, x, y) < 0) && room.solid?.some(box => roomShapeDistance(box, x, y) < 0) !== true;
 
 /** How far a box may leave the drawn curve, to either side. */
 const TOLERANCE = 1.5;
@@ -136,9 +153,14 @@ function joined(boxes: readonly Box[]): readonly Box[] {
 
 /** Boxes of the walls inside tiles that also hold floor. */
 export function roomPlanWallBoxes(plan: RoomPlan): readonly Box[] {
-  const shapes = roomPlanShapes(plan);
-  return joined(shapes.flatMap((shape, index) => shapes.reduce<readonly Box[]>((boxes, other, at) =>
-    at === index ? boxes : openInto(boxes, other), wallsOf(shape))));
+  const shapes = roomPlanShapes(plan), walls = shapes.flatMap((shape, index) => shapes.reduce<readonly Box[]>((boxes, other, at) =>
+    at === index ? boxes : openInto(boxes, other), wallsOf(shape)));
+  // Another room or a doorway may lead through a solid part.
+  const solid = plan.rooms.flatMap(room => {
+    const others: readonly RoomShape[] = [...plan.rooms.filter(other => other !== room).flatMap(other => other.shapes), ...plan.doors.map(opening)];
+    return others.reduce<readonly Box[]>(openInto, room.solid ?? []);
+  });
+  return joined([...walls, ...solid]);
 }
 export function roomPlanCollision(plan: RoomPlan, sizeTiles: number): CollisionMap {
   const blocked = new Uint8Array(sizeTiles * sizeTiles).fill(1);
@@ -174,7 +196,7 @@ export function roomPlanProblems(plan: RoomPlan, sizeTiles: number): readonly st
     ids.add(room.id);
     if (room.shapes.length === 0) problems.push(`${room.id}: a room needs a shape`);
     if (room.height < TILE || room.height > TILE * 6) problems.push(`${room.id}: walls are 16 to 96 pixels high`);
-    room.shapes.forEach(value => shape(value, room.id));
+    [...room.shapes, ...room.solid ?? [], ...(room.patches ?? []).flatMap(patch => patch.shapes)].forEach(value => shape(value, room.id));
   }
   plan.doors.forEach((door, index) => shape(door.bounds, `door ${index}`));
   for (const inlay of [...plan.rooms, ...plan.doors].flatMap(part => part.inlays ?? []))

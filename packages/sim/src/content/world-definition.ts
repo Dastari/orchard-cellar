@@ -1,7 +1,8 @@
 import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
-import { ROOM_FLOORS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, type RoomInlay, type RoomPlan, type RoomShape } from '../room-plan.js';
+import { ART_STYLES } from '../art-styles.js';
+import { ROOM_FLOORS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
 import type { ObjectDefinitionId } from './object-definition.js';
@@ -1124,6 +1125,8 @@ function parseRoomPlan(value: unknown): RoomPlan {
     if (!(names as readonly string[]).includes(name)) throw new ContentParseError('invalid_type', path, `expected one of ${names.join(', ')}`);
     return name as Name;
   };
+  const shapes = (entry: unknown, path: string) => array(entry, path).map((shape, at) => numbers(shape, `${path}[${at}]`, [3, 4]) as unknown as RoomShape);
+  const style = (entry: unknown, path: string) => entry === undefined ? {} : { style: oneOf(entry, path, ART_STYLES) };
   const inlays = (entry: unknown, path: string) => entry === undefined ? {} : {
     inlays: array(entry, path).map((item, index): RoomInlay => {
       const inlay = object(item, `${path}[${index}]`);
@@ -1136,16 +1139,20 @@ function parseRoomPlan(value: unknown): RoomPlan {
     exit: numbers(plan.exit, '$.roomPlan.exit', [2]) as unknown as RoomPlan['exit'],
     rooms: array(plan.rooms, '$.roomPlan.rooms').map((entry, index) => {
       const path = `$.roomPlan.rooms[${index}]`, room = object(entry, path);
-      return { id: string(room.id, `${path}.id`),
-        shapes: array(room.shapes, `${path}.shapes`).map((shape, at) => numbers(shape, `${path}.shapes[${at}]`, [3, 4]) as unknown as RoomShape),
+      return { id: string(room.id, `${path}.id`), shapes: shapes(room.shapes, `${path}.shapes`),
+        ...(room.solid === undefined ? {} : { solid: array(room.solid, `${path}.solid`).map((box, at) => numbers(box, `${path}.solid[${at}]`, [4]) as unknown as RoomPlan['doors'][number]['bounds']) }),
         height: integer(room.height, `${path}.height`, 1), wall: oneOf(room.wall, `${path}.wall`, ROOM_WALLS),
-        floor: oneOf(room.floor, `${path}.floor`, ROOM_FLOORS), ...inlays(room.inlays, `${path}.inlays`) };
+        floor: oneOf(room.floor, `${path}.floor`, ROOM_FLOORS), ...style(room.style, `${path}.style`),
+        ...(room.patches === undefined ? {} : { patches: array(room.patches, `${path}.patches`).map((item, at) => {
+          const patch = object(item, `${path}.patches[${at}]`);
+          return { floor: oneOf(patch.floor, `${path}.patches[${at}].floor`, ROOM_FLOORS), shapes: shapes(patch.shapes, `${path}.patches[${at}].shapes`) };
+        }) }), ...inlays(room.inlays, `${path}.inlays`) };
     }),
     doors: array(plan.doors, '$.roomPlan.doors').map((entry, index) => {
       const path = `$.roomPlan.doors[${index}]`, door = object(entry, path);
       return { bounds: numbers(door.bounds, `${path}.bounds`, [4]) as unknown as RoomPlan['doors'][number]['bounds'],
         floor: oneOf(door.floor, `${path}.floor`, ROOM_FLOORS),
-        ...(door.posts === undefined ? {} : { posts: boolean(door.posts, `${path}.posts`) }), ...inlays(door.inlays, `${path}.inlays`) };
+        ...(door.posts === undefined ? {} : { posts: oneOf(door.posts, `${path}.posts`, ROOM_POSTS) }), ...style(door.style, `${path}.style`), ...inlays(door.inlays, `${path}.inlays`) };
     }),
   });
 }
