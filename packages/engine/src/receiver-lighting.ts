@@ -1,4 +1,5 @@
 import { renderOperationCounters } from '@orchard/ui';
+import { moonBlueUnderLamps } from './lamp-over-moon.js';
 import { buildActorShadowStamps, type ActorShadowStamp } from './actor-shadow-stamps.js';
 import { maximumLight, type CelestialLighting, type CelestialSource } from './celestial-lighting.js';
 import { directionalGeometryKey, directionalMaskBytes, DirectionalShadowCache, sampleDirectionalMask, type DirectionalCaster, type DirectionalShadowMask } from './directional-shadows.js';
@@ -157,6 +158,7 @@ export class CelestialReceiverScene {
   private skyDiffuseB = 0;
   private sunActiveOmni = false;
   private moonActiveOmni = false;
+  private moonBlue: Uint8Array | null = null;
   private skySignature: readonly number[] = [];
   private movingSignature: number[] = [];
   private readonly activeMasks = new Set<DirectionalShadowMask | null>();
@@ -206,6 +208,7 @@ export class CelestialReceiverScene {
       this.sunActiveOmni = Math.round(sun.r) > diffuse.r || Math.round(sun.g) > diffuse.g || Math.round(sun.b) > diffuse.b;
       this.moonActiveOmni = Math.round(moon.r) > diffuse.r || Math.round(moon.g) > diffuse.g || Math.round(moon.b) > diffuse.b;
       this.uprightDiffuse = !this.sunActiveOmni && !this.moonActiveOmni ? diffuse : null;
+      this.moonBlue = moonBlueUnderLamps(Math.max(diffuse.r, sun.r, moon.r), Math.max(diffuse.b, sun.b, moon.b));
     }
     key.reset().add(moving.length);
     for (const caster of moving) {
@@ -425,6 +428,11 @@ export class CelestialReceiverScene {
       return maximumLight(this.uprightDiffuse, local);
     }
     return this.sample(receiver, local).combined;
+  }
+  /** A colour sampled with this local light, with the moon's blue outshone by lamplight. */
+  lampOverMoon(color: RgbColor, local: RgbColor): RgbColor {
+    const cap = this.moonBlue?.[Math.round(local.r)] ?? 255;
+    return color.b <= cap ? color : { r: color.r, g: color.g, b: Math.max(cap, local.b) };
   }
   /** Zero-intermediate-allocation combined RGB sampling for the hot upright
    * receiver path. Preserves exact owner exclusion, row indexing and rounding. */
@@ -677,7 +685,7 @@ export class CelestialReceiverScene {
     this.diagnostics.stampLayouts++;
     const sky = this.skyValue;
     buildActorShadowStamps({ casters: prepared.moving, receiverHeight, bounds: plane, coverage: plane.fixed, local: raster.local,
-      sky: { diffuse: sky.diffuse, sun: sky.sun.illumination, moon: sky.moon.illumination },
+      sky: { diffuse: sky.diffuse, sun: sky.sun.illumination, moon: sky.moon.illumination }, moonBlue: this.moonBlue,
       context: [raster.left, raster.top, raster.width, raster.height, raster.step, this.skyRevision, plane.fixedVersion, raster.localVersion],
       localizedContext: true, pool });
     entry.scene = this.revision; entry.fixed = plane.fixedVersion; entry.local = raster.localVersion;
@@ -749,6 +757,11 @@ export class CelestialReceiverScene {
       pixels[out + 1] = Math.max(Math.round(sky.diffuse.g * transmission), Math.round(sunLight.g * sunWeight), Math.round(moonLight.g * moonWeight), local[out + 1]!);
       pixels[out + 2] = Math.max(Math.round(sky.diffuse.b * transmission), Math.round(sunLight.b * sunWeight), Math.round(moonLight.b * moonWeight), local[out + 2]!);
       pixels[out + 3] = 255;
+    }
+    const moonBlue = this.moonBlue;
+    if (moonBlue !== null) for (let out = 0; out < count * 4; out += 4) {
+      const cap = moonBlue[local[out]!]!, blue = pixels[out + 2]!;
+      if (blue > cap) pixels[out + 2] = Math.max(cap, local[out + 2]!);
     }
     raster.revision++; this.diagnostics.rgbMerges++;
   }

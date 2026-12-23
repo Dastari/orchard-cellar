@@ -119,7 +119,7 @@ export class WorldLightingRenderer {
     }
     const local = this.lightmap!.sampleReceiverLightInto(this.localScratch, x, this.mapper.projectedY(y, level), level, receiver);
     const color = this.scene.sampleCombinedAt(x, y, this.mapper.heightAtLevel(level), receiver, lightingOwner(x, y), local);
-    withWorldReceiverLight(context, this.frames, color, draw);
+    withWorldReceiverLight(context, this.frames, this.scene.lampOverMoon(color, local), draw);
   }
   private plane(level: number): Plane {
     const existing = this.planes.get(level);

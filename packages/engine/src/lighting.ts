@@ -2,10 +2,12 @@ import { markCanvasRevision } from './webgl/hooks.js';
 import { authorityDayProgress, dayProgressAtClockTime, lunarIlluminationAtAuthorityTick } from '@orchard/sim/time';
 import {
   LIGHT_BANDS,
+  lightChannelLevels,
   QuantizedLightFlood,
   type LightFacing,
   type LightProfile,
 } from './light-flood.js';
+import { moonBlueUnderLamps } from './lamp-over-moon.js';
 import { buildLightOcclusionPrefix, rasterizeLightOcclusion, type LightOcclusionMap } from './light-occlusion.js';
 import type { TerrainArray } from './terrain-sampling.js';
 import { terrainTileBounds } from './terrain-index.js';
@@ -34,6 +36,8 @@ export interface PointLight {
   /** Integer terrain plane sampled at the emitter's ground contact. Lights
    * share shadows only with geometry on that plane. */
   readonly elevationLayer?: number;
+  /** A soft glow that nothing shades, such as lamplight falling out of a window. */
+  readonly unshaded?: boolean;
 }
 
 export const LIGHTING_MODELS = ['classic', 'unified'] as const;
@@ -82,6 +86,7 @@ interface QuantizedLight {
   readonly facing: number;
   readonly profile: number;
   readonly elevation: number;
+  readonly unshaded: boolean;
   readonly source: PointLight;
 }
 
@@ -91,6 +96,36 @@ interface SteadyElevationCache {
   receiverPixels: Uint8ClampedArray;
   receiverFaceRgb: Uint8ClampedArray | null;
   southFacePixels: Uint8Array | null;
+}
+
+/** The Classic field with only the lights that stand still and do not flicker. */
+interface StillLights {
+  readonly lights: readonly QuantizedLight[];
+  readonly pixels: Uint8ClampedArray;
+}
+
+/** So many lights outside the still field may have stopped changing before it is solved again. */
+const STILL_LIGHT_SLACK = 2;
+
+/** Splits `lights` into the ones that `earlier` holds as well and the others. */
+function splitUnchangedLights(
+  lights: readonly QuantizedLight[],
+  earlier: readonly QuantizedLight[],
+): { unchanged: QuantizedLight[]; changed: QuantizedLight[] } {
+  const known = new Map<number, QuantizedLight[]>();
+  for (const light of earlier) {
+    const bucket = known.get(light.hash);
+    if (bucket === undefined) known.set(light.hash, [light]);
+    else bucket.push(light);
+  }
+  const unchanged: QuantizedLight[] = [], changed: QuantizedLight[] = [];
+  for (const light of lights) {
+    const bucket = known.get(light.hash);
+    const index = bucket === undefined ? -1 : bucket.findIndex((item) => quantizedLightEquals(item, light));
+    if (index < 0) changed.push(light);
+    else { bucket!.splice(index, 1); unchanged.push(light); }
+  }
+  return { unchanged, changed };
 }
 
 function quantizeLight(light: PointLight): QuantizedLight {
@@ -119,14 +154,16 @@ function quantizeLight(light: PointLight): QuantizedLight {
   hash = mixLightHash(hash, facing);
   hash = mixLightHash(hash, profile);
   hash = mixLightHash(hash, elevation);
-  return { hash, wx, wy, rdy, radius, strength, intensity, r, g, b, facing, profile, elevation, source: light };
+  const unshaded = light.unshaded === true;
+  hash = mixLightHash(hash, unshaded ? 1 : 0);
+  return { hash, wx, wy, rdy, radius, strength, intensity, r, g, b, facing, profile, elevation, unshaded, source: light };
 }
 
 function quantizedLightEquals(a: QuantizedLight, b: QuantizedLight): boolean {
   return a.hash === b.hash && a.wx === b.wx && a.wy === b.wy && a.rdy === b.rdy
     && a.radius === b.radius && a.strength === b.strength && a.intensity === b.intensity
     && a.r === b.r && a.g === b.g && a.b === b.b && a.facing === b.facing
-    && a.profile === b.profile && a.elevation === b.elevation;
+    && a.profile === b.profile && a.elevation === b.elevation && a.unshaded === b.unshaded;
 }
 
 function quantizedLightListEquals(a: readonly QuantizedLight[], b: readonly QuantizedLight[]): boolean {
@@ -246,6 +283,7 @@ function southFaceLightFactor(dx: number, dy: number): number {
   return (frontDot + sideBand) / (sideBand * 2);
 }
 
+const RECEIVER_LEVELS = { r: 0, g: 0, b: 0, heat: 0 };
 /** Pre-darkens only the authored alpha pixels of a south-facing sprite so the
  * later shared lightmap cannot illuminate its visible front from behind. The
  * compensation is deliberately applied at sprite resolution rather than to
@@ -266,15 +304,14 @@ export function southFacingReceiverBrightness(
       && (light.elevationLayer ?? 0) !== receiverElevationLayer) continue;
     const dx = light.worldX - footX;
     const emitterDy = light.worldY - footY;
-    const absoluteX = Math.abs(dx);
-    const absoluteY = Math.abs(emitterDy);
-    const octileDistance = Math.max(absoluteX, absoluteY) + Math.min(absoluteX, absoluteY) * 0.5;
     const strength = Math.max(
       0,
-      (light.strengthPerMille ?? 1000) / 1000 - octileDistance / Math.max(1, light.radiusTiles * 16),
+      (light.strengthPerMille ?? 1000) / 1000 - Math.hypot(dx, emitterDy) / Math.max(1, light.radiusTiles * 16),
     );
     if (strength <= 0) continue;
-    const contribution = perceivedLight(light.color) * strength * (light.intensityPerMille ?? 1000) / 1000;
+    lightChannelLevels(strength, light.intensityPerMille ?? 1000, RECEIVER_LEVELS);
+    const contribution = light.color.r * RECEIVER_LEVELS.r * 0.2126
+      + light.color.g * RECEIVER_LEVELS.g * 0.7152 + light.color.b * RECEIVER_LEVELS.b * 0.0722;
     unrestricted = Math.max(unrestricted, contribution);
     const directionY = (light.receiverDirectionWorldY ?? light.worldY) - footY;
     facingRestricted = Math.max(
@@ -416,6 +453,8 @@ export class TileLightmap {
   private readonly receiverFaceRgbByElevation = new Map<number, Uint8ClampedArray>();
   private readonly lastLightsByElevation = new Map<number, QuantizedLight[]>();
   private readonly steadyByElevation = new Map<number, SteadyElevationCache>();
+  private stillLights: StillLights | null = null;
+  private lastClassicLights: readonly QuantizedLight[] | null = null;
   private readonly elevationReceiverRevisions = new Map<number, number>();
   private baseReceiverRevision = 0;
   private retainedReceiverFields = false;
@@ -458,7 +497,7 @@ export class TileLightmap {
     this.baseReceiverRevision = this.receiverRevisionValue;
     this.elevationReceiverRevisions.clear();
     this.lastLightsByElevation.clear();
-    this.steadyByElevation.clear();
+    this.steadyByElevation.clear(); this.stillLights = null; this.lastClassicLights = null;
     if (this.surfaces !== null) {
       this.surfaces.canvas.width = this.surfaces.canvas.height = 0;
       this.surfaces.haloCanvas.width = this.surfaces.haloCanvas.height = 0;
@@ -523,6 +562,7 @@ export class TileLightmap {
       hash = mixLightHash(hash, light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0);
       hash = mixLightHash(hash, light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0);
       hash = mixLightHash(hash, light.elevationLayer ?? 0);
+      hash = mixLightHash(hash, light.unshaded === true ? 1 : 0);
     }
     return hash;
   }
@@ -625,7 +665,7 @@ export class TileLightmap {
         this.baseReceiverRevision = this.receiverRevisionValue;
         this.elevationReceiverRevisions.clear();
         this.lastLightsByElevation.clear();
-        this.steadyByElevation.clear();
+        this.steadyByElevation.clear(); this.stillLights = null; this.lastClassicLights = null;
       }
       if (!retainReceiverFields) this.lightPixels.fill(0);
       this.haloPixels.fill(0);
@@ -692,6 +732,7 @@ export class TileLightmap {
             ...(light.strengthPerMille === undefined ? {} : { strengthPerMille: light.strengthPerMille }),
             ...(light.facing === undefined ? {} : { facing: light.facing }),
             ...(light.profile === undefined ? {} : { profile: light.profile }),
+            ...(light.unshaded === true ? { unshaded: true } : {}),
           },
           layer.occlusion,
           layer.occlusionPrefix,
@@ -705,7 +746,37 @@ export class TileLightmap {
         );
         this.floodTexelsVisitedValue += this.flood.lastVisitedTexels;
       };
-      for (const [elevation, elevationLights] of lightsByElevation) {
+      // Classic keeps one field for all levels. Lights meet there by a plain maximum,
+      // so the ones that stand still can be solved once and kept: a flickering kiln
+      // then costs one light, not every lamp of the village around it.
+      const classicLights = !retainReceiverFields && lightingModel === 'classic'
+        ? [...lightsByElevation.values()].flat() : null;
+      const lightClassic = (light: QuantizedLight): void => {
+        const rasterStartedAt = performance.now();
+        const layer = this.occlusionLayer(width, height, minTileX, minTileY, occlusionMap, light.elevation);
+        rasterizeMilliseconds += performance.now() - rasterStartedAt;
+        applyLight(this.lightPixels, null, light.source, layer, null, null);
+      };
+      if (classicLights !== null && this.lastClassicLights !== null) {
+        const solveStartedAt = performance.now(), rasterizedBefore = rasterizeMilliseconds;
+        const isStill = splitUnchangedLights(classicLights, this.lastClassicLights).unchanged
+          .filter((light) => light.profile === 0);
+        const kept = this.stillLights === null ? null : splitUnchangedLights(classicLights, this.stillLights.lights);
+        const loose = kept === null ? null : splitUnchangedLights(kept.changed, isStill).unchanged.length;
+        if (kept !== null && kept.unchanged.length === this.stillLights!.lights.length && loose! <= STILL_LIGHT_SLACK) {
+          this.lightPixels.set(this.stillLights!.pixels);
+          kept.changed.forEach(lightClassic);
+          usedSteadyCache = true;
+        } else if (isStill.length > STILL_LIGHT_SLACK) {
+          isStill.forEach(lightClassic);
+          this.stillLights = { lights: isStill, pixels: this.lightPixels.slice() };
+          splitUnchangedLights(classicLights, isStill).changed.forEach(lightClassic);
+          usedSteadyCache = true;
+        } else this.stillLights = null;
+        floodMilliseconds += performance.now() - solveStartedAt - (rasterizeMilliseconds - rasterizedBefore);
+      }
+      this.lastClassicLights = classicLights;
+      if (classicLights === null || !usedSteadyCache) for (const [elevation, elevationLights] of lightsByElevation) {
         const previousLights = fullReset ? undefined : this.lastLightsByElevation.get(elevation);
         const elevationUnchanged = retainReceiverFields
           && previousLights !== undefined
@@ -922,6 +993,11 @@ export class TileLightmap {
       this.pixels[offset] = Math.max(this.pixels[offset] ?? 0, this.lightPixels[offset] ?? 0);
       this.pixels[offset + 1] = Math.max(this.pixels[offset + 1] ?? 0, this.lightPixels[offset + 1] ?? 0);
       this.pixels[offset + 2] = Math.max(this.pixels[offset + 2] ?? 0, this.lightPixels[offset + 2] ?? 0);
+    }
+    const moonBlue = moonBlueUnderLamps(ambient.r, ambient.b);
+    if (moonBlue !== null) for (let offset = 0; offset < this.pixels.length; offset += 4) {
+      const red = this.lightPixels[offset]!;
+      if (red > ambient.r) this.pixels[offset + 2] = Math.max(moonBlue[red]!, this.lightPixels[offset + 2]!);
     }
     this.mergeMsValue = performance.now() - mergeStartedAt;
     const uploadStartedAt = performance.now();
@@ -1227,7 +1303,7 @@ export class TileLightmap {
     this.occlusionLayers.clear();
     this.southFacePixelsByElevation.clear();
     this.receiverPixelsByElevation.clear(); this.receiverFaceRgbByElevation.clear();
-    this.lastLightsByElevation.clear(); this.steadyByElevation.clear();
+    this.lastLightsByElevation.clear(); this.steadyByElevation.clear(); this.stillLights = null; this.lastClassicLights = null;
     this.elevationReceiverRevisions.clear();
     this.baseReceiverRevision = ++this.receiverRevisionValue;
     this.image = new ImageData(this.pixels, width, height);

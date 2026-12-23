@@ -538,6 +538,48 @@ it('emits bounded native lava lights from the selected mask and keeps a fall fro
  expect(mapObjectLightOccluders(records,{version:1} as TerrainArray,directSampler,registry,0)).toEqual([]);
 });
 
+it('lights lamps and house windows by the time of day it is given, and throws a pool in front of the wall', async () => {
+  const cottage = prefab('cottage', { placements: [placement('house', 'building_village_river_cottage', { kind: 'state', name: 'base' })] });
+  const lantern = prefab('lantern', { placements: [placement('lamp', 'prop_village_lamp_garden', { kind: 'state', name: 'base' })] });
+  const at = (id: string, p: MapPrefabDocumentV2, tileX: number): MapObjectInstance => ({ id, prefabId: p.id, prefabRevision: p.revision,
+    tileX, tileY: 12, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
+  const records: MapObjectRecords = { id: 'evening', layers: [{ id: 'objects', order: 1 }], prefabs: [cottage, lantern], objects: [at('home', cottage, 10), at('garden', lantern, 20)] };
+  await preloadMapObjectAssets(records);
+  const draw = (calendarTick?: bigint) => {
+    const context = recordingContext();
+    enqueueMapObjects(records, { context, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, visible: () => true, enqueue: (_x, _y, item) => item.draw(),
+      ...(calendarTick === undefined ? {} : { calendarTick }) });
+    return context.log.filter(entry => (entry as unknown[])[0] === 'drawImage');
+  };
+  draw(tick(22)); // Asks for the art of the windows.
+  await vi.waitFor(() => expect(draw(tick(22)).length).toBeGreaterThan(2));
+  const noon = draw(tick(12)), night = draw(tick(22));
+  expect(noon).toHaveLength(2);
+  // Three lit windows, and the glass of the lamp once more on top.
+  expect(night).toHaveLength(2 + 3 + 1);
+  // The lamp changes to its lit drawing with the same clock.
+  expect(night.at(-2)).not.toEqual(noon.at(-1));
+  // An administrator can move the calendar away from the running clock: the calendar decides.
+  const lights = (calendar: bigint) => mapObjectPointLights(records, registry, tick(12), true, undefined, calendar);
+  expect(lights(tick(12))).toEqual([]);
+  const evening = lights(tick(22)), windows = evening.filter(light => light.unshaded);
+  expect(windows).toHaveLength(5);
+  expect(evening.length - windows.length).toBe(1);
+  expect(windows.filter(light => light.radiusTiles > 2)).toHaveLength(2);
+  expect(mapObjectPointLights(records, registry, tick(12), true, { left: 2000, top: 2000, right: 2400, bottom: 2400 }, tick(22))).toEqual([]);
+});
+
+it('lets lamplight pass over crops and grass, which still cast their own shadow', async () => {
+  const names = ['crop_cf_carrot_mature', 'tree_cf_birch_mature'];
+  const prefabs = names.map((name, index) => prefab(`plant-${index}`, { placements: [placement('art', name, { kind: 'state', name: 'base' })] }));
+  const records: MapObjectRecords = { id: 'field', layers: [{ id: 'objects', order: 1 }], prefabs,
+    objects: prefabs.map((p, index) => ({ id: p.id, prefabId: p.id, prefabRevision: p.revision, tileX: 5 + index * 5, tileY: 6, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true })) };
+  await preloadMapObjectAssets(records);
+  const [carrot, tree] = mapObjectLightOccluders(records, { version: 1 } as TerrainArray, directSampler, registry, 0);
+  expect(carrot).toMatchObject({ occludesLocalLight: false, shadowMode: 'silhouette' });
+  expect(tree).toMatchObject({ occludesLocalLight: true, shadowMode: 'silhouette' });
+});
+
 // Optional CPU benchmark. Keep the archived placement density and prefab ordering,
 // but use one fixture sprite so the draw list does not depend on an installed atlas.
 it.skipIf(!process.env.ORCHARD_RESIDENT_MAP)('profiles archived object submission through moving and stationary views', async () => {

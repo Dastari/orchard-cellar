@@ -1,5 +1,6 @@
 import { sightCircle } from './exploration.js';
 import { nightEyesSky } from './explorer-presentation.js';
+import { calendarTickForSnapshot } from './content/timing-clock.js';
 import {projectPointLightToTerrain} from '@orchard/engine/light-projection';
 import {activeHearthLobbyDefinition} from '@orchard/sim';
 import {hearthLobbyOutsideDoor} from '@orchard/engine/hearth-lobby-scene';
@@ -132,6 +133,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       cameraY,
       scale,
       timeMs: weatherVisualTick * AUTHORITY_TICK_MS,
+      calendarTick: calendarTickForSnapshot(snapshot),
       materializedStreetlamps: true,
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),

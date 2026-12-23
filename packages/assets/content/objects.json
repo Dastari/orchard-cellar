@@ -7132,11 +7132,11 @@
         },
         "color": [
           255,
-          206,
-          131
+          194,
+          116
         ],
         "radiusTiles": 7,
-        "intensityPerMille": 3500,
+        "intensityPerMille": 2300,
         "profile": "steady",
         "offsetY": -37
       },
@@ -8766,11 +8766,11 @@
         },
         "color": [
           255,
-          200,
-          120
+          176,
+          92
         ],
         "radiusTiles": 6,
-        "intensityPerMille": 2600,
+        "intensityPerMille": 1900,
         "profile": "steady",
         "offsetY": -22
       },
@@ -8823,13 +8823,13 @@
         },
         "color": [
           255,
-          190,
-          110
+          182,
+          100
         ],
         "radiusTiles": 7,
-        "intensityPerMille": 3200,
+        "intensityPerMille": 2300,
         "profile": "steady",
-        "offsetY": -28
+        "offsetY": -24
       },
       "lighting": {
         "receivesGlobal": true,
@@ -8880,11 +8880,11 @@
         },
         "color": [
           255,
-          214,
-          150
+          196,
+          122
         ],
         "radiusTiles": 7,
-        "intensityPerMille": 3200,
+        "intensityPerMille": 2300,
         "profile": "steady",
         "offsetY": -31
       },
@@ -9005,11 +9005,11 @@
         },
         "color": [
           255,
-          236,
-          180
+          224,
+          156
         ],
         "radiusTiles": 8,
-        "intensityPerMille": 4000,
+        "intensityPerMille": 3000,
         "profile": "steady",
         "offsetY": -48
       },

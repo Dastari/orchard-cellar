@@ -66,6 +66,9 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - When a session ends while you play, you sign in again at the fire with your e-mail already filled in.
 - The button in the letter for a new account no longer ends in an error.
 - "Update ready" no longer appears on your very first visit.
+- Lamplight is softer everywhere: brightest and warm at the lamp, fading evenly into the dusk between two lamps. Streets can be read, but it is clearly night.
+- In the evening the windows of the houses light up, a few at a time, and go out again late at night. The inn stays up longest.
+- Lamps glint on the river and the harbour.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 

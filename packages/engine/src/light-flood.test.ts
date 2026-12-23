@@ -399,17 +399,63 @@ describe('Systems/Lighting & Seasons: quantized light flood', () => {
   });
 });
 
-it('multiplies radiance 3.5 times without expanding reach or changing native hue',()=>{
- const width=25,height=9;
- const render=(intensityPerMille:number)=>{
-  const f=fixture(width,height);
-  f.flood.apply(f.pixels,f.halo,width,height,{centerX:12,centerY:4,radius:10,color:{r:240,g:180,b:90},intensityPerMille},f.mask);
-  return f.pixels;
- };
- const normal=render(1000),bright=render(3500);
- const i=(4*width+20)*4;
- expect(bright[i]).toBeCloseTo(normal[i]!*3.5,0);
- expect(bright[i+1]).toBeCloseTo(normal[i+1]!*3.5,0);
- expect([...bright.slice((4*width+12)*4,(4*width+12)*4+3)]).toEqual([240,180,90]);
- expect(redAt(bright,width,23,4)).toBe(0);
+describe('strong lights', () => {
+  const width = 65, height = 65;
+  const lamp = { centerX: 32, centerY: 32, radius: 28, color: { r: 255, g: 194, b: 116 }, intensityPerMille: 2300 };
+  const render = (light: Parameters<QuantizedLightFlood['apply']>[4], mark?: (mask: Uint8Array) => void) => {
+    const f = fixture(width, height);
+    mark?.(f.mask);
+    f.flood.apply(f.pixels, f.halo, width, height, light, f.mask);
+    return (x: number, y: number) => [...f.pixels.slice((y * width + x) * 4, (y * width + x) * 4 + 3)] as [number, number, number];
+  };
+
+  it('are pools that fall off softly, not discs of daylight with a hard rim', () => {
+    const at = render(lamp), red = Array.from({ length: 30 }, (_, i) => at(32 + i, 32)[0]);
+    let steepest = 0;
+    for (let i = 1; i < red.length; i += 1) {
+      expect(red[i]!).toBeLessThanOrEqual(red[i - 1]!);
+      steepest = Math.max(steepest, red[i - 1]! - red[i]!);
+    }
+    // Half way out it is clearly darker than at the lamp, and it ends level instead of dropping off.
+    expect(red[14]!).toBeLessThan(red[0]! * 0.72);
+    expect(steepest).toBeLessThan(18);
+    expect(red[26]! - red[27]!).toBeLessThan(10);
+    expect(red[28]).toBe(0);
+    expect(red[29]).toBe(0);
+  });
+
+  it('turn from bright at the flame to orange outside', () => {
+    const at = render(lamp), [r0, , b0] = at(32, 32), [r1, g1, b1] = at(48, 32);
+    expect(b0 / r0).toBeGreaterThan(0.55);
+    expect(b1 / r1).toBeLessThan(0.35);
+    expect(g1 / r1).toBeLessThan(0.75);
+  });
+
+  it('are round, also where shrubs make the light walk its way', () => {
+    for (const at of [render(lamp), render(lamp, mask => { mask[0] = LIGHT_SOFT_ATTENUATOR; mask[4 * width + 32] = LIGHT_SOFT_ATTENUATOR; })]) {
+      for (const [dx, dy] of [[12, 16], [16, 12], [-12, 16], [12, -16]] as const) {
+        expect(Math.abs(at(32 + dx, 32 + dy)[0] - at(52, 32)[0])).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  it('do not add up where two of them meet', () => {
+    const f = fixture(width, height), left = { ...lamp, centerX: 22 }, right = { ...lamp, centerX: 42 };
+    f.flood.apply(f.pixels, f.halo, width, height, left, f.mask);
+    f.flood.apply(f.pixels, f.halo, width, height, right, f.mask);
+    const middle = (32 * width + 32) * 4;
+    expect(f.pixels[middle]).toBe(render(left)(32, 32)[0]);
+  });
+
+  it('leave ordinary lights as they were: a straight line down to the rim', () => {
+    const at = render({ ...lamp, intensityPerMille: 1000 });
+    expect(at(32, 32)).toEqual([255, 194, 116]);
+    expect(Math.abs(at(46, 32)[0] - 127.5)).toBeLessThan(2);
+  });
+
+  it('pass through walls only when nothing shades them', () => {
+    const wall = (mask: Uint8Array) => { for (let y = 0; y < height; y += 1) mask[y * width + 36] = LIGHT_HARD_BLOCKER; };
+    expect(render(lamp, wall)(44, 32)).toEqual([0, 0, 0]);
+    expect(render({ ...lamp, unshaded: true }, wall)(44, 32)).toEqual(render(lamp)(44, 32));
+  });
 });

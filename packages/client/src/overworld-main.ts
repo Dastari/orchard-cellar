@@ -198,6 +198,7 @@ import { gameplayAnchorOffset, snapGameplayCamera } from './gameplay-camera.js';
 import { clientLiveRowObstacles, createClientCollisionMap } from '@orchard/engine/collision';
 import { composeChunkCollisionMaps } from './chunk-collision-composition.js';
 import { drawAnimatedTerrain } from '@orchard/engine/animated-terrain';
+import { drawLampGlints, pushLampReflections } from '@orchard/engine/lamp-glints';
 import { drawFarmSoil, drawInteractionTileReticle, drawInsetGround, farmSoilKey } from '@orchard/engine/farmland';
 
 import { GroundChunkCache } from '@orchard/engine/ground-cache';
@@ -325,7 +326,7 @@ let lightingFailure: string | null = null;
 let lightingPreview: { clockHours: number; continuousDay: number; lunarProgress: number; lunarIllumination: number; cloudCover?: number; cameraX?: number; cameraY?: number } | null = null;
 function releaseDynamicLighting(): void {
   lightmap.reset(); celestialPass.resetRenderer();
-  lightOcclusion = undefined; baseLightOcclusion = undefined; authoredLightFrameKey = ''; celestialPass.clearStatic();
+  lightOcclusion = undefined; baseLightOcclusion = undefined; authoredLightFrameKey = ''; sunOcclusion = undefined; celestialPass.clearStatic();
   worldStaticProjection.releaseLighting(); resetSpriteLightMasks(); clearLiveMapShadowCaches();
 }
 const rain = new RainWeather(art.rainStreak, art.rainSplash);
@@ -737,6 +738,8 @@ let projectileCollision: CollisionMap = projectileTraversalCollision(worldCollis
 let lightOcclusion: LightOcclusionMap | undefined;
 let baseLightOcclusion: LightOcclusionMap | undefined;
 let authoredLightFrameKey = '';
+/** What blocks the sun, with every frame of animated scenery; only Dynamic lighting uses it. */
+let sunOcclusion: { readonly key: string; readonly map: LightOcclusionMap } | undefined;
 const initialSpaceDefinition = clientSpaceDefinition(latestSnapshot.content.registry, TOPSIDE_SPACE_ID);
 if (initialSpaceDefinition === undefined) throw new Error('topside_space_definition_missing');
 let activeSpaceDefinition: SpaceDefinition = initialSpaceDefinition;
@@ -2486,7 +2489,7 @@ function refreshCollision(snapshot: OverworldView): void {
     prepared.light,
   );
   lightOcclusion = baseLightOcclusion;
-  authoredLightFrameKey = '';
+  authoredLightFrameKey = ''; sunOcclusion = undefined;
 }
 
 /** Live obstacles appended after the static composition, identical in every
@@ -2571,7 +2574,7 @@ function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceColli
     prepareChunkWindowLight(chunks.window),
   );
   lightOcclusion = baseLightOcclusion;
-  authoredLightFrameKey = '';
+  authoredLightFrameKey = ''; sunOcclusion = undefined;
 }
 
 function update(): void {
@@ -5576,17 +5579,24 @@ function renderFrame(alpha = 1): void {
   }
   travel.stage.pushLights(pointLights);
   travel.stage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
+  if (!lightingEffectsDisabled) pushLampReflections(terrain, pointLights, frameAmbient);
+  // Basic draws every light as a pool with a hard edge. It keeps to lamps and flames: no pools for windows.
+  else pointLights.splice(0, pointLights.length, ...pointLights.filter(light => light.unshaded !== true));
   latestLightCount = pointLights.length;
   renderMetrics.recordStage('painterBuild', performance.now() - painterBuildStartedAt);
   if (!lightingEffectsDisabled) {
     const records=topsideMapRecords(snapshot);
-    const timeMs=weatherVisualTick*AUTHORITY_TICK_MS;
-    const key=`${collisionKey}:${mapObjectLightFrameKey(records,snapshot.content.registry,timeMs)}`;
-    if(baseLightOcclusion&&key!==authoredLightFrameKey){
-      const authored=mapObjectLightOccluders(records,terrain,TERRAIN_ARRAY_MAP_OBJECT_SAMPLER,snapshot.content.registry,timeMs);
-      lightOcclusion=createLightOcclusionMap(terrain,baseLightOcclusion.softObstacles,
-        baseLightOcclusion.spriteOccluders,[...baseLightOcclusion.trunkOccluders,...authored],undefined,baseLightOcclusion);
-      authoredLightFrameKey=key;
+    const frameTimeMs=weatherVisualTick*AUTHORITY_TICK_MS;
+    const occlusionKey=(timeMs: number)=>`${collisionKey}:${mapObjectLightFrameKey(records,snapshot.content.registry,timeMs)}`;
+    const occlusionAt=(base: LightOcclusionMap,timeMs: number)=>createLightOcclusionMap(terrain,base.softObstacles,base.spriteOccluders,
+      [...base.trunkOccluders,...mapObjectLightOccluders(records,terrain,TERRAIN_ARRAY_MAP_OBJECT_SAMPLER,snapshot.content.registry,timeMs)],undefined,base);
+    // A new frame of a waterwheel or a steam engine is a new map of what blocks light, and every lamp in view is solved again.
+    // For the shadows of lamps once a second is enough. The sun follows every frame.
+    const lampTimeMs=frameTimeMs-frameTimeMs%1000,key=occlusionKey(lampTimeMs);
+    if(baseLightOcclusion&&key!==authoredLightFrameKey){ lightOcclusion=occlusionAt(baseLightOcclusion,lampTimeMs); authoredLightFrameKey=key; }
+    if(baseLightOcclusion&&seasonalDynamic){
+      const sunKey=occlusionKey(frameTimeMs);
+      if(sunKey!==sunOcclusion?.key)sunOcclusion={key: sunKey,map: sunKey===key?lightOcclusion!:occlusionAt(baseLightOcclusion,frameTimeMs)};
     }
     lightmap.prepare(
       terrain,
@@ -5603,11 +5613,12 @@ function renderFrame(alpha = 1): void {
     );
   }
   if (seasonalDynamic) {
-    celestialPass.prepare(terrain, lightOcclusion, movingCelestialCasters, frameSky, lightmap,
-      cameraX, cameraY, viewportWidth, viewportHeight, terrainProjectionMargin, `${collisionKey}:${authoredLightFrameKey}`, debugEntitiesHidden);
+    celestialPass.prepare(terrain, sunOcclusion?.map ?? lightOcclusion, movingCelestialCasters, frameSky, lightmap,
+      cameraX, cameraY, viewportWidth, viewportHeight, terrainProjectionMargin, `${collisionKey}:${sunOcclusion?.key ?? authoredLightFrameKey}`, debugEntitiesHidden);
     setGroundLightSource(context, (source, x, y, level) => celestialPass.renderer!.groundSource(source, x, y, level));
   }
   drawGround();
+  if (!lightingEffectsDisabled) drawLampGlints(context, terrain, pointLights, frameAmbient, cameraX, cameraY, scale, frame.layout.width, frame.layout.height, renderStarted);
   if (seasonalDynamic) {
     celestialPass.renderer!.compositeGround(context, scale);
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
