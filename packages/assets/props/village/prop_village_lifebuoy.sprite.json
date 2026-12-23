@@ -1,1 +1,108 @@
-{"name":"prop_village_lifebuoy","category":"props","size":[16,32],"anchor":[8,31],"frameKinds":{"base":"state"},"approved":true,"tags":["village"],"placement":{"layer":"object","footprint":[1,1],"blocksMovement":true,"builderAvailable":false},"importedFrom":"prop_village_lifebuoy.hd2.png","sourcePath":"packages/assets/detail/village/prop_village_lifebuoy.hd2.png","sourcePaletteMode":"exact","sourcePalette":{"0":"#240e1c","1":"#241022","2":"#30162a","3":"#392a38","4":"#55272f","5":"#7d3e34","6":"#a65c3e","7":"#a95838","8":"#cf8450","9":"#d17f49","a":"#db3540","b":"#e2cdb0","c":"#f8ebd0","d":"#ff6a58","e":"#ffb39a","f":"#fffaee","g":"#00000064"},"bakedShadowColor":"#00000064","frames":{"base":[["................",".......97.......","......9977......","....09997770....","...0999977770...","..099999777770..",".....312223.....","....3eeefff3....","...eeeeefffcd...","..3feeeeffcdd3..",".3fffee22cddda3.",".3ffff8654ddaa3.",".3fff316543baab.",".3fff316543bbbb.",".3eeed8664bbbb3.",".3eeddc22aabbb3.","..3ddccbbaaab3..","...dccbbbaaaa...","....3bbbbaa3....",".....33bba3.....","......1664......","......1664......","......1654......","......1654......","......1654......","......1654......","......1654......","......1564......","......1564......","....gg1664ggg...","....gg1551ggg...","......ggggg....."]]}}
+{
+  "name": "prop_village_lifebuoy",
+  "category": "props",
+  "size": [
+    20,
+    38
+  ],
+  "anchor": [
+    10,
+    33
+  ],
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "village"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "importedFrom": "prop_village_lifebuoy.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_village_lifebuoy.hd2.png",
+  "sourcePaletteMode": "exact",
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#c98a5a",
+    "2": "#a63d3c",
+    "3": "#1e1216",
+    "4": "#1a0714",
+    "5": "#58291f",
+    "6": "#1c0d18",
+    "7": "#c9644f",
+    "8": "#d8c5a8",
+    "9": "#a05e3e",
+    "a": "#efe1c4",
+    "b": "#b59d8a",
+    "c": "#e79a78",
+    "d": "#fbf3de",
+    "e": "#7a3f2c",
+    "f": "#2f2230",
+    "g": "#7c2430",
+    "h": "#c8a154",
+    "i": "#f8e6ae",
+    "j": "#2a1a1c",
+    "k": "#7a5628",
+    "l": "#86706c",
+    "m": "#260a1a",
+    "n": "#38191f",
+    "o": "#a37b38",
+    "p": "#e4c67c",
+    "q": "#4e1424",
+    "r": "#54404a",
+    "s": "#f9cfac",
+    "S": "#00000064"
+  },
+  "frames": {
+    "base": [
+      [
+        "....000000000000....",
+        "...0e111511151110...",
+        "...0e111511151110...",
+        "...0e111511151110...",
+        "...0e111511151110...",
+        "...0e111511151110...",
+        "...05999n999n9990...",
+        "....000006600000....",
+        "........0660........",
+        "......44fdri44......",
+        ".....4cc8dd8im4.....",
+        "....3mc7baab7ci4....",
+        "....3s7228822224....",
+        "...3h72g066422224...",
+        "...372g4055042224...",
+        "..3hb2q4055047blf...",
+        "...fa8bf0550fda83...",
+        "...faag4055047a8i3..",
+        "...4b2224664c77l3...",
+        "....42227d8cc72g3...",
+        "....42277dd772g3....",
+        "....3i22baab2g43....",
+        ".....337l88l44......",
+        ".......3jjj6........",
+        ".......3pjkk3.......",
+        "......3i6666k3......",
+        "......3k6556o3......",
+        "......3h6556o3......",
+        ".......3h66h3.......",
+        "........3hp3........",
+        "........0660SS......",
+        ".......S0e50SSS.....",
+        ".......SS00SSSS.....",
+        ".........SSSSS......",
+        "....................",
+        "....................",
+        "....................",
+        "...................."
+      ]
+    ]
+  },
+  "bakedShadowColor": "#00000064"
+}

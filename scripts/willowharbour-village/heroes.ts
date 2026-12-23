@@ -23,6 +23,10 @@ export interface HeroFacts {
   readonly gone: readonly { readonly was: string; readonly at: Tile }[];
   readonly moved: readonly { readonly was: string; readonly at: Tile; readonly to: Tile }[];
   readonly things: readonly { readonly art: string; readonly at: Tile }[];
+  /** Rows of tiles that become open sea; whatever stood on them has to be named above. */
+  readonly water?: readonly (readonly [y: number, from: number, to: number])[];
+  /** Pieces of a quay that lie on the ground, by the prefab the map already has (planks and piles come in several looks). */
+  readonly laid?: readonly { readonly prefab: string; readonly at: Tile }[];
   /** Places somebody must be able to walk to: doors, stalls, stairs. */
   readonly goals: Readonly<Record<string, Tile>>;
 }
@@ -36,8 +40,8 @@ const key = (x: number, y: number): string => `${x},${y}`;
 const row = ([y, from, to]: readonly [number, number, number, ...unknown[]]): Tile[] => Array.from({ length: to - from + 1 }, (_, i) => [from + i, y] as const);
 const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted) : value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1).map(([name, inner]) => [name, sorted(inner)])) : value;
 /** Marks the ground of a place, one tile more on every side: somebody who worked there since must be asked. */
-export function groundMark(map: Pick<MapDocumentV3, 'cells' | 'transitions'>, facts: Pick<HeroFacts, 'heights' | 'paving' | 'stairs'>): string {
-  const tiles = new Set([...facts.heights, ...facts.paving].flatMap(row).flatMap(([x, y]) => [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => key(x + a, y + b)))));
+export function groundMark(map: Pick<MapDocumentV3, 'cells' | 'transitions'>, facts: Pick<HeroFacts, 'heights' | 'paving' | 'stairs' | 'water'>): string {
+  const tiles = new Set([...facts.heights, ...facts.paving, ...facts.water ?? []].flatMap(row).flatMap(([x, y]) => [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => key(x + a, y + b)))));
   const stairs = map.transitions.filter(t => tiles.has(key(t.lowerTileX, t.lowerTileY)) || tiles.has(key(t.upperTileX, t.upperTileY))).map(t => JSON.stringify(sorted(t))).sort();
   return createHash('sha256').update(JSON.stringify([[...tiles].sort().map(tile => [tile, sorted(map.cells[tile] ?? null)]), stairs])).digest('hex').slice(0, 12);
 }
@@ -62,7 +66,7 @@ export function buildHero(map: MapDocumentV3, facts: HeroFacts, art: readonly He
   const drawn = new Map(map.prefabs.map(prefab => [prefab.id, prefab.placements[0]?.assetName ?? ''])), pieces = heroPieces(facts);
   if (facts.swaps.some(({ art: name, at, to = at }) => map.objects.some(object => object.tileX === to[0] && object.tileY === to[1] && drawn.get(object.prefabId) === name))) refuse('is already built');
   const mark = groundMark(map, facts); if (mark !== facts.ground) refuse(`the ground is not the one it was drawn on (${mark}, expected ${facts.ground})`);
-  const entries: readonly { readonly at: Tile; readonly to?: Tile }[] = [...facts.swaps, ...facts.gone, ...facts.moved, ...facts.things];
+  const entries: readonly { readonly at: Tile; readonly to?: Tile }[] = [...facts.swaps, ...facts.gone, ...facts.moved, ...facts.things, ...facts.laid ?? []];
   for (const tile of entries.flatMap(({ at, to }) => to === undefined ? [at] : [at, to])) if (!inside(tile)) refuse(`${tile.join(',')} lies outside its window`);
 
   const cells = { ...map.cells }, changed = new Set<string>(), level = (x: number, y: number) => cells[key(x, y)]?.elevation ?? 0;
@@ -73,6 +77,7 @@ export function buildHero(map: MapDocumentV3, facts: HeroFacts, art: readonly He
   const familyAt = (x: number, y: number) => cells[key(x, y)]?.parts?.find(part => part.slot === 'surface')?.family ?? null;
   for (const run of facts.heights) for (const [x, y] of row(run)) { if (cells[key(x, y)]?.surface === 'water') refuse(`${x},${y} is water and cannot rise`); write(x, y, run[3], familyAt(x, y)); }
   for (const run of facts.paving) for (const [x, y] of row(run)) write(x, y, level(x, y), run[3]);
+  for (const run of facts.water ?? []) for (const [x, y] of row(run)) { if (level(x, y) !== 0) refuse(`${x},${y} lies too high for the sea`); cells[key(x, y)] = { surface: 'water', biome: 'water' }; changed.add(key(x, y)); }
 
   const known = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), shown = new Map(map.prefabs.filter(({ placements }) => placements.length === 1).map(prefab => [prefab.placements[0]!.assetName, prefab])), prefabs = new Map(pieces.map(name => { const old = shown.get(name); if (old !== undefined) return [name, old] as const; const entry = art.find(piece => piece.name === name) ?? refuse(`run \`npm run assets:build\` first, ${name} is missing`); return [name, prefabOf(entry, assetRegistryRevision)] as const; }));
   const objects = new Map(map.objects.map(object => [object.id, object])), touched = new Set<string>();
@@ -85,11 +90,17 @@ export function buildHero(map: MapDocumentV3, facts: HeroFacts, art: readonly He
   for (const { was, at } of facts.gone) objects.delete(find(was, at).id);
   for (const { was, at, to } of facts.moved) { const old = find(was, at); objects.set(old.id, { ...old, tileX: to[0], tileY: to[1], elevation: level(...to) }); }
   for (const { art: name, at } of facts.things) { const id = `${prefabs.get(name)!.id}-${at[0]}-${at[1]}`; if (objects.has(id)) refuse(`${id} is already there`); set({ id }, name, at); }
+  for (const { prefab, at: [tileX, tileY] } of facts.laid ?? []) {
+    const old = known.get(prefab) ?? refuse(`the map has no ${prefab}`), id = `${prefab}-${tileX}-${tileY}`; if (objects.has(id)) refuse(`${id} is already there`);
+    objects.set(id, { id, prefabId: old.id, prefabRevision: old.revision, tileX, tileY, elevation: level(tileX, tileY), layer: 'ground', quarterTurns: 0, flipX: false, enabled: true });
+  }
+  const drowned = new Set((facts.water ?? []).flatMap(row).map(tile => key(...tile))), laid = new Set((facts.laid ?? []).map(({ prefab, at }) => `${prefab}-${at.join('-')}`));
+  for (const object of objects.values()) if (drowned.has(key(object.tileX, object.tileY)) && !touched.has(object.id) && !laid.has(object.id)) refuse(`${drawn.get(object.prefabId) ?? object.id} at ${object.tileX},${object.tileY} would stand in the sea`);
   // What stands on ground that rose goes up with it.
   let lifted = 0; const rose = new Set(facts.heights.flatMap(row).map(tile => key(...tile)));
   for (const object of objects.values()) if (!touched.has(object.id) && rose.has(key(object.tileX, object.tileY)) && object.elevation !== level(object.tileX, object.tileY)) { objects.set(object.id, { ...object, elevation: level(object.tileX, object.tileY) }); lifted += 1; }
 
   const stairs = facts.stairs.flatMap(({ level: contourLevel, left, width, upper }) => Array.from({ length: width }, (_, i) => ({ contourLevel, kind: 'slope' as const, direction: 'up' as const, lowerTileX: left + i, lowerTileY: upper + 1, upperTileX: left + i, upperTileY: upper })));
   const document = normalizeMapDocumentV3({ ...map, cells, transitions: [...map.transitions, ...stairs], prefabs: [...map.prefabs, ...[...prefabs.values()].filter(({ id }) => !known.has(id))], objects: [...objects.values()] });
-  return { document, cells: changed.size, swapped: facts.swaps.length, added: facts.things.length, gone: facts.gone.length, moved: facts.moved.length, lifted };
+  return { document, cells: changed.size, swapped: facts.swaps.length, added: facts.things.length + (facts.laid?.length ?? 0), gone: facts.gone.length, moved: facts.moved.length, lifted };
 }
