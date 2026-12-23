@@ -711,6 +711,12 @@
       },
       {
         "item": "item:tower_wall_plans"
+      },
+      {
+        "item": "item:tower_bone_plans"
+      },
+      {
+        "item": "item:tower_silent_plans"
       }
     ],
     "currency": {

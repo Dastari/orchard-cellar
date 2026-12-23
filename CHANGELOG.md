@@ -4,7 +4,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
-- Ready for new animals and people: every movement of a drawing can have its own speed, an animal can show its own pictures when it is hit, and people with a trade can be seen working at their place during their working hours. Everybody who is in the game today moves as before.
+- More furniture for your own house: 22 dark pieces, such as a bone orrery, standing coffins, a grave altar, soul jars and a skull brazier. Willowharbour's furnisher sells two new books of plans that teach them, **Bones and Black Candles** and **The Silent Hall**. Gem dust changes their light like that of the tower's furniture.
+- The drying scrolls, the writing desk, the lectern and the floating books of the mage tower no longer flicker orange. They shine in the colour of their style.
+- Ready for new animals and people: every movement of a drawing can have its own speed, an animal can show its own pictures when it is hit, and people with a trade can be seen working at their place during their working hours. People drawn with a picture of themselves asleep lie in their bed at night, their head on the pillow. Everybody who is in the game today moves as before.
+- 37 drawings for two new places on Cinderwake, a gate on the summit and a shore of ash: a keep, a stone arch over the sea, a wreck, half-buried houses, fire pillars and more. They are not on the map yet.
 
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
 

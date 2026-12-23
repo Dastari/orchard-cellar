@@ -23,6 +23,7 @@ import type { ObserveApi } from '../tools/observe/model.js';
 import type { MissingContainerRemedyApi } from '../tools/playbooks/model.js';
 import type { WorldPlaytestAdapter } from '../admin/world-playtest-api.js';
 import { StudioLiveWorldPlaytestAdapter } from '../admin/live-world-playtest.js';
+import { StudioQuestLetters } from '../tools/narrative/letters.js';
 import { resolveStudioEffectiveRole, resolveStudioScopes, type StudioScope, type StudioRole } from './access.js';
 import {
   StudioConnectionRefreshScheduler,
@@ -584,7 +585,10 @@ export class StudioConnection implements StudioLiveAdapter {
   #mapRevision: number | null = null;
   #mapDocument: StudioMapHead | null = null;
   #contentHead: ContentHead | null = null;
+  /** As the world sent them. `view` shows them with the words of the quests put back. */
   #contentDefinitions: readonly ContentDefinition[] = Object.freeze([]);
+  #openedContent: { readonly head: ContentHead | null; readonly rows: readonly ContentDefinition[] } = { head: null, rows: this.#contentDefinitions };
+  readonly #questLetters = new StudioQuestLetters(async (seals) => this.#connection?.procedures.readQuestLetters({ seals }) ?? [], () => { this.openContent(); this.onChanged(); });
   #contentRevisions: readonly ContentRevision[] = Object.freeze([]);
   #contentEditorGrant: ContentEditorGrant | null = null;
   #supportGrant: SupportGrant | null = null;
@@ -637,8 +641,8 @@ export class StudioConnection implements StudioLiveAdapter {
       connected: this.#connected, synchronizing: this.#synchronizing,
       identity: this.#identity?.toHexString() ?? null, role: this.#role, scopes: this.#scopes, explicitScopes: this.#explicitScopes,
       contentRevision: this.#contentHead?.revision ?? null,
-      contentHead: this.#contentHead,
-      contentDefinitions: this.#contentDefinitions,
+      contentHead: this.#openedContent.head,
+      contentDefinitions: this.#openedContent.rows,
       contentRevisions: this.#contentRevisions,
       contentEditorGrant: this.#contentEditorGrant,
       supportGrant: this.#supportGrant,
@@ -957,9 +961,12 @@ export class StudioConnection implements StudioLiveAdapter {
     this.#contentHead = connection.db.contentHead.packId.find('live');
     this.#contentDefinitions = Object.freeze([...connection.db.contentDefinition.iter()]
       .sort((left, right) => left.id.localeCompare(right.id)));
+    this.openContent();
     this.#contentRevisions = Object.freeze([...connection.db.ownContentRevisions.iter()]
       .sort((left, right) => left.revision < right.revision ? 1 : left.revision > right.revision ? -1 : 0));
   }
+
+  private openContent(): void { this.#openedContent = this.#questLetters.open(this.#contentHead, this.#contentDefinitions); }
 
   /** Chunk-only head. A changed publication clears stale editable state before any async read. */
   private syncChunkMapHead(connection: DbConnection): void {
@@ -1073,6 +1080,8 @@ export class StudioConnection implements StudioLiveAdapter {
     this.#mapHeadSource = null;
     this.#contentHead = null;
     this.#contentDefinitions = Object.freeze([]);
+    this.#questLetters.forget();
+    this.openContent();
     this.#contentRevisions = Object.freeze([]);
     this.#contentEditorGrant = null;
     this.#supportGrant = null;

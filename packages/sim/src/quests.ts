@@ -59,6 +59,19 @@ export type QuestObjectiveDefinition =
       readonly statisticKind: string;
       readonly subjectKind: string;
       readonly count: bigint;
+      /** Whatever it is done with counts, not one thing alone. */
+      readonly anySubject?: true;
+      /** Only what is done at this named place counts. */
+      readonly place?: string;
+    }
+  | {
+      /** Handed over to a person, in as many parts as the player likes. */
+      readonly id: string;
+      readonly kind: 'give';
+      readonly label: string;
+      readonly npcIds: readonly bigint[];
+      readonly itemKind: string;
+      readonly count: number;
     };
 
 export interface QuestRewardDefinition {
@@ -223,10 +236,17 @@ export function questDefinitionForUniqueItem(itemKind: string): QuestDefinition 
   )) ?? null;
 }
 
+/** A goal the counters of the world cannot tell apart from other work keeps a count of its own. */
+export const QUEST_OWN_COUNTER = 'quest_goals_counted';
+export const questKeepsOwnCount = (objective: QuestObjectiveDefinition): boolean => (
+  objective.kind === 'give' || (objective.kind === 'statistic' && (objective.place !== undefined || objective.anySubject === true))
+);
+
 export function questCounterKey(questId: string, objective: QuestObjectiveDefinition): {
   readonly statisticKind: string;
   readonly subjectKind: string;
 } | null {
+  if (questKeepsOwnCount(objective)) return { statisticKind: QUEST_OWN_COUNTER, subjectKind: `${questId}:${objective.id}` };
   if (objective.kind === 'action') {
     return { statisticKind: 'quest_actions', subjectKind: objective.actionKind };
   }
@@ -293,7 +313,7 @@ export function questObjectiveProgress(
   }
   const counter = questCounterKey(definition.id, objective);
   if (counter === null) return { complete: false, components: [] };
-  const target = objective.kind === 'statistic' ? objective.count : 1n * BigInt(objective.kind === 'action' ? objective.count : 1);
+  const target = objective.kind === 'statistic' ? objective.count : 1n * BigInt(objective.kind === 'action' || objective.kind === 'give' ? objective.count : 1);
   return counterProgress(source.statistic(counter.statisticKind, counter.subjectKind), baseline, target, objective.label);
 }
 

@@ -44,6 +44,7 @@
     "cinderwake-cliffs.test.ts",
     "cinderwake/place.ts",
     "cinderwake/survey.ts",
-    "cinderwake-places.test.ts"
+    "cinderwake-places.test.ts",
+    "cinderwake-pieces.test.ts"
   ]
 }

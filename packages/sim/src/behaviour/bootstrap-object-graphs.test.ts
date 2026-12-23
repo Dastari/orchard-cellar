@@ -75,7 +75,13 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
-    expect(scenery).toHaveLength(77);
+    // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before Willowharbour's hero places (23) and the
+    // pieces of Cinderwake (37). Both have a picture, a foot and at most a light, nothing that somebody could use.
+    const heroes = scenery.filter(({ id }) => id.startsWith('object:willow_')), cinder = scenery.filter(({ id }) => id.startsWith('object:cinder_'));
+    expect([heroes.length, cinder.length]).toEqual([23, 37]);
+    expect(scenery).toHaveLength(77 + heroes.length + cinder.length);
+    const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
+    expect([...heroes, ...cinder].flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);
     const compiledIds = new Set<string>(PLACEABLE_HANDLER_REGISTRATIONS.map(({ id }) => id));
     for (const retiredId of [
       'placeable.fence-gate-toggle', 'placeable.campfire-toggle',
