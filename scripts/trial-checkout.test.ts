@@ -11,7 +11,8 @@ const shells = readdirSync(import.meta.dirname).filter(name => name.endsWith('.s
 const trials = shells.filter(({ text }) => text.includes('trial_checkout '));
 
 describe('what a throwaway world is built from', () => {
-  beforeAll(() => { copy('checkout', work); });
+  // Four thousand files: seconds on a quiet computer, more on a busy one.
+  beforeAll(() => { copy('checkout', work); }, 60_000);
   afterAll(() => { rmSync(work, { recursive: true, force: true }); });
 
   it('has every package there is', () => {
