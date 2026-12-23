@@ -216,6 +216,7 @@ export const CharacterSpell = __t.object("CharacterSpell", {
   slot: __t.i8(),
   readyTick: __t.u64(),
   cooldownTicks: __t.u32(),
+  castsLeft: __t.u16(),
 });
 export type CharacterSpell = __Infer<typeof CharacterSpell>;
 
@@ -577,6 +578,22 @@ export const HomesteadGuest = __t.object("HomesteadGuest", {
 });
 export type HomesteadGuest = __Infer<typeof HomesteadGuest>;
 
+export const HomesteadLayout = __t.object("HomesteadLayout", {
+  spaceId: __t.u16(),
+  overworldTileX: __t.u16(),
+  overworldTileY: __t.u16(),
+  revision: __t.u32(),
+  layout: __t.string(),
+});
+export type HomesteadLayout = __Infer<typeof HomesteadLayout>;
+
+export const HomesteadLayoutDue = __t.object("HomesteadLayoutDue", {
+  spaceId: __t.u16(),
+  dueTick: __t.u64(),
+  visited: __t.bool(),
+});
+export type HomesteadLayoutDue = __Infer<typeof HomesteadLayoutDue>;
+
 export const HomesteadUpgrade = __t.object("HomesteadUpgrade", {
   id: __t.string(),
   spaceId: __t.u16(),
@@ -840,6 +857,12 @@ export type OnlinePlayerAppearances = __Infer<typeof OnlinePlayerAppearances>;
 
 export const OnlinePlayerPublic = __t.object("OnlinePlayerPublic", {});
 export type OnlinePlayerPublic = __Infer<typeof OnlinePlayerPublic>;
+
+export const OpenedSpellIngredient = __t.object("OpenedSpellIngredient", {
+  spell: __t.string(),
+  castsLeft: __t.u16(),
+});
+export type OpenedSpellIngredient = __Infer<typeof OpenedSpellIngredient>;
 
 export const OutdoorEncounter = __t.object("OutdoorEncounter", {
   id: __t.string(),
@@ -1160,6 +1183,9 @@ export const OwnSpell = __t.object("OwnSpell", {
   cooldownTicks: __t.u32(),
 });
 export type OwnSpell = __Infer<typeof OwnSpell>;
+
+export const OwnSpellCasts = __t.object("OwnSpellCasts", {});
+export type OwnSpellCasts = __Infer<typeof OwnSpellCasts>;
 
 export const OwnSpells = __t.object("OwnSpells", {});
 export type OwnSpells = __Infer<typeof OwnSpells>;

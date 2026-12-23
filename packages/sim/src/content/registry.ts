@@ -1,6 +1,7 @@
 import type { ProgressionContentDefinition } from './progression-definition.js';
 import type { WorldRulesContentDefinition } from './world-rules-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
+import type { PlaceContentDefinition } from './place-definition.js';
 import type { SpellContentDefinition } from './spell-definition.js';
 import type { GearContentDefinition } from './gear-definition.js';
 import { naturalObjectProjections } from './natural-object.js';
@@ -105,6 +106,8 @@ export interface ContentRegistry {
   readonly machines: ReadonlyMap<string, MachineContentDefinition>;
   /** `spellBook` (spell-book.ts) is the view the game reads. */
   readonly spells: ReadonlyMap<string, SpellContentDefinition>;
+  /** Named places: `placeAreas` (place-definition.ts) measures them. */
+  readonly places: ReadonlyMap<string, PlaceContentDefinition>;
   readonly contentHash: string;
   /** Temporary Phase-0 parity view. Runtime consumers can migrate one table at
    * a time without maintaining a second authored source. */
@@ -212,6 +215,7 @@ export function buildContentRegistry(
   const gear = sorted.filter((definition): definition is GearContentDefinition => definition.kind === 'gear');
   const machines = sorted.filter((definition): definition is MachineContentDefinition => definition.kind === 'machine');
   const spells = sorted.filter((definition): definition is SpellContentDefinition => definition.kind === 'spell');
+  const places = sorted.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const registry: ContentRegistry = Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
     items: new ImmutableMap(items.map((definition) => [definition.id, definition] as const)),
@@ -244,6 +248,7 @@ export function buildContentRegistry(
     gear: new ImmutableMap(gear.map(definition => [definition.id, definition] as const)),
     machines: new ImmutableMap(machines.map(definition => [definition.id, definition] as const)),
     spells: new ImmutableMap(spells.map(definition => [definition.id, definition] as const)),
+    places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     contentHash: contentDefinitionsHash(sorted),
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,
       skillTrees, effects, statistics, upgrades),

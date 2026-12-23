@@ -65,6 +65,8 @@ export interface ObjectCollisionComponent {
  * surface or seated-pose offset, or the two special overlay layers. */
 export type ObjectFurnitureComponent =
   | readonly ['t' | 'w']
+  /** Hangs on a wall, this many pixels above the floor. */
+  | readonly ['w', number]
   | readonly [
     baseHalfWidth: number,
     baseDepth: number,
@@ -911,6 +913,8 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
   if (furniture !== undefined) {
     if (furniture.length === 1 && (furniture[0] === 't' || furniture[0] === 'w')) {
       parsedFurniture = [furniture[0]];
+    } else if (furniture.length === 2 && furniture[0] === 'w') {
+      parsedFurniture = ['w', integer(furniture[1], '$.components.furniture[1]', 1, 48)];
     } else if (furniture.length >= 2 && furniture.length <= 3) {
       const halfWidth = integer(furniture[0], '$.components.furniture[0]', 1, 64);
       const depth = integer(furniture[1], '$.components.furniture[1]', 1, 64);

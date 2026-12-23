@@ -22,7 +22,7 @@ async function fixture(parentState = '{}', missingParentAsset = false, includeKe
   const placeables = Object.assign([lamp, table, rug, ...(includeKeepsake ? [keepsake] : [])], { get: (id: bigint) => placeables.find(row => row.id === id) });
   const cache = new LiveObjectPresentationCache(() => {}, async name => {
     if (missingParentAsset && name.includes('dining_table')) return await new Promise<LoadedAsset>(() => {});
-    return { name, assetId: 1, image: {}, anchor: [8, 31], frames: { base: [[0, 0, 16, 32]] } } as unknown as LoadedAsset;
+    return { name, assetId: 1, image: {}, metadata: {}, anchor: [8, 31], frames: { base: [[0, 0, 16, 32]] } } as unknown as LoadedAsset;
   });
   for (const row of placeables) cache.resolve(content, row);
   await vi.waitFor(() => expect(cache.resolve(content, lamp).sprite?.asset).not.toBeNull());

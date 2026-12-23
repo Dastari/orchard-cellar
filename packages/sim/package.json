@@ -24,6 +24,8 @@
     "./terrain-pictures": "./src/terrain-pictures.ts",
     "./chunk-runtime": "./src/chunk-runtime.ts",
     "./chunk-authority-mode": "./src/chunk-authority-mode.ts",
+    "./farm-snapshot": "./src/farm-snapshot.ts",
+    "./resource-visual-state": "./src/resource-visual-state.ts",
     "./world-chunk-document": "./src/world-chunk-document.ts",
     "./chunk-collision": "./src/chunk-collision.ts",
     "./chunk-runtime-fixture": "./src/chunk-runtime.fixture.ts",

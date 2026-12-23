@@ -126,6 +126,7 @@ export type SpellBudgetRule = typeof SPELL_BUDGETS[number];
 export const SPELL_SOUND_PHASES = ['charge', 'cancel', 'release', 'impact', 'end'] as const;
 export type SpellSoundPhase = typeof SPELL_SOUND_PHASES[number];
 
+export interface SpellIngredient { readonly item: ItemDefinitionId; readonly casts: number }
 export interface SpellContentDefinition {
   readonly id: SpellDefinitionId;
   readonly kind: 'spell';
@@ -141,7 +142,13 @@ export interface SpellContentDefinition {
   readonly icon: string;
   readonly spellKind: SpellKind;
   readonly target: SpellTarget;
-  readonly price: { readonly manaCenti: number; readonly items?: readonly ItemQuantity[] };
+  readonly price: {
+    readonly manaCenti: number;
+    /** Paid whole for each cast. */
+    readonly items?: readonly ItemQuantity[];
+    /** One of these is opened when the spell goes off and lasts for this many casts. */
+    readonly ingredient?: SpellIngredient;
+  };
   /** From the start to the release. 0 casts at once. */
   readonly castTicks: number;
   readonly cooldownTicks: number;
@@ -237,7 +244,7 @@ export function parseSpellFields(source: Record<string, unknown>): Omit<SpellCon
     'target', 'price', 'castTicks', 'cooldownTicks', 'recoveryTicks', 'numbers', 'training', 'openSky', 'harms', 'practice',
     'budget', 'effect', 'sounds', 'learn', 'scroll']);
   const spellKind = choice(source.spellKind, '$.spellKind', Object.keys(SPELL_KINDS) as SpellKind[]);
-  const price = record(source.price, '$.price', ['manaCenti', 'items']), learn = record(source.learn, '$.learn', ['primer', 'skill', 'level']);
+  const price = record(source.price, '$.price', ['manaCenti', 'items', 'ingredient']), learn = record(source.learn, '$.learn', ['primer', 'skill', 'level']);
   if (learn.level !== undefined && learn.primer === undefined) return fail('$.learn.level', 'only a primer asks for a level');
   const own = numbers(source.numbers, '$.numbers', SPELL_NUMBERS, 0);
   const missing = SPELL_KINDS[spellKind].find((name) => own[name] === undefined);
@@ -263,6 +270,10 @@ export function parseSpellFields(source: Record<string, unknown>): Omit<SpellCon
         const quantity = record(entry, path, ['item', 'count']);
         return { item: item(quantity.item, `${path}.item`), count: integer(quantity.count, `${path}.count`, 1, 1_000) };
       })),
+      ...optional(price, 'ingredient', '$.price', (v, path) => {
+        const ingredient = record(v, path, ['item', 'casts']);
+        return { item: item(ingredient.item, `${path}.item`), casts: integer(ingredient.casts, `${path}.casts`, 1, 1_000) };
+      }),
     },
     castTicks: integer(source.castTicks, '$.castTicks', 0, 1_200), cooldownTicks: integer(source.cooldownTicks, '$.cooldownTicks', 0),
     recoveryTicks: integer(source.recoveryTicks, '$.recoveryTicks', 0, 1_200), numbers: own, training,

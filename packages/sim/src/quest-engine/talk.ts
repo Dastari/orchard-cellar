@@ -1,6 +1,5 @@
 import { questConditionsMet, type QuestFacts } from './conditions.js';
 import { chooseInQuest, handInQuest, questGoalsMet, type QuestRefusal, type QuestRun, type QuestStep } from './engine.js';
-import type { ContentRegistry } from '../content/registry.js';
 import { handsInByItself } from './playable.js';
 import { runtimeQuestGraph } from './record.js';
 import { questStage, type QuestGraph, type QuestStage, type QuestTalk, type QuestTalkAnswer } from './model.js';
@@ -127,7 +126,7 @@ export interface QuestSignPlayer {
   readonly facts: QuestFacts;
 }
 /** The one sign over a person's head: `complete` for somebody who waits for the player, before `offer` for a new quest. */
-export function questSignOver(registry: Pick<ContentRegistry, 'npcs' | 'quests'>, npcId: bigint, player: QuestSignPlayer): 'offer' | 'complete' | null {
+export function questSignOver(registry: Parameters<typeof runtimeQuestGraph>[0], npcId: bigint, player: QuestSignPlayer): 'offer' | 'complete' | null {
   let offer = false;
   for (const { id } of registry.quests.values()) {
     const questId = id.slice('quest:'.length), graph = runtimeQuestGraph(registry, questId);

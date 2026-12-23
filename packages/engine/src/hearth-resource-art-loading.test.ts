@@ -8,13 +8,12 @@ it('loads only assets in the current atlas and keeps old-atlas loading valid', a
   mocks.registry.mockResolvedValue({ assetsById: {} }); mocks.load.mockClear();
   expect(await loadHearthResourceArt()).toEqual({}); expect(mocks.load).not.toHaveBeenCalled();
 });
-it('loads all named nodes and adjusts only the dedicated stump contact without mutating shared art', async () => {
+it('loads all named nodes as they are drawn', async () => {
   mocks.registry.mockResolvedValue({ assetsById: Object.fromEntries(Object.values(HEARTH_RESOURCE_ASSET_NAMES).map((name,index)=>[index,name])) });
   const original = { anchor: [8,15], image: {}, metadata: {} } as unknown as LoadedAsset;
   mocks.load.mockReset().mockResolvedValue(original);
   const bank = await loadHearthResourceArt();
   expect(Object.keys(bank).sort()).toEqual(Object.keys(HEARTH_RESOURCE_ASSET_NAMES).sort());
   expect(mocks.load).toHaveBeenCalledTimes(5);
-  expect(bank.tree_ashwood).toBe(original); expect(bank.tree_ashwood_stump).not.toBe(original);
-  expect(bank.tree_ashwood_stump?.anchor).toEqual([8,13]); expect(original.anchor).toEqual([8,15]);
+  for (const asset of Object.values(bank)) expect(asset).toBe(original);
 });

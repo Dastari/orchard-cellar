@@ -48,10 +48,12 @@ describe('shared growth projection', () => {
     expect(projectTiming({ ...source, progress: 24, depleted: false, health: 3 }, now).status).toBe('ready');
   });
   it('uses authoritative fruit deadlines and refuses immature-tree ETAs', () => {
-    const source = { kind: 'fruit' as const, durationTicks: 1_200n,
+    const source = { kind: 'fruit' as const, harvest: { item: 'item:apple' as const, quantity: 1, cooldownTicks: 1_200 },
       resource: { kind: 'apple_tree', tileX: 0, tileY: 0, depleted: false, health: 3, growthStage: 3, fruitReadyAtTick: 1_300n } };
     expect(projectTiming(source, 120n)).toMatchObject({ status: 'running', reason: 'ripening', remainingActiveTicks: 1_180n, nextTransitionTick: 1_300n });
     expect(projectTiming(source, 1_300n)).toMatchObject({ status: 'ready', reason: 'harvest' });
+    // Two of them ripen in that time: the timing is that of the next one.
+    expect(projectTiming({ ...source, harvest: { ...source.harvest, quantity: 2 } }, 400n)).toMatchObject({ status: 'running', nextTransitionTick: 700n, progress: 0.5 });
     expect(projectTiming({ ...source, resource: { ...source.resource, growthStage: 1 } }, 120n)).toMatchObject({ status: 'blocked', remainingActiveTicks: null });
   });
   it('counts the days between for a crop that grows only at night', () => {

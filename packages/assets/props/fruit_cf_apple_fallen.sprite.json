@@ -1,0 +1,63 @@
+{
+  "name": "fruit_cf_apple_fallen",
+  "category": "props",
+  "size": [
+    14,
+    13
+  ],
+  "anchor": [
+    7,
+    10
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............",
+        "..............",
+        ".........0....",
+        ".......0070...",
+        ".....005000...",
+        "....0433210...",
+        "...03433210...",
+        "...03332210...",
+        "...02222110...",
+        "...S011160S...",
+        "...SS0000SS...",
+        "....SSSSSS....",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "item.fruit",
+    "item.fruit.apple"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "bakedShadowColor": "#00000064",
+  "sourcePalette": {
+    "0": "#26060f",
+    "1": "#b8242c",
+    "2": "#dc4a38",
+    "3": "#f48c60",
+    "4": "#ffe0b8",
+    "5": "#58291f",
+    "6": "#7c1424",
+    "7": "#86b050",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "fruit_cf_apple_fallen.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/fruit_cf_apple_fallen.hd2.png"
+}

@@ -50,11 +50,6 @@ export function farmingBarrelTicks(baseTicks: bigint, rank: number): bigint {
   return baseTicks * 5n / BigInt(5 + Math.min(1, Math.max(0, Math.floor(rank))));
 }
 
-/** Grafting: every orchard tree carries one more fruit. */
-export function graftedFruitQuantity(quantity: number, skills: Pick<FarmingSkillEffects, 'grafting'>): number {
-  return quantity + Number(skills.grafting);
-}
-
 /** Master Angler: one point per rank on the d20 that decides how good a catch is. */
 export function anglerCatchModifiers(rank: number): readonly Modifier[] {
   const value = Math.min(3, Math.max(0, Math.floor(rank)));

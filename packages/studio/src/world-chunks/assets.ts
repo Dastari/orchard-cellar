@@ -56,6 +56,7 @@ export function chunkResourceAssetIds(visual: ResourceContentDefinition['visual'
   const resolveAlias = (alias: string): string => {
     const hearth = (HEARTH_RESOURCE_ASSET_NAMES as Readonly<Record<string, string>>)[alias];
     if (hearth) return hearth;
+    if (alias.startsWith('tree_cf_')) return alias;
     const mapped = aliases.get(alias);
     if (mapped) return mapped;
     if (nature.has(alias)) return chunkDecorationAssetIds(alias, 0, {} as ContentRegistry)[0]!;
@@ -71,7 +72,7 @@ export function chunkResourceAssetIds(visual: ResourceContentDefinition['visual'
     for (const variant of ['', '_pure_large', '_pure_medium', '_pure_small', '_pristine']) result.add(`resource_cf_${visual.asset}${variant}`);
   } else result.add(resolveAlias(visual.asset));
   for (const state of Object.values(visual.states ?? {})) result.add(resolveAlias(state[0]));
-  if (visual.kind === 'tree' && ['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry'].includes(visual.asset)) result.add('tree_cf_fruit_mature');
+  if (visual.kind === 'tree' && ['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry'].includes(visual.asset)) result.add(`tree_cf_${visual.asset.slice(5)}_mature`);
   const assets = [...result];
   resourceAssetCache.set(visual, assets);
   return assets;

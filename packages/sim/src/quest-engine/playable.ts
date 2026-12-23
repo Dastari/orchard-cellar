@@ -13,8 +13,8 @@ export const QUEST_EFFECTS_TODAY: Readonly<Record<EffectKind, boolean>> = {
 };
 export const QUEST_CONDITIONS_TODAY: Readonly<Record<ConditionWord, boolean>> = {
   allOf: true, anyOf: true, not: true, questState: true, questEnding: true, hasItem: true, bronzeAtLeast: true, skillRank: true, statisticAtLeast: true,
-  knowsSpell: true, knowsRecipe: true, timeOfDay: true, season: true,
-  memory: false, guild: false, standing: false, wears: false, weather: false, moon: false, partySizeAtLeast: false, inPlace: false,
+  knowsSpell: true, knowsRecipe: true, timeOfDay: true, season: true, inPlace: true,
+  memory: false, guild: false, standing: false, wears: false, weather: false, moon: false, partySizeAtLeast: false,
 };
 
 /** Whether somebody in the talk of this stage takes what is handed in. */

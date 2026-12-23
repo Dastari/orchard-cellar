@@ -43,7 +43,7 @@ export function hearthFurnitureScene(registryOrRows:ContentRegistry|Iterable<Hea
       if (anchor !== null) result.set(placement.id, { placement, rootId: parent.id, anchor, contact });
     } else {
       const anchor = hearthFurniturePresentationAnchor(placement, [])!;
-      result.set(placement.id, { placement, rootId: placement.id, anchor, contact: anchor });
+      result.set(placement.id, { placement, rootId: placement.id, anchor, contact: { x: anchor.x, y: anchor.y + (placement.shape.wallLiftPixels ?? 0) } });
     }
   }
   return result;

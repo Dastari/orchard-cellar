@@ -79,6 +79,8 @@ export type QuestGoalContent = QuestGoalBase & (
   | { readonly kind: 'collect'; readonly items: readonly QuestItemAmountContent[] }
   | { readonly kind: 'statistic'; readonly statisticKind: string; readonly subjectKind: string; readonly count: number; readonly ownResource?: QuestOwnResourceContent }
   | { readonly kind: 'action'; readonly actionKind: string; readonly count: number }
+  /** A named place, or a spot on the map for a goal that no named place fits. */
+  | { readonly kind: 'location'; readonly place: `place:${string}` }
   | { readonly kind: 'location'; readonly spaceId: number; readonly x: number; readonly y: number; readonly radiusFixed: number }
   | { readonly kind: 'talk'; readonly npcs: readonly `npc:${string}`[]; readonly count: number }
   | { readonly kind: 'condition'; readonly when: QuestConditionContent }
@@ -318,7 +320,7 @@ function readGoal(source: Reader): QuestGoalContent {
     case 'collect': return { ...shared, kind, items: source.list('items', itemAmount) };
     case 'statistic': return { ...shared, kind, statisticKind: source.text('statisticKind'), subjectKind: source.subject('subjectKind'), count: source.integer('count', 1), ...source.maybe('ownResource', (key) => parseOwnResource(source.raw(key), source.at(key))) };
     case 'action': return { ...shared, kind, actionKind: source.text('actionKind'), count: source.integer('count', 1) };
-    case 'location': return { ...shared, kind, spaceId: source.integer('spaceId'), x: source.integer('x', Number.MIN_SAFE_INTEGER), y: source.integer('y', Number.MIN_SAFE_INTEGER), radiusFixed: source.integer('radiusFixed', 1) };
+    case 'location': return source.has('place') ? { ...shared, kind, place: source.id('place', 'place') } : { ...shared, kind, spaceId: source.integer('spaceId'), x: source.integer('x', Number.MIN_SAFE_INTEGER), y: source.integer('y', Number.MIN_SAFE_INTEGER), radiusFixed: source.integer('radiusFixed', 1) };
     case 'talk': return { ...shared, kind, npcs: source.list('npcs', (entry, at) => reference(entry, 'npc', at)), count: source.integer('count', 1) };
     case 'condition': return { ...shared, kind, when: parseCondition(source.raw('when'), source.at('when')) };
     case 'days': return { ...shared, kind, counter: counter(source.raw('counter'), source.at('counter')), perDay: source.integer('perDay', 1), days: source.integer('days', 1) };

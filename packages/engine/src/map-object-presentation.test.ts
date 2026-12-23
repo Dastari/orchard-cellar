@@ -225,7 +225,9 @@ function drawSpecs(run: Enqueue) {
       context.log.push(['ground-source', groundX, groundY, basis]);
       return source;
     }, () => item.draw());
-    const spec = { footY: item.footY, depthPhase: item.depthPhase, tie: item.tie, keys: Object.keys(item).sort() };
+    // `cover` came after the golden output: it only says what the item hides and draws nothing itself.
+    const keys = Object.keys(item).filter(key => key !== 'cover').sort();
+    const spec = { footY: item.footY, depthPhase: item.depthPhase, tie: item.tie, keys };
     return { x, y, spec, calls: structuredClone(context.log) };
   });
   return { count, items };

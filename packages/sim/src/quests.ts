@@ -2,6 +2,7 @@ import type { HearthFurnishingCategory } from './hearth-furnishing-categories.js
 import { isUniqueQuestItemKind, itemDefinition } from './item-containers.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
+import { placeAreas, placeContains } from './content/place-definition.js';
 import type { QuestContentDefinition } from './content/quest-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import { questGraphFromContent } from './quest-engine/content.js';
@@ -27,6 +28,8 @@ export type QuestObjectiveDefinition =
       readonly x: number;
       readonly y: number;
       readonly radiusFixed: number;
+      /** Corners of a place that is not round. They count then, not the radius. */
+      readonly outline?: readonly { readonly x: number; readonly y: number }[];
     }
   | {
       readonly id: string;
@@ -113,21 +116,26 @@ export interface QuestObjectiveProgress {
   readonly components: readonly QuestObjectiveComponentProgress[];
 }
 
-export function questGraph(registry: Pick<ContentRegistry, 'npcs'>, definition: QuestContentDefinition): QuestGraph {
-  return questGraphFromContent(definition, (id) => BigInt(registry.npcs.get(id)?.runtimeId ?? 0));
+/** What a quest needs to know of the content around it. */
+export type QuestSurroundings = Pick<ContentRegistry, 'npcs' | 'places' | 'spaces'>;
+export function questGraph(registry: QuestSurroundings, definition: QuestContentDefinition): QuestGraph {
+  return questGraphFromContent(definition, (id) => BigInt(registry.npcs.get(id)?.runtimeId ?? 0), placeAreas(registry));
 }
 export function questDefinitionFromContent(
-  registry: Pick<ContentRegistry, 'npcs'>,
+  registry: QuestSurroundings,
   definition: QuestContentDefinition,
 ): QuestDefinition {
   return questDefinitionFromGraph(questGraph(registry, definition));
 }
 
-const bootstrapQuestNpcs = new Map(bootstrapDefinitionsOfKind('npc').map((definition) => [definition.id, definition]));
+const byName = <T extends { readonly id: string }>(definitions: readonly T[]) => new Map(definitions.map((definition) => [definition.id, definition] as const));
+const bootstrapQuestSurroundings: QuestSurroundings = {
+  npcs: byName(bootstrapDefinitionsOfKind('npc')), places: byName(bootstrapDefinitionsOfKind('place')), spaces: byName(bootstrapDefinitionsOfKind('space')),
+};
 
 export const QUEST_DEFINITIONS: Readonly<Record<string, QuestDefinition>> = Object.freeze(
   Object.fromEntries(bootstrapDefinitionsOfKind('quest').map((definition) => {
-    const projected = questDefinitionFromContent({ npcs: bootstrapQuestNpcs }, definition);
+    const projected = questDefinitionFromContent(bootstrapQuestSurroundings, definition);
     return [projected.id, projected];
   })),
 );
@@ -306,10 +314,7 @@ export function questLocationContains(
   objective: Extract<QuestObjectiveDefinition, { readonly kind: 'location' }>,
   position: { readonly spaceId: number; readonly x: number; readonly y: number },
 ): boolean {
-  if (position.spaceId !== objective.spaceId) return false;
-  const dx = position.x - objective.x;
-  const dy = position.y - objective.y;
-  return dx * dx + dy * dy <= objective.radiusFixed * objective.radiusFixed;
+  return placeContains(objective, position);
 }
 
 export function questLocationAtTile(

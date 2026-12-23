@@ -204,9 +204,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Neighbouring soil joins into larger plots, so leave room to tend the garden and reach every crop.',
   ], illustrations: [{ itemKind: 'hoe', caption: 'Prepare soil, plant, water and harvest.' }, { itemKind: 'watering_can', caption: 'Water your growing plots.' }] },
   { title: 'Orchard', entries: [
-    'Ripe fruit trees can be picked for fruit without chopping them down. After picking, a mature tree ripens again.',
+    'Pick the fruit that hangs on a tree one by one, without chopping the tree down. A grown tree carries up to six, and two more ripen each day.',
     'Harvesting fruit can also yield a matching seed. Plant tree seeds on suitable grass or tilled ground and give the tree room to grow.',
-    'An axe fells a tree for wood; a ripe tree also yields its fruit when felled. Keeping mature trees gives you a renewable orchard.',
+    'An axe fells a tree for wood, and the fruit that still hangs on it falls to the ground. Keeping mature trees gives you a renewable orchard.',
     'Eat fruit, sell it, use it for requests, or take supported fruit to the press to begin cellar production.',
   ], illustrations: [{ itemKind: 'apple', caption: 'Fruit trees support a repeating harvest and cellar production.' }] },
   { title: 'Mining and cellars', entries: [
@@ -348,14 +348,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Press the slot again to cancel a spell. The item you have selected stays selected.',
     'Casting needs an Ash Wand or Ash Staff in your main hand, hotbar or bag. You draw it by yourself; a staff also needs an empty off hand.',
     'In the inventory, drag spells between hotbar slots like items. Drag one outside the window to take it off; it stays under Spells. Hover a spell and press 1-0 to place it, or Q to take it off.',
-    'A blue slot means too little Mana. A crossed slot means no staff or wand.',
+    'A blue slot means too little Mana. A crossed slot means no staff or wand. A grey slot means you have none of the ingredient it needs.',
+    'Stronger spells use an ingredient as well as Mana, such as Charged Dust for Frost Shard. One is opened when the spell goes off and lasts for up to 20 casts; the number on the slot counts the casts you have left. A spell that is broken off uses nothing. Hover the slot to read what it needs.',
+    'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark need only Mana. In a delve no spell uses an ingredient.',
     'Press F to read a Wisp Light Scroll. It works once and needs no staff, wand or training.',
     'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a staff or wand. Practice has daily limits.',
   ], touchEntries: [
     'Select Spark of Aether · Primer on the hotbar and tap F to read it. Your spells take free hotbar slots.',
     'Tap Firebolt, then an enemy. Tap Summon Rain, then dry crops. Wisp Light is cast at once. Tap the slot again to cancel.',
     'Carry an Ash Wand or Ash Staff anywhere on you. A staff also needs an empty off hand.',
-    'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand. Magic only works outdoors.',
+    'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand, grey means its ingredient is missing. Magic only works outdoors.',
+    'Stronger spells use an ingredient as well as Mana. The number on the slot counts the casts you have left. A spell that is broken off uses nothing.',
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice has daily limits.',
   ] },
   { title: 'Delves', entries: [

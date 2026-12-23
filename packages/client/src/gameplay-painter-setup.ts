@@ -9,6 +9,7 @@ import { celestialLightingAtTick, celestialLightingAtCalendar } from '@orchard/e
 import { AUTHORITY_TICK_MS, TOPSIDE_SPACE_ID, nightEyesLight } from '@orchard/sim';
 import { visibleWorldBounds, worldPointVisible } from '@orchard/engine/camera';
 import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type UnifiedLightReceiver } from '@orchard/engine/lighting';
+import { terrainLevelsOver } from '@orchard/engine/terrain-cutaway';
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
 import { enqueueMapObjects } from '@orchard/engine/map-object-presentation';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
@@ -98,6 +99,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     debugEntitiesHidden ? undefined : {
       worldX: localX,
       projectedFootY: projectedLocalY,
+      layers: terrainLevelsOver(terrain, localX, projectedLocalY, Math.ceil(Math.max(0, localCutawayElevation - 0.001))),
       depth: {
         footY: projectedLocalY,
         depthOffset: terrainProjectedSortOffset(localCutawayElevation),
