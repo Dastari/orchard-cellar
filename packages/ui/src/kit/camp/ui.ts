@@ -14,6 +14,10 @@ export interface CampPress {
   readonly disabled?: boolean;
   /** Turns while it is dragged: whole steps to the right or to the left. */
   readonly drag?: (steps: number) => void;
+  /** A slider: how far along it is held, from 0 to 1, and whether it was let go there. Null when the hand was taken away. */
+  readonly slide?: (part: number | null, done: boolean) => void;
+  /** One step of a slider with the arrow keys. */
+  readonly nudge?: (way: -1 | 1) => void;
   /** Not on the way of the Tab key: a second way to something that has its own button. */
   readonly pointerOnly?: boolean;
 }
@@ -36,6 +40,8 @@ export interface CampHands {
 }
 export interface CampUiView {
   readonly width: number; readonly height: number; readonly density: number;
+  /** The density the window would have on Auto. The picture of the camp keeps to it: only what lies over it changes its size. */
+  readonly auto?: number;
   /** Fingers: larger things to press. */
   readonly touch: boolean;
   /** Somebody writes in a field, so on a phone the letters may cover the lower half. */

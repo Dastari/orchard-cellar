@@ -9,6 +9,7 @@ import {
 import { openCamp, takeCamp } from '@orchard/engine/loading-screen';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { AccountDesk } from './account-desk.js';
+import { offerCampSettings } from './camp-settings.js';
 import { rememberPlaying } from './camp-session.js';
 import { signInAtCamp } from './sign-in-start.js';
 import { titleMusic } from './title-music.js';
@@ -55,6 +56,7 @@ else {
   }, session, error);
   const host = document.querySelector<HTMLElement>('#game-shell');
   await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, { hour: 'night', empty: true });
+  offerCampSettings(stage);
   stage.show(back => desk.screen(back));
   await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
   document.querySelector('#game')?.setAttribute('aria-label', 'Orchard and Cellar account');

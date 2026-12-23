@@ -1,6 +1,7 @@
-import { DEFAULT_UI_SCALE, fittedUiScale } from '@orchard/engine/display';
+import { onInterfaceSize } from '@orchard/ui/interface-size';
 import type { OverworldArt } from '@orchard/engine/overworld-art';
 import { GameDockMenu, loadUiKitArt, type GameDockModel, type UiKitArt } from '@orchard/ui/game';
+import { windowUiScale } from './interface-scale.js';
 
 const KIT_FAMILIES = ['frame', 'button', 'icon', 'slot', 'cursor', 'kit'] as const;
 
@@ -56,7 +57,8 @@ export class DockMenuHost {
     this.fit();
     const unbind = menu.root.bindCanvas(this.canvas), fit = () => this.fit();
     globalThis.addEventListener('resize', fit);
-    this.release = () => { globalThis.removeEventListener('resize', fit); unbind(); };
+    const stop = onInterfaceSize(fit);
+    this.release = () => { globalThis.removeEventListener('resize', fit); stop(); unbind(); };
     this.fit();
     if (!this.art) void loadUiKitArt({ families: [...KIT_FAMILIES], icons: [] }).then((art) => {
       this.art = art;
@@ -72,7 +74,7 @@ export class DockMenuHost {
     const { innerWidth, innerHeight } = globalThis, touch = matchMedia('(pointer: coarse)').matches;
     const room = dockRoom(innerWidth, innerHeight, touch, this.free());
     const { width, height } = this.menu.resize(room, { width: innerWidth, height: innerHeight }, globalThis.devicePixelRatio || 1,
-      fittedUiScale(DEFAULT_UI_SCALE, Math.max(320, innerWidth), Math.max(240, innerHeight)), touch);
+      windowUiScale(Math.max(320, innerWidth), Math.max(240, innerHeight)), touch);
     // A canvas of another size is empty, so it is painted before anybody sees it.
     const context = this.canvas.getContext('2d');
     if (context && this.art) this.menu.root.draw(context);

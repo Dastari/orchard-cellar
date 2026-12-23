@@ -1,5 +1,6 @@
-import { DEFAULT_UI_SCALE, fittedUiScale } from '@orchard/engine/display';
+import { onInterfaceSize } from '@orchard/ui/interface-size';
 import { GameLodestoneWindow, loadUiKitArt, type GameLodestoneModel, type UiKitArt } from '@orchard/ui/game';
+import { windowUiScale } from './interface-scale.js';
 
 const KIT_FAMILIES = ['frame', 'button', 'icon', 'meter', 'feedback', 'slot', 'cursor', 'kit'] as const;
 
@@ -23,9 +24,10 @@ export class LodestoneWindowHost {
     this.overlay.setAttribute('aria-label', model.title); this.overlay.hidden = false;
     const unbind = window.root.bindCanvas(this.canvas), fit = (): void => {
       const width = Math.max(320, globalThis.innerWidth), height = Math.max(240, globalThis.innerHeight);
-      window.resize(width, height, globalThis.devicePixelRatio || 1, fittedUiScale(DEFAULT_UI_SCALE, width, height), matchMedia('(pointer: coarse)').matches);
+      window.resize(width, height, globalThis.devicePixelRatio || 1, windowUiScale(width, height), matchMedia('(pointer: coarse)').matches);
     };
-    globalThis.addEventListener('resize', fit); this.release = () => { globalThis.removeEventListener('resize', fit); unbind(); };
+    globalThis.addEventListener('resize', fit);
+    const stop = onInterfaceSize(fit); this.release = () => { globalThis.removeEventListener('resize', fit); stop(); unbind(); };
     fit(); this.canvas.focus({ preventScroll: true });
     if (this.art === undefined) void loadUiKitArt({ families: [...KIT_FAMILIES], icons: [] }).then(art => {
       this.art = art; if (this.window !== null && !this.window.root.disposed) { this.window.root.art = art; this.window.root.invalidate(true); }

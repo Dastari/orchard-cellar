@@ -51,6 +51,8 @@ export interface CampView {
   readonly width: number; readonly height: number;
   /** Screen pixels to a design pixel. */
   readonly density: number;
+  /** The density on Auto: whatever size the player gives the interface, the camp behind it stays as large as it was. */
+  readonly auto?: number;
   /** Where the front place's soles belong in the window when the picture is drawn at `zoom`. */
   readonly sole: (zoom: number) => { readonly x: number; readonly y: number };
 }
@@ -66,10 +68,10 @@ export interface CampSpot {
 const DESK_ROWS = 340;
 /** How large a picture pixel is drawn: whole screen pixels, and always enough to fill the window's height. A window
  * wider than the picture does not make it larger; the scene goes on at both sides instead (`widen`). */
-export function campZoom(shape: CampShape, view: Pick<CampView, 'width' | 'height' | 'density'>): number {
-  const { width, height } = SHEETS[`${shape}-night`]!, d = view.density;
+export function campZoom(shape: CampShape, view: Pick<CampView, 'width' | 'height' | 'density' | 'auto'>): number {
+  const { width, height } = SHEETS[`${shape}-night`]!, d = view.density, auto = view.auto ?? d;
   // on a phone held upright the dock covers the lower part, so only the width counts there
-  const least = Math.max(2 * d, shape === 'upright' ? 0 : Math.ceil(view.height * d / height - .001)), across = Math.ceil(view.width * d / width - .001);
+  const least = Math.max(2 * auto, shape === 'upright' ? 0 : Math.ceil(view.height * d / height - .001)), across = Math.ceil(view.width * d / width - .001);
   return Math.max(least, shape === 'desk' ? Math.min(across, Math.round(view.height * d / DESK_ROWS)) : across) / d;
 }
 export const campPicturesFor = (shape: CampShape, hour: CampHour, extra: { readonly low?: boolean; readonly nobodyYet?: boolean } = {}): readonly CampPictureName[] => [

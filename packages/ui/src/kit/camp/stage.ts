@@ -7,6 +7,7 @@ import { bindCampCanvas, CampHost, type CampScreen } from './host.js';
 import { campShape } from './model.js';
 import { CampPictures, type CampPictureName } from './pictures.js';
 import { campPicturesFor } from './scene.js';
+import { CampSettings, type CampSound } from './settings.js';
 
 export interface CampStageOptions {
   readonly loadAsset?: (name: string) => Promise<LoadedAsset>;
@@ -24,7 +25,8 @@ const AGAIN_MS = 5_000;
  * burning and nothing is fetched or built twice. It fetches every piece of art when a screen first draws it. */
 export class CampStage {
   readonly host: CampHost;
-  readonly back: Backdrop;
+  /** The settings change while the camp stands, so this one can be written here. */
+  readonly back: { -readonly [key in keyof Backdrop]: Backdrop[key] };
   private make: MakeCampScreen | null = null;
   private binding: ReturnType<typeof bindCampCanvas> | null = null;
   private readonly art = new Map<string, LoadedAsset | null>();
@@ -40,7 +42,22 @@ export class CampStage {
   get bound(): boolean { return this.binding !== null; }
   /** Shows this screen, and makes it anew whenever art arrives. */
   show(make: MakeCampScreen): void { this.make = make; this.refresh(); }
-  refresh(): void { if (this.make) this.host.show(this.make(this.back)); }
+  refresh(): void {
+    if (!this.make) return;
+    const { host, back: { settings } } = this, screen = this.make(this.back);
+    host.show(settings?.over(screen) ?? screen);
+  }
+  /** Puts the button for settings on every screen, or takes it away on the way into the world. */
+  offerSettings(sound: CampSound | null): void {
+    let open = false;
+    const settings = sound === null ? undefined : new CampSettings(sound, () => this.host.sizes(), () => {
+      const { host } = this, keys = host.root.focus.inputSource === 'keyboard';
+      this.refresh();
+      // with the keyboard the hand goes into the panel and comes back to the button
+      if (settings!.open !== open) { open = settings!.open; if (keys) host.focus(open ? 'settings-close' : 'cog'); }
+    });
+    this.back.settings = settings; this.refresh();
+  }
   /** Takes the canvas of the page: its size, pointer, keys and letters. */
   bind(canvas: HTMLCanvasElement, hooks: Parameters<typeof bindCampCanvas>[2] = {}): void {
     this.unbind();

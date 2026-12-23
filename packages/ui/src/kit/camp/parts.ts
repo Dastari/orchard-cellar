@@ -95,10 +95,10 @@ export function panel(c: CampUi, x: number, y: number, w: number, h: number, { t
 }
 /** A small dark button let into a beam. Its right top corner is given; all of the beam answers a finger. */
 export function beamButton(c: CampUi, right: number, y: number, press: Omit<CampPress, 'x' | 'y' | 'w' | 'h'>, label: string, name: CampIcon, { open = false, after = false }: { readonly open?: boolean; readonly after?: boolean } = {}): number {
-  const h = c.touch ? 38 : 26, x = even(right - measureText(label) - 47), w = right - x;
+  const h = c.touch ? 38 : 26, bare = label === '', x = even(right - (bare ? 36 : measureText(label) + 47)), w = right - x;
   const look = c.press({ ...press, x, y: even(y - 6), w: even(w), h: even(h + 12) }), lit = open || look.hovered || look.focused, ink = open || look.focused ? LOOK.gold : LOOK.text;
   framed(c, `beam-button:${open}:${lit}`, x, y, w, h, 5, (W, H) => { const P = plate(W, H, cut(3)); return (i, j) => { const q = P(i, j); return !q ? null : q.d === 0 ? '#1a0a16' : q.d === 1 ? (lit ? LOOK.gold : q.l > 0 ? '#4a262a' : '#a86b46') : open ? '#1d1420' : '#33191f'; }; });
-  say(c, x + (after ? 36 : 10), middle(y, h), label, { colour: ink }); icon(c, after ? x + 10 : x + w - 27, y + (h >> 1) - 10, name, ink);
+  say(c, x + (after ? 36 : 10), middle(y, h), label, { colour: ink }); icon(c, bare ? x + ((w - 20) >> 1) : after ? x + 10 : x + w - 27, y + (h >> 1) - 10, name, ink);
   return w;
 }
 export interface Bench { readonly y: number; readonly mid: number }
@@ -332,6 +332,25 @@ export function tube(c: CampUi, x: number, y: number, w: number, value: number, 
   if (part <= 0) return;
   if (fill > 0) { c.fill(x + 2, y + 2, fill, 1, m.l); c.fill(x + 2, y + 3, fill, h - 7, m.f); c.fill(x + 2, y + h - 4, fill, 1, m.s); c.fill(x + 2, y + h - 3, fill, 1, m.d); }
   if (part < 1) { c.fill(x + Math.max(2, end - 2), y + 2, 2, h - 5, m.h); c.fill(x + Math.max(2, end - 2), y + h - 3, 2, 1, m.l); }
+}
+/** Room at both ends of a slider, so that its knob stays inside. */
+export const SLIDER_END = 8;
+/** A tube to set. `steps` marks its whole steps below it. */
+export function slider(c: CampUi, press: Omit<CampPress, 'run' | 'drag'>, value: number, steps = 0): void {
+  const { x, y, w, h } = press, look = c.press(press), from = x + SLIDER_END, long = w - SLIDER_END * 2, mid = y + (h >> 1), at = from + Math.round(long * Math.max(0, Math.min(1, value)));
+  tube(c, x + 2, mid - 6, w - 4, Math.max(0, Math.min(1, (at - x - 2) / (w - 4))));
+  if (steps > 0) for (let n = 0; n <= steps; n += 1) c.fill(from + Math.round(long * n / steps) - 1, mid + 9, 2, 4, LOOK.muted);
+  const T = TONES.peach, face = look.pressed || look.hovered ? mix(T.f, T.l, .5) : T.f;
+  c.pixels(`knob:${face}`, at - 7, mid - 11, 14, 22, (() => { const P = plate(14, 22, cut(3)); return (i: number, j: number) => { const r = P(i, j); return !r ? null : r.d === 0 ? T.o : r.d === 1 ? (r.l > 0 ? T.h : T.d) : j > 17 ? T.s : i > 5 && i < 8 && j > 6 && j < 15 ? T.s : face; }; })());
+  if (look.focused) ring(c, at - 7, mid - 11, 14, 22, true);
+}
+/** Words with a switch at the end of the row; all of it can be pressed. */
+export function switchRow(c: CampUi, press: CampPress, on: boolean): void {
+  const { x, y, w, h, label } = press, look = c.press({ ...press, label: `${label}, ${on ? 'on' : 'off'}` }), W = 44, H = 22, X = x + w - W, Y = y + ((h - H) >> 1), T = TONES[on ? 'green' : 'peach'];
+  say(c, x, middle(y, h), label, { face: 'bold' });
+  c.pixels(`switch:${on}`, X, Y, W, H, (() => { const P = plate(W, H, cut(6)); return (i: number, j: number) => { const r = P(i, j); return !r ? null : r.d === 0 ? '#120c1a' : r.d === 1 && r.l > 0 ? '#1d1626' : on ? T.s : '#2a2032'; }; })());
+  c.pixels(`switch-knob:${on}`, on ? X + W - 21 : X + 3, Y + 3, 18, 16, (() => { const P = plate(18, 16, cut(4)); return (i: number, j: number) => { const r = P(i, j); return !r ? null : r.d === 0 ? T.o : r.d === 1 ? (r.l > 0 ? T.h : T.d) : T.f; }; })());
+  if (look.focused || look.hovered) ring(c, X, Y, W, H, look.focused);
 }
 export function meter(c: CampUi, x: number, y: number, w: number, kind: CampVital, [now, most]: readonly [number, number], slim = false): number {
   const F = VITALS[kind], X = x + (slim ? 24 : 26), W = w - (slim ? 24 : 26), Y = y + (slim ? 13 : 16);

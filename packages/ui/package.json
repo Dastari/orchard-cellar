@@ -13,6 +13,7 @@
     "./wardrobe/testing": "./src/wardrobe/testing.ts",
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
+    "./interface-size": "./src/interface-size.ts",
     "./camp": "./src/kit/camp/index.ts",
     "./delve": "./src/kit/delve/index.ts",
     "./studio": "./src/studio-entry.ts"
