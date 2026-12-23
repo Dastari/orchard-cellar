@@ -14,7 +14,7 @@ import { isPaintJob, PAINT_SETS, paintSet, type MapJob, type PaintJob, type Pain
 
 /** One step of work, by the name it is undone by. */
 export interface PaintStep { readonly from: MapDocumentV3; readonly to: MapDocumentV3; readonly name: string; readonly set?: string; readonly prefab?: string; readonly tiles: number; readonly at: MapPoint }
-export interface PaintFaultPlace { readonly kind: string; readonly words: string; readonly fresh: boolean; readonly tiles: readonly MapPoint[]; readonly at: MapPoint; readonly fixes: readonly PaintFix[] }
+export interface PaintFaultPlace { readonly kind: string; readonly words: string; readonly fresh: boolean; readonly tiles: readonly MapPoint[]; readonly at: MapPoint; /** What the fixes are looked up by; a thing that stands in the way has none. */ readonly fault: Pick<TerrainPaintFault, 'kind' | 'detail'> | null }
 export interface PaintFix { readonly name: string; /** What it is called once it is done, in the undo label and the list of changes. */ readonly step: string; readonly paint: TerrainPaint; readonly tiles: readonly MapPoint[]; /** Tiles the fix is tried around. */ readonly left: number }
 export interface PaintNews { readonly state: 'ready' | 'needs' | 'refused' | 'working'; readonly title: string; readonly words?: string }
 /** One stroke covers no more than this, so a fill that finds a hole does not run over the island. */
@@ -147,23 +147,25 @@ export class MapPaintSession {
     this.#remember({ from, to: document, name, ...(set ? { set } : {}), tiles: stroke.size, at: middle(cells) });
     const standing = new Map(document.objects.map(object => [object.id, object])), loose = stroke.unsettled().flatMap(({ id, reason }) => { const object = standing.get(id); return object ? [{ object, reason }] : []; });
     const fresh = stroke.faults().filter(fault => !fault.before);
-    this.places = [...left.map(({ kind, tileX, tileY }) => this.#stands(worldThingName(kind), { tileX, tileY }, 'It belongs to the world, so a map cannot move it. Paint around it.')),
+    this.places = [...left.map(({ kind, tileX, tileY }) => this.#stands(worldThingName(kind), { tileX, tileY }, 'A map cannot move it. Paint around it, or take this back.')),
       ...loose.map(({ object, reason }) => this.#stands(this.thingName(object.prefabId, true), object, reason === 'wet' ? 'The new water runs under it. Move it, or take the water back here.' : 'One side of it is higher than the other. Move it, or level the ground.')), ...this.#placesOf(fresh)];
     this.chosenPlace = this.places.length > 0 ? 0 : -1;
     const held = stroke.held().length, wild = this.#wildWords(moved.length, cleared);
     this.news = held > 0 ? { state: 'ready', title: 'The stairs stayed as they were', words: `${held} tiles under and beside them kept their height and stay dry.` } : wild ? { state: 'ready', title: wild, words: 'Undo brings them back too.' } : null;
     this.invalidate();
   }
-  #stands(name: string, { tileX, tileY }: MapPoint, words: string): PaintFaultPlace { const at = { tileX, tileY }; return { kind: 'in_the_way', words: `${name} stands here. ${words}`, fresh: true, tiles: [at], at, fixes: [] }; }
+  #stands(name: string, { tileX, tileY }: MapPoint, words: string): PaintFaultPlace { const at = { tileX, tileY }; return { kind: 'in_the_way', words: `${name} stands here. ${words}`, fresh: true, tiles: [at], at, fault: null }; }
   #wildWords(moved: number, cleared: number): string | null {
     const trees = moved === 0 ? '' : moved === 1 ? '1 tree moved aside' : `${moved} trees moved aside`, plants = cleared === 0 ? '' : cleared === 1 ? '1 plant cleared' : `${cleared} plants cleared`;
     return trees && plants ? `${trees}, ${plants}` : trees || plants || null;
   }
   /** What stands in the world around the camera. Lamps that the map itself puts up are things of the map, and people and animals walk on. */
   rows(): WildRow[] {
-    return this.controller.liveMarkers().flatMap(marker => marker.entityKind === 'npc' || marker.entityKind === 'player' || marker.mapMaterialized || marker.spaceId !== 0 && marker.entityKind !== 'homestead' ? []
-      : [{ id: marker.id, kind: marker.definitionId ?? marker.kind, tileX: marker.tileX, tileY: marker.tileY, tree: marker.entityKind === 'resource' && marker.layer === 'canopy' && marker.fixedResourceSite !== true }]);
+    return [...this.known, ...this.controller.liveMarkers().flatMap(marker => marker.entityKind === 'npc' || marker.entityKind === 'player' || marker.mapMaterialized || marker.spaceId !== 0 && marker.entityKind !== 'homestead' ? []
+      : [{ id: marker.id, kind: marker.definitionId ?? marker.kind, tileX: marker.tileX, tileY: marker.tileY, tree: marker.entityKind === 'resource' && marker.layer === 'canopy' && marker.fixedResourceSite !== true }])];
   }
+  /** Hives, crops, tilled soil and dropped goods: read once when the map opens, as Studio does not follow them. */
+  known: readonly WildRow[] = [];
   /** Trees that a stroke will move are not drawn in it while it runs. */
   standing<T extends { readonly entityKind: string; readonly layer: string; readonly tileX: number; readonly tileY: number }>(markers: readonly T[]): readonly T[] {
     const stroke = this.#stroke; if (stroke === null || stroke.paint.kind !== 'water' && stroke.paint.kind !== 'path') return markers;
@@ -203,7 +205,14 @@ export class MapPaintSession {
   // ---------- faults and what helps ----------
   #placesOf(faults: readonly Omit<TerrainPaintFault, 'before'>[]): PaintFaultPlace[] {
     const kinds = new Map<string, Omit<TerrainPaintFault, 'before'>[]>(); for (const fault of faults) { const key = `${fault.kind}|${fault.detail}`; kinds.set(key, [...(kinds.get(key) ?? []), fault]); }
-    return [...kinds.values()].flatMap(group => paintPlaces(group).map(tiles => ({ kind: group[0]!.kind, words: plainWords(terrainPaintFaultMessage(group[0]!)), fresh: true, tiles, at: middle(tiles), fixes: this.fixes(group[0]!, tiles) })));
+    return [...kinds.values()].flatMap(group => paintPlaces(group).map(tiles => ({ kind: group[0]!.kind, words: plainWords(terrainPaintFaultMessage(group[0]!)), fresh: true, tiles, at: middle(tiles), fault: group[0]! })));
+  }
+  readonly #fixes = new WeakMap<PaintFaultPlace, { readonly document: MapDocumentV3; readonly fixes: readonly PaintFix[] }>(); #trying = false;
+  /** The ways out for one place. Trying them takes a moment, so they come after the picture of the stroke, and only for the place that is looked at. */
+  fixesOf(place: PaintFaultPlace): readonly PaintFix[] {
+    if (place.fault === null) return []; const { document } = this, known = this.#fixes.get(place); if (known?.document === document) return known.fixes;
+    if (!this.#trying) { this.#trying = true; setTimeout(() => { this.#trying = false; if (this.document !== document || this.#stroke !== null) return; this.#fixes.set(place, { document, fixes: this.fixes(place.fault!, place.tiles) }); this.invalidate(); }, 40); }
+    return [];
   }
   /** Ways out that were tried and leave fewer faults than there are now, the best first. */
   fixes(fault: Pick<TerrainPaintFault, 'kind' | 'detail'>, tiles: readonly MapPoint[]): PaintFix[] {
@@ -249,7 +258,7 @@ export class MapPaintSession {
   applyFix(place: PaintFaultPlace, fix: PaintFix): void { this.paint(fix.paint, fix.tiles, fix.step); if (this.places.length === 0) this.news = { state: 'ready', title: 'Mended' }; this.invalidate(); }
   runCheck(): void {
     const groups = surveyMapDocument(this.document);
-    this.survey = groups.map(fault => { const tiles = fault.tiles.map(([tileX, tileY]) => ({ tileX, tileY })); return { kind: fault.kind, words: plainWords(terrainFaultMessage(fault)), fresh: false, tiles, at: middle(tiles), fixes: [] }; });
+    this.survey = groups.map(fault => { const tiles = fault.tiles.map(([tileX, tileY]) => ({ tileX, tileY })); return { kind: fault.kind, words: plainWords(terrainFaultMessage(fault)), fresh: false, tiles, at: middle(tiles), fault }; });
     this.invalidate();
   }
 

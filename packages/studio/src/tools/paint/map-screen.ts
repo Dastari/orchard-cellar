@@ -5,10 +5,13 @@ import { MapEditorRenderer } from '../map/editor-renderer.js';
 import type { TerrainAuthoringPalette } from '../map/terrain-authoring-palette.js';
 import { clipPaintSide, drawPaintCurtain, drawPaintDusk, drawPaintPin, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import type { StudioFrameApp } from './app.js';
+import { belongingsUnder, type Belongings } from './belongings.js';
 import type { MapPaintSession, PaintFaultPlace, PaintStep } from './session.js';
 import { isPaintJob, JOB_SAMPLES, MAP_JOBS, PAINT_SHAPES, paintSet, paintSetsOf, STEPS_SAMPLE, type MapJob } from './sets.js';
-import { mapThings, THING_KINDS, type Thing, type ThingKind } from './things.js';
+import { mapThings, THING_KINDS, worldThingName, type Thing, type ThingKind } from './things.js';
 
+type Gate = { readonly document: MapDocumentV3; readonly state: 'asking' | 'failed' } | { readonly document: MapDocumentV3; readonly state: 'known'; readonly found: Belongings };
+const FATES: Readonly<Record<string, string>> = { blocked: 'would stand in it', ground: 'loses its ground', 'cut-off': 'could not be reached', number: 'has the number of a new lamp' };
 export type MapPanel = 'layers' | 'publish' | 'things' | null;
 /** The parts of the map in the words of the people who work on it. */
 const LAYERS: readonly { readonly name: string; readonly words: string; readonly ids: readonly string[] }[] = [
@@ -251,7 +254,7 @@ export class MapScreen {
     const chosen = this.#shownPlaces()[session.chosenPlace];
     if (chosen && this.panel === null && this.curtain === null) { const count = this.#shownPlaces().length;
       floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 300) / 2))), bottom: uiFixed(8) } }, [studio.note({ id: 'map.fault', state: 'needs', width: 300, title: count > 1 ? `${session.chosenPlace + 1} of ${count}: this place is not right yet` : 'This place is not right yet', words: chosen.words,
-        actions: [...chosen.fixes.map((fix, index) => ui.button({ id: `map.fix.${index}`, label: fix.name, size: 'sm', tone: index === 0 ? 'success' : 'neutral', onPress: () => session.applyFix(chosen, fix) })), ...(count > 1 ? [ui.button({ id: 'map.fault.next', label: 'Next', icon: 'right', size: 'sm', onPress: () => this.#stepPlace(1) })] : []), ...(chosen.fresh ? [ui.button({ id: 'map.fault.undo', label: 'Take it back', icon: 'turn', size: 'sm', onPress: () => session.undo() })] : [])] })]));
+        actions: [...session.fixesOf(chosen).map((fix, index) => ui.button({ id: `map.fix.${index}`, label: fix.name, size: 'sm', tone: index === 0 ? 'success' : 'neutral', onPress: () => session.applyFix(chosen, fix) })), ...(count > 1 ? [ui.button({ id: 'map.fault.next', label: 'Next', icon: 'right', size: 'sm', onPress: () => this.#stepPlace(1) })] : []), ...(chosen.fresh ? [ui.button({ id: 'map.fault.undo', label: 'Take it back', icon: 'turn', size: 'sm', onPress: () => session.undo() })] : [])] })]));
     } else if (session.news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 240) / 2))), bottom: uiFixed(8) } }, [studio.note({ id: 'map.news', width: 240, state: session.news.state, title: session.news.title, ...(session.news.words ? { words: session.news.words } : {}) })]));
     if (this.panel === 'things') floats.push(this.#browser(room));
     return floats;
@@ -275,15 +278,37 @@ export class MapScreen {
         studio.row({ id: `map.layer.${index}`, label: layer.name, words: layer.words, disabled: true }), studio.word({ id: `map.layer.${index}.lock`, label: locked ? 'Locked' : 'Free', ...(locked ? { picture: { icon: 'lock' as const } } : {}), disabled: system, layout: { width: uiFixed(54) }, onPress: () => { for (const id of ids) if (model.isLayerLocked(id) === locked) model.toggleLayerLock(id); app.refresh(); } })]);
     }) });
   }
+  // ---------- may it go live ----------
+  #gate: Gate | null = null;
+  /** Asks the world what stands on the changed ground. Nothing goes live before this has been answered for the map as it is now. */
+  #ask(): void {
+    const { session, app } = this, { document } = session, published = session.model.publishedDocument(), live = app.controller.liveAdapter(); if (this.#gate?.document === document && this.#gate.state !== 'failed') return;
+    const gate: Gate = { document, state: published && live?.readRowsOnMap ? 'asking' : 'failed' }; this.#gate = gate; if (gate.state === 'failed') return;
+    const say = (next: Gate) => { if (this.#gate !== gate) return; this.#gate = next; app.refresh(); };
+    // The window opens first, the question follows.
+    setTimeout(() => { void belongingsUnder(published!, document, bounds => live!.readRowsOnMap!(bounds)).then(found => say({ document, state: 'known', found }), () => say({ document, state: 'failed' })); }, 60);
+  }
+  #gateWords(): { readonly open: boolean; readonly name: string; readonly value: string; readonly tone: 'good' | 'warn' | 'bad'; readonly words: string } {
+    const gate = this.#gate, count = gate?.state === 'known' ? gate.found.harmed.length : 0;
+    if (gate === null || gate.state === 'asking') return { open: false, name: 'What players own', value: 'Looking', tone: 'warn', words: 'Go live opens when no player loses anything.' };
+    if (gate.state !== 'known') return { open: false, name: 'What players own', value: 'No answer', tone: 'bad', words: 'The world did not answer. Nothing goes live until it does.' };
+    if (gate.found.state === 'harm') return { open: false, name: count === 1 ? '1 thing is in the way' : `${count} things are in the way`, value: 'Closed', tone: 'bad', words: 'Paint around them, or take the change back.' };
+    if (gate.found.state === 'unseen') return { open: false, name: 'Nothing found, not all seen', value: 'Closed', tone: 'warn', words: `Not seen yet: ${gate.found.unseen.join(', ')}.` };
+    return { open: true, name: 'No player loses anything', value: 'Good', tone: 'good', words: gate.found.looked === 1 ? '1 thing on this ground was looked at.' : `${gate.found.looked} things on this ground were looked at.` };
+  }
   #publish(): UiElement {
-    const { session, app } = this, { studio } = ui, { steps } = session, fresh = session.places.filter(place => place.fresh).length, revision = session.model.publishedDocument()?.revision ?? 0, trees = steps.length;
+    const { session, app } = this, { studio } = ui, { steps } = session, fresh = session.places.filter(place => place.fresh).length, revision = session.model.publishedDocument()?.revision ?? 0, many = steps.length;
+    if (many > 0) this.#ask(); const gate = this.#gateWords(), harmed = this.#gate?.state === 'known' ? this.#gate.found.harmed : [], shown = harmed.length > 0 ? 3 : 4;
     return ui.window({ id: 'map.publish', title: 'Publish', frame: 'notice', onClose: () => this.togglePanel('publish'), layout: { width: uiFixed(224), gap: 6 }, children: [
-      ui.heading(trees === 0 ? 'Nothing has changed' : `${trees} ${trees === 1 ? 'change' : 'changes'} on Main island`),
-      ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(5, Math.max(1, trees)) * 26) }, steps.length === 0 ? [ui.text('Paint something first.')] : [...steps].reverse().map((step, index) => studio.row({ id: `map.publish.${index}`, label: this.#stepName(step), words: `${step.tiles} ${step.prefab ? step.tiles === 1 ? 'thing' : 'things' : step.tiles === 1 ? 'tile' : 'tiles'}${this.#near(step.at)}`, picture: this.#stepPicture(step), after: 'Show', onPress: () => this.goTo(step.at) }))),
+      ui.heading(many === 0 ? 'Nothing has changed' : `${many} ${many === 1 ? 'change' : 'changes'} on Main island`),
+      ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(shown, Math.max(1, many)) * 26) }, many === 0 ? [ui.text('Paint something first.')] : [...steps].reverse().map((step, index) => studio.row({ id: `map.publish.${index}`, label: this.#stepName(step), words: `${step.tiles} ${step.prefab ? step.tiles === 1 ? 'thing' : 'things' : step.tiles === 1 ? 'tile' : 'tiles'}${this.#near(step.at)}`, picture: this.#stepPicture(step), after: 'Show', onPress: () => this.goTo(step.at) }))),
+      ...(many === 0 ? [] : [ui.fact({ icon: gate.open ? 'check' : 'warn', name: gate.name, value: gate.value, tone: gate.tone }),
+        ...(harmed.length > 0 ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(2, harmed.length) * 26) }, harmed.map((row, index) => studio.row({ id: `map.gate.${index}`, label: worldThingName(row.what && row.table !== 'player_position' ? row.what : row.label), words: FATES[row.fate] ?? row.fate, picture: { icon: 'warn' }, after: 'Show', onPress: () => this.goTo(row) })))] : []),
+        studio.quiet(gate.words, { layout: { width: 'grow' } })]),
       ui.fact({ icon: fresh === 0 ? 'check' : 'warn', name: fresh === 0 ? 'All places are right' : `${fresh} ${fresh === 1 ? 'place is' : 'places are'} not right yet`, value: fresh === 0 ? 'Good' : 'Look', tone: fresh === 0 ? 'good' : 'warn' }),
       ui.input({ id: 'map.publish.note', label: 'What did you do? Testers read this.', placeholder: 'A new stream by the harbour', editor: this.note, layout: { width: 'grow' } }),
-      ui.flex({ direction: 'row', gap: 4, width: 'grow' }, [ui.button({ id: 'map.publish.compare', label: 'Compare', size: 'lg', layout: { width: 'grow' }, onPress: () => { this.panel = null; this.job('compare'); } }), ui.button({ id: 'map.publish.go', label: 'Go live', icon: 'check', size: 'lg', tone: 'success', layout: { width: 'grow' }, disabled: steps.length === 0, onPress: () => { this.panel = null; session.news = { state: 'ready', title: 'This trial publishes nothing', words: 'In the real one the map goes live now, and Bring back undoes it with one press.' }; app.refresh(); } })]),
-      ui.flex({ direction: 'row', width: 'grow', align: 'center', gap: 4 }, [ui.studio.quiet(`Live now: map ${revision}`, { layout: { width: 'grow' } }), ui.button({ id: 'map.publish.back', label: `Bring back map ${Math.max(0, revision - 1)}`, icon: 'turn', size: 'sm', disabled: revision < 2, onPress: () => { this.panel = null; session.news = { state: 'ready', title: 'This trial brings nothing back', words: 'In the real one the map before goes live again as a new one, so nothing is lost.' }; app.refresh(); } })]),
+      ui.flex({ direction: 'row', gap: 4, width: 'grow' }, [ui.button({ id: 'map.publish.compare', label: 'Compare', size: 'lg', layout: { width: 'grow' }, onPress: () => { this.panel = null; this.job('compare'); } }), ui.button({ id: 'map.publish.go', label: 'Go live', icon: gate.open && many > 0 ? 'check' : 'lock', size: 'lg', tone: 'success', layout: { width: 'grow' }, disabled: many === 0 || !gate.open, onPress: () => { this.panel = null; session.news = { state: 'ready', title: 'This trial publishes nothing', words: 'In the real one the map goes live now, and Bring back undoes it with one press.' }; app.refresh(); } })]),
+      ui.flex({ direction: 'row', width: 'grow', align: 'center', gap: 4 }, [studio.quiet(`Live now: map ${revision}`, { layout: { width: 'grow' } }), ui.button({ id: 'map.publish.back', label: `Bring back map ${Math.max(0, revision - 1)}`, icon: 'turn', size: 'sm', disabled: revision < 2, onPress: () => { this.panel = null; session.news = { state: 'ready', title: 'This trial brings nothing back', words: 'In the real one the map before goes live again as a new one, so nothing is lost.' }; app.refresh(); } })]),
     ] });
   }
   #browser(room: number): UiElement {

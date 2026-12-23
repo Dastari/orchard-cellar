@@ -10,6 +10,7 @@ import { MapEditorRenderer } from '../map/editor-renderer.js';
 import { liveMapObjectAssetsReady } from '@orchard/engine';
 import type { ContentRegistry } from '@orchard/sim';
 import { MapPaintSession } from './session.js';
+import { quietRows } from './belongings.js';
 import { StudioPictures } from './pictures.js';
 import { StudioFinder } from './finder.js';
 import { MapScreen } from './map-screen.js';
@@ -84,7 +85,9 @@ export class StudioFrameApp {
     model.reconcileLiveHead(); const palette = liveTerrainAuthoringPalette([...(this.registry?.tilesets.values() ?? [])], this.#contentKey || 'none');
     const interaction = new MapEditorController(model, redraw, palette), renderer = new MapEditorRenderer(redraw, palette);
     interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
-    this.map = new MapScreen(this, new MapPaintSession(model, interaction, renderer, () => this.refresh()), palette);
+    const session = new MapPaintSession(model, interaction, renderer, () => this.refresh()); this.map = new MapScreen(this, session, palette);
+    // Only what is small enough to read whole; trees and animals come with the camera.
+    void controller.liveAdapter()?.readRowsOnMap?.({ minimumX: 0, minimumY: 0, maximumX: 0, maximumY: 0 }).then(tables => { session.known = quietRows(tables); }, () => undefined);
   }
   readonly #key = (event: KeyboardEvent): void => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); event.stopPropagation(); this.finder.toggle(); return; }

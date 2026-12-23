@@ -4,10 +4,10 @@
  * `scripts/map-change-rows.ts` asks it for a release, and Studio before a map may go live.
  */
 import {
-  collisionMapForCompiledMapDocument, compileMapDocument, FIXED_UNITS_PER_PIXEL, mapStreetlampPlans, resolvedMapCellAt, STREETLAMP_DEFINITION,
+  FIXED_UNITS_PER_PIXEL, mapStreetlampPlans, resolvedMapCellAt, STREETLAMP_DEFINITION,
   terrainDocumentForMapV3, TILE_SIZE_FIXED, type MapDocumentV3,
 } from '@orchard/sim';
-import { createIslandWalker } from './island-walker.js';
+import { createIslandWalker, mapCollision } from './island-walker.js';
 import { liveMapObjectCollisionObstacles } from './live-map-runtime.js';
 
 export interface MapChangeBox { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }
@@ -56,7 +56,7 @@ function normalise(tables: MapChangeRowTables): ReadonlyMap<string, readonly Map
 }
 
 function ground(map: MapDocumentV3, box: MapChangeBox) {
-  const terrain = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(map)));
+  const terrain = mapCollision(map);
   const { walk } = createIslandWalker(map), inside = (x: number, y: number) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
   const solid = liveMapObjectCollisionObstacles(map).filter(o => inside(Math.floor(o.left / TILE_SIZE_FIXED), Math.floor(o.bottom / TILE_SIZE_FIXED))
     || inside(Math.floor(o.right / TILE_SIZE_FIXED), Math.floor(o.top / TILE_SIZE_FIXED)));

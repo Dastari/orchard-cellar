@@ -8,12 +8,18 @@ const point = (x: number, y: number) => ({
   x: x * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
   y: y * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET + 1,
 });
+const collisions = new WeakMap<MapDocumentV3, ReturnType<typeof collisionMapForCompiledMapDocument>>();
+/** The closed tiles of a map. Working them out reads the whole map, so one map is read once. */
+export function mapCollision(map: MapDocumentV3): ReturnType<typeof collisionMapForCompiledMapDocument> {
+  let known = collisions.get(map);
+  if (known === undefined) { known = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(map))); collisions.set(map, known); }
+  return known;
+}
+
 // Shared by island acceptance and offline job routes. Sample every pixel
 // against terrain and nearby resolved prefab hitboxes.
 export function createIslandWalker(target: MapDocumentV3) {
-  const map = collisionMapForCompiledMapDocument(
-    compileMapDocument(terrainDocumentForMapV3(target)),
-  );
+  const map = mapCollision(target);
   const obstacles = liveMapObjectCollisionObstacles(target),
     buckets = new Map<string, (typeof obstacles)[number][]>();
   for (const o of obstacles)
