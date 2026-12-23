@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "aec8537a",
-  "definitionCount": 1747,
+  "contentHash": "32527acd",
+  "definitionCount": 1748,
   "kindCounts": {
     "item": 693,
     "recipe": 393,
@@ -20,7 +20,7 @@
     "crop": 23,
     "creature": 18,
     "spawn": 16,
-    "space": 17,
+    "space": 18,
     "skill_tree": 5,
     "effect": 5,
     "statistic": 88,

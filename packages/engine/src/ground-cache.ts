@@ -5,6 +5,7 @@ import { authoredFarmlandRuleLayersAt } from './terrain-sampling.js';
 import { terrainContains, terrainIndexAt, terrainTileBounds } from './terrain-index.js';
 import {hearthDoorwayFeatures} from './hearth-doorway.js';
 import {residenceWallAt} from './residence-wall.js';
+import { paintRoomPlanChunk } from './room-plan-painter.js';
 import { groundLightSource } from './ground-light-source.js';
 import { worldAssetFrameSource, worldAssetPresentationKey, inheritWorldAssetPresentation } from './world-asset-presentation.js';
 import {
@@ -581,6 +582,7 @@ export class GroundChunkCache {
   private artGeneration = lazyArtReadyGeneration();
   private terrainKey = "";
   private residenceTerrain: TerrainArray | undefined;
+  private roomPlan: TerrainArray['roomPlan'];
   private presentationKey = "original";
   private presentationContext: CanvasRenderingContext2D | null = null;
   /** Canvas pixels per native pixel of newly painted chunks: 2 while the world is drawn at 2 or more. */
@@ -643,8 +645,9 @@ export class GroundChunkCache {
   private prepareTerrain(terrain: TerrainArray): void {
     const key = `${terrain.spaceId}:${terrain.generator ?? "unknown"}:${terrain.width}x${terrain.height}:${terrain.seed}:${terrain.version}:${terrain.rogueRoomRevision ?? ''}`;
     const residence=terrain.generator==='residence'?terrain:undefined;
-    if (key === this.terrainKey && residence===this.residenceTerrain) return;
+    if (key === this.terrainKey && residence===this.residenceTerrain && terrain.roomPlan === this.roomPlan) return;
     this.terrainKey = key;
+    this.roomPlan = terrain.roomPlan;
     this.residenceTerrain=residence;
     this.waiting.clear();
     this.chunks.clear();
@@ -938,6 +941,10 @@ export class GroundChunkCache {
     }
     if (this.presentationContext !== null) inheritWorldAssetPresentation(this.presentationContext, context);
     context.imageSmoothingEnabled = false;
+    if (terrain.roomPlan !== undefined) {
+      paintRoomPlanChunk(context, terrain.roomPlan, chunkX, chunkY, density);
+      return canvas;
+    }
     const firstTileX = chunkX * SURVIVAL_CHUNK_TILES;
     const firstTileY = chunkY * SURVIVAL_CHUNK_TILES;
     const cellarPatchCache = new Map<string, 0 | 1 | null>();

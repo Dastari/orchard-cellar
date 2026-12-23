@@ -3,7 +3,7 @@ import { homesteadBiomeAt, homesteadBiomeWith, runtimeTraversalPolicy, staticTra
 } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim';
 import {persistedHearthArchitectureCollision} from '@orchard/sim';
-import {hearthInteriorCollision} from '@orchard/sim';
+import {hearthInteriorCollision, roomPlanCollisionForSpace} from '@orchard/sim';
 import {
   AUTHORITY_HZ,
   FIXED_UNITS_PER_PIXEL,
@@ -217,6 +217,9 @@ export function terrainCollisionForSpace(
     collision=hearthInteriorCollision(registry,definition.spaceId)
       ?? flatSpaceCollision(definition.sizeTiles,'air');
     if(medium!=='ground')collision={...collision,blocked:new Uint8Array(collision.width*collision.height).fill(1)};
+  } else if (definition?.generator === 'room_plan') {
+    collision = roomPlanCollisionForSpace(registry, definition.spaceId) ?? flatSpaceCollision(definition.sizeTiles, 'air');
+    if (medium !== 'ground') collision = { ...collision, blocked: new Uint8Array(collision.width * collision.height).fill(1) };
   } else if (definition?.generator === 'delve_lobby') {
     collision = hearthLobbyCollision(registry,definition.spaceId)
       ?? flatSpaceCollision(definition.sizeTiles,'air');
