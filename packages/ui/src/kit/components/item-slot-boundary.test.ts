@@ -44,6 +44,8 @@ const ART_SOURCES: Readonly<Record<string, Rule>> = {
   'ui/src/kit/lab/game-mock.ts': 'item-icon-asset',
   // The item editor copies an icon asset name into a new item definition (content data, not art).
   'studio/src/tools/items/model.ts': 'item-icon-asset',
+  // The item page reads the name of an item's picture to choose another one; it shows items through the slot art.
+  'studio/src/tools/paint/item-session.ts': 'item-icon-asset',
 };
 
 /**

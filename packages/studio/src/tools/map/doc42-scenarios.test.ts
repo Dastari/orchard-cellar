@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { STUDIO_MAP_PATH, STUDIO_TERRAIN_LAB_PATH, studioMapId, studioObjectId } from './routes.js';
+import { STUDIO_MAP_PATH, studioMapId, studioObjectId } from './routes.js';
 
 const mapModel = readFileSync(new URL('./model.ts', import.meta.url), 'utf8');
 const mapCanvas = readFileSync(new URL('./canvas.ts', import.meta.url), 'utf8');
@@ -11,11 +11,9 @@ const objectCanvas = readFileSync(new URL('../object/canvas.ts', import.meta.url
 const shellConnection = readFileSync(new URL('../../shell/studio-connection.ts', import.meta.url), 'utf8');
 
 describe('Studio/Map Editor verification log in Orchard Studio', () => {
-  it('maps canonical live-island, terrain-lab, procedural, and object routes', () => {
+  it('maps canonical live-island and object routes', () => {
     expect(STUDIO_MAP_PATH).toBe('/build/map');
-    expect(STUDIO_TERRAIN_LAB_PATH).toBe('/build/map/terrain-lab');
     expect(studioMapId('/build/map')).toBe('live-island');
-    expect(studioMapId('/build/map/procedural-world')).toBe('procedural-world');
     expect(studioObjectId('/build/object/raven-sign')).toBe('raven-sign');
   });
 

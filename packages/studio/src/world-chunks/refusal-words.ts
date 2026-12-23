@@ -6,6 +6,15 @@ export const FATE_WORDS: Readonly<Record<Exclude<MapChangeRowFate, 'stays'>, str
 };
 const SHOWN = 5;
 
+/** The other answers of the world and of Studio that a person can do something about. */
+const ANSWERS: readonly (readonly [code: string, words: string])[] = [
+  ['map_change_unchecked', 'the world could not read the island as it is now, so it cannot say what this map would take away'],
+  ['chunk_asset_revision_changed', 'the pictures of the game have changed. The island has to be released with them first'],
+  ['revision_conflict', 'somebody else went live first. Nothing of yours is lost'],
+  ['map_publish_role_required', 'you may look at the map, but not publish it'],
+  ['not_connected', 'the connection to the world is gone. Your changes are kept here'],
+  ['live_map_head_unavailable', 'the live map is being read again. Try once more in a moment'],
+];
 const thing = ({ label, what, tileX, tileY, fate }: MapChangeRefusal['rows'][number]): string =>
   `${what === '' || what === label ? label : `${label} ${what}`} at ${tileX}, ${tileY} ${fate === 'stays' ? '' : FATE_WORDS[fate]}`.trim();
 
@@ -16,8 +25,8 @@ export function mapRefusalWords(message: string): string {
     const shown = refusal.rows.slice(0, SHOWN).map(thing), more = refusal.total - shown.length;
     return `Not published: ${refusal.total === 1 ? 'one thing is' : `${refusal.total} things are`} in the way. ${shown.join('; ')}${more > 0 ? `; and ${more} more` : ''}.`;
   }
-  if (message.includes('map_change_unchecked')) return 'Not published: the world could not read the island as it is now, so it cannot say what this map would take away.';
   const tree = /map_resource_destination_blocked:([^\s"]+)/u.exec(message)?.[1];
   if (tree !== undefined) return `Not published: something stands where the wild tree or stone "${tree}" should go.`;
-  return message;
+  const answer = ANSWERS.find(([code]) => message.includes(code))?.[1];
+  return answer === undefined ? message : `Not published: ${answer}.`;
 }

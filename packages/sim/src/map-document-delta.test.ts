@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyMapDocumentDelta, createMapDocumentDelta, parseMapDocumentDelta,
+  applyMapDocumentDelta, createMapDocumentDelta, mergeMapDocuments, parseMapDocumentDelta,
 } from './map-document-delta.js';
 import {
   createEmptyMapDocument, createMapPrefabDocument, migrateMapDocumentV2,
@@ -80,5 +80,26 @@ describe('keyed map publication deltas', () => {
     expect(parseMapDocumentV3(applyMapDocumentDelta(base, createMapDocumentDelta(base, target)))).toEqual(target);
     expect(parseMapDocumentV3(applyMapDocumentDelta(target, createMapDocumentDelta(target, empty)))).toEqual(empty);
     expect(() => createMapDocumentDelta(target, base)).toThrow('explicit_empty_array');
+  });
+});
+
+describe('my changes on top of the map somebody else has made', () => {
+  const base = normalizeMapDocumentV3({ ...fixture(), cells: { '1,1': { biome: 'forest' as const }, '2,2': { biome: 'forest' as const } } });
+  const tree = base.objects[0]!;
+  it('keeps what they did and adds what I did', () => {
+    const mine = { ...base, revision: 9, cells: { ...base.cells, '5,5': { biome: 'beach' as const } }, objects: [] };
+    const theirs = { ...base, revision: 7, title: 'Renamed', cells: { ...base.cells, '1,1': { biome: 'beach' as const } }, objects: [tree, { ...tree, id: 'new-tree', tileX: 3 }] };
+    const { document, clashes } = mergeMapDocuments(base, mine, theirs);
+    expect(clashes).toEqual([]); expect(document.title).toBe('Renamed'); expect(document.revision).toBe(8);
+    expect(document.objects.map(({ id }) => id)).toEqual(['new-tree']);
+    expect(document.cells).toMatchObject({ '1,1': { biome: 'beach' }, '2,2': { biome: 'forest' }, '5,5': { biome: 'beach' } });
+  });
+  it('mine wins where both changed the same thing, and says so', () => {
+    const mine = { ...base, cells: { '2,2': { biome: 'beach' as const } }, objects: [{ ...tree, tileX: 9 }] };
+    const theirs = { ...base, revision: 7, cells: { '1,1': { biome: 'forest' as const }, '2,2': { biome: 'desert' as const } }, objects: [] };
+    const { document, clashes } = mergeMapDocuments(base, mine, theirs);
+    expect(document.objects).toMatchObject([{ id: tree.id, tileX: 9 }]); expect(document.cells['2,2']).toMatchObject({ biome: 'beach' }); expect(document.cells['1,1']).toBeUndefined();
+    expect(clashes).toEqual([{ collection: 'cells', key: '2,2' }, { collection: 'objects', key: tree.id }]);
+    expect(mergeMapDocuments(base, mine, mine).clashes).toEqual([]);
   });
 });

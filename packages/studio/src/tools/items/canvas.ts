@@ -13,19 +13,17 @@ import {
   type StudioLifecycleSourceBundle,
 } from '../../lifecycle/model.js';
 import type { StudioCanvasToolContext, StudioCanvasToolSurface } from '../../shell/canvas-tool.js';
-import { studioModeAccess, studioScopedToolAccess } from '../../shell/access.js';
 import { studioLiveContentSnapshot, studioLiveContentStatusSurface } from '../../shell/live-content-readiness.js';
 import {
   itemsAccessForConnection,
   itemsHeadFromConnection,
   itemsHistoryFromConnection,
-  itemsPublishAdapterFromConnection,
 } from './connection.js';
 import { ITEMS_TOOL_CONTENT_KINDS, type ItemsToolContentKind } from './contracts.js';
 import { requestStudioFileDownload } from '../../shell/file-download.js';
-import { browserItemsDraft } from './draft-storage.js';
 import { ItemsLifecycleDraft } from './lifecycle.js';
-import { createItemsTool, ITEMS_TOOL_ENGINE_VERSION, type ItemsToolModel } from './model.js';
+import { studioItemsModel } from './live-model.js';
+import type { ItemsToolModel } from './model.js';
 
 interface ItemsCanvasState {
   readonly model: ItemsToolModel;
@@ -76,56 +74,7 @@ function updateLifecycleFromEditors(state: ItemsCanvasState, context: StudioCanv
 }
 
 function createState(context: StudioCanvasToolContext): ItemsCanvasState {
-  const live = context.controller.liveAdapter();
-  const view = live?.view();
-  const access = itemsAccessForConnection(context.route.access, live);
-  const environment = context.controller.session.snapshot().environment;
-  const identity = view?.identity;
-  const head = view === undefined ? null : itemsHeadFromConnection(view);
-  const history = view === undefined ? [] : itemsHistoryFromConnection(view);
-  const warn = (detail: string) => context.controller.notifications.push('error', 'Items draft storage', detail);
-  const persistence = access === 'write' && head !== null && identity
-    ? browserItemsDraft(environment, identity, warn) : undefined;
-  const makeModel = (restore: boolean) => createItemsTool({
-    ...(restore && persistence ? { persistence } : {}),
-    access,
-    ...(head === null ? {} : { head }),
-    history,
-    ...(access === 'write' && live !== null ? {
-      createPublishAdapter: () => {
-        if (itemsPublishAdapterFromConnection(live) === null) throw new Error('items_publish_unavailable');
-        const currentPublishAdapter = (expectedRevision: bigint) => {
-          const connection = context.controller.liveAdapter();
-          const current = connection?.view();
-          const currentAccess = current?.scopes === undefined
-            ? studioModeAccess(current?.role ?? null, 'author') : studioScopedToolAccess(current.scopes, 'items');
-          if (current === undefined || identity === null || identity === undefined
-            || context.controller.session.snapshot().environment !== environment || current.identity !== identity
-            || current.role === null || itemsAccessForConnection(currentAccess, connection) !== 'write'
-            || studioLiveContentSnapshot(connection).mode !== 'ready') throw new Error('items_publish_unavailable');
-          if (current.contentHead?.engineVersion !== ITEMS_TOOL_ENGINE_VERSION) throw new Error('content_engine_update_required');
-          if (current.contentHead?.revision !== expectedRevision) throw new Error('content_revision_conflict');
-          const adapter = connection === null ? null : itemsPublishAdapterFromConnection(connection);
-          if (adapter === null) throw new Error('items_publish_unavailable');
-          return adapter;
-        };
-        return {
-          publishContentChangeSet: request => currentPublishAdapter(request.expectedRevision).publishContentChangeSet(request),
-          restoreContentRevision: request => currentPublishAdapter(request.expectedRevision).restoreContentRevision(request),
-        };
-      },
-    } : {}),
-  });
-  let model = makeModel(true);
-  if (persistence) {
-    try {
-      model.restorePersistedDraft();
-    } catch {
-      // Leave unreadable storage untouched and discard any partial restore.
-      model = makeModel(false);
-      warn('Could not read the saved draft. Changes are in memory only.');
-    }
-  }
+  const model = studioItemsModel(context.controller, context.route.access);
   const stateRef: { current: ItemsCanvasState | null } = { current: null };
   const lifecycle = new ItemsLifecycleDraft({
     baseline: lifecycleSourceBundle as StudioLifecycleSourceBundle,

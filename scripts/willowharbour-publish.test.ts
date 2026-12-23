@@ -51,9 +51,11 @@ describe('publishing the village', () => {
     const { minX, minY } = HEARTH_ISLANDS.willowharbour, half = TILE_SIZE_FIXED / 2, feet = (x: number, y: number, spaceId = 0) => ({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId });
     const solid = new Set([`${minX + 5},${minY + 5}`]);
     const tables = { player_position: [feet(minX + 5, minY + 5), feet(minX + 6, minY + 5), feet(minX + 5, minY + 5, 9)], world_npc: [feet(minX + 5, minY + 5)], world_placeable: [{ id: 1, tileX: minX, tileY: minY, spaceId: 0 }] };
-    expect(walkersOn(tables, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`, `a person, animal or boat at ${minX + 5},${minY + 5}`]);
+    expect(walkersOn(tables, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`, `a person or animal at ${minX + 5},${minY + 5}`]);
     // A duck is at home on the water that comes back under it.
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'duck' }] }, solid)).toEqual([]);
+    // Nor does a boat walk away from water: what it needs is asked in map-change-room.ts.
+    expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'orchard_sloop' }] }, solid)).toEqual([]);
     const key = thingsKey(tables);
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);
