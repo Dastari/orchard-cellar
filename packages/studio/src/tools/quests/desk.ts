@@ -1,6 +1,6 @@
 import { DraftFields } from '../paint/draft-fields.js';
 import { onto } from './changes.js';
-import { parseContentDefinition, SKILL_TRACKS, type ContentRegistry, type SupportedContentDefinition } from '@orchard/sim';
+import { parseContentDefinition, SKILL_TRACKS, type ContentRegistry, type PlaceContentDefinition, type SupportedContentDefinition } from '@orchard/sim';
 import type { QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestRewardContent } from '@orchard/sim/quest-engine';
 import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import { COUNTED_WORK, plain, QuestWords, type Said } from './words.js';
@@ -13,7 +13,8 @@ export const count = (many: number, one: string, more = `${one}s`): string => `$
 /** One thing to pick from a list. */
 export interface Pick { readonly id: string; readonly name: string; readonly words?: string; readonly picture?: UiStudioPictureSource }
 export interface Picking { readonly title: string; readonly all: readonly Pick[]; readonly chosen?: string; readonly pick: (id: string) => void }
-export interface NamedPlace { readonly name: string; readonly words: string; readonly spaceId: number; readonly tileX: number; readonly tileY: number }
+/** A place with an `id` is one of the content: it can be moved, and every quest that names it goes along. One without is only a spot on the map. */
+export interface NamedPlace { readonly id?: `place:${string}`; readonly name: string; readonly words: string; readonly spaceId: number; readonly tileX: number; readonly tileY: number }
 
 /** What the desk needs of the page it lies on. */
 export interface DeskHost {
@@ -35,8 +36,8 @@ export class QuestDesk {
   /** Names from the draft: a person or a quest that is new has one too. */
   get words(): QuestWords {
     const from = this.host.content(); if (this.#words?.from === from) return this.#words.value;
-    const live = this.host.live(), of = <K extends 'npc' | 'quest'>(kind: K) => new Map([...from].filter((entry): entry is [string, Extract<SupportedContentDefinition, { kind: K }>] => entry[1].kind === kind));
-    const value = new QuestWords({ ...live, npcs: of('npc'), quests: of('quest') } as ContentRegistry); this.#words = { from, value }; return value;
+    const live = this.host.live(), of = <K extends 'npc' | 'quest' | 'place'>(kind: K) => new Map([...from].filter((entry): entry is [string, Extract<SupportedContentDefinition, { kind: K }>] => entry[1].kind === kind));
+    const value = new QuestWords({ ...live, npcs: of('npc'), quests: of('quest'), places: of('place') } as ContentRegistry); this.#words = { from, value }; return value;
   }
   /** Changes that the game would not read are not taken, and say why. `base` is the reading of the draft that the change was made to. */
   edit(name: string, value: SupportedContentDefinition, more = false, base?: SupportedContentDefinition): boolean {
@@ -80,7 +81,7 @@ export class QuestDesk {
   anItem(title: string, pick: (item: ItemId) => void, chosen?: string, only?: (id: string) => boolean): Picking { return { title, ...(chosen ? { chosen } : {}), all: this.#sorted([...this.host.live().items.values()].filter(({ id, retired }) => retired !== true && (only?.(id) ?? true)).map(({ id, displayName }) => ({ id, name: displayName, picture: this.host.item(id) }))), pick: id => pick(id as ItemId) }; }
   aPerson(title: string, pick: (npc: QuestContentDefinition['giver']) => void, chosen?: string): Picking { return { title, ...(chosen ? { chosen } : {}), all: this.#sorted([...this.words.registry.npcs.values()].filter(({ retired }) => retired !== true).map(({ id, displayName }) => ({ id, name: displayName, picture: this.host.face(id) }))), pick: id => pick(id as QuestContentDefinition['giver']) }; }
   aQuest(title: string, pick: (quest: QuestContentDefinition['id']) => void, not: readonly string[] = []): Picking { return { title, all: this.#sorted([...this.words.registry.quests.values()].filter(({ id, retired }) => retired !== true && !not.includes(id)).map(({ id, title: name, giver }) => ({ id, name, words: `${this.words.person(giver)} asks`, picture: this.host.face(giver) }))), pick: id => pick(id as QuestContentDefinition['id']) }; }
-  aPlace(title: string, pick: (place: NamedPlace) => void): Picking { const places = this.host.places(); return { title, all: places.map(({ name, words }, index) => ({ id: String(index), name, words, picture: { icon: 'search' } })), pick: id => pick(places[Number(id)]!) }; }
+  aPlace(title: string, pick: (place: NamedPlace) => void, only = false): Picking { const places = this.host.places().filter(({ id }) => !only || id !== undefined); return { title, all: places.map(({ id, name, words }, index) => ({ id: String(index), name, words, picture: { icon: id ? 'search' : 'dot' } })), pick: id => pick(places[Number(id)]!) }; }
   #named(title: string, of: 'spells' | 'recipes', pick: (id: string) => void): Picking {
     const live = this.host.live(); return { title, all: this.#sorted(of === 'spells' ? [...live.spells.values()].map(({ id }) => ({ id, name: plain(id), picture: { icon: 'flame' } as const })) : [...live.recipes.values()].filter(({ retired }) => retired !== true).map(({ id, output }) => ({ id, name: this.words.item(output.item), words: plain(id), picture: this.host.item(output.item) }))), pick };
   }
@@ -117,13 +118,14 @@ export class QuestDesk {
   }
   /** Asks what a player must have or be. */
   aCondition(title: string, not: string, pick: (asks: QuestConditionContent) => void): Picking {
-    return { title, all: [{ id: 'quest', name: 'Another quest is done', picture: { icon: 'check' } }, { id: 'ending', name: 'Another quest ended in one way', picture: { icon: 'swap' } }, { id: 'item', name: 'The player carries something', picture: { icon: 'bag' } }, { id: 'money', name: 'The player has money', picture: { icon: 'collect' } }, { id: 'skill', name: 'The player is good at something', picture: { icon: 'up' } }, { id: 'spell', name: 'The player knows a spell', picture: { icon: 'flame' } }, { id: 'recipe', name: 'The player knows how to make something', picture: { icon: 'tools' } }, { id: 'night', name: 'It is night', picture: { icon: 'clock' } }, { id: 'day', name: 'It is day', picture: { icon: 'clock' } }, { id: 'season', name: 'It is a season', picture: { icon: 'turn' } }],
+    return { title, all: [{ id: 'quest', name: 'Another quest is done', picture: { icon: 'check' } }, { id: 'ending', name: 'Another quest ended in one way', picture: { icon: 'swap' } }, { id: 'item', name: 'The player carries something', picture: { icon: 'bag' } }, { id: 'money', name: 'The player has money', picture: { icon: 'collect' } }, { id: 'skill', name: 'The player is good at something', picture: { icon: 'up' } }, { id: 'spell', name: 'The player knows a spell', picture: { icon: 'flame' } }, { id: 'recipe', name: 'The player knows how to make something', picture: { icon: 'tools' } }, { id: 'place', name: 'The player is at a place', picture: { icon: 'search' } }, { id: 'night', name: 'It is night', picture: { icon: 'clock' } }, { id: 'day', name: 'It is day', picture: { icon: 'clock' } }, { id: 'season', name: 'It is a season', picture: { icon: 'turn' } }],
       pick: what => {
         if (what === 'quest') this.pick(this.aQuest('Which quest is done?', quest => pick({ questState: { quest, state: 'turned_in' } }), [not]));
         else if (what === 'ending') this.pick(this.aQuest('Which quest?', quest => this.pick({ title: 'Which ending?', all: this.words.registry.quests.get(quest)!.endings.map(({ id, title: name }) => ({ id, name: name ?? plain(id) })), pick: ending => pick({ questEnding: { quest, ending } }) }), [not]));
         else if (what === 'item') this.pick(this.anItem('What do they carry?', item => pick({ hasItem: { item, count: 1 } }))); else if (what === 'money') pick({ bronzeAtLeast: 100 });
         else if (what === 'skill') this.pick({ title: 'Good at what?', all: SKILL_TRACKS.map(track => ({ id: track, name: plain(track), picture: { icon: 'up' } as const })), pick: skill => pick({ skillRank: { skill, atLeast: 5 } }) });
         else if (what === 'spell') this.pick(this.#named('Which spell?', 'spells', spell => pick({ knowsSpell: spell as `spell:${string}` }))); else if (what === 'recipe') this.pick(this.#named('Which recipe?', 'recipes', recipe => pick({ knowsRecipe: recipe as `recipe:${string}` })));
+        else if (what === 'place') this.pick(this.aPlace('At which place?', ({ id }) => pick({ inPlace: id! }), true));
         else if (what === 'season') this.pick({ title: 'Which season?', all: ['spring', 'summer', 'autumn', 'winter'].map(id => ({ id, name: plain(id), picture: { icon: 'turn' } as const })), pick: season => pick({ season }) }); else pick({ timeOfDay: what === 'night' ? { fromMinute: 21 * 60, toMinute: 5 * 60 } : { fromMinute: 6 * 60, toMinute: 20 * 60 } }); } };
   }
   conditions(id: string, asks: readonly QuestConditionContent[], not: string, set: (name: string, asks: readonly QuestConditionContent[], more?: boolean) => void): UiElement[] {
@@ -145,19 +147,41 @@ export class QuestDesk {
       case 'collect': return [label, ...this.items(`${key}.items`, goal.items, (name, items, more) => put(name, { ...goal, items }, more))];
       case 'talk': return [label, this.pickButton(`${key}.who`, 'With', goal.npcs.map(id => this.words.person(id)).join(' or '), () => this.aPerson('Talk to whom?', npc => put('person', { ...goal, npcs: [npc] }), goal.npcs[0])), this.add(`${key}.or`, 'Or somebody else', () => this.aPerson('Or to whom?', npc => put('person', { ...goal, npcs: goal.npcs.includes(npc) ? goal.npcs : [...goal.npcs, npc] }))), this.amount(`${key}.many`, 'How often', goal.count, many => put('how often', { ...goal, count: many }, true))];
       case 'statistic': { const work = COUNTED_WORK.find(({ id }) => id === goal.statisticKind); return [label, ...(work?.of ? [this.pickButton(`${key}.what`, 'What', this.words.subject(goal.statisticKind, goal.subjectKind), () => this.aSubject(goal.statisticKind, subjectKind => put('what', { ...goal, subjectKind, ...(goal.ownResource ? { ownResource: { ...goal.ownResource, item: `item:${subjectKind}` as const } } : {}) })))] : []), this.amount(`${key}.many`, 'How many', goal.count, many => put('how many', { ...goal, count: many }, true)), ...(goal.ownResource ? [ui.studio.quiet('This player finds a place of their own for it.')] : [])]; }
-      case 'location': return [label, this.pickButton(`${key}.where`, 'Where', this.placeName(goal), () => this.aPlace('Go where?', place => set('place', { ...goal, ...atPlace(place), ...(goal.label.startsWith('Go to ') ? { label: `Go to ${place.name}` } : {}) }))), this.amount(`${key}.x`, 'Tiles from the west', Math.floor(goal.x / TILE), x => set('place', { ...goal, x: x * TILE + TILE / 2 }, true), { least: 0 }), this.amount(`${key}.y`, 'Tiles from the north', Math.floor(goal.y / TILE), y => set('place', { ...goal, y: y * TILE + TILE / 2 }, true), { least: 0 }), this.amount(`${key}.near`, 'How near, in tiles', Math.round(goal.radiusFixed / TILE), near => set('how near', { ...goal, radiusFixed: near * TILE }, true))];
+      case 'location': { const where = this.pickButton(`${key}.where`, 'Where', this.placeName(goal), () => this.aPlace('Go where?', place => set('place', { ...goTo(place), id: goal.id, label: goal.label.startsWith('Go to ') ? `Go to ${place.name}` : goal.label, ...marks(goal) })));
+        return 'place' in goal ? [label, where, ...this.placeFields(goal.place)] : [label, where, ...this.spotFields(key, goal, set)]; }
       case 'equipment': return [label, this.pickButton(`${key}.what`, 'What', goal.category === 'weapon' ? 'A weapon' : 'Body armour', () => ({ title: 'Wear what?', all: [{ id: 'weapon', name: 'A weapon' }, { id: 'body', name: 'Body armour' }], pick: category => put('what', { ...goal, category: category as 'weapon' }) }))];
       case 'furnishing': return [label, this.pickButton(`${key}.what`, 'What', plain(goal.category), () => ({ title: 'Which furniture?', all: FURNITURE.map(id => ({ id, name: plain(id), picture: { icon: 'box' } as const })), pick: category => put('what', { ...goal, category: category as 'seat' }) }))];
       case 'action': return [label, this.amount(`${key}.many`, 'How often', goal.count, many => set('how often', { ...goal, count: many }, true))];
       default: return [label];
     }
   }
-  placeName(goal: Extract<QuestGoalContent, { kind: 'location' }>): string {
+  spotFields(key: string, goal: Spot, set: (name: string, goal: QuestGoalContent, more?: boolean) => void): UiElement[] {
+    return [this.amount(`${key}.x`, 'Tiles from the west', Math.floor(goal.x / TILE), x => set('place', { ...goal, x: x * TILE + TILE / 2 }, true), { least: 0 }), this.amount(`${key}.y`, 'Tiles from the north', Math.floor(goal.y / TILE), y => set('place', { ...goal, y: y * TILE + TILE / 2 }, true), { least: 0 }), this.amount(`${key}.near`, 'How near, in tiles', Math.round(goal.radiusFixed / TILE), near => set('how near', { ...goal, radiusFixed: near * TILE }, true)),
+      this.text(`${key}.called`, 'Name it', '', name => { const place = this.newPlace(name, goal); if (place) set('place', { id: goal.id, kind: 'location', label: goal.label, place, ...marks(goal) }); }, { none: 'Then every quest can use it', most: 48 })];
+  }
+  /** A spot gets a name, under which it is kept from now on. */
+  newPlace(name: string, goal: Spot): PlaceContentDefinition['id'] | null {
+    const content = this.host.content(), space = [...content.values()].find(entry => entry.kind === 'space' && entry.spaceId === goal.spaceId), stem = name.toLowerCase().replaceAll(/['’]/gu, '').replace(/[^a-z0-9]+/gu, '_').replace(/^_+|_+$/gu, ''); if (space?.kind !== 'space' || stem === '') return null;
+    let id: PlaceContentDefinition['id'] = `place:${stem}`; for (let next = 2; content.has(id); next += 1) id = `place:${stem}_${next}`;
+    return this.edit('new place', { id, kind: 'place', schemaVersion: 1, name, space: space.id, at: { tileX: Math.floor(goal.x / TILE), tileY: Math.floor(goal.y / TILE) }, radius: Math.min(64, Math.max(1, Math.round(goal.radiusFixed / TILE))), shown: 'found' }) ? id : null;
+  }
+  /** Where a place is belongs to the place: a change here goes for every quest that names it. */
+  placeFields(id: string): UiElement[] {
+    const place = this.host.content().get(id); if (place?.kind !== 'place') return [];
+    const key = `quest.${id.replace(':', '.')}`, set = (name: string, part: Partial<PlaceContentDefinition>) => this.edit(name, { ...place, ...part }, true, place), uses = [...this.words.registry.quests.values()].filter(quest => quest.retired !== true && JSON.stringify(quest).includes(`"${id}"`)).length;
+    return [this.text(`${key}.name`, 'Its name', place.name, name => set('name of a place', { name }), { most: 48 }), this.amount(`${key}.x`, 'Tiles from the west', place.at.tileX, tileX => set('where a place is', { at: { ...place.at, tileX } }), { least: 0 }), this.amount(`${key}.y`, 'Tiles from the north', place.at.tileY, tileY => set('where a place is', { at: { ...place.at, tileY } }), { least: 0 }),
+      ...(place.radius === undefined ? [] : [this.amount(`${key}.near`, 'How far it reaches, in tiles', place.radius, radius => set('how far a place reaches', { radius: Math.min(64, radius) }))]), ui.studio.quiet(uses > 1 ? `${uses} quests use this place. They all go along.` : 'Quests that use this place go along.')];
+  }
+  placeName(goal: Go): string {
+    if ('place' in goal) return this.words.place(goal.place);
     const near = this.host.places().filter(({ spaceId }) => spaceId === goal.spaceId).map(place => ({ place, far: Math.hypot(place.tileX - goal.x / TILE, place.tileY - goal.y / TILE) })).sort((a, b) => a.far - b.far)[0]; return near === undefined ? 'A place' : near.far < 3 ? near.place.name : near.far < 100 ? `Near ${near.place.name}` : 'A place';
   }
 }
 export const FURNITURE = ['seat', 'table', 'lamp', 'rug'] as const;
-const atPlace = ({ spaceId, tileX, tileY }: NamedPlace) => ({ spaceId, x: tileX * TILE + TILE / 2, y: tileY * TILE + TILE / 2 });
+type Go = Extract<QuestGoalContent, { kind: 'location' }>; type Spot = Extract<Go, { spaceId: number }>;
+const goTo = ({ id, name, spaceId, tileX, tileY }: NamedPlace): Go => { const goal = { id: 'go', kind: 'location', label: `Go to ${name}` } as const; return id ? { ...goal, place: id } : { ...goal, spaceId, x: tileX * TILE + TILE / 2, y: tileY * TILE + TILE / 2, radiusFixed: 6 * TILE }; };
+/** What holds for a goal wherever it leads. */
+const marks = ({ optional, hidden, sticky }: QuestGoalContent) => ({ ...(optional === undefined ? {} : { optional }), ...(hidden === undefined ? {} : { hidden }), ...(sticky === undefined ? {} : { sticky }) });
 
 /** The blocks on the shelf: only what the game can play today. Each asks for what it still has to know. */
 export interface QuestBlock { readonly id: string; readonly name: string; readonly words: string; readonly art: string; readonly icon: Said['icon']; readonly make: (desk: QuestDesk, add: (goal: QuestGoalContent) => void) => void }
@@ -165,7 +189,7 @@ const counted = (id: string, name: string, work: string, words: string, art: str
 export const QUEST_BLOCKS: readonly QuestBlock[] = [
   { id: 'talk', name: 'Talk to', words: 'Speak with somebody', art: 'icon_cf_quest_offer', icon: 'info', make: (desk, add) => desk.pick(desk.aPerson('Talk to whom?', npc => add({ id: `talk_${npc.slice(4)}`, kind: 'talk', label: `Talk to ${desk.words.person(npc)}`, npcs: [npc], count: 1 }))) },
   { id: 'bring', name: 'Bring', words: 'Things to hand in', art: 'item:strawberry', icon: 'bag', make: (desk, add) => desk.pick(desk.anItem('Bring what?', item => add({ id: `bring_${item.slice(5)}`, kind: 'collect', label: `Bring 1 ${desk.words.item(item)}`, items: [{ item, count: 1 }] }))) },
-  { id: 'go', name: 'Go to', words: 'Reach a place', art: 'item:field_map', icon: 'search', make: (desk, add) => desk.pick(desk.aPlace('Go where?', place => add({ id: 'go', kind: 'location', label: `Go to ${place.name}`, ...atPlace(place), radiusFixed: 6 * TILE }))) },
+  { id: 'go', name: 'Go to', words: 'Reach a place', art: 'item:field_map', icon: 'search', make: (desk, add) => desk.pick(desk.aPlace('Go where?', place => add(goTo(place)))) },
   counted('make', 'Make', 'items_crafted', 'Craft things', 'item:hammer'), counted('cook', 'Cook', 'food_cooked', 'Cook food', 'item:cooked_fish'), counted('plant', 'Plant', 'crops_planted', 'Sow a crop', 'item:carrot_seeds'), counted('grow', 'Grow', 'crops_harvested', 'Harvest a crop', 'item:carrot'),
   counted('fish', 'Catch', 'fish_caught', 'Catch fish', 'item:raw_fish'), counted('hunt', 'Hunt', 'animals_hunted', 'Hunt animals', 'item:raw_beef'), counted('mine', 'Mine', 'ore_nodes_depleted', 'Dig out ore', 'item:iron_pickaxe'), counted('sell', 'Sell', 'items_sold', 'Sell to a shop', 'item:gold_piece'), counted('place', 'Put down', 'placeables_placed', 'Put a thing in the world', 'item:chest'),
   { id: 'wear', name: 'Wear', words: 'A weapon, or armour', art: 'item:copper_sword', icon: 'lock', make: (desk, add) => desk.pick({ title: 'Wear what?', all: [{ id: 'weapon', name: 'A weapon' }, { id: 'body', name: 'Body armour' }], pick: category => add(category === 'weapon' ? { id: 'weapon', kind: 'equipment', label: 'Hold a weapon', category: 'weapon' } : { id: 'armour', kind: 'equipment', label: 'Wear body armour', category: 'body' }) }) },

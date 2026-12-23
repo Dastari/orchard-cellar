@@ -213,7 +213,7 @@ describe('client collision cache', () => {
     // Drawn objects block where they stand; the barrier without a drawing blocks its whole tile.
     expect(collision.obstacles).toEqual([
       ...standingObjectObstacles(CHEST_ASSET, 20, 20), ...standingObjectObstacles('prop_cf_barrel', 22, 20),
-      ...footObstacles([[-8, -11, 8, 0]], 26, 20), tileObstacle(28), tileObstacle(32),
+      ...footObstacles([[-8, -11, 8, 0]], 26, 20, true), tileObstacle(28), tileObstacle(32),
     ]);
   });
 
@@ -370,7 +370,9 @@ describe('client collision cache', () => {
     const docks = prepareClientTerrainCollision(terrain, 'ground', [{ tileX: 5, tileY: 5 }], island);
     expect(terrain.originX).toBeUndefined();
     expect([ground, water, docks].some(map => 'originX' in map)).toBe(false);
-    expect(digest({ ...ground, resourceObstacles: [...ground.resourceObstacles].map(([id, box]) => [String(id), box]) })).toBe(LEGACY_GROUND_DIGEST);
+    // The digest is older than the mark for what one can shoot over.
+    const boxes = ground.obstacles!.map((box) => { const old: Record<string, unknown> = { ...box }; delete old['low']; return old; });
+    expect(digest({ ...ground, obstacles: boxes, resourceObstacles: [...ground.resourceObstacles].map(([id, box]) => [String(id), box]) })).toBe(LEGACY_GROUND_DIGEST);
     expect(digest({ ...water, resourceObstacles: [...water.resourceObstacles].map(([id, box]) => [String(id), box]) })).toBe(LEGACY_WATER_DIGEST);
     expect(digest(docks)).toBe(LEGACY_DOCK_DIGEST);
     // The live-row helper lists exactly createClientCollisionMap's live boxes, furniture tagged.

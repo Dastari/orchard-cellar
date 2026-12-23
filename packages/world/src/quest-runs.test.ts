@@ -1,6 +1,6 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { parseQuestDefinition, type QuestContentDefinition } from '@orchard/sim';
+import { parseQuestDefinition, placeAreas, type QuestContentDefinition } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_CONDITIONS_TODAY, QUEST_EFFECTS_TODAY, questBeyondToday, runtimeQuestGraph, type QuestGraph } from '@orchard/sim/quest-engine';
 import { abandonQuest, acceptQuest, creditQuestSpeaker, openQuestGoal, ownQuestResource, questFacts, questMoment, refreshQuests, turnInQuest, visitQuestPlaces } from './quest-runs.js';
@@ -18,7 +18,7 @@ class QuestsNow {
   credit(quest: string, npcId: bigint): void { creditQuestSpeaker(this.w.ctx, this.w.services, quest, npcId, this.w.tick); }
   turnIn(quest: string): void { turnInQuest(this.w.ctx, this.w.services, quest, this.w.tick); }
   abandon(quest: string): void { abandonQuest(this.w.ctx, this.w.services, quest, this.w.tick); }
-  places(): void { visitQuestPlaces(this.w.ctx, this.w.services, this.w.db['player_position']!.identity.find(this.w.me) as never, this.w.tick); }
+  places(from?: { readonly spaceId: number; readonly x: number; readonly y: number }): void { visitQuestPlaces(this.w.ctx, this.w.services, this.w.db['player_position']!.identity.find(this.w.me) as never, this.w.tick, from); }
   water(crop: string): void { questMoment(this.w.ctx, this.w.services, 'water_crop', crop, this.w.tick); }
   ownResource(id: bigint) { return ownQuestResource(this.w.ctx, this.w.services, this.w.identity, id); }
 }
@@ -192,6 +192,20 @@ describe('what is new on the server', () => {
     expect(looked).toBeGreaterThan(0);
   });
 
+  it('knows named places: a goal that leads to one, and a way that is open while they stay', () => {
+    const guard = parseQuestDefinition({ ...LAMP, id: 'quest:test_guard', onStart: [], start: 'go', endings: [{ id: 'won', outcome: 'success' }, { id: 'lost', outcome: 'failure' }], stages: [
+      { id: 'go', title: 'Go', goals: [{ id: 'there', kind: 'location', label: 'Go to the farm', place: 'place:bob_farm' }], lines: [{ id: 'came', to: 'guard', trigger: { kind: 'done' } }] },
+      { id: 'guard', title: 'Stay', goals: [], lines: [{ id: 'left', to: 'lost', trigger: { kind: 'when' }, conditions: [{ not: { inPlace: 'place:bob_farm' } }] }, { id: 'stayed', to: 'won', trigger: { kind: 'event', counter: { statisticKind: 'quest_actions', subjectKind: 'morning' }, count: 1 } }] },
+    ] });
+    const guards = { ...registry, quests: new Map([[guard.id, guard]]) } as typeof registry, farm = placeAreas(registry)('place:bob_farm')!, away = { spaceId: 0, x: farm.x + farm.radiusFixed + 1, y: farm.y }, step = farm.radiusFixed - 1;
+    const walk = (): { w: QuestWorld; to: (x: number) => void } => { const w = new QuestWorld(guards), keys = new QuestsNow(w); keys.accept('test_guard'); w.stand(0, away.x, away.y); return { w, to: (x) => { const was = w.db['player_position']!.identity.find(w.me) as never; w.stand(0, x, farm.y); keys.places(was); } }; };
+    expect(questBeyondToday(runtimeQuestGraph(guards, 'test_guard')!)).toEqual([]);
+    const leaves = walk(); leaves.to(farm.x); expect(leaves.w.run('test_guard')).toMatchObject({ stage: 'guard', ending: undefined });
+    leaves.to(farm.x + step); expect(leaves.w.run('test_guard')).toMatchObject({ stage: 'guard', ending: undefined });
+    leaves.to(away.x); expect(leaves.w.run('test_guard')).toMatchObject({ ending: 'lost', road: ['came', 'left'] });
+    const stays = walk(); stays.to(farm.x); stays.w.count('quest_actions', 'morning'); expect(stays.w.run('test_guard')).toMatchObject({ ending: 'won' });
+  });
+
   it('opens only the goals of the stage the player is in', () => {
     const { w, keys } = world(), goal = (id: string) => openQuestGoal(w.ctx, w.services, w.identity, 'test_lamp', id)?.id;
     keys.accept('test_lamp');
@@ -202,7 +216,7 @@ describe('what is new on the server', () => {
 
   it('knows a fact for every condition, and does every effect, that the content may use', () => {
     const { w } = world(), facts = questFacts(w.ctx, w.services, w.identity) as unknown as Record<string, unknown>, warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const fact: Record<string, string> = { questState: 'questState', questEnding: 'questEnding', hasItem: 'itemCount', bronzeAtLeast: 'bronze', skillRank: 'skillRank', statisticAtLeast: 'statistic', knowsSpell: 'knowsSpell', knowsRecipe: 'knowsRecipe', timeOfDay: 'minuteOfDay', season: 'season' };
+    const fact: Record<string, string> = { questState: 'questState', questEnding: 'questEnding', hasItem: 'itemCount', bronzeAtLeast: 'bronze', skillRank: 'skillRank', statisticAtLeast: 'statistic', knowsSpell: 'knowsSpell', knowsRecipe: 'knowsRecipe', timeOfDay: 'minuteOfDay', season: 'season', inPlace: 'inPlace' };
     for (const [word, today] of Object.entries(QUEST_CONDITIONS_TODAY)) if (today && !['allOf', 'anyOf', 'not'].includes(word)) expect(facts[fact[word]!], word).toBeDefined();
     const effects: Record<string, unknown> = {
       giveItems: { items: [{ item: 'item:bread', count: 1 }] }, takeItems: { items: [{ item: 'item:bread', count: 1 }] }, removeQuestItems: { items: [{ item: 'item:bread', count: 1 }] },

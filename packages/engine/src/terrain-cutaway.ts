@@ -1,6 +1,8 @@
 import { TILE_SIZE_PIXELS } from '@orchard/sim';
 import type { CutawayField } from './webgl/geometry.js';
 import { webglWorldBackend } from './webgl/hooks.js';
+import type { TerrainArray } from './terrain-array.js';
+import { terrainBaseDatum, terrainElevationAt, terrainMaximumElevation, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
 import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 
 type TerrainCutawayDepth = Pick<
@@ -30,6 +32,8 @@ export interface TerrainCutawayFocus {
   readonly radiusX?: number;
   readonly radiusY?: number;
   readonly visibility?: number;
+  /** How many covering pictures lie over each other here; each is drawn so much fainter that together they are as faint as one. */
+  readonly layers?: number;
 }
 
 /** Canvas dissolves with clip paths; the GPU evaluates the same ellipse and
@@ -52,6 +56,20 @@ export interface TerrainCutawayRect {
 
 function positiveModulo(value: number, divisor: number): number {
   return ((value % divisor) + divisor) % divisor;
+}
+
+/** How many steps of a hill lie over somebody behind it: each step is a picture of its own. */
+export function terrainLevelsOver(terrain: TerrainArray, worldX: number, projectedFootY: number, own: number): number {
+  const rows = terrainVisualProjectionRowsPerLevel(terrain), maximum = terrainMaximumElevation(terrain) - own;
+  const tileX = Math.floor(worldX / TILE_SIZE_PIXELS);
+  const tileY = Math.floor((projectedFootY - 0.001) / TILE_SIZE_PIXELS) + (own - terrainBaseDatum(terrain)) * rows;
+  let levels = 1;
+  // One row more than the height: the body is taller than a tile.
+  for (let south = 1; south <= maximum * rows + 1; south += 1) {
+    const higher = terrainElevationAt(terrain, tileX, tileY + south) - own;
+    if (higher > levels && higher * rows + 1 >= south) levels = higher;
+  }
+  return levels;
 }
 
 export function terrainCutawayCenterY(focus: TerrainCutawayFocus): number {
@@ -119,7 +137,8 @@ export function createTerrainCutawayMask(
   const radiusY = focus.radiusY ?? TERRAIN_CUTAWAY_RADIUS_Y;
   const centerY = terrainCutawayCenterY(focus);
   const visibility = Math.max(0, Math.min(1, focus.visibility ?? 1));
-  const baseAlpha = 1 - (1 - TERRAIN_CUTAWAY_ALPHA) * visibility;
+  const alpha = 1 - (1 - TERRAIN_CUTAWAY_ALPHA) ** (1 / Math.max(1, focus.layers ?? 1));
+  const baseAlpha = 1 - (1 - alpha) * visibility;
   const stippleAlpha = (1 - TERRAIN_CUTAWAY_ALPHA) * visibility;
   if (webglWorldBackend(context) !== undefined) {
     return { centerX: focus.worldX, centerY, radiusX, radiusY, cameraX, cameraY, scale, baseAlpha, stippleAlpha };

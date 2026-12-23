@@ -1,3 +1,4 @@
+import { spriteCover, type ActorCover } from '@orchard/engine/player-cover';
 import {enqueueHearthArchitectureFeatures} from '@orchard/engine/hearth-architecture-scene';
 import {parseHearthArchitectureState} from '@orchard/sim';
 import {enqueueHearthInteriorFurniture,hearthInteriorPointLights} from '@orchard/engine/hearth-interior-scene';
@@ -82,6 +83,17 @@ function cachedLandmarkCampfires(
     bySpace.set(spaceId, plans);
   }
   return plans;
+}
+
+/** What a decoration can hide somebody with: the picture `drawOverworldPoiDecoration` draws. Fences, crops, the dock and
+ * the pond lie at or below the waist. */
+const LOW_DECORATION = /^(farm_fence|farm_gate|farm_crop_.*|fisher_dock|fisher_fixed_line|camp_pond)$/u;
+function decorationCover(art: Inputs['art'], kind: string, x: number, y: number, variant = 0): ActorCover | undefined {
+  if (LOW_DECORATION.test(kind)) return undefined;
+  const nature = art.natureDecorations[kind];
+  if (nature === undefined || nature.length === 0) return spriteCover(art.poiDecorations[kind], 'base', 0, x, y);
+  const asset = nature[variant % nature.length];
+  return spriteCover(asset, 'sway', 0, x, y) ?? spriteCover(asset, 'base', 0, x, y);
 }
 
 function cachedHomesteadBoundary(sizeTiles: number) {
@@ -303,6 +315,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
             'landmark',
             decoration.landmark.id,
           ),
+      cover: () => decorationCover(art, decoration.kind, decorationX, decorationY, decoration.variant),
       draw: () => {
         const drawRawDecoration = (): void => drawOverworldPoiDecoration(
           context,
@@ -369,6 +382,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
           y,
         ),
         tie: `homestead:${target.spaceId}`,
+        cover: () => decorationCover(art, interior ? 'homestead_tent_large' : 'homestead_tent_marker', x, y),
         draw: () => drawOverworldPoiDecoration(
           context, art, interior ? 'homestead_tent_large' : 'homestead_tent_marker',
           x, y, cameraX, cameraY, scale,
@@ -423,6 +437,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `instance-decoration:${decoration.kind}:${decoration.tileX}:${decoration.tileY}`,
+        cover: () => decorationCover(art, decoration.kind, x, y),
         draw: () => drawOverworldPoiDecoration(
           context, art, decoration.kind, x, y, cameraX, cameraY, scale,
         ),

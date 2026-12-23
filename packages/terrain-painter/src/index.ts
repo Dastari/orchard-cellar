@@ -10,6 +10,9 @@ import { packSquare, type PackedSquare } from './pack.js';
 
 export { packSquare, SQUARE_TILES, TILE_PIXELS, type PackedPiece, type PackedSquare, type PainterCell } from './pack.js';
 export type { WallSquareInput, WallStair } from './cliffs/square.mjs';
+export {
+  GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround,
+} from './ground.js';
 
 /** Goes up with every change of a pixel, and is part of a picture's name. */
 export const WALL_PAINTER_VERSION: number = WALL_VERSION;
