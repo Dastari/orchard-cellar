@@ -5,7 +5,6 @@ One heading per game version, newest first. Parallel branches that bumped to the
 ## Unreleased
 
 - The village's handcart, hay cart, flower barrow, bird bath and bean rows are drawn anew, and so are the things on the quay: rowing boats, nets, lobster pots, anchor, net winch, lifebuoy, signs and crates.
-- The village's handcart, hay cart, flower barrow, bird bath and bean rows are drawn anew.
 - Bob's farmhouse has light in its windows from six in the evening to six in the morning, and on your own farm the lantern of your barn burns at those hours.
 - The village's stalls, benches, tables, flower tubs, notice board, woodpile and lamps are drawn anew. Every stall shows what it sells.
 - Hedges, stone walls, the fences and gates of the village and the rose arch are drawn anew. Walls carry pillars only where they end, turn or meet; every join closes without a gap.
