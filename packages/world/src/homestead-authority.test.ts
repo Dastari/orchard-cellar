@@ -1,3 +1,4 @@
+import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -61,6 +62,13 @@ describe('homestead gate, mount, and mutation authority', () => {
     expect(reducer).toContain('gateOpen: !home.gateOpen');
   });
 
+  it('lets workers light the fires in the house, where there is no soil', () => {
+    const helper = ts.transpileModule(sourceBetween('function fireAuthorized(', '/** What holds for everybody who changes something'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    const may = (spaceId: number, role: string | null, soil: boolean) => (new Function('homesteadForSpace', 'homesteadRoleAtLeast', 'homesteadRoleFor', 'mutableFarmTileAuthorized', `${helper}\nreturn fireAuthorized;`)(
+      () => (spaceId === 0 ? null : { spaceId: 10_000 }), (has: string | null) => has === 'worker' || has === 'owner', () => role, () => soil) as (...args: unknown[]) => boolean)({}, { spaceId, identity: 1 }, 5, 5);
+    expect([may(30_001, 'worker', false), may(30_001, 'owner', false), may(30_001, 'visitor', true), may(30_001, null, true)]).toEqual([true, true, false, false]);
+    expect([may(10_000, 'owner', false), may(10_000, 'worker', true), may(0, null, true)]).toEqual([false, true, true]);
+  });
   it('allows workers to farm while keeping build authority role-tiered', () => {
     const helper = sourceBetween('function mutableFarmTileAuthorized(', 'function nextResidenceSpacePair(');
     expect(helper).toContain("homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')");

@@ -94,14 +94,14 @@ describe('workshop skills', () => {
   }
 
   it.each([[0, 1], [1, 1.04], [5, 1.2]])('Thrifty Stoker rank %i: coal in a boiler lasts %f times as long', (rank, factor) => {
-    const plain = millOn(steam({}, 10), 3000).made;
-    expect(millOn(steam(rank ? { stoker: rank } : {}, 10), 3000).made / plain).toBeCloseTo(factor, 1);
+    const plain = millOn(steam({}, 1), 3000).made;
+    expect(millOn(steam(rank ? { stoker: rank } : {}, 1), 3000).made / plain).toBeCloseTo(factor, 1);
   });
 
   it('Full Steam: a boiler puts a fifth of its steam by, at most two minutes, and runs on it once the fire is out', () => {
-    const plain = millOn(steam({}, 10), 3000);
+    const plain = millOn(steam({}, 1), 3000);
     expect(named(plain.w, 'boiler').steam).toBeUndefined();
-    const kept = millOn(steam({ steam: 1 }, 10), 3000);
+    const kept = millOn(steam({ steam: 1 }, 1), 3000);
     expect(kept.made / plain.made).toBeCloseTo(1.2, 1);
     expect(named(kept.w, 'boiler').steam).toBeUndefined();
     expect(named(kept.w, 'steam_engine').state).toBe('no_fuel');

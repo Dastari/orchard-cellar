@@ -62,6 +62,8 @@ export interface MachineView {
   /** Slug of the machine row, such as `sawmill`. */
   readonly kind: string;
   readonly name: string;
+  /** What sort of machine it is. Null when its content row is gone. */
+  readonly type: 'process' | 'belt' | 'store' | 'shaft' | 'boiler' | 'steam_engine' | 'wheel' | null;
   /** One line about what it does. Empty when the row has none. */
   readonly description: string;
   readonly state: MachineState;
@@ -74,14 +76,21 @@ export interface MachineView {
   readonly chosen: string | null;
   /** Every recipe it can run, for "Change". */
   readonly recipes: readonly MachineRecipeView[];
+  /** Turns of the crank for one go. Null for a machine that is not worked by hand. */
+  readonly turns: number | null;
   /** The unit in work. Null when none is begun. `endTick` is null while it stands still. */
   readonly work: { readonly done: number; readonly endTick: number | null } | null;
   readonly inputs: readonly MachineGoods[];
   readonly outputs: readonly MachineGoods[];
+  /** Every machine its belts come from and lead to, whatever they carry now. */
+  readonly from: readonly MachineLink[];
+  readonly to: readonly MachineLink[];
+  /** Pieces it has room for, whatever they are. */
+  readonly room: number;
   /** Sides with a free place for a belt. */
   readonly freeInputs: number;
   readonly freeOutputs: number;
-  /** Turning power. Null for machines that neither need nor give any. */
+  /** Turning power. Null for machines that neither need, give nor carry any. */
   readonly power: {
     /** What it needs at the speed its shaft turns; 0 for a source. */
     readonly need: number;
@@ -89,6 +98,8 @@ export interface MachineView {
     /** What the sources on its shaft give together, and what the other machines on it need. */
     readonly gives: number;
     readonly others: number;
+    /** Every wheel and engine on this shaft; `stuck` is one that stands still for want of water or fuel. */
+    readonly sources: readonly (MachineLink & { readonly gives: number })[];
     /** Every machine that uses this shaft, for "Who uses it". */
     readonly users: readonly { readonly id: number; readonly kind: string; readonly name: string; readonly need: number }[];
   } | null;

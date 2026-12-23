@@ -1,20 +1,15 @@
 import { burstArt, cloudArt, dropArt, flameArt, orbArt, puffArt, ringArt, scorchArt, spiritArt, starArt } from './spell-effect-art.js';
-import type { SpellEffect, SpellRamp } from './spell-effects.js';
+import { SPELL_RAMPS } from './spell-effect-ramps.js';
+import type { SpellEffect } from './spell-effects.js';
+import { frostShard, kindle, mend, mending, quicken, slowed, spark, wet } from './spell-effects-roads.js';
+import { BLINK_SPELL, HEARTH_SPELL } from './travel-ways.js';
 
-/** Ramps, dark to light: the emissive steps of the world's own fires, water and spirit lights. */
-export const SPELL_RAMPS = {
-  fire: ['#5a0814', '#b51f1c', '#e83b1c', '#ed7614', '#ffa214', '#ffc825', '#fff1a0', '#ffffff'],
-  ember: ['#1c1119', '#33202a', '#7a1b1a', '#d2461c', '#ff9a2a', '#ffd76a'],
-  smoke: ['#201d32', '#2c2940', '#474560', '#6a6a84', '#9294a8', '#bcbfca'],
-  water: ['#123a6e', '#1a5a9c', '#2480c4', '#35a6e0', '#6cccf0', '#b8f0fa', '#ffffff'],
-  storm: ['#1b2347', '#2c3b6e', '#46619c', '#6f93c4', '#a9cbe4', '#e2f4fb'],
-  spirit: ['#0c3a5c', '#12689a', '#1fa4cf', '#52dcea', '#a6fbf4', '#f2fffc'],
-} as const satisfies Record<string, SpellRamp>;
+export { SPELL_RAMPS };
+
 const { fire: FIRE, ember: EMBER, smoke: SMOKE, water: WATER, storm: STORM, spirit: SPIRIT } = SPELL_RAMPS;
 
 export const firebolt: SpellEffect = {
   id: 'fire', ramp: FIRE, path: 'straight', aimLift: 7, aim: 'point', after: 150,
-  sounds: { release: 'tool_swing', impact: 'tool_clink' },
   layers: [
     // Gather: sparks are drawn in to the tip and close on a seed that swells.
     { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 14, life: 5, radius: [17, 1], swirl: .38, tone: [2, 5], size: [1, 1.5], decorative: true },
@@ -55,7 +50,6 @@ export const firebolt: SpellEffect = {
 
 export const summonRain: SpellEffect = {
   id: 'rain', ramp: WATER, path: 'lob', aimLift: 0, lobLift: 46, aim: 'area', after: 110,
-  sounds: { release: 'wind_gust' },
   layers: [
     // Gather: beads of water spiral up round the staff.
     { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 12, life: 6, radius: [13, 1], squash: .6, swirl: .8, rise: -5, tone: [2, 5], size: [1, 1.5], decorative: true },
@@ -86,7 +80,6 @@ export const summonRain: SpellEffect = {
 
 export const wispLight: SpellEffect = {
   id: 'wisp', ramp: SPIRIT, path: 'none', aimLift: 0, after: Number.POSITIVE_INFINITY,
-  sounds: { release: 'ui_confirm' },
   layers: [
     { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 10, life: 6, radius: [12, 1], swirl: -.6, tone: [2, 5], size: [1, 1], decorative: true },
     { kind: 'sprite', phase: 'charge', at: 'tip', depth: 'front', art: orbArt('wisp-seed', 2.6, [1, 5], .4, 4, 61), every: 1.5 },
@@ -109,4 +102,7 @@ export const wispLight: SpellEffect = {
   ],
 };
 
-export const SPELL_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map([firebolt, summonRain, wispLight].map(effect => [effect.id, effect]));
+export const SPELL_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map(
+  [firebolt, kindle, spark, summonRain, quicken, frostShard, wispLight, mend, BLINK_SPELL, HEARTH_SPELL].map(effect => [effect.id, effect]));
+/** What a spell leaves on someone, by the `kind` of the state. A kind without an entry shows nothing. */
+export const SPELL_STATE_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map([wet, slowed, mending].map(effect => [effect.id, effect]));

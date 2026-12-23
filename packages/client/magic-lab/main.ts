@@ -1,5 +1,6 @@
 import { garden, render, stage } from './scene.js';
-import { spells, type Spell, type Point } from '../../sim/src/pixel-magic.js';
+import type { Point } from '../../sim/src/pixel-magic.js';
+import { spells, type Spell } from './encounter.js';
 const element = (id: string) => document.getElementById(id)!;
 const canvas = document.querySelector('canvas')!;
 const ctx = canvas.getContext('2d')!;

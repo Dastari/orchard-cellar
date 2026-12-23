@@ -3,6 +3,8 @@ import {
   createReadOnlySnapshot,
   bootstrapContentRows,
   buildContentRegistry,
+  bootstrapContentRegistry,
+  placeableReach,
   TILE_SIZE_FIXED,
   tileTargetWithinFixedReach,
   registerPlaceableHandlers,
@@ -14,7 +16,6 @@ import type { WorldReducerContext } from '../index.js';
 import { applyBehaviourEffects, type BehaviourEffectWriter } from './applier.js';
 import {
   interactEntityBehaviour,
-  placeableTargetMatchesFacingTile,
   type BehaviourActionAuthority,
 } from './interact-entity.js';
 
@@ -82,18 +83,16 @@ describe('placeable authority integration', () => {
       x: 10 * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
       y: 20 * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
       facing: 'downRight' as const,
-      spaceId: '0',
     };
-    const stationTile = { spaceId: '0', x: 11, y: 21 };
+    const station = { kind: 'anvil', open: false, tileX: 11, tileY: 21 };
 
-    expect(placeableTargetMatchesFacingTile(position, stationTile)).toBe(true);
+    expect(placeableReach(bootstrapContentRegistry(), station, position)).toBe('faced');
     expect(tileTargetWithinFixedReach(
       position.x,
       position.y,
-      { tileX: stationTile.x, tileY: stationTile.y },
+      station,
       TILE_SIZE_FIXED,
     )).toBe(false);
-    expect(placeableTargetMatchesFacingTile(position, { ...stationTile, spaceId: '1' })).toBe(false);
   });
 
   it('authorizes and checks reach before applying the golden gate writes', () => {

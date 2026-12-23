@@ -132,7 +132,7 @@
     "ground1",
     "ground5",
     "ground6",
-    "ground7",
+    "ground7_turn",
     "ground8",
     "ground9",
     "ground5",
@@ -176,6 +176,7 @@
   },
   {
    "sample": "shortViolas",
+   "articulation": "short",
    "patch": "pluck",
    "vol": 0.58,
    "pan": -0.29,
@@ -284,6 +285,7 @@
   },
   {
    "sample": "shortViolins",
+   "articulation": "short",
    "patch": "pluck",
    "vol": 0.38,
    "pan": 0.23,
@@ -392,6 +394,7 @@
   },
   {
    "sample": "drum",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.84,
    "pan": 0.01,
@@ -446,6 +449,7 @@
   },
   {
    "sample": "timpani",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.6,
    "pan": 0.12,
@@ -500,6 +504,7 @@
   }
  ],
  "patterns": {
+  "ground7_turn": {"steps": 16, "notes": [[0, "G2", 12, 0.72, {"endVolume": 0.6}]]},
   "vow1": {
    "steps": 16,
    "notes": [

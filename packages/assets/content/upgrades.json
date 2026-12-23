@@ -18,12 +18,24 @@
     "kind": "upgrade",
     "schemaVersion": 1,
     "displayName": "Field Dressing",
-    "description": "Restore a portion of missing health.",
+    "description": "Give back a share of your full Health, once.",
     "delveBoon": [
       "field_dressing",
       "h",
       220
-    ]
+    ],
+    "delveCard": {
+      "picture": "field_dressing",
+      "sentence": "Gives back {percent} of your full Health, once, right now.",
+      "label": "Health now",
+      "shortLabel": "Health",
+      "pairs": [
+        {
+          "with": "iron_heart",
+          "line": "Iron Heart makes this larger."
+        }
+      ]
+    }
   },
   {
     "id": "upgrade:db1",
@@ -35,7 +47,23 @@
       "fleet_foot",
       "m",
       100
-    ]
+    ],
+    "delveCard": {
+      "picture": "fleet_foot",
+      "sentence": "You move {percent} faster.",
+      "label": "Your speed",
+      "shortLabel": "Speed",
+      "pairs": [
+        {
+          "with": "fletchers_eye",
+          "line": "Keep away and keep shooting."
+        },
+        {
+          "with": "heavy_blows",
+          "line": "Push, then step away."
+        }
+      ]
+    }
   },
   {
     "id": "upgrade:db2",
@@ -47,7 +75,31 @@
       "fletchers_eye",
       "b",
       160
-    ]
+    ],
+    "delveCard": {
+      "picture": "fletchers_eye",
+      "sentence": "Your arrows hit {percent} harder.",
+      "label": "Bow damage",
+      "shortLabel": "Bow",
+      "pairs": [
+        {
+          "with": "quick_hands",
+          "line": "You also draw again sooner."
+        },
+        {
+          "with": "fleet_foot",
+          "line": "Fast feet keep the distance."
+        },
+        {
+          "with": "heavy_blows",
+          "line": "Hits push them back into range."
+        },
+        {
+          "with": "lucky_strike",
+          "line": "Lucky arrows grow with it."
+        }
+      ]
+    }
   },
   {
     "id": "upgrade:db3",
@@ -59,7 +111,31 @@
       "heavy_blows",
       "k",
       240
-    ]
+    ],
+    "delveCard": {
+      "picture": "heavy_blows",
+      "sentence": "Every hit pushes enemies {percent} farther back.",
+      "label": "Push",
+      "shortLabel": "Push",
+      "pairs": [
+        {
+          "with": "quick_hands",
+          "line": "Pushed again before they are back."
+        },
+        {
+          "with": "keen_edge",
+          "line": "Your sword gets room to swing."
+        },
+        {
+          "with": "fletchers_eye",
+          "line": "Arrows push too. They stay away."
+        },
+        {
+          "with": "fleet_foot",
+          "line": "Push, then step away."
+        }
+      ]
+    }
   },
   {
     "id": "upgrade:db4",
@@ -71,7 +147,19 @@
       "iron_heart",
       "x",
       150
-    ]
+    ],
+    "delveCard": {
+      "picture": "iron_heart",
+      "sentence": "Your full Health grows by {percent}, and you get the new part at once.",
+      "label": "Full Health",
+      "shortLabel": "Health",
+      "pairs": [
+        {
+          "with": "field_dressing",
+          "line": "Later dressings give back more."
+        }
+      ]
+    }
   },
   {
     "id": "upgrade:db5",
@@ -83,7 +171,27 @@
       "keen_edge",
       "s",
       160
-    ]
+    ],
+    "delveCard": {
+      "picture": "keen_edge",
+      "sentence": "Your sword hits {percent} harder.",
+      "label": "Sword damage",
+      "shortLabel": "Sword",
+      "pairs": [
+        {
+          "with": "quick_hands",
+          "line": "Harder blows, and more of them."
+        },
+        {
+          "with": "lucky_strike",
+          "line": "Lucky blows grow with it."
+        },
+        {
+          "with": "heavy_blows",
+          "line": "Cut, and they are out of reach."
+        }
+      ]
+    }
   },
   {
     "id": "upgrade:db6",
@@ -95,7 +203,27 @@
       "lucky_strike",
       "c",
       50
-    ]
+    ],
+    "delveCard": {
+      "picture": "lucky_strike",
+      "sentence": "{points} more in every 100 hits are critical. They hit half as hard again.",
+      "label": "Critical hits",
+      "shortLabel": "Critical",
+      "pairs": [
+        {
+          "with": "keen_edge",
+          "line": "A lucky blow counts on top of it."
+        },
+        {
+          "with": "quick_hands",
+          "line": "More blows, more lucky ones."
+        },
+        {
+          "with": "fletchers_eye",
+          "line": "Lucky arrows count on top of it."
+        }
+      ]
+    }
   },
   {
     "id": "upgrade:db7",
@@ -107,7 +235,31 @@
       "quick_hands",
       "a",
       120
-    ]
+    ],
+    "delveCard": {
+      "picture": "quick_hands",
+      "sentence": "You are ready to strike again {percent} sooner.",
+      "label": "Faster blows",
+      "shortLabel": "Blows",
+      "pairs": [
+        {
+          "with": "keen_edge",
+          "line": "More blows, and deeper ones."
+        },
+        {
+          "with": "fletchers_eye",
+          "line": "More arrows, and each one bites."
+        },
+        {
+          "with": "heavy_blows",
+          "line": "They hardly get near you again."
+        },
+        {
+          "with": "lucky_strike",
+          "line": "More blows, more lucky ones."
+        }
+      ]
+    }
   },
   {
     "id": "upgrade:estate_vintage",

@@ -51,7 +51,7 @@
       {
         "id": "advice",
         "speaker": "Orrin",
-        "body": "Use the northern doorway and choose Begin Delve when you are ready. Cancel leaves you here. Your equipment stays fixed during the run. The target in the east bay is for practice; it never starts a descent.",
+        "body": "Use the northern doorway and choose Go down when you are ready. Not now leaves you here. Your equipment stays fixed during the run. The target in the east bay is for practice; it never starts a descent.",
         "mode": "dialogue",
         "choices": [
           {

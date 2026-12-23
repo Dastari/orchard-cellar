@@ -6,7 +6,8 @@ import { uiTestArt } from '../../lab/testing/art.js';
 import { UiElement } from '../../runtime/element.js';
 import { UiRoot } from '../../runtime/root.js';
 import { layoutUiMachine, UI_MACHINE_WIDTHS, uiMachineShape, type UiMachineArrangement } from './layout.js';
-import { uiMachineSpan } from './model.js';
+import { uiMachineSpan, type UiMachineWorldPicture } from './model.js';
+import { standWorld, type UiMachinePaint } from './paint.js';
 import { uiMachineWindow } from './window.js';
 
 let art: UiKitArt;
@@ -81,4 +82,15 @@ it('presses its buttons by the names in the model, and not the ones that are off
 
 it('tells a time under a second in tenths, never as nothing', () => {
   expect([0, 0.04, 0.4, 1, 59.6, 300].map(uiMachineSpan)).toEqual(['0 s', '0.1 s', '0.4 s', '1 s', '1 min', '5 min']);
+});
+
+it.each([
+  ['a pose with one picture', { animations: {}, states: { idle_east: { x: 32, y: 0, width: 16, height: 32 } } }, 1],
+  ['a pose that moves', { animations: { idle_east: [{ x: 32, y: 0, width: 16, height: 32 }] }, states: {} }, 1],
+  ['a pose it has not', { animations: {}, states: {} }, 0],
+])('stands a machine from the world in the well: %s', (_name, metadata, drawn) => {
+  const drawImage = vi.fn(), context = { save() {}, beginPath() {}, rect() {}, clip() {}, restore() {}, drawImage } as unknown as CanvasRenderingContext2D;
+  const world = { asset: { metadata, image: {}, anchor: [8, 31] }, animation: 'idle_east' } as unknown as UiMachineWorldPicture;
+  standWorld({ context, now: 0, still: false } as UiMachinePaint, { art: 'world', world, state: 'idle' }, 50, 90, { x: 0, y: 0, width: 100, height: 100 }, false);
+  expect(drawImage).toHaveBeenCalledTimes(drawn);
 });

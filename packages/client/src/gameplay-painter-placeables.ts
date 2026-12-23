@@ -4,7 +4,7 @@ import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObj
 import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
-import { runtimeObjectDamageable, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
+import { objectSmelts, runtimeObjectDamageable, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { runtimeSpaceSurfaceDefinition } from '@orchard/sim/content/runtime';
 import { runtimePlaceableDefinition, placeableObjectDefinition } from '@orchard/sim/crafting';
 import { hearthFurnitureScene, hearthFurnitureDrawGroup } from '@orchard/sim/hearth-furniture-scene';
@@ -15,7 +15,6 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
-import { objectHasAuthoredTag } from './content/object-interaction.js';
 
 type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'snapshot' | 'animatedOpenChestId' | 'closingChestId' | 'chestAnimationStartedAtMs' | 'debugEntitiesHidden' |
@@ -235,7 +234,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
             drawOverworldPlaceable(
               context, art, placeable.kind, placeable.open, fenceMask,
               Math.floor(performance.now() / 125), x, y, cameraX, cameraY, scale,
-              objectHasAuthoredTag(snapshot.content.registry, placeable, 'station.furnace')
+              objectSmelts(authoredDefinition)
                 ? placeable.smeltStartTick !== undefined : placeable.lit,
               pressContents,
             );

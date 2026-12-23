@@ -78,9 +78,10 @@ it("keeps other tenants out of an occupied rental and its storage", () => {
   const { inventory, plan, registry, ownsStorage } = harbourHomes();
   const town = plan.towns[0]!;
   for (const home of inventory.slice(12)) {
-    const neighbour = inventory.find(
-      (a) => a.spaceId === home.spaceId && a !== home,
-    )!;
+    // Who rents a cottage alone has no neighbour under the same roof; then anyone else is the stranger.
+    const others = inventory.filter((a) => a !== home);
+    const neighbour =
+      others.find((a) => a.spaceId === home.spaceId) ?? others[0]!;
     expect(ownsStorage(neighbour.runtimeId, home.spaceId, home.storage)).toBe(
       false,
     );
@@ -99,7 +100,10 @@ it("keeps other tenants out of an occupied rental and its storage", () => {
       rehearseOvernight(registry, plan, commands, 1).results.map(
         (r) => r.reason,
       ),
-    ).toEqual([null, "bed-taken"]);
+    ).toEqual([
+      null,
+      neighbour.spaceId === home.spaceId ? "bed-taken" : "wrong-bed",
+    ]);
   }
 }, 60000);
 

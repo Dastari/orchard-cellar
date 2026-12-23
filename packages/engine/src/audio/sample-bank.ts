@@ -1,4 +1,5 @@
 import type { CompiledSong, ScheduledVoice } from './sequencer.js';
+import { measurements } from './sample-measurements.js';
 import type { SampleName } from './types.js';
 
 interface Instrument {
@@ -10,7 +11,7 @@ interface Instrument {
 }
 
 const instruments: Record<SampleName, Instrument> = {
-  riff: { roots: [36, 40, 45, 48, 52, 55, 59], alternate: true, attack: 0.004, release: 0.14 },
+  riff: { roots: [36, 40, 45, 48, 52, 55, 59], alternate: true, attack: 0.004, release: 0.25 },
   mute: { roots: [36, 40, 45, 48, 52, 55, 59], alternate: true, attack: 0.002, release: 0.075 },
   picked: { roots: [28, 31, 33, 36, 38, 40], attack: 0.003, release: 0.11 },
   lead: { roots: [48, 52, 55, 59, 64, 67, 72, 74, 77], attack: 0.006, release: 0.38 },
@@ -33,6 +34,7 @@ const instruments: Record<SampleName, Instrument> = {
   shortViolins: { roots: [55, 62, 69, 76, 83], attack: 0.003, release: 0.15 },
   shortViolas: { roots: [48, 55, 62, 69, 76], attack: 0.003, release: 0.15 },
   shortBasses: { roots: [34, 38, 42, 45, 49, 52], attack: 0.004, release: 0.16 },
+  flute: { roots: [60, 64, 69, 72, 76, 81, 84, 88], attack: 0.055, release: 0.62, loop: [1.24, 3.24] },
   harp: { roots: [45, 48, 52, 55, 59, 62, 65, 69, 72, 76], attack: 0.004, release: 0.9 },
   horn: { roots: [36, 43, 50, 53, 57, 60], attack: 0.09, release: 0.32, loop: [1, 2] },
   drum: { roots: [40], attack: 0.003, release: 0.65 },
@@ -48,7 +50,14 @@ export function sampleZone(name: SampleName, midi: number, velocity: number, tak
   const root = instrument.roots.reduce((a, b) => Math.abs(midi - a) <= Math.abs(midi - b) ? a : b);
   const soft = name === 'upright' || name === 'grand' || (name === 'lead' && root !== 67 && root !== 77);
   const layer = instrument.alternate ? '_' + take : soft && velocity < 0.7 ? '_soft' : '';
-  return { instrument, root, file: name + '_' + root + layer + (name === 'cello' ? '.wav' : '.mp3') };
+  const file = name + '_' + root + layer + (name === 'cello' ? '.wav' : '.mp3');
+  const timing = measurements[file];
+  const offset = timing ? Math.max(0, timing.edge / timing.rate - 0.001) : 0;
+  if (timing?.loop) {
+    const loop: [number, number] = [timing.loop[0] / timing.rate, timing.loop[1] / timing.rate];
+    return { instrument: { ...instrument, loop }, root, file, offset };
+  }
+  return { instrument, root, file, offset };
 }
 
 /** One cache per mixer. Resolve velocity zones before humanisation so playback never needs I/O. */
@@ -114,7 +123,7 @@ export class SampleBank {
 
   play(context: BaseAudioContext, voice: ScheduledVoice, output: AudioNode, sources: Set<AudioScheduledSourceNode>): number {
     const { note, start, duration, velocity } = voice;
-    const { instrument, root, file } = sampleZone(voice.channel.sample!, note.midi, note.velocity, note.take);
+    const { instrument, root, file, offset } = sampleZone(voice.channel.sample!, note.midi, note.velocity, note.take);
     const buffer = this.decoded.get(file);
     if (!buffer) throw new Error('Sample was not prepared ' + file);
     // Use audio time, not onended, since the offline renderer schedules ahead.
@@ -138,7 +147,11 @@ export class SampleBank {
       this.steals++;
     }
     const trim = context.createGain();
-    trim.connect(output);
+    if (voice.channel.sample === 'grand' && voice.channel.pan === 0) {
+      const seat = context.createStereoPanner();
+      seat.pan.value = Math.min(0.065, Math.max(-0.065, (note.midi - 60) * 0.002));
+      trim.connect(seat).connect(output);
+    } else trim.connect(output);
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = 2 ** ((note.midi - root) / 12);
@@ -183,7 +196,7 @@ export class SampleBank {
       lfo.frequency.value = 5;
       const onset = start + Math.min(duration, note.effects.vibratoDelay ?? 0);
       depth.gain.setValueAtTime(0, onset);
-      depth.gain.linearRampToValueAtTime(note.effects.vibratoCents, onset + 0.13);
+      depth.gain.linearRampToValueAtTime(note.effects.vibratoCents, onset + Math.min(0.34, duration * 0.32));
       lfo.connect(depth).connect(source.detune);
       lfo.start(start);
       lfo.stop(stop);
@@ -193,7 +206,7 @@ export class SampleBank {
     source.connect(gain).connect(trim);
     sources.add(source);
     source.onended = () => sources.delete(source);
-    source.start(start, (note.effects?.legatoMs ?? 0) / 1000);
+    source.start(start, Math.max(offset, (note.effects?.legatoMs ?? 0) / 1000));
     source.stop(stop);
     return stop;
   }

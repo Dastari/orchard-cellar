@@ -21,7 +21,7 @@ function callbacks(): OverworldUiCallbacks {
     selectHotbar: noop, setTimeFraction: noop, shiftDay: noop, cycleWeather: noop,
     cycleWindDirection: noop, toggleLightingEffects: noop,
     setQuestPinned: noop, abandonQuest: noop, setAudioVolume: noop, setAudioBackground: noop,
-    signOut: noop, quitToTitle: noop, startDelve: noop, exitDelve: noop,
+    signOut: noop, quitToTitle: noop, exitDelve: noop,
     toggleFullscreen: noop, checkForClientUpdate: noop, applyClientUpdate: noop,
     toggleOnlinePlayers: noop, moveInventoryItem: noop, quickMoveInventoryItem: noop,
     quickMoveAllInventoryItems: noop, distributeInventoryItem: noop,

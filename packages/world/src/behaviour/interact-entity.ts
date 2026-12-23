@@ -1,6 +1,5 @@
 import {
   createReadOnlySnapshot,
-  facedTileTarget,
   isBlockedHandlerResult,
   raiseEvent,
   type ActorRef,
@@ -9,7 +8,6 @@ import {
   type BehaviourNpcSnapshot,
   type BehaviourObjectSnapshot,
   type BehaviourTargetSnapshot,
-  type Direction,
   type Effect,
   type ItemRef,
   type NpcRef,
@@ -44,26 +42,6 @@ export const BEHAVIOUR_TARGET_KINDS = [
 ] as const;
 
 export type BehaviourTargetKind = typeof BEHAVIOUR_TARGET_KINDS[number];
-
-/**
- * The legacy placeable reducers and the client both target the exact tile in
- * front of the player. Keep the generic behaviour authority on that contract;
- * a one-tile radial check rejects valid diagonal and off-centre interactions.
- */
-export function placeableTargetMatchesFacingTile(
-  position: {
-    readonly x: number;
-    readonly y: number;
-    readonly facing: Direction;
-    readonly spaceId: string;
-  },
-  target: { readonly spaceId: string; readonly x: number; readonly y: number },
-): boolean {
-  const faced = facedTileTarget(position.x, position.y, position.facing);
-  return target.spaceId === position.spaceId
-    && target.x === faced.tileX
-    && target.y === faced.tileY;
-}
 
 export function isBehaviourTargetKind(value: string): value is BehaviourTargetKind {
   return (BEHAVIOUR_TARGET_KINDS as readonly string[]).includes(value);

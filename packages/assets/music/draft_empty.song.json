@@ -21,6 +21,7 @@
  "channels": [
   {
    "sample": "drum",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 1,
    "pan": 0,
@@ -38,6 +39,7 @@
   },
   {
    "sample": "timpani",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.85,
    "pan": -0.06,
@@ -72,6 +74,7 @@
   },
   {
    "sample": "shortViolas",
+   "articulation": "short",
    "patch": "pluck",
    "vol": 0.58,
    "pan": 0.09,

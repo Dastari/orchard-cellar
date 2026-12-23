@@ -10,7 +10,7 @@ function fixture(adapter: ProcessAdapter): ProcessTimingSource {
   const object = [...registry.objects.values()].find(def => def.components.processor?.processTag === recipe.stationTag)!;
   const topology = processTopologyForObject(object)!;
   const slots: (ItemStack | null)[] = Array.from({ length: topology.slotCount }, () => null);
-  slots[topology.inputSlots[0]!] = { itemKind: recipe.input.item.slice(5), quantity: recipe.input.count * 4 };
+  [recipe.input, ...(recipe.moreInputs ?? [])].forEach((goods, at) => { slots[topology.inputSlots[at]!] = { itemKind: goods.item.slice(5), quantity: goods.count * 4 }; });
   if (recipe.fuelPolicy) slots[topology.fuelSlots[0]!] = { itemKind: recipe.fuelPolicy.acceptedItems[0]!.slice(5), quantity: 8 };
   return { kind: 'process', definitions: [recipe], adapter, durationTicks: 1_200n, startTick: 100n,
     state: { slots, startTick: 100n, lit: true }, options: { topology, ticksPerUnit: 1_200n, minimumBatch: 1, maximumBatch: 100, maxStackForItem: () => 999 } };

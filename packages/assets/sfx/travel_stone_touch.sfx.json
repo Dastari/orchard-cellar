@@ -1,0 +1,59 @@
+{
+  "name": "travel_stone_touch",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -17,
+  "polyphony": 3,
+  "synth": {
+    "wave": "sine",
+    "frequencyHz": 98,
+    "attackMs": 30,
+    "decayMs": 420,
+    "sustain": 0.02,
+    "releaseMs": 240,
+    "slideHzPerSecond": 14,
+    "noiseMix": 0.45,
+    "filter": {
+      "type": "lowpass",
+      "frequencyHz": 420,
+      "q": 0.8
+    },
+    "reverbSend": 0.35
+  },
+  "layers": [
+    {
+      "gainDb": -6,
+      "delayMs": 160,
+      "synth": {
+        "wave": "triangle",
+        "frequencyHz": 293.7,
+        "attackMs": 60,
+        "decayMs": 500,
+        "sustain": 0,
+        "releaseMs": 240,
+        "slideHzPerSecond": 0,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 1200,
+          "q": 0.6
+        },
+        "reverbSend": 0.55
+      }
+    }
+  ],
+  "jitter": {
+    "pitch": [
+      -0.03,
+      0.03
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -0.8,
+      0.4
+    ]
+  }
+}

@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   applyMapEdit,
   createEmptyMapDocument,
+  PAVING_FAMILIES,
   type MapCellPatch,
   type MapDocumentV2,
 } from '@orchard/sim';
@@ -16,7 +18,7 @@ function fakeAsset(name: string): LoadedAsset {
   return {
     image: { name } as unknown as CanvasImageSource,
     anchor: [8, 15],
-    metadata: { animations: {}, variants: { base: frames } },
+    metadata: { animations: {}, variants: { base: frames, blob: frames, over: frames, full: frames, sill: frames } },
   } as unknown as LoadedAsset;
 }
 
@@ -101,6 +103,30 @@ describe('cell part rendering (shared by game and Studio ground chunks)', () => 
     const calls = renderTile(farm, 1, 1);
     expect(calls).toContain('tile_cf_farmland#5');
     expect(calls).not.toContain('tile_cf_farmland#0');
+  });
+
+  it('joins painted paving by itself and lays the stronger family over the weaker one', () => {
+    const at = (tileX: number, tileY: number) => ({ tileX, tileY });
+    const lay = (document: MapDocumentV2, points: readonly { tileX: number; tileY: number }[], family: string) =>
+      paint(document, points, { cellPart: { slot: 'surface', family } });
+    // A trodden way in the grass: ends and the middle of a line, drawn on the grass that is there.
+    const trail = lay(base, [at(1, 2), at(2, 2), at(3, 2)], 'village_trail');
+    const ways = [1, 2, 3].map((x) => renderTile(trail, x, 2));
+    expect(ways.map((calls) => calls.at(-1))).toEqual(['tile_village_trail#2', 'tile_village_trail#16', 'tile_village_trail#13']);
+    expect(ways[0]).toContain('tile_cf_grass_1_middle#0');
+    expect(renderTile(trail, 2, 1).some((call) => call.startsWith('tile_village'))).toBe(false);
+    // Setts beside packed earth: both run on, and the earth carries the border of the setts.
+    const street = lay(lay(base, [at(1, 1), at(1, 2), at(1, 3)], 'village_yard'), [at(2, 1), at(2, 2), at(2, 3)], 'village_setts');
+    expect(renderTile(street, 1, 2).filter((call) => call.startsWith('tile_village'))).toEqual(['tile_village_yard#12', 'tile_village_setts#4']);
+    expect(renderTile(street, 2, 2).filter((call) => call.startsWith('tile_village'))).toEqual(['tile_village_setts#26']);
+  });
+
+  it('has a paving picture for every frame the rules can ask for', () => {
+    for (const { assetId, paved, label } of PAVING_FAMILIES) {
+      const { frames } = JSON.parse(readFileSync(new URL(`../../assets/tiles/village/${assetId}.tile.json`, import.meta.url), 'utf8')) as { frames: Record<string, readonly unknown[]> };
+      expect([label, frames['over']!.length, frames['full']!.length]).toEqual([label, 47, 7]);
+      if (paved) expect([label, frames['blob']!.length, frames['sill']!.length]).toEqual([label, 47, 20]);
+    }
   });
 
   it('leaves maps without parts on the historical fast path', () => {

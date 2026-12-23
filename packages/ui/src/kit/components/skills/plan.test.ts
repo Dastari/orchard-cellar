@@ -31,7 +31,7 @@ describe('the state of the skills', () => {
     expect([state.used, state.left]).toEqual([4, 1]); expect(state.skills.get('piercing_shot')).toMatchObject({ planned: 1, state: 'open', fits: false }); expect(skillStatus(state, state.skills.get('piercing_shot')!).title).toBe('This skill is planned');
   });
   it('keeps the skill under the finger in place while points are added to it', () => {
-    const model = player(9, {}, 'magic'), top = skillsToLearn(readSkillTrack(model, 'magic'))[0]!;
+    const model = player(10, {}, 'magic'), top = skillsToLearn(readSkillTrack(model, 'magic'))[0]!;
     for (let rank = 1; rank < top.max; rank += 1) {
       const steps = Array.from({ length: rank }, (_, index) => ({ id: top.id, rank: index + 1 })), list = skillsToLearn(readSkillTrack(model, 'magic', steps));
       expect(list[0]!.id).toBe(top.id); expect(list.some(skill => skill.planOpens)).toBe(true);

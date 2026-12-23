@@ -1,10 +1,11 @@
+import { readdirSync } from 'node:fs';
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { SPELL_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
 import type { SpellEffect, SpellView } from '@orchard/engine/spell-effects';
-import { FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
+import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL as U, spellBook } from '@orchard/sim';
 import { WIDE_RAIN } from '@orchard/sim/pixel-magic';
-import type { MagicCast } from '@orchard/world-bindings/types';
+import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { MAX_STAGED_SPELLS, SpellStage, type MagicAnchor, type SpellSceneInput } from './spell-stage.js';
 
@@ -16,7 +17,7 @@ const cast = { id: 1n, owner: owner('caster'), spaceId: 1, x: 24 * U, y: 48 * U,
   start: 10n, release: 16n, impact: 23n, expires: 55n, cells: 0, power: 0, target: 0n } as MagicCast;
 const charge = { ...cast, release: 0n, impact: 0n, expires: 0n } as MagicCast;
 const standing: MagicAnchor = { x: 24, y: 48, hand: { x: 31, y: 40 }, tip: { x: 36, y: 22 }, holding: true };
-const input = (rows: MagicCast[], tick: number, more: Partial<SpellSceneInput> = {}): SpellSceneInput => ({ rows, space: 1, tick, anchors: new Map([['caster', standing]]), project: () => 0, own: 'caster', centreX: 72, centreY: 40, calm: false, ...more });
+const input = (rows: MagicCast[], tick: number, more: Partial<SpellSceneInput> = {}): SpellSceneInput => ({ rows, book: spellBook(bootstrapContentRegistry()), space: 1, tick, anchors: new Map([['caster', standing]]), project: () => 0, own: 'caster', centreX: 72, centreY: 40, calm: false, ...more });
 const show = (rows: MagicCast[], tick: number, more?: Partial<SpellSceneInput>, stage = new SpellStage()): SpellView[] => { stage.update(input(rows, tick, more)); return [...stage.views()]; };
 /** Everything the stage puts into the world, in the painter's order, without light. */
 function picture(stage: SpellStage, between: (context: CanvasRenderingContext2D) => void = () => undefined): Buffer {
@@ -38,12 +39,29 @@ it('knows where a flight began for someone who comes in the middle of it', () =>
   const [view] = show([cast], 19); expect(view!.places.origin).toEqual({ x: 36, y: 22 }); expect(view!.places.head.x).toBeGreaterThan(36);
   const [alone] = show([cast], 19, { anchors: new Map() }); expect(alone!.places.origin.x).toBeGreaterThan(24); expect(alone!.places.origin.x).toBeLessThan(40);
 });
-it('takes over the further targets of a cast, and starts at the feet when the definition says so', () => {
+it('goes on to the creatures that the cast names after its target, also to one that just fell', () => {
+  const stage = new SpellStage(), where = new Map([[7n, { x: 80, y: 30 }], [8n, { x: 60, y: 20 }]]);
+  const target = (id: bigint, fallen?: boolean) => id === 8n && !fallen ? undefined : where.get(id);
+  const spark = { ...cast, spell: 'spark', target: 5n, subject: '5,7,8', impact: 17n, cells: 3 } as MagicCast;
+  const [view] = show([spark], 18, { target, project: () => 4 }, stage);
+  expect([...view!.cells.slice(0, view!.cellCount * 2)]).toEqual([80, 26, 60, 16]); expect(picture(stage).some(Boolean)).toBe(true);
+  show([{ ...spark, impact: 0n, release: 0n, expires: 0n, subject: '' }], 15, { target }, new SpellStage());
+});
+it('starts at the feet when the definition says so', () => {
   const step: SpellEffect = { ...SPELL_EFFECTS.get('fire')!, id: 'fire', start: 'caster' }, stage = new SpellStage(new Map([['fire', step]]));
-  const points = (id: bigint): readonly { x: number; y: number }[] | undefined => id === 1n ? [{ x: 80, y: 30 }, { x: 60, y: 20 }] : undefined;
-  const [view] = show([charge], 14, { points }, stage); picture(stage); expect(view!.places.origin).toEqual({ x: 24, y: 40 });
-  expect(view!.cellCount).toBe(2); expect([...view!.cells.slice(0, 4)]).toEqual([80, 30, 60, 20]);
-  show([cast], 19, { points: () => undefined }, stage); expect(view!.cellCount).toBe(0); expect(view!.places.origin).toEqual({ x: 24, y: 40 });
+  const [view] = show([charge], 14, {}, stage); picture(stage); expect(view!.places.origin).toEqual({ x: 24, y: 40 });
+  show([cast], 19, {}, stage); expect(view!.places.origin).toEqual({ x: 24, y: 40 });
+});
+it('keeps a state on its bearer until the row goes, and shows none for a kind it does not know', () => {
+  const stage = new SpellStage(), state = { id: 'npc:5|wet', spaceId: 1, subject: 'npc:5', kind: 'wet', amount: 0, since: 10n, until: 200n, owner: owner('caster') } as SpellState;
+  const at = (x: number) => ({ target: () => ({ x, y: 50 }), project: () => 6 });
+  const [view] = show([], 40, { states: [state], ...at(50) }, stage); expect(view!.places.caster).toEqual({ x: 50, y: 44 }); expect(picture(stage).some(Boolean)).toBe(true);
+  show([], 41, { states: [state], ...at(70) }, stage); expect(view!.places.caster.x).toBe(70);
+  const player = { ...state, id: 'player:caster|mending', subject: 'player:caster', kind: 'mending' };
+  expect(show([], 42, { states: [state, player, { ...state, id: 'object:1|fed', kind: 'fed', subject: 'object:1' }], ...at(70) }, stage).map(({ effect }) => effect.id)).toEqual(['wet', 'mending']);
+  // A bearer who is out of the picture has none; a row that goes fades out.
+  expect(show([], 43, { states: [player], anchors: new Map(), ...at(70) }, stage).map(({ effect }) => effect.id)).toEqual(['wet']);
+  expect(show([], 44, { ...at(70) }, stage).map(({ ended }) => ended)).toEqual([43, 44]); show([], 90, at(70), stage); expect(show([], 91, at(70), stage)).toEqual([]);
 });
 it('follows a caster who walks while gathering, by the offset of the tip in the last picture', () => {
   const stage = new SpellStage(); show([charge], 12, undefined, stage);
@@ -92,8 +110,10 @@ it('lets each wisp float behind its own caster and let go when it is taken away'
   show([other], 91, { anchors }, stage); expect(a!.ended).toBe(91); expect([...stage.views()]).toHaveLength(2); show([other], 110, { anchors }, stage); expect([...stage.views()]).toHaveLength(1);
 });
 it('draws the thing in the hand only for a figure that does not hold it, and always for a scroll', () => {
-  const pixels = (row: MagicCast, anchor: MagicAnchor): number => { const stage = new SpellStage(); show([row], 10.2, { anchors: new Map([['caster', anchor]]) }, stage); const data = picture(stage); let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i]! > 0 ? 1 : 0; return n; };
+  const pixels = (row: MagicCast, anchor: MagicAnchor, more: Partial<SpellSceneInput> = {}): number => { const stage = new SpellStage(); show([row], 10.2, { anchors: new Map([['caster', anchor]]), ...more }, stage); const data = picture(stage); let n = 0; for (let i = 3; i < data.length; i += 4) n += data[i]! > 0 ? 1 : 0; return n; };
   const bare = { ...standing, holding: false }; expect(pixels(charge, bare)).toBeGreaterThan(pixels(charge, standing) + 20);
+  // Whoever is travelling just now is drawn as light, and leaves no staff behind.
+  expect(pixels(charge, bare, { passing: id => id === 'caster' })).toBe(pixels(charge, standing));
   const scroll = { ...charge, spell: 'wisp', focus: 'wisp_scroll' } as MagicCast; expect(pixels(scroll, standing)).toBe(pixels(scroll, bare));
 });
 it('starts from the tip that the figure has in this very picture', () => {
@@ -113,11 +133,19 @@ it('puts marks below everyone, the blast in front of its victim, and keeps the l
 });
 it('plays the sound of a phase once, and none for what was over before we came', () => {
   const stage = new SpellStage(), heard: string[] = []; stage.sound = name => heard.push(name);
-  for (let tick = 11; tick < 40; tick += .4) show([tick < 16 ? charge : cast], tick, undefined, stage); expect(heard).toEqual(['tool_swing', 'tool_clink']);
+  for (let tick = 11; tick < 40; tick += .4) show([tick < 16 ? charge : cast], tick, undefined, stage); expect(heard).toEqual(['spell_fire', 'spell_fire_hit']);
   const late = new SpellStage(); late.sound = name => heard.push(name); show([cast], 40, undefined, late); show([cast], 41, undefined, late); expect(heard).toHaveLength(2);
 });
 it('lights the caster, the flight and the hit, and nothing that is hidden', () => {
   const lights = (row: MagicCast, tick: number, more?: Partial<SpellSceneInput>) => { const stage = new SpellStage(), list: { worldX: number; worldY: number }[] = []; show([row], tick, more, stage); stage.pushLights(list as never); return list; };
   expect(lights(charge, 14)[0]).toMatchObject({ worldX: 36, worldY: 22 }); expect(lights(cast, 22)[0]!.worldX).toBeGreaterThan(80); expect(lights(cast, 24)[0]).toMatchObject({ worldX: 104, worldY: 41 });
   expect(lights(cast, 24, { visible: () => false })).toHaveLength(0);
+});
+it('finds the look and the sounds that every spell row names', () => {
+  const recorded = new Set(readdirSync(new URL('../../assets/sfx/', import.meta.url)).map(file => file.replace('.sfx.json', '')));
+  const { spells } = spellBook(bootstrapContentRegistry()); expect(spells.size).toBeGreaterThan(0);
+  for (const row of spells.values()) {
+    expect(SPELL_EFFECTS.has(row.effect), row.id).toBe(true);
+    for (const name of Object.values(row.sounds ?? {})) expect(recorded, row.id).toContain(name);
+  }
 });

@@ -43,10 +43,7 @@ export function placeableObjectDefinition(
 }
 
 function stationFromTags(tags: readonly string[]): PlaceableDefinition['station'] {
-  if (tags.includes('station.workbench')) return 'workbench';
-  if (tags.includes('station.furnace')) return 'furnace';
-  if (tags.includes('station.anvil')) return 'anvil';
-  return tags.includes('station.campfire') ? 'campfire' : null;
+  return tags.find((tag) => tag.startsWith('station.'))?.slice('station.'.length) ?? null;
 }
 
 export function runtimePlaceableDefinition(

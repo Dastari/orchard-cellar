@@ -21,7 +21,7 @@ import {
   worldArtVersion,
   worldAtlasVariants,
 } from '@orchard/ui';
-import { loadMapEditorArt } from '../packages/engine/src/overworld-art.js';
+import { drawOverworldMerchant, loadMapEditorArt } from '../packages/engine/src/overworld-art.js';
 import { setWorldAssetPresentation } from '../packages/engine/src/world-asset-presentation.js';
 import { UnifiedRenderer } from '../packages/engine/src/renderer.js';
 import { GroundChunkCache } from '../packages/engine/src/ground-cache.js';
@@ -67,11 +67,12 @@ import {
   drawWardenCrest,
 } from '../packages/engine/src/combat-telegraph.js';
 import { drawFishingLine } from '../packages/engine/src/fishing-line.js';
-import { defaults as magicDefaults, paintMagic } from '../packages/engine/src/pixel-magic.js';
 import {
   createTerrainCutawayMask,
   drawWithTerrainCutaway,
 } from '../packages/engine/src/terrain-cutaway.js';
+import { drawWorldResident, npcLook, warmResidentSheets } from '../packages/client/src/gameplay-residents.js';
+import { loadAuthoredNpcArt } from '../packages/engine/src/authored-npc-art.js';
 import { snapGameplayCamera } from '../packages/client/src/gameplay-camera.js';
 import { createGameplayPainter, sortGameplayWorldDepthItems } from '../packages/client/src/gameplay-painter.js';
 import { Exploration, sightCircle, visibleGround } from '../packages/client/src/exploration.js';
@@ -80,7 +81,7 @@ import { buildSpaceScene, SPACE_SCENES } from './world-detail-scenes.js';
 import { createNativeIslandRenderer } from './native-island-preview/core.js';
 import { cinderwakeDesign, willowharbourDesign } from './native-island-scenes.js';
 
-const registry = bootstrapContentRegistry();
+let registry = bootstrapContentRegistry();
 const art = await loadMapEditorArt(undefined, undefined, registry);
 const displayCanvas = document.querySelector('canvas');
 const renderer = new UnifiedRenderer(displayCanvas);
@@ -305,6 +306,10 @@ window.setupIsland = async function ({
   at = null,
   artBudget = undefined,
   noon = false,
+  /** Day of the calendar with its fraction, for pictures at a chosen hour. */
+  day = noon ? 45.25 : 45.506,
+  /** Map lamps draw and shine from the map itself, as in an offline preview. */
+  mapLamps = false,
 }) {
   selectBackend(backend);
   setWorldArtBudget(artBudget);
@@ -333,7 +338,7 @@ window.setupIsland = async function ({
 
   // Start at summer dusk (~18:08) so sun directional shadows, authored streetlamps,
   // animated beacons/lava, and flickering flame lights are ALL simultaneously active.
-  const baseDayTick = Math.floor(AUTHORITY_TICKS_PER_DAY * (noon ? 45.25 : 45.506));
+  const baseDayTick = Math.floor(AUTHORITY_TICKS_PER_DAY * day);
 
   const projectionAt = (worldX, worldFootY) => terrainProjectedDepthAtFoot(terrain, worldX, worldFootY);
   const projectionFromElevation = (elevation) => terrainProjectedDepthForElevation(terrain, elevation);
@@ -358,7 +363,8 @@ window.setupIsland = async function ({
     const dy = moving ? Math.round(activeFixture.scrollRadiusY * Math.sin(i / 24)) : 0;
     const localX = activeFixture.anchorX + dx;
     const localY = activeFixture.anchorY + dy;
-    const projectedLocalY = terrainProjectedWorldYAtFoot(terrain, localX, localY);
+    // A picture taken in parts keeps one camera, whatever height its middle has.
+    const projectedLocalY = activeFixture.levelCamera ? localY : terrainProjectedWorldYAtFoot(terrain, localX, localY);
 
     const frame = renderer.beginWorld(clampedZoom);
     const ctx = frame.world;
@@ -494,7 +500,7 @@ window.setupIsland = async function ({
 
     // 4. Celestial directional shadow pass & moving actor casters
     const tCelestialStart = performance.now();
-    const movingCasters = celestialPass.renderer
+    const movingCasters = celestialPass.renderer && !mapLamps
       ? createMovingActorCasters(localX, localY, i, terrain, celestialPass.renderer.mapper)
       : [];
     if (seasonal) {
@@ -621,7 +627,7 @@ window.setupIsland = async function ({
       scale,
       timeMs,
       calendarTick,
-      materializedStreetlamps: true,
+      materializedStreetlamps: !mapLamps,
       contentRegistry: registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
       enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item),
@@ -725,6 +731,7 @@ window.setupIsland = async function ({
   }
 
   activeRunner = {
+    groundPending: () => groundCache.waiting.size + groundCache.provisional.size > 0,
     resetScenario(fog) {
       if (fog) resetExploration(activeFixture.anchorX, activeFixture.anchorY);
       celestialPass.clearStatic();
@@ -777,6 +784,25 @@ window.setupIsland = async function ({
     worldPassHeight: renderer.worldHeight,
     zoom: clampedZoom,
     worldScale,
+  };
+};
+
+/** Looks at another place of the scene that is already set up; `actors` are townsfolk to stand about. */
+window.lookAt = async function ({ x, y, actors }) {
+  activeFixture = { ...activeFixture, anchorX: x * 16, anchorY: y * 16, levelCamera: true };
+  if (!actors) return;
+  await warmResidentSheets();
+  await loadAuthoredNpcArt(art, [...registry.npcs.values()]);
+  const people = new Map([...registry.npcs.values()].map((npc) => [npc.runtimeKind, npc]));
+  activeFixture.enqueue = ({ context, cameraX, cameraY, scale, enqueue }) => {
+    for (const [i, actor] of actors.entries()) {
+      const worldX = actor.x * 16 + 8, worldY = actor.y * 16 + 14, facing = actor.facing ?? 'down', activity = actor.activity ?? 'idle';
+      const look = npcLook(people.get(actor.kind) ?? null, activity);
+      enqueue(worldX, worldY, { footY: worldY, tie: `actor:${i}`, draw: () => {
+        if (!drawWorldResident(context, look, worldX, worldY, facing, false, i, cameraX, cameraY, scale))
+          drawOverworldMerchant(context, art, worldX, worldY, facing, false, i, cameraX, cameraY, scale, actor.kind, activity);
+      } });
+    }
   };
 };
 
@@ -872,14 +898,15 @@ window.runScenario = async function ({ moving, fog, warmup = 20, count = 120 }) 
 };
 
 /** Draws until no redrawn art is on its way and the ground chunks have taken it in. */
-window.settleArt = async function ({ moving, fog, limit = 900 }) {
+window.settleArt = async function ({ moving, fog, limit = 900, quietFrames = 40 }) {
   let quiet = 0;
   let version = -1;
-  for (let i = 0; i < limit && quiet < 40; i++) {
+  for (let i = 0; i < limit && quiet < quietFrames; i++) {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     activeRunner.stepFrame(moving ? i : 24, { moving, fog });
     const art = worldArtDiagnostics();
     quiet = art.bands === art.ready && version === worldArtVersion() ? quiet + 1 : 0;
+    if (quietFrames < 40 && activeRunner.groundPending() && quiet < 40) quiet = Math.min(quiet, quietFrames - 1);
     version = worldArtVersion();
   }
   return worldArtDiagnostics();
@@ -927,16 +954,6 @@ function drawEffects(ctx, scale) {
     start: { x: 150 * scale, y: 110 * scale }, target: { x: 200 * scale, y: 135 * scale },
     elapsedMs: 2000, timeMs: 500, pixelScale: scale,
   });
-  ctx.save();
-  ctx.scale(scale, scale);
-  const styles = { fire: magicDefaults('fire'), rain: magicDefaults('rain'), wisp: magicDefaults('wisp') };
-  ['fire', 'rain', 'wisp'].forEach((spell, i) => {
-    const origin = { x: 220 + i * 45, y: 130 };
-    const head = { x: origin.x + 18, y: 124 };
-    paintMagic(ctx, [{ id: i, spell, start: 0, release: 4, impact: 8, origin, head, cells: [head] }], 10, undefined, styles);
-    paintMagic(ctx, [{ id: i, spell, start: 0, origin, head: { x: origin.x, y: 150 }, cells: [] }], 4, undefined, styles);
-  });
-  ctx.restore();
   const filters = [
     'none', 'brightness(42%) saturate(55%)', 'brightness(2.15) saturate(0.25)', 'brightness(210%) saturate(40%)',
     'brightness(1.15)', 'grayscale(0.7) sepia(1) hue-rotate(315deg) saturate(3)',

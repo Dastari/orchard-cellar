@@ -34,7 +34,6 @@ function callbacks(): OverworldUiCallbacks {
     setLightingQuality: vi.fn(),
     signOut: vi.fn(),
     quitToTitle: vi.fn(),
-    startDelve: vi.fn(),
     exitDelve: vi.fn(),
     toggleFullscreen: vi.fn(),
     checkForClientUpdate: vi.fn(),
