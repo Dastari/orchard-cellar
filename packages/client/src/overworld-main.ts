@@ -193,7 +193,7 @@ import {
 import { AvatarAnimationController, LocalActionPresentation, FrameVisualTickClock, PresentationCorrection, ProjectileSnapshotBuffer, RemoteSnapshotBuffer, RenderTickClock, VisualTickClock, presentationAuthorityTick, type SampledProjectile, type SampledRemote } from './net/netcode.js';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, drawOverworldPlaceable, drawPlayerHeadPortrait, drawPlayerPaperDoll, drawNpcPortrait, drawUiAsset, horseJumpPose, loadOverworldArt, type WorldVisualBounds } from '@orchard/engine/overworld-art';
 import { cameraAxisOffset, cameraAxisOffsetWithStartPadding } from '@orchard/engine/camera';
-import { snapGameplayCamera } from './gameplay-camera.js';
+import { gameplayAnchorOffset, snapGameplayCamera } from './gameplay-camera.js';
 import { clientLiveRowObstacles, createClientCollisionMap } from '@orchard/engine/collision';
 import { composeChunkCollisionMaps } from './chunk-collision-composition.js';
 import { drawAnimatedTerrain } from '@orchard/engine/animated-terrain';
@@ -5312,6 +5312,9 @@ function renderFrame(alpha = 1): void {
     // The plate of a Delve run hangs over the north wall, where a door may be.
     lightingPreview?.cameraY ?? cameraAxisOffsetWithStartPadding(projectedLocalY + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
   );
+  // Names and speech stand on the same world-pass pixel as the figure under them.
+  const anchorOffsetX = (worldX: number): number => gameplayAnchorOffset(worldX, cameraX, scale);
+  const anchorOffsetY = (worldY: number): number => gameplayAnchorOffset(worldY, cameraY, scale);
   latestCameraX = cameraX;
   latestCameraY = cameraY;
   latestRenderedZoom = worldZoom;
@@ -6464,8 +6467,8 @@ function renderFrame(alpha = 1): void {
   let feedbackHint: GameFeedbackModel['world']['hint'] = null;
   let feedbackFishing: GameFeedbackModel['world']['fishing'] = null;
   const feedbackNames = !interfaceHidden && nameplatesVisible ? nameplates.map((nameplate) => ({
-    x: (nameplate.x - cameraX) * worldZoom / uiScale,
-    y: (nameplate.y - cameraY - 42) * worldZoom / uiScale,
+    x: anchorOffsetX(nameplate.x) * worldZoom / uiScale,
+    y: (anchorOffsetY(nameplate.y) - 42) * worldZoom / uiScale,
     text: nameplate.name, ...(nameplate.offline === true ? { offline: true } : {}),
   })) : [];
   if (!interfaceHidden && snapshot.fishingCast !== null && snapshot.identityHex !== null) {
@@ -6651,8 +6654,8 @@ function renderFrame(alpha = 1): void {
       const worldY = npcSpeaker !== undefined
         ? npcSpeaker.y / FIXED_UNITS_PER_PIXEL
         : renderedPosition?.y ?? (livePosition?.y ?? speech.y) / FIXED_UNITS_PER_PIXEL;
-      const screenX = (worldX - cameraX) * worldZoom / uiScale;
-      const screenY = (worldY - cameraY) * worldZoom / uiScale;
+      const screenX = anchorOffsetX(worldX) * worldZoom / uiScale;
+      const screenY = anchorOffsetY(worldY) * worldZoom / uiScale;
       const onScreen = screenX >= 0 && screenX <= canvasUiWidth
         && screenY >= 0 && screenY <= canvasUiHeight;
       if (!onScreen && speech.kind !== 'shout') continue;
@@ -6686,8 +6689,8 @@ function renderFrame(alpha = 1): void {
       if (renderedPosition === undefined && livePosition === undefined) continue;
       const worldX = renderedPosition?.x ?? livePosition!.x / FIXED_UNITS_PER_PIXEL;
       const worldY = renderedPosition?.y ?? livePosition!.y / FIXED_UNITS_PER_PIXEL;
-      const screenX = (worldX - cameraX) * worldZoom / uiScale;
-      const screenY = (worldY - cameraY) * worldZoom / uiScale;
+      const screenX = anchorOffsetX(worldX) * worldZoom / uiScale;
+      const screenY = anchorOffsetY(worldY) * worldZoom / uiScale;
       if (screenX < 0 || screenX > canvasUiWidth || screenY < 0 || screenY > canvasUiHeight) continue;
       const anchor: EdgeSpeechAnchor = {
         x: screenX,
@@ -6700,8 +6703,8 @@ function renderFrame(alpha = 1): void {
     const ownAnchor = snapshot.identityHex === null ? undefined : renderedPlayerAnchors.get(snapshot.identityHex);
     if (thought !== null && ownAnchor !== undefined
       && (snapshot.clock?.authorityTick ?? 0n) <= thought.expiresTick) {
-      const screenX = (ownAnchor.x - cameraX) * worldZoom / uiScale;
-      const screenY = (ownAnchor.y - cameraY) * worldZoom / uiScale;
+      const screenX = anchorOffsetX(ownAnchor.x) * worldZoom / uiScale;
+      const screenY = anchorOffsetY(ownAnchor.y) * worldZoom / uiScale;
       const anchor: EdgeSpeechAnchor = {
         x: screenX,
         y: screenY - speechBubbleHeadOffset(worldZoom, uiScale, localMount(snapshot) !== null),

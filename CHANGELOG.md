@@ -7,6 +7,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Seen from the side, a carried bow is in the front hand and points the way you look. It pointed behind you.
 - Crafting by hand shows a work cloth and only counts what your hands can make. The workbench appears when you stand at one.
 - The strip with the account name and the keyboard hints under the camp is gone.
+- Names and speech bubbles move smoothly with the person they belong to. They used to hop beside you as you walked.
 - Ground you remember outside your sight fades evenly into the dark. The loose tan, grey and teal squares there are gone.
 - Coal lasts about thirty times longer in a boiler: 200 seconds a piece. One jug of must by steam costs three coal, or two when a gearbox turns the press at double speed. A waterwheel still costs nothing to run.
 - Every screen of the Cellar Delve is new, painted in twice the detail: the entrance, choosing a boon, the Trader, the way through the rooms and both endings. They fit a computer, a phone and a phone on its side.
