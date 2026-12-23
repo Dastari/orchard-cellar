@@ -38,6 +38,7 @@ export const ActiveDialogue = __t.object("ActiveDialogue", {
   dialogueId: __t.string(),
   nodeId: __t.string(),
   socialGreeting: __t.string(),
+  judgedTick: __t.u64(),
 });
 export type ActiveDialogue = __Infer<typeof ActiveDialogue>;
 
