@@ -27,6 +27,7 @@ function oldIsland(): MapDocumentV3 {
 const ART = { assetId: 7, name: 'prop_cf_cliff_waterfall' };
 const tables = {
   world_resource: [{ id: 1, kind: 'tree_oak', tileX: 415, tileY: 474 }, { id: 2, kind: 'tree_birch', tileX: 380, tileY: 380 }, { id: 3, kind: 'fish_pool', tileX: 500, tileY: 421 }, { id: 4, kind: 'tree_oak', tileX: 430, tileY: 349, spaceId: 3 }, { id: 5, kind: 'ore_copper', tileX: 470, tileY: 440 }],
+  world_npc: [{ id: 6, kind: 'duck', x: 415 * 256 + 128, y: 473 * 256 + 128, homeX: 415 * 256 + 128, homeY: 473 * 256 + 128 }],
   world_placeable: [{ id: 9, definitionId: 'object:chest', tileX: 419, tileY: 420 }],
 };
 
@@ -42,9 +43,9 @@ describe('mending the main island', () => {
   });
 
   it('keeps what stands on the island where it is, dry or wet, and the travel stones dry', () => {
-    expect(change.plan.ground(500, 421)).toBe('fresh_water');
+    expect(change.plan.ground(500, 421)).toBe('fresh_water'); expect(before.cells['415,473']?.biome).toBe('freshwater'); expect(change.plan.ground(415, 473)).toBe('fresh_water');
     for (const [x, y] of [[419, 420], [419, 440]] as const) expect(change.plan.ground(x, y)).toBe('grass');
-    expect(rowsUnderMapChange(before, change.document, tables, { minX: 224, minY: 224, maxX: 607, maxY: 607 }, [380, 400]).rows.filter(({ fate }) => fate !== 'stays')).toEqual([]);
+    expect(rowsUnderMapChange(before, change.document, tables, { minX: 224, minY: 224, maxX: 607, maxY: 607 }, [380, 400]).rows.filter(({ table, fate }) => fate !== 'stays' && table !== 'world_npc')).toEqual([]);
   }, 60_000);
 
   it('opens the desert, with dry grass between it and the grass', () => {

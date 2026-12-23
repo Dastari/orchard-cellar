@@ -29,7 +29,7 @@ import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta,
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
-import { solidTiles } from '../main-island/change.js';
+import { solidTiles, WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_ISLAND } from '../main-island/ground.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
@@ -115,9 +115,10 @@ export function thingsKey(tables: RowTables, { minX, minY, maxX, maxY }: Place =
 }
 const ANIMALS: ReadonlySet<string> = new Set(['chicken', 'rooster', 'pig', 'sheep', 'horse', 'cow', 'butterfly', 'snail', 'frog', 'duck', 'goose', 'swan', 'mouse', 'capybara', 'camel', 'scarab', 'vulture', 'bee']);
 /** The walkers that stand on one of `solid` right now. `deep`: the tiles of it with no free tile beside them. An animal at the edge walks out by
- * itself, the world allows every step out of a wall; on a whole island of animals one of them always stands at some edge. */
+ * itself, the world allows every step out of a wall; on a whole island of animals one of them always stands at some edge. Water birds are at home on
+ * water, the only solid ground that ever comes where they sit. */
 export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: ReadonlySet<string> = solid): string[] {
-  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0)
+  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !WATER_BIRDS.has(String(row.kind)))
     .map(row => ({ animal: ANIMALS.has(String(row.kind)), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person, animal or boat'} at ${tile}`));
 }
 class NeedsDecision extends Error {}

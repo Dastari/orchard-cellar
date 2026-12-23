@@ -46,6 +46,8 @@ describe('publishing the village', () => {
     const solid = new Set([`${minX + 5},${minY + 5}`]);
     const tables = { player_position: [feet(minX + 5, minY + 5), feet(minX + 6, minY + 5), feet(minX + 5, minY + 5, 9)], world_npc: [feet(minX + 5, minY + 5)], world_placeable: [{ id: 1, tileX: minX, tileY: minY, spaceId: 0 }] };
     expect(walkersOn(tables, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`, `a person, animal or boat at ${minX + 5},${minY + 5}`]);
+    // A duck is at home on the water that comes back under it.
+    expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'duck' }] }, solid)).toEqual([]);
     const key = thingsKey(tables);
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);

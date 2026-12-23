@@ -14,6 +14,8 @@ export interface MovedTree { readonly id: string; readonly kind: string; readonl
 export interface Fixed { readonly tiles: readonly (readonly [number, number])[]; readonly areas: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] }
 export interface MainIslandChange { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[]; readonly rocks: number; readonly faultsBefore: readonly TerrainFault[]; readonly faultsAfter: readonly TerrainFault[] }
 
+/** Birds that live on the water. They sit still there, so their lake keeps its water under them. */
+export const WATER_BIRDS: ReadonlySet<string> = new Set(['duck', 'goose', 'swan']);
 /** The world lets a map move these, and nothing else. */
 export const isWildTree = (row: Row): boolean => /^tree_/u.test(String(row.kind));
 const AREA: readonly (readonly [number, number])[] = Array.from({ length: 25 * 25 }, (_, i) => [i % 25 - 12, Math.floor(i / 25) - 12] as const)
@@ -74,11 +76,12 @@ export function wayBack(map: MapDocumentV3, tables: RowTables): MapDocumentV3 {
 /** `tables` are the rows of the world: whatever is not a wild tree keeps its tile dry, or wet, as it is. So does everything in `fixed`. */
 export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: Fixed, art: ArtEntry, assetRegistryRevision: string): MainIslandChange {
   if (map.objects.some(({ id }) => id === FALL_OBJECT)) throw new Error('the main island is already mended');
-  const keep = new Set<string>([...fixed.tiles.map(([x, y]) => key(x, y)), ...map.objects.map(({ tileX, tileY }) => key(tileX, tileY)),
+  const homes = (tables.world_npc ?? []).filter(row => WATER_BIRDS.has(String(row.kind)) && Number(row.spaceId ?? 0) === 0).map(row => key(Math.floor(Number(row.homeX) / TILE_SIZE_FIXED), Math.floor(Number(row.homeY) / TILE_SIZE_FIXED)));
+  const keep = new Set<string>([...homes, ...fixed.tiles.map(([x, y]) => key(x, y)), ...map.objects.map(({ tileX, tileY }) => key(tileX, tileY)),
     ...Object.values(tables).flatMap(rows => rows.filter(row => row.tileX !== undefined && Number(row.spaceId ?? 0) === 0 && !isWildTree(row)).map(row => key(Number(row.tileX), Number(row.tileY))))]);
   // Coasts and rocks stay two tiles away from every thing, and five from what people built, from the stones, the ferry and the camps.
   const quiet = new Set<string>(), around = (x: number, y: number, far: number) => { for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) quiet.add(key(x + dx, y + dy)); };
-  const pools = new Set((tables.world_resource ?? []).filter(row => row.kind === 'fish_pool').map(row => key(Number(row.tileX), Number(row.tileY))));
+  const pools = new Set([...homes, ...(tables.world_resource ?? []).filter(row => row.kind === 'fish_pool').map(row => key(Number(row.tileX), Number(row.tileY)))]);
   for (const tile of keep) { const [x, y] = tile.split(',').map(Number) as [number, number]; around(x, y, pools.has(tile) ? 1 : 2); }
   for (const [x, y] of fixed.tiles) around(x, y, 5);
   for (const [table, rows] of Object.entries(tables)) if (table !== 'world_resource') for (const row of rows) if (row.tileX !== undefined && Number(row.spaceId ?? 0) === 0) around(Number(row.tileX), Number(row.tileY), 5);
