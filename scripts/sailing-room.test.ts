@@ -10,7 +10,7 @@ const island = (mouth: number): CollisionMap => {
   });
   return { width: size, height: size, blocked };
 };
-const look = (mouth: number) => { const map = island(mouth), water = measureWater(map), out = waysOut(water); return { map, water, out, at: (hull: 0 | 1) => spotReport({ name: 'harbour', tileX: 38, tileY: 42, reach: 3 }, HULLS[hull]!, map, water, out) }; };
+const look = (mouth: number) => { const map = island(mouth), water = measureWater(map), out = waysOut(water); return { map, water, out, at: (hull: 0 | 1 | 2) => spotReport({ name: 'harbour', tileX: 38, tileY: 42, reach: 3 }, HULLS[hull]!, map, water, out) }; };
 
 describe('room for ships', () => {
   it('measures the narrowest place on the way out and where it is', () => {
@@ -23,7 +23,7 @@ describe('room for ships', () => {
   });
   it('knows that a mouth can be too narrow for the bigger hull alone', () => {
     const { at } = look(2);
-    expect([at(0).away, at(1).away]).toEqual([true, false]);
+    expect([at(0).away, at(2).away]).toEqual([true, false]);
     expect(look(0).at(0)).toMatchObject({ floats: true, away: false, narrowest: 0, narrowAt: null });
   });
   it('lists water that never meets the sea', () => {
@@ -31,7 +31,7 @@ describe('room for ships', () => {
     expect(none).toEqual([]); expect(pond).toMatchObject({ tiles: 36, spots: ['pond dock'] }); expect(Math.abs(pond!.widest - 96)).toBeLessThanOrEqual(8);
   });
   it('needs more water for a full circle with more sail and with a longer hull', () => {
-    const [half, full, bigHalf, bigFull] = HULLS.flatMap(([, ship]) => [circleUnderSail(ship, 1), circleUnderSail(ship, 2)]) as [number, number, number, number];
+    const [half, full, bigHalf, bigFull] = [HULLS[0]!, HULLS[2]!].flatMap(([, ship]) => [circleUnderSail(ship, 1), circleUnderSail(ship, 2)]) as [number, number, number, number];
     expect(half).toBeLessThan(full); expect(half).toBeLessThan(bigHalf); expect(bigHalf).toBeLessThan(bigFull);
   });
 });

@@ -206,6 +206,16 @@ describe('the shore', () => {
     expect(held.touching).toBeGreaterThanOrEqual(STUCK_STEPS);
   });
   const SEEDS = 8;
+  it('lets a sloop that was parked close to a quay with the old hull sail away with the bigger one', () => {
+    const quay = chart(Array.from({ length: 60 }, (_, y) => (y < 20 ? '#' : '.').repeat(60)));
+    for (let turn = 0; turn < 16; turn += 1) {
+      // 31 pixels from the quay: as near as the old rule let it come.
+      const parked = { x: 30 * TILE_SIZE_FIXED, y: 20 * TILE_SIZE_FIXED + 31 * 16, heading: turn * HEADING_TURN / 16 };
+      let state = startSailing(big, parked);
+      for (const steer of [0, 1, 0, 1, 0]) for (const pole of [-1, 1] as const) if (!canTurnRound(big, state, quay)) state = run(orderSteer(orderPole(state, big, pole), steer as Helm), 180, big, quay);
+      expect(canTurnRound(big, state, quay) || canTurnRound(big, workFree(state, big, quay)!, quay), `heading ${turn}`).toBe(true);
+    }
+  });
   /** Small harbours full of rocks. */
   const random = (seed: number) => () => { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ (seed >>> 12)) >>> 0) / 2 ** 32; };
   const rocky = (next: () => number): CollisionMap => {

@@ -20,7 +20,8 @@ export const SPOTS: readonly Spot[] = [
   { name: "Fin's dock (ferry, inland lake)", tileX: 408, tileY: 317, reach: 6 }, { name: 'Willowharbour ferry landing', tileX: 209, tileY: 400, reach: 6 },
 ];
 const sloop = SHIP_DATA.orchard_sloop!;
-export const HULLS: readonly (readonly [string, Ship])[] = [['58', buildShip(sloop)], ['90', buildShip({ ...sloop, hull: { length: 90, beam: 35 } })]];
+/** Today's sloop; the bigger one at its waterline, as drawn in December 2026; and the same with everything that hangs over the water. */
+export const HULLS: readonly (readonly [string, Ship])[] = [['58', buildShip(sloop)], ['76', buildShip({ ...sloop, hull: { length: 76, beam: 25 } })], ['90', buildShip({ ...sloop, hull: { length: 90, beam: 35 } })]];
 
 /** The free water in squares of four pixels: how far the nearest solid thing is from each of them, in pixels. */
 const STEP = 4, PER = 16 / STEP;
