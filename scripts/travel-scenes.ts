@@ -166,7 +166,7 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     const styles = `[...window.__orchardOverworld.snapshot().placeables.values()].filter(row => row.kind.includes('tower_')).map(row => JSON.parse(row.stateJson).style ?? 'tower').filter(style => style === 'frost').length`;
     await ivy.key('KeyF'); await ivy.until('tinted', `${styles} === 1`, 5000); await stage.sleep(400); await ivy.shot('tower-room-one-tinted');
     // Once more on the same desk changes nothing, and uses nothing up.
-    await ivy.key('KeyF'); await stage.sleep(700); console.log(`dust left: ${String(await ivy.page.evaluate(`[...window.__orchardOverworld.snapshot().playerCells.container('hotbar')].find(row => row.itemKind === 'sapphire_dust')?.quantity`))} of 3`);
+    await ivy.key('KeyF'); await stage.sleep(700); console.log(`dust left: ${String(await ivy.page.evaluate(`window.__orchardOverworld.snapshot().playerCells.find(row => row.itemKind === 'sapphire_dust')?.quantity`))} of 3`);
     await ivy.lever('indoors', '', 22, 8); await ivy.look(3); await ivy.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
     for (const style of ['tower', 'grave', 'frost']) { await ivy.lever('restyle', style); await stage.sleep(1200); await ivy.shot(`tower-room-${style}`); }
   },

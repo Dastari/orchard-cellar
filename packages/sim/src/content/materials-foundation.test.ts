@@ -33,7 +33,7 @@ describe('materials foundation', () => {
     // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees), and the first
     // parts of the supply chain, which its next step uses.
     expect(unused.sort()).toEqual([
-      'item:beam', 'item:chitin', 'item:cut_stone',
+      'item:beam', 'item:chitin',
       'item:salt', 'item:scale', 'item:shell', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
     ]);
   });
