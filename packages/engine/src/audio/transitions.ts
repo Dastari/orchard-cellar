@@ -90,3 +90,27 @@ export class RecoveryMusic {
     return urgent || (this.walkingSince !== undefined && seconds - this.walkingSince >= 2);
   }
 }
+
+/** A soft bow follows the lowest written downbeat in unlayered area cues. The
+ * strip starts closed and never wakes a silent director or changes the playhead. */
+export function withTension(song: CompiledSong): CompiledSong {
+  const source = song.source;
+  if (source.channels.some(c => c.layer) || markers(song).exit !== 'calm' || source.kind === 'sting') return song;
+  const order: string[] = [];
+  const patterns = { ...source.patterns };
+  const low = new Map<number, number>();
+  for (const n of song.notes) low.set(n.step, Math.min(n.midi, low.get(n.step) ?? Infinity));
+  for (let bar = 0; bar < source.loopBars; bar++) {
+    const start = song.barSteps[bar]!;
+    const length = song.barSteps[bar + 1]! - start;
+    const note = low.get(start);
+    const name = 'tension_' + bar;
+    order.push(name);
+    patterns[name] = { steps: length, notes: note === undefined ? [] : [
+      [0, pitchNames[note % 12]! + '2', Math.max(1, Math.floor(length * 0.72)), 0.42],
+    ] };
+  }
+  return compileSong({ ...source, patterns, channels: [...source.channels, {
+    patch: 'strings', vol: 0.32, pan: -0.05, layer: 1, patterns: order,
+  }] });
+}

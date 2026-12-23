@@ -363,7 +363,11 @@
   },
   "bass0": {
    "steps": 16,
-   "notes": []
+   "notes": [
+    [0, "C2", 15, 0.54, {
+      "endVolume": 0.67
+     }]
+   ]
   },
   "bass2": {
    "steps": 16,
@@ -377,14 +381,6 @@
    "steps": 16,
    "notes": [
     [0, "G2", 15, 0.54, {
-      "endVolume": 0.67
-     }]
-   ]
-  },
-  "bass4": {
-   "steps": 16,
-   "notes": [
-    [0, "C2", 15, 0.54, {
       "endVolume": 0.67
      }]
    ]
@@ -415,6 +411,13 @@
   },
   "murmur0": {
    "steps": 16,
+   "notes": [
+    [0, "C2", 3, 0.5],
+    [8, "G2", 3, 0.5]
+   ]
+  },
+  "murmur1": {
+   "steps": 16,
    "notes": []
   },
   "murmur2": {
@@ -422,13 +425,6 @@
    "notes": [
     [0, "Ab2", 3, 0.5],
     [8, "Eb3", 3, 0.5]
-   ]
-  },
-  "murmur4": {
-   "steps": 16,
-   "notes": [
-    [0, "C2", 3, 0.5],
-    [8, "G2", 3, 0.5]
    ]
   },
   "murmur6": {
@@ -461,7 +457,22 @@
   },
   "sky0": {
    "steps": 16,
-   "notes": []
+   "notes": [
+    [2, "G4", 5, 0.44, {
+      "endVolume": 0.64
+     }],
+    [10, "Eb4", 5, 0.44, {
+      "endVolume": 0.64
+     }]
+   ]
+  },
+  "sky1": {
+   "steps": 16,
+   "notes": [
+    [4, "C4", 10, 0.43, {
+      "endVolume": 0.59
+     }]
+   ]
   },
   "sky2": {
    "steps": 16,
@@ -479,17 +490,6 @@
    "notes": [
     [4, "B4", 10, 0.43, {
       "endVolume": 0.59
-     }]
-   ]
-  },
-  "sky4": {
-   "steps": 16,
-   "notes": [
-    [2, "G4", 5, 0.44, {
-      "endVolume": 0.64
-     }],
-    [10, "Eb4", 5, 0.44, {
-      "endVolume": 0.64
      }]
    ]
   },
@@ -531,9 +531,42 @@
      }]
    ]
   },
+  "sky18": {
+   "steps": 16,
+   "notes": [
+    [2, "D5", 5, 0.44, {
+      "endVolume": 0.64
+     }],
+    [10, "B4", 5, 0.44, {
+      "endVolume": 0.64
+     }]
+   ]
+  },
+  "sky19": {
+   "steps": 16,
+   "notes": [
+    [4, "Eb4", 10, 0.43, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
   "drive0": {
    "steps": 16,
-   "notes": []
+   "notes": [
+    [0, "C3", 2, 0.59],
+    [4, "G3", 2, 0.41],
+    [8, "Eb3", 2, 0.59],
+    [12, "G3", 2, 0.41]
+   ]
+  },
+  "drive1": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 2, 0.59],
+    [4, "G3", 2, 0.41],
+    [8, "C3", 2, 0.59],
+    [12, "G3", 2, 0.41]
+   ]
   },
   "drive2": {
    "steps": 16,
@@ -551,15 +584,6 @@
     [4, "D4", 2, 0.41],
     [8, "B3", 2, 0.59],
     [12, "D4", 2, 0.41]
-   ]
-  },
-  "drive4": {
-   "steps": 16,
-   "notes": [
-    [0, "C3", 2, 0.59],
-    [4, "G3", 2, 0.41],
-    [8, "Eb3", 2, 0.59],
-    [12, "G3", 2, 0.41]
    ]
   },
   "drive5": {
@@ -591,10 +615,6 @@
   },
   "pulse0": {
    "steps": 16,
-   "notes": []
-  },
-  "pulse2": {
-   "steps": 16,
    "notes": [
     [0, "E2", 3, 0.57],
     [8, "E2", 3, 0.4]
@@ -610,7 +630,29 @@
   },
   "run0": {
    "steps": 16,
-   "notes": []
+   "notes": [
+    [0, "G4", 2, 0.53],
+    [2, "Eb4", 2, 0.32],
+    [4, "C4", 2, 0.53],
+    [6, "Eb4", 2, 0.32],
+    [8, "G4", 2, 0.53],
+    [10, "C5", 2, 0.32],
+    [12, "G4", 2, 0.53],
+    [14, "Eb4", 2, 0.32]
+   ]
+  },
+  "run1": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 2, 0.53],
+    [2, "C4", 2, 0.32],
+    [4, "C4", 2, 0.53],
+    [6, "C4", 2, 0.32],
+    [8, "G4", 2, 0.53],
+    [10, "C5", 2, 0.32],
+    [12, "G4", 2, 0.53],
+    [14, "C4", 2, 0.32]
+   ]
   },
   "run2": {
    "steps": 16,
@@ -636,19 +678,6 @@
     [10, "G5", 2, 0.32],
     [12, "D5", 2, 0.53],
     [14, "B4", 2, 0.32]
-   ]
-  },
-  "run4": {
-   "steps": 16,
-   "notes": [
-    [0, "G4", 2, 0.53],
-    [2, "Eb4", 2, 0.32],
-    [4, "C4", 2, 0.53],
-    [6, "Eb4", 2, 0.32],
-    [8, "G4", 2, 0.53],
-    [10, "C5", 2, 0.32],
-    [12, "G4", 2, 0.53],
-    [14, "Eb4", 2, 0.32]
    ]
   },
   "run5": {
@@ -692,7 +721,10 @@
   },
   "timp0": {
    "steps": 16,
-   "notes": []
+   "notes": [
+    [0, "C3", 3, 0.66],
+    [8, "C3", 3, 0.45]
+   ]
   },
   "timp2": {
    "steps": 16,
@@ -708,13 +740,6 @@
     [8, "G3", 3, 0.45],
     [12, "G3", 3, 0.45],
     [14, "G3", 2, 0.45]
-   ]
-  },
-  "timp4": {
-   "steps": 16,
-   "notes": [
-    [0, "C3", 3, 0.66],
-    [8, "C3", 3, 0.45]
    ]
   },
   "timp5": {
@@ -738,6 +763,22 @@
     [8, "Bb3", 3, 0.45]
    ]
   },
+  "timp18": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 3, 0.66],
+    [8, "G3", 3, 0.45]
+   ]
+  },
+  "timp19": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 3, 0.66],
+    [8, "C3", 3, 0.45],
+    [12, "C3", 3, 0.45],
+    [14, "C3", 2, 0.45]
+   ]
+  },
   "fall0": {
    "steps": 16,
    "notes": []
@@ -752,7 +793,11 @@
   },
   "high0": {
    "steps": 16,
-   "notes": []
+   "notes": [
+    [0, "C4", 14, 0.41, {
+      "endVolume": 0.5
+     }]
+   ]
   },
   "high2": {
    "steps": 16,
@@ -766,14 +811,6 @@
    "steps": 16,
    "notes": [
     [0, "G4", 14, 0.41, {
-      "endVolume": 0.5
-     }]
-   ]
-  },
-  "high4": {
-   "steps": 16,
-   "notes": [
-    [0, "C4", 14, 0.41, {
       "endVolume": 0.5
      }]
    ]
@@ -956,21 +993,21 @@
     "bass0",
     "bass2",
     "bass3",
-    "bass4",
+    "bass0",
     "bass5",
     "bass6",
     "bass3",
-    "bass4",
+    "bass0",
     "bass9",
     "bass5",
     "bass3",
     "bass2",
     "bass5",
-    "bass4",
+    "bass0",
     "bass3",
     "bass0",
     "bass0",
-    "bass0",
+    "bass3",
     "bass0"
    ]
   },
@@ -987,24 +1024,24 @@
    },
    "patterns": [
     "murmur0",
-    "murmur0",
+    "murmur1",
     "murmur2",
+    "murmur1",
     "murmur0",
-    "murmur4",
-    "murmur0",
+    "murmur1",
     "murmur6",
     "murmur7",
-    "murmur4",
+    "murmur0",
     "murmur9",
     "murmur10",
     "murmur7",
     "murmur2",
     "murmur10",
-    "murmur4",
+    "murmur0",
     "murmur7",
     "murmur0",
     "murmur0",
-    "murmur0",
+    "murmur7",
     "murmur0"
    ],
    "articulation": "short"
@@ -1022,25 +1059,25 @@
    },
    "patterns": [
     "sky0",
-    "sky0",
+    "sky1",
     "sky2",
     "sky3",
-    "sky4",
+    "sky0",
     "sky5",
     "sky6",
     "sky3",
-    "sky4",
+    "sky0",
     "sky9",
     "sky10",
     "sky3",
     "sky2",
     "sky5",
-    "sky4",
+    "sky0",
     "sky3",
     "sky0",
-    "sky0",
-    "sky0",
-    "sky0"
+    "sky1",
+    "sky18",
+    "sky19"
    ]
   },
   {
@@ -1056,24 +1093,24 @@
    },
    "patterns": [
     "drive0",
-    "drive0",
+    "drive1",
     "drive2",
     "drive3",
-    "drive4",
+    "drive0",
     "drive5",
     "drive6",
     "drive3",
-    "drive4",
+    "drive0",
     "drive9",
     "drive5",
     "drive3",
     "drive2",
     "drive5",
-    "drive4",
+    "drive0",
     "drive3",
     "drive0",
-    "drive0",
-    "drive0",
+    "drive1",
+    "drive3",
     "drive0"
    ],
    "articulation": "short"
@@ -1092,24 +1129,24 @@
    "patterns": [
     "pulse0",
     "pulse0",
-    "pulse2",
-    "pulse3",
-    "pulse2",
-    "pulse2",
-    "pulse2",
-    "pulse3",
-    "pulse2",
-    "pulse2",
-    "pulse2",
-    "pulse3",
-    "pulse2",
-    "pulse2",
-    "pulse2",
+    "pulse0",
     "pulse3",
     "pulse0",
     "pulse0",
     "pulse0",
-    "pulse0"
+    "pulse3",
+    "pulse0",
+    "pulse0",
+    "pulse0",
+    "pulse3",
+    "pulse0",
+    "pulse0",
+    "pulse0",
+    "pulse3",
+    "pulse0",
+    "pulse0",
+    "pulse0",
+    "pulse3"
    ],
    "articulation": "oneShot"
   },
@@ -1126,24 +1163,24 @@
    },
    "patterns": [
     "run0",
-    "run0",
+    "run1",
     "run2",
     "run3",
-    "run4",
+    "run0",
     "run5",
     "run6",
     "run3",
-    "run4",
+    "run0",
     "run9",
     "run5",
     "run3",
     "run2",
     "run5",
-    "run4",
+    "run0",
     "run3",
     "run0",
-    "run0",
-    "run0",
+    "run1",
+    "run3",
     "run0"
    ],
    "articulation": "short"
@@ -1164,22 +1201,22 @@
     "timp0",
     "timp2",
     "timp3",
-    "timp4",
+    "timp0",
     "timp5",
     "timp6",
     "timp3",
-    "timp4",
+    "timp0",
     "timp9",
     "timp5",
     "timp3",
     "timp2",
     "timp5",
-    "timp4",
+    "timp0",
     "timp3",
     "timp0",
     "timp0",
-    "timp0",
-    "timp0"
+    "timp18",
+    "timp19"
    ],
    "articulation": "oneShot"
   },
@@ -1214,7 +1251,7 @@
     "fall0",
     "fall0",
     "fall0",
-    "fall0"
+    "fall3"
    ],
    "articulation": "oneShot"
   },
@@ -1234,21 +1271,21 @@
     "high0",
     "high2",
     "high3",
-    "high4",
+    "high0",
     "high5",
     "high6",
     "high3",
-    "high4",
+    "high0",
     "high9",
     "high5",
     "high3",
     "high2",
     "high5",
-    "high4",
+    "high0",
     "high3",
     "high0",
     "high0",
-    "high0",
+    "high3",
     "high0"
    ]
   }

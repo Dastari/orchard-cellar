@@ -182,7 +182,7 @@ import {
 } from './fullscreen.js';
 import { titleMusic } from './title-music.js';
 import { GameAudioEvents } from './game-audio.js';
-import { CombatMusicSignal, EncounterMusic, hostileWithin, worldMusicContext } from './music-context.js';
+import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
 import { localProfilesEnabled, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
 import {
@@ -1960,23 +1960,29 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   }
   function* enemies() {
     for (const npc of snapshot.npcs) {
-      if ((snapshot.rogueEnemyProfiles.get(npc.id) ?? snapshot.outdoorEnemyProfiles?.get(npc.id)) !== undefined) yield npc;
+      const outdoor = snapshot.outdoorEnemyProfiles?.get(npc.id);
+      if (outdoor || snapshot.rogueEnemyProfiles.get(npc.id)) {
+        yield { x: npc.x, y: npc.y, health: npc.health, spaceId: npc.spaceId, wanderDirection: npc.wanderDirection,
+          elite: outdoor?.enemyKind === 'caldera_warden' };
+      }
     }
   }
+  const nearby = player ? nearbyThreat(enemies(), player, activeSpaceDefinition.spaceId, MUSIC_COMBAT_RADIUS_FIXED)
+    : { count: 0, elite: false };
   const combat = musicCombat.observe({
     nowMs: performance.now(),
-    hostileNearby: player !== null && hostileWithin(enemies(), player, activeSpaceDefinition.spaceId, MUSIC_COMBAT_RADIUS_FIXED),
+    hostileNearby: nearby.count > 0,
     struckEnemy: musicStruckEnemy,
   });
   const defence = snapshot.combatState;
   const live = encounter.observe({
     time: performance.now() / 1000, space: activeSpaceDefinition.spaceId, health: snapshot.stats?.healthCenti,
-    moving: lastDirection !== 'idle', combat, struck: musicStruckEnemy, defence: defence ?? null, run: snapshot.rogueRun,
+    moving: lastDirection !== 'idle', combat, nearby, struck: musicStruckEnemy, defence: defence ?? null, run: snapshot.rogueRun,
     winded: defence?.kind === 'recovery' && defence.readyTick - defence.startedTick >= 60n
       && [...snapshot.effects].some(effect => effect.effectKind === 'winded'),
   });
   musicStruckEnemy = false;
-  const context = worldMusicContext({ space: activeSpaceDefinition, biome, raining, combat: live.active });
+  const context = worldMusicContext({ space: activeSpaceDefinition, biome, raining, combat: live.level >= 2 });
   audio.observeEncounter(live);
   audio.setMusicContext({ ...context, tags: [...context.tags ?? [], ...live.tags] });
   return live.active;

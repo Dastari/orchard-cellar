@@ -99,6 +99,190 @@
    ]
   },
   {
+   "id": "fight_crypt",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 925,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "tags": [
+     "delve:dungeon"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "fight_crypt"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "fight_cavern",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 925,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "tags": [
+     "delve:cave"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "fight_cavern"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "fight_caldera",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 925,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "tags": [
+     "delve:volcanic"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "fight_caldera"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "fight_pines",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 925,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "biome": [
+     "forest"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "fight_pines"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "fight_desert",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 925,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "biome": [
+     "desert",
+     "desert_shore",
+     "desert_ridge",
+     "oasis",
+     "oasis_water",
+     "savanna"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "fight_desert"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "fight_cinderwake",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 925,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "biome": [
+     "volcanic_ash",
+     "lava"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "fight_cinderwake"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
+   "id": "fight_harbour",
+   "description": "Follow the encounter on the current tracker pulse.",
+   "priority": 925,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "combat": true,
+    "biome": [
+     "paving",
+     "beach",
+     "plains",
+     "meadow"
+    ]
+   },
+   "mode": "combat",
+   "cues": [
+    "fight_harbour"
+   ],
+   "fadeInSeconds": 0.08,
+   "fadeOutSeconds": 1.6,
+   "exitHoldSeconds": 3,
+   "afterSilenceSeconds": [
+    30,
+    90
+   ]
+  },
+  {
    "id": "pursuit",
    "description": "Follow the encounter on the current tracker pulse.",
    "priority": 920,
@@ -135,7 +319,7 @@
    },
    "mode": "combat",
    "cues": [
-    "audition_crossing"
+    "fight_crossing"
    ],
    "fadeInSeconds": 0.08,
    "fadeOutSeconds": 1.6,

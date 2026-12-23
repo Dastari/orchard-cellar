@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CombatMusicSignal, EncounterMusic, hostileWithin, musicSpaceContext, worldMusicContext } from './music-context.js';
+import { CombatMusicSignal, EncounterMusic, nearbyThreat, musicSpaceContext, worldMusicContext } from './music-context.js';
 
 describe('music context from game state', () => {
   it('maps spaces to music zones and mood tags', () => {
@@ -24,11 +24,11 @@ describe('music context from game state', () => {
   it('detects awake, living enemies within range in the same space', () => {
     const player = { x: 0, y: 0 };
     const enemy = { x: 30, y: 40, health: 10, spaceId: 5, wanderDirection: 'down' };
-    expect(hostileWithin([enemy], player, 5, 50)).toBe(true);
-    expect(hostileWithin([enemy], player, 5, 49)).toBe(false);
-    expect(hostileWithin([{ ...enemy, spaceId: 6 }], player, 5, 50)).toBe(false);
-    expect(hostileWithin([{ ...enemy, health: 0 }], player, 5, 50)).toBe(false);
-    expect(hostileWithin([{ ...enemy, wanderDirection: 'dormant' }], player, 5, 50)).toBe(false);
+    expect(nearbyThreat([enemy], player, 5, 50).count).toBe(1);
+    expect(nearbyThreat([enemy], player, 5, 49).count).toBe(0);
+    expect(nearbyThreat([{ ...enemy, spaceId: 6 }], player, 5, 50).count).toBe(0);
+    expect(nearbyThreat([{ ...enemy, health: 0 }], player, 5, 50).count).toBe(0);
+    expect(nearbyThreat([{ ...enemy, wanderDirection: 'dormant' }], player, 5, 50).count).toBe(0);
   });
 
   it('keeps a fight going between swings, then lets it end', () => {
@@ -44,7 +44,7 @@ describe('music context from game state', () => {
 });
 
 describe('live encounters', () => {
-  const frame = { time: 0, combat: false, struck: false, space: 0, moving: false, run: null, health: 800, winded: false, defence: null };
+  const frame = { nearby: { count: 0, elite: false }, time: 0, combat: false, struck: false, space: 0, moving: false, run: null, health: 800, winded: false, defence: null };
   it('ignores ordinary weapon recovery and only signs a knockout once', () => {
     const signal = new EncounterMusic();
     const recovery = { ...frame, defence: { kind: 'recovery', startedTick: 50n, readyTick: 110n } };
@@ -56,7 +56,7 @@ describe('live encounters', () => {
 
   it('separates a lost run from a voluntary exit and a reward', () => {
     const signal = new EncounterMusic();
-    const guardian = { ...frame, run: { roomKind: 'boss', phase: 'combat', wave: 2 } };
+    const guardian = { ...frame, run: { roomKind: 'boss', phase: 'combat', wave: 2, maximumWaves: 3, theme: 'cave' } };
     expect(signal.observe(guardian).intensity).toBe(3);
     expect(signal.observe(frame).defeated).toBe(true);
     signal.observe({ ...guardian, run: { ...guardian.run, phase: 'reward' } });
@@ -66,12 +66,30 @@ describe('live encounters', () => {
     expect(signal.observe(frame).defeated).toBe(false);
   });
 
-  it('keeps ordinary skirmishes light until there is sustained pressure', () => {
+  it('never promotes a lone opponent on hits or elapsed time, and holds a thinning pack until disengagement', () => {
     const signal = new EncounterMusic();
-    const fight = { ...frame, combat: true };
-    expect(signal.observe(fight).intensity).toBe(1);
-    expect(signal.observe({ ...fight, time: 6 }).intensity).toBe(2);
-    expect(signal.observe({ ...fight, time: 19 }).tags).toContain('fight:pressure');
-    expect(signal.observe({ ...frame, time: 20 }).intensity).toBe(0);
+    const fight = { ...frame, combat: true, nearby: { count: 1, elite: false } };
+    for (let time = 0; time < 300; time++) {
+      expect(signal.observe({ ...fight, time, struck: true })).toMatchObject({ level: 1, intensity: 1, guardian: null });
+    }
+    for (const count of [2, 3, 4, 1]) {
+      const level = count === 2 || count === 3 ? 2 : 3;
+      expect(signal.observe({ ...fight, nearby: { count, elite: false } })).toMatchObject({ level, guardian: null });
+    }
+    expect(signal.observe(frame).level).toBe(0);
+    expect(signal.observe({ ...fight, nearby: { count: 1, elite: true } })).toMatchObject({ level: 3, guardian: null });
+  });
+
+  it('reserves the metal entry for an authored guardian finale', () => {
+    const run = { roomKind: 'combat', phase: 'combat', wave: 0, maximumWaves: 3, theme: 'volcanic' };
+    for (const roomKind of ['combat', 'elite', 'boss']) {
+      const signal = new EncounterMusic();
+      for (const wave of [0, 1, 2]) {
+        const cue = signal.observe({ ...frame, run: { ...run, roomKind, wave } });
+        expect(cue.level).toBe(roomKind === 'boss' ? 4 : wave === 2 || roomKind === 'elite' ? 3 : 2);
+        expect(cue.guardian).toBe(roomKind === 'boss' && wave === 2 ? 'volcanic' : null);
+      }
+      expect(signal.observe({ ...frame, combat: true, run: { ...run, phase: 'reward' } }).level).toBe(0);
+    }
   });
 });

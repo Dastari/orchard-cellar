@@ -46,23 +46,29 @@ export interface HostileCandidate {
   readonly health: number;
   readonly spaceId: number;
   readonly wanderDirection: string;
+  readonly elite?: boolean;
 }
 
-/** Whether any living, awake enemy stands within `radius` (fixed units) of the player. */
-export function hostileWithin(
+/** Count living opponents in engagement range, ignoring unopened camps and other spaces. */
+export function nearbyThreat(
   enemies: Iterable<HostileCandidate>,
   player: { readonly x: number; readonly y: number },
   spaceId: number,
   radius: number,
-): boolean {
+) {
+  let count = 0;
+  let elite = false;
   const limit = radius * radius;
   for (const enemy of enemies) {
     if (enemy.spaceId !== spaceId || enemy.health <= 0 || enemy.wanderDirection === 'dormant') continue;
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
-    if (dx * dx + dy * dy <= limit) return true;
+    if (dx * dx + dy * dy > limit) continue;
+    count++;
+    elite ||= enemy.elite === true;
+    if (count === 4) break;
   }
-  return false;
+  return { count, elite };
 }
 
 /** Assemble the music context update for one frame. */
@@ -92,14 +98,18 @@ interface EncounterFrame {
   readonly health: number | undefined;
   readonly winded: boolean;
   readonly defence: { readonly kind: string; readonly startedTick: bigint; readonly readyTick: bigint } | null;
-  readonly run: { readonly phase: string; readonly roomKind: string; readonly wave: number } | null;
+  readonly nearby: ReturnType<typeof nearbyThreat>;
+  readonly run: {
+    readonly phase: string; readonly roomKind: string; readonly wave: number;
+    readonly maximumWaves: number; readonly theme: string;
+  } | null;
 }
 
 /** A restored health bar and a teleport arrive in the same network update.
  * Watch the recovery signature and the previous run, never hold player input. */
 export class EncounterMusic {
   private last: EncounterFrame | undefined;
-  private engagedAt: number | undefined;
+  private level = 0;
   private abandonUntil = -Infinity;
   private recoveryTick: bigint | undefined;
 
@@ -114,16 +124,22 @@ export class EncounterMusic {
     if (longRecovery && frame.winded) this.recoveryTick = defence.startedTick;
     const lost = previous?.run?.phase === 'combat' && !run && time > this.abandonUntil;
     const defeated = !!previous && (knockout || lost || (frame.health === 0 && (previous.health ?? 0) > 0));
-    const boss = run?.phase === 'combat' && run.roomKind === 'boss';
-    const active = !defeated && (frame.combat || boss);
-    if (!active) this.engagedAt = undefined;
-    else this.engagedAt ??= time;
-    const elapsed = time - (this.engagedAt ?? time);
-    const pressure = active && (elapsed >= 18 || run?.roomKind === 'elite');
-    const tags = boss ? ['fight:guardian'] : pressure ? ['fight:pressure'] : [];
+    const room = run?.phase === 'combat' ? run : null;
+    const active = !defeated && (run ? !!room : frame.combat);
+    const boss = room?.roomKind === 'boss';
+    const finale = room && room.maximumWaves > 1 && room.wave + 1 === room.maximumWaves;
+    const hard = room?.roomKind === 'elite' || finale || frame.nearby.elite || frame.nearby.count >= 4;
+    const previousLevel = this.level;
+    // Hold the strongest ordinary arrangement through a pack thinning out.
+    // Never carry a guardian out of a boss room or inherit its permissions.
+    const held = previous?.space === frame.space && previousLevel < 4 ? previousLevel : 0;
+    const level = !active ? 0 : boss ? 4 : hard ? 3 : Math.max(held, room || frame.nearby.count > 1 ? 2 : 1);
+    this.level = level;
+    const tags = level === 4 ? ['fight:guardian'] : level === 3 ? ['fight:pressure'] : [];
     const interrupt = !defeated && !!previous
-      && (frame.struck || (active && !previous.combat) || frame.space !== previous.space);
-    return { defeated, interrupt, moving: frame.moving, active, tags,
-      intensity: !active ? 0 : boss && (run?.wave ?? 0) > 1 ? 3 : pressure ? 3 : elapsed >= 4 ? 2 : 1 };
+      && (frame.struck || (active && !previousLevel) || frame.space !== previous.space);
+    const guardian = level === 4 && finale ? room.theme : null;
+    return { defeated, interrupt, moving: frame.moving, active, tags, level, guardian,
+      intensity: level === 4 ? (room?.wave ? 3 : 2) : level };
   }
 }

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { compileSong } from './sequencer.js';
-import { bridge, inKey, markers, planJoin, RecoveryMusic } from './transitions.js';
+import { bridge, inKey, markers, planJoin, RecoveryMusic, withTension } from './transitions.js';
 
 const music = new URL('../../../assets/music/', import.meta.url);
 const cues = readdirSync(music).filter(n => n.endsWith('.song.json'))
@@ -45,4 +45,14 @@ it('rotates laments, shortens repeated losses, and gives movement two continuous
   expect(state.interrupt(245, true, false)).toBe(false);
   expect(state.interrupt(247, true, false)).toBe(true);
   expect(state.interrupt(248, false, true)).toBe(true);
+});
+
+it('adds a quiet first layer on the original bar grid without rewriting an area melody', () => {
+  const day = cues.find(c => c.source.name === 'audition_day')!;
+  const arranged = withTension(day);
+  expect(arranged.source.channels.at(-1)).toMatchObject({ patch: 'strings', layer: 1 });
+  expect(arranged.notes.filter(note => note.channel < day.channels.length)).toEqual(day.notes);
+  expect(arranged.notes.some(note => note.channel === day.channels.length)).toBe(true);
+  expect(arranged.barSteps).toEqual(day.barSteps);
+  expect(withTension(arranged)).toBe(arranged);
 });

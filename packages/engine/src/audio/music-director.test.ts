@@ -219,9 +219,9 @@ it('keeps a guardian through brief lulls, then lets recovery override the hold',
   expect(director.state(2).phase).toBe('gap');
 });
 
-it('routes short, sustained and guardian battles to distinct playable scores', () => {
+it('routes normal, hard and guardian battles to distinct playable scores', () => {
   for (const [tags, cue] of [
-    [[], 'audition_crossing'], [['fight:pressure'], 'draft_pursuit'],
+    [[], 'fight_crossing'], [['fight:pressure'], 'draft_pursuit'],
     [['fight:guardian', 'delve:dungeon'], 'draft_crypt'], [['fight:guardian', 'delve:cave'], 'draft_cavern'],
   ] as const) {
     const director = new MusicDirector(shipped);
@@ -239,4 +239,24 @@ it('continues through the camp handoff and waits for a stable change of place', 
   expect(director.update(rain, 3.5)).toEqual([]);
   expect(director.update(rain, 5)).toEqual([]);
   expect(director.update(rain, 5.6)).toContainEqual(expect.objectContaining({ type: 'stop' }));
+});
+
+it('never assigns a metal part to an ordinary or hard fight, even across the Delve', () => {
+  const metal = new Set(['riff', 'mute', 'picked', 'lead', 'harmonic', 'distant', 'snare', 'kick', 'hat', 'crash', 'hightom', 'lowtom']);
+  for (const rule of shipped.rules) {
+    if (rule.when.tags?.includes('fight:guardian')) continue;
+    for (const song of ruleSongs(rule)) {
+      const cue = JSON.parse(readFileSync(new URL(song + '.song.json', musicRoot), 'utf8'));
+      for (const part of cue.channels) expect(metal.has(part.sample), song).toBe(false);
+    }
+  }
+  for (const tags of [[], ['fight:pressure']]) {
+    for (const [biome, place] of [['forest', 'pines'], ['oasis', 'desert'], ['lava', 'cinderwake']] as const) {
+      expect(selectMusicRule(shipped, world({ combat: true, biome, tags }))?.id).toBe('fight_' + place);
+    }
+    for (const [theme, place] of [['cave', 'cavern'], ['volcanic', 'caldera'], ['dungeon', 'crypt']]) {
+      const rule = selectMusicRule(shipped, world({ combat: true, zone: 'delve', tags: [...tags, 'delve:' + theme] }));
+      expect(rule?.id).toBe('fight_' + place);
+    }
+  }
 });
