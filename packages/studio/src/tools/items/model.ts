@@ -310,6 +310,9 @@ export class ItemsToolModel {
     });
   }
 
+  /** A definition the way the draft found it; null when it is new. */
+  liveDefinition(id: string): SupportedContentDefinition | null { return this.#baseDefinitions.find((definition) => definition.id === id) ?? null; }
+
   definitions(kind?: ItemsToolContentKind, query = ''): readonly SupportedContentDefinition[] {
     const terms = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
     return this.snapshot().definitions.filter((definition) => editableKind(definition.kind))
