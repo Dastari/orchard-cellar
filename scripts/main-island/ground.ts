@@ -45,7 +45,7 @@ export class GroundPlan {
   /** `fall`: the middle of the crest of a waterfall that stands on the map as an object. */
   faults(fall?: readonly [number, number]): TerrainFault[] {
     return surveyTerrain({ width: this.map.width, height: this.map.height, transitions: this.transitions, biomeAt: (x, y) => this.biome(x, y), elevationAt: (x, y) => this.level(x, y),
-      fallObjectAt: (x, y) => fall !== undefined && y === fall[1] && Math.abs(x - fall[0]) <= 1 }, MAIN_ISLAND);
+      blockedAt: (x, y) => this.biome(x, y) === 'desert_ridge', fallObjectAt: (x, y) => fall !== undefined && y === fall[1] && Math.abs(x - fall[0]) <= 1 }, MAIN_ISLAND);
   }
   changed(): (readonly [number, number])[] {
     const list: [number, number][] = [];

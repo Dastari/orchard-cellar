@@ -4,12 +4,15 @@ import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-
 import type { Row, RowTables } from '../map-change-rows.js';
 import { type Ground, GroundPlan, inMainIsland, key } from './ground.js';
 import { FALL, mendMainIsland } from './mend.js';
+import { placeRocks } from './rocks.js';
 
 export const FALL_ART = 'prop_cf_cliff_waterfall';
 const FALL_PREFAB = 'main-island-cliff-waterfall', FALL_OBJECT = 'main-island-spring-fall';
 export interface ArtEntry { readonly assetId: number; readonly name: string }
 export interface MovedTree { readonly id: string; readonly kind: string; readonly from: readonly [number, number]; readonly to: readonly [number, number] }
-export interface MainIslandChange { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[]; readonly faultsBefore: readonly TerrainFault[]; readonly faultsAfter: readonly TerrainFault[] }
+/** What stays as it is besides the rows: single tiles, and whole areas such as a camp with its surroundings. */
+export interface Fixed { readonly tiles: readonly (readonly [number, number])[]; readonly areas: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] }
+export interface MainIslandChange { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[]; readonly rocks: number; readonly faultsBefore: readonly TerrainFault[]; readonly faultsAfter: readonly TerrainFault[] }
 
 /** The world lets a map move these, and nothing else. */
 export const isWildTree = (row: Row): boolean => /^tree_/u.test(String(row.kind));
@@ -33,7 +36,7 @@ function withFall(map: MapDocumentV3, art: ArtEntry, assetRegistryRevision: stri
     objects: [...map.objects, { id: FALL_OBJECT, prefabId: FALL_PREFAB, prefabRevision: 1, tileX: FALL[0], tileY: FALL[1], elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }] };
 }
 
-/** Wild trees that would stand in water, in a cliff or on a ledge nobody can climb go to the nearest free ground of their own kind. */
+/** Wild trees that would stand in water, under a rock, in a cliff, on a ledge nobody can climb or, but for palms, on sand go to the nearest free ground of their own kind. */
 function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan, tables: RowTables): MovedTree[] {
   const was = solidTiles(before), solid = solidTiles(after), taken = new Set<string>(), moved: MovedTree[] = [];
   for (const rows of Object.values(tables)) for (const row of rows) if (Number(row.spaceId ?? 0) === 0) taken.add(row.tileX === undefined ? key(Math.floor(Number(row.x) / TILE_SIZE_FIXED), Math.floor(Number(row.y) / TILE_SIZE_FIXED)) : key(Number(row.tileX), Number(row.tileY)));
@@ -44,23 +47,36 @@ function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan
     && !stairs.some(([sx, sy]) => Math.abs(sx - x) <= 3 && Math.abs(sy - y) <= 3);
   for (const row of [...tables.world_resource ?? []].sort((a, b) => Number(a.id) - Number(b.id))) {
     const x = Number(row.tileX), y = Number(row.tileY);
-    if (!isWildTree(row) || Number(row.spaceId ?? 0) !== 0 || !inMainIsland(x, y) || was(x, y) || !solid(x, y) && !(slope(x, y) && plan.level(x, y) > plan.levelBefore(x, y))) continue;
+    const sand = plan.ground(x, y) === 'beach' && plan.groundBefore(x, y) !== 'beach' && row.kind !== 'tree_palm';
+    if (!isWildTree(row) || Number(row.spaceId ?? 0) !== 0 || !inMainIsland(x, y) || was(x, y) || !solid(x, y) && !sand && !(slope(x, y) && plan.level(x, y) > plan.levelBefore(x, y))) continue;
     // Clear of its neighbours where it can be, and in a dense wood at least on a tile of its own.
-    const near = AREA.map(([dx, dy]) => [x + dx, y + dy] as const), ground = plan.groundBefore(x, y), spot = near.find(([tx, ty]) => roomAt(tx, ty, ground, 9)) ?? near.find(([tx, ty]) => roomAt(tx, ty, ground, 1));
+    const near = AREA.map(([dx, dy]) => [x + dx, y + dy] as const), ground = plan.groundBefore(x, y), others = (['dry_grass', 'grass'] as const).filter(other => other !== ground);
+    const spot = [9, 1].flatMap(apart => [ground, ...others].map(kind => [apart, kind] as const)).reduce<readonly [number, number] | undefined>((found, [apart, kind]) => found ?? near.find(([tx, ty]) => roomAt(tx, ty, kind, apart)), undefined);
+    if (spot === undefined && sand && !solid(x, y)) continue;
     if (spot === undefined) throw new Error(`no room near ${x},${y} for ${String(row.kind)}`);
     taken.delete(key(x, y)); taken.add(key(...spot)); moved.push({ id: String(row.id), kind: String(row.kind), from: [x, y], to: spot });
   }
   return moved;
 }
 
-/** `tables` are the rows of the world: whatever is not a wild tree keeps its tile dry, or wet, as it is. So do `places`, such as the travel stones. */
-export function changeMainIsland(map: MapDocumentV3, tables: RowTables, places: readonly (readonly [number, number])[], art: ArtEntry, assetRegistryRevision: string): MainIslandChange {
+/** `tables` are the rows of the world: whatever is not a wild tree keeps its tile dry, or wet, as it is. So does everything in `fixed`. */
+export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: Fixed, art: ArtEntry, assetRegistryRevision: string): MainIslandChange {
   if (map.objects.some(({ id }) => id === FALL_OBJECT)) throw new Error('the main island is already mended');
-  const keep = new Set<string>([...places.map(([x, y]) => key(x, y)), ...map.objects.map(({ tileX, tileY }) => key(tileX, tileY)),
+  const keep = new Set<string>([...fixed.tiles.map(([x, y]) => key(x, y)), ...map.objects.map(({ tileX, tileY }) => key(tileX, tileY)),
     ...Object.values(tables).flatMap(rows => rows.filter(row => row.tileX !== undefined && Number(row.spaceId ?? 0) === 0 && !isWildTree(row)).map(row => key(Number(row.tileX), Number(row.tileY))))]);
-  const plan = new GroundPlan(map), faultsBefore = plan.faults(); mendMainIsland(plan, keep);
-  const ground = withFall(plan.document(), art, assetRegistryRevision), moved = moveTrees(map, ground, plan, tables), earlier = new Map((map.resourcePlacements ?? []).map(placement => [placement.id, placement]));
+  // Coasts and rocks stay two tiles away from every thing, and five from what people built, from the stones, the ferry and the camps.
+  const quiet = new Set<string>(), around = (x: number, y: number, far: number) => { for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) quiet.add(key(x + dx, y + dy)); };
+  const pools = new Set((tables.world_resource ?? []).filter(row => row.kind === 'fish_pool').map(row => key(Number(row.tileX), Number(row.tileY))));
+  for (const tile of keep) { const [x, y] = tile.split(',').map(Number) as [number, number]; around(x, y, pools.has(tile) ? 1 : 2); }
+  for (const [x, y] of fixed.tiles) around(x, y, 5);
+  for (const [table, rows] of Object.entries(tables)) if (table !== 'world_resource') for (const row of rows) if (row.tileX !== undefined && Number(row.spaceId ?? 0) === 0) around(Number(row.tileX), Number(row.tileY), 5);
+  for (const { minX, minY, maxX, maxY } of fixed.areas) for (let y = minY - 3; y <= maxY + 3; y += 1) for (let x = minX - 3; x <= maxX + 3; x += 1) quiet.add(key(x, y));
+  const plan = new GroundPlan(map), faultsBefore = plan.faults(); mendMainIsland(plan, keep, (x, y) => quiet.has(key(x, y)));
+  const wild = new Set([...keep, ...(tables.world_resource ?? []).filter(row => Number(row.spaceId ?? 0) === 0).map(row => key(Number(row.tileX), Number(row.tileY)))]);
+  const built = new Set<string>(); for (const [x, y] of fixed.tiles) built.add(key(x, y));
+  const rocks = placeRocks(plan, map, tables, wild, (x, y) => built.has(key(x, y)) || fixed.areas.some(area => x >= area.minX - 3 && x <= area.maxX + 3 && y >= area.minY - 3 && y <= area.maxY + 3));
+  const falls = withFall(plan.document(), art, assetRegistryRevision), ground = { ...falls, objects: [...falls.objects, ...rocks] }, moved = moveTrees(map, ground, plan, tables), earlier = new Map((map.resourcePlacements ?? []).map(placement => [placement.id, placement]));
   const placements = new Map<string, MapResourcePlacement>(earlier);
   for (const { id, from, to } of moved) { const first = earlier.get(id); placements.set(id, { id, originTileX: first?.originTileX ?? from[0], originTileY: first?.originTileY ?? from[1], tileX: to[0], tileY: to[1] }); }
-  return { document: normalizeMapDocumentV3({ ...ground, ...(placements.size > 0 ? { resourcePlacements: [...placements.values()] } : {}) }), plan, moved, faultsBefore, faultsAfter: plan.faults(FALL) };
+  return { document: normalizeMapDocumentV3({ ...ground, ...(placements.size > 0 ? { resourcePlacements: [...placements.values()] } : {}) }), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };
 }

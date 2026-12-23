@@ -3,6 +3,7 @@
  * Works on the map of the day, so it follows from what is there and gives the same result each time. Pure: reads and writes nothing.
  */
 import { northRampBanks, type TerrainTransition } from '../../packages/sim/src/index.js';
+import { distances, dropCrumbs, mendBorders, mendCoast, mendLakes, noise } from './coast.js';
 import { type Ground, GroundPlan, inMainIsland, key, MAIN_ISLAND } from './ground.js';
 
 type Tile = readonly [number, number];
@@ -99,34 +100,81 @@ function near(plan: GroundPlan, ground: Ground, most: number): (x: number, y: nu
   return (x, y) => marked[y * wide + x] === 1;
 }
 
-/** Step 3: two tiles of sand along the sea, two of grass around fresh water, and no patch narrower than two tiles. */
-export function mendGrounds(plan: GroundPlan, keep: ReadonlySet<string>): void {
+/** What the survey still finds on the coast: notches fill up, spits wash away, and a coast like a ruler or a stair gets a bulge of sand. */
+function bendCoast(plan: GroundPlan, keep: ReadonlySet<string>): number {
+  let moved = 0; const turn = (x: number, y: number, ground: 'sea' | 'beach') => { if (!keep.has(key(x, y)) && plan.level(x, y) === 0 && plan.ground(x, y) !== ground) { plan.become(x, y, ground); moved += 1; } };
+  const sides = [[0, -1], [-1, 0], [1, 0], [0, 1]] as const, sea = (x: number, y: number) => plan.ground(x, y) === 'sea';
+  for (const { kind, detail, tiles } of plan.faults()) {
+    if (kind === 'coast_too_thin') for (const [x, y] of tiles) turn(x, y, detail === 'sea' ? 'beach' : 'sea');
+    if (kind !== 'coast_too_regular') continue;
+    const middle = tiles[Math.floor(tiles.length / 2)]!;
+    if (detail === 'straight') { const out = sides.find(([dx, dy]) => sea(middle[0] + dx, middle[1] + dy)); if (out !== undefined) for (let i = -2; i <= 2; i += 1) turn(middle[0] + out[0] + i * Math.abs(out[1]), middle[1] + out[1] + i * Math.abs(out[0]), 'beach'); }
+    // The nearest inner corner of the steps fills with sand, and two steps become a longer one.
+    else {
+      const corners = tiles.flatMap(([x, y]) => sides.map(([dx, dy]) => [x + dx, y + dy] as const)).filter(([x, y]) => sea(x, y) && sides.filter(([dx, dy]) => plan.ground(x + dx, y + dy) === 'beach').length === 2);
+      const [corner] = corners.sort((a, b) => Math.hypot(a[0] - middle[0], a[1] - middle[1]) - Math.hypot(b[0] - middle[0], b[1] - middle[1])); if (corner !== undefined) turn(corner[0], corner[1], 'beach');
+    }
+  }
+  return moved;
+}
+
+/** The top of the desert was closed like a cliff but drawn as open sand (BUG-153). The shore of the desert and the lagoon of the oasis have no
+ * edge towards the blue water, so the desert ends in dry grass and the oasis becomes a green pond. */
+export function openGround(plan: GroundPlan): void {
+  for (let y = MAIN_ISLAND.minY; y <= MAIN_ISLAND.maxY; y += 1) for (let x = MAIN_ISLAND.minX; x <= MAIN_ISLAND.maxX; x += 1) {
+    const biome = plan.biome(x, y); if (biome === 'desert_ridge' || biome === 'desert_shore') plan.set(x, y, 'desert'); else if (biome === 'oasis_water') plan.set(x, y, 'freshwater');
+  }
+}
+/** The sea leaves room for a beach and a bank before water that has to stay, such as a fish pool. */
+function roomBySea(plan: GroundPlan, keep: ReadonlySet<string>, far: number): void {
+  for (const tile of keep) { const [x, y] = tile.split(',').map(Number) as [number, number]; if (inMainIsland(x, y) && plan.ground(x, y) === 'fresh_water')
+    for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) if (dx * dx + dy * dy <= far * far + 1 && plan.ground(x + dx, y + dy) === 'sea') plan.become(x + dx, y + dy, 'beach'); }
+}
+/** Step 3: every ground meets only grounds it has an edge for. The sea wants beach, fresh water wants grass, the desert wants dry grass, and dirt
+ * and the rim of a cliff want grass; each belt is at least two tiles wide, and no patch is narrower than that. */
+export function mendGrounds(plan: GroundPlan, keep: ReadonlySet<string>, hold: (x: number, y: number) => boolean): void {
   const every = (visit: (x: number, y: number) => void) => { for (let y = MAIN_ISLAND.minY; y <= MAIN_ISLAND.maxY; y += 1) for (let x = MAIN_ISLAND.minX; x <= MAIN_ISLAND.maxX; x += 1) visit(x, y); };
   const collect = (wants: (x: number, y: number) => boolean) => { const list: Tile[] = []; every((x, y) => { if (wants(x, y)) list.push([x, y]); }); return list; };
-  every((x, y) => { if (plan.biome(x, y) === 'desert_ridge') plan.set(x, y, 'desert'); });
-  const bySea = near(plan, 'sea', 4);
+  roomBySea(plan, keep, 6);
+  const toSea = near(plan, 'sea', 4), shore = distances((x, y) => plan.ground(x, y) === 'sea'), bySea = (x: number, y: number) => toSea(x, y) || shore(x, y) < 5.6 + 2.4 * noise(x, y, 6, 14);
   // Ponds that press against the beach draw back, so both keep their banks.
   for (const [x, y] of collect((x, y) => plan.ground(x, y) === 'fresh_water' && bySea(x, y))) if (!keep.has(key(x, y))) plan.become(x, y, 'grass');
-  for (let round = 0; round < 12; round += 1) {
-    let moved = 0; const turn = (tiles: readonly Tile[], ground: Exclude<Ground, 'other'>) => { for (const [x, y] of tiles) { plan.become(x, y, ground); moved += 1; } };
-    const byRiver = near(plan, 'fresh_water', 2); turn(collect((x, y) => ['dry_grass', 'desert', 'beach'].includes(plan.ground(x, y)) && plan.level(x, y) === 0 && byRiver(x, y)), 'grass');
-    const byCoast = near(plan, 'sea', 2); turn(collect((x, y) => ['grass', 'dry_grass'].includes(plan.ground(x, y)) && plan.level(x, y) === 0 && byCoast(x, y)), 'beach');
+  let last: readonly string[] = [];
+  for (let round = 0; round < 40; round += 1) {
+    const seen: string[] = [];
+    let moved = 0; const turn = (tiles: readonly Tile[], ground: Exclude<Ground, 'other'>) => { for (const [x, y] of tiles) { plan.become(x, y, ground); moved += 1; seen.push(`${key(x, y)} ${ground}`); } };
+    const belt = (from: readonly Ground[], beside: readonly Ground[], to: Exclude<Ground, 'other'>) => { const close = beside.map(ground => near(plan, ground, 2)); turn(collect((x, y) => plan.level(x, y) === 0 && from.includes(plan.ground(x, y)) && close.some(by => by(x, y))), to); };
+    belt(['dry_grass', 'desert', 'beach', 'dirt'], ['fresh_water'], 'grass');
+    belt(['grass', 'dry_grass', 'desert', 'dirt'], ['sea'], 'beach');
+    belt(['dry_grass', 'beach'], ['dirt'], 'grass');
+    belt(['desert'], ['grass', 'dirt', 'beach', 'sea'], 'dry_grass');
+    for (const [x, y] of collect((x, y) => ['dry_grass', 'desert', 'beach', 'dirt'].includes(plan.ground(x, y)) && AROUND.some(([dx, dy]) => plan.level(x + dx, y + dy) !== plan.level(x, y)))) { plan.set(x, y, plan.level(x, y) > 0 ? 'highland' : 'plains'); moved += 1; }
     for (const { kind, tiles } of plan.faults()) {
       if (kind === 'water_closed_by_banks') { turn(tiles.filter(([x, y]) => !keep.has(key(x, y))), 'grass'); continue; }
       if (kind !== 'ground_too_thin') continue;
       for (const [x, y] of tiles) {
-        const own = plan.ground(x, y), count = new Map<Ground, number>();
+        const own = plan.ground(x, y);
+        // Two rules that pull a tile back and forth: give the patch its second tile instead.
+        if (round > 12 && own !== 'sea' && own !== 'fresh_water' && own !== 'other') {
+          const squares = [[0, 0], [-1, 0], [0, -1], [-1, -1]].map(([left, top]) => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([dx, dy]) => [x + left! + dx!, y + top! + dy!] as const))
+            .filter(square => square.every(([tx, ty]) => plan.level(tx, ty) === 0 && !['sea', 'fresh_water', 'other'].includes(plan.ground(tx, ty)))).sort((a, b) => b.filter(([tx, ty]) => plan.ground(tx, ty) === own).length - a.filter(([tx, ty]) => plan.ground(tx, ty) === own).length);
+          if (squares[0] !== undefined) { turn(squares[0].filter(([tx, ty]) => plan.ground(tx, ty) !== own), own); continue; }
+        }
+        const count = new Map<Ground, number>();
         AROUND.forEach(([dx, dy], i) => { const other = plan.ground(x + dx, y + dy); if (other !== own && other !== 'other') count.set(other, (count.get(other) ?? 0) + (i < 4 ? 3 : 1)); });
         // Against the sea only sand will do, so a notch of sea fills up and a spit of grass turns to sand.
         const [best] = [...count].sort((a, b) => b[1] - a[1]); if (best !== undefined && !(keep.has(key(x, y)) && (best[0] === 'fresh_water' || best[0] === 'sea'))) { plan.become(x, y, best[0] as Exclude<Ground, 'other'>); moved += 1; }
       }
     }
-    every((x, y) => { if (plan.ground(x, y) === 'desert') { const shore = AROUND.some(([dx, dy]) => ['water', 'oasis_water'].includes(plan.biome(x + dx, y + dy))); if (shore !== (plan.biome(x, y) === 'desert_shore')) plan.set(x, y, shore ? 'desert_shore' : 'desert'); } });
+    if (moved === 0 && round < 30) moved += dropCrumbs(plan, hold);
+    if (moved === 0 && round < 34) moved += bendCoast(plan, keep);
     if (moved === 0) return;
+    last = seen;
   }
+  throw new Error(`the grounds do not come to rest: ${last.slice(0, 12).join('; ')}`);
 }
 
-/** Everything, in order. `keep`: tiles of things that have to stay on dry or on wet ground as they are. */
-export function mendMainIsland(plan: GroundPlan, keep: ReadonlySet<string>): void {
-  mendHills(plan); mendRivers(plan, keep); placeFall(plan); mendGrounds(plan, keep);
+/** Everything, in order. `keep`: tiles of things that have to stay on dry or on wet ground as they are. `hold`: ground no coast may touch. */
+export function mendMainIsland(plan: GroundPlan, keep: ReadonlySet<string>, hold: (x: number, y: number) => boolean): void {
+  mendHills(plan); openGround(plan); mendRivers(plan, keep); placeFall(plan); mendLakes(plan, hold); mendBorders(plan, hold); roomBySea(plan, keep, 9); mendCoast(plan, hold); mendGrounds(plan, keep, hold);
 }
