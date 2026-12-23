@@ -9,6 +9,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Ground, tools, weapons, spells, creatures, machines, travel and menus now draw from a shared collection of recorded sounds. Distance and walls soften them.
 - Adjust music, effects, ambience and interface volume separately in Audio settings. The credits are there too. Studio can audition the recordings alongside the songs.
 - Walking on stairs feels like walking on level ground. You climb with your feet, at your usual pace, and no longer vanish behind the steps or shoot up at the edge.
+- Cliff walls run right up to the stairs. Dry grass has an olive edge on beaches and around an oasis instead of a green stripe or bare squares.
 - On an ultrawide window the camp shows all of its scene. Whoever stands in front no longer fills the height of the window.
 
 ## Root 0.99.0 / Game 0.71.0 / World 0.47.0 / Sim 0.49.0 — New Willowharbour, the Delve and a book of spells
