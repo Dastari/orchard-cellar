@@ -72,6 +72,16 @@ describe('a chunk of painted ground', () => {
     expect(draw().bakes).toBe(1);
   });
 
+  it('keeps the own ground of a quay where the picture leaves the sea open', () => {
+    const biomes = new Uint8Array(256).fill(SURVIVAL_BIOMES.indexOf('meadow')); biomes[5 * 16 + 5] = SURVIVAL_BIOMES.indexOf('paving');
+    const ground = (x: number, y: number, w: number, h: number) => ({ layer: 'ground', level: 0, x, y, w, h, sheetX: x, sheetY: y, solid: true }) as const;
+    const gap = { ...picture, squareX: 0, squareY: 0, pieces: [ground(0, 0, 16, 5), ground(0, 5, 5, 1), ground(6, 5, 10, 1), ground(0, 6, 16, 10)] };
+    const { tile, draw } = meadow({ biomes, groundPictures: new Map([['0,0', gap]]) });
+    setGroundPictures(store(image));
+    const { sheets } = draw();
+    expect(sheets).toEqual(new Set([image, tile]));
+  });
+
   it('lays a field with its corners on the picture, and the same field on tiles', () => {
     const authoredFarmland = new Uint8Array(256);
     for (const [x, y] of [[4, 4], [5, 4], [6, 4], [4, 5], [5, 5], [4, 6]] as const) authoredFarmland[y * 16 + x] = 1;
