@@ -115,11 +115,12 @@ export function wallPainter(terrain: WallTerrain): (square: WallSquare) => Paint
     if (kept.size > 16) kept.delete(kept.keys().next().value!);
     return flat;
   };
+  /** Land is never see-through; water in the shade of a wall can be, a little. */
   const ground = (mapX: number, mapY: number): readonly number[] | null => {
     const flat = groundOf(Math.floor(mapX / size), Math.floor(mapY / size));
     if (flat === null) return null;
     const at = ((mapY - Math.floor(mapY / size) * size) * size + mapX - Math.floor(mapX / size) * size) * 4;
-    return flat[at + 3]! < 128 ? null : [flat[at]!, flat[at + 1]!, flat[at + 2]!];
+    return flat[at + 3]! < 255 ? null : [flat[at]!, flat[at + 1]!, flat[at + 2]!];
   };
   return ({ input }) => paintWallSquare({ ...input, ground });
 }
