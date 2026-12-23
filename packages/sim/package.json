@@ -16,6 +16,7 @@
     "./living/production": "./src/living/production.ts",
     "./pixel-magic": "./src/pixel-magic.ts",
     "./spell-ice": "./src/spell-ice.ts",
+    "./spell-pouch": "./src/spell-pouch.ts",
     "./living/supper": "./src/living/supper.ts",
     "./living/overnight": "./src/living/overnight.ts",
     "./living/supply": "./src/living/supply.ts",

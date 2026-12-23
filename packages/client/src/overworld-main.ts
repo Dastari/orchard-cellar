@@ -12,6 +12,7 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
+import { SPELL_POUCH_ITEM, wearsSpellPouch } from '@orchard/sim/spell-pouch';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
@@ -471,7 +472,7 @@ function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, 
 function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
   return spellBarEntries(network.ownSpells(), {
     tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0,
-    trained: trainedSkillCapabilities(snapshot.content.registry, trainedSkillRanks(snapshot)), carried: snapshot.playerCells.carried(),
+    trained: trainedSkillCapabilities(snapshot.content.registry, trainedSkillRanks(snapshot)), carried: snapshot.playerCells.carried(), pouch: snapshot.playerCells.container('pouch'),
     offHand: snapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX }),
     opened: network.ownSpellCasts(), delve: snapshot.rogueRun !== null, itemName: kind => liveItemLabel(snapshot, kind),
   }, spellBook(snapshot.content.registry));
@@ -498,9 +499,11 @@ function pressHotbarSlot(slot: number): void {
 function readMagicItem(itemKind: string): boolean {
   const request = magicItemRequest(itemKind, liveSpellBook());
   if (request === null) return false;
-  worldSounds.action('read');
+  const pouch = itemKind === SPELL_POUCH_ITEM;
+  worldSounds.action(pouch ? 'pickup' : 'read');
   sendMagic(request, undefined, () => {
-    if (request === 'learn') {
+    if (pouch) setToast('Spell Pouch put on. Find it in your inventory', 'success', 180);
+    else if (request === 'learn') {
       worldSounds.action('learn');
       setToast('Spells learned. Find them on your hotbar', 'success', 180);
     }
@@ -6332,6 +6335,7 @@ function renderFrame(alpha = 1): void {
     armedSpell: spellCaster.armed ?? chargingSpell(network.magicCasts(), snapshot.identityHex),
     balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     inventory: snapshot.playerCells.carried(),
+    ...(wearsSpellPouch(snapshot.playerCells.container('pouch')) ? { pouch: snapshot.playerCells.container('pouch') } : {}),
     cursorStack: snapshot.inventoryCursor,
     ...(playerVitals === null ? {} : { vitals: {
       playerId: snapshot.identityHex ?? 'local',

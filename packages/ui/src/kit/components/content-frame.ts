@@ -46,6 +46,8 @@ export interface UiContentFrameOptions {
   readonly hotbarStatus?: (index: number) => UiSlotStatus | null;
   /** One more section beside the panes: the known spells, to take one from. */
   readonly section?: UiElement;
+  /** One more row over the hotbar: the Spell Pouch. */
+  readonly belt?: UiElement;
 }
 export interface UiContentFrameElement extends UiElement {
   /** Refresh authored state without replacing inventory controls or their editors. */
@@ -222,7 +224,8 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const frame = uiWindow({ id: definition.id, title: frameTitle(options), frame: storage ? 'crate' : 'window', onClose: options.onClose,
     // Sections sit side by side, tops aligned so their headings line up (owner item 8),
     // and stack on screens too narrow for both.
-    layout: bodyLayout, children: bodyChildren, footer: hotbar });
+    layout: bodyLayout, children: bodyChildren,
+    footer: options.belt ? uiFlex({ direction: 'column', gap: 8, align: 'center', alignSelf: 'stretch' }, hotbar ? [options.belt, hotbar] : [options.belt]) : hotbar });
   // Hosts may position the window, but it always sizes itself to its content.
   if (options.layout) frame.setStyle({ ...frame.style, ...options.layout, width: frame.style.width, height: frame.style.height });
   const updateState = (next: NonNullable<UiContentFrameOptions['state']>): void => { state = next; for (const update of refresh) update(); };

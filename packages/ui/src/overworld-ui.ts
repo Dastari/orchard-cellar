@@ -45,6 +45,7 @@ import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventor
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
 import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE_COLUMNS, clickContainerSlot, craftingRecipeOutput, itemContainerContentResolver, itemDefinition, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveAllMatchingStacks, type SlotRestriction } from '@orchard/sim/item-containers';
+import { SPELL_POUCH_ITEM, SPELL_POUCH_ITEMS, SPELL_POUCH_RESTRICTIONS } from '@orchard/sim/spell-pouch';
 import { recipeDefinition } from '@orchard/sim/recipes';
 import type { LoadedAsset } from './assets.js';
 import { isolatedAtlasFrameImage } from './atlas-frame-image.js';
@@ -316,6 +317,8 @@ export interface OverworldUiModel {
   readonly openChestInventory?: readonly OverworldUiContainerSlot[];
   readonly shipHold?: ShipCargo;
   readonly openStashInventory?:readonly OverworldUiContainerSlot[];
+  /** What lies in the Spell Pouch; undefined for a character without one. */
+  readonly pouch?: readonly OverworldUiContainerSlot[];
   readonly openPlaceableInventory?: readonly OverworldUiContainerSlot[];
   /** The open chest's, placeable's or stash's container size, so a frame pane bound to `entitySlots: all` shows it all. */
   readonly openEntityCapacity?: number;
@@ -628,7 +631,7 @@ function modelBackpackCapacity(model: Pick<OverworldUiModel, 'backpackSlotCapaci
 
 /** The model's stacks by container and cell: the player's carried rows by their own container and index, and the open
  * chest's, station's and stash's rows by theirs. Built once per update; a slot reads its cell from here. */
-function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInventory' | 'openPlaceableInventory' | 'openStashInventory' | 'shipHold'>): Readonly<Record<InventoryContainerId, ReadonlyMap<number, OverworldUiContainerSlot>>> {
+function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInventory' | 'openPlaceableInventory' | 'openStashInventory' | 'pouch' | 'shipHold'>): Readonly<Record<InventoryContainerId, ReadonlyMap<number, OverworldUiContainerSlot>>> {
   const rows = Object.fromEntries(INVENTORY_CONTAINER_IDS.map(container => [container, new Map<number, OverworldUiContainerSlot>()])) as Record<InventoryContainerId, Map<number, OverworldUiContainerSlot>>;
   // An explicit `empty` row (the legacy tables kept them for vacant cells; the sparse cells never store one) is not an
   // item stack: retaining it here makes a slot look empty while drop validation sees an incompatible item occupying it.
@@ -638,6 +641,7 @@ function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInv
   for (const item of stacks(model.openChestInventory)) rows.chest.set(item.index, item);
   for (const item of stacks(model.openPlaceableInventory)) rows.placeable.set(item.index, item);
   for (const item of stacks(model.openStashInventory)) rows.stash.set(item.index, item);
+  for (const item of stacks(model.pouch)) rows.pouch.set(item.index, item);
   for (const item of stacks(model.shipHold?.cells)) rows.cargo.set(item.index, item);
   return rows;
 }
@@ -1279,7 +1283,9 @@ export class OverworldUi {
         line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
       const known = item === null || text.startsWith('Requires ') ? null : this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true ? 'Place it inside your home'
-        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind));
+        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind))
+          ?? (item.itemKind === SPELL_POUCH_ITEM ? 'Put it on with [F]. It holds the ingredients of your spells'
+            : this.itemDefinition(item.itemKind)?.tags.includes('material.pending_source') ? 'Nobody knows yet how to make it' : null);
       const label = known === null ? text : `${text}\n${known}`;
       const base = this.touchInventoryTooltipRect();
       // A pointer names the slot it rests on: the label (and any details) sits centred just above that slot, so
@@ -1602,6 +1608,9 @@ export class OverworldUi {
   }
 
   /** Complete authored bindings, independent of filter, clipping and scrolling. */
+  /** The Spell Pouch lies beside the bag, in the inventory window only. */
+  private showsPouch(): boolean { return this.openWindowValue === 'inventory' && this.model.pouch !== undefined; }
+
   private retainedSlots(): ItemSlot[] { return this.retainedSlotIndex()?.slots ?? []; }
 
   private retainedSlot(ref: UiInventorySlotRef): ItemSlot | null { return this.retainedSlotIndex()?.byRef.get(ref.container)?.get(ref.index) ?? null; }
@@ -1623,6 +1632,7 @@ export class OverworldUi {
       slot.setRestriction(frameSlotAuthorityRestriction(pane.definition, binding)); slots.add(slot);
     }
     if (frame.definition.hotbar) for (const slot of this.hostSlots('hotbar')) slots.add(slot);
+    if (this.showsPouch()) for (const slot of this.hostSlots('pouch')) slots.add(slot);
     const byRef = new Map<string, Map<number, ItemSlot>>();
     for (const slot of slots) {
       let cells = byRef.get(slot.containerId); if (!cells) { cells = new Map(); byRef.set(slot.containerId, cells); }
@@ -1662,7 +1672,7 @@ export class OverworldUi {
       // The paper doll shows the wearer with the same painter as the character screen.
       portrait: (context, bounds) => { const appearance = this.model.character?.appearance; if (appearance) this.drawPlayerDoll(context, appearance, 'down', bounds); },
       selectedHotbar: this.shownSelectedSlot(),
-      ...(this.openWindowValue === 'inventory' ? { spells: this.spellHand.known().length } : {}),
+      ...(this.openWindowValue === 'inventory' ? { spells: this.spellHand.known().length, pouch: this.showsPouch() } : {}),
       ...(this.openWindowValue === 'crafting' ? { crafting: {
         recipes: this.recipeBookEntries().map(entry => ({ id: entry.recipeId,
           label: this.itemDefinition(entry.outputKind)?.displayName ?? entry.outputKind,
@@ -1734,7 +1744,7 @@ export class OverworldUi {
    * meaning, ordering, restrictions and visibility come from the active definition. */
   private readonly itemSlots = new ItemSlotTable((container, index) => {
     const slot = new ItemSlot(itemSlotNodeId(container, index), container, index,
-      container === 'equipment' ? EQUIPMENT_SLOT_RESTRICTIONS[index] : undefined);
+      container === 'equipment' ? EQUIPMENT_SLOT_RESTRICTIONS[index] : container === 'pouch' ? SPELL_POUCH_RESTRICTIONS[index] : undefined);
     // Shown only once a window lays it out.
     slot.visible = false;
     return this.syncItemSlot(slot);
@@ -2672,6 +2682,7 @@ export class OverworldUi {
     if (container === 'equipment') return EQUIPMENT_SLOTS.map(({ index }) => this.itemSlots.slot('equipment', index));
     if (container === 'hotbar' || container === 'crafting') return this.itemSlots.range(container, inventoryContainerSlotCount(container));
     if (container === 'backpack') return this.itemSlots.range('backpack', Math.max(modelBackpackCapacity(this.model), this.layout.backpackSlots.length));
+    if (container === 'pouch') return this.itemSlots.range('pouch', SPELL_POUCH_ITEMS.length);
     let cells = container === 'chest' ? this.layout.chestSlots.length : container === 'placeable' ? CHEST_STORAGE_CAPACITY : 0;
     for (const index of this.itemRows[container].keys()) cells = Math.max(cells, index + 1);
     return this.itemSlots.range(container, cells);
@@ -4594,7 +4605,7 @@ export class OverworldUi {
   }
 
   private quickMoveDestinations(source: string): readonly string[] {
-    if (source === 'cargo') return ['backpack', 'hotbar'];
+    if (source === 'cargo' || source === 'pouch') return ['backpack', 'hotbar'];
     if ((this.openWindowValue === 'inventory' || this.openWindowValue === 'pack') && this.model.shipHold && (source === 'hotbar' || source === 'backpack')) return ['cargo'];
     if (source === 'stash') return ['hotbar','backpack'];
     if(this.activeContentFrame()?.definition.presentation?.entityContainer==='stash')return ['stash'];
@@ -4604,12 +4615,15 @@ export class OverworldUi {
     if (this.openWindowValue === 'content' || this.openWindowValue === 'barrel' || this.openWindowValue === 'furnace' || this.openWindowValue === 'cooking'
       || this.openWindowValue === 'press' || this.openWindowValue === 'fermentation') return ['placeable'];
     if (this.openWindowValue === 'crafting') return source === 'crafting' ? ['hotbar', 'backpack'] : ['crafting'];
-    if (source === 'hotbar') return ['backpack'];
-    return ['hotbar'];
+    // An ingredient goes to its place in the pouch first; nothing else fits there.
+    const pouch = this.showsPouch() ? ['pouch'] : [];
+    if (source === 'hotbar') return [...pouch, 'backpack'];
+    return [...pouch, 'hotbar'];
   }
 
   private quickMoveSourceContainers(source: string): readonly string[] {
     if (source === 'cargo') return ['cargo'];
+    if (source === 'pouch') return ['pouch'];
     if (source === 'stash') return ['stash'];
     if (source === 'chest') return ['chest'];
     if (source === 'crafting') return ['crafting'];

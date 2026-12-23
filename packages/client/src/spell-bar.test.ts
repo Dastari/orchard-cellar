@@ -29,6 +29,7 @@ describe('spell bar entries', () => {
     expect(frost([dust(2)], { opened: new Map([['frost_shard', 7]]) })).toMatchObject({ lack: null, uses: 47, ingredient: 'Charged Dust' });
     expect(frost([], { opened: new Map([['frost_shard', 1]]) })).toMatchObject({ lack: null, uses: 1 });
     expect(frost([])).toMatchObject({ lack: 'item', uses: 0 });
+    expect(frost([dust(1)], { pouch: [dust(2, 'pouch')] })).toMatchObject({ lack: null, uses: 60 });
     expect(frost([], { delve: true })).toEqual({ spell: 'frost_shard', row: of('frost_shard'), slot: 0, lack: null, cooldown: null });
   });
 });
@@ -84,6 +85,7 @@ it('draws the staff or wand from the start of a charge until just after the rele
 it('reads primers and scrolls with the normal item key', () => {
   expect(['aether_primer', 'wisp_scroll', 'axe', 'toString'].map(kind => magicItemRequest(kind, book))).toEqual(['learn', 'scroll', null, null]);
   expect(magicItemPrompt('aether_primer', book, 'Aether Primer')).toBe('[F] Read Aether Primer');
+  expect([magicItemRequest('spell_pouch', book), magicItemPrompt('spell_pouch', book, 'Spell Pouch')]).toEqual(['learn', '[F] Put on Spell Pouch']);
   expect([spellTargetPrompt(of('fire'), false), spellTargetPrompt(of('rain'), true)]).toEqual(['Firebolt: click an enemy', 'Summon Rain: tap your dry crops']);
 });
 

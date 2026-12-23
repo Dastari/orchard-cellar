@@ -5,6 +5,7 @@ import * as sim from '@orchard/sim';
 import { bestFocus, focuses } from '@orchard/sim/pixel-magic';
 import * as cells from './container-cells.js';
 import * as characterSpells from './character-spells.js';
+import * as spellPouch from './spell-pouch.js';
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
 /** Spells and items share the hotbar cells. These run the production reducers and inventory functions of index.ts on
@@ -88,7 +89,7 @@ function world(sender: Person = mage) {
     'playerInventoryCursor', 'writePlayerInventoryCursor', 'storedStack', 'storedDurability', 'storedLit',
     'carriedPickupContainer', 'writeCarriedPickupContainer', 'returnInventoryCursorToStorage', 'putInventoryCell',
   ], ['inventoryCursorClick', 'inventoryCursorSwapHotbar', 'quickMoveMenuItem', 'inventoryCursorQuickCraft', 'setSpellSlot'], {
-    ...sim, ...cells, ...characterSpells, SenderError: Error, contentRegistry: () => registry,
+    ...sim, ...cells, ...characterSpells, ...spellPouch, SenderError: Error, contentRegistry: () => registry,
     DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
     requireAuthorizedSender: () => ({ role: 'player' }), accountOf: (who: unknown) => who,
     requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false, riddenShipHold: () => null,
@@ -125,6 +126,37 @@ function expectSeparate({ items, spells }: ReturnType<ReturnType<typeof world>['
   expect(new Set(slots).size).toBe(slots.length);
   for (const slot of slots) expect(items[`hotbar:${slot}`]).toBeUndefined();
 }
+
+describe('the Spell Pouch', () => {
+  const quick = (w: ReturnType<typeof world>, fromContainer: string, fromIndex: number, toContainers: string[]) =>
+    w.api['quickMoveMenuItem']!(w.ctx, { fromContainer, fromIndex, toContainers });
+  it('takes each ingredient into its own cell and nothing else, and keeps itself', () => {
+    const w = world(), worn = { 'pouch:1000': 'spell_pouchx1' };
+    spellPouch.putOnPouch(w.db as never, mage as never);
+    w.put('backpack', 0, 'storm_glass', 60); w.put('backpack', 1, 'storm_glass', 50); w.put('backpack', 2, 'moonwort', 9); w.put('hotbar', 0, 'fire_salt', 3);
+    const before = w.total();
+    for (const index of [0, 1, 2]) try { quick(w, 'backpack', index, ['pouch']); } catch { /* A full or a wrong cell may refuse. */ }
+    quick(w, 'hotbar', 0, ['pouch', 'backpack']);
+    // 99 fit; the rest stays in the bag, and so does a raw herb.
+    expect(w.layout().items).toEqual({ ...worn, 'pouch:4': 'storm_glassx99', 'pouch:0': 'fire_saltx3', 'backpack:1': 'storm_glassx11', 'backpack:2': 'moonwortx9' });
+    // By hand, too: no other cell takes it.
+    w.click('backpack', 2); try { w.click('pouch', 6); } catch { /* Refused. */ }
+    expect(w.layout().items['pouch:6']).toBeUndefined();
+    w.click('backpack', 2);
+    quick(w, 'pouch', 4, ['backpack', 'hotbar']);
+    expect(w.layout().items).toMatchObject({ ...worn, 'pouch:0': 'fire_saltx3' });
+    expect(w.layout().items['pouch:4']).toBeUndefined();
+    expect(w.total()).toEqual(before);
+    // The pouch itself is in no menu.
+    expect(() => w.click('pouch', 1000)).toThrow();
+    expect(w.total()).toEqual(before);
+  });
+  it('is no container for a character who wears none', () => {
+    const w = world(); w.put('backpack', 0, 'storm_glass', 2);
+    expect(() => quick(w, 'backpack', 0, ['pouch'])).toThrow();
+    expect(w.layout().items).toEqual({ 'backpack:0': 'storm_glassx2' });
+  });
+});
 
 describe('learning', () => {
   it('puts new spells on the free hotbar cells in order, once', () => {

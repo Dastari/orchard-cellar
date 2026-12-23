@@ -48,6 +48,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const book = { learned: true, lastRequest: 0n };
   const offHand = { quantity: 0 };
   const bag: (typeof slot)[] = [];
+  const pouch = new Map<string, typeof slot & { id: string }>();
   /** A pile of each ingredient, in cells of its own. */
   const supplies: (typeof slot)[] = [...new Set([...registry.spells.values()].flatMap(({ price }) => price.ingredient?.item ?? []))]
     .map((item, index) => ({ itemKind: item.slice('item:'.length), container: 'supplies', index, quantity: 50, durability: 0 }));
@@ -114,7 +115,11 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
         by_identity: { filter: () => spellRows.values() },
         id: { find: (id: string) => spellRows.get(id) ?? null, update: saveSpell },
       },
-      player_container_cell: { by_identity_container: { filter: () => bag } },
+      player_container_cell: {
+        by_identity_container: { filter: ([, container]: [unknown, string]) => container === 'pouch' ? [...pouch.values()] : bag },
+        id: { find: (id: string) => pouch.get(id) ?? null },
+        insert: (row: typeof slot & { id: string }) => { pouch.set(row.id, row); return row; },
+      },
       world_clock: { id: { find: () => clock } },
       world_npc: { id: { find: (id: bigint) => npcs().find(row => row.id === id) ?? null }, by_chunk: { filter: ([, x, y]: number[]) => x === 0 && y === 0 ? npcs() : [] } },
       world_soil: {
@@ -197,6 +202,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     book,
     offHand,
     bag,
+    pouch,
     supplies,
     spellRows,
     ready: (spell: string) => spellRows.get('caster:' + spell)?.readyTick,
@@ -538,6 +544,21 @@ it('opens an ingredient when the spell goes off, and it lasts for its number of 
   f.supplies[pile] = { ...f.supplies[pile]!, itemKind: 'storm_glass', quantity: 1 };
   f.send('aimed'); f.supplies[pile] = { ...f.supplies[pile]!, quantity: 0 }; f.step(Number(f.clock.authorityTick) + 60);
   expect([f.stats.manaCenti, ...state()]).toEqual([mana, 0, 0]);
+});
+it('puts the Spell Pouch on once, and spells take from it before the bag', () => {
+  const f = fixture({ aimed: 1 }, [aimed({ kind: 'self' }, { price: { manaCenti: 100, ingredient: { item: 'item:storm_glass', casts: 1 } } })]);
+  Object.assign(f.slot, { itemKind: 'spell_pouch', container: 'hotbar', index: 0 });
+  f.delve.caster = { id: 3n }; expect(() => f.send('learn')).toThrow('descent_inventory_locked'); f.delve.caster = null;
+  f.send('learn');
+  expect([f.slot.quantity, [...f.pouch.values()].map(({ itemKind, index }) => [itemKind, index])]).toEqual([0, [['spell_pouch', 1000]]]);
+  Object.assign(f.slot, { itemKind: 'spell_pouch', quantity: 1 });
+  f.step(20); expect(() => f.send('learn')).toThrow('You already wear a Spell Pouch'); expect(f.slot.quantity).toBe(1);
+  Object.assign(f.slot, { itemKind: 'ash_wand', container: 'equipment', index: 3 });
+  const pile = f.supplies.find(({ itemKind }) => itemKind === 'storm_glass')!, carried = pile.quantity;
+  f.pouch.set('glass', { ...pile, id: 'glass', container: 'pouch', index: 4, quantity: 1 });
+  f.wrote(row => { if (row.container === 'pouch') Object.assign(f.pouch.get('glass')!, row); });
+  f.send('aimed'); f.step(80); expect([f.pouch.get('glass')!.quantity, f.supplies[pile.index]!.quantity]).toEqual([0, carried]);
+  f.send('aimed'); f.step(140); expect(f.supplies[pile.index]!.quantity).toBe(carried - 1);
 });
 it('asks for no ingredient and opens none in a delve or from a scroll', () => {
   const row = (scroll: string) => aimed({ kind: 'self' }, { price: { manaCenti: 100, ingredient: { item: 'item:storm_glass', casts: 3 } }, scroll: scroll as never });

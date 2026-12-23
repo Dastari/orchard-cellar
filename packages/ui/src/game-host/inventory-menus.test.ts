@@ -830,6 +830,22 @@ describe('window footer hotbar', () => {
   });
 });
 
+describe('Spell Pouch', () => {
+  it('lies over the hotbar in the inventory window of who wears it, one cell for each ingredient', () => {
+    const f = fixture('inventory', { pouch: [{ index: 0, itemKind: 'fire_salt', quantity: 4 }, { index: 1000, itemKind: 'spell_pouch', quantity: 1 }] });
+    try {
+      const cells = () => f.root.entries().filter(({ element }) => (element.props['binding'] as { container?: string } | undefined)?.container === 'pouch').length;
+      expect(cells()).toBe(12);
+      f.click(f.slot('pouch', 0), { shiftKey: true });
+      expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('pouch', 0, ['backpack', 'hotbar']);
+      f.click(f.slot('backpack', 0), { shiftKey: true });
+      expect(f.handlers.quickMoveInventoryItem).toHaveBeenCalledWith('backpack', 0, ['pouch', 'hotbar']);
+      f.update({ pouch: undefined }); f.root.arrange();
+      expect(cells()).toBe(0);
+    } finally { f.dispose(); }
+  });
+});
+
 describe('ship inventory', () => {
   const shipHold = { id: 42n, boatId: 100n, capacity: 8,
     cells: [{ index: 7, itemKind: 'apple', quantity: 5, durability: 0, lit: true }] };

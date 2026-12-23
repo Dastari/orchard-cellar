@@ -5,7 +5,7 @@ import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOT_COUNT, HOTBAR_SLOT_COUNT } from './
  * plus a u32 index, a placeable cell is a placeable id plus a u32 index. Capacity comes only from the granting item or
  * object, so no container's size can move another container's numbers; an equipment index never changes its meaning.
  */
-export const PLAYER_CONTAINERS = ['hotbar', 'backpack', 'equipment', 'crafting', 'stash'] as const;
+export const PLAYER_CONTAINERS = ['hotbar', 'backpack', 'equipment', 'crafting', 'stash', 'pouch'] as const;
 export type PlayerContainerId = (typeof PLAYER_CONTAINERS)[number];
 /** The containers the legacy `inventory_slot` table numbered globally; the stash had its own table. */
 export const LEGACY_GLOBAL_SLOT_CONTAINERS = ['hotbar', 'backpack', 'equipment', 'crafting'] as const;

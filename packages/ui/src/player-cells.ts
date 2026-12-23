@@ -15,7 +15,8 @@ export interface PlayerCellStack extends PlayerContainerCellRef {
   readonly lit?: boolean;
 }
 
-/** The containers the player carries: the stash stays at the hearth and is shown only while it is open. */
+/** The containers the player carries: the stash stays at the hearth and is shown only while it is open, and the Spell
+ * Pouch is a store of its own that only spells draw from. */
 export const CARRIED_PLAYER_CONTAINERS: readonly PlayerContainerId[] = Object.freeze(['hotbar', 'backpack', 'equipment', 'crafting']);
 
 /** An equipment cell's index by its paper-doll id; the indices never change. */
@@ -28,7 +29,7 @@ export const BACKPACK_EQUIPMENT_INDEX = equipmentCellIndex('backpack');
 export const OFF_HAND_EQUIPMENT_INDEX = equipmentCellIndex('off_hand');
 
 export function isCarriedPlayerContainer(container: PlayerContainerId): boolean {
-  return container !== 'stash';
+  return container !== 'stash' && container !== 'pouch';
 }
 
 export function sameCell(left: PlayerContainerCellRef, right: PlayerContainerCellRef): boolean {

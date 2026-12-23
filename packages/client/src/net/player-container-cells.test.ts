@@ -51,8 +51,9 @@ describe('the client container-cell model (Uncapped Storage step 4c)', () => {
     expect(cells.carried()).not.toBe(carried);
     // A stash change leaves the carried view as it was.
     const beforeStash = cells.carried();
-    cells.set(cell('stash', 9));
+    cells.set(cell('stash', 9)); cells.set(cell('pouch', 4));
     expect(cells.carried()).toBe(beforeStash);
+    expect(cells.container('pouch').map(key)).toEqual(['pouch:4']);
     expect(cells.delete({ id: 'someone-else', container: 'hotbar', index: 2 })).toBe(false);
     expect(cells.delete(cell('hotbar', 2))).toBe(true);
     expect(cells.get({ container: 'hotbar', index: 2 })).toBeUndefined();

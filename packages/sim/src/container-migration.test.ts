@@ -64,7 +64,7 @@ describe('player container migration plan', () => {
     const plan = planPlayerContainerMigration({ inventoryRows: rows, equipmentLayoutVersion: 1, stashRows: stash, selectedSlot: MAIN_HAND_SELECTED_SLOT });
     expect(plan.layoutVersion).toBe(CURRENT_CONTAINER_LAYOUT_VERSION);
     expect(plan.counts).toMatchObject({ sourceRows: 54, vacantRows: 2, cells: 52,
-      cellsByContainer: { hotbar: 10, backpack: 20, equipment: 10, crafting: 9, stash: 3 } });
+      cellsByContainer: { hotbar: 10, backpack: 20, equipment: 10, crafting: 9, stash: 3, pouch: 0 } });
     const sourceItems = [...rows, ...stash].filter(row => row.itemKind !== 'empty');
     expect(plan.counts.totalQuantity).toBe(sourceItems.reduce((sum, row) => sum + row.quantity, 0));
     const byKind: Record<string, number> = {};

@@ -60,7 +60,7 @@ function loadoutAddressCell(address: { readonly slot?: number; readonly cell?: L
   if (address.cell !== undefined) return address.cell;
   if (address.slot === undefined) return null;
   const cell = legacyGlobalSlotToCell(address.slot);
-  return cell === null || cell.container === 'stash' ? null : Object.freeze({ container: cell.container, index: cell.index });
+  return cell === null || cell.container === 'stash' || cell.container === 'pouch' ? null : Object.freeze({ container: cell.container, index: cell.index });
 }
 
 export function loadoutEntryCell(entry: LoadoutEntryDefinition): LoadoutCellDefinition | null {

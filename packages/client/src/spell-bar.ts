@@ -1,5 +1,6 @@
 import { spellNumbers, TILE_SIZE_FIXED, type Direction, type ItemStack, type Spell, type SpellBook, type SpellContentDefinition, type SpellTargetKind } from '@orchard/sim';
 import { bestFocus, focuses, type CarriedFocus } from '@orchard/sim/pixel-magic';
+import { SPELL_POUCH_ITEM } from '@orchard/sim/spell-pouch';
 import { directionFromAim } from '@orchard/sim/ranged';
 import type { SpellBarEntry } from '@orchard/ui';
 import type { CastGesture } from '@orchard/ui/wardrobe';
@@ -14,6 +15,8 @@ export interface CasterState {
   /** Ranks of what the character learned: training can make a spell cheaper. */
   readonly trained?: ReadonlyMap<string, number>;
   readonly carried: readonly CarriedFocus[];
+  /** What lies in the Spell Pouch: a spell takes its ingredient there first. */
+  readonly pouch?: readonly { readonly itemKind: string; readonly quantity: number }[];
   readonly offHand: ItemStack | null | undefined;
   /** Casts left in the ingredient opened for a spell. */
   readonly opened?: ReadonlyMap<string, number>;
@@ -34,7 +37,7 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
     if (!learned || !row) continue;
     const left = Number(readyTick - state.tick), ingredient = state.delve ? undefined : row.price.ingredient;
     const kind = ingredient?.item.slice('item:'.length);
-    const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
+    const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * [...cells, ...state.pouch ?? []].reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
     entries.push({
       spell, row, slot, lack: !focus ? 'tool' : uses === 0 ? 'item' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
       ...(kind === undefined ? {} : { uses, ingredient: state.itemName?.(kind) ?? kind }),
@@ -63,12 +66,13 @@ export function chargingSpell(casts: Iterable<MagicCast>, ownerHex: string | nul
   return null;
 }
 
-/** What reading the selected item asks of the server: a primer teaches, a scroll casts once. */
+/** What reading the selected item asks of the server: a primer teaches, a scroll casts once. The Spell Pouch is put on
+ * by the same request as a primer. */
 export function magicItemRequest(itemKind: string, book: SpellBook): 'learn' | 'scroll' | null {
-  return book.primers.has(itemKind) ? 'learn' : book.scrolls.has(itemKind) ? 'scroll' : null;
+  return itemKind === SPELL_POUCH_ITEM || book.primers.has(itemKind) ? 'learn' : book.scrolls.has(itemKind) ? 'scroll' : null;
 }
 export function magicItemPrompt(itemKind: string, book: SpellBook, name = 'scroll'): string | null {
-  return magicItemRequest(itemKind, book) === null ? null : `[F] Read ${name}`;
+  return itemKind === SPELL_POUCH_ITEM ? `[F] Put on ${name}` : magicItemRequest(itemKind, book) === null ? null : `[F] Read ${name}`;
 }
 export function spellTargetPrompt({ name, target }: SpellContentDefinition, touch: boolean): string {
   return `${name}: ${touch ? 'tap' : 'click'} ${target.prompt ?? ''}`;

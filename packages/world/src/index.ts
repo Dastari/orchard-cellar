@@ -46,6 +46,7 @@ import { readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine'
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { stepWildPlants } from './wild-herbs.js';
+import { loadPouch, writePouch } from './spell-pouch.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
@@ -6709,6 +6710,7 @@ interface OpenMenuInventory {
   readonly inventory: ReturnType<typeof loadPlayerInventory>;
   readonly containers: Readonly<Record<string, ContainerSnapshot>>;
   readonly stash?: {readonly container:ContainerSnapshot;readonly build:SparseContainerBuild<PlayerCellRow>};
+  readonly pouch?: SparseContainerBuild<PlayerCellRow>;
   readonly chest?: {
     readonly container: ContainerSnapshot;
     readonly rowsBySlot: ReadonlyMap<number, ReturnType<typeof ensureChestStorageRows>[number]>;
@@ -6984,6 +6986,8 @@ function loadOpenMenuInventory(
   const hold = riddenShipHold(ctx);
   const cargo = hold && withSenderErrors(() => cargoContainer(hold, runtimeStoredStackCodec(contentRegistry(ctx))));
   if (cargo) containers[cargo.id] = cargo;
+  const pouch = withSenderErrors(() => loadPouch(ctx.db, ctx.sender, runtimeStoredStackCodec(contentRegistry(ctx))));
+  if (pouch) containers.pouch = pouch.container;
   let stashResult:OpenMenuInventory['stash'];
   if(hearthStashSessionAvailable(ctx)){
     const build=loadHearthStashBuild(ctx);
@@ -7035,6 +7039,7 @@ function loadOpenMenuInventory(
   return {
     inventory, containers,
     ...(cargo ? { cargo } : {}),
+    ...(pouch ? { pouch } : {}),
     ...(stashResult===undefined?{}:{stash:stashResult}),
     ...(chestResult === undefined ? {} : { chest: chestResult }),
     ...(placeableResult === undefined ? {} : { placeable: placeableResult }),
@@ -7107,6 +7112,8 @@ function writeOpenMenuInventory(
   }
   writePlayerInventory(ctx, menu.inventory, menu.inventory.containers, containers);
   updateEquippedForIdentity(ctx, ctx.sender, containers);
+  const pouch = menu.pouch, pouchAfter = containers.pouch;
+  if (pouch && pouchAfter) withSenderErrors(() => writePouch(ctx.db, ctx.sender, pouch, pouchAfter, runtimeStoredStackCodec(contentRegistry(ctx))));
   if(menu.stash!==undefined){
     const after=containers.stash;
     const capacity=activeHearthLobbyDefinition(contentRegistry(ctx))?.stashCapacity;
