@@ -1,5 +1,5 @@
 import type { SkillTrack } from '@orchard/sim';
-import { isSpell, spells, type Spell } from '@orchard/sim/pixel-magic';
+import type { Spell } from '@orchard/sim';
 import type { SkillTreeModel } from '../../../skill-tree-ui.js';
 import type { UiPoint, UiRect } from '../../../geometry.js';
 import { pixelTextKey, pixelTextSurface } from '../../../pixel-ui.js';
@@ -86,8 +86,8 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
       busy: learner.busy, notice, asking, affordable: model.balanceBronze >= state.respecCost, listed: memory.listed, more, sheet, query,
       priority: skill => !options.prioritize || skill.rank === 0 || (skill.node as { readonly gearBoostable?: boolean }).gearBoostable !== true ? null : model.skillPriority?.[0] === skill.id ? 'first' : 'later', spell: spellOf, do: actions };
   };
-  const spellOf = (skill: SkillView): SkillSpell | null => { const spell = skill.node.track === 'magic' && options.spellBar ? skill.lane ?? '' : ''; if (!isSpell(spell)) return null;
-    const known = model.spells?.find(entry => entry.spell === spell); return known ? { spell, name: spells[spell].name, slot: known.slot } : null; };
+  const spellOf = (skill: SkillView): SkillSpell | null => { const trains = skill.node.capabilities; if (!options.spellBar || !trains) return null;
+    const known = model.spells?.find(entry => entry.row.training.some(({ capability }) => trains.includes(capability))); return known ? { spell: known.spell, name: known.row.name, slot: known.slot } : null; };
   const actions: SkillDo = {
     track: next => { if (next === track || !tracks.includes(next)) return; track = next; memory.track = next; sheet = false; more = false; asking = false; notice = null; reveal = null; resetScroll(); refresh(); },
     lane: lane => { const state = stateOf(track), here = [...state.skills.values()].filter(skill => skill.lane === lane); memory.lanes.set(track, lane); more = false; if (!upright()) { const best = skillsToLearn(state, lane)[0] ?? here.filter(skill => skill.rank > 0).sort((a, b) => b.level - a.level)[0] ?? here.sort((a, b) => a.level - b.level)[0]; if (best) { memory.chosen.set(track, best.id); reveal = { id: best.id }; } } if (mode() !== 'desk') resetScroll(); refresh(); },

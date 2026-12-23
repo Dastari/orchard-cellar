@@ -1,0 +1,71 @@
+{
+  "name": "item_crucible",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....111111.....",
+        ".111133333311...",
+        ".1b35999999531..",
+        "..177555555771..",
+        "...1888888881...",
+        "...177333bbg1...",
+        "..e177333bbg1...",
+        "..ed77333bbgde..",
+        "..e5d444444d59..",
+        ".0e5d444444d500.",
+        ".0ccc2ffff2aaa0.",
+        ".02222222222220.",
+        ".0c2c666266a2a0.",
+        ".0c2c666266a2a0.",
+        ".00000000000000."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#32191c",
+    "1": "#080712",
+    "2": "#4a2a26",
+    "3": "#74788e",
+    "4": "#b51f1c",
+    "5": "#ffc825",
+    "6": "#e6b96e",
+    "7": "#a9aebb",
+    "8": "#0d0c19",
+    "9": "#ffa214",
+    "a": "#c48a4e",
+    "b": "#4a4c64",
+    "c": "#f6dc9c",
+    "d": "#7c0916",
+    "e": "#ed7614",
+    "f": "#e83b1c",
+    "g": "#2e2e44"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_crucible.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crucible.hd2.png"
+}

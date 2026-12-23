@@ -166,7 +166,7 @@ in the migration workflows below; historical backup and release records remain
 unchanged.
 
 Use `npm run world:release:routine` for updates with an unchanged full database
-schema. It runs the normal tests without coverage, pins the original database
+schema. It passes the test gate (see PUBLISHING.md), pins the original database
 identity and current module bytes, retains checked code/static rollback artifacts,
 publishes the reviewed module and content head with deletion disabled, and verifies
 same-player state after reconnect. Set `WORLD_ROUTINE_RELEASE_DIRECTORY` to a new

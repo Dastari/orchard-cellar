@@ -262,6 +262,11 @@ describe('data-backed processor authority adapter', () => {
     expect(run(placeable('furnace', { smeltStartTick: 10n }), [
       { itemKind: 'iron_ore', quantity: 3 }, { itemKind: 'wood', quantity: 3 }, null,
     ], 10n + FURNACE_SMELT_TICKS, registry, { estateRank: 0, barrelingRank: 0, machineCharacter: () => other }).experience).toEqual([{ identity: other, amount: 20n, track: 'industry' }]);
+    // The experience of the recipe itself too.
+    const cooked = run(placeable('cooking_fire', { cookStartTick: 20n, cookStartedBy: identity, cookInputKind: 'raw_beef' }),
+      [{ itemKind: 'raw_beef', quantity: 1 }, null], 1_020n, registry, { estateRank: 0, barrelingRank: 0, machineCharacter: () => other });
+    expect(cooked.experience.length).toBeGreaterThan(0);
+    expect(cooked.experience.every((given) => given.identity === other)).toBe(true);
     expect(settled.statistics).toEqual([]);
     expect(settled.completions).toEqual([{ placeableId: 7n, unitsSettled: 2 }]);
   });

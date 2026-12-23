@@ -20,3 +20,25 @@ it('restores the classic plate: white text on one semi-transparent black line, o
   expect(white).toBeGreaterThan(10);
   root.dispose();
 });
+
+it.each([1, 2, 3])('keeps a plate and its words on the figure\'s exact screen pixel at interface size %s', async scale => {
+  const root = new UiRoot({ scale: 1, art: await uiTestArt() }); root.resize(200, 60);
+  const names = root.mount(uiNameplates());
+  const canvas = createCanvas(200 * scale, 60 * scale), context = canvas.getContext('2d');
+  const left = (screenX: number): readonly [number, number] => {
+    names.setProps({ labels: [{ id: 'bob', x: screenX / scale, y: 30, text: 'Farmer Bob' }] });
+    context.setTransform(1, 0, 0, 1, 0, 0); context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+    root.drawInContext(context as unknown as CanvasRenderingContext2D, 0);
+    const row = (y: number) => context.getImageData(0, y, canvas.width, 1).data;
+    const plate = row(18 * scale), first = Array.from({ length: canvas.width }, (_, x) => x).find(x => plate[x * 4]! < 255)!;
+    const all = context.getImageData(first, 17 * scale, canvas.width - first, 13 * scale).data;
+    let word = Infinity;
+    for (let i = 0; i < all.length; i += 4) if (all[i]! > 250 && (i / 4) % (canvas.width - first) < 60 * scale) word = Math.min(word, (i / 4) % (canvas.width - first));
+    return [first, word];
+  };
+  // The figure walks one screen pixel a frame. A plate on whole interface pixels stood still, then hopped.
+  const start = left(80 * scale);
+  for (let step = 1; step <= 7; step++) expect(left(80 * scale + step)).toEqual([start[0] + step, start[1]]);
+  root.dispose();
+});

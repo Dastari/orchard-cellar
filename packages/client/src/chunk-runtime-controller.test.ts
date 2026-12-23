@@ -493,3 +493,16 @@ it('ignores settled duplicate positions but still reacts to stationary publicati
   await vi.waitFor(()=>expect(h.controller.status.staleReasons).toEqual(['content']));
  }finally{h.controller.dispose();}
 });
+
+describe('a far land that is about to be entered',()=>{
+ it('puts the ring round the place into the cache, asks for its pictures, and does not mind a lost piece',async()=>{
+  const coords=[0,1,2,3,4].map(cx=>[cx,0] as const),kept=new Map<string,Uint8Array>();
+  const cache={get:async(hash:string)=>kept.get(hash),put:async(hash:string,bytes:Uint8Array)=>{kept.set(hash,bytes);},prune:async()=>undefined} as unknown as ChunkBlobCache;
+  const h=harness({authority:'on',cache}),published=revision(0,assetRevision,coords);
+  h.publish(1,published);h.controller.update(h.connection,0n,view,source);
+  await vi.waitFor(()=>expect(h.controller.status.state).toBe('on'));
+  h.failing.add(published.chunks[4]!.head.contentHash);
+  await h.controller.prefetch(3*64+5,10);
+  expect([2,3,4].map(at=>kept.has(published.chunks[at]!.head.contentHash))).toEqual([true,true,false]);
+ });
+});

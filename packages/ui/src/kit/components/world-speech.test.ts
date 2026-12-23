@@ -24,4 +24,13 @@ describe('world speech', () => {
     expect(node.children[0]!.props['tone']).toBe('muted');
     node.setProps({ messages: [] }); root.arrange(); expect(node.children).toHaveLength(0); root.dispose();
   });
+  it('carries the words of a gliding bubble along with its frame', () => {
+    const root = new UiRoot({ scale: 1 }); root.resize(320, 240);
+    const node = root.mount(uiWorldSpeech({ messages: [{ id: 'a', x: 160.25, y: 120.5, kind: 'say', text: 'Hello.' }] })); root.arrange();
+    const bubble = node.children[0]!;
+    expect(bubble.rect.x + bubble.glide!.x + bubble.rect.width / 2).toBeCloseTo(160.25, 9);
+    expect(bubble.rect.y + bubble.glide!.y + bubble.rect.height).toBeCloseTo(121.5, 9);
+    expect(Number.isInteger(bubble.rect.x) && Number.isInteger(bubble.rect.y)).toBe(true);
+    expect(bubble.children[0]!.glide).toBeNull(); root.dispose();
+  });
 });

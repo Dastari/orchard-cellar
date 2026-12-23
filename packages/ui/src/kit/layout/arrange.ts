@@ -16,6 +16,7 @@ export function arrangeUiElement(node: UiElement, bounds: UiRect, ancestorClip: 
   if (arrangeChildren) {
     stats.arranged++;
     node.rect = uiSnapRect(bounds);
+    if (node.style.glide) node.glide = { x: bounds.x - node.rect.x, y: bounds.y - node.rect.y };
     node.clip = uiIntersectRect(node.rect, ancestorClip);
     node.contentRect = insetRect(node.rect, uiPaddingInsets(node.style.padding));
     node.hooks.onArrange?.(node);

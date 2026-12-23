@@ -2,7 +2,7 @@ import { WorldTouchInput, WORLD_TOUCH_ARMED_HOLD_MS } from './world-touch-input.
 import { SpellCaster } from './spell-bar.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { fittedUiScale, insetCanvasViewport } from '@orchard/engine/display';
-import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
+import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS, spellBook } from '@orchard/sim';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../../ui/src/overworld-ui.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
 import type { UiSkin } from '../../ui/src/skin.js';
@@ -46,7 +46,7 @@ it('resolves armed touch spells only after a completed world tap', () => {
   const send = vi.fn(), world = vi.fn(), zoomTo = vi.fn(), aim = vi.fn();
   try {
     const spellCaster = new SpellCaster({ cast: send, cancel: vi.fn(), tell: vi.fn(), charging: () => null,
-      entries: () => [{ spell: 'rain', slot: 0 }, { spell: 'wisp', slot: 1 }] });
+      entries: () => ['rain', 'wisp'].map((spell, slot) => ({ spell, slot, row: spellBook(bootstrapContentRegistry()).spells.get(spell)! })) });
     spellCaster.press('wisp');
     expect(send.mock.calls).toEqual([['wisp']]);
     send.mockClear();
@@ -488,13 +488,13 @@ it.each<[number, number, boolean]>([[320, 568, false], [568, 320, false], [390, 
     expect(ui.openWindow).toBe('skills');
     gesture(skills, 'skills.track.magic');
     skills.arrange();
-    const row = skills.entries().find(e => e.element.id === 'skills.row.magic_wisp_mastery')!.element;
+    const row = skills.entries().find(e => e.element.id === 'skills.row.magic_storm_spark')!.element;
     for (let i = 0; i < 30 && row.clip.height < row.rect.height; i++) { gesture(skills, 'skills.list', -40); skills.arrange(); }
-    gesture(skills, 'skills.row.magic_wisp_mastery');
+    gesture(skills, 'skills.row.magic_storm_spark');
     gesture(skills, 'skills.add');
     expect(purchaseSkillNode).not.toHaveBeenCalled();
     gesture(skills, 'skills.learn');
-    expect(purchaseSkillNode).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery');
+    expect(purchaseSkillNode).toHaveBeenCalledExactlyOnceWith('magic_storm_spark');
     rotate();
     if (skills.entries().some(e => e.element.id === 'skills.sheet.close')) gesture(skills, 'skills.sheet.close');
     gesture(skills, 'game.skills.close');

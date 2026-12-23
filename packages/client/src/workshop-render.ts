@@ -1,8 +1,9 @@
-import { objectBounds } from '@orchard/sim';
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import {
   footprint,
   key,
+  machineAnchor,
+  machineBounds,
   offset,
   rotate,
   visual,
@@ -13,6 +14,7 @@ import {
   type Tile,
   type Works,
 } from '@orchard/sim/automation';
+import type { UiMachineWorldPicture } from '@orchard/ui/game';
 import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
 import { incomingSide, machineGrid, outputs, type WorkshopPreview } from './workshop.js';
 
@@ -119,7 +121,18 @@ const POSES: Partial<Record<MachineState, string>> = {
 export function machinePose(p: Plan, asset: LoadedAsset, m?: Machine): string {
   const made = m !== undefined && m.state !== 'off' && m.output.length > 0;
   const pose = (m && POSES[m.state]) ?? (made ? 'done' : 'idle');
-  return [`${pose}_${p.direction}`, pose, `idle_${p.direction}`].find((name) => asset.metadata.animations[name]) ?? 'idle';
+  return [`${pose}_${p.direction}`, pose, `idle_${p.direction}`].find((name) => selectAtlasFrame(asset.metadata, name)) ?? 'idle';
+}
+
+/** A machine as it stands in the world, for its window. Belts and shafts are laid in lines, so theirs is one. */
+export function machineLook(works: Works, m: Machine, machines: MachineCatalogue, art: WorkshopArt): UiMachineWorldPicture | null {
+  const spec = machines.machines.get(m.kind), asset = spec?.definition.look && art[spec.definition.look.asset];
+  if (asset) return { asset, animation: machinePose(m, asset, m) };
+  const frame = workshopFrame(m, machineGrid(works.machines, machines), machines), drawn = frame && art[frame.asset];
+  if (!frame || !drawn) return null;
+  const lies = m.kind === machines.belts.straight || (spec?.engine.type === 'shaft' && spec.at[m.direction].shaftOut.length === 1);
+  return { asset: drawn, animation: m.state === 'working' || m.state === 'low_power' ? frame.run : frame.idle,
+    ...(lies ? { run: m.direction === 'east' || m.direction === 'west' ? 'level' : 'upright' } : {}) };
 }
 
 export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt, machines: MachineCatalogue, kind: Plan['kind']) {
@@ -128,19 +141,10 @@ export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt
   if (icon) sprite(ctx, art[icon], 'base', 0, 0, 0, 1);
 }
 
-/** The middle of the bottom edge of the tiles a machine stands on, in world pixels. */
-function machineAnchor(p: Plan, machines: MachineCatalogue) {
-  const cells = machines.machines.get(p.kind)?.at[p.direction].cells ?? [{ x: 0, y: 0 }], columns = cells.map((cell) => cell.x);
-  return {
-    middle: p.tileX * 16 + (Math.min(...columns) + Math.max(...columns) + 1) * 8,
-    bottom: (p.tileY + Math.max(...cells.map((cell) => cell.y)) + 1) * 16,
-  };
-}
 /** The foot line at which people change from behind a machine to in front of it. Null for belts, shafts and
  * everything else that lies on the ground: people are always drawn over those. */
 export function machineFootLine(p: Plan, machines: MachineCatalogue): number | null {
-  const asset = machines.machines.get(p.kind)?.definition.look?.asset ?? mapping[p.kind]?.[p.direction]?.asset;
-  const bounds = asset === undefined ? null : objectBounds(asset);
+  const bounds = machineBounds(p, machines);
   return bounds === null ? null : machineAnchor(p, machines).bottom + bounds.line;
 }
 

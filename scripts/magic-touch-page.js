@@ -4,6 +4,7 @@ import {
   CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
   MAIN_HAND_INVENTORY_SLOT,
   runtimeProgression,
+  spellBook,
   FIXED_UNITS_PER_PIXEL as U,
   TILE_SIZE_FIXED,
 } from "@orchard/sim";
@@ -19,13 +20,12 @@ import {
   SpellCaster,
   spellBarEntries,
 } from "../packages/client/src/spell-bar";
-import {
-  drawMagic,
-  magicScene,
-} from "../packages/client/src/overworld-magic";
+import { SpellStage } from "../packages/client/src/spell-stage";
 import { entityTargetAtWorldPoint } from "../packages/client/src/entity-targeting";
 
 const registry = bootstrapContentRegistry();
+const book = spellBook(registry);
+const stage = new SpellStage();
 const [art, skin] = await Promise.all([
   loadUiKitArt(),
   loadGameplayUiSkin(registry),
@@ -165,7 +165,7 @@ async function send(spell) {
     x = npc.x;
     y = npc.y;
   }
-  await reducers.castSpell({ spell, x, y, target, observed: tick() });
+  await reducers.castSpellAt({ spell, x, y, target, observed: tick(), subject: "" });
   if (spell === "learn") {
     const before = tick();
     await select(MAIN_HAND_INVENTORY_SLOT);
@@ -180,7 +180,7 @@ const entries = () =>
     manaCenti: [...db.ownStats.iter()][0]?.manaCenti ?? 0,
     carried: [...db.ownPlayerContainerCells.iter()],
     offHand: null,
-  });
+  }, book);
 const caster = new SpellCaster({
   cast: send,
   cancel: () => send("cancel"),
@@ -297,14 +297,22 @@ function render() {
     );
   }
   const anchors = new Map([[identity, { x: player.x / U, y: player.y / U }]]);
-  drawMagic(
-    ctx,
-    magicScene(casts(), player.spaceId, tick(), anchors, () => 0),
-    tick(),
-    view.x,
-    view.y,
-    scale,
-  );
+  stage.update({
+    rows: casts(),
+    book,
+    space: player.spaceId,
+    tick: Number(tick()),
+    anchors,
+    project: () => 0,
+    own: identity,
+    centreX: player.x / U,
+    centreY: player.y / U,
+    calm: false,
+  });
+  const items = [];
+  stage.enqueue(items, ctx, view.x, view.y, scale, 0);
+  for (const item of items) item.draw();
+  stage.compose(ctx, view.x, view.y, scale, { r: 255, g: 255, b: 255 }, false);
   window.requestAnimationFrame(render);
 }
 async function showField() {

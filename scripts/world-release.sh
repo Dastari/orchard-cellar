@@ -288,7 +288,7 @@ npm run build --workspace @orchard/world
 npm run typecheck
 npm run world:release:typecheck
 # Fixtures set their own client/history lane inputs; clear them only in the repository test child.
-env -u WORLD_RELEASE_CLIENT_CHUNK_RUNTIME -u WORLD_RELEASE_CLIENT_CHUNK_ACTIVATION -u WORLD_RELEASE_CLIENT_CHUNK_ROLLBACK -u WORLD_RESTORE_STATIC_MAP_HISTORY -u WORLD_RESTORE_STATIC_MAP_HISTORY_REPORT npm test
+env -u WORLD_RELEASE_CLIENT_CHUNK_RUNTIME -u WORLD_RELEASE_CLIENT_CHUNK_ACTIVATION -u WORLD_RELEASE_CLIENT_CHUNK_ROLLBACK -u WORLD_RESTORE_STATIC_MAP_HISTORY -u WORLD_RESTORE_STATIC_MAP_HISTORY_REPORT npm run test:release
 npm run content:validate
 
 module_source_manifest=$(mktemp /tmp/orchard-world-module-source.XXXXXX)

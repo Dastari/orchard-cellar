@@ -8,6 +8,11 @@ export const RECIPE_PLACE_FAILURES: FailureWording = [['container_full', 'No roo
 // At the anvil a wrong tool means an undamaged one, so it keeps its specific wording.
 export const ANVIL_FAILURES: FailureWording = [['wrong_tool', 'Select a damaged tool']];
 
+/** A trade bench takes the goods from the bag itself, so there is no grid to speak of. */
+export const BENCH_FAILURES: FailureWording = [
+  ['recipe_inputs_missing', 'You do not have everything it needs'], ['recipe_output_blocked', 'Make room in your bag first'],
+];
+
 /** A bow runs out of arrows, a sling out of pebbles. */
 export const ammunitionFailures = (ammunition: string): FailureWording => [['out_of_arrows', `No ${ammunition.toLowerCase()}s left`]];
 
@@ -44,10 +49,17 @@ export const KNOWN_FAILURES = [
   ['animal_following_other', 'This animal is following someone else'],
   ['beekeeping_required', 'Learn Beekeeping in Farming first'],
   ['animal_skill_required', 'Learn Animal Friend or Herd Keeper first'],
+  ['closes_way_out', 'That would close somebody in'],
   ['no_room_for_item', 'No free space for the item in that slot'],
   ['spell_not_learned', 'You have not learned this spell'],
   ['stale_cast', 'That was too slow. Try again'],
   ['tool_skill_required', 'More specialization ranks are required for this tool'],
+  ['descent_entrance_unavailable', 'Stand by the trapdoor and keep it clear'],
+  ['descent_capacity_reached', 'The Delve is full. Try again in a moment'],
+  ['descent_already_active', 'You are in the Delve already'],
+  ['descent_door_not_ready', 'The doors are still shut'],
+  ['descent_door_out_of_range', 'Go closer to the door'],
+  ['descent_inventory_locked', 'Your bag waits above until you leave the Delve'],
   ['equipment_light_required', 'Equip a switchable light in your Off Hand slot'],
 ] as const satisfies FailureWording;
 

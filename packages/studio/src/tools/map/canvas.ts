@@ -11,6 +11,7 @@ import {
   type MapContentLayerId,
   type MapDocumentV3,
   type TilesetContentDefinition,
+  pavingFamilyOf,
 } from '@orchard/sim';
 import { mapMaterialChoices, mapObjectCategory, mapPaletteColumns, MAP_OBJECT_FILTERS, type MapObjectFilter } from './material-palette.js';
 import { mapPixelToolIcon, type MapPixelTool } from './pixel-tool-icons.js';
@@ -1248,7 +1249,7 @@ function terrainChoicePreview(
 ): { readonly image: CanvasImageSource; readonly frame: AtlasFrame } | undefined {
   const asset = previewAsset(state, context, preview.assetId);
   if (asset === null) return undefined;
-  const frame = selectAtlasFrame(asset.metadata, 'base', preview.frameIndex)
+  const frame = selectAtlasFrame(asset.metadata, preview.group ?? 'base', preview.frameIndex)
     ?? Object.values(asset.metadata.states ?? {})[preview.frameIndex]
     ?? firstPreviewFrame(asset);
   return frame === null || frame === undefined ? undefined : { image: asset.image, frame };
@@ -1974,7 +1975,7 @@ function appendRightDrawer(state: MapCanvasState, context: StudioCanvasToolConte
     const selected=state.model.document().objects.find(value=>value.id===inspection.entity?.id);
     const prefab=selected&&state.model.document().prefabs.find(value=>value.id===selected.prefabId);
     const terrainCell=state.model.document().cells[mapCellKey(inspection.tileX,inspection.tileY)];
-    const terrainPreviewId=terrainCell?.surfaceFamily??`biome-${inspection.terrain.biome}`;
+    const terrainPreviewId=pavingFamilyOf(terrainCell?.parts)?.id??terrainCell?.surfaceFamily??`biome-${inspection.terrain.biome}`;
     const terrainPreview=mapMaterialChoices(state.terrainPalette,'').find(value=>value.id===terrainPreviewId)?.preview;
     const landmark=state.model.document().landmarks.find(value=>value.id===inspection.entity?.id);
     const selection=state.model.selection();

@@ -234,7 +234,7 @@
       "accepts": [
         "item:coal"
       ],
-      "burnPermille": 93750
+      "burnPermille": 3000
     }
   },
   {

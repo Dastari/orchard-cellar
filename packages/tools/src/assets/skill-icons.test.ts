@@ -12,8 +12,10 @@ const magicIds = [
   ...['fire', 'rain', 'wisp'].flatMap((spell) =>
     ['mastery', 'refund', 'tempo', 'recovery'].map((effect) => `magic_${spell}_${effect}`)),
 ];
+/** The skills of the roads of magic that came with the spellbook. */
+const roadIds = SKILL_NODE_DEFINITIONS.filter(({ id, track }) => track === 'magic' && !magicIds.includes(id)).map(({ id }) => id);
 const workIds = SKILL_NODE_DEFINITIONS.filter(({ id }) => /^(?:industry_root|ind_|sail_)/u.test(id)).map(({ id }) => id);
-const originalIds = [...magicIds, ...workIds];
+const originalIds = [...magicIds, ...roadIds, ...workIds];
 const derivedSources: Readonly<Record<string, string>> = {
   fishing_endurance: 'item_cf_fishing_rod',
 };
@@ -21,6 +23,7 @@ const derivedSources: Readonly<Record<string, string>> = {
 describe('skill icon coverage', () => {
   it.each([
     ['magic', 'art/custom/magic-skills.png', magicIds, 13],
+    ['roads of magic', 'art/custom/magic-road-skills.png', roadIds, roadIds.length],
     ['Industry and Sailing', 'art/custom/industry-sailing-skills.png', workIds, 31],
   ] as const)('keeps every icon distinct and its exact pixels from the original %s sheet', async (_name, sheet, ids, count) => {
     const image = decodePng(await readFile(path.join(workspace, sheet)));

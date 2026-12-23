@@ -89,7 +89,8 @@ function resolveMiningToolNeeded(
     const kind = item.id.replace(/^item:/, '');
     const tool = runtimeToolDefinition(registry, kind);
     return item.retired !== true && tool !== null && toolCanMine(registry, kind, resource)
-      ? [{ name: item.displayName, tier: tool.tier }] : [];
-  }).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
+      ? [{ name: item.displayName, tier: tool.tier, durability: item.durability?.max ?? 0 }] : [];
+    // Several metals share a tier: name the plainest pickaxe, the one that wears out first.
+  }).sort((a, b) => a.tier - b.tier || a.durability - b.durability || a.name.localeCompare(b.name));
   return candidates[0] === undefined ? null : `Needs ${candidates[0].name}`;
 }

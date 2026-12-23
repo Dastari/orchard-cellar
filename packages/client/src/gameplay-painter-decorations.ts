@@ -7,7 +7,7 @@ import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
 import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
-import { drawOverworldPlaceable, drawOverworldPoiDecoration, drawOverworldRogueDoor, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
+import { drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
@@ -162,7 +162,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
   'topsideDecorations' | 'topsideMapRecords' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
-  'frameLightingModel' | 'drawSouthFacingReceiver' | 'nameplates' | 'renderedPlayerAnchors'
+  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -172,7 +172,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     projectedLight, debugEntitiesHidden, activeSpaceDefinition, homesteadSurroundingDecorations, seed,
     topsideDecorations, topsideMapRecords, visible, enqueueWorldDepth, context, art,
     cameraX, cameraY, scale, visualTickClock, renderWeather,
-    frameLightingModel, drawSouthFacingReceiver, nameplates,
+    frameLightingModel, drawSouthFacingReceiver,
   } = input;
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='residence'&&activeSpaceDefinition.residenceArchitectureJson!==undefined){
     const state=parseHearthArchitectureState(activeSpaceDefinition.residenceArchitectureJson);
@@ -397,32 +397,6 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
         tie: `instance-decoration:${decoration.kind}:${decoration.tileX}:${decoration.tileY}`,
         draw: () => drawOverworldPoiDecoration(
           context, art, decoration.kind, x, y, cameraX, cameraY, scale,
-        ),
-      });
-    }
-  }
-  if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'roguelike') {
-    for (const exit of snapshot.rogueRoomExits) {
-      const x = exit.tileX * 16 + 8;
-      const y = (exit.tileY + 1) * 16;
-      if (!worldPointVisible(x, y, visible)) continue;
-      nameplates.push({ x, y: y - 4, name: exit.label });
-      enqueueWorldDepth(x, y, {
-        footY: y,
-        tie: `rogue-exit:${exit.slot}`,
-        draw: () => drawOverworldRogueDoor(
-          context,
-          art,
-          snapshot.rogueRun?.theme === 'volcanic' || snapshot.rogueRun?.theme === 'dungeon'
-            ? snapshot.rogueRun.theme
-            : 'cave',
-          exit.direction,
-          exit.destinationKind,
-          x,
-          y,
-          cameraX,
-          cameraY,
-          scale,
         ),
       });
     }

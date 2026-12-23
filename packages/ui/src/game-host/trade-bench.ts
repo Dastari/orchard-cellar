@@ -1,0 +1,112 @@
+import type { CarriedContainers, ContentRegistry } from '@orchard/sim';
+import { itemDefinition } from '@orchard/sim/item-containers';
+import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
+import { BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES } from '@orchard/sim/trades';
+import type { LoadedAsset } from '../assets.js';
+import { equipmentModifierLabel } from '../equipment-description.js';
+import type { UiKitArt } from '../kit/components/art.js';
+import { uiFlex } from '../kit/components/layout.js';
+import { uiTradeBench, type UiTradeBenchElement, type UiTradeBenchModel, type UiTradeBenchPiece } from '../kit/components/trade-bench.js';
+import { UiElement } from '../kit/runtime/element.js';
+import { UiRoot } from '../kit/runtime/root.js';
+import { sentenceCase } from '../wording.js';
+import { inventoryMenuZoom } from './inventory-menus.js';
+
+/** What the open bench is and what the player brings to it. */
+export interface TradeBenchFacts {
+  readonly registry: ContentRegistry;
+  /** What follows `station.` in the tag of the object that was used. */ readonly station: string;
+  readonly title: string;
+  readonly carried: CarriedContainers;
+  /** The kinds of piece this character has made before. */ readonly made: ReadonlySet<string>;
+  readonly known: ReadonlySet<string>; readonly ranks: Readonly<Record<string, number>>;
+}
+/** The tab of a piece, from what kind of thing it is. */
+function groupOf(tags: readonly string[], slot: string | undefined): string {
+  if (tags.includes('item.weapon')) return 'Weapons';
+  if (tags.includes('item.tool')) return 'Tools';
+  if (tags.includes('item.shield') || tags.includes('item.armor') || slot !== undefined && slot !== 'hand') return 'Worn';
+  return 'Parts';
+}
+const GROUPS = ['Weapons', 'Worn', 'Tools', 'Parts'];
+
+/** Everything that can be made at a station, worked out with the rules the server uses. */
+export function tradeBenchPieces({ registry, station, carried, made, known, ranks }: TradeBenchFacts): readonly UiTradeBenchPiece[] {
+  return benchRecipes(registry, station).map((recipe): UiTradeBenchPiece => {
+    const item = registry.items.get(`item:${recipe.output.itemKind}`), needs = benchNeeds(recipe, carried), result = pieceResult(recipe, 1, made);
+    const name = (kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? sentenceCase(kind.replaceAll('_', ' ')), level = item?.equip?.itemLevel;
+    const book = registry.recipes.get(`recipe:${recipe.id}`)?.unlockHint?.book;
+    const locked = recipe.requiresKnowledge === true && !known.has(recipe.id) ? book ? `Read ${registry.items.get(book)?.displayName ?? 'its book'} first` : 'You do not know this yet'
+      : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined : 'You need a skill for this';
+    const line = [recipe.trade === undefined ? '' : TRADE_NAMES[recipe.trade], level === undefined ? '' : `level ${level}`].filter(Boolean).join(', ');
+    return {
+      id: recipe.id, name: name(recipe.output.itemKind), output: recipe.output, group: groupOf(item?.tags ?? [], item?.equip?.slot), line: line || 'Goods',
+      gives: [
+        ...(item?.combat === undefined ? [] : [`Damage ${item.combat.baseDamageCenti / 100}`]),
+        ...(item?.modifiers ?? []).map(equipmentModifierLabel),
+        ...(item?.durability === undefined ? [] : [`Lasts ${item.durability.max} uses`]),
+      ],
+      quality: result.quality === 'common' ? 'Plain' : sentenceCase(result.quality),
+      needs: needs.map((need) => ({ ...need, name: name(need.itemKind) })), pieces: Math.min(BENCH_BATCH_MAXIMUM, benchPieces(needs)),
+      experience: result.experience, firstBonus: result.firstBonus, ...(locked === undefined ? {} : { locked }),
+    };
+  }).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
+}
+
+export interface TradeBenchCommands {
+  readonly make: (recipeId: string, pieces: number) => void; readonly close: () => void;
+  readonly key: (code: string) => boolean;
+}
+export interface TradeBenchScreen { readonly width: number; readonly height: number; readonly touch: boolean }
+
+/** The window of every trade bench in the game. The client registers its root once and gives it the open bench. */
+export class TradeBenchWindow {
+  readonly root: UiRoot;
+  private view: UiTradeBenchElement | null = null;
+  private facts: TradeBenchFacts | null = null;
+  private pieces: readonly UiTradeBenchPiece[] = [];
+  /** What was looked at last at each kind of bench. */
+  private readonly selected = new Map<string, string>();
+  constructor(art: UiKitArt, private readonly commands: TradeBenchCommands,
+    private readonly artwork?: Readonly<Record<string, LoadedAsset>>) { this.root = new UiRoot({ art, scale: 1, label: 'Trade bench' }); }
+  get active(): boolean { return this.view !== null; }
+  update(facts: TradeBenchFacts | null, screen: TradeBenchScreen): void {
+    const changed = facts?.station !== this.facts?.station || facts?.title !== this.facts?.title || (facts === null) !== (this.view === null);
+    if (changed) {
+      this.root.input.cancelPointers(); this.root.focus.set(null);
+      for (const child of [...this.root.tree.children]) child.dispose();
+      this.view = null;
+    }
+    const before = this.facts; this.facts = facts;
+    const zoom = inventoryMenuZoom(screen.touch, screen.width, screen.height, true);
+    this.root.setZoom(zoom); this.root.resize(screen.width, screen.height);
+    if (facts === null) return;
+    // The caller keeps each part of the facts until it changes, so an open bench costs nothing while nobody works.
+    if (changed || before === null || (Object.keys(facts) as (keyof TradeBenchFacts)[]).some((key) => facts[key] !== before[key])) this.pieces = tradeBenchPieces(facts);
+    const model = this.model(facts);
+    if (this.view === null) {
+      this.view = uiTradeBench({ model, artwork: this.artwork, iconAnimation: ({ itemKind }) => itemDefinition(itemKind)?.iconAnimation ?? 'idle',
+        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: this.commands.make, onClose: this.commands.close });
+      this.root.mount(new UiElement({ id: 'game.trade-bench-host', style: { display: 'stack', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { singlePointer: true, touchScroll: true },
+        pointerMode: 'capture', onPointer: () => true, children: [uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [this.view])],
+        onKeyCapture: (event) => {
+          if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
+          const key = event.key.toLowerCase();
+          if (['i', 'c', 'p', 'k', 'o', 'l'].includes(key)) { if (!event.repeat) this.commands.key(`Key${key.toUpperCase()}`); return true; }
+          return false;
+        },
+        onKey: (event) => { if (event.key !== 'Escape') return false; if (!event.repeat) this.commands.close(); return true; } }));
+    } else if (this.view !== null) this.view.updateBench(model);
+    const { width, height } = this.root.viewport;
+    this.view.arrangeBench(width, height, screen.touch);
+    this.root.arrange();
+  }
+  private model(facts: TradeBenchFacts): UiTradeBenchModel {
+    const last = this.selected.get(facts.station);
+    const selected = this.pieces.find(({ id }) => id === last) ?? this.pieces.find(({ pieces, locked }) => pieces > 0 && !locked) ?? this.pieces[0];
+    if (selected !== undefined && last === undefined) this.selected.set(facts.station, selected.id);
+    return { id: 'trade-bench', title: facts.title, pieces: this.pieces, selected: selected?.id ?? null };
+  }
+  draw(context: CanvasRenderingContext2D): void { if (this.active) this.root.drawInContext(context); }
+  dispose(): void { this.root.dispose(); this.view = null; }
+}

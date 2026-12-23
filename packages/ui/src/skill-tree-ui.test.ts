@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
-import { BOOTSTRAP_PROGRESSION, SKILL_NODE_DEFINITIONS, type SkillNodeDefinition } from '@orchard/sim';
+import { BOOTSTRAP_PROGRESSION, bootstrapContentRegistry, SKILL_NODE_DEFINITIONS, spellBook, type SkillNodeDefinition } from '@orchard/sim';
 import { skillExperienceForLevel } from '@orchard/sim/skill-trees';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
@@ -167,7 +167,7 @@ describe('finding the way', () => {
     for (const id of Object.keys(SKILL_WAITS_FOR)) expect(SKILL_NODE_DEFINITIONS.find(node => node.id === id)?.implemented, id).toBeUndefined();
   });
   it('puts a spell the player knows on the bar and takes it off, by button or by dragging its picture', () => {
-    const known = (slot: number) => model(12, { magic_rain_mastery: 1 }, { spells: [{ spell: 'rain', slot }] }), f = fixture(800, 500, known(-1)); f.ui.selectTrack('magic'); f.press('skill:magic_fire_mastery'); expect(f.find('skills.bar')).toBeUndefined();
+    const known = (slot: number) => model(12, { magic_rain_mastery: 1 }, { spells: [{ spell: 'rain', row: spellBook(bootstrapContentRegistry()).spells.get('rain')!, slot }] }), f = fixture(800, 500, known(-1)); f.ui.selectTrack('magic'); f.press('skill:magic_fire_mastery'); expect(f.find('skills.bar')).toBeUndefined();
     f.press('skill:magic_rain_refund'); expect(f.node('skills.bar').label).toBe('Put Summon Rain on your bar'); f.press('skills.bar'); expect(f.bar.put).toHaveBeenCalledExactlyOnceWith('rain'); expect(f.words()).not.toContain('Your bar is full');
     f.bar.put.mockReturnValueOnce(false); f.press('skills.bar'); expect(f.words()).toContain('Your bar is full. Take something off it first.');
     f.ui.update(known(3)); expect(f.node('skills.bar').label).toBe('Take Summon Rain off your bar, slot 4'); f.press('skills.bar'); expect(f.bar.remove).toHaveBeenCalledExactlyOnceWith('rain');
@@ -205,14 +205,14 @@ describe.each(SIZES)('at %ix%i', (width, height) => {
     for (const track of ['magic', 'farming', 'explorer', 'industry'] as const) { f.ui.selectTrack(track); f.paint(); }
   });
   it('browses, chooses and learns by touch alone', () => {
-    const f = fixture(width, height, model(), true), { width: w, height: h } = f.node('game.skills').rect, mode = skillWindowMode(w, h); f.tap('skills.track.magic'); expect(f.ui.selectedTrack).toBe('magic');
+    const f = fixture(width, height, model(), true), { width: w, height: h } = f.node('game.skills').rect, mode = skillWindowMode(w, h); f.tap('skills.track.magic'); expect(f.ui.selectedTrack).toBe('magic'); f.tap('skills.track.combat'); expect(f.ui.selectedTrack).toBe('combat');
     for (const id of ['game.skills.close', 'skills.track.magic']) { expect(f.node(id).clip.width, id).toBeGreaterThanOrEqual(22); expect(f.node(id).clip.height, id).toBeGreaterThanOrEqual(22); }
-    if (mode === 'desk') { f.tap('skill:magic_wisp_mastery'); expect(f.node('skill:magic_wisp_mastery').props['selected']).toBe(true); }
+    if (mode === 'desk') { f.tap('skill:blade_training'); expect(f.node('skill:blade_training').props['selected']).toBe(true); }
     else {
       const list = f.node('skills.list'), first = f.ui.root.entries().find(entry => entry.element.id?.startsWith('skills.now.'))!.element.id!; f.tap(first, -40); expect(list.scroll.y).toBeGreaterThan(0); expect(f.find('skills.sheet')).toBeUndefined(); expect(f.words()).not.toContain(' 1 planned');
-      const row = f.node('skills.row.magic_wisp_mastery'); for (let step = 0; step < 60 && row.rect.y + row.rect.height > list.clip.y + list.clip.height; step += 1) f.tap('skills.list', -24); f.tap('skills.row.magic_wisp_mastery'); if (mode === 'upright') expect(f.node('skills.sheet')).toBeDefined();
+      const row = f.node('skills.row.blade_training'); for (let step = 0; step < 60 && row.rect.y + row.rect.height > list.clip.y + list.clip.height; step += 1) f.tap('skills.list', -24); f.tap('skills.row.blade_training'); if (mode === 'upright') expect(f.node('skills.sheet')).toBeDefined();
     }
     expect(f.node('skills.add').clip).toEqual(f.node('skills.add').rect); f.tap('skills.add'); expect(f.purchase).not.toHaveBeenCalled(); f.paint(); expect(f.node('skills.learn').clip).toEqual(f.node('skills.learn').rect);
-    f.tap('skills.learn'); expect(f.purchase).toHaveBeenCalledExactlyOnceWith('magic_wisp_mastery'); if (f.find('skills.sheet.close')) f.tap('skills.sheet.close'); f.tap('game.skills.close'); expect(f.close).toHaveBeenCalledOnce();
+    f.tap('skills.learn'); expect(f.purchase).toHaveBeenCalledExactlyOnceWith('blade_training'); if (f.find('skills.sheet.close')) f.tap('skills.sheet.close'); f.tap('game.skills.close'); expect(f.close).toHaveBeenCalledOnce();
   });
 });

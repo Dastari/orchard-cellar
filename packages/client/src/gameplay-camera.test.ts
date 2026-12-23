@@ -5,7 +5,7 @@ import { drawAuthoredOverworldWildlife, type OverworldArt } from '@orchard/engin
 import { cameraAxisOffset } from '@orchard/engine/camera';
 import { worldPassLayout } from '@orchard/engine/renderer';
 import { snapRectForContext, type LoadedAsset } from '@orchard/ui';
-import { snapGameplayCamera } from './gameplay-camera.js';
+import { gameplayAnchorOffset, snapGameplayCamera } from './gameplay-camera.js';
 
 const frame = { x: 0, y: 0, width: 32, height: 32, durationTicks: 1 };
 const cow = {
@@ -46,6 +46,21 @@ describe('gameplay camera raster alignment', () => {
       expect(relativeX.size).toBe(1);
       expect(relativeY.size).toBe(1);
     }
+  });
+
+  it.each([1, 2, 3, 4, 6])('keeps a name plate at one distance from the walking figure at pass scale %s', scale => {
+    const context = createCanvas(1, 1).getContext('2d') as unknown as CanvasRenderingContext2D;
+    let drawnX = 0;
+    vi.spyOn(context, 'drawImage').mockImplementation((...args: unknown[]) => {
+      drawnX = context.getTransform().a * Number(args[5]) + context.getTransform().e;
+    });
+    const apart = new Set<number>();
+    for (let step = 0; step < 200; step++) {
+      const x = 6000 + step * 0.37, cameraX = snapGameplayCamera(x - 400.5 + Math.sin(step / 5), scale);
+      drawAuthoredOverworldWildlife(context, art, presentation, 0, 'rest', x, 7200, 'right', false, 0, cameraX, 7000, scale);
+      apart.add(Math.round((gameplayAnchorOffset(x, cameraX, scale) * scale - drawnX) * 1e6) / 1e6);
+    }
+    expect(apart.size).toBe(1);
   });
 
   it.each([

@@ -6,6 +6,7 @@ import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { installCanvasDetail } from '@orchard/engine/world-detail';
 import type { TerrainArray } from '@orchard/engine/terrain';
 import type { MagicCast } from '@orchard/world-bindings/types';
+import { labBook } from './book.js';
 import { SpellStage, type MagicAnchor } from '../src/spell-stage.js';
 import { NIGHT, rowAt, type CastPlan } from './review.js';
 
@@ -22,7 +23,7 @@ for (const mode of ['classic', 'basic', 'dynamic'] as const) for (const kind of 
     const tick = (frame + 60) / 3 % 50, rows: MagicCast[] = kind === 'without' ? [] : plans.flatMap(plan => rowAt(plan, tick) ?? []);
     context.globalCompositeOperation = 'source-over'; context.fillStyle = '#3f9a45'; context.fillRect(0, 0, 960, 540); target.getContext('2d').getImageData(0, 0, 1, 1);
     const started = process.threadCpuUsage(); const lights = [...lamps]; let drawn = 0;
-    if (kind === 'after') { stage.update({ rows, space: 1, tick, anchors, project: () => 0, own: 'p0', centreX: 240, centreY: 135, calm: false }); stage.pushLights(lights); const items: WorldDepthItem[] = []; const a = performance.now(); stage.enqueue(items, context, 0, 0, scale, 9999); for (const item of items) item.draw(); drawn += performance.now() - a; }
+    if (kind === 'after') { stage.update({ rows, book: labBook, space: 1, tick, anchors, project: () => 0, own: 'p0', centreX: 240, centreY: 135, calm: false }); stage.pushLights(lights); const items: WorldDepthItem[] = []; const a = performance.now(); stage.enqueue(items, context, 0, 0, scale, 9999); for (const item of items) item.draw(); drawn += performance.now() - a; }
     if (kind === 'before') for (const light of before!.wispLights(rows, 1, BigInt(Math.floor(tick)), anchors)) lights.push({ worldX: light.x, worldY: light.y, radiusTiles: 3.4, color: { r: 160, g: 255, b: 215 } });
     if (mode === 'basic') basic.composite(context, 960, 540, scale, 0, 0, NIGHT, lights);
     else { map.prepare({ width: 64, height: 64, baseDatum: 0 } as TerrainArray, 0, 0, scale, 960, 540, NIGHT, lights, null, mode === 'classic' ? 'classic' : 'unified', mode === 'dynamic'); if (mode === 'classic') map.composite(context, 0, 0, scale); }

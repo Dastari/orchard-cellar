@@ -2,7 +2,7 @@ import { HEARTH_FACE_DATA, type HearthFaceData } from './hearth-font-data.js';
 
 /** Hearth, the game's own letters (wiki: Decisions/UI-D2). Letters have different widths, so text is always measured,
  * never counted. `pixel-ui.ts` decides which face and size a line of text gets; this file knows the letters. */
-export type HearthFace = keyof typeof HEARTH_FACE_DATA;
+export type HearthFace = keyof typeof HEARTH_FACE_DATA | 'display';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const NO_KERNING = /[0-9\s←→↑↓✓×÷+=<>#%@|•…°_]/u;
@@ -42,9 +42,14 @@ function readFace(data: HearthFaceData): Face {
 }
 
 const faces = new Map<HearthFace, Face>();
+/** The great letters are not part of the start download: the screens that use them bring them along. */
+export function bringHearthDisplay(data: HearthFaceData): void { if (!faces.has('display')) faces.set('display', readFace(data)); }
 function faceOf(name: HearthFace): Face {
   let face = faces.get(name);
-  if (face === undefined) faces.set(name, face = readFace(HEARTH_FACE_DATA[name]));
+  if (face === undefined) {
+    if (name === 'display') throw new Error('The great letters are not there yet');
+    faces.set(name, face = readFace(HEARTH_FACE_DATA[name]));
+  }
   return face;
 }
 
@@ -91,6 +96,15 @@ function kerningOf(face: Face, before: string, after: string): number {
   face.kerning.set(pair, value);
   return value;
 }
+
+export interface HearthLetter { readonly character: string; readonly width: number; readonly top: number; readonly left: number; readonly advance: number; readonly rows: readonly number[] }
+/** Every letter of a face as rows of pixels, for the web font of the sign-in form (`packages/tools/src/sign-in-style.ts`).
+ * `top` counts from the top of the capitals; the first pixel of a row is the highest of `width` bits. */
+export function hearthLetters(name: HearthFace): readonly HearthLetter[] {
+  return [...faceOf(name).glyphs].map(([character, { width, top, left, advance, rows }]) => ({ character, width, top, left, advance, rows }));
+}
+/** How far two letters move towards each other. */
+export function hearthKerning(before: string, after: string, name: HearthFace): number { return kerningOf(faceOf(name), before, after); }
 
 export function hearthMetrics(name: HearthFace): { readonly cap: number; readonly above: number; readonly below: number } {
   const face = faceOf(name);

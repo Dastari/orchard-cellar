@@ -5,18 +5,36 @@ function randomBetween(range: readonly [number, number]): number {
   return range[0] + Math.random() * (range[1] - range[0]);
 }
 
+/** Plays the sound and its further layers; `gain` makes it fainter (a sound from farther away). */
 export function playSynthSfx(
   context: AudioContext,
   output: AudioNode,
   reverbInput: AudioNode,
   source: SfxSource,
+  gain = 1,
 ): void {
-  const now = context.currentTime;
+  // The layers of one sound are tuned to each other, so they share one change of pitch.
   const pitch = 1 + randomBetween(source.jitter.pitch);
+  playLayer(context, output, reverbInput, source, pitch, gain, 0);
+  for (const { synth, gainDb, delayMs } of source.layers ?? []) {
+    playLayer(context, output, reverbInput, { synth, gainDb: source.gainDb + gainDb, jitter: source.jitter }, pitch, gain, (delayMs ?? 0) / 1000);
+  }
+}
+
+function playLayer(
+  context: AudioContext,
+  output: AudioNode,
+  reverbInput: AudioNode,
+  source: Pick<SfxSource, 'synth' | 'gainDb' | 'jitter'>,
+  pitch: number,
+  gain: number,
+  delay: number,
+): void {
+  const now = context.currentTime + delay;
   const decay = Math.max(0.01, source.synth.decayMs / 1000 * (1 + randomBetween(source.jitter.decay)));
   const release = source.synth.releaseMs / 1000;
   const duration = decay + release + 0.04;
-  const level = decibelsToGain(source.gainDb + randomBetween(source.jitter.gainDb));
+  const level = decibelsToGain(source.gainDb + randomBetween(source.jitter.gainDb)) * gain;
   const oscillator = context.createOscillator();
   const oscillatorGain = context.createGain();
   const noise = context.createBufferSource();

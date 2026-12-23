@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_magic_rain_frost_shard",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1111000044022000",
+        "00000004449575a5",
+        "2223387685777a60",
+        "23377455db7a6644",
+        "232244ccbba66644",
+        "22299ccbba336589",
+        "02329957a3335c56",
+        "0232665a63358859",
+        "022263a565588844",
+        "02201bb34d884440",
+        "0220333695754000",
+        "0003316095600011",
+        "0000061102222070",
+        "0000111111000000",
+        "1111111111111000",
+        "1111111111111111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#122454",
+    "1": "#0a1230",
+    "2": "#1c3f7c",
+    "3": "#2468a8",
+    "4": "#244575",
+    "5": "#0c1c4c",
+    "6": "#4aa4dc",
+    "7": "#d4f6ff",
+    "8": "#3c76ae",
+    "9": "#2c5a95",
+    "a": "#ffffff",
+    "b": "#8cd8f4",
+    "c": "#478ec6",
+    "d": "#366696"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    64,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_rain_frost_shard",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "name": "travel_hearth_charge",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -19,
+  "polyphony": 2,
+  "synth": {
+    "wave": "triangle",
+    "frequencyHz": 146.8,
+    "attackMs": 2200,
+    "decayMs": 4200,
+    "sustain": 0.12,
+    "releaseMs": 500,
+    "slideHzPerSecond": 3,
+    "noiseMix": 0.02,
+    "filter": {
+      "type": "lowpass",
+      "frequencyHz": 620,
+      "q": 0.7
+    },
+    "reverbSend": 0.45
+  },
+  "layers": [
+    {
+      "gainDb": -4,
+      "synth": {
+        "wave": "sine",
+        "frequencyHz": 80,
+        "attackMs": 1800,
+        "decayMs": 5200,
+        "sustain": 0.05,
+        "releaseMs": 500,
+        "slideHzPerSecond": 0,
+        "noiseMix": 0.97,
+        "filter": {
+          "type": "bandpass",
+          "frequencyHz": 420,
+          "q": 0.7
+        },
+        "reverbSend": 0.25
+      }
+    },
+    {
+      "gainDb": -8,
+      "delayMs": 1700,
+      "synth": {
+        "wave": "sine",
+        "frequencyHz": 220,
+        "attackMs": 1500,
+        "decayMs": 3600,
+        "sustain": 0.05,
+        "releaseMs": 500,
+        "slideHzPerSecond": 2,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 1100,
+          "q": 0.6
+        },
+        "reverbSend": 0.5
+      }
+    },
+    {
+      "gainDb": -10,
+      "delayMs": 3600,
+      "synth": {
+        "wave": "sine",
+        "frequencyHz": 293.7,
+        "attackMs": 1600,
+        "decayMs": 2600,
+        "sustain": 0.05,
+        "releaseMs": 500,
+        "slideHzPerSecond": 2,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 1400,
+          "q": 0.6
+        },
+        "reverbSend": 0.55
+      }
+    },
+    {
+      "gainDb": -12,
+      "delayMs": 5400,
+      "synth": {
+        "wave": "sine",
+        "frequencyHz": 370,
+        "attackMs": 1300,
+        "decayMs": 1600,
+        "sustain": 0.05,
+        "releaseMs": 500,
+        "slideHzPerSecond": 2,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 1700,
+          "q": 0.6
+        },
+        "reverbSend": 0.6
+      }
+    }
+  ],
+  "jitter": {
+    "pitch": [
+      -0.03,
+      0.03
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -0.8,
+      0.4
+    ]
+  }
+}

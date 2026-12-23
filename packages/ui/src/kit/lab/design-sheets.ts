@@ -30,6 +30,7 @@ import type { UiLabMocks } from './registry.js';
 import { uiLabInventory } from './inventory-mock.js';
 import { uiLabGameOptions } from './game-mock.js';
 import { UI_LAB_WORKS } from './machine-works.js';
+import { uiLabTradeBench } from './trade-bench-samples.js';
 import { UI_MACHINE_SAMPLES, uiLabMachine, uiLabMachineSheet, uiMachineSample, uiLabStation } from './machine-samples.js';
 
 export const DESIGN_VIEWPORTS = {
@@ -298,20 +299,6 @@ function updateDialog(ui: UiFactory): UiElement {
     ui.text('A new version of Orchard & Cellar is ready. Reload to update; your progress is saved.', { wrap: true, layout: { width: 'grow' } }),
     ui.flex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [ui.button({ label: 'Later', tone: 'primary', onPress: () => {} }), ui.button({ label: 'Reload', tone: 'success', onPress: () => {} })])] });
 }
-function delveConfirm(ui: UiFactory): UiElement {
-  return uiWindow({ id: 'design.delve', title: 'THE CELLAR DELVE', onClose: () => {}, layout: { direction: 'column', gap: 6, width: uiFixed(220) }, children: [
-    ui.text('Twelve rooms beneath the old cellar. Each run is new; embers you earn buy boons from the Cellar Trader.', { wrap: true, layout: { width: 'grow' } }),
-    uiLedgerRow('Rooms', '12'), uiLedgerRow('Your best', 'Room 7'), uiLedgerRow('Entry', 'Free'),
-    ui.flex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [ui.button({ label: 'Stay', tone: 'primary', onPress: () => {} }), ui.button({ label: 'Delve', tone: 'danger', onPress: () => {} })])] });
-}
-function delveRewards(ui: UiFactory): UiElement {
-  return ui.delveRewards({ onChoose: () => {}, onLeaveShop: () => {}, model: {
-    run: { roomNumber: 2, roomKind: 'shop', theme: 'cellar', phase: 'reward', wave: 0, maximumWaves: 3, currency: 20 },
-    offers: ['keen_edge', 'iron_heart', 'field_dressing'].map((upgradeId, slot) => ({
-      slot, upgradeId, rarity: ['uncommon', 'rare', 'legendary'][slot]!, magnitudePermille: 160, cost: (slot + 1) * 10,
-    })),
-  } });
-}
 function buildPalette(ui: UiFactory, mocks: UiLabMocks): UiElement {
   const { artwork } = uiLabInventory(mocks);
   const kinds = ['workbench', 'chest', 'barrel', 'furnace', 'cooking_fire', 'fruit_press', 'fermentation_cask', 'lantern', 'torch'];
@@ -416,8 +403,8 @@ function titleScreen(ui: UiFactory, mocks: UiLabMocks, state: TitleState, viewpo
 }
 
 /** The real game crafting surface (content frame path) with its recipe book open. */
-function gameCrafting(ui: UiFactory, mocks: UiLabMocks, open: boolean): UiElement {
-  const surface = ui.gameSurface(uiLabGameOptions('crafting', {}, mocks));
+function gameCrafting(ui: UiFactory, mocks: UiLabMocks, open: boolean, byHand = false): UiElement {
+  const options = uiLabGameOptions('crafting', {}, mocks), surface = ui.gameSurface(byHand && options.crafting ? { ...options, crafting: { ...options.crafting, byHand } } : options);
   const find = (node: UiElement): UiElement | undefined => node.kind === 'crafting-bench' ? node : node.children.map(find).find(Boolean);
   const bench = find(surface) as (UiElement & { setRecipeBook?: (open: boolean) => void }) | undefined;
   bench?.setRecipeBook?.(open);
@@ -471,27 +458,30 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   ...(['signed-out', 'welcome', 'loading', 'error', 'name'] as const).map((state): DesignSheet => ({ id: `title-${state}`, viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => titleScreen(ui, mocks, state, viewport) })),
   { id: 'b4-gateway', viewports: ['desktop'], build: ui => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [gatewayWindow(ui, 'signed-out'), gatewayWindow(ui, 'error')])) },
   { id: 'b4-name', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, nameWindow(ui, mocks, false)) },
-  { id: 'b4-dialogs', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [updateDialog(ui), delveConfirm(ui), nameWindow(ui, mocks, true)])) },
-  { id: 'b4-delve-rewards', viewports: ['desktop', 'phone', 'phone-landscape'], build: delveRewards },
+  { id: 'b4-dialogs', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 16, align: 'center' }, [updateDialog(ui), nameWindow(ui, mocks, true)])) },
   { id: 'b4-build', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, buildPalette(ui, mocks)) },
   { id: 'b4-online-target', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 24, align: 'center' }, [onlinePlayers(ui), targetFrame(ui, mocks)])) },
   { id: 'b4-touch', viewports: ['phone', 'phone-landscape'], build: (ui, mocks, viewport) => touchHud(ui, mocks, viewport === 'phone-landscape') },
   { id: 'b4-help', viewports: ['desktop', 'phone', 'phone-landscape'], build: helpBook },
   { id: 'game-crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false) },
+  { id: 'game-crafting-hands', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false, true) },
   { id: 'game-crafting-open', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, true) },
   { id: 'tooltips', viewports: ['desktop'], build: (ui, mocks) => tooltipSheet(ui, mocks) },
   { id: 'hud', viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => hudSheet(ui, mocks, viewport) },
   { id: 'inventory', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, inventoryWindow(ui, mocks)) },
   { id: 'crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, false)) },
   { id: 'crafting-book-dialog', viewports: ['desktop', 'phone'], build: (ui, mocks, viewport) => centred(ui, ui.flex({ direction: viewport === 'phone' ? 'column' : 'row', gap: 8, align: 'center' }, [recipeBook(mocks, true), craftingWindow(ui, mocks, true)])) },
-  ...Object.keys(UI_MACHINE_SAMPLES).flatMap((machine): DesignSheet[] => { const powered = machine in UI_LAB_WORKS; return [
-    { id: `machine-${machine}`, viewports: ['desktop'], build: (ui, mocks) => centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { bag: !powered })) },
-    { id: `machine-${machine}-phone`, viewports: ['phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => { const vp = DESIGN_VIEWPORTS[viewport]; return centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { arrangement: viewport === 'phone-window' ? 'phone' : 'wide', room: vp })); } },
+  ...Object.keys(UI_MACHINE_SAMPLES).flatMap((machine): DesignSheet[] => { const powered = machine in UI_LAB_WORKS || machine === 'tools'; return [
+    { id: `machine-${machine}`, viewports: ['desktop'], build: (ui, mocks) => centred(ui, uiLabMachine(mocks, uiMachineSample(machine), powered ? {} : { bag: true })) },
+    { id: `machine-${machine}-phone`, viewports: ['phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => { const vp = DESIGN_VIEWPORTS[viewport]; return centred(ui, uiLabMachine(mocks, uiMachineSample(machine), { arrangement: viewport === 'phone-window' ? 'phone' : 'wide', room: { ...vp, bag: !powered || uiMachineSample(machine).bagged === true } })); } },
+    ...(machine === 'tools' ? [{ id: 'machine-visitor-phone', viewports: ['phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, uiLabMachine(mocks, uiMachineSample('tools', 'visitor'), { arrangement: viewport === 'phone-window' ? 'phone' : 'wide', room: { ...DESIGN_VIEWPORTS[viewport], bag: false } })) } satisfies DesignSheet] : []),
     { id: `machine-${machine}-states`, viewports: ['sheet'], build: (_ui, mocks) => uiLabMachineSheet(mocks, Object.keys(UI_MACHINE_SAMPLES[machine as keyof typeof UI_MACHINE_SAMPLES]).slice(1).map(state => [machine, state])) }]; }),
 // The stations as the game opens them, on every screen the drawn layouts have to answer for.
-  ...['furnace', 'campfire', 'cooking-fire', 'press', 'cask', 'barrel', 'workbench'].flatMap((machine): DesignSheet[] => { const live = (viewport: DesignSheetViewport, mocks: UiLabMocks, open?: 'bag' | 'book') => { const { width, height } = DESIGN_VIEWPORTS[viewport];
+  ...['furnace', 'crucible', 'campfire', 'cooking-fire', 'press', 'cask', 'barrel', 'workbench'].flatMap((machine): DesignSheet[] => { const live = (viewport: DesignSheetViewport, mocks: UiLabMocks, open?: 'bag' | 'book') => { const { width, height } = DESIGN_VIEWPORTS[viewport];
       return uiLabStation(mocks, uiMachineSample(machine), { width: width - 4, height: height - 4, touch: viewport.startsWith('phone') }, open); }; return [
     { id: `live-${machine}`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, live(viewport, mocks)) },
     { id: `live-${machine}-open`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'], build: (ui, mocks, viewport) => centred(ui, live(viewport, mocks, machine === 'workbench' ? 'book' : 'bag')) }]; }),
+  ...([['stocked', 'arming_sword'], ['empty', 'steel_cuirass']] as const).map(([state, piece]): DesignSheet => ({ id: `trade-bench-${state}`, viewports: ['desktop', 'low', 'phone-window', 'phone-window-landscape'],
+    build: (ui, mocks, viewport) => { const { width, height } = DESIGN_VIEWPORTS[viewport]; return centred(ui, uiLabTradeBench(mocks, state, piece, { width, height, touch: viewport.startsWith('phone') })); } })),
   { id: 'crafting-book-expanded', viewports: ['desktop'], build: (ui, mocks) => centred(ui, craftingWindow(ui, mocks, true, recipeBook(mocks, false))) },
 ];

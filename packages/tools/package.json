@@ -1,6 +1,6 @@
 {
   "name": "@orchard/tools",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -42,7 +42,6 @@
     "extract:cute-fantasy-nature": "tsx src/extract-cute-fantasy-nature.ts",
     "extract:cute-fantasy-npcs": "tsx src/extract-cute-fantasy-npcs.ts",
     "extract:skill-icons": "tsx src/extract-skill-icons.ts",
-    "extract:keycloak-theme": "tsx src/build-keycloak-theme-assets.ts",
     "pwa:assets": "tsx src/build-pwa-assets.ts",
     "document:cute-fantasy": "tsx src/document-cute-fantasy.ts",
     "document:clockwork-raven": "tsx src/document-clockwork-raven.ts",
@@ -54,6 +53,7 @@
     "import": "tsx src/import-image.ts",
     "restore-native": "tsx src/restore-native-palettes.ts",
     "import:machines": "tsx src/import-machine-art.ts",
+    "import:kit-hero": "tsx src/import-kit-hero.ts",
     "import:wardrobe": "tsx src/import-wardrobe.ts",
     "import:wardrobe-icons": "tsx src/import-wardrobe-icons.ts",
     "extract:premium-icons": "tsx src/extract-premium-icons.ts",

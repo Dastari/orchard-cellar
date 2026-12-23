@@ -185,8 +185,9 @@ export class PwaClient {
       this.setStatus('available');
       return;
     }
-    if (this.registration?.waiting !== null && this.registration?.waiting !== undefined
-      && navigator.serviceWorker.controller !== null) {
+    const waiting = this.registration?.waiting ?? null, { controller } = navigator.serviceWorker;
+    // The first worker of all takes charge at once and for a moment is still listed as waiting: it is no update to itself.
+    if (waiting !== null && controller !== null && controller !== waiting) {
       this.setStatus('available');
       return;
     }

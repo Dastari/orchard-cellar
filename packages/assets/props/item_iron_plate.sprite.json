@@ -1,0 +1,62 @@
+{
+  "name": "item_iron_plate",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....11111.......",
+        "...122200111111.",
+        "...125200000221.",
+        "...102300002721.",
+        "..1600340033231.",
+        "..1000033330001.",
+        "..100063340001..",
+        "..100330330001..",
+        ".1272300334001..",
+        ".1252000022211..",
+        ".102000002521...",
+        ".144000000201...",
+        ".111111444001...",
+        ".......11111....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#39476e",
+    "1": "#0b0c1c",
+    "2": "#11142a",
+    "3": "#7f92b2",
+    "4": "#232c4c",
+    "5": "#7f98c0",
+    "6": "#b4c3d6",
+    "7": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_iron_plate.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_iron_plate.hd2.png"
+}

@@ -95,6 +95,8 @@ export interface UiAnchoredRectOptions {
   readonly offset?: Partial<UiPoint>;
   /** Optional safe rectangle. The result is shifted inside it without resizing. */
   readonly constrainTo?: UiRect;
+  /** Keep the fraction of a logical pixel, for a label that glides with something in the world. */
+  readonly exact?: boolean | undefined;
 }
 
 export interface UiContainerBreakpoints {
@@ -508,8 +510,9 @@ export function layoutUiAnchoredRect(
   const [selfX, selfY] = anchorFractions(options.selfAnchor ?? 'top_left');
   const offsetX = options.offset?.x ?? 0;
   const offsetY = options.offset?.y ?? 0;
-  let x = Math.round(target.x + target.width * targetX - safeSize.width * selfX + offsetX);
-  let y = Math.round(target.y + target.height * targetY - safeSize.height * selfY + offsetY);
+  let x = target.x + target.width * targetX - safeSize.width * selfX + offsetX;
+  let y = target.y + target.height * targetY - safeSize.height * selfY + offsetY;
+  if (!options.exact) { x = Math.round(x); y = Math.round(y); }
   if (options.constrainTo !== undefined) {
     const maximumX = options.constrainTo.x + Math.max(0, options.constrainTo.width - safeSize.width);
     const maximumY = options.constrainTo.y + Math.max(0, options.constrainTo.height - safeSize.height);

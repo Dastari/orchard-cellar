@@ -4,7 +4,6 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createEnterprise, type WageSettlementReceipt } from '../packages/sim/src/living/enterprise.js';
 import { initialWellbeing } from '../packages/sim/src/living/needs.js';
-import { createWorks } from '../packages/sim/src/automation/index.js';
 import {
   findWillowharbourHomesteadAnchors,
   parseInnHouseholdAccount,
@@ -21,7 +20,6 @@ function makeWireSnapshot(owner: string, spaceId: number, overrides: Record<stri
       owner,
       state,
       availableBronze: 0,
-      works: createWorks(owner),
       walletBronze: '200',
       tick: '100',
       calendarTick: '11250',
