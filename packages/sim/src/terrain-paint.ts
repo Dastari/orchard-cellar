@@ -206,6 +206,32 @@ export class TerrainStroke {
     return found;
   }
 
+  /** Tiles nothing can grow on any more: new water with its banks, sand and paving where grass was, and both sides of a new cliff
+   * with the rocks below it. And the tiles that were water and are dry now. `clearWildGrowth` takes it from here. */
+  closed(): { readonly closed: readonly MapPoint[]; readonly drained: readonly MapPoint[] } {
+    const closed = new Set<number>(), drained: MapPoint[] = [], steps = new Set<number>();
+    const green = (cell: Cell) => plainGrass(cell) && cell.biome !== 'freshwater' || cell.biome === 'savanna' && !wetSurface(cell) && pavingFamilyOf(cell.parts) === null;
+    for (const [index, cell] of this.#result) {
+      const point = this.#point(index), base = this.#baseAt(point.tileX, point.tileY);
+      if (wetSurface(cell) ? !wetSurface(base) : green(base) && !green(cell) || pavingFamilyOf(cell.parts) !== null && this.#painted.has(index)) closed.add(index);
+      if (wetSurface(base) && !wetSurface(cell)) drained.push(point);
+      if (cell.elevation === base.elevation) continue;
+      for (let dy = -1; dy <= FALL_ROWS * FALL_LEVELS; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (this.#inside(point.tileX + dx, point.tileY + dy)) steps.add(this.#at(point.tileX + dx, point.tileY + dy));
+    }
+    const rock = (tileX: number, tileY: number, height: (x: number, y: number) => number): boolean => {
+      const own = height(tileX, tileY);
+      for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (height(tileX + dx, tileY + dy) !== own) return true;
+      for (let up = 2; up <= FALL_ROWS * FALL_LEVELS; up += 1) { const above = height(tileX, tileY - up); if (above !== own) return above > own && up <= FALL_ROWS * (above - own); }
+      return false;
+    };
+    const clamp = (value: number, size: number) => Math.max(0, Math.min(size - 1, value));
+    for (const index of steps) {
+      const { tileX, tileY } = this.#point(index);
+      if (rock(tileX, tileY, (x, y) => this.cellAt(clamp(x, this.#width), clamp(y, this.#height)).elevation) && !rock(tileX, tileY, (x, y) => this.#clampedBase(x, y).elevation)) closed.add(index);
+    }
+    return { closed: [...closed].map(index => this.#point(index)), drained };
+  }
+
   #at(tileX: number, tileY: number): number { return tileY * this.#width + tileX; }
   #point(index: number): MapPoint { return { tileX: index % this.#width, tileY: Math.floor(index / this.#width) }; }
   #inside(tileX: number, tileY: number): boolean { return tileX >= 0 && tileY >= 0 && tileX < this.#width && tileY < this.#height; }

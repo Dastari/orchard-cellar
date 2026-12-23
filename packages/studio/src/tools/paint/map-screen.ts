@@ -184,7 +184,7 @@ export class MapScreen {
   }
   drawStill(context: CanvasRenderingContext2D, viewport: UiRect, at: MapPoint, zoom: number): void {
     const { session, app } = this, snapshot = { ...session.controller.snapshot(), viewport, camera: { x: Math.round(at.tileX * 16 - viewport.width / 2 / zoom), y: Math.round(at.tileY * 16 - viewport.height / 2 / zoom), zoom } };
-    session.renderer.draw(context, session.model, { snapshot: () => snapshot, liveMarkers: () => session.controller.liveMarkers(), adoptPickingTerrain: () => undefined } as never, false, app.art!);
+    session.renderer.draw(context, session.model, { snapshot: () => snapshot, liveMarkers: () => session.standing(session.controller.liveMarkers()), adoptPickingTerrain: () => undefined } as never, false, app.art!);
   }
 
   // ---------- the page ----------
@@ -234,7 +234,9 @@ export class MapScreen {
   }
   #say(first: string, second: string, width = 210): UiElement { return ui.flex({ width: uiFixed(width), gap: 2, justify: 'center', shrink: 1 }, [ui.text(first, { role: 'header', layout: { height: uiFixed(12) } }), ui.studio.quiet(second, { layout: { height: uiFixed(12) } })]); }
   #stepPlace(by: number): void { const { session } = this, all = this.#shownPlaces(); if (all.length === 0) return; session.chosenPlace = (session.chosenPlace + by + all.length) % all.length; this.goTo(all[session.chosenPlace]!.at, Math.max(2, this.view.zoom)); this.app.refresh(); }
-  #stepName(step: PaintStep): string { const name = step.prefab ? step.name : step.name; return `${name[0]!.toUpperCase()}${name.slice(1)}`; }
+  #stepName({ name }: PaintStep): string { return `${name[0]!.toUpperCase()}${name.slice(1)}`; }
+  /** The nearest place with a name: numbers of tiles mean nothing to anybody. */
+  #near(at: MapPoint): string { const [place] = PLACES.map(entry => ({ name: entry.name, far: Math.hypot(entry.at.tileX - at.tileX, entry.at.tileY - at.tileY) })).sort((a, b) => a.far - b.far); return place && place.far < 90 ? `, ${place.name}` : ''; }
   #stepPicture(step: PaintStep): UiStudioPictureSource { const { app } = this; if (step.set) return () => app.pictures.terrain(paintSet(step.set!).sample); if (step.prefab) return () => { const prefab = this.session.document.prefabs.find(({ id }) => id === step.prefab); return prefab ? app.pictures.prefab(prefab) : undefined; }; return step.name === 'steps' ? () => app.pictures.terrain(STEPS_SAMPLE) : { icon: 'wrench' }; }
 
   // ---------- what floats over the map ----------
@@ -277,7 +279,7 @@ export class MapScreen {
     const { session, app } = this, { studio } = ui, { steps } = session, fresh = session.places.filter(place => place.fresh).length, revision = session.model.publishedDocument()?.revision ?? 0, trees = steps.length;
     return ui.window({ id: 'map.publish', title: 'Publish', frame: 'notice', onClose: () => this.togglePanel('publish'), layout: { width: uiFixed(224), gap: 6 }, children: [
       ui.heading(trees === 0 ? 'Nothing has changed' : `${trees} ${trees === 1 ? 'change' : 'changes'} on Main island`),
-      ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(5, Math.max(1, trees)) * 26) }, steps.length === 0 ? [ui.text('Paint something first.')] : [...steps].reverse().map((step, index) => studio.row({ id: `map.publish.${index}`, label: this.#stepName(step), words: `${step.tiles} ${step.prefab ? step.tiles === 1 ? 'thing' : 'things' : step.tiles === 1 ? 'tile' : 'tiles'} at ${step.at.tileX}, ${step.at.tileY}`, picture: this.#stepPicture(step), after: 'Show', onPress: () => this.goTo(step.at) }))),
+      ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(5, Math.max(1, trees)) * 26) }, steps.length === 0 ? [ui.text('Paint something first.')] : [...steps].reverse().map((step, index) => studio.row({ id: `map.publish.${index}`, label: this.#stepName(step), words: `${step.tiles} ${step.prefab ? step.tiles === 1 ? 'thing' : 'things' : step.tiles === 1 ? 'tile' : 'tiles'}${this.#near(step.at)}`, picture: this.#stepPicture(step), after: 'Show', onPress: () => this.goTo(step.at) }))),
       ui.fact({ icon: fresh === 0 ? 'check' : 'warn', name: fresh === 0 ? 'All places are right' : `${fresh} ${fresh === 1 ? 'place is' : 'places are'} not right yet`, value: fresh === 0 ? 'Good' : 'Look', tone: fresh === 0 ? 'good' : 'warn' }),
       ui.input({ id: 'map.publish.note', label: 'What did you do? Testers read this.', placeholder: 'A new stream by the harbour', editor: this.note, layout: { width: 'grow' } }),
       ui.flex({ direction: 'row', gap: 4, width: 'grow' }, [ui.button({ id: 'map.publish.compare', label: 'Compare', size: 'lg', layout: { width: 'grow' }, onPress: () => { this.panel = null; this.job('compare'); } }), ui.button({ id: 'map.publish.go', label: 'Go live', icon: 'check', size: 'lg', tone: 'success', layout: { width: 'grow' }, disabled: steps.length === 0, onPress: () => { this.panel = null; session.news = { state: 'ready', title: 'This trial publishes nothing', words: 'In the real one the map goes live now, and Bring back undoes it with one press.' }; app.refresh(); } })]),

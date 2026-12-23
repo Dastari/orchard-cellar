@@ -17,6 +17,8 @@ export * from './light-occlusion.js';
 export * from './light-sources.js';
 export * from './lighting.js';
 export * from './live-map-runtime.js';
+export { createIslandWalker } from './island-walker.js';
+export * from './map-change-rows.js';
 export * from './legacy-landmark-assets.js';
 export * from './loading-screen.js';
 export * from './metrics.js';

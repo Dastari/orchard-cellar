@@ -31,3 +31,10 @@ export function mapThings(document: Pick<MapDocumentV3, 'prefabs' | 'objects'>):
   }
   return [...byName.values()].sort((a, b) => Number(b.joins) - Number(a.joins) || b.count - a.count || a.name.localeCompare(b.name));
 }
+
+const WORLD_THINGS: Readonly<Record<string, string>> = { fish_pool: 'A fishing spot', fallen_branch: 'A fallen branch', loose_stone: 'A loose stone', rock_large: 'A big rock', rock_basalt: 'A basalt rock', cactus: 'A cactus', homestead: 'A homestead', chest: 'A chest' };
+/** What stands in the world itself, by the word for one of it. */
+export function worldThingName(kind: string): string {
+  if (WORLD_THINGS[kind]) return WORLD_THINGS[kind]!; const [first, ...rest] = kind.replace(/^.*:/u, '').split('_'), words = first === 'ore' ? `${rest.join(' ')} ore` : first === 'tree' ? `${rest.join(' ')} tree` : [first, ...rest].join(' ');
+  return `${/^[aeiou]/u.test(words) ? 'An' : 'A'} ${words}`;
+}

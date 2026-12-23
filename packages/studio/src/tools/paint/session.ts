@@ -1,6 +1,6 @@
 import {
-  mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
-  type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type TerrainPaint, type TerrainPaintFault,
+  applyMapDocumentV3Edit, clearWildGrowth, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
+  type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type TerrainPaint, type TerrainPaintFault, type WildRow,
 } from '@orchard/sim';
 import type { UiPoint } from '@orchard/ui/studio';
 import { terrainElevationAt, terrainProjectedDepthForElevation } from '@orchard/engine';
@@ -9,18 +9,26 @@ import type { MapEditorModel } from '../map/model.js';
 import type { MapEditorRenderer } from '../map/editor-renderer.js';
 import { mapEditorObjectOccupiedCells, mapEditorObjectPlacementConflict } from '../map/connected-object-footprint.js';
 import { planMapEditorTransition, type MapEditorTransitionPlan } from '../map/transition-authoring.js';
+import { thingTitle, worldThingName } from './things.js';
 import { isPaintJob, PAINT_SETS, paintSet, type MapJob, type PaintJob, type PaintSet, type PaintShape } from './sets.js';
 
 /** One step of work, by the name it is undone by. */
 export interface PaintStep { readonly from: MapDocumentV3; readonly to: MapDocumentV3; readonly name: string; readonly set?: string; readonly prefab?: string; readonly tiles: number; readonly at: MapPoint }
 export interface PaintFaultPlace { readonly kind: string; readonly words: string; readonly fresh: boolean; readonly tiles: readonly MapPoint[]; readonly at: MapPoint; readonly fixes: readonly PaintFix[] }
-export interface PaintFix { readonly name: string; readonly paint: TerrainPaint; readonly tiles: readonly MapPoint[]; /** Tiles the fix is tried around. */ readonly left: number }
+export interface PaintFix { readonly name: string; /** What it is called once it is done, in the undo label and the list of changes. */ readonly step: string; readonly paint: TerrainPaint; readonly tiles: readonly MapPoint[]; /** Tiles the fix is tried around. */ readonly left: number }
 export interface PaintNews { readonly state: 'ready' | 'needs' | 'refused' | 'working'; readonly title: string; readonly words?: string }
 /** One stroke covers no more than this, so a fill that finds a hole does not run over the island. */
 export const PAINT_FILL_LIMIT = 6000;
 const FAR = 24;
+/** A fix by what it did: 'Take it down' says nothing any more when the spike is gone. */
+const FIX_STEPS: Readonly<Record<string, string>> = {
+  'bank_without_ground:Make it water': 'join two waters', 'bank_without_ground:Make it wider': 'widen a bank', 'water:Make it wider': 'widen the water', 'water:Fill it with grass': 'fill in a ditch',
+  'cliff_too_thin:Make it wider': 'widen a ridge', 'cliff_too_thin:Take it down': 'level a spike', 'cliff_too_thin:Fill the gap': 'fill a gap',
+  'ground_too_thin:Make it wider': 'widen a strip', 'ground_too_thin:Make it grass': 'grass over a strip', 'ground_too_thin:Paint it over': 'tidy up a patch', 'Make it a river': 'turn it into a river',
+};
+const fixStep = (kind: string, name: string): string => FIX_STEPS[`${kind}:${name}`] ?? FIX_STEPS[`${kind.split('_')[0]}:${name}`] ?? FIX_STEPS[name] ?? name.toLowerCase();
 
-const plainWords = (words: string): string => words.replaceAll('cells', 'tiles').replaceAll('two tiles', 'two tiles').replace(/ \(([^)]*)\)$/u, '');
+const plainWords = (words: string): string => words.replaceAll('cells', 'tiles').replace(/ \(([^)]*)\)$/u, '');
 const lineOf = (from: MapPoint, to: MapPoint): MapPoint[] => {
   const steps = Math.max(Math.abs(to.tileX - from.tileX), Math.abs(to.tileY - from.tileY));
   return Array.from({ length: steps + 1 }, (_, step) => ({ tileX: Math.round(from.tileX + (to.tileX - from.tileX) * (steps === 0 ? 0 : step / steps)), tileY: Math.round(from.tileY + (to.tileY - from.tileY) * (steps === 0 ? 0 : step / steps)) }));
@@ -133,14 +141,33 @@ export class MapPaintSession {
   #finish(stroke: TerrainStroke, name: string, set?: string): void {
     this.#stroke = null; this.#start = this.#last = null;
     if (stroke.empty) { this.renderer.cancelTerrainStroke(); const held = stroke.held().length; this.news = held ? { state: 'needs', title: 'The stairs hold this ground', words: 'Take the stairs away first, then change its height.' } : null; this.invalidate(); return; }
-    const from = this.document, document = stroke.finish(), cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
+    const from = this.document, cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
+    const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows() });
     this.accept(document, true); this.renderer.finishTerrainStroke(document, this.model.terrainIdentity());
     this.#remember({ from, to: document, name, ...(set ? { set } : {}), tiles: stroke.size, at: middle(cells) });
-    const fresh = stroke.faults().filter(fault => !fault.before); this.places = this.#placesOf(fresh); this.chosenPlace = this.places.length > 0 ? 0 : -1;
-    const held = stroke.held().length, loose = stroke.unsettled();
-    this.news = held > 0 ? { state: 'ready', title: 'The stairs stayed as they were', words: `${held} tiles under and beside them kept their height and stay dry.` }
-      : loose.length > 0 ? { state: 'needs', title: loose.length === 1 ? 'One thing does not stand right now' : `${loose.length} things do not stand right now`, words: loose[0]!.reason === 'wet' ? 'The new water runs under them. Move them, or take the water back.' : 'One side of them is higher than the other.' } : null;
+    const standing = new Map(document.objects.map(object => [object.id, object])), loose = stroke.unsettled().flatMap(({ id, reason }) => { const object = standing.get(id); return object ? [{ object, reason }] : []; });
+    const fresh = stroke.faults().filter(fault => !fault.before);
+    this.places = [...left.map(({ kind, tileX, tileY }) => this.#stands(worldThingName(kind), { tileX, tileY }, 'It belongs to the world, so a map cannot move it. Paint around it.')),
+      ...loose.map(({ object, reason }) => this.#stands(this.thingName(object.prefabId, true), object, reason === 'wet' ? 'The new water runs under it. Move it, or take the water back here.' : 'One side of it is higher than the other. Move it, or level the ground.')), ...this.#placesOf(fresh)];
+    this.chosenPlace = this.places.length > 0 ? 0 : -1;
+    const held = stroke.held().length, wild = this.#wildWords(moved.length, cleared);
+    this.news = held > 0 ? { state: 'ready', title: 'The stairs stayed as they were', words: `${held} tiles under and beside them kept their height and stay dry.` } : wild ? { state: 'ready', title: wild, words: 'Undo brings them back too.' } : null;
     this.invalidate();
+  }
+  #stands(name: string, { tileX, tileY }: MapPoint, words: string): PaintFaultPlace { const at = { tileX, tileY }; return { kind: 'in_the_way', words: `${name} stands here. ${words}`, fresh: true, tiles: [at], at, fixes: [] }; }
+  #wildWords(moved: number, cleared: number): string | null {
+    const trees = moved === 0 ? '' : moved === 1 ? '1 tree moved aside' : `${moved} trees moved aside`, plants = cleared === 0 ? '' : cleared === 1 ? '1 plant cleared' : `${cleared} plants cleared`;
+    return trees && plants ? `${trees}, ${plants}` : trees || plants || null;
+  }
+  /** What stands in the world around the camera. Lamps that the map itself puts up are things of the map, and people and animals walk on. */
+  rows(): WildRow[] {
+    return this.controller.liveMarkers().flatMap(marker => marker.entityKind === 'npc' || marker.entityKind === 'player' || marker.mapMaterialized || marker.spaceId !== 0 && marker.entityKind !== 'homestead' ? []
+      : [{ id: marker.id, kind: marker.definitionId ?? marker.kind, tileX: marker.tileX, tileY: marker.tileY, tree: marker.entityKind === 'resource' && marker.layer === 'canopy' && marker.fixedResourceSite !== true }]);
+  }
+  /** Trees that a stroke will move are not drawn in it while it runs. */
+  standing<T extends { readonly entityKind: string; readonly layer: string; readonly tileX: number; readonly tileY: number }>(markers: readonly T[]): readonly T[] {
+    const stroke = this.#stroke; if (stroke === null || stroke.paint.kind !== 'water' && stroke.paint.kind !== 'path') return markers;
+    return markers.filter(({ entityKind, layer, tileX, tileY }) => entityKind !== 'resource' || layer !== 'canopy' || !stroke.covers(tileX, tileY));
   }
   /** The model takes a whole map from this session only. */
   accept(document: MapDocumentV3, terrain: boolean): void { this.model['acceptDocument'](document, terrain, terrain); this.survey = null; }
@@ -195,7 +222,7 @@ export class MapPaintSession {
     else if (fault.kind === 'water_drop_without_fall' || fault.kind === 'fall_off_river' || fault.kind === 'fall_without_cliff') ideas.push(...this.#straightCliff(tiles), ...this.#straightRiver(tiles), { name: 'Make it a river', paint: water, tiles: wide });
     const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }; for (const { tileX, tileY } of tiles) { box.minX = Math.min(box.minX, tileX); box.minY = Math.min(box.minY, tileY); box.maxX = Math.max(box.maxX, tileX); box.maxY = Math.max(box.maxY, tileY); }
     const around = { minX: Math.max(0, box.minX - 6), minY: Math.max(0, box.minY - 6), maxX: Math.min(document.width - 1, box.maxX + 6), maxY: Math.min(document.height - 1, box.maxY + 6) }, now = terrainPaintFaultsOf(document, around).length;
-    const tried = ideas.map(idea => { const stroke = this.#newStroke(idea.paint); stroke.add(idea.tiles); if (stroke.empty) return { ...idea, left: Infinity }; const cells = { ...Object.fromEntries(stroke.cells()) }, after = { ...document, cells: Object.assign(Object.create(document.cells) as MapDocumentV3['cells'], cells) }; return { ...idea, left: terrainPaintFaultsOf(after, around).length }; });
+    const tried = ideas.map(idea => { const stroke = this.#newStroke(idea.paint); stroke.add(idea.tiles); if (stroke.empty) return { ...idea, step: '', left: Infinity }; const cells = { ...Object.fromEntries(stroke.cells()) }, after = { ...document, cells: Object.assign(Object.create(document.cells) as MapDocumentV3['cells'], cells) }; return { ...idea, step: fixStep(fault.kind, idea.name), left: terrainPaintFaultsOf(after, around).length }; });
     return tried.filter(({ left }) => left < now).sort((a, b) => a.left - b.left).filter((fix, index, all) => all.findIndex(({ name }) => name === fix.name) === index).slice(0, 3);
   }
   /** A river needs a cliff without a step: the tiles between the highest and the lowest edge go down, or up. */
@@ -219,7 +246,7 @@ export class MapPaintSession {
     return [...[[left - 1, left - 2], [right + 1, right + 2], [left - 1, left - 2, right + 1, right + 2], [left], [right]].map(columns => ({ name, paint: grass, tiles: rows.flatMap(tileY => columns.map(tileX => ({ tileX, tileY }))).filter(({ tileX, tileY }) => wet(tileX, tileY)) })),
       { name, paint: water, tiles: rows.flatMap(tileY => inside.map(tileX => ({ tileX, tileY }))) }].filter(({ tiles: all }) => all.length > 0);
   }
-  applyFix(place: PaintFaultPlace, fix: PaintFix): void { this.paint(fix.paint, fix.tiles, fix.name.toLowerCase()); if (this.places.length === 0) this.news = { state: 'ready', title: 'Mended' }; this.invalidate(); }
+  applyFix(place: PaintFaultPlace, fix: PaintFix): void { this.paint(fix.paint, fix.tiles, fix.step); if (this.places.length === 0) this.news = { state: 'ready', title: 'Mended' }; this.invalidate(); }
   runCheck(): void {
     const groups = surveyMapDocument(this.document);
     this.survey = groups.map(fault => { const tiles = fault.tiles.map(([tileX, tileY]) => ({ tileX, tileY })); return { kind: fault.kind, words: plainWords(terrainFaultMessage(fault)), fresh: false, tiles, at: middle(tiles), fixes: [] }; });
@@ -239,8 +266,11 @@ export class MapPaintSession {
     return near;
   }
   placeStairs(plan: MapEditorTransitionPlan): void {
-    if (plan.command === null) return; const from = this.document, result = this.model.apply({ kind: 'terrain', command: plan.command }); if (result.document === from) return;
-    this.survey = null; this.#remember({ from, to: this.document, name: 'steps', tiles: plan.transitions.length, at: plan.from }); this.news = { state: 'ready', title: 'Steps are in place' }; this.invalidate();
+    if (plan.command === null) return; const from = this.document, built = applyMapDocumentV3Edit(from, { kind: 'terrain', command: plan.command }).document; if (built === from) return;
+    // The flight itself and the tile before and behind it stay open.
+    const closed = plan.transitions.flatMap(({ lowerTileX, lowerTileY, upperTileY }) => Array.from({ length: lowerTileY - upperTileY + 3 }, (_, index) => ({ tileX: lowerTileX, tileY: upperTileY - 1 + index })));
+    const { document, moved, cleared } = clearWildGrowth(built, { before: from, closed, rows: this.rows() });
+    this.accept(document, true); this.#remember({ from, to: document, name: 'steps', tiles: plan.transitions.length, at: plan.from }); const wild = this.#wildWords(moved.length, cleared); this.news = { state: 'ready', title: 'Steps are in place', ...(wild ? { words: `${wild}.` } : {}) }; this.invalidate();
   }
 
   // ---------- things ----------
@@ -251,12 +281,15 @@ export class MapPaintSession {
   footprint(object: MapObjectInstance): readonly MapPoint[] { return mapEditorObjectOccupiedCells(this.document, object); }
   inTheWay(object: MapObjectInstance): string | null { return mapEditorObjectPlacementConflict(this.document, object); }
   placeThings(prefab: MapPrefabDocumentV2, tiles: readonly MapPoint[], name: string): number {
-    const from = this.document; let next = from, placed = 0; const known = from.prefabs.some(({ id }) => id === prefab.id), stamp = Date.now().toString(36);
-    if (!known) next = { ...next, prefabs: [...next.prefabs, prefab] };
-    const objects = [...next.objects];
+    const from = this.document, known = from.prefabs.some(({ id }) => id === prefab.id), stamp = Date.now().toString(36), base = known ? from : { ...from, prefabs: [...from.prefabs, prefab] };
+    // A wall goes where it is drawn: what grows there makes room. Other things look for a free place.
+    const wall = this.job === 'walls' ? tiles.flatMap((tile, index) => this.footprint(this.thingAt(prefab, tile, `studio-${stamp}-${index}`))) : [];
+    const { document: next, moved, cleared } = clearWildGrowth(base, { before: from, closed: wall, rows: wall.length > 0 ? this.rows() : [] });
+    const objects = [...next.objects]; let placed = 0;
     for (const tile of tiles) { const object = this.thingAt(prefab, tile, `studio-${stamp}-${placed}`); if (mapEditorObjectPlacementConflict({ ...next, objects }, object) !== null) continue; objects.push(object); placed += 1; }
     if (placed === 0) return 0;
-    const to = { ...next, revision: from.revision + 1, objects }; this.accept(to, false); this.#remember({ from, to, name, prefab: prefab.id, tiles: placed, at: tiles[0]! }); this.invalidate(); return placed;
+    const to = { ...next, revision: from.revision + 1, objects }, wild = this.#wildWords(moved.length, cleared); this.accept(to, false); this.#remember({ from, to, name, prefab: prefab.id, tiles: placed, at: tiles[0]! });
+    if (wild) this.news = { state: 'ready', title: wild, words: 'Undo brings them back too.' }; this.invalidate(); return placed;
   }
   moveThing(id: string, tile: MapPoint): boolean {
     const from = this.document, object = from.objects.find(entry => entry.id === id); if (!object || object.tileX === tile.tileX && object.tileY === tile.tileY) return false;
@@ -272,7 +305,10 @@ export class MapPaintSession {
     const from = this.document, object = from.objects.find(entry => entry.id === id); if (!object) return; const to = { ...from, revision: from.revision + 1, objects: from.objects.map(entry => entry.id === id ? { ...entry, flipX: !entry.flipX } : entry) };
     this.accept(to, false); this.#remember({ from, to, name: `mirroring ${this.thingName(object.prefabId)}`, prefab: object.prefabId, tiles: 1, at: object }); this.invalidate();
   }
-  thingName(prefabId: string): string { return (this.document.prefabs.find(({ id }) => id === prefabId)?.title ?? 'thing').toLowerCase(); }
+  thingName(prefabId: string, first = false): string {
+    const prefab = this.document.prefabs.find(({ id }) => id === prefabId), name = prefab ? thingTitle(prefab.title, prefab.placements[0]?.assetName ?? prefab.title) : 'Thing';
+    return first ? name : name.toLowerCase();
+  }
   /** The thing whose own tiles hold this one, the nearest foot first. */
   thingUnder(tile: MapPoint): MapObjectInstance | null {
     let best: MapObjectInstance | null = null;
