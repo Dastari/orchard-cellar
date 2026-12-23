@@ -25,7 +25,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
-import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, parseMapDocumentV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry } from '../../packages/sim/src/index.js';
+import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, normalizeMapDocumentV3, parseMapDocumentV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
@@ -99,6 +99,13 @@ export function expectWorld(live: Live, target: { readonly host: string; readonl
   return seen;
 }
 
+/** The map of an undo, but for trees that are gone from the world since: the world moves no row that it lacks, so the map keeps naming their last place. */
+export function withoutGoneTrees(live: MapDocumentV3, back: MapDocumentV3, tables: RowTables): MapDocumentV3 {
+  const there = new Set((tables.world_resource ?? []).map(row => String(row.id))), gone = (live.resourcePlacements ?? []).filter(({ id }) => !there.has(id));
+  if (gone.length === 0) return back;
+  const ids = new Set(gone.map(({ id }) => id));
+  return normalizeMapDocumentV3({ ...back, resourcePlacements: [...(back.resourcePlacements ?? []).filter(({ id }) => !ids.has(id)), ...gone] });
+}
 /** What an undo may do: a pool or a rock that nobody could walk up to before the change is out of reach again. */
 export const outOfReachAgain = (row: Pick<RowReport, 'table' | 'fate'>): boolean => row.table === 'world_resource' && row.fate === 'cut-off';
 /** Players, people, animals and boats walk away; anything else needs somebody to decide. */
@@ -169,7 +176,6 @@ export async function main(argv: readonly string[]): Promise<void> {
     const state = { mapRow: live.mapRow, contentHead: { ...live.contentHead, contentHash: seen.registryHash, rowsHash: live.contentHead?.contentHash }, contentRows: live.contentRows };
     await mkdir(work, { recursive: true, mode: 0o700 });
     const wayBack = async (): Promise<string> => existsSync(at('way-back-map.json')) ? readFile(at('way-back-map.json'), 'utf8') : (await readJson<{ mapRow: LiveMapRowJson }>(at('live-state.json'))).mapRow.documentJson;
-    if (undo) await save(join(work, 'candidate-map.json'), await wayBack());
     await save(join(work, 'live-state.json'), state);
 
     const known = new Set(live.published.heads.map(head => head.contentHash)); let changed: string[] = [];
@@ -177,8 +183,9 @@ export async function main(argv: readonly string[]): Promise<void> {
     /** Makes the map around what players own right now, then its chunks, and stages the ones the world lacks. */
     const make = async () => {
       if (undo) {
-        const landmarks = activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID);
-        await save(join(work, 'candidate-delta.json'), createMapDocumentDelta(parseMapDocumentV3(live.mapRow.documentJson, landmarks), parseMapDocumentV3(await readFile(join(work, 'candidate-map.json'), 'utf8'), landmarks)));
+        const landmarks = activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(live.mapRow.documentJson, landmarks);
+        const back = withoutGoneTrees(base, parseMapDocumentV3(await wayBack(), landmarks), (await readJson<{ tables: RowTables }>(at('rows.json'))).tables);
+        await save(join(work, 'candidate-map.json'), back); await save(join(work, 'candidate-delta.json'), createMapDocumentDelta(base, back));
       } else say((await must(maker[0]!, directory, '--rows', at('rows.json'), ...maker.slice(1), '--walkers-later')).trim());
       await must('scripts/native-island-publication.ts', work);
       const manifest = await readJson<{ chunks: { contentHash: string }[] }>(join(work, 'candidate-manifest.json'));
