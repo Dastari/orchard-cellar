@@ -1,6 +1,6 @@
 /** Compares `packages/assets/content/object-bounds.json` with the drawings and with the objects that need it. */
 import {
-  JOIN_BOUNDS, OBJECT_BOUNDS, OBJECT_BOUNDS_KINDS, bootstrapContentRegistry, connectedObjectCatalogue, connectedObjectDefinitionFamily,
+  JOIN_BOUNDS, LOW_OBJECTS, OBJECT_BOUNDS, OBJECT_BOUNDS_KINDS, bootstrapContentRegistry, connectedObjectCatalogue, connectedObjectDefinitionFamily,
   hearthFurnitureShapeForPlaceable, objectBounds, objectBoundsForKind,
   type ContentRegistry, type FootBox, type ObjectBounds,
 } from '@orchard/sim';
@@ -12,6 +12,8 @@ import { SpritePixels, drawnFoot, type DrawnFoot } from './pixels.js';
 const HALF = 4, HEAD = 12, SOLE = 6;
 /** How far a foot area may differ from the drawing before it reads as an invisible wall or as a hole. */
 export const FIT_PIXELS = 4;
+/** The tallest thing an arrow or a spell passes over. An arrow leaves the bow 16 above the anchor. */
+export const LOW_PIXELS = 18;
 
 /** Rules a foot area must meet whatever the drawing looks like. */
 export function boundsRuleProblems(name: string, bounds: ObjectBounds): readonly string[] {
@@ -96,6 +98,11 @@ export function objectBoundsProblems(registry = bootstrapContentRegistry(), pict
     const frame = pictures.frame({ asset: name, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame);
     if (foot === null) problems.push(`${name}: there is no such drawing`);
     else problems.push(...boundsFitProblems(name, bounds, foot));
+  }
+  for (const name of LOW_OBJECTS) {
+    const frame = pictures.frame({ asset: name, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame), bounds = objectBounds(name);
+    if (foot === null || bounds === null) problems.push(`${name}: listed as low, but has no ${foot === null ? 'drawing' : 'entry'}`);
+    else if (bounds.line - foot.body.top > LOW_PIXELS) problems.push(`${name}: listed as low, but stands ${bounds.line - foot.body.top} px high; an arrow flies at ${LOW_PIXELS}`);
   }
   for (const [kind, asset] of Object.entries(OBJECT_BOUNDS_KINDS)) if (objectBounds(asset) === null) problems.push(`${kind}: names ${asset}, which has no entry`);
   for (const [family, { rail: [top, bottom], post: [left, right] }] of Object.entries(JOIN_BOUNDS)) {

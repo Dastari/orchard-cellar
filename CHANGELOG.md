@@ -14,6 +14,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - New to build at the workbench: the **Crystal Bed**. In your cellar it grows a crystal shard every minute and a half, up to twenty.
 - Two more stations from the workbench turn herbs and crystal into ingredients for spells. The **Ore Mortar** grinds 25 raw goods into 5 refined ones. The **Cauldron** boils them into fine and perfect ones, together with Essence, glass and cut gems.
 - **Quartz** hides in the walls of your cellar, far from the ladder. The mortar breaks one piece into 8 crystal shards.
+- Arrows and spells stop where you see a wall or a tree trunk, for you and for your enemies. They fly through crowns and over fences, chests and other low things. The line of a drawn bow ends where the arrow will.
 
 ## Root 0.102.2 / Game 0.74.2 / UI 0.67.2 — The redrawn world for everyone
 
