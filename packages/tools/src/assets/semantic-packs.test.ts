@@ -35,6 +35,8 @@ describe('semantic atlas packs', () => {
     expect(pack('actor_cf_goblin_archer')).toBe('actor-goblin');
     expect(pack('actor_cf_knight_templar')).toBe('actor-knight');
     expect(pack('horse_cf_bramble_mounted')).toBe('mount-horse');
+    expect(pack('horse_slanted_01')).toBe('mount-horse');
+    expect(pack('horse_harness')).toBe('mount-horse');
     expect(pack('wearable_cf_plate_helmet')).toBe('player-wearable-plate');
   });
 
