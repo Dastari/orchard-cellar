@@ -27,6 +27,28 @@ describe('terrain survey', () => {
     expect(short(survey(['.....', '.~~~.', '.....']))).toEqual(['water_closed_by_banks one tile wide 1,1 3']);
   });
 
+  it('lets every ground meet only the grounds it has an edge for, on the flat and on a rim', () => {
+    const meet = (a: string, b: string) => survey([a, a, a, b, b, b].map(sign => sign.repeat(6))).filter(({ kind }) => kind === 'ground_border_missing');
+    for (const [a, b] of [['.', 'v'], ['.', 's'], ['v', 'd'], ['v', 's'], ['s', 'w']] as const) expect(meet(a, b), `${a}${b}`).toEqual([]);
+    for (const [a, b] of [['.', 'd'], ['s', 'd'], ['d', 'w'], ['.', 'w']] as const) expect(meet(a, b), `${a}${b}`).toHaveLength(1);
+    expect(meet('d', 'w')[0]).toMatchObject({ detail: 'desert_and_sea', source: 'art' });
+    expect(short(surveyTerrain({ width: 6, height: 4, transitions: [], biomeAt: () => 'savanna', elevationAt: (_, y) => Number(y < 2) }))).toEqual(['ground_on_cliff_rim dry_grass 0,1 6']);
+  });
+
+  it('finds coasts drawn with a ruler, and tongues of sand', () => {
+    const coast = (edge: (x: number) => number) => survey(Array.from({ length: 34 }, (_, y) => Array.from({ length: 30 }, (__, x) => y < edge(x) ? 'w' : 's').join(''))).filter(({ kind }) => kind.startsWith('coast_'));
+    expect(coast(() => 5).map(({ detail }) => detail)).toEqual(['straight']);
+    expect(coast(x => 3 + x).map(({ detail }) => detail)).toEqual(['even steps']);
+    expect(coast(x => 8 + [0, 0, 0, 1, 1, 2, 2, 2, 2, 3, 3, 3, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3][x]!)).toEqual([]);
+    expect(short(coast(x => x === 14 ? 5 : x < 8 ? 7 : x < 20 ? 8 : 9))).toEqual(['coast_too_thin beach 14,5 3']);
+  });
+
+  it('wants sea rocks in the sea and other rocks on land', () => {
+    const at = (x: number, y: number) => y < 3 ? 'water' : 'beach', look = (rocks: { tileX: number; tileY: number; wet: boolean }[]) => short(surveyTerrain({ width: 6, height: 6, transitions: [], biomeAt: at, elevationAt: () => 0, rocks }));
+    expect(look([{ tileX: 2, tileY: 1, wet: true }, { tileX: 2, tileY: 4, wet: false }])).toEqual([]);
+    expect(look([{ tileX: 2, tileY: 4, wet: true }, { tileX: 4, tileY: 1, wet: false }])).toEqual(['rock_off_its_ground rock in water 4,1 1', 'rock_off_its_ground sea rock on land 2,4 1']);
+  });
+
   it('finds open ground that is closed without a sign, and leaves water and cliffs alone', () => {
     const blockedAt = (x: number) => x === 2;
     expect(short(survey(['dddd', 'dddd', 'dddd'], { blockedAt }))).toEqual(['unseen_wall desert 2,0 3']);
@@ -54,13 +76,16 @@ describe('terrain survey', () => {
     expect(short(survey(['......', '.1111.', '.1111.', '.1....', '......', '......']))).toEqual(['cliff_too_thin ledge_of_level_1 1,3 1']);
     expect(short(survey(['11.111', '11.111', '11.111', '......', '......']))).toEqual(['cliff_too_thin gap_in_level_1 2,0 3']);
     expect(short(survey(['ssssss', 'ssssss', '..s...', '......', '......']))).toEqual(['ground_too_thin beach 2,2 1']);
+    // Fresh water draws the grass of its banks itself.
+    expect(survey(['~~~~~~~', '~~~~~~~', '.......', '~~~~~~~', '~~~~~~~']).filter(({ kind }) => kind === 'ground_too_thin')).toEqual([]);
+    expect(short(survey(['~~~~~~~', '~~~~~~~', '.......', 'sssssss', 'sssssss'])).filter(line => line.startsWith('ground_too_thin'))).toEqual(['ground_too_thin grass 0,2 7']);
   });
 
   it('names grounds that meet without a border, and whose fault it is', () => {
     const [bank] = survey(['~~vv', '~~vv']), sand = survey(['ssdd', 'ssdd']);
     expect(bank).toMatchObject({ kind: 'ground_border_missing', detail: 'dry_grass_and_fresh_water', source: 'map' });
     expect(sand).toMatchObject([{ kind: 'ground_border_missing', detail: 'beach_and_desert', source: 'art' }]);
-    expect(terrainFaultMessage(sand[0]!)).toBe('No tile joins these two sands (beach and desert)');
+    expect(terrainFaultMessage(sand[0]!)).toBe('No tile joins these two grounds yet (beach and desert)');
     expect(survey(['wwss..', 'wwss..'])).toEqual([]);
   });
 

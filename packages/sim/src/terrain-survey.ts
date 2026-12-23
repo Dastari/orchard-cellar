@@ -10,7 +10,8 @@ import { compiledMapElevationAt } from './terrain-plane-collision.js';
  */
 export const TERRAIN_FAULT_KINDS = [
   'stair_off_straight_cliff', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
-  'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing', 'unseen_wall',
+  'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing', 'ground_on_cliff_rim', 'unseen_wall',
+  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground',
 ] as const;
 export type TerrainFaultKind = typeof TERRAIN_FAULT_KINDS[number];
 
@@ -37,6 +38,8 @@ export interface TerrainSurveyInput {
   readonly transitions: readonly TerrainTransition[];
   /** Ground the map closes to walkers by itself, whatever stands on it. */
   readonly blockedAt?: (tileX: number, tileY: number) => boolean;
+  /** Rocks placed as objects, with the ground each one is drawn for. */
+  readonly rocks?: readonly { readonly tileX: number; readonly tileY: number; readonly wet: boolean }[];
   /** A waterfall placed as an object, by the tiles of its crest. */
   readonly fallObjectAt?: (tileX: number, tileY: number) => boolean;
 }
@@ -52,10 +55,14 @@ const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSo
   cliff_too_thin: { source: 'map', message: 'High ground, and a gap in it, is at least two tiles wide' },
   ground_too_thin: { source: 'map', message: 'A patch of ground less than two tiles wide has no edge pieces' },
   ground_border_missing: { source: 'map', message: 'No tile joins these two grounds; keep two tiles of grass between them' },
+  ground_on_cliff_rim: { source: 'map', message: 'The rim of a cliff is drawn in green grass; keep other ground a tile away from it' },
+  coast_too_thin: { source: 'map', message: 'A tongue of sand or sea less than three tiles wide' },
+  coast_too_regular: { source: 'map', message: 'A coast drawn with a ruler: let it bend' },
+  rock_off_its_ground: { source: 'map', message: 'A sea rock belongs in the water, every other rock on land' },
   unseen_wall: { source: 'map', message: 'Open ground that nobody can walk on, with nothing to show for it' },
 };
 export const terrainFaultMessage = (fault: Pick<TerrainFault, 'kind' | 'detail'>): string =>
-  `${fault.detail === MISSING_ART ? 'No tile joins these two sands' : FACTS[fault.kind].message} (${fault.detail.replaceAll('_', ' ')})`;
+  `${MISSING_ART.has(fault.detail) ? 'No tile joins these two grounds yet' : FACTS[fault.kind].message} (${fault.detail.replaceAll('_', ' ')})`;
 
 /** Biomes that are drawn as one ground, so a seam between them does not show. */
 const GROUND: Readonly<Record<string, string>> = {
@@ -64,17 +71,45 @@ const GROUND: Readonly<Record<string, string>> = {
   dirt_terrace: 'dirt', dirt_ridge: 'dirt', freshwater: 'fresh_water', waterfall: 'fresh_water', water: 'sea',
 };
 const groundOf = (biome: string): string => GROUND[biome] ?? biome;
-/** The one pair that belongs side by side, on a coast, and lacks its tiles. */
-const MISSING_ART = 'beach_and_desert';
-/** Pairs the tile sets have no piece for. The banks of a river are grass, so anything else beside them shows a square edge. */
+/** Pairs that belong side by side and lack their tiles: two sands on one coast, and the shore of the desert, whose tiles know only the lagoon. */
+const MISSING_ART: ReadonlySet<string> = new Set(['beach_and_desert', 'desert_and_sea', 'desert_and_oasis_water']);
+/** Pairs the tile sets have no piece for. The banks of a river are grass, so anything else beside them shows a square edge.
+ * Desert has its edge towards dry grass and dirt its edge towards grass, and both draw it around any other neighbour too, with square corners. */
 const BORDERLESS: ReadonlySet<string> = new Set([
-  'beach|desert', 'beach|fresh_water', 'desert|fresh_water', 'dirt|fresh_water', 'dry_grass|fresh_water',
+  'beach|desert', 'desert|sea', 'desert|oasis_water', 'desert|grass', 'desert|dirt', 'dirt|dry_grass', 'beach|dirt', 'beach|fresh_water', 'desert|fresh_water', 'dirt|fresh_water', 'dry_grass|fresh_water',
   'dry_grass|sea', 'grass|sea', 'dirt|sea', 'grass|oasis_water', 'dry_grass|oasis_water', 'beach|oasis_water',
 ]);
 /** Grounds whose edges are drawn on their own cells and need two of them side by side. */
 const EDGED: ReadonlySet<string> = new Set(['grass', 'dry_grass', 'beach', 'desert', 'dirt', 'sea', 'oasis_water']);
 
 type Tile = readonly [number, number];
+const AROUND = [[0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+/** Grounds without a rim of their own: the cap of every cliff ends in green grass. */
+const RIMLESS: ReadonlySet<string> = new Set(['dry_grass', 'desert', 'beach', 'dirt']);
+/** Land that makes a natural coast. A quay or a paved square may be as straight as it likes. */
+const SHORE: ReadonlySet<string> = new Set(['beach', 'desert', 'grass', 'dry_grass']);
+/** The sides of a tile, clockwise, with the corner each starts and ends at. */
+const SIDES = [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 1, 1, 0, 1], [-1, 0, 0, 1, 0, 0]] as const;
+interface CoastSide { readonly x: number; readonly y: number; readonly end: string; readonly way: string }
+const LONGEST_STRAIGHT = 15, MOST_EQUAL_STEPS = 5;
+/** Walks along every coast and finds what no sea makes: long straight runs, and flights of steps that are all the same. */
+function regularCoasts(sides: ReadonlyMap<string, readonly CoastSide[]>): { readonly detail: string; readonly tiles: readonly Tile[] }[] {
+  const left = new Map([...sides].map(([start, list]) => [start, [...list]])), found: { detail: string; tiles: Tile[] }[] = [];
+  const arrivals = new Set([...sides.values()].flat().map(({ end }) => end));
+  // Coasts that leave the surveyed box first, from where they enter it; then the closed ones.
+  for (const start of [...[...sides.keys()].filter(key => !arrivals.has(key)), ...sides.keys()]) {
+    const runs: { way: string; tiles: Tile[] }[] = [];
+    for (let at = start, side = left.get(at)?.shift(); side !== undefined; at = side.end, side = left.get(at)?.shift()) {
+      const last = runs.at(-1); if (last?.way === side.way) last.tiles.push([side.x, side.y]); else runs.push({ way: side.way, tiles: [[side.x, side.y]] });
+    }
+    for (const { tiles } of runs) if (tiles.length > LONGEST_STRAIGHT) found.push({ detail: 'straight', tiles });
+    for (let from = 0; from < runs.length;) {
+      let to = from + 1; while (to + 1 < runs.length && runs[to + 1]!.way === runs[to - 1]!.way && runs[to + 1]!.tiles.length === runs[to - 1]!.tiles.length) to += 1;
+      if (to - from + 1 > 2 * MOST_EQUAL_STEPS) { found.push({ detail: 'even steps', tiles: runs.slice(from, to + 1).flatMap(({ tiles }) => tiles) }); from = to; } else from += 1;
+    }
+  }
+  return found.map(({ detail, tiles }) => ({ detail, tiles: [...new Map(tiles.map(tile => [`${tile[0]},${tile[1]}`, tile])).values()] }));
+}
 const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 
 /** True when the tile lies in a square of two by two tiles that all match. */
@@ -107,7 +142,7 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
   const wet = (x: number, y: number) => { const own = ground(x, y); return own === 'fresh_water' || own === 'sea'; };
   const faults: TerrainFault[] = [];
   const add = (kind: TerrainFaultKind, detail: string, tiles: readonly Tile[]) => {
-    for (const place of places(tiles)) faults.push({ kind, source: detail === MISSING_ART ? 'art' : FACTS[kind].source, detail, tileX: Math.min(...place.map(([x]) => x)), tileY: place[0]![1], tiles: place });
+    for (const place of places(tiles)) faults.push({ kind, source: MISSING_ART.has(detail) ? 'art' : FACTS[kind].source, detail, tileX: Math.min(...place.map(([x]) => x)), tileY: place[0]![1], tiles: place });
   };
   const by = new Map<string, { readonly kind: TerrainFaultKind; readonly detail: string; readonly tiles: Tile[] }>();
   const mark = (kind: TerrainFaultKind, detail: string, x: number, y: number) => {
@@ -120,7 +155,7 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
     add('stair_off_straight_cliff', issue, Array.from({ length: width }, (_, i) => [tileX + i, tileY] as const));
   }
 
-  const falls: Tile[] = [];
+  const falls: Tile[] = [], coast = new Map<string, CoastSide[]>();
   for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) {
     const own = ground(x, y), high = level(x, y);
     if (own === 'fresh_water') {
@@ -133,13 +168,24 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
       if (biome(x, y) === 'waterfall') falls.push([x, y]);
       else if (ground(x, y + 1) === 'fresh_water' && biome(x, y + 1) !== 'waterfall' && level(x, y + 1) < high && input.fallObjectAt?.(x, y) !== true) mark('water_drop_without_fall', `level_${high}_to_${level(x, y + 1)}`, x, y);
       else if (ground(x + 1, y) === 'fresh_water' && level(x + 1, y) !== high) mark('water_drop_without_fall', 'sideways', x, y);
-    } else if (EDGED.has(own) && !inSquare(x, y, (i, j) => ground(i, j) === own)) mark('ground_too_thin', own, x, y);
+    } else if (EDGED.has(own) && !inSquare(x, y, (i, j) => ground(i, j) === own)
+      // Fresh water draws the grass of its banks itself, so a strip of grass among banks is whole.
+      && !(own === 'grass' && AROUND.every(([dx, dy]) => { const there = ground(x + dx, y + dy); return there === 'grass' || there === 'fresh_water'; }))) mark('ground_too_thin', own, x, y);
     // The old generator closed the highest desert as a ridge, and it is drawn as plain sand.
     if (EDGED.has(own) && own !== 'sea' && own !== 'oasis_water' && input.blockedAt?.(x, y) === true
       && [[0, -1], [-1, 0], [1, 0], [0, 1]].every(([dx, dy]) => level(x + dx!, y + dy!) === high)) mark('unseen_wall', own, x, y);
     for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
       const other = ground(x + dx, y + dy), pair = [own, other].sort().join('|');
       if (own !== other && BORDERLESS.has(pair)) mark('ground_border_missing', pair.replace('|', '_and_'), x, y);
+    }
+    if (RIMLESS.has(own) && AROUND.some(([dx, dy]) => level(x + dx, y + dy) < high)) mark('ground_on_cliff_rim', own, x, y);
+    // The coast: a run of three tiles or more both ways, on land and at sea.
+    if (high === 0 && (own === 'sea' || SHORE.has(own))) {
+      const sea = own === 'sea', other = (dx: number, dy: number) => { const there = ground(x + dx, y + dy); return sea ? SHORE.has(there) : there === 'sea'; };
+      for (const [dx, dy] of [[1, 0], [0, 1]] as const) if (other(-dx, -dy) && (other(dx, dy) || other(2 * dx, 2 * dy)) || other(dx, dy) && other(-2 * dx, -2 * dy)) { mark('coast_too_thin', own, x, y); break; }
+      if (!sea) for (const [dx, dy, fromX, fromY, toX, toY] of SIDES) if (ground(x + dx, y + dy) === 'sea') {
+        const start = `${x + fromX},${y + fromY}`, list = coast.get(start) ?? []; list.push({ x, y, end: `${x + toX},${y + toY}`, way: `${toX - fromX},${toY - fromY}` }); coast.set(start, list);
+      }
     }
     for (let contour = high; contour > Math.min(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1)); contour -= 1) {
       if (!inSquare(x, y, (i, j) => level(i, j) >= contour)) mark('cliff_too_thin', `ledge_of_level_${contour}`, x, y);
@@ -157,22 +203,27 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
       : beside ? 'water beside the rocks' : null;
     if (issue !== null) add('fall_off_river', issue, fall);
   }
+  for (const { detail, tiles } of regularCoasts(coast)) for (const [x, y] of tiles) mark('coast_too_regular', detail, x, y);
+  for (const { tileX, tileY, wet: sea } of input.rocks ?? []) if (tileX >= minX && tileX <= maxX && tileY >= minY && tileY <= maxY && (wet(tileX, tileY) || ground(tileX, tileY) === 'oasis_water') !== sea) mark('rock_off_its_ground', sea ? 'sea rock on land' : 'rock in water', tileX, tileY);
   for (const { kind, detail, tiles } of by.values()) add(kind, detail, tiles);
   return faults.sort((a, b) => TERRAIN_FAULT_KINDS.indexOf(a.kind) - TERRAIN_FAULT_KINDS.indexOf(b.kind) || a.tileY - b.tileY || a.tileX - b.tileX);
 }
 
 /** Waterfalls that stand on the map as objects, such as the one of Willowharbour: their pivot is the middle of the crest. */
 const FALL_OBJECT = /waterfall/u;
+const ROCK_OBJECT = /^(nature|scenery)_.*rock/u, SEA_ROCK_OBJECT = /searock|water_rock/u;
 
 export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBox): TerrainFault[] {
   const compiled = compileMapDocument(terrainDocumentForMapV3(document));
   const falls = new Map(document.prefabs.filter(({ placements }) => placements.some(({ assetName }) => FALL_OBJECT.test(assetName))).map(({ id, placements }) => [id, placements[0]!]));
+  const rocks = new Map(document.prefabs.flatMap(({ id, placements }) => { const name = placements[0]?.assetName ?? ''; return ROCK_OBJECT.test(name) ? [[id, SEA_ROCK_OBJECT.test(name)] as const] : []; }));
   const crests = new Set(document.objects.filter(({ prefabId, enabled }) => enabled && falls.has(prefabId)).flatMap(({ tileX, tileY }) => [-1, 0, 1].map(dx => `${tileX + dx},${tileY}`)));
   return surveyTerrain({
     width: document.width, height: document.height, transitions: compiled.transitions,
     biomeAt: (x, y) => resolvedMapBiomeAt(document, x, y),
     elevationAt: (x, y) => compiledMapElevationAt(compiled, x, y),
     blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1,
+    rocks: document.objects.flatMap(({ prefabId, tileX, tileY, enabled }) => { const wet = rocks.get(prefabId); return !enabled || wet === undefined ? [] : [{ tileX, tileY, wet }]; }),
     fallObjectAt: (x, y) => crests.has(`${x},${y}`),
   }, box);
 }
