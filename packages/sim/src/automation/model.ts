@@ -1,6 +1,7 @@
 import type { MachineCatalogue, MachineSpec } from './catalogue.js';
 import type { WorkshopRanks } from '../industry-skills.js';
 import { AUTHORITY_TICK_MS } from '../net-timing.js';
+import { beltTiles, isLong, layDown, lineRoom, takeOff } from './long-belt.js';
 import type { MachineState, Medium } from './view.js';
 
 export const directions = ['north', 'east', 'south', 'west'] as const;
@@ -52,6 +53,8 @@ export interface Machine extends Plan {
   recipe: string | null;
   /** Work done on the unit under way (for a belt: how far its load has come). */
   progress: number;
+  /** Belt with two feet: how far each piece in `input` has come (see `long-belt.ts`). Left out for every other machine. */
+  places?: number[];
   /** The process that work belongs to. */
   making: string | null;
   /** Whose turn it is at a splitter or merger. */
@@ -297,6 +300,25 @@ export function take(items: Stack[], s: Stack, count = 1) {
   s.count -= count;
   if (!s.count) items.splice(items.indexOf(s), 1);
 }
+type Store = 'input' | 'output' | 'fuel';
+/** Puts goods into a machine that has room for them. */
+export function putIn(m: Machine, store: Store, goods: Stack, count = 1) {
+  if (store === 'input' && isLong(m)) for (let i = 0; i < count; i++) layDown(m, goods);
+  else add(m[store], goods, count);
+}
+/** Takes goods out of a machine, from a long belt the foremost first. False when it does not hold as many. */
+export function takeOut(m: Machine, store: Store, held: (s: Stack) => boolean, count: number): boolean {
+  if (store === 'input' && isLong(m)) {
+    const pieces = m.input.filter(held).slice(0, count);
+    if (pieces.length < count) return false;
+    for (const piece of pieces) takeOff(m, piece);
+    return true;
+  }
+  const stack = m[store].find(held);
+  if (!stack || stack.count < count) return false;
+  take(m[store], stack, count);
+  return true;
+}
 
 /** Which store a machine would put these goods in, and how many of them it has room for now. */
 export function roomFor(m: Machine, kind: string, catalogue: MachineCatalogue, only?: 'input' | 'fuel'): { store: 'input' | 'fuel'; count: number } | null {
@@ -312,6 +334,7 @@ export function roomFor(m: Machine, kind: string, catalogue: MachineCatalogue, o
 /** Null when the machine has no use for the kind at all. */
 function inputRoom(m: Machine, spec: MachineSpec, kind: string, catalogue: MachineCatalogue): number | null {
   if (spec.engine.type === 'store' || spec.engine.type === 'belt') {
+    if (spec.engine.type === 'belt' && isLong(m)) return catalogue.carries(kind) ? lineRoom(m.places, beltTiles(m), spec.engine.travelTicks * WORK_PER_TICK) : null;
     return catalogue.carries(kind) ? Math.max(0, spec.room.input - total(m.input)) : null;
   }
   const uses = (inputs: readonly Stack[]) => inputs.some((s) => s.kind === kind);

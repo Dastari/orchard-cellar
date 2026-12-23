@@ -190,7 +190,7 @@ function validMachine(m: Machine, spaceId: number) {
     uint(m.id) && m.id > 0 && m.spaceId === spaceId && coordinate(m.tileX) && coordinate(m.tileY) &&
     (m.end === undefined || (Array.isArray(m.end) && m.end.length === 2 && m.end.every(coordinate))) &&
     slug(m.kind) && member(directions, m.direction) && uint(m.progress) && uint(m.cursor) && recipe(m.recipe) && recipe(m.making) &&
-    uint(m.by ?? 0) && (m.by ?? 0) <= 255 && uint(m.steam ?? 0) && uint(m.boostUntil ?? 0) &&
+    uint(m.by ?? 0) && (m.by ?? 0) <= 255 && uint(m.steam ?? 0) && (m.places ?? []).every(uint) && uint(m.boostUntil ?? 0) &&
     (m.burning === null || (record(m.burning) && slug(m.burning.kind) && uint(m.burning.left) && m.burning.left > 0)) &&
     stacks.every((held) => held.length <= 64 && held.every(stack))
   );

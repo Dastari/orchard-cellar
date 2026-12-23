@@ -4,6 +4,7 @@ import {
   type WorkshopRanks,
 } from '../industry-skills.js';
 import { fuelBurnTicks } from '../station-fire.js';
+import { beltTiles, evenWay, isLong, movedOn, takeOff } from './long-belt.js';
 import {
   type Direction,
   type Machine,
@@ -23,6 +24,7 @@ import {
   feet,
   key,
   offset,
+  putIn,
   ranksFor,
   roomFor,
   rotate,
@@ -47,7 +49,7 @@ class Tally {
 export function copyMachine(m: Machine): Machine {
   const stacks = (list: Stack[]) => list.map((s) => ({ ...s }));
   return {
-    ...m, input: stacks(m.input), output: stacks(m.output), fuel: stacks(m.fuel),
+    ...m, ...(m.places ? { places: [...m.places] } : {}), input: stacks(m.input), output: stacks(m.output), fuel: stacks(m.fuel),
     burning: m.burning && { ...m.burning }, made: m.made && { part: m.made.part, counts: [...m.made.counts] },
   };
 }
@@ -135,7 +137,7 @@ export function stroke(m: Machine, spec: MachineSpec, tick: number, ranks: Works
   m.state = 'idle';
   return true;
 }
-/** How much of `progress` a job, or the way over a belt, takes. */
+/** How much of `progress` a job, or the way over one tile of belt, takes. */
 export function fullProgress(m: Machine, catalogue: MachineCatalogue) {
   const spec = catalogue.machines.get(m.kind);
   if (!spec) return 0;
@@ -266,8 +268,10 @@ function compile(machines: readonly Machine[], ground: Ground) {
     if (m.enabled) units.push(unit);
   }
   for (const unit of units) {
-    unit.outs = unit.spec.at[unit.m.direction].goodsOut.flatMap((port) => {
-      const tile = offset(at(unit.m, port), port.side);
+    // Goods leave a long belt at its other end, straight on.
+    const { m } = unit, far = m.end ? { ...m, tileX: m.end[0], tileY: m.end[1] } : m;
+    unit.outs = unit.spec.at[m.direction].goodsOut.flatMap((port) => {
+      const tile = offset(at(far, port), port.side);
       const to = grid.get(key(tile));
       return to?.m.enabled && meets(to.m, to.spec.at[to.m.direction].goodsIn, tile, port.side) ? [{ to, travel: port.side }] : [];
     });
@@ -529,6 +533,13 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
     if (engine.type === 'belt') {
       m.state = 'working';
       const full = engine.travelTicks * WORK_PER_TICK;
+      if (isLong(m)) {
+        const tiles = beltTiles(m);
+        m.places = movedOn(m.places, tiles * full, full, STEP_WORK);
+        unit.rate = evenWay(m.places, tiles, full) > 0 ? STEP_WORK : 0;
+        if (m.places[0]! >= tiles * full) ready.push({ unit, stacks, goods: [stacks[0]!] });
+        continue;
+      }
       if (m.progress < full) {
         m.progress = Math.min(full, m.progress + STEP_WORK);
         if (m.progress < full) { unit.rate = STEP_WORK; continue; }
@@ -557,8 +568,9 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
       if (extra && !belt && !hurries(to, tick)) return false;
       const room = roomFor(to.m, item.kind, catalogue);
       if (!room || room.count < 1) return false;
-      add(to.m[room.store], item);
-      take(stacks, item);
+      putIn(to.m, room.store, item);
+      if (isLong(m)) takeOff(m, item);
+      else take(stacks, item);
       if (turns(to)) to.m.cursor = (directions.indexOf(travel) + 1) % 4;
       if (belt) {
         if (outs.length > 1) m.cursor = (index + 1) % outs.length;
@@ -568,7 +580,7 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
       return true;
     }));
     if (moved) changed = true;
-    if (spec.engine.type !== 'process' && (moved || !extra || belt)) m.state = moved ? 'working' : 'output_full';
+    if (spec.engine.type !== 'process' && (moved || !extra || belt)) m.state = moved || (isLong(m) && unit.rate > 0) ? 'working' : 'output_full';
   }
   return changed;
 }
@@ -576,15 +588,21 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
 /** Extra steps a belt takes in the coming `steps`. */
 const extraSteps = ({ spec, ranks }: Unit, tick: number, steps: number) => (
   spec.engine.type === 'belt' ? extraBeltSteps(stepNumber(tick), stepNumber(tick) + steps, ranks) : 0);
+/** What is left of the job, or of the way, that goes on evenly. */
+function ahead(m: Machine, catalogue: MachineCatalogue) {
+  const full = fullProgress(m, catalogue);
+  return isLong(m) ? evenWay(m.places, beltTiles(m), full) : full - m.progress;
+}
 /** Steps in a row in which nothing is finished, delivered or lit. */
 function quiet(units: readonly Unit[], catalogue: MachineCatalogue, tick: number) {
   let steps = Infinity;
   for (const unit of units) {
     const { m, rate, burn: burnt, steam } = unit;
     if (rate > 0) {
-      let ahead = Math.ceil((fullProgress(m, catalogue) - m.progress) / rate);
-      while (ahead > 1 && ahead - 1 + extraSteps(unit, tick, ahead - 1) >= Math.ceil((fullProgress(m, catalogue) - m.progress) / rate)) ahead--;
-      steps = Math.min(steps, ahead - 1);
+      const needed = Math.ceil(ahead(m, catalogue) / rate);
+      let coming = needed;
+      while (coming > 1 && coming - 1 + extraSteps(unit, tick, coming - 1) >= needed) coming--;
+      steps = Math.min(steps, coming - 1);
       if (boosted(m, tick)) steps = Math.min(steps, Math.floor((m.boostUntil! - tick) / STEP_TICKS));
     }
     if (steam !== 0) steps = Math.min(steps, Math.ceil((steam < 0 ? m.steam! : STEAM_FULL - m.steam!) / Math.abs(steam)) - 1);
@@ -633,7 +651,13 @@ export function run(w: Works, site: Site, steps: number, budget = Infinity): Run
     if (skip > 0) {
       if (!asleep) for (const unit of units) {
         const { m, rate, burn: burnt, steam } = unit;
-        if (rate > 0) m.progress += rate * (skip + extraSteps(unit, tick, skip));
+        if (rate > 0) {
+          const amount = rate * (skip + extraSteps(unit, tick, skip));
+          if (isLong(m)) {
+            const full = fullProgress(m, site.machines);
+            m.places = movedOn(m.places, beltTiles(m) * full, full, amount);
+          } else m.progress += amount;
+        }
         if (steam !== 0) m.steam! += steam * skip;
         if (burnt > 0) m.burning!.left -= burnt * skip;
       }

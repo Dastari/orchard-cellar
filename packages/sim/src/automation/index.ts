@@ -48,6 +48,7 @@ export {
 export { groundAt } from './ground.js';
 export { machineView } from './machine-view.js';
 export { type RunResult, chargeJar, jobOf, missingFor, run } from './step.js';
+export { beltTiles } from './long-belt.js';
 export { machineAnchor, machineBounds, machineObstacles } from './obstacles.js';
 export { WORKSHOP_ROLES, mayLoad, workshopAllows, workshopRefusal, type WorkshopOp, type WorkshopRole } from './rights.js';
 export { readShared, shareLayout, shareStates, type SharedWorkshop } from './shared.js';
@@ -63,6 +64,8 @@ import {
   preview,
   siteError,
   priceOf,
+  putIn,
+  takeOut,
   withinReach,
   byHand,
   add,
@@ -123,7 +126,8 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
     const result = preview(w, site, c.plan);
     if (result.error) return fail(result.error);
     pay = result.cost;
-    machines.push(emptyMachine({ ...result.plan, id: revision + 1, by: site.character ?? 0 }));
+    const { span, engine } = site.machines.machines.get(result.plan.kind)!;
+    machines.push(emptyMachine({ ...result.plan, id: revision + 1, by: site.character ?? 0 }, span !== undefined && engine.type === 'belt'));
   } else {
     const m = machines.find((x) => x.id === c.id);
     if (!m || !site.loaded(m.spaceId) || !withinReach(site, m) || site.claim(m)?.owner !== w.owner)
@@ -167,7 +171,7 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
         const room = s.medium === undefined && s.filled === undefined ? roomFor(m, s.kind, site.machines, c.store) : null;
         if (!room || room.count < s.count) return fail('rejected');
         pay = [s];
-        add(m[room.store], s.kind, s.count);
+        putIn(m, room.store, { kind: s.kind, count: s.count }, s.count);
         break;
       }
       case 'withdraw': {
@@ -175,9 +179,7 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
         if (!Number.isSafeInteger(s.count) || s.count <= 0) return fail('quantity');
         const held = (x: Stack) => x.kind === s.kind && x.medium === undefined && x.filled === undefined;
         const store = c.store ?? (['output', 'input', 'fuel'] as const).find((role) => m[role].some(held));
-        const items = store && m[store], item = items?.find(held);
-        if (!items || !item || item.count < s.count) return fail('missing');
-        take(items, item, s.count);
+        if (!store || !takeOut(m, store, held, s.count)) return fail('missing');
         refund = [{ kind: s.kind, count: s.count }];
         if (store === 'input') settleJob(m, spec);
         break;
@@ -262,6 +264,6 @@ export function visual(m: Machine, catalogue: MachineCatalogue) {
     ...m,
     visualKey: m.kind,
     progressFraction: full > 0 ? Math.min(1, m.progress / full) : 0,
-    item: catalogue.machines.get(m.kind)?.engine.type === 'belt' ? (m.input[0]?.kind ?? null) : null,
+    item: catalogue.machines.get(m.kind)?.engine.type === 'belt' && !m.places ? (m.input[0]?.kind ?? null) : null,
   };
 }

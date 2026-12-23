@@ -1,6 +1,7 @@
 import { fuelBurnTicks } from '../station-fire.js';
 import { ENGINEER_BOOST_SPEED, beltRate, burnRate, powerNeed, strokeWork } from '../industry-skills.js';
 import type { MachineCatalogue, MachineSpec, SpecProcess } from './catalogue.js';
+import { beltTiles, isLong } from './long-belt.js';
 import { type Machine, type Works, MADE_PARTS, MADE_PART_TICKS, STEP_TICKS, WORK_PER_TICK, byHand, countOf, footprint, key, offset, ranksFor, roomFor, total } from './model.js';
 import { type Unit, jobOf, missingFor, outlook } from './step.js';
 import type { MachineGoods, MachineLink, MachineRecipeView, MachineView } from './view.js';
@@ -72,11 +73,13 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
       { kind, medium: 'item', stock: countOf(held, kind), room, perUnit: count, links: links(kind) }));
   };
   const store = spec !== undefined && spec.engine.type !== 'process';
+  // A long belt holds a piece on each of its tiles.
+  const room = (spec?.room.input ?? 0) * (isLong(machine) ? beltTiles(machine) : 1);
 
   const occupied = new Set(works.machines.flatMap((m) => footprint(m, catalogue).map(key)));
   const geometry = spec?.at[machine.direction];
-  const free = (ports: NonNullable<typeof geometry>['goodsIn']) => ports.filter((port) => !occupied.has(key(
-    offset({ ...machine, tileX: machine.tileX + port.x, tileY: machine.tileY + port.y }, port.side)))).length;
+  const free = (ports: NonNullable<typeof geometry>['goodsIn'], [tileX, tileY]: readonly [number, number] = [machine.tileX, machine.tileY]) => ports.filter((port) => !occupied.has(key(
+    offset({ ...machine, tileX: tileX + port.x, tileY: tileY + port.y }, port.side)))).length;
   const inOnly = geometry?.goodsIn.filter((port) => !geometry.goodsOut.some((out) => out.x === port.x && out.y === port.y && out.side === port.side)) ?? [];
 
   const engine = spec?.engine;
@@ -115,11 +118,11 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
         ? works.tick + STEP_TICKS * Math.ceil((recipe.ticks * WORK_PER_TICK - machine.progress) / self.rate) : null,
     } : null,
     inputs: store ? [] : goods(recipe?.inputs ?? [], machine.input, spec?.room.input ?? 0, from),
-    outputs: store ? goods([], machine.input, spec.room.input, to) : goods(recipe?.outputs ?? [], machine.output, spec?.room.output ?? 0, to),
+    outputs: store ? goods([], machine.input, room, to) : goods(recipe?.outputs ?? [], machine.output, spec?.room.output ?? 0, to),
     ...all,
-    room: Math.max(0, (spec?.room.input ?? 0) - total(machine.input)),
+    room: Math.max(0, room - total(machine.input)),
     freeInputs: free(inOnly),
-    freeOutputs: free(geometry?.goodsOut ?? []),
+    freeOutputs: free(geometry?.goodsOut ?? [], machine.end),
     power: spec && (spec.power > 0 || own > 0 || engine?.type === 'shaft') ? {
       need, has: machine.power,
       gives: lines.reduce((sum, line) => (line.ready ? sum + line.gives / 1000 : sum), 0),
