@@ -5,8 +5,13 @@ export const TERRAIN_TRANSITION_DIRECTIONS = ['up', 'right', 'down', 'left'] as 
 export type TerrainTransitionDirection = typeof TERRAIN_TRANSITION_DIRECTIONS[number];
 
 /** Shared supported authoring range. Generators may intentionally use a
- * smaller band, but every compiler/editor path accepts this signed range. */
-export const TERRAIN_ELEVATION_LIMIT = 8;
+ * smaller band, but every compiler/editor path accepts this signed range.
+ * Fifteen steps up is a mountain of sixteen levels, which the wall painter takes. */
+export const TERRAIN_ELEVATION_LIMIT = 15;
+
+/** Every level a map may have, from the deepest pit to the highest summit. A
+ * view can show them all at once, so nothing that draws a level may allow fewer. */
+export const TERRAIN_LEVEL_COUNT = TERRAIN_ELEVATION_LIMIT * 2 + 1;
 
 /** A wide multi-course crossing. The compiler expands this compact source
  * record into ordinary single-contour transitions consumed by movement. */
