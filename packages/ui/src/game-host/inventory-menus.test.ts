@@ -1,15 +1,11 @@
 import { touchMenu } from './touch-menu.fixture.js';
-import { callbacks, cursor, fixture } from './overworld-menus.fixture.js';
+import { cursor, fixture } from './overworld-menus.fixture.js';
 import { GameOnlinePlayers } from './online-players.js';
 import { GameUiRuntime } from './runtime.js';
 import { nextHomesteadMemberRole } from '../overworld-ui.js';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, EQUIPMENT_SLOTS, runtimeMaxStack, projectTiming, processTopologyForObject, type ProcessTimingSource, type ItemStack, type FrameContentDefinition } from '@orchard/sim';
-import { OverworldUi, type OverworldUiCallbacks, type OverworldUiItemArt, type OverworldUiModel, type OverworldWindow } from '../overworld-ui.js';
-import type { UiSkin } from '../skin.js';
-import type { PixelUi } from '../pixel-ui.js';
 import type { UiKitArt } from '../kit/components/art.js';
-import type { UiElement } from '../kit/runtime/element.js';
 import type { UiMachineWindowElement } from '../kit/components/machine/window.js';
 import type { UiRootPointer } from '../kit/runtime/input.js';
 import { uiScrollThumb } from '../kit/layout/scroll.js';

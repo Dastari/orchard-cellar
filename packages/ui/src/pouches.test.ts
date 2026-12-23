@@ -25,8 +25,8 @@ describe('what a pouch says about itself', () => {
     expect(openPouchAt(registry, inventory, { container: 'backpack', index: 3 }, goods)).toMatchObject({ title: "Hunter's Quiver", takes: 'Arrows, bolts', capacity: 6, columns: 3 });
     expect(openPouchAt(holds({ places: 30, columns: 6, rows: 2 }), inventory, { container: 'backpack', index: 3 }, goods)).toMatchObject({ capacity: 30, columns: 6, rows: 2 });
     expect(pouchWords({ takes: ['food.seed', 'ammo.throwing_knife'] })).toBe('Seed, throwing knife');
-    const arranged = (places: number) => { const { items } = holds({}); const item = items.get('item:quiver_hunter')!; const { columns: _, ...rest } = item.holds!;
-      return openPouchAt({ ...registry, items: new Map(items).set(item.id, { ...item, holds: { ...rest, places } }) }, inventory, { container: 'backpack', index: 3 }, goods)!.columns; };
+    const arranged = (places: number) => { const { items } = holds({}); const item = items.get('item:quiver_hunter')!; const { takes, words } = item.holds!;
+      return openPouchAt({ ...registry, items: new Map(items).set(item.id, { ...item, holds: { takes, words, places } } as ItemContentDefinition) }, inventory, { container: 'backpack', index: 3 }, goods)!.columns; };
     expect([1, 3, 4, 6, 7, 30].map(arranged)).toEqual([1, 3, 2, 3, 4, 5]);
   });
   it('is no pouch without places, and no chest either', () => {

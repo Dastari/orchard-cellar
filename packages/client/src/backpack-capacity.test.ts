@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BASE_BACKPACK_CAPACITY, bootstrapContentRegistry, type ContentRegistry, type PlayerContainerCellRef, type PlayerContainerId } from '@orchard/sim';
-import { clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
+import { ammunitionInReach, clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
 
 const registry = bootstrapContentRegistry();
 /** The bootstrap registry plus bags authored with other capacities (none ships below 20 today). */
@@ -60,6 +60,21 @@ describe('BUG-068: the client refuses a bow draw the server would refuse', () =>
     const main = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
     const checks = main.split('itemActionRejection(').slice(1);
     expect(checks.length).toBeGreaterThanOrEqual(3);
-    for (const check of checks) expect(check.slice(0, 220)).toContain('reachableCarriedRows(latestSnapshot.content.registry');
+    for (const check of checks) expect(check.slice(0, 220)).toContain('ammunitionInReach(latestSnapshot.content.registry');
+  });
+});
+
+describe('the arrows a bow may shoot', () => {
+  const cell = (container: PlayerContainerId, index: number, itemKind: string, quantity = 1, contents?: bigint) => ({ container, index, itemKind, quantity, ...(contents === undefined ? {} : { contents }) });
+  const goods = new Map([[7n, [{ itemKind: 'arrow', quantity: 9 }]], [8n, [{ itemKind: 'arrow', quantity: 4 }]], [9n, [{ itemKind: 'arrow', quantity: 50 }]]]);
+  const count = (rows: Parameters<typeof ammunitionInReach>[1]) => ammunitionInReach(registry, rows, goods).filter(({ itemKind }) => itemKind === 'arrow').reduce((sum, { quantity }) => sum + quantity, 0);
+  it('are the loose ones, and those in a quiver that is worn or lies within reach', () => {
+    expect(count([cell('hotbar', 1, 'arrow', 3)])).toBe(3);
+    expect(count([cell('hotbar', 1, 'arrow', 3), cell('equipment', 11, 'quiver_hunter', 1, 7n), cell('backpack', 2, 'quiver_hunter', 1, 8n)])).toBe(16);
+    expect(count([cell('equipment', 11, 'quiver_hunter')])).toBe(0);
+  });
+  it('are not those in a chest in the arms, or beyond the bag', () => {
+    expect(count([cell('hotbar', 1, 'chest', 1, 9n)])).toBe(0);
+    expect(count([cell('backpack', 40, 'quiver_hunter', 1, 7n)])).toBe(0);
   });
 });
