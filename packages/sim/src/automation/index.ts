@@ -27,6 +27,8 @@ export {
   directions,
   preview,
   footprint,
+  feet,
+  priceOf,
   facingFor,
   byHand,
   STROKES_AT_ONCE,
@@ -60,7 +62,8 @@ import {
   type StockPort,
   preview,
   siteError,
-  cost,
+  priceOf,
+  withinReach,
   byHand,
   add,
   take,
@@ -123,7 +126,7 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
     machines.push(emptyMachine({ ...result.plan, id: revision + 1, by: site.character ?? 0 }));
   } else {
     const m = machines.find((x) => x.id === c.id);
-    if (!m || !site.loaded(m.spaceId) || !site.reachable(m) || site.claim(m)?.owner !== w.owner)
+    if (!m || !site.loaded(m.spaceId) || !withinReach(site, m) || site.claim(m)?.owner !== w.owner)
       return fail('access');
     const spec = site.machines.machines.get(m.kind);
     // What is in a machine can always be taken out, even when the ground or the content below it changed.
@@ -131,7 +134,7 @@ export function command(w: Works, revision: number, site: Site, bag: ContainerSn
     switch (c.op) {
       case 'remove':
         if (!spec) return fail('invalid');
-        refund = [...cost(m.kind, site.machines), ...m.input, ...m.output, ...m.fuel];
+        refund = [...priceOf(m, site.machines), ...m.input, ...m.output, ...m.fuel];
         machines.splice(machines.indexOf(m), 1);
         break;
       case 'start':

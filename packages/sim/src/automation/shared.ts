@@ -13,7 +13,7 @@ import { MACHINE_STATES } from './view.js';
  * There is nothing in it but what stands there and what is in it: no account, no character, no receipts. Skills only
  * appear as the numbers a machine works with.
  */
-type LayoutLine = readonly [id: number, kind: string, tileX: number, tileY: number, direction: number, skills?: number];
+type LayoutLine = readonly [id: number, kind: string, tileX: number, tileY: number, direction: number, skills?: number | null, endX?: number, endY?: number];
 interface Layout { readonly m: readonly LayoutLine[]; readonly k?: readonly WorkshopRanks[] }
 type Goods = readonly (readonly [kind: string, count: number])[];
 /** Work that goes on: from which step, with how much in each step, and what there was before that. */
@@ -39,10 +39,10 @@ export function shareLayout(works: Works): string {
   const k: WorkshopRanks[] = [], known = new Map<WorkshopRanks, number>();
   const m = works.machines.map((machine): LayoutLine => {
     const { id, kind, tileX, tileY, direction } = machine, ranks = ranksFor(works, machine);
-    const line = [id, kind, tileX, tileY, directions.indexOf(direction)] as const;
-    if (Object.keys(ranks).length === 0) return line;
-    if (!known.has(ranks)) known.set(ranks, k.push(ranks) - 1);
-    return [...line, known.get(ranks)!];
+    const line = [id, kind, tileX, tileY, directions.indexOf(direction)] as const, trained = Object.keys(ranks).length > 0;
+    if (trained && !known.has(ranks)) known.set(ranks, k.push(ranks) - 1);
+    const skills = trained ? known.get(ranks)! : null;
+    return machine.end ? [...line, skills, ...machine.end] : skills === null ? line : [...line, skills];
   });
   return JSON.stringify({ m, ...(k.length ? { k } : {}) } satisfies Layout);
 }
@@ -117,10 +117,12 @@ const stacks = (list: Goods | undefined): Stack[] => (list ?? []).map(([kind, co
 /** Puts the workshop together again. The answer works it out for any tick, with everything that goes on evenly. */
 export function readShared(shared: SharedWorkshop, catalogue: MachineCatalogue): (tick: number) => Works {
   const layout = JSON.parse(shared.layoutJson) as Layout;
-  const machines = layout.m.map(([id, kind, tileX, tileY, turned, skills]) => {
+  const machines = layout.m.map(([id, kind, tileX, tileY, turned, skilled, endX, endY]) => {
+    const skills = skilled ?? undefined;
     const json = shared.states.get(id), state = (json === undefined ? {} : JSON.parse(json)) as State;
     // Machines with the same skills share a number; it says nothing about who built them.
-    const place = emptyMachine({ id, kind, spaceId: shared.spaceId, tileX, tileY, direction: directions[turned]!, by: skills === undefined ? 0 : skills + 1 });
+    const place = emptyMachine({ id, kind, spaceId: shared.spaceId, tileX, tileY, direction: directions[turned]!, by: skills === undefined ? 0 : skills + 1,
+      ...(endX === undefined || endY === undefined ? {} : { end: [endX, endY] as const }) });
     const machine: Machine = {
       ...place, enabled: state.off !== 1, state: MACHINE_STATES[state.s ?? MACHINE_STATES.indexOf('idle')] ?? 'idle',
       input: stacks(state.i), output: stacks(state.o), fuel: stacks(state.f),

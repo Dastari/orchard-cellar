@@ -1,6 +1,6 @@
 import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
 import { processInputs, type ItemQuantity } from '../content/definitions.js';
-import type { MachineContentDefinition, MachineEngine, MachineSide, MachineStore } from '../content/machine-definition.js';
+import type { MachineContentDefinition, MachineEngine, MachineSide, MachineSpan, MachineStore } from '../content/machine-definition.js';
 import type { ContentRegistry } from '../content/registry.js';
 import { directions, type Direction, type Stack } from './model.js';
 
@@ -40,6 +40,8 @@ export interface MachineSpec {
   readonly burns: readonly string[];
   readonly burnPermille: number;
   readonly throughShaft: boolean;
+  /** It has a second foot. `cost` is paid for every `tiles` begun. */
+  readonly span?: { readonly kind: MachineSpan['kind']; readonly reach: number; readonly tiles: number; readonly cost: readonly Stack[] };
 }
 
 export interface MachineCatalogue {
@@ -77,7 +79,7 @@ function facing(definition: MachineContentDefinition, direction: Direction): Spe
 }
 
 function specFor(definition: MachineContentDefinition, registry: ContentRegistry): MachineSpec {
-  const { engine } = definition;
+  const { engine, span } = definition;
   const room = (role: MachineStore['role']) =>
     definition.stores.find((store) => store.role === role && store.medium === 'item')?.room ?? 0;
   const processes = engine.type !== 'process' ? [] : [...registry.processes.values()]
@@ -96,6 +98,7 @@ function specFor(definition: MachineContentDefinition, registry: ContentRegistry
     processes, power: definition.power?.need ?? 0,
     burns: definition.fuel?.accepts.map(slug) ?? [], burnPermille: definition.fuel?.burnPermille ?? 0,
     throughShaft: definition.shaft?.through === true,
+    ...(span ? { span: { kind: span.kind, reach: span.reach, tiles: span.cost?.tiles ?? 1, cost: stacks(span.cost?.items ?? []) } } : {}),
   };
 }
 

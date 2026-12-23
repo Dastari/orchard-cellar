@@ -18,10 +18,11 @@
  * - `no_charge`: a storm jar that waits for lightning.
  * - `output_full`: what it made has nowhere to go. A belt that cannot pass on its load says this too.
  * - `off`: turned off by hand.
+ * - `overloaded`: the machines behind this shaft or rope need more than it can carry. They work on, but slower.
  * - `bad_site`: the ground below it changed, or its content row is gone. It keeps everything in it.
  */
 export const MACHINE_STATES = [
-  'working', 'idle', 'needs_input', 'no_power', 'low_power', 'no_fuel', 'no_water', 'output_full', 'off', 'bad_site', 'no_charge',
+  'working', 'idle', 'needs_input', 'no_power', 'low_power', 'no_fuel', 'no_water', 'output_full', 'off', 'bad_site', 'no_charge', 'overloaded',
 ] as const;
 export type MachineState = (typeof MACHINE_STATES)[number];
 

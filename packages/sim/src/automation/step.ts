@@ -1,4 +1,4 @@
-import type { MachineCatalogue, MachineSpec, SpecPort, SpecProcess } from './catalogue.js';
+import type { MachineCatalogue, MachineSpec, SpecFacing, SpecPort, SpecProcess } from './catalogue.js';
 import {
   ENGINEER_BOOST_SPEED, STEAM_RESERVE_SHARE, STEAM_RESERVE_TICKS, burnRate, extraBeltSteps, powerNeed, strokeWork, wheelPower,
   type WorkshopRanks,
@@ -20,6 +20,7 @@ import {
   byHand,
   countOf,
   directions,
+  feet,
   key,
   offset,
   ranksFor,
@@ -142,11 +143,14 @@ export function fullProgress(m: Machine, catalogue: MachineCatalogue) {
   return (spec.processes.find(({ id }) => id === m.making)?.ticks ?? 0) * WORK_PER_TICK;
 }
 
+interface Foot { readonly place: Machine; readonly at: SpecFacing }
 /** A machine that takes part, with what it is connected to and what it does in this step. */
 export interface Unit {
   readonly m: Machine;
   readonly spec: MachineSpec;
   readonly ranks: WorkshopRanks;
+  /** The places it stands in: one, or both ends of a rope or a trestle. */
+  readonly feet: readonly Foot[];
   outs: readonly { readonly to: Unit; readonly travel: Direction }[];
   /** Work or way done with every step for as long as nothing happens. */
   rate: number;
@@ -160,12 +164,26 @@ export interface Unit {
   lack: number;
   speed: number;
 }
+/** The most a piece carries, for everything that gets its power through it. Ropes that hang between the same two shaft
+ * lines are one limit together. */
+interface Limit {
+  readonly units: Unit[];
+  /** In thousandths: all of it, and what is left in this step. */
+  most: number;
+  left: number;
+  /** The machines behind it, from any source. */
+  readonly behind: Set<Unit>;
+}
+/** A machine that uses turning power, at the speed of its shaft, with every limit on the way to it. */
+interface Load { readonly unit: Unit; readonly speed: number; readonly limits: readonly Limit[] }
 /** A water wheel, steam engine or storm jar with every machine its shaft reaches. */
 export interface Source {
   readonly unit: Unit;
   readonly gives: number;
-  readonly loads: readonly { readonly unit: Unit; readonly speed: number }[];
+  readonly loads: readonly Load[];
   readonly shafts: readonly Unit[];
+  /** Every limit on its line, a nearer one before those behind it. */
+  readonly limits: readonly Limit[];
   readonly boiler: Unit | undefined;
   readonly water: readonly string[];
   /** Whether it has the water and the fuel to turn. */
@@ -174,10 +192,52 @@ export interface Source {
   reserve: boolean;
 }
 
-const at = (m: Machine, port: { x: number; y: number }): Tile => ({ spaceId: m.spaceId, tileX: m.tileX + port.x, tileY: m.tileY + port.y });
-function meets(unit: Unit, ports: readonly SpecPort[], tile: Tile, travel: Direction) {
+const at = (m: Tile, port: { x: number; y: number }): Tile => ({ spaceId: m.spaceId, tileX: m.tileX + port.x, tileY: m.tileY + port.y });
+function meets(place: Tile, ports: readonly SpecPort[], tile: Tile, travel: Direction) {
   const side = rotate(travel, 2);
-  return ports.find((p) => p.side === side && unit.m.tileX + p.x === tile.tileX && unit.m.tileY + p.y === tile.tileY);
+  return ports.some((p) => p.side === side && place.tileX + p.x === tile.tileX && place.tileY + p.y === tile.tileY);
+}
+type Grid = ReadonlyMap<string, Unit>;
+/** Every machine that takes turning power from this foot, with the foot it takes it by. */
+function driven(foot: Foot, grid: Grid): { readonly unit: Unit; readonly foot: number }[] {
+  return foot.at.shaftOut.flatMap((port) => {
+    const tile = offset(at(foot.place, port), port.side), unit = grid.get(key(tile));
+    const entry = unit?.feet.findIndex(({ place, at: facing }) => meets(place, facing.shaftIn, tile, port.side)) ?? -1;
+    return unit && entry >= 0 ? [{ unit, foot: entry }] : [];
+  });
+}
+const carries = ({ engine }: MachineSpec) => (engine.type === 'shaft' ? engine.carries : undefined);
+/** The limits of a workshop, by the piece that sets them. */
+function limitsOf(units: Iterable<Unit>, grid: Grid): ReadonlyMap<Unit, Limit> {
+  const limits = new Map<Unit, Limit>(), all = [...new Set(units)];
+  const weak = all.filter(({ spec }) => carries(spec) !== undefined);
+  if (weak.length === 0) return limits;
+  // Which feet hang on the same shaft line. A rope with a limit parts two lines; everything else that passes power on joins them.
+  const parent = new Map<Foot, Foot>();
+  const line = (foot: Foot): Foot => {
+    let root = foot;
+    while (parent.has(root)) root = parent.get(root)!;
+    return root;
+  };
+  const join = (a: Foot, b: Foot) => { if (line(a) !== line(b)) parent.set(line(a), line(b)); };
+  const passes = ({ spec }: Unit) => spec.engine.type === 'shaft' || spec.throughShaft;
+  for (const unit of all) {
+    if (!passes(unit)) continue;
+    if (unit.feet[1] && carries(unit.spec) === undefined) join(unit.feet[0]!, unit.feet[1]);
+    for (const foot of unit.feet) for (const next of driven(foot, grid)) if (passes(next.unit)) join(foot, next.unit.feet[next.foot]!);
+  }
+  const between = new Map<Foot, Map<Foot, Limit>>();
+  for (const unit of weak) {
+    const most = carries(unit.spec)! * 1000, own: Limit = { units: [unit], most, left: most, behind: new Set() };
+    const ends = unit.feet.map(line), [a, b] = ends;
+    const twin = b && (between.get(a!)?.get(b) ?? between.get(b)?.get(a!));
+    if (twin) {
+      twin.units.push(unit);
+      twin.most += most;
+    } else if (b) between.set(a!, (between.get(a!) ?? new Map<Foot, Limit>()).set(b, own));
+    limits.set(unit, twin ?? own);
+  }
+  return limits;
 }
 
 /** The ground as far as the layout needs it. */
@@ -199,45 +259,51 @@ function compile(machines: readonly Machine[], ground: Ground) {
       m.state = error === 'dry' ? 'no_water' : 'bad_site';
       continue;
     }
-    const unit: Unit = { m, spec, ranks: ground.ranks(m), outs: [], rate: 0, burn: 0, steam: 0, job: undefined, need: 0, lack: 0, speed: 1 };
+    const unit: Unit = { m, spec, ranks: ground.ranks(m), feet: feet(m).map((place) => ({ place, at: spec.at[place.direction] })), outs: [], rate: 0, burn: 0, steam: 0, job: undefined, need: 0, lack: 0, speed: 1 };
     if (!m.enabled) m.state = 'off';
     // A machine that is turned off still lets the shaft through it turn for the ones behind it.
-    if (m.enabled || spec.throughShaft) for (const cell of spec.at[m.direction].cells) grid.set(key(at(m, cell)), unit);
+    if (m.enabled || spec.throughShaft) for (const foot of unit.feet) for (const cell of foot.at.cells) grid.set(key(at(foot.place, cell)), unit);
     if (m.enabled) units.push(unit);
   }
   for (const unit of units) {
     unit.outs = unit.spec.at[unit.m.direction].goodsOut.flatMap((port) => {
       const tile = offset(at(unit.m, port), port.side);
       const to = grid.get(key(tile));
-      return to?.m.enabled && meets(to, to.spec.at[to.m.direction].goodsIn, tile, port.side) ? [{ to, travel: port.side }] : [];
+      return to?.m.enabled && meets(to.m, to.spec.at[to.m.direction].goodsIn, tile, port.side) ? [{ to, travel: port.side }] : [];
     });
   }
+  const limits = limitsOf(grid.values(), grid);
   const source = (unit: Unit, gives: number, boiler?: Unit): Source => {
     const seen = new Set([unit]);
-    const loads: { unit: Unit; speed: number }[] = [];
+    const loads: Load[] = [];
     const shafts: Unit[] = [];
-    const queue: { unit: Unit; speed: number; entry?: SpecPort }[] = [{ unit, speed: 1 }];
+    const onLine = new Set<Limit>();
+    const queue: { unit: Unit; speed: number; entry: number; limits: readonly Limit[] }[] = [{ unit, speed: 1, entry: 0, limits: [] }];
     for (const node of queue) {
-      for (const port of node.unit.spec.at[node.unit.m.direction].shaftOut) {
-        if (port === node.entry) continue;
-        const tile = offset(at(node.unit.m, port), port.side);
-        const next = grid.get(key(tile));
-        const entry = next && meets(next, next.spec.at[next.m.direction].shaftIn, tile, port.side);
-        if (!next || !entry || seen.has(next)) continue;
-        seen.add(next);
-        const { engine } = next.spec;
-        if (engine.type === 'shaft') {
-          shafts.push(next);
-          queue.push({ unit: next, speed: engine.speed > 1 ? engine.speed : node.speed, entry });
-          continue;
+      const limit = limits.get(node.unit);
+      for (const [i, foot] of node.unit.feet.entries()) {
+        // What leaves a rope by the wheel it came in by has not gone over the rope.
+        const over = limit && (i !== node.entry || node.unit.feet.length === 1) && !node.limits.includes(limit) ? [...node.limits, limit] : node.limits;
+        for (const { unit: next, foot: entry } of driven(foot, grid)) {
+          if (seen.has(next)) continue;
+          seen.add(next);
+          const { engine } = next.spec;
+          if (engine.type === 'shaft') {
+            shafts.push(next);
+            queue.push({ unit: next, speed: engine.speed > 1 ? engine.speed : node.speed, entry, limits: over });
+            continue;
+          }
+          if (next.spec.power > 0 && next.m.enabled) {
+            loads.push({ unit: next, speed: node.speed, limits: over });
+            for (const passed of over) { onLine.add(passed); passed.behind.add(next); }
+          }
+          if (next.spec.throughShaft) queue.push({ unit: next, speed: node.speed, entry, limits: over });
         }
-        if (next.spec.power > 0 && next.m.enabled) loads.push({ unit: next, speed: node.speed });
-        if (next.spec.throughShaft) queue.push({ unit: next, speed: node.speed, entry });
       }
     }
     const { m, spec } = unit;
     return {
-      unit, gives, loads, shafts, boiler,
+      unit, gives, loads, shafts, limits: [...onLine], boiler,
       ready: true, reserve: false,
       water: boiler ? ground.water(boiler) : spec.at[m.direction].cells.filter(({ water }) => water).map((c) => key(at(m, c))),
     };
@@ -253,7 +319,7 @@ function compile(machines: readonly Machine[], ground: Ground) {
       engines.push(source(unit, engine.gives * 1000, boiler));
     }
   }
-  return { units, sources: [...wheels, ...engines, ...jars] };
+  return { units, sources: [...wheels, ...engines, ...jars], limits: [...new Set(limits.values())] };
 }
 
 /** Water tiles beside a boiler, on the same land. */
@@ -330,8 +396,9 @@ function settleSteam(unit: Unit, reserve: boolean) {
 }
 
 /** Shares out turning power: wheels first, then steam, then storm jars, and every source evenly by what the machines on it still need. */
-function drive(sources: readonly Source[]) {
+function drive({ sources, limits }: { readonly sources: readonly Source[]; readonly limits: readonly Limit[] }) {
   let changed = false;
+  for (const limit of limits) limit.left = limit.most;
   const drawn = new Set<string>(); // a water tile serves one source at a time
   for (const source of sources) {
     const { unit, gives, loads, shafts, boiler, water } = source;
@@ -357,10 +424,20 @@ function drive(sources: readonly Source[]) {
         load.speed = speed;
       }
     }
-    const wanted = loads.reduce((sum, { unit: load }) => sum + load.lack, 0);
+    const wants = loads.map(({ unit: load }) => load.lack);
+    // What a piece cannot carry never leaves the source. The machines behind it share what comes through.
+    for (const limit of [...source.limits].reverse()) {
+      const behind = loads.flatMap((load, i) => (load.limits.includes(limit) ? [i] : [])), sum = behind.reduce((all, i) => all + wants[i]!, 0);
+      if (sum > limit.left) for (const i of behind) wants[i] = Math.floor(wants[i]! * limit.left / sum);
+    }
+    const wanted = wants.reduce((sum, want) => sum + want, 0);
     if (wanted === 0) continue;
     const given = Math.min(gives, wanted);
-    for (const { unit: load } of loads) load.lack -= Math.floor(load.lack * given / wanted);
+    for (const [i, { unit: load, limits: passed }] of loads.entries()) {
+      const got = Math.floor(wants[i]! * given / wanted);
+      load.lack -= got;
+      for (const limit of passed) limit.left -= got;
+    }
     m.state = 'working';
     m.power = given / 1000;
     for (const shaft of shafts) {
@@ -381,6 +458,12 @@ function drive(sources: readonly Source[]) {
       boiler.m.state = 'working';
       changed = burn(boiler) || changed;
     } else for (const tile of water) drawn.add(tile);
+  }
+  for (const { units, most, left, behind } of limits) for (const { m } of units) {
+    if (m.state !== 'working') continue;
+    m.power = Math.round((most - left) / units.length) / 1000;
+    // Shares are rounded down, so a full piece may have a last crumb left.
+    if (left * 100 <= most && [...behind].some(({ lack }) => lack > 0)) m.state = 'overloaded';
   }
   return changed;
 }
@@ -539,7 +622,7 @@ export function run(w: Works, site: Site, steps: number, budget = Infinity): Run
     tick += STEP_TICKS;
     done++;
     looked += Math.max(1, machines.length);
-    const lit = drive(layout.sources);
+    const lit = drive(layout);
     const made = process(units, tick, tally);
     const moved = transport(units, site.machines, tick);
     const hurried = units.some((unit) => hurries(unit, tick)) && transport(units, site.machines, tick, true);
@@ -576,7 +659,7 @@ export function outlook(w: Works, catalogue: MachineCatalogue) {
     water: ({ m }) => (states.get(m) === 'no_water' ? [] : ['near']),
   });
   prepare(layout.units);
-  drive(layout.sources);
+  drive(layout);
   for (const unit of layout.units) if (unit.job && (unit.spec.power === 0 || unit.need > unit.lack)) unit.rate = workRate(unit, w.tick + STEP_TICKS);
   return layout;
 }

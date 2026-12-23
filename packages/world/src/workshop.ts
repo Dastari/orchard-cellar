@@ -130,12 +130,15 @@ export function parseWorkshopCommand(json: string, spaceId: number) {
       firstAxis,
     };
   } else if (op === 'place') {
-    fields('kind', 'tileX', 'tileY', 'direction');
+    fields('kind', 'tileX', 'tileY', 'direction', 'endX', 'endY');
+    const { endX, endY } = v, single = endX === undefined && endY === undefined;
     requireValid(
       slug(kind) && member(directions, direction) && coordinate(tileX) && coordinate(tileY),
       'Invalid workshop placement',
     );
-    action = { op, plan: { spaceId, kind, tileX, tileY, direction } };
+    requireValid(single || (coordinate(endX) && coordinate(endY)), 'Invalid workshop placement');
+    // The second place of a rope or a trestle. Both are built together or not at all.
+    action = { op, plan: { spaceId, kind, tileX, tileY, direction, ...(coordinate(endX) && coordinate(endY) ? { end: [endX, endY] } : {}) } };
   } else {
     requireValid(uint(id) && id > 0, 'Invalid machine id');
     if (op === 'deposit' || op === 'withdraw') {
@@ -185,6 +188,7 @@ function validMachine(m: Machine, spaceId: number) {
   const stacks = [m.input, m.output, m.fuel];
   return (
     uint(m.id) && m.id > 0 && m.spaceId === spaceId && coordinate(m.tileX) && coordinate(m.tileY) &&
+    (m.end === undefined || (Array.isArray(m.end) && m.end.length === 2 && m.end.every(coordinate))) &&
     slug(m.kind) && member(directions, m.direction) && uint(m.progress) && uint(m.cursor) && recipe(m.recipe) && recipe(m.making) &&
     uint(m.by ?? 0) && (m.by ?? 0) <= 255 && uint(m.steam ?? 0) && uint(m.boostUntil ?? 0) &&
     (m.burning === null || (record(m.burning) && slug(m.burning.kind) && uint(m.burning.left) && m.burning.left > 0)) &&
@@ -227,6 +231,7 @@ export function workshopVisuals(w: Works, machines: MachineCatalogue) {
       tileX,
       tileY,
       direction,
+      end,
       kind,
       enabled,
       power,
@@ -241,6 +246,7 @@ export function workshopVisuals(w: Works, machines: MachineCatalogue) {
       tileX,
       tileY,
       direction,
+      ...(end ? { end } : {}),
       kind,
       enabled,
       power,

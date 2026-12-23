@@ -116,8 +116,9 @@ function sprite(
 }
 
 const POSES: Partial<Record<MachineState, string>> = {
-  working: 'run', low_power: 'run', output_full: 'blocked', no_power: 'unpowered', no_fuel: 'unpowered', no_water: 'unpowered', no_charge: 'unpowered',
+  working: 'run', low_power: 'run', output_full: 'blocked', overloaded: 'blocked', no_power: 'unpowered', no_fuel: 'unpowered', no_water: 'unpowered', no_charge: 'unpowered',
 };
+const turns = ({ state }: Machine): boolean => state === 'working' || state === 'low_power' || state === 'overloaded';
 /** A storm jar that holds nothing. One that is turned off says so only by what it holds. */
 const emptyJar = (catalogue: MachineCatalogue, m?: Machine): boolean => m !== undefined && catalogue.machines.get(m.kind)?.engine.type === 'jar' && (m.state === 'no_charge' || m.state === 'off' && !m.burning);
 /** The animation of a machine with a `look`. One that is drawn for each direction has it at the end of the name. */
@@ -134,7 +135,7 @@ export function machineLook(works: Works, m: Machine, machines: MachineCatalogue
   const frame = workshopFrame(m, machineGrid(works.machines, machines), machines), drawn = frame && art[frame.asset];
   if (!frame || !drawn) return null;
   const lies = m.kind === machines.belts.straight || (spec?.engine.type === 'shaft' && spec.at[m.direction].shaftOut.length === 1);
-  return { asset: drawn, animation: m.state === 'working' || m.state === 'low_power' ? frame.run : frame.idle,
+  return { asset: drawn, animation: turns(m) ? frame.run : frame.idle,
     ...(lies ? { run: m.direction === 'east' || m.direction === 'west' ? 'level' : 'upright' } : {}) };
 }
 
@@ -199,7 +200,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
     sprite(
       ctx,
       art[row.asset],
-      m?.state === 'working' || m?.state === 'low_power' ? row.run : row.idle,
+      m && turns(m) ? row.run : row.idle,
       ms,
       x(p.tileX * 16 + 8 - row.rootCenter[0]!),
       y(p.tileY * 16 + 8 - row.rootCenter[1]!),

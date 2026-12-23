@@ -20,7 +20,7 @@ const space = (held: number, room: number, note: string): UiMachineCard => ({ ti
 export function uiCarrierModel(facts: UiPoweredMachineFacts): UiMachineModel {
   const { view } = facts, { state, power, production, from, to } = view, may = (right: 'withdraw' | 'start' | 'stop') => facts.may?.(right) !== false;
   const low = (kind: string) => facts.name(kind).toLowerCase(), held = view.outputs.filter(({ stock }) => stock > 0), first = held[0], total = held.reduce((sum, { stock }) => sum + stock, 0);
-  const running = state === 'working', take: UiMachineAction = { id: UI_POWERED_ACTIONS.take, label: total > 0 ? `Take ${Math.max(...held.map(({ stock }) => stock))}` : 'Take', icon: 'collect', disabled: total < 1 };
+  const running = state === 'working' || state === 'overloaded', take: UiMachineAction = { id: UI_POWERED_ACTIONS.take, label: total > 0 ? `Take ${Math.max(...held.map(({ stock }) => stock))}` : 'Take', icon: 'collect', disabled: total < 1 };
   const onOff: UiMachineAction[] = view.enabled ? may('stop') ? [{ id: UI_POWERED_ACTIONS.off, label: 'Turn off', icon: 'lever' }] : [] : may('start') ? [{ id: UI_POWERED_ACTIONS.on, label: 'Turn on', icon: 'play' }] : [];
   const base = { id: `machine.${view.id}`, title: view.name, frame: 'workshop' as const, running, caption: facts.note ?? view.description, ...(facts.note === undefined ? {} : { note: facts.note }) };
   const stopped = ((): UiMachineModel['status'] | null => state === 'off' ? { state: 'off', title: 'Turned off', text: view.type === 'shaft' ? 'It turns nothing.' : 'Everything in it stays where it is.', ...(onOff[0] ? { action: { ...onOff[0], tone: 'green' } } : {}) }
@@ -29,7 +29,8 @@ export function uiCarrierModel(facts: UiPoweredMachineFacts): UiMachineModel {
   if (view.type === 'shaft') {
     const { gives, others, users, sources } = power ?? { gives: 0, others: 0, users: [], sources: [] }, turns = sources.some(({ stuck }) => !stuck);
     return { ...base, size: 'belts', inputTitle: 'From', outputTitle: 'To',
-      status: stopped ?? (running ? { state: 'working', icon: 'turn', title: 'Turning', text: `${round(Math.max(0, gives - others))} of ${round(gives)} left over.`, progress: share(others, gives), time: `${round(others)} of ${round(gives)}` }
+      status: stopped ?? (state === 'overloaded' ? { state: 'trouble', icon: 'turn', title: 'Too much for it', text: `It carries ${round(power?.has ?? 0)}, and the machines behind it need more.` }
+        : running ? { state: 'working', icon: 'turn', title: 'Turning', text: `${round(Math.max(0, gives - others))} of ${round(gives)} left over.`, progress: share(others, gives), time: `${round(others)} of ${round(gives)}` }
         : !sources.length ? { state: 'needs', icon: 'turn', title: 'Nothing turns it', text: 'Join it to a water wheel or a steam engine.' }
         : !turns ? { state: 'trouble', icon: 'turn', title: `${ends(sources)} stands still`, text: 'It needs water, or fuel for the boiler.' }
         : { state: 'waiting', icon: 'turn', title: 'Nobody uses the power', text: users.length ? 'The machines on it have nothing to do.' : 'Lead it to a machine.' }),

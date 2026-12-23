@@ -80,6 +80,10 @@ describe('windows of what carries, keeps and is turned by hand', () => {
     expect(uiPoweredCommand('put', { ...facts, mayLoad: () => false }, { itemKind: 'wood', quantity: 1 })).toBeNull();
     expect(uiPoweredCommand('put', first(sawmill), { itemKind: 'wood', quantity: 1 })).toBeNull();
   });
+  it('says that a shaft carries too much, while it still turns', () => {
+    const facts = UI_LAB_WORKS.shaft.turning(), model = uiPoweredMachineModel({ ...facts, view: { ...facts.view, state: 'overloaded', power: { ...facts.view.power!, has: 3 } } });
+    expect(model).toMatchObject({ running: true, status: { state: 'trouble', text: 'It carries 3, and the machines behind it need more.' } });
+  });
   it('says what turns a shaft and what comes along a belt, not that a wheel in a dry place has water', () => {
     expect(uiPoweredMachineModel(first(belt)).inputs[0]).toMatchObject({ words: 'sends goods' });
     for (const facts of Object.values(wheel)) { const { view } = facts(); expect(uiPoweredMachineModel(facts()).inputs[0]).toMatchObject({ words: view.state === 'no_water' ? 'none behind it' : 'runs behind it' }); }

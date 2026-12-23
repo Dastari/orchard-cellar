@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapMachineCatalogue, writeWorks } from '@orchard/sim/automation';
+import { bootstrapContentRegistry, parseContentDefinition } from '@orchard/sim';
+import { bootstrapMachineCatalogue, machineCatalogue, writeWorks } from '@orchard/sim/automation';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
 import {
   applyWorkshopCommand,
@@ -281,6 +282,51 @@ describe('workshop reducer adapter', () => {
       expect(() => f.send('remove', { id: 1 })).toThrow('Invalid saved');
     }
     expect(f.writes).toBe(1);
+  });
+});
+
+describe('a machine with two feet', () => {
+  const registry = bootstrapContentRegistry(), shaft = registry.machines.get('machine:shaft')!;
+  const rope = parseContentDefinition('machine', {
+    ...shaft, id: 'machine:test_rope', facings: ['east'], span: { kind: 'rope', reach: 24, cost: { tiles: 4, items: [{ item: 'item:wood', count: 1 }] } },
+  }) as typeof shaft;
+  const machines = machineCatalogue({ ...registry, machines: new Map([...registry.machines, [rope.id, rope]]) });
+  const at = { kind: 'test_rope', tileX: 2, tileY: 0, direction: 'east', endX: 12, endY: 3 };
+  const wood = (f: ReturnType<typeof fixture>) => f.bag.slots.reduce((sum, item) => sum + (item?.itemKind === 'wood' ? item.quantity : 0), 0);
+
+  it('is built, saved, shown and taken down as one', () => {
+    const f = fixture(), asked: unknown[] = [];
+    f.store.machines = machines;
+    f.store.inTheWay = ({ end }) => { asked.push(end); return null; };
+    f.store.site.reachable = ({ tileX }) => tileX === 12;
+    f.send('place', at);
+    // One for the shaft, and one for every four of its 10.4 tiles.
+    expect(wood(f)).toBe(6);
+    expect(asked).toEqual([[12, 3]]);
+    expect(f.works().machines).toMatchObject([{ id: 1, kind: 'test_rope', tileX: 2, tileY: 0, end: [12, 3] }]);
+    expect(workshopVisuals(f.works(), machines)).toMatchObject([{ kind: 'test_rope', end: [12, 3] }]);
+    f.send('remove', { id: 1 });
+    expect([f.works().machines, wood(f)]).toEqual([[], 10]);
+  });
+  it('is refused whole when one half is wrong, and costs nothing then', () => {
+    const f = fixture();
+    f.store.machines = machines;
+    for (const wrong of [{ endY: undefined }, { endX: 1.5 }, { endX: '12' }, { end: [12, 3] }]) expect(() => f.send('place', { ...at, ...wrong })).toThrow('Invalid workshop');
+    expect(() => f.send('place', { ...at, endX: 27 })).toThrow('too_far');
+    expect(() => f.send('place', { ...at, endX: 0 })).toThrow('blocked');
+    f.store.site.claim = ({ tileX }) => ({ ...f.store.claim, id: tileX === 12 ? 'other' : 'private' });
+    expect(() => f.send('place', at)).toThrow('outside');
+    expect([f.writes, wood(f)]).toEqual([0, 10]);
+  });
+  it('does not read a save whose second foot makes no sense', () => {
+    const f = fixture();
+    f.store.machines = machines;
+    f.send('place', at);
+    const saved = JSON.parse(f.store.row!.stateJson) as { machines: object[] };
+    for (const end of [[1], [1, 2.5], 'near']) {
+      f.store.row!.stateJson = JSON.stringify({ ...saved, machines: [{ ...saved.machines[0], end }] });
+      expect(() => f.works()).toThrow('Invalid saved');
+    }
   });
 });
 

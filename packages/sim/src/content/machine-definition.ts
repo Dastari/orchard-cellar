@@ -78,6 +78,8 @@ export type MachineEngine =
     /** Passes turning power on to its out-ports, this many times as fast. */
     readonly type: 'shaft';
     readonly speed: number;
+    /** The most turning power that passes through it at once. Left out, it carries everything. */
+    readonly carries?: number;
   }
   | {
     /** Turned by the water tiles of its own footprint. */
@@ -100,6 +102,19 @@ export type MachineEngine =
     /** The most it holds, in authority ticks of work. */
     readonly holdsTicks: number;
   };
+
+/** A machine that stands in two places and passes turning power from one to the other. */
+export interface MachineSpan {
+  /**
+   * - `rope`: at any angle, over everything. Several ropes between the same two shaft lines carry together.
+   * - `trestle`: straight ahead over water, from bank to bank. Nothing else can be built on that water.
+   */
+  readonly kind: 'rope' | 'trestle';
+  /** The furthest it goes, in tiles: for a rope from foot to foot, for a trestle the water between its feet. */
+  readonly reach: number;
+  /** Paid on top for every so many tiles begun. */
+  readonly cost?: { readonly tiles: number; readonly items: readonly ItemQuantity[] };
+}
 
 export interface MachineContentDefinition {
   readonly id: MachineDefinitionId;
@@ -130,6 +145,8 @@ export interface MachineContentDefinition {
     readonly through?: boolean;
   };
   readonly stores: readonly MachineStore[];
+  /** It has a second foot, which is the first one turned round: a port on the west of the first is on the east of the second. */
+  readonly span?: MachineSpan;
   readonly engine: MachineEngine;
   /** Turning power it needs to run at its full speed. */
   readonly power?: { readonly need: number };
@@ -213,7 +230,10 @@ function parseEngine(value: unknown, path: string): MachineEngine {
         ...optional(source, 'freight', path, (v, p) => choice(v, p, ['load', 'unload'] as const)),
       };
     }
-    case 'shaft': return { type, speed: integer(fields('speed').speed, `${path}.speed`, 1, 16) };
+    case 'shaft': {
+      const source = fields('speed', 'carries');
+      return { type, speed: integer(source.speed, `${path}.speed`, 1, 16), ...optional(source, 'carries', path, (v, p) => integer(v, p, 1)) };
+    }
     case 'wheel': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
     case 'boiler': fields(); return { type };
     case 'steam_engine': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
@@ -244,7 +264,7 @@ const medium = (value: unknown, path: string) => choice(value, path, ['item', 'l
 export function parseMachineFields(source: Record<string, unknown>): Omit<MachineContentDefinition,
   'id' | 'kind' | 'schemaVersion' | 'retired' | 'replacement'> {
   record(source, '$', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'displayName', 'description', 'order',
-    'hidden', 'item', 'cost', 'facings', 'footprint', 'ports', 'shaft', 'stores', 'engine', 'power', 'fuel', 'look']);
+    'hidden', 'item', 'cost', 'facings', 'footprint', 'ports', 'shaft', 'stores', 'span', 'engine', 'power', 'fuel', 'look']);
   const definition = {
     displayName: text(source.displayName, '$.displayName'),
     ...optional(source, 'description', '$', text),
@@ -273,6 +293,16 @@ export function parseMachineFields(source: Record<string, unknown>): Omit<Machin
       return {
         role: choice(store.role, `${path}.role`, ['input', 'output', 'fuel'] as const),
         medium: medium(store.medium, `${path}.medium`), room: integer(store.room, `${path}.room`, 1, 10_000),
+      };
+    }),
+    ...optional(source, 'span', '$', (value, path): MachineSpan => {
+      const span = record(value, path, ['kind', 'reach', 'cost']);
+      return {
+        kind: choice(span.kind, `${path}.kind`, ['rope', 'trestle'] as const), reach: integer(span.reach, `${path}.reach`, 1, 64),
+        ...optional(span, 'cost', path, (entry, at) => {
+          const cost = record(entry, at, ['tiles', 'items']);
+          return { tiles: integer(cost.tiles, `${at}.tiles`, 1, 64), items: list(cost.items, `${at}.items`, quantity) };
+        }),
       };
     }),
     engine: parseEngine(source.engine, '$.engine'),
@@ -348,6 +378,13 @@ export function machineDefinitionIssues(
     if ((machine.fuel !== undefined) !== (store('fuel') !== undefined)) add('fuel', 'fuel needs a fuel store, and a fuel store needs fuel');
     if (machine.fuel?.accepts.length === 0) add('fuel.accepts', 'names no fuel');
     if (machine.fuel !== undefined && engine.type !== 'process' && engine.type !== 'boiler') add('fuel', 'only processes and boilers burn fuel');
+    if (machine.span !== undefined) {
+      if (engine.type !== 'shaft') add('span', 'only a shaft can stand in two places');
+      if (footprint.length !== 1) add('span', 'each foot stands on one tile');
+      if (machine.ports.length > 0 || stores.length > 0) add('span', 'carries turning power only, no goods');
+      if (machine.item !== undefined && machine.span.cost !== undefined) add('span.cost', 'a machine placed from an item costs nothing for its length');
+      if (machine.span.kind === 'trestle' && machine.shaft?.ports.some((port) => port.side === 'east') === true) add('shaft.ports', 'a trestle goes on to the east, where no shaft can meet it');
+    }
     const water = footprint.some(({ ground }) => ground === 'water');
     switch (engine.type) {
       case 'process': {

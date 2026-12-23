@@ -28,6 +28,8 @@ export interface Stack {
 export interface Plan extends StockPort {
   /** Slug of the machine row. */
   kind: string;
+  /** Tile of the second foot, for a machine that stands in two places. */
+  end?: readonly [tileX: number, tileY: number];
 }
 /** Work and burn times are kept in thousandths of an authority tick, so that shared turning power adds up. */
 export const WORK_PER_TICK = 1000;
@@ -124,12 +126,60 @@ export function offset(t: Tile, d: Direction): Tile {
 export function key(t: Tile) {
   return t.spaceId + '/' + t.tileX + '/' + t.tileY;
 }
-/** Every tile the machine stands on. One whose row is gone keeps the tile it was placed on. */
-export function footprint(p: Plan, catalogue: MachineCatalogue): Tile[] {
-  const { spaceId, tileX, tileY } = p;
-  const cells = catalogue.machines.get(p.kind)?.at[p.direction]?.cells ?? [{ x: 0, y: 0 }];
-  return cells.map(({ x, y }) => ({ spaceId, tileX: tileX + x, tileY: tileY + y }));
+type Placed = Pick<Plan, 'tileX' | 'tileY' | 'direction' | 'end'>;
+/** Where a machine stands, each place as if it were a machine of its own. The second foot is the first one turned round. */
+export function feet<T extends Placed>(p: T): readonly T[] {
+  if (!p.end) return [p];
+  return [p, { ...p, tileX: p.end[0], tileY: p.end[1], direction: rotate(p.direction, 2) }];
 }
+/** The water below a trestle, from bank to bank. Nothing lies between the feet of any other machine. */
+function crossed(p: Plan, spec: MachineSpec | undefined): Tile[] {
+  if (spec?.span?.kind !== 'trestle' || !p.end) return [];
+  const tiles: Tile[] = [], far = spec.span.reach + 1;
+  for (let t = offset(p, p.direction); (t.tileX !== p.end[0] || t.tileY !== p.end[1]) && tiles.length < far; t = offset(t, p.direction)) tiles.push(t);
+  return tiles;
+}
+/** Every tile the machine takes from others. One whose row is gone keeps the tiles its feet were placed on. */
+export function footprint(p: Plan, catalogue: MachineCatalogue): Tile[] {
+  const { spaceId } = p, spec = catalogue.machines.get(p.kind);
+  return [
+    ...feet(p).flatMap(({ tileX, tileY, direction }) => (spec?.at[direction]?.cells ?? [{ x: 0, y: 0 }])
+      .map(({ x, y }) => ({ spaceId, tileX: tileX + x, tileY: tileY + y }))),
+    ...crossed(p, spec),
+  ];
+}
+/** Tiles from one foot to the other, or for a trestle the water between them. */
+function spanLength({ tileX, tileY, end }: Plan, kind: 'rope' | 'trestle') {
+  if (!end) return 0;
+  const away = Math.hypot(end[0] - tileX, end[1] - tileY);
+  return kind === 'rope' ? away : away - 1;
+}
+function spanError(p: Plan, { span }: MachineSpec) {
+  if (!span) return p.end ? 'invalid' : null;
+  if (!p.end?.every(Number.isSafeInteger)) return 'invalid';
+  const dx = p.end[0] - p.tileX, dy = p.end[1] - p.tileY, ahead = offset(p, p.direction);
+  // Two wheels side by side would lie over each other.
+  if (span.kind === 'rope' && Math.max(Math.abs(dx), Math.abs(dy)) < 2) return 'too_close';
+  if (span.kind === 'trestle') {
+    if (Math.sign(dx) !== ahead.tileX - p.tileX || Math.sign(dy) !== ahead.tileY - p.tileY) return 'crooked';
+    if (Math.abs(dx) + Math.abs(dy) < 2) return 'too_close';
+  }
+  return spanLength(p, span.kind) > span.reach ? 'too_far' : null;
+}
+/** What only matters while it is built: open water below a trestle, and no two rope wheels over each other. */
+function crossingError(w: Works, p: Plan, site: Site) {
+  const spec = site.machines.machines.get(p.kind), claim = site.claim(p);
+  for (const tile of crossed(p, spec)) {
+    const c = site.claim(tile);
+    if (!claim || c?.owner !== claim.owner || c.type !== claim.type || c.id !== claim.id) return 'outside';
+    if (!['water', 'shallows'].includes(site.terrain(tile))) return 'no_open_water';
+  }
+  if (spec?.span?.kind !== 'rope') return null;
+  const wheels = w.machines.filter((m) => m.spaceId === p.spaceId && site.machines.machines.get(m.kind)?.span?.kind === 'rope').flatMap(feet);
+  return feet(p).some((a) => wheels.some((b) => Math.max(Math.abs(a.tileX - b.tileX), Math.abs(a.tileY - b.tileY)) < 2)) ? 'too_close' : null;
+}
+/** Whether somebody can get at it. One foot is enough: the other may be across a river. */
+export const withinReach = (site: Pick<Site, 'reachable'>, p: Plan) => feet(p).some((foot) => site.reachable(foot));
 export function siteError(owner: string, p: Plan, site: Site) {
   const spec = site.machines.machines.get(p.kind);
   if (
@@ -141,10 +191,11 @@ export function siteError(owner: string, p: Plan, site: Site) {
   )
     return 'invalid';
   if (!site.loaded(p.spaceId)) return 'unloaded';
+  const wrong = spanError(p, spec);
+  if (wrong) return wrong;
   const root = site.claim(p);
-  const cells = spec.at[p.direction].cells;
-  for (const { x, y, water } of cells) {
-    const t = { spaceId: p.spaceId, tileX: p.tileX + x, tileY: p.tileY + y };
+  for (const foot of feet(p)) for (const { x, y, water } of spec.at[foot.direction].cells) {
+    const t = { spaceId: p.spaceId, tileX: foot.tileX + x, tileY: foot.tileY + y };
     const c = site.claim(t);
     if (
       !root ||
@@ -177,6 +228,7 @@ export function preview(w: Works, site: Site, p: Plan, turns = 0) {
     tileX: Math.floor(p.tileX),
     tileY: Math.floor(p.tileY),
     direction: turns ? facingFor(spec, p.direction, turns) : p.direction,
+    ...(p.end ? { end: [Math.floor(p.end[0]), Math.floor(p.end[1])] as const } : {}),
   };
   const tiles = footprint(plan, site.machines);
   const occupied = new Set(w.machines.flatMap((m) => footprint(m, site.machines).map(key)));
@@ -187,17 +239,25 @@ export function preview(w: Works, site: Site, p: Plan, turns = 0) {
     siteError(w.owner, plan, site) ??
     (closed
       ? 'invalid'
-      : site.actor !== w.owner || !site.reachable(plan)
+      : site.actor !== w.owner || !withinReach(site, plan)
       ? 'access'
       : !byHand(spec) && !site.automated
         ? 'locked'
         : tiles.some((t) => occupied.has(key(t)))
           ? 'occupied'
-          : null);
-  return { plan, tiles, error, cost: cost(plan.kind, site.machines), outlet: offset(plan, plan.direction) };
+          : crossingError(w, plan, site));
+  return { plan, tiles, error, cost: priceOf(plan, site.machines), outlet: offset(plan, plan.direction) };
 }
 export function cost(kind: string, catalogue: MachineCatalogue): Stack[] {
   return (catalogue.machines.get(kind)?.cost ?? []).map((s) => ({ ...s }));
+}
+/** What this machine costs, with what is paid for its length. */
+export function priceOf(p: Plan, catalogue: MachineCatalogue): Stack[] {
+  const price = cost(p.kind, catalogue), span = catalogue.machines.get(p.kind)?.span;
+  if (!span) return price;
+  const parts = Math.ceil(spanLength(p, span.kind) / span.tiles);
+  if (parts > 0) for (const { kind, count } of span.cost) add(price, kind, count * parts);
+  return price;
 }
 /** Worked by hand, stroke by stroke. */
 export function byHand(spec: MachineSpec | undefined) {
