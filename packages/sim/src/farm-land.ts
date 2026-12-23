@@ -153,14 +153,15 @@ class Island {
 
 /**
  * Takes away what is smaller than a square of `least` tiles: such tiles go to the spot beside them. Reaches `least` + 9 tiles.
- * `labels` has no meaning in itself; equal numbers belong together.
+ * `labels` has no meaning in itself; equal numbers belong together. Tiles of different heights never do.
  */
-function withoutCrumbs(labels: Uint8Array, width: number, height: number, least: number): Uint8Array {
+function withoutCrumbs(labels: Uint8Array, width: number, height: number, least: number, heights?: Uint8Array): Uint8Array {
+  const together = (i: number, j: number): boolean => heights === undefined || heights[i] === heights[j];
   const kept = new Uint8Array(labels.length), run = new Uint8Array(labels.length);
   // Side of the largest square of one kind that ends in each tile.
   for (let i = 0; i < labels.length; i += 1) {
     const x = i % width, own = labels[i]!;
-    run[i] = x > 0 && i >= width && labels[i - 1] === own && labels[i - width] === own && labels[i - width - 1] === own ? Math.min(least, 1 + Math.min(run[i - 1]!, run[i - width]!, run[i - width - 1]!)) : 1;
+    run[i] = x > 0 && i >= width && labels[i - 1] === own && labels[i - width] === own && labels[i - width - 1] === own && together(i, i - 1) && together(i, i - width) && together(i, i - width - 1) ? Math.min(least, 1 + Math.min(run[i - 1]!, run[i - width]!, run[i - width - 1]!)) : 1;
     if (run[i]! >= least) for (let j = 0; j < least; j += 1) kept.fill(1, i - j * width - least + 1, i - j * width + 1);
   }
   const out = labels.slice();
@@ -170,7 +171,7 @@ function withoutCrumbs(labels: Uint8Array, width: number, height: number, least:
       if (kept[i] === 1) continue;
       const x = i % width, y = (i - x) / width;
       let best = -1, votes = 0;
-      const seen = [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, y > 0 ? i - width : -1, y < height - 1 ? i + width : -1].filter(at => at >= 0 && kept[at] === 1).map(at => out[at]!);
+      const seen = [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, y > 0 ? i - width : -1, y < height - 1 ? i + width : -1].filter(at => at >= 0 && kept[at] === 1 && together(i, at)).map(at => out[at]!);
       for (const label of seen) { const n = seen.filter(other => other === label).length; if (n > votes || (n === votes && label < best)) { best = label; votes = n; } }
       if (best >= 0) add.push([i, best]);
     }
@@ -258,7 +259,7 @@ export function farmLand(source: FarmIsland, x: number, y: number, width: number
     for (let k = 0; k < AROUND; k += 1) { const other = island.near(at, k); if (island.over[other] === NONE) each[island.kind[other]! + 1]! += near[k]! * (island.level[other] === own ? 1 : 1e-6); }
     lands[i] = heaviest();
   }
-  lands = withoutCrumbs(lands, W, H, LAND_LEAST);
+  lands = withoutCrumbs(lands, W, H, LAND_LEAST, levels);
 
   const kinds: string[] = [], cliffs: string[] = [], ground = new Uint8Array(width * height), high = new Int8Array(width * height), cliff = new Uint8Array(width * height);
   const nameAt = (fx: number, fy: number): string => { const i = (fy - Y) * W + fx - X; return names[(overs[i]! || lands[i]!) - 1] ?? 'plains'; };
