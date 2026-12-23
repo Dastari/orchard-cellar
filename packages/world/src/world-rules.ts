@@ -207,7 +207,6 @@ export function terrainCollisionForSpace(
           layout.elevations,
           layout.terrainTransitions,
           defaultCliffFamily,
-          {baseDatum: 0},
         ),
       } : {}),
       horseJumpableTerrain: new Uint8Array(layout.blocked.length),

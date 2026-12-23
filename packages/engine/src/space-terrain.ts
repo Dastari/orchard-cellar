@@ -238,7 +238,6 @@ export function spaceTerrain(
           elevations,
           layout.terrainTransitions,
           defaultCliffFamily,
-          {baseDatum: 0},
         ),
         dirtCliffRoles: new Uint8Array(length),
         dirtTerraces: new Uint8Array(length),
