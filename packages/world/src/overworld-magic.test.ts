@@ -8,6 +8,7 @@ import {
   DAYS_PER_SEASON,
   TILE_SIZE_FIXED as T,
   SPELL_KINDS,
+  skillNodesForTrack,
   spellBook,
   TOPSIDE_SPACE_ID,
   type ContentRegistry,
@@ -61,7 +62,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const states = new Map<string, State>();
   const setState = (row: State) => { states.set(row.id, row); return row; };
   const fire = { placeableId: 9n, burningKind: undefined as string | undefined, burnTicksLeft: 0, fuelPermille: 1_000 };
-  const sky = { raining: false, moon: true };
+  const sky = { raining: false, moon: true, magicLevel: 50 };
   const iceTiles = vi.fn<MagicServices['iceTiles']>(() => [{ x: 5, y: 2 }, { x: 6, y: 2 }]), swimAshore = vi.fn<MagicServices['swimAshore']>();
   const chargeJars = vi.fn<MagicServices['chargeJars']>(() => ({ standing: 1, filled: [3] }));
   /** The delve run of the caster and that of the enemy. */
@@ -145,6 +146,8 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     contentRegistry: () => registry,
     playerSkillRanks: () => ranks,
     grantSkillExperience: xp,
+    skillLevel: () => sky.magicLevel,
+    itemName: (_ctx: unknown, kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? kind,
     selectedInventorySlot: () => slot,
     equipmentInventorySlot: (_ctx: unknown, _id: unknown, index: number) =>
       index === 5 ? offHand : slot.container === 'equipment' ? slot : { quantity: 0 },
@@ -817,6 +820,18 @@ it('harms only the undead with Daybreak', () => {
   f.send('daybreak');
   f.step(60);
   expect(struck(f)).toEqual([6]);
+});
+it.each([['flame_wall', 24], ['thunderhead', 26], ['daybreak', 20]] as const)('lets nobody read the book of %s below Magic level %i', (spell, level) => {
+  const f = fixture(), node = skillNodesForTrack('magic').find(({ id }) => id === spellBook(bootstrapContentRegistry()).spells.get(spell)!.icon);
+  // The book asks for what the skill of the spell asks for.
+  expect(node?.requiresLevel).toBe(level);
+  f.slot.itemKind = `${spell}_book`;
+  f.sky.magicLevel = level - 1;
+  expect(() => f.send('learn')).toThrow(`You need Magic level ${level} to read `);
+  expect([f.slot.quantity, f.spellRows.get(`caster:${spell}`)]).toEqual([1, undefined]);
+  f.sky.magicLevel = level;
+  f.send('learn');
+  expect([f.slot.quantity, f.spellRows.get(`caster:${spell}`)?.learned]).toEqual([0, true]);
 });
 it('teaches only its own spell from a book, and never the spells of the primer', () => {
   const f = fixture();

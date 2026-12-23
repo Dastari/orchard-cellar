@@ -69,7 +69,7 @@ import { CHUNK_AUTHORITY_AUDIT_TARGET_KEY, CHUNK_AUTHORITY_SPACE_ID, adminSpaceF
 import { CONTENT_SCOPES, isStudioScope, resolveStudioScopes, requireContentScopes, requireScriptApproval, type StudioScope, type ScopeMembership, type ScopeGrant, type ScopeOverride } from '../../sim/src/studio-scopes.js';
 import { buildSpaceRegistry, spellBook } from '@orchard/sim';
 import { buildAdminAreaPage, type AdminAreaRow } from './admin/spatial-page.js';
-import { runtimeActivityExperience, runtimeProgression } from '@orchard/sim';
+import { runtimeActivityExperience, skillLevelForExperience, runtimeProgression } from '@orchard/sim';
 import {planLiveMapEntityStates} from './live-map-entity-state.js';
 import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
@@ -28714,6 +28714,9 @@ export const auditChunkAuthority = spacetimedb.procedure(
 );
 
 const magicServices = {
+  /** Without a row nobody has earned anything on that track. */
+  skillLevel: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], track: SkillTrack): number => skillLevelForExperience(
+    ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), track))?.experience ?? 0n, runtimeProgression(contentRegistry(ctx))),
   playerSkillRanks, contentRegistry, grantSkillExperience,
   wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized, fireAuthorized,

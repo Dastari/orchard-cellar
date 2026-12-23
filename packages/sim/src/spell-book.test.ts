@@ -4,7 +4,7 @@ import { parseContentDefinition } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
 import { spellDefinitionIssues, type SpellContentDefinition } from './content/spell-definition.js';
 import { isProtectedPlace } from './protected-places.js';
-import { spellBook, trainedSpellNumbers } from './spell-book.js';
+import { primerLevel, primerNote, spellBook, trainedSpellNumbers } from './spell-book.js';
 import { SPELL_BUDGET, spellBudgetIssues } from './spell-budget.js';
 import { runtimeSkillPurchaseRejection, skillExperienceForLevel, skillNodesForTrack } from './skill-trees.js';
 
@@ -127,4 +127,10 @@ it('protects Willowharbour with every room behind its doors, and nothing else', 
   expect(rooms.length).toBeGreaterThan(5);
   for (const { spaceId, id } of rooms) expect(at(spaceId), id).toBe(true);
   expect([at(10_000), at(30_001)]).toEqual([false, false]);
+});
+it('says on a spell book who can read it, and nothing on the first primer', () => {
+  expect(primerNote(book, 'flame_wall_book')).toBe('Teaches Flame Wall. You can read it from Magic level 24');
+  expect([primerLevel(book, 'thunderhead_book'), primerLevel(book, 'daybreak_book'), primerLevel(book, 'aether_primer'), primerLevel(book, 'plank')]).toEqual([26, 20, 0, 0]);
+  expect([primerNote(book, 'aether_primer'), primerNote(book, 'plank')]).toEqual([null, null]);
+  for (const learn of [{ skill: 'magic_fire_flame_wall', level: 24 }, { primer: 'item:flame_wall_book', level: 0 }]) expect(() => parseContentDefinition('spell', { ...fire, learn })).toThrow();
 });

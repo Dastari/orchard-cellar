@@ -161,7 +161,10 @@ export interface SpellContentDefinition {
   /** Names of sounds, played once when the phase begins. */
   readonly sounds?: Readonly<Partial<Record<SpellSoundPhase, string>>>;
   /** Reading the primer teaches it for good; the skill teaches it for as long as the player has a rank in it. */
-  readonly learn: { readonly primer?: ItemDefinitionId; readonly skill?: string };
+  readonly learn: {
+    readonly primer?: ItemDefinitionId; readonly skill?: string;
+    /** Nobody can read the primer below this Magic level: that of the skill the spell belongs to. */ readonly level?: number;
+  };
   /** Reading this casts it once, for anyone, without a staff or wand and without training. */
   readonly scroll?: ItemDefinitionId;
 }
@@ -234,7 +237,8 @@ export function parseSpellFields(source: Record<string, unknown>): Omit<SpellCon
     'target', 'price', 'castTicks', 'cooldownTicks', 'recoveryTicks', 'numbers', 'training', 'openSky', 'harms', 'practice',
     'budget', 'effect', 'sounds', 'learn', 'scroll']);
   const spellKind = choice(source.spellKind, '$.spellKind', Object.keys(SPELL_KINDS) as SpellKind[]);
-  const price = record(source.price, '$.price', ['manaCenti', 'items']), learn = record(source.learn, '$.learn', ['primer', 'skill']);
+  const price = record(source.price, '$.price', ['manaCenti', 'items']), learn = record(source.learn, '$.learn', ['primer', 'skill', 'level']);
+  if (learn.level !== undefined && learn.primer === undefined) return fail('$.learn.level', 'only a primer asks for a level');
   const own = numbers(source.numbers, '$.numbers', SPELL_NUMBERS, 0);
   const missing = SPELL_KINDS[spellKind].find((name) => own[name] === undefined);
   if (missing !== undefined) return fail(`$.numbers.${missing}`, `a ${spellKind} needs it`);
@@ -269,7 +273,7 @@ export function parseSpellFields(source: Record<string, unknown>): Omit<SpellCon
       const sounds = record(v, path, SPELL_SOUND_PHASES);
       return Object.fromEntries(Object.entries(sounds).map(([phase, name]) => [phase, word(name, `${path}.${phase}`)]));
     }),
-    learn: { ...optional(learn, 'primer', '$.learn', item), ...optional(learn, 'skill', '$.learn', word) },
+    learn: { ...optional(learn, 'primer', '$.learn', item), ...optional(learn, 'skill', '$.learn', word), ...optional(learn, 'level', '$.learn', (v, p) => integer(v, p, 1, 50)) },
     ...optional(source, 'scroll', '$', item),
   };
 }

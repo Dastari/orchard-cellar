@@ -1290,7 +1290,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1284": {"type":"literal","value":"move"},
     "s1285": {"type":"literal","value":"help"},
     "s1286": {"type":"object","fields":{"cancel":{"schema":"s1","optional":true},"end":{"schema":"s1","optional":true},"charge":{"schema":"s1","optional":true},"release":{"schema":"s1","optional":true},"impact":{"schema":"s1","optional":true}}},
-    "s1287": {"type":"object","fields":{"primer":{"schema":"s59","optional":true},"skill":{"schema":"s1","optional":true}}},
+    "s1287": {"type":"object","fields":{"primer":{"schema":"s59","optional":true},"skill":{"schema":"s1","optional":true},"level":{"schema":"s9","optional":true,"help":"Nobody can read the primer below this Magic level: that of the skill the spell belongs to."}}},
     "kind_recipe": {"type":"union","options":["s250","s268"]},
     "kind_balance": {"type":"union","options":["s669","s682","s685","s688"]},
     "kind_upgrade": {"type":"union","options":["s975","s982","s1000"]},

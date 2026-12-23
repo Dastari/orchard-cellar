@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
+  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
@@ -218,6 +218,8 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
     ensureLearnedSpells(ctx.db, owner, spells, s.playerSkillRanks(ctx, owner));
     if (taught.every(spell => spellRow(ctx.db, owner, spell)?.learned)) throw new SenderError('You already know these spells');
     if (slot.itemKind === FIRST_PRIMER) book.learned = true;
+    const level = primerLevel(spells, slot.itemKind);
+    if (s.skillLevel(ctx, owner, 'magic') < level) throw new SenderError(`You need Magic level ${level} to read ${s.itemName(ctx, slot.itemKind)}`);
     // The primer goes first, so the cell it held can take a spell.
     consume(ctx, s, slot);
     learnSpells(ctx.db, owner, taught);
