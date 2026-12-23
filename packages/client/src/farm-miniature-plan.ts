@@ -28,18 +28,11 @@ export interface FarmPlan {
 }
 export const FARM_TILES = 32, FARM_GATE_X = 16, FARM_TENT = { x: 16, y: 7 } as const;
 const MOST_LIGHTS = 3;
-type ResourceArt = Readonly<Record<string, string>>;
-/** Content names of trees and rocks whose drawing has another name. */
-const RESOURCE_ART: ResourceArt = {
-  tree_oak: 'tree_cf_oak_mature', tree_spruce: 'tree_cf_spruce_mature', tree_birch: 'tree_cf_birch_mature', tree_palm: 'tree_cf_palm_mature', tree_acacia: 'tree_cf_acacia_mature',
-  tree_apple: 'tree_cf_apple_fruiting', tree_pear: 'tree_cf_pear_fruiting', tree_peach: 'tree_cf_peach_fruiting', tree_cherry: 'tree_cf_cherry_fruiting',
-};
 const FRUIT = new Set(['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry']);
 interface MachineArt { readonly asset: string; readonly idle: string; readonly rootCenter: readonly number[] }
 const MACHINES: Readonly<Record<string, Readonly<Record<string, MachineArt>>>> = machineMapping;
 
-/** `resourceArt` names the drawing of a resource where the table above does not: the game asks its own art. */
-export function farmMiniaturePlan(layout: string, registry: ContentRegistry, resourceArt: (asset: string) => string | null = () => null): FarmPlan | null {
+export function farmMiniaturePlan(layout: string, registry: ContentRegistry): FarmPlan | null {
   const things = decodeFarmSnapshot(layout);
   // Land with nothing on it but its wild trees is still a tent in the grass.
   if (things.every(({ look }) => look.startsWith('resource:'))) return null;
@@ -72,8 +65,7 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, res
     } else if (kind === 'resource') {
       const visual = registry.resources.get(`resource:${name}`)?.visual;
       if (visual === undefined) continue;
-      const asset = resourceAsset(visual, state as ResourceVisualState, resourceArt);
-      if (asset !== null) pieces.push({ asset, animation: 'base', frame: 0, role: visual.kind === 'tree' ? 'tree' : 'thing', x, y });
+      if (visual.kind === 'tree') pieces.push({ asset: treeAsset(visual.asset, state as ResourceVisualState), animation: 'base', frame: 0, role: 'tree', x, y });
     } else if (kind === 'machine') {
       const own = machines.machines.get(name)?.definition.look, art = MACHINES[name]?.[state];
       if (art !== undefined) pieces.push({ asset: art.asset, animation: art.idle, frame: 0, role: /belt|shaft/u.test(name) ? 'flat' : 'thing', x, y, anchor: [art.rootCenter[0]!, art.rootCenter[1]! + 8] });
@@ -94,11 +86,9 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, res
   lights.sort((a, b) => b.strength - a.strength);
   return { pieces, soil, lights: [FARM_TENT, ...lights].slice(0, MOST_LIGHTS).map(({ x, y }) => ({ x, y })) };
 }
-function resourceAsset(visual: { readonly asset: string; readonly states?: Readonly<Partial<Record<'small' | 'medium' | 'depleted' | 'depletedSmall' | 'depletedMedium', readonly [string, number]>>> }, state: ResourceVisualState, art: (asset: string) => string | null): string | null {
-  const named = (asset: string) => RESOURCE_ART[asset] ?? art(asset);
-  if (state === 'fruitless' && FRUIT.has(visual.asset)) return treeArtName(visual.asset, 'big');
-  if (state === 'mature' || state === 'fruitless') return named(visual.asset);
-  const { states } = visual, chosen = state === 'small' ? states?.small : state === 'medium' ? states?.medium
-    : state === 'depleted_small' ? states?.depletedSmall ?? states?.depleted : state === 'depleted_medium' ? states?.depletedMedium ?? states?.depleted : states?.depleted;
-  return chosen === undefined ? null : named(chosen[0]);
+/** A tree with fruit on it has the one drawing with fruit: single fruits are too small to see here. */
+function treeAsset(tree: string, state: ResourceVisualState): string {
+  if (state === 'mature' && FRUIT.has(tree)) return `tree_cf_${tree.slice('tree_'.length)}_fruiting`;
+  const stage = state.endsWith('small') ? 'small' : state.endsWith('medium') ? 'medium' : 'big';
+  return treeArtName(tree, stage, state.startsWith('depleted'));
 }
