@@ -26,6 +26,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - On hills your feet stop at the foot of the wall at every step, not only at the lowest.
 - Behind a tree, a house or a hill you still see yourself: a small see-through circle opens around you.
 - Every tree is drawn anew: oak, birch, spruce, apple, cherry, peach, pear, palm, acacia, ashwood and cactus. Each has its own look when small, medium and big, and a stump for each size. Big trees come in more than one shape, and the cactus is greener. The trunk blocks as before, however large the crown is.
+- Houses, barns, boulders and boards block the ground they really stand on. You no longer walk into the back of the greenhouse, and no invisible wall stands behind the village barn. You can walk under the village bell.
 - Furniture of the mage tower for your own house: 50 pieces, each with a recipe at the workbench. Willowharbour's furnisher sells six books of plans that teach them. Hold gem dust, face a piece and press F to change its light: topaz for the tower's own colours, emerald for grave light, sapphire for frost light.
 - Cinderwake: cliffs, coasts and lava rivers join without gaps.
 - The world refuses to take away the definition of anything a player still carries, stores or has built, and of a quest somebody is in the middle of. It says what is in use and how many.
