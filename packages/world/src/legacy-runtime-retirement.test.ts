@@ -80,7 +80,7 @@ describe('Phase 6 legacy runtime retirement', () => {
   });
 
   it('uses the committed pack loader as the sole runtime bootstrap seed', () => {
-    expect(bootstrapLoaderSource.match(/\.json' with \{ type: 'json' \}/gu)).toHaveLength(30);
+    expect(bootstrapLoaderSource.match(/\.json' with \{ type: 'json' \}/gu)).toHaveLength(31);
     expect(bootstrapRegistrySource).toContain('deepFreeze([...loadBootstrapPackDefinitions()])');
     for (const literal of [
       'ITEM_DEFINITIONS', 'ITEM_ECONOMY', 'MERCHANT_OFFERS', 'RECIPES',
@@ -130,7 +130,7 @@ describe('Phase 6 legacy runtime retirement', () => {
   it('routes quest and dialogue authority through the active live content registry', () => {
     expect(worldSource).not.toMatch(/\bquestDefinition\(/gu);
     expect(worldSource).not.toMatch(/\bdialogueDefinition\(/gu);
-    expect(worldSource).toContain('runtimeQuestDefinition(contentRegistry(ctx),');
+    expect(worldSource).toContain('runtimeQuestGraph(contentRegistry(ctx),');
     expect(worldSource).toContain('runtimeDialogueDefinition(contentRegistry(ctx),');
   });
 

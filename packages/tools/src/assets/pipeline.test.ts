@@ -27,14 +27,14 @@ describe('asset pipeline', () => {
     expect(variants.every((variant) => variant.length === 16 && variant.every((row) => row.length === 16))).toBe(true);
   });
 
-  it('keeps the full mature acacia canopy inside its authored source cell', async () => {
-    const assets = await loadAssets();
-    const acacia = assets.find((asset) => asset.name === 'tree_cf_acacia_mature');
-    expect(acacia?.size).toEqual([80, 64]);
-    const frame = acacia?.frames['base']?.[0] ?? [];
-    expect(frame).toHaveLength(64);
-    expect(frame.every((row) => row.length === 80)).toBe(true);
-    expect(frame.every((row) => row[0] === '.' && row.at(-1) === '.')).toBe(true);
+  it('keeps the crown of every tree clear of the edge of its picture', async () => {
+    const trees = (await loadAssets()).filter(asset => asset.name.startsWith('tree_cf_'));
+    expect(trees.length).toBeGreaterThan(70);
+    for (const { name, size: [width, height], frames } of trees) for (const [frame, grids] of Object.entries(frames)) for (const grid of grids as readonly (readonly string[])[]) {
+      expect(grid, `${name} ${frame}`).toHaveLength(height);
+      expect(grid.every(row => row.length === width), `${name} ${frame}`).toBe(true);
+      expect(grid[0], `${name} ${frame}`).toMatch(/^\.+$/u);
+    }
   });
 
   it('extracts each butterfly colour as one 8px two-state animation', async () => {
@@ -65,7 +65,7 @@ describe('asset pipeline', () => {
   it('keeps the full 16x32 authored height for every crop growth stage', async () => {
     const assets = await loadAssets();
     const crops = assets.filter((asset) => asset.tags?.includes('crop.growing') === true);
-    expect(crops).toHaveLength(22);
+    expect(crops).toHaveLength(25);
     for (const crop of crops) {
       expect(crop.size).toEqual([16, 32]);
       expect(crop.anchor).toEqual([8, 31]);

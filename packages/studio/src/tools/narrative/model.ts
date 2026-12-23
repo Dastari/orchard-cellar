@@ -4,13 +4,18 @@ import {
   contentDefinitionsHash,
   definitionSlug,
   parseContentDefinition,
+  placeContains,
   type ContentValidationReport,
   type DialogueContentDefinition,
   type NpcContentDefinition,
+  questContentGoals,
+  questContentRewards,
   type QuestContentDefinition,
+  type QuestRewardContent,
   type ShopContentDefinition,
   type SupportedContentDefinition,
 } from '@orchard/sim';
+import { contentPlaces } from '@orchard/sim/quest-engine';
 import type {
   ContentRevisionPreview,
   ContentRevisionRecord,
@@ -98,7 +103,7 @@ export interface QuestPreview {
   readonly available: boolean;
   readonly objectives: readonly { readonly id: string; readonly label: string; readonly current: number; readonly required: number; readonly complete: boolean }[];
   readonly complete: boolean;
-  readonly rewards: QuestContentDefinition['rewards'];
+  readonly rewards: QuestRewardContent;
 }
 
 export interface NarrativeWorkspaceSnapshot {
@@ -420,24 +425,28 @@ export class NarrativeWorkspaceModel {
   questPreview(id: string, fixture: QuestProgressFixture = {}): QuestPreview {
     const definition = this.#present.find((candidate): candidate is QuestContentDefinition => candidate.id === id && candidate.kind === 'quest');
     if (definition === undefined) throw new Error(`quest_definition_not_found:${id}`);
-    const objectives = definition.objectives.map((objective) => {
+    const objectives = questContentGoals(definition).map(({ goal: objective }) => {
       let current: number;
       const required = objective.kind === 'collect'
         ? objective.items.reduce((sum, item) => sum + item.count, 0)
-        : objective.kind === 'location' || objective.kind === 'equipment' || objective.kind === 'furnishing' ? 1 : objective.count;
+        : objective.kind === 'days' ? objective.days
+          : objective.kind === 'location' || objective.kind === 'equipment' || objective.kind === 'furnishing' || objective.kind === 'condition' ? 1 : objective.count;
       if (objective.kind === 'collect') current = objective.items.reduce((sum, item) => sum + Math.min(item.count, fixture.items?.[item.item] ?? 0), 0);
       else if (objective.kind === 'statistic') current = fixture.statistics?.[`${objective.statisticKind}:${objective.subjectKind}`] ?? 0;
       else if (objective.kind === 'action') current = fixture.actions?.[objective.actionKind] ?? 0;
       else if (objective.kind === 'talk') current = objective.npcs.reduce((sum, npc) => sum + (fixture.talkedTo?.[npc] ?? 0), 0);
+      else if (objective.kind === 'condition' || objective.kind === 'days') current = 0;
       else if (objective.kind === 'equipment') current = fixture.equipment?.[objective.category] ? 1 : 0;
       else if (objective.kind === 'furnishing') current = fixture.furnishings?.[objective.category] ?? 0;
-      else current = fixture.locations?.some((point) => point.spaceId === objective.spaceId
-        && Math.hypot(point.x - objective.x, point.y - objective.y) <= objective.radiusFixed) ? 1 : 0;
+      else {
+        const area = 'place' in objective ? contentPlaces(new Map(this.#present.map((entry) => [entry.id, entry])))(objective.place) : objective;
+        current = area !== undefined && fixture.locations?.some((point) => placeContains(area, point)) ? 1 : 0;
+      }
       current = Math.min(current, required);
       return Object.freeze({ id: objective.id, label: objective.label, current, required, complete: current >= required });
     });
     const available = (definition.prerequisites ?? []).every((quest) => fixture.questStates?.[quest] === 'turned_in');
-    return Object.freeze({ definition, available, objectives: Object.freeze(objectives), complete: available && objectives.every(({ complete }) => complete), rewards: definition.rewards });
+    return Object.freeze({ definition, available, objectives: Object.freeze(objectives), complete: available && objectives.every(({ complete }) => complete), rewards: questContentRewards(definition)[0] ?? { bronze: 0, experience: [], items: [] } });
   }
 
   history(): readonly ContentRevisionRecord[] { return this.#history; }

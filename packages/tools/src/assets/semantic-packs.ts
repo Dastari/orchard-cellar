@@ -21,6 +21,8 @@ function semanticFamily(asset: { readonly category: string; readonly name: strin
   }
   if (category === 'trees') return `trees-${stem.split('_')[0]}`;
   if (category === 'props') {
+    // The rooms of the mage tower: nobody else needs them.
+    if (name.startsWith('prop_tower_')) return 'props-tower';
     family = stem.split('_')[0]!;
     if (family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;
     return `props-${family}`;

@@ -19,7 +19,11 @@ import type { LoadoutContentDefinition } from './loadout-definition.js';
 import type { SupportCapCapability } from './balance-definition.js';
 import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
+import { placeDefinitionIssues } from './place-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
+import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
+import { questDefinitionIssues } from './quest-check.js';
+import { roomPlanProblems } from '../room-plan.js';
 
 export const MAX_CONTENT_DEFINITION_BYTES = 64 * 1024;
 export const MAX_CONTENT_PACK_BYTES = 8 * 1024 * 1024;
@@ -46,6 +50,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'recipe_value_loss',
   'invalid_dialogue_graph',
   'cyclic_quest_prerequisite',
+  'invalid_quest',
   'invalid_loot_weight',
   'invalid_recipe_experience',
   'definition_too_large',
@@ -61,6 +66,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_gear_definition',
   'invalid_machine_definition',
   'invalid_spell_definition',
+  'invalid_place_definition',
 ] as const;
 
 export type ContentValidationCode = typeof CONTENT_VALIDATION_ERROR_CODES[number];
@@ -232,6 +238,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'encounter': return definition.reward.drops.map(({ item }) => item);
     case 'spell': return [
       ...(definition.price.items ?? []).map(({ item }) => item),
+      ...(definition.price.ingredient === undefined ? [] : [definition.price.ingredient.item]),
       ...(definition.learn.primer === undefined ? [] : [definition.learn.primer]),
       ...(definition.scroll === undefined ? [] : [definition.scroll]),
     ];
@@ -243,16 +250,13 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
       ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[] : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': return [];
+    case 'balance_group': case 'enemy': case 'progression': case 'place': return [];
     case 'quest': return [
-      ...(definition.acceptItems ?? []).map(({ item }) => item),
-      ...definition.objectives.flatMap((objective) => objective.kind === 'collect'
-        ? objective.items.map(({ item }) => item) : []),
-      ...definition.rewards.items.map(({ item }) => item),
-      ...(definition.abandonRemovesItems ?? []).map(({ item }) => item),
-      ...(definition.world?.surfaceItemsOnAccept ?? []).map(({ item }) => item),
-      ...(definition.world?.personalResource === undefined
-        ? [] : [definition.world.personalResource.item]),
+      ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item)
+        : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
+      ...questContentEffects(definition).flatMap(({ effect }) => 'items' in effect ? effect.items.map(({ item }) => item)
+        : effect.kind === 'placeSurfaceItem' ? [effect.item] : []),
+      ...questContentRewards(definition).flatMap(({ items }) => items.map(({ item }) => item)),
     ];
     case 'object': return [
       ...(definition.components.placement === undefined ? [] : [definition.components.placement.item]),
@@ -486,6 +490,11 @@ function validateResourceDefinition(
   if (definition.fixedSites !== undefined && definition.interaction.tool?.baselineItem === undefined) {
     invalid('fixed-site resources require an authored baseline tool', 'interaction.tool.baselineItem');
   }
+  if (definition.retired !== true) definition.wild?.sites.forEach(([runtimeId], index) => {
+    const owner = fixedSiteIds.get(runtimeId);
+    if (owner !== undefined) invalid(`wild site ${runtimeId} is already owned by ${owner}`, `wild.sites[${index}][0]`);
+    else fixedSiteIds.set(runtimeId, definition.id);
+  });
   if (definition.retired !== true) definition.fixedSites?.forEach((site, index) => {
     const [runtimeId, , , , encounterId] = site;
     const owner = fixedSiteIds.get(runtimeId);
@@ -650,6 +659,15 @@ function validateWorldDefinition(
       });
     }
 
+    if ((definition.generator === 'room_plan') !== (definition.roomPlan !== undefined)) {
+      invalid('a room_plan space needs a plan, and only it may have one', 'roomPlan');
+    } else if (definition.roomPlan !== undefined) {
+      for (const problem of roomPlanProblems(definition.roomPlan, definition.sizeTiles)) invalid(problem, 'roomPlan');
+      definition.roomPlan.things?.forEach(({ object }, index) => {
+        const thing = byId.get(object);
+        if (thing?.kind !== 'object' || thing.retired === true) invalid(`${object} is not an object`, `roomPlan.things[${index}].object`);
+      });
+    }
     if (definition.generator === 'village_interior' && interior === undefined) {
       invalid('village interior spaces require authored interior metadata', 'hearthInterior');
     } else if (definition.generator !== 'village_interior' && interior !== undefined) {
@@ -989,6 +1007,13 @@ function validateObjectDefinition(
     errors.push(issue(
       'error', 'unresolved_reference', `beehive produce does not resolve to a live item: ${honeycomb}`,
       definition.id, 'components.farming.beehive.produce',
+    ));
+  }
+  const crystals = components.farming?.crystalBed?.produce;
+  if (crystals !== undefined && (byId.get(crystals)?.kind !== 'item' || byId.get(crystals)?.retired === true)) {
+    errors.push(issue(
+      'error', 'unresolved_reference', `crystal bed produce does not resolve to a live item: ${crystals}`,
+      definition.id, 'components.farming.crystalBed.produce',
     ));
   }
   if (components.damageable?.salvageRecipe !== undefined) {
@@ -1453,8 +1478,8 @@ function validateLootDefinition(
   return errors;
 }
 
-function validateNpcDialogueQuestDefinition(
-  definition: Extract<SupportedContentDefinition, { readonly kind: 'npc' | 'dialogue' | 'quest' }>,
+function validateNpcDialogueDefinition(
+  definition: Extract<SupportedContentDefinition, { readonly kind: 'npc' | 'dialogue' }>,
   byId: ReadonlyMap<string, SupportedContentDefinition>,
 ): readonly ContentValidationIssue[] {
   const errors: ContentValidationIssue[] = [];
@@ -1552,83 +1577,6 @@ function validateNpcDialogueQuestDefinition(
       if (node.mode === 'shop' && definition.shop === undefined) errors.push(issue('error', 'unresolved_reference', 'shop dialogue node requires a shop reference', definition.id, `nodes[${nodeIndex}].mode`));
     }
     if (definition.shop !== undefined) unresolved(definition.shop, 'shop', 'shop');
-  } else {
-    unresolved(definition.giver, 'npc', 'giver');
-    definition.prerequisites?.forEach((reference, index) => unresolved(reference, 'quest', `prerequisites[${index}]`));
-    const objectiveIds = new Set<string>();
-    for (const [index, objective] of definition.objectives.entries()) {
-      if (objectiveIds.has(objective.id)) errors.push(issue(
-        'error', 'unresolved_reference', `duplicate quest objective id: ${objective.id}`,
-        definition.id, `objectives[${index}].id`,
-      ));
-      objectiveIds.add(objective.id);
-      if (objective.kind === 'talk') objective.npcs.forEach((reference, npcIndex) => unresolved(reference, 'npc', `objectives[${index}].npcs[${npcIndex}]`));
-    }
-    definition.world?.surfaceItemsOnAccept?.forEach((item, index) => {
-      const path = `world.surfaceItemsOnAccept[${index}]`;
-      const objective = definition.objectives.find(({ id }) => id === item.objectiveId);
-      if (objective?.kind !== 'collect' || !objective.items.some((entry) => entry.item === item.item)) {
-        errors.push(issue(
-          'error', 'invalid_world_definition', 'surface item must resolve to a matching collect objective',
-          definition.id, path,
-        ));
-      }
-      const surface = [...byId.values()].flatMap((candidate) => (
-        candidate.kind === 'space' ? candidate.surfaces ?? [] : []
-      )).find(({ id }) => id === item.surfaceId);
-      if (surface === undefined) {
-        errors.push(issue('error', 'unresolved_reference', `surface does not resolve: ${item.surfaceId}`, definition.id, `${path}.surfaceId`));
-      } else if (item.slot >= surface.capacity) {
-        errors.push(issue('error', 'invalid_world_definition', 'surface item slot exceeds surface capacity', definition.id, `${path}.slot`));
-      }
-    });
-    const resource = definition.world?.personalResource;
-    if (resource !== undefined) {
-      const objective = definition.objectives.find(({ id }) => id === resource.objectiveId);
-      if (objective?.kind !== 'statistic'
-        || objective.subjectKind !== resource.item.slice('item:'.length)) {
-        errors.push(issue(
-          'error', 'invalid_world_definition', 'personal resource must resolve to a statistic objective for its item',
-          definition.id, 'world.personalResource',
-        ));
-      }
-      if (!/^\d+$/u.test(resource.resourceId) || BigInt(resource.resourceId) <= 0n) {
-        errors.push(issue(
-          'error', 'invalid_world_definition', 'personal resource id must be positive unsigned integer text',
-          definition.id, 'world.personalResource.resourceId',
-        ));
-      }
-      const space = [...byId.values()].find((candidate) => (
-        candidate.kind === 'space' && candidate.spaceId === resource.spaceId
-      ));
-      if (space?.kind !== 'space') {
-        errors.push(issue(
-          'error', 'unresolved_reference', `space id does not resolve: ${resource.spaceId}`,
-          definition.id, 'world.personalResource.spaceId',
-        ));
-      } else if (resource.tileX < 0 || resource.tileX >= space.sizeTiles
-        || resource.tileY < 0 || resource.tileY >= space.sizeTiles) {
-        errors.push(issue(
-          'error', 'invalid_world_definition', 'personal resource tile must be inside its authored space',
-          definition.id, 'world.personalResource',
-        ));
-      }
-    }
-    const triggerIds = new Set<string>();
-    definition.world?.narrativeTriggers?.forEach((trigger, index) => {
-      const path = `world.narrativeTriggers[${index}]`;
-      if (triggerIds.has(trigger.id)) errors.push(issue(
-        'error', 'invalid_world_definition', `duplicate narrative trigger ${trigger.id}`,
-        definition.id, `${path}.id`,
-      ));
-      triggerIds.add(trigger.id);
-      if (trigger.event === 'water_crop' && byId.get(`crop:${trigger.subjectKind}`)?.kind !== 'crop') {
-        errors.push(issue(
-          'error', 'unresolved_reference', `crop trigger subject does not resolve: ${trigger.subjectKind}`,
-          definition.id, `${path}.subjectKind`,
-        ));
-      }
-    });
   }
   return errors;
 }
@@ -1706,6 +1654,12 @@ export function validateContentDefinitions(
     definitions.filter(definition => definition.kind === 'spell'),
     definitions.flatMap(definition => definition.kind === 'skill_tree' && definition.retired !== true ? definition.nodes : []),
   )) errors.push(issue('error', 'invalid_spell_definition', message, id, path));
+  for (const place of definitions) {
+    if (place.kind !== 'place') continue;
+    const space = byId.get(place.space);
+    if (space?.kind !== 'space') errors.push(issue('error', 'unresolved_reference', `space reference does not resolve: ${place.space}`, place.id, 'space'));
+    for (const { path, message } of placeDefinitionIssues(place, space?.kind === 'space' ? space.sizeTiles : undefined)) errors.push(issue('error', 'invalid_place_definition', message, place.id, path));
+  }
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'skill_tree') continue;
@@ -2186,8 +2140,13 @@ export function validateContentDefinitions(
     if (definition.kind === 'loot') {
       errors.push(...validateLootDefinition(definition, byId));
     }
-    if (definition.kind === 'npc' || definition.kind === 'dialogue' || definition.kind === 'quest') {
-      errors.push(...validateNpcDialogueQuestDefinition(definition, byId));
+    if (definition.kind === 'quest') {
+      const issues = questDefinitionIssues(definition, byId);
+      errors.push(...issues.filter(({ severity }) => severity === 'error'));
+      warnings.push(...issues.filter(({ severity }) => severity === 'warning'));
+    }
+    if (definition.kind === 'npc' || definition.kind === 'dialogue') {
+      errors.push(...validateNpcDialogueDefinition(definition, byId));
     }
     if (definition.kind === 'crop' || definition.kind === 'creature' || definition.kind === 'spawn'
       || definition.kind === 'space' || definition.kind === 'skill_tree' || definition.kind === 'effect'

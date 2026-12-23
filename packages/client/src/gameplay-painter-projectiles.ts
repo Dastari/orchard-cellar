@@ -1,6 +1,6 @@
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
-import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, bowProjectileArcPresentation, firstProjectileTerrainHit } from '@orchard/sim/ranged';
+import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, bowProjectileArcPresentation, firstProjectileBlock } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { drawOverworldArrow, drawOverworldStone } from '@orchard/engine/overworld-art';
 import { runtimeItemHasTag } from '@orchard/sim/content/runtime';
@@ -130,7 +130,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
         (projectileNowMs - pendingBowProjectile.startedAtMs)
           / AUTHORITY_TICK_MS / pendingBowProjectile.lifetimeTicks,
       ));
-      const terrainHit = firstProjectileTerrainHit(
+      const terrainHit = firstProjectileBlock(
         pendingBowProjectile.origin,
         sample,
         projectileCollision,

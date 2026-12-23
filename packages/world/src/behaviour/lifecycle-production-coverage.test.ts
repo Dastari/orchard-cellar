@@ -18,6 +18,7 @@ import type { CachedContentRegistry } from '../content/cache.js';
 import { objectGraphRegistryForContent } from '../content/object-runtime.js';
 
 const worldSource = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
+const questSource = readFileSync(new URL('../quest-runs.ts', import.meta.url), 'utf8');
 const selectedSource = readFileSync(new URL('./use-selected.ts', import.meta.url), 'utf8');
 const interactionSource = readFileSync(new URL('./interact-entity.ts', import.meta.url), 'utf8');
 const timerSource = readFileSync(new URL('./entity-timer.ts', import.meta.url), 'utf8');
@@ -90,18 +91,18 @@ describe('lifecycle registration versus production raise coverage', () => {
 
     expect(matrix).toEqual({
       // Furniture, memorial and three streetlamp mode branches add use handlers.
-      // The anvil's trade bench adds one, the crucible two.
-      use: { registrations: 43, production: 'raised' },
+      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar and cauldron one each, the wild herbs three.
+      use: { registrations: 59, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
-      // Sixty-nine plan graphs plus cooking-range light/put_out.
-      secondary: { registrations: 270, production: 'raised' },
+      // Seventy-five plan graphs, three dusts that tint, cooking-range light/put_out.
+      secondary: { registrations: 279, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
       useWith: { registrations: 110, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 18, production: 'raised' },
-      place: { registrations: 75, production: 'raised' },
+      place: { registrations: 82, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },
       // Authored object graphs plus the active resource-definition loot bridge.
@@ -138,9 +139,10 @@ describe('lifecycle registration versus production raise coverage', () => {
     expect(timerSource).toContain("type: 'timer'");
     for (const marker of [
       "type: 'frameAction'", "type: 'slotChanged'", "type: 'processComplete'", "type: 'spawn'", "type: 'tick'", "type: 'dialogueChoice'",
-      "type: 'questState'", "type: 'statistic'", "type: 'walkOnto'", "type: 'enterSpace'",
+      "type: 'statistic'", "type: 'walkOnto'", "type: 'enterSpace'",
       "type: 'leaveSpace'", "type: 'despawn'",
     ]) expect(worldSource, marker).toContain(marker);
+    expect(questSource).toContain("type: 'questState'");
     expect(worldSource).toContain('raisePlaceableSlotChangedEvent(');
     expect(worldSource).toContain('raiseProcessorProcessCompleteEvent(');
     expect(worldSource).toContain('authoredNpcSpawnLifecyclePlan(');
@@ -166,9 +168,9 @@ describe('lifecycle registration versus production raise coverage', () => {
 it('identifies every additional furniture, plan and gathering registration',()=>{
   const registry=productionRegistry();
   const ids=(event:LifecycleEventType)=>registry.registrations.filter(r=>r.eventType===event).map(r=>r.id);
-  expect(ids('use').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_bookshelf.data_graph.open", "object:furniture_rustic_chest.data_graph.open", "object:furniture_rustic_cooking_range.data_graph.open", "object:furniture_rustic_cupboard.data_graph.open", "object:furniture_rustic_hearth.data_graph.toggle", "object:furniture_rustic_parlour_stove.data_graph.toggle", "object:furniture_rustic_standing_lamp.data_graph.toggle", "object:furniture_townhouse_bookcase.data_graph.open", "object:furniture_townhouse_cabinet.data_graph.open", "object:furniture_townhouse_floor_lamp.data_graph.toggle", "object:furniture_townhouse_table_candle.data_graph.toggle", "object:furniture_townhouse_table_lamp.data_graph.toggle", "object:furniture_townhouse_wardrobe.data_graph.open"]);
+  expect(ids('use').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_bookshelf.data_graph.open", "object:furniture_rustic_chest.data_graph.open", "object:furniture_rustic_cooking_range.data_graph.open", "object:furniture_rustic_cupboard.data_graph.open", "object:furniture_rustic_hearth.data_graph.toggle", "object:furniture_rustic_parlour_stove.data_graph.toggle", "object:furniture_rustic_standing_lamp.data_graph.toggle", "object:furniture_tower_bookcase.data_graph.open", "object:furniture_tower_bookcase_narrow.data_graph.open", "object:furniture_tower_bottle_case.data_graph.open", "object:furniture_tower_candelabrum.data_graph.toggle", "object:furniture_tower_desk_lamp.data_graph.toggle", "object:furniture_tower_rune_lamp.data_graph.toggle", "object:furniture_tower_sconce.data_graph.toggle", "object:furniture_tower_scroll_rack.data_graph.open", "object:furniture_tower_skull_candles.data_graph.toggle", "object:furniture_tower_specimen_jars.data_graph.open", "object:furniture_townhouse_bookcase.data_graph.open", "object:furniture_townhouse_cabinet.data_graph.open", "object:furniture_townhouse_floor_lamp.data_graph.toggle", "object:furniture_townhouse_table_candle.data_graph.toggle", "object:furniture_townhouse_table_lamp.data_graph.toggle", "object:furniture_townhouse_wardrobe.data_graph.open"]);
   expect(ids('secondary').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_cooking_range.data_graph.light", "object:furniture_rustic_cooking_range.data_graph.put_out"]);
   expect(ids('break').filter(id=>["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"].includes(id))).toEqual(["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"]);
   const owners=JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json',import.meta.url),'utf8')) as {dataGraph:{itemIds:string[]}};
-  expect(ids('secondary').filter(id=>id.endsWith('_plan.data_graph.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
+  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
 });

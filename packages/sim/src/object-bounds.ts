@@ -28,6 +28,8 @@ import { mapObjectCollisionCells, mapObjectPrefab } from './map-object-records.j
 
 /** Pixels from the anchor: x from the tile's middle, y from its foot line; right and bottom are exclusive. */
 export type FootBox = readonly [left: number, top: number, right: number, bottom: number];
+/** What a player's own feet cover, from their foot line. */
+export const FOOT_AREA: FootBox = [-4, -12, 4, -6];
 export type UseSpan = readonly [side: 'north' | 'east' | 'south' | 'west', from: number, to: number];
 export interface ObjectBounds {
   /** Foot line at which actors change from behind to in front, from the anchor's foot line. */
@@ -41,7 +43,16 @@ export interface ObjectBounds {
   readonly differs?: string;
   /** Spans a player must be able to stand against. */
   readonly use?: readonly UseSpan[];
+  /** How far the thing rises above the back edge of its feet; a list gives each box its own. Only the feet block: the
+   * picture above them covers whoever stands behind, right up to that edge. `npm run assets:bible` compares it with the drawing. */
+  readonly height?: number | readonly number[];
+  /** Parts of the picture that are always over people and open round them: an arch, a gate, a balcony. */
+  readonly under?: readonly FootBox[];
+  /** Where fruit hangs, for each drawing of the tree: the stalks, in the order in which fruit hangs there. */
+  readonly hang?: Readonly<Record<string, readonly (readonly [x: number, y: number])[]>>;
 }
+/** Fruit on a full tree. */
+export const HANG_POINTS = 6;
 /** A fence or hedge: one box along the row, one post, and an arm towards the north neighbour. */
 export interface JoinBounds {
   readonly rail: readonly [top: number, bottom: number];
@@ -54,11 +65,14 @@ const table = boundsJson as unknown as {
   readonly objects: Readonly<Record<string, ObjectBounds>>;
   readonly joins: Readonly<Record<string, JoinBounds>>;
   readonly kinds: Readonly<Record<string, string>>;
+  readonly low: readonly string[];
 };
 export const OBJECT_BOUNDS = table.objects;
 export const JOIN_BOUNDS = table.joins;
 /** Older rows name a kind instead of a drawing. */
 export const OBJECT_BOUNDS_KINDS = table.kinds;
+/** Drawings no taller than an arrow flies: shots pass over them. A fence or hedge of any family is one. */
+export const LOW_OBJECTS: ReadonlySet<string> = new Set(table.low);
 const own = <T>(record: Readonly<Record<string, T>>, key: string): T | null => (Object.hasOwn(record, key) ? record[key]! : null);
 export const objectBounds = (assetName: string): ObjectBounds | null => own(OBJECT_BOUNDS, assetName);
 export function objectBoundsForKind(kind: string): ObjectBounds | null {
@@ -83,11 +97,12 @@ export function joinFeet(family: string, mask: number): readonly FootBox[] | nul
  * whole: an actor caught inside one must be able to walk out of it, and a seam
  * between two boxes would hold them. A published chunk keeps a box with its
  * top-left tile, as it does for a landmark's. */
-export function footObstacles(feet: readonly FootBox[], tileX: number, tileY: number): readonly CollisionObstacle[] {
+export function footObstacles(feet: readonly FootBox[], tileX: number, tileY: number, low = false): readonly CollisionObstacle[] {
   const originX = tileX * 16 + 8, originY = (tileY + 1) * 16;
   return feet.map(([left, top, right, bottom]) => ({
     left: (originX + left) * FIXED_UNITS_PER_PIXEL, top: (originY + top) * FIXED_UNITS_PER_PIXEL,
     right: (originX + right) * FIXED_UNITS_PER_PIXEL - 1, bottom: (originY + bottom) * FIXED_UNITS_PER_PIXEL - 1,
+    ...(low ? { low } : {}),
   }));
 }
 export function tileObstacle(tileX: number, tileY: number): CollisionObstacle {
@@ -186,19 +201,21 @@ export function placedObjectObstacles(registry: ContentRegistry, rows: readonly 
       // A gate is drawn across its whole tile whatever stands beside it.
       const gate = definitions[index]!.components.sprite?.fenceJoin !== true;
       const feet = joinFeet(cell.family, mask(cell) | (gate ? FENCE_JOIN_EAST | FENCE_JOIN_WEST : 0));
-      if (feet !== null) return footObstacles(feet, row.tileX, row.tileY);
+      if (feet !== null) return footObstacles(feet, row.tileX, row.tileY, true);
     }
     const asset = definitions[index]?.components.sprite?.asset, bounds = asset === undefined ? null : objectBounds(asset);
-    if (bounds !== null) return footObstacles(bounds.feet, row.tileX, row.tileY);
+    if (bounds !== null) return footObstacles(bounds.feet, row.tileX, row.tileY, LOW_OBJECTS.has(asset!));
     // Unavailable content stays solid rather than opening a passage.
     if (definitions[index] === null) return [tileObstacle(row.tileX, row.tileY)];
     return runtimeObjectFootprintTiles(registry, row).map(tile => tileObstacle(tile.tileX, tile.tileY));
   });
 }
-/** A chest row or a combat target: one drawing on one tile. */
-export function standingObjectObstacles(assetName: string | undefined, tileX: number, tileY: number): readonly CollisionObstacle[] {
+/** A chest row or a combat target: one drawing on one tile. A target is `low`, because it stops a shot by itself. */
+export function standingObjectObstacles(
+  assetName: string | undefined, tileX: number, tileY: number, low = assetName !== undefined && LOW_OBJECTS.has(assetName),
+): readonly CollisionObstacle[] {
   const bounds = assetName === undefined ? null : objectBounds(assetName);
-  return bounds === null ? [tileObstacle(tileX, tileY)] : footObstacles(bounds.feet, tileX, tileY);
+  return bounds === null ? [{ ...tileObstacle(tileX, tileY), ...(low ? { low } : {}) }] : footObstacles(bounds.feet, tileX, tileY, low);
 }
 export const CHEST_ASSET = 'prop_cf_chest';
 
@@ -213,7 +230,7 @@ export function boundaryObstacles(
 ): readonly CollisionObstacle[] {
   const keys = new Set(tiles.map(tile => `${tile.tileX}:${tile.tileY}`));
   return tiles.flatMap(tile => tile.kind === 'gate' && gateOpen ? []
-    : footObstacles(joinFeet('wood_fence', fenceJoinMask(tile.tileX, tile.tileY, (x, y) => keys.has(`${x}:${y}`)))!, tile.tileX, tile.tileY));
+    : footObstacles(joinFeet('wood_fence', fenceJoinMask(tile.tileX, tile.tileY, (x, y) => keys.has(`${x}:${y}`)))!, tile.tileX, tile.tileY, true));
 }
 /** The tent's ground area; `homesteadTentFootprint` stays the area a tent reserves. */
 export function homesteadTentObstacles(anchorX: number, anchorY: number, large: boolean): readonly CollisionObstacle[] {

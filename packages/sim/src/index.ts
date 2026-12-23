@@ -178,6 +178,9 @@ export * from './map-change.js';
 export * from './hearth-lobby.js';
 
 export * from './hearth-interiors.js';
+export * from './art-styles.js';
+export * from './room-plan.js';
+export * from './room-plan-space.js';
 export * from './hearth-furniture-placement.js';
 export * from './hearth-residence-expansion.js';
 export * from './hearth-furniture-state.js';
@@ -200,6 +203,7 @@ export * from './village-order-milestones.js';
 
 export * from './hearth-seal-exchange.js';
 export * from './hearth-resource-sites.js';
+export * from './wild-plants.js';
 
 export * from './hearth-resource-respawn.js';
 
@@ -246,6 +250,7 @@ export * from './content/world-rules-definition.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
 export * from './content/spell-definition.js';
+export * from './content/place-definition.js';
 export * from './content/gear-catalogue.js';
 export * from './item-gear.js';
 export * from './content/runtime-traversal.js';

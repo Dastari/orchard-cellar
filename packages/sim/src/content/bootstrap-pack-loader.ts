@@ -22,6 +22,7 @@ import recipesJson from '../../../assets/content/recipes.json' with { type: 'jso
 import resourcesJson from '../../../assets/content/resources.json' with { type: 'json' };
 import shopsJson from '../../../assets/content/shops.json' with { type: 'json' };
 import skillTreesJson from '../../../assets/content/skill-trees.json' with { type: 'json' };
+import placesJson from '../../../assets/content/places.json' with { type: 'json' };
 import spellsJson from '../../../assets/content/spells.json' with { type: 'json' };
 import spacesJson from '../../../assets/content/spaces.json' with { type: 'json' };
 import spawnsJson from '../../../assets/content/spawns.json' with { type: 'json' };
@@ -37,7 +38,7 @@ import {
 
 const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   progressionJson, balanceGroupsJson, balanceJson, creaturesJson, cropsJson, dialoguesJson,
-  effectsJson, enemiesJson, encountersJson, framesJson, gearJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, processesJson,
+  effectsJson, enemiesJson, encountersJson, framesJson, gearJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
   questsJson, recipesJson, resourcesJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson,
   statisticsJson, tilesetsJson, upgradesJson, worldRulesJson,

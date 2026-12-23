@@ -69,11 +69,19 @@ describe('homestead gate, mount, and mutation authority', () => {
     expect([may(30_001, 'worker', false), may(30_001, 'owner', false), may(30_001, 'visitor', true), may(30_001, null, true)]).toEqual([true, true, false, false]);
     expect([may(10_000, 'owner', false), may(10_000, 'worker', true), may(0, null, true)]).toEqual([false, true, true]);
   });
+  it('opens the ground of the garden and of the cellar, but not of the house or the foot of the ladder', () => {
+    const helper = ts.transpileModule(sourceBetween('function mutableFarmTileAuthorized(', '/** Fires stand on the farm'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    const entry = { tileX: 512, tileY: 499 }, spaces: Record<number, string> = { 10_000: 'homestead', 30_001: 'residence', 30_002: 'cellar' };
+    const may = (spaceId: number, tileX: number, tileY: number, role = 'worker') => (new Function('TOPSIDE_SPACE_ID', 'CELLAR_ENTRY_TILE', 'homesteadForSpace', 'homesteadRoleAtLeast', 'homesteadRoleFor', 'activeSpaceDefinition', 'homesteadPlayableTile', `${helper}\nreturn mutableFarmTileAuthorized;`)(
+      0, entry, () => ({ spaceId: 10_000 }), (has: string) => has === 'worker', () => role, (_ctx: unknown, id: number) => ({ generator: spaces[id], sizeTiles: 40 }),
+      (x: number, y: number, size: number) => x < size && y < size) as (...args: unknown[]) => boolean)({}, { spaceId, identity: 1 }, tileX, tileY);
+    expect([may(10_000, 5, 5), may(10_000, 50, 5), may(30_002, 520, 499), may(30_002, 512, 499), may(30_001, 5, 5), may(30_002, 520, 499, 'visitor')])
+      .toEqual([true, false, true, false, false, false]);
+  });
   it('allows workers to farm while keeping build authority role-tiered', () => {
     const helper = sourceBetween('function mutableFarmTileAuthorized(', 'function nextResidenceSpacePair(');
     expect(helper).toContain("homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')");
     expect(helper).toContain('homesteadPlayableTile(');
-    expect(helper).toContain('activeSpaceDefinition(ctx, position.spaceId, home)?.sizeTiles');
     expect(helper).toContain("throw new SenderError('homestead_owner_required')");
     expect(sourceBetween('function validateFarmToolLifecycleAction(', 'function applyFarmToolLifecycleAction('))
       .toContain('mutableFarmTileAuthorized(ctx, position, tileX, tileY)');

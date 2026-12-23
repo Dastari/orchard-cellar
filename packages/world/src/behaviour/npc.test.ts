@@ -186,7 +186,7 @@ describe('authored NPC authority plans', () => {
   it('wires lifecycle transitions through the bus and retires fixed constructors', () => {
     const source = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
     expect(source).toContain("type: 'statistic'");
-    expect(source).toContain("type: 'questState'");
+    expect(readFileSync(new URL('../quest-runs.ts', import.meta.url), 'utf8')).toContain("type: 'questState'");
     expect(source).toContain("type: 'spawn'");
     expect(source).toContain("type: 'tick'");
     expect(source).toContain('raiseEvent(currentWorldBehaviourHandlers(ctx), event');
@@ -194,7 +194,7 @@ describe('authored NPC authority plans', () => {
     expect(source).toContain('raiseAuthoredNpcTickEvent(');
     expect(source).not.toContain('authoredNpcTickPlan(');
     expect(source).toContain('questAction: (action) =>');
-    expect(source).toContain("objective?.kind !== 'action' || quest?.state !== 'active'");
+    expect(source).toContain("openQuestGoal(ctx, questServices, ctx.sender, action.questId, action.objectiveId)?.kind !== 'action'");
     expect(source).toContain("'quest_actions',");
     expect(source).toContain('objective.actionKind,');
     expect(source).not.toContain('npc.statistic.fast-strawberry');

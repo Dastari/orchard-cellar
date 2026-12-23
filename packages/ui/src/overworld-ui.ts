@@ -4010,7 +4010,7 @@ export class OverworldUi {
   private knownSpell(spell: Spell | null): SpellBarEntry | null { return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null; }
   private stackLabel(itemKind: string): string | undefined {
     const known = this.knownSpell(spellOfKind(itemKind));
-    return known ? spellLabel(known.row) : this.itemDefinition(itemKind)?.displayName;
+    return known ? spellLabel(known.row, known.ingredient) : this.itemDefinition(itemKind)?.displayName;
   }
   private slotStatus(ref: UiSlotRef): UiSlotStatus | null {
     const spell = spellOfKind(this.slotGestures.source.stack(ref)?.itemKind);

@@ -1,0 +1,76 @@
+{
+  "name": "prop_willow_dolphin",
+  "category": "props",
+  "size": [
+    10,
+    19
+  ],
+  "anchor": [
+    5,
+    17
+  ],
+  "frames": {
+    "base": [
+      [
+        "..444444..",
+        ".42222224.",
+        "4222222224",
+        "4222222224",
+        "4dd6662cg4",
+        ".4d666cc4.",
+        ".05555550.",
+        ".0e333aa0.",
+        ".9b833779.",
+        ".98b8f779.",
+        ".08b8f710.",
+        ".01333110.",
+        ".01333110.",
+        ".01333110.",
+        ".01333110.",
+        ".01e33110.",
+        ".01113110.",
+        ".0011aa00.",
+        "...0000..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "village",
+    "willowharbour"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#58291f",
+    "2": "#a9b0b6",
+    "3": "#7a3f2c",
+    "4": "#0c0c18",
+    "5": "#1c0d18",
+    "6": "#535968",
+    "7": "#6a4a30",
+    "8": "#e4c78e",
+    "9": "#24161a",
+    "a": "#38191f",
+    "b": "#9a7446",
+    "c": "#363a48",
+    "d": "#7a8290",
+    "e": "#a05e3e",
+    "f": "#c49e64",
+    "g": "#20222f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_willow_dolphin.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_willow_dolphin.hd2.png"
+}

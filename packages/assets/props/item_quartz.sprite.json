@@ -1,0 +1,65 @@
+{
+  "name": "item_quartz",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".......00.......",
+        "......0220......",
+        "..0..082230..0..",
+        ".02000211300020.",
+        ".0220.011300220.",
+        ".02130011302130.",
+        "0002130113081000",
+        "0212130113213020",
+        "0210270170810130",
+        ".00200070000000.",
+        "...00a5555604...",
+        "....455456694...",
+        ".....4444444....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#45264a",
+    "1": "#f0cde2",
+    "2": "#ffecf4",
+    "3": "#8c5f8a",
+    "4": "#10111b",
+    "5": "#4c5469",
+    "6": "#343a4b",
+    "7": "#c79cc0",
+    "8": "#ffffff",
+    "9": "#212432",
+    "a": "#6b7489"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_quartz.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_quartz.hd2.png"
+}

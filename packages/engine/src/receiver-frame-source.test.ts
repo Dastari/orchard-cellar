@@ -60,6 +60,13 @@ describe('bounded shelf-packed receiver tint pages', () => {
     expect(pixel(7, 7)).toEqual([0, 0, 0, 255]); expect(pixel(6, 7)).toEqual([128, 128, 128, 255]); expect(pixel(3, 5)).toEqual([255, 255, 255, 255]);
     expect(cache.source(native, half)).not.toBe(dense);
   });
+  it('keeps a see-through shadow dark under any light', () => {
+    vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+    const canvas = createCanvas(4, 4), context = canvas.getContext('2d'); context.fillStyle = 'rgba(0,0,0,0.35)'; context.fillRect(0, 0, 4, 2);
+    const { image, x, y } = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 8, 'compact').source({ image: canvas as unknown as CanvasImageSource, x: 0, y: 0, width: 4, height: 4 }, { r: 230, g: 200, b: 250 });
+    const pixels = (image as unknown as ReturnType<typeof createCanvas>).getContext('2d').getImageData(x, y, 4, 4).data;
+    expect([...pixels.slice(0, 4)]).toEqual([0, 0, 0, 89]); expect(pixels[2 * 16 + 3]).toBe(0);
+  });
   it('retains hot gameplay tints while recycling only the cold page under moving light', () => {
     const { created } = canvasFactory();
     const cache = new ReceiverFrameCache(RECEIVER_TINT_PAGE_BYTES, 2, 'compact');

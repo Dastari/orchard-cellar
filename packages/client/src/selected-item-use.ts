@@ -1,5 +1,5 @@
 import { sentenceCase } from '@orchard/ui';
-import type { InteractionDefinition, ItemContentDefinition, ItemOnUseEventType, MoveItemRequest, PlayerContainerCellRef } from '@orchard/sim';
+import type { InteractionDefinition, ItemContentDefinition, ItemOnUseEventType, MoveItemRequest, ObjectContentDefinition, PlayerContainerCellRef } from '@orchard/sim';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
 import lifecycleMetadata from '@orchard/lifecycle-authoring/metadata' with { type: 'json' };
@@ -120,6 +120,17 @@ export function selectedFarmToolAction(
     : { lifecycle, mode: 'water', useActionId: 'use', restoreActionId: null };
 }
 
+/** An item used on a placed thing to change how it is, such as gem dust that tints furniture. The action counts only where the
+ * thing knows every state the item sets, and only while it would change something, so nothing is used up for nothing. */
+export function selectedChangeAction(
+  definition: ItemContentDefinition | null | undefined, target: ObjectContentDefinition | null | undefined, state: Readonly<Record<string, unknown>>,
+): SelectedItemLifecycleAction | null {
+  const action = selectedItemLifecycleAction(definition, 'secondary'), states = target?.components.states;
+  const changes = (action?.effects ?? []).flatMap(effect => 'setState' in effect ? Object.entries(effect.setState) : []);
+  const known = changes.every(([name, value]) => { const declared = states?.[name]; return declared?.type === 'enum' ? declared.values.includes(value as string) : declared !== undefined && typeof value === typeof declared.default; });
+  return changes.length > 0 && known && changes.some(([name, value]) => state[name] !== value) ? action : null;
+}
+
 /** Tile-targeted fishing is owned jointly by the authored useAt callback and
  * the live fishing specialization, never by a conventional item kind. */
 export function selectedFishingToolAction(
@@ -186,7 +197,9 @@ export function selectedContextualWorldToolAction(
 export function selectedItemUseAction(
   definition: ItemContentDefinition | null | undefined,
 ): SelectedItemLifecycleAction | null {
-  return selectedItemLifecycleAction(definition, 'secondary');
+  const action = selectedItemLifecycleAction(definition, 'secondary');
+  // Changing a thing's state needs a thing: `selectedChangeAction` offers it where one is in reach.
+  return action?.effects.some(effect => 'setState' in effect) === true ? null : action;
 }
 
 function actionLabel(action: SelectedItemLifecycleAction): string | null {
@@ -215,7 +228,7 @@ export function selectedItemUsePrompt(
   definition: ItemContentDefinition | null | undefined,
   key = 'F',
 ): string | null {
-  return selectedItemLifecyclePrompt(definition, 'secondary', key);
+  return selectedItemUseAction(definition) === null ? null : selectedItemLifecyclePrompt(definition, 'secondary', key);
 }
 
 /** Hotbar use equips a switchable light (from the selected hotbar cell into the Off Hand) before invoking its

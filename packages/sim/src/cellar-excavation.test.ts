@@ -6,6 +6,7 @@ import {
   cellarExcavationAnchorsAffectingTile,
   cellarExcavationFootprint,
   cellarOreKindAt,
+  cellarWallHoldsQuartz,
   cellarOreResourceId,
   cellarWallHitsRequired,
   cellarWallStrikeProgress,
@@ -58,6 +59,16 @@ describe('cellar excavation', () => {
     expect(new Set(hits)).toEqual(new Set([CELLAR_WALL_MIN_HITS, CELLAR_WALL_MAX_HITS]));
     expect(cellarWallHitsRequired(42, 10_002, 17, 511)).toBe(cellarWallHitsRequired(42, 10_002, 17, 511));
     expect(cellarWallStoneQuantity(42, 10_002, 17, 511)).toBeGreaterThanOrEqual(10);
+  });
+
+  it('holds quartz in about one deep wall in four, and none near the ladder', () => {
+    let deep = 0, found = 0;
+    for (let tileY = 400; tileY < 600; tileY += 2) for (let tileX = 412; tileX < 612; tileX += 2) {
+      const holds = cellarWallHoldsQuartz(42, 10_002, { tileX, tileY });
+      if (Math.hypot(tileX - 512, tileY - 499) < 16) expect(holds).toBe(false);
+      else { deep += 1; if (holds) found += 1; }
+    }
+    expect(found / deep).toBeGreaterThan(0.23); expect(found / deep).toBeLessThan(0.27);
   });
 
   it('forms deterministic multi-tile ore veins with unique resource ids', () => {

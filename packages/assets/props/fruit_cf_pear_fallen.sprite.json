@@ -1,0 +1,64 @@
+{
+  "name": "fruit_cf_pear_fallen",
+  "category": "props",
+  "size": [
+    14,
+    13
+  ],
+  "anchor": [
+    7,
+    10
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............",
+        ".......0066...",
+        "......08000...",
+        ".....01120....",
+        ".....01120....",
+        "....011170....",
+        "....0112730...",
+        "...01122350...",
+        "....0223350...",
+        "...S044450S...",
+        "...SS0000SS...",
+        "....SSSSSS....",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "item.fruit",
+    "item.fruit.pear"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "bakedShadowColor": "#00000064",
+  "sourcePalette": {
+    "0": "#24240e",
+    "1": "#f4ec88",
+    "2": "#d8d04c",
+    "3": "#f8a850",
+    "4": "#acac30",
+    "5": "#e07838",
+    "6": "#33713f",
+    "7": "#ffd488",
+    "8": "#58291f",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "fruit_cf_pear_fallen.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/fruit_cf_pear_fallen.hd2.png"
+}

@@ -1,0 +1,70 @@
+{
+  "name": "item_moon_oil",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......6666......",
+        "......6ed6......",
+        "......6bb6......",
+        ".....98ccf9.....",
+        ".....984479.....",
+        "....088aaa70....",
+        "...0883444470...",
+        "...0338222810...",
+        "..033325221170..",
+        "..033252211170..",
+        "..032252111170..",
+        "...0225511130...",
+        "...0425555340...",
+        "....07411370....",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#6c94c8",
+    "2": "#a8ccec",
+    "3": "#dcf0fc",
+    "4": "#1c4458",
+    "5": "#fff2a0",
+    "6": "#2f1219",
+    "7": "#86ccc8",
+    "8": "#ffffff",
+    "9": "#1c1b36",
+    "a": "#2f6f80",
+    "b": "#4a1e22",
+    "c": "#d3e0ec",
+    "d": "#ab5c38",
+    "e": "#d5874e",
+    "f": "#7c8bb4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_moon_oil.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_moon_oil.hd2.png"
+}

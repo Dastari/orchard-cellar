@@ -96,6 +96,8 @@ export class WorldGeometry {
       case 'source-over': gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); break;
       case 'multiply': gl.blendFuncSeparate(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); break;
       case 'lighter': gl.blendFunc(gl.ONE, gl.ONE); break;
+      // Only light fields use it, with a picture made for this: what is there, times one plus the picture.
+      case 'color-dodge': gl.blendFunc(gl.DST_COLOR, gl.ONE); break;
       case 'copy': gl.blendFunc(gl.ONE, gl.ZERO); break;
       case 'destination-in': gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); break;
       default: throw new WebGLWorldPassError(`webgl_unsupported_composite:${state.composite}`);

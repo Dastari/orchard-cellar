@@ -2,6 +2,37 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
+
+- New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
+- The furnace draws a glass pane into two glass tubes.
+- Three herbs for spells. Farmers sell their seeds, and each has its own way to grow:
+  - **Fireleaf** grows on any field.
+  - **Moonwort** grows only at night, from nine in the evening to five in the morning.
+  - **Graveroot** grows only without light. You can now till, water and plant the floor of your cellar for it.
+- All three also grow wild: Fireleaf in the calm places of Cinderwake, Moonwort in the southern forest and Graveroot in the south-western desert. The last two open only at night. A picked herb is back after a day.
+- New to build at the workbench: the **Crystal Bed**. In your cellar it grows a crystal shard every minute and a half, up to twenty.
+- Two more stations from the workbench turn herbs and crystal into ingredients for spells. The **Ore Mortar** grinds 25 raw goods into 5 refined ones. The **Cauldron** boils them into fine and perfect ones, together with Essence, glass and cut gems.
+- **Quartz** hides in the walls of your cellar, far from the ladder. The mortar breaks one piece into 8 crystal shards.
+- Stronger spells now use an ingredient as well as Mana, such as Charged Dust for Frost Shard or Storm Glass for Chain Lightning. One is opened when the spell goes off and lasts for up to 20 casts. A spell that is broken off uses nothing. The spell slot shows how many casts you have left, and turns grey when you have none.
+- Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark still need only Mana. Travel magic keeps its price. You keep every spell you know, and in a delve no spell uses an ingredient.
+- Arrows and spells stop at the foot of a wall or a tree trunk, at the same place where your own feet stop, for you and for your enemies. Crowns, roofs and everything high above the ground let them pass, and so do low things: fences, chests, stumps. The line of a drawn bow ends where the arrow will.
+- Fruit hangs on the trees piece by piece. You pick one at a time and it is gone from the tree, for everybody. A grown tree carries up to six fruit and two ripen each day, one after the other. The hint at the tree says how many hang there.
+- Fell a fruit tree, or shake it with **Thunderclap**, and the fruit that hangs on it drops to the ground around the trunk. **Grafting** gives one more for every second fruit.
+- Quests can now branch: they have stages, choices, talk that belongs to a stage, and more than one ending. The ten quests of today play as before and your progress is kept.
+- **Your farm on the island is your farm.** Where a tent stood for every homestead there is now a small picture of the real one: your buildings, fields, trees, fences and machines, each in its place, on the grass, sand or snow it was founded on. It is drawn again when the last person leaves the farm, every five minutes while somebody is there, and each new day. It shows no people or animals and says nothing about what your chests hold. A farm with nothing built on it keeps its tent.
+- On hills your feet stop at the foot of the wall at every step, not only at the lowest.
+- On top of a hill you can walk to the real edge. A ring one tile wide was closed there. The island opens it with its next map.
+- Behind a tree, a house or a hill you still see yourself: a small see-through circle opens around you.
+- Every tree is drawn anew: oak, birch, spruce, apple, cherry, peach, pear, palm, acacia, ashwood and cactus. Each has its own look when small, medium and big, and a stump for each size. Big trees come in more than one shape, and the cactus is greener. The trunk blocks as before, however large the crown is.
+- Furniture of the mage tower for your own house: 50 pieces, each with a recipe at the workbench. Willowharbour's furnisher sells six books of plans that teach them. Hold gem dust, face a piece and press F to change its light: topaz for the tower's own colours, emerald for grave light, sapphire for frost light.
+- Cinderwake: cliffs, coasts and lava rivers join without gaps.
+- The world refuses to take away the definition of anything a player still carries, stores or has built, and of a quest somebody is in the middle of. It says what is in use and how many.
+- Studio: a quest board where quests are drawn as cards and lines and can be played through before they go live, and a page for people: how they look, where they stand, when they work and sleep, and how they walk there.
+- Under the floor, not to be seen yet: round rooms and the first furnished rooms of the mage tower, painted cliffs, a store for painted ground, forest that blocks along its trunks, and mountains of up to sixteen levels.
+
 ## Root 0.102.2 / Game 0.74.2 / UI 0.67.2 — The redrawn world for everyone
 
 - **World scale** in the video settings now starts at 2x. At 1x the redrawn world art was hidden and the old coarse tiles showed. Who picked 1x keeps it.

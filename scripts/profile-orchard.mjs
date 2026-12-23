@@ -69,7 +69,7 @@ const checkout = git('rev-parse', 'HEAD');
 assert.equal(git('diff', checkout, '--name-only', '--', 'packages'), '', 'Dirty packages');
 const revisions = [base, candidate].map((ref) => git('rev-parse', '--verify', ref + '^{commit}'));
 assert(revisions.includes(checkout), 'Check out baseline or candidate first');
-const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring']
+const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring', 'terrain-painter']
   .flatMap((name) => {
     const root = resolve('packages', name);
     return Object.entries(JSON.parse(readFileSync(root + '/package.json', 'utf8')).exports ?? {})

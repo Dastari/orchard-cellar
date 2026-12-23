@@ -117,8 +117,12 @@ function createDefinition(state: NarrativeCanvasState, kind: NarrativeKind): voi
   } : {
     id: `quest:${slug}`, kind: 'quest', schemaVersion: 1, title: `New Quest ${index}`,
     summary: 'Describe the quest.', giver: npc?.kind === 'npc' ? npc.id : 'npc:marlow',
-    objectives: [{ id: 'action', kind: 'action', label: 'Complete the action', actionKind: slug, count: 1 }],
-    rewards: { bronze: 0, experience: [], items: [] },
+    start: 'first',
+    stages: [{
+      id: 'first', goals: [{ id: 'talk', kind: 'talk', label: 'Talk to someone', npcs: [npc?.kind === 'npc' ? npc.id : 'npc:marlow'], count: 1 }],
+      lines: [{ id: 'hand_in', to: 'done', trigger: { kind: 'handIn' } }],
+    }],
+    endings: [{ id: 'done', outcome: 'success', reward: { bronze: 0, experience: [], items: [] } }],
   };
   state.model.upsertDefinition(value);
   state.selectedId = `${kind}:${slug}`;
