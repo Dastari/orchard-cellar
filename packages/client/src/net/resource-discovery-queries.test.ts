@@ -237,6 +237,21 @@ describe('resource-only discovery subscriptions', () => {
       expect(handles[8]!.closed).toBe(true);
       expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(25);
       expect(handles[10]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(0);
+
+      // Two floors of one house: the numbers of the tiles are close, and still the rows of the new floor are asked for.
+      const step = async (spaceId: number, tileX: number, tileY: number) => {
+        const row = { ...position, spaceId, chunkX: tileX >> 3, chunkY: tileY >> 3, x: tileX * TILE_SIZE_FIXED, y: tileY * TILE_SIZE_FIXED };
+        const known = handles.length;
+        table('playerPosition').rows = [row];
+        table('playerPosition').updated[0]?.({ event: { id: `to-${spaceId}` } }, position, row);
+        await vi.advanceTimersByTimeAsync(5);
+        const asked = handles.slice(known);
+        for (const handle of asked) handle.apply();
+        await vi.advanceTimersByTimeAsync(5);
+        return asked.flatMap((handle) => handle.sql).filter((sql) => sql.startsWith('SELECT * FROM "space_portal"'));
+      };
+      expect(await step(65_518, 17, 7)).toEqual([expect.stringContaining('65518')]);
+      expect(await step(65_514, 25, 8)).toEqual([expect.stringContaining('65514')]);
     });
   });
 });
