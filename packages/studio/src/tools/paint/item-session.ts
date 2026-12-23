@@ -1,5 +1,5 @@
 import type { ItemContentDefinition, ItemDefinitionId, RecipeContentDefinition, ShopContentDefinition } from '@orchard/sim';
-import { ContentSession, definitionName, freshWord, plainName } from './content-session.js';
+import { ContentSession, definitionName, freshWord, plainName, without } from './content-session.js';
 
 /** Work on items, their recipes and the shops that sell them. */
 export class ItemSession extends ContentSession {
@@ -11,8 +11,6 @@ export class ItemSession extends ContentSession {
 
 /** The name of the picture an item has. Only its name: pictures are shown by the slots. */
 export const pictureName = (item: ItemContentDefinition): string => item.icon.asset;
-/** The same thing without some of its facts. */
-export const without = (value: object, ...facts: readonly string[]): Record<string, unknown> => Object.fromEntries(Object.entries(value).filter(([key]) => !facts.includes(key)));
 
 // ---------- recipes on a grid of three by three ----------
 export interface RecipeCell { readonly item: ItemDefinitionId; readonly count: number }

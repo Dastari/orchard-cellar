@@ -1,5 +1,5 @@
 import type { DialogueChoiceContentDefinition, DialogueContentDefinition, DialogueNodeContentDefinition, NpcContentDefinition, QuestContentDefinition } from '@orchard/sim';
-import { ContentSession, freshWord } from './content-session.js';
+import { ContentSession, freshWord, without } from './content-session.js';
 
 type Talk = DialogueContentDefinition; type Letter = DialogueNodeContentDefinition; type Answer = DialogueChoiceContentDefinition;
 export type TalkQuest = NonNullable<Answer['quest']>; export type TalkQuestState = TalkQuest['requires'];
@@ -22,7 +22,7 @@ export const letterName = (letter: Letter): string => { const words = letter.bod
 export const withLetter = (talk: Talk, id: string, next: Partial<Letter>): Talk => ({ ...talk, nodes: talk.nodes.map(node => node.id === id ? { ...node, ...next } : node) });
 /** Whether the shop opens beside this letter. The window for it belongs to it. */
 export function withShopLetter(talk: Talk, id: string, opens: boolean): Talk {
-  return { ...talk, nodes: talk.nodes.map(node => { if (node.id !== id) return node; const { frameId: _frame, ...rest } = node; return opens ? { ...rest, mode: 'shop', frameId: 'frame:shop' } : { ...rest, mode: 'dialogue' }; }) };
+  return { ...talk, nodes: talk.nodes.map(node => { if (node.id !== id) return node; const rest = without(node, 'frameId') as unknown as Letter; return opens ? { ...rest, mode: 'shop', frameId: 'frame:shop' } : { ...rest, mode: 'dialogue' }; }) };
 }
 export function newLetter(talk: Talk, speaker: string, body: string, stem = 'letter'): { readonly talk: Talk; readonly id: string } {
   const id = freshWord(stem, word => talk.nodes.some(node => node.id === word)); return { id, talk: { ...talk, nodes: [...talk.nodes, { id, speaker, body, mode: 'dialogue', choices: [] }] } };

@@ -7,9 +7,9 @@ import { studioItemsModel } from '../items/live-model.js';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
 import { changeSubject, ContentGoLive, contentBeforeWindow, contentPublishWindow, type ContentPage } from './content-publish.js';
-import { definitionName, plainName } from './content-session.js';
+import { definitionName, plainName, without } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
-import { BY_HAND, freshId, ItemSession, itemUses, pictureName, recipeCells, recipeWith, stationTagName, without, type ItemUse, type RecipeCell } from './item-session.js';
+import { BY_HAND, freshId, ItemSession, itemUses, pictureName, recipeCells, recipeWith, stationTagName, type ItemUse, type RecipeCell } from './item-session.js';
 import { itemKindOf } from './pictures.js';
 
 const JOBS = [['picture', 'Picture', 'search'], ['facts', 'Facts', 'list'], ['recipe', 'Recipe', 'wrench'], ['found', 'Found at', 'collect'], ['used', 'Used in', 'swap'], ['check', 'Check', 'check']] as const;
@@ -67,10 +67,11 @@ export class ItemScreen implements ContentPage {
   }
 
   show(id: string, job?: ItemJob): void { if (id !== this.itemId) this.#search = this.#field(''); this.itemId = id; if (job) this.job = job; this.#choosing = null; this.#making = false; this.app.refresh(); }
-  toggle(panel: 'publish' | 'before' | 'kinds'): void { this.panel = this.panel === panel ? null : panel; this.goLive.sure = false; this.app.refresh(); }
+  settle(): void { this.#fields.settle(); }
+  toggle(panel: 'publish' | 'before' | 'kinds'): void { this.settle(); this.panel = this.panel === panel ? null : panel; this.goLive.sure = false; this.app.refresh(); }
   key(event: KeyboardEvent): boolean {
     const key = event.key.toLowerCase(), { session } = this; if (!session) return false;
-    if (event.ctrlKey || event.metaKey) { if (key === 'z') { if (event.shiftKey) session.redo(); else session.undo(); return true; } if (key === 'y') { session.redo(); return true; } return false; }
+    if (event.ctrlKey || event.metaKey) { if (key === 'z') { this.settle(); if (event.shiftKey) session.redo(); else session.undo(); return true; } if (key === 'y') { session.redo(); return true; } return false; }
     if (event.key === 'Escape') { if (this.#choosing || this.#making) { this.#choosing = null; this.#making = false; } else this.panel = null; this.app.refresh(); return true; }
     if (/^[1-6]$/u.test(key)) { this.#open(JOBS[Number(key) - 1]![0]); return true; } return false;
   }
@@ -112,7 +113,7 @@ export class ItemScreen implements ContentPage {
   #text(key: string, value: string, take: (value: string) => void, digits = false): CanvasTextEditor { return this.#fields.field(key, value, take, digits ? { most: 9 } : {}); }
   #number(session: ItemSession, item: ItemContentDefinition, fact: NumberFact): UiElement {
     const { path, name, step, scale = 1, least, none } = fact, now = read(item, path) as number | null, shown = now === null ? '' : String(now / scale), was = read(session.model.liveDefinition(item.id), path) as number | null | undefined, id = `item.fact.${path}`;
-    const set = (next: number | null) => { if (next !== null && !Number.isFinite(next)) return; const value = next === null ? null : Math.max(least * scale, Math.round(next * scale)); if (value !== now) this.#change(session, name.toLowerCase(), [write(item, path, value)], { more: true }); };
+    const set = (next: number | null) => { if (next !== null && !Number.isFinite(next)) return; const value = next === null ? null : Math.max(least * scale, Math.round(next * scale)); const mine = session.item(item.id); if (mine && value !== read(mine, path)) this.#change(session, name.toLowerCase(), [write(mine, path, value)], { more: true }); };
     const editor = this.#text(`${item.id}.${path}`, shown, value => { if (value.trim() === '') { if (none) set(null); return; } if (/^\d+([.]\d+)?$/u.test(value.trim())) set(Number(value)); }, true), locked = !this.writable;
     return ui.flex({ direction: 'row', width: 'grow', align: 'center', gap: 4, shrink: 0, height: uiFixed(20) }, [ui.text(name, { layout: wide }), ...(was !== undefined && was !== now ? [ui.studio.quiet(`was ${was === null ? 'none' : was / scale}`, { layout: { width: uiFixed(54) } })] : []),
       ui.button({ id: `${id}.less`, label: '', ariaLabel: `${name}: less`, icon: 'minus', size: 'sm', disabled: locked || now === null || now <= least * scale, onPress: () => set((now ?? 0) / scale - step) }), ui.input({ id, label: name, editor, inputMode: 'decimal', size: 'sm', readOnly: locked, ...(none ? { placeholder: none } : {}), layout: { width: uiFixed(48) } }),
@@ -120,7 +121,7 @@ export class ItemScreen implements ContentPage {
   }
   #look(session: ItemSession, item: ItemContentDefinition, width: number, body: number): UiElement[] {
     const { pictures } = this.app, locked = !this.writable, stack = { itemKind: itemKindOf(item.id), quantity: 1 };
-    const name = this.#text(`${item.id}.name`, item.displayName, value => { const next = value.trim(); if (next !== '' && next !== item.displayName) this.#change(session, 'name', [{ ...item, displayName: next }], { more: true }); });
+    const name = this.#text(`${item.id}.name`, item.displayName, value => { const now = session.item(item.id), next = value.trim(); if (now && next !== '' && next !== now.displayName) this.#change(session, 'name', [{ ...now, displayName: next }], { more: true }); });
     const seen = (words: string, picture: UiElement): UiElement => ui.flex({ gap: 4, align: 'center', shrink: 0, width: uiFixed(76) }, [picture, ui.text(words, { align: 'center' })]);
     const top = [row([ui.text('Name', { layout: { width: uiFixed(44) } }), ui.input({ id: 'item.name', label: 'Name', editor: name, readOnly: locked, layout: wide })]),
       row([ui.text('Rarity', { layout: { width: uiFixed(44) } }), ui.select({ id: 'item.rarity', label: 'Rarity', value: item.quality, disabled: locked, options: RARITY.map(value => ({ value, label: plainName(`x.${value}`) })), layout: wide, onChange: quality => this.#change(session, 'rarity', [{ ...item, quality }]) })]),

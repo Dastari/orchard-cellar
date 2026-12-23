@@ -11,7 +11,7 @@ function mapWork(app: StudioFrameApp): Work {
 }
 function contentWork(app: StudioFrameApp): Work | null {
   const { content: page } = app, session = page?.session; if (!page || !session) return null; const { headRevision, conflict, validation } = session.model.snapshot(), many = session.changes.length;
-  return { undoName: session.undoName, redoName: session.redoName, undo: () => session.undo(), redo: () => session.redo(), many, sending: page.goLive.sending, overtaken: conflict !== null, live: `Live: change ${headRevision}`, short: `Live ${headRevision}`, before: page.panel === 'before', wrong: many > 0 ? validation.errors.length : 0, showWrong: () => { page.panel = null; page.toggle('publish'); }, open: panel => page.toggle(panel) };
+  return { undoName: session.undoName, redoName: session.redoName, undo: () => { page.settle(); session.undo(); }, redo: () => session.redo(), many, sending: page.goLive.sending, overtaken: conflict !== null, live: `Live: change ${headRevision}`, short: `Live ${headRevision}`, before: page.panel === 'before', wrong: many > 0 ? validation.errors.length : 0, showWrong: () => { page.panel = null; page.toggle('publish'); }, open: panel => page.toggle(panel) };
 }
 const TOOLS: readonly { readonly id: StudioScreen; readonly name: string }[] = [{ id: 'map', name: 'Map' }, { id: 'items', name: 'Items' }, { id: 'talk', name: 'Talk' }];
 /** Where you are, what you want, what you did last and what waits to go live: the same strip over every tool. */

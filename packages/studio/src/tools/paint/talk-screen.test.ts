@@ -13,7 +13,7 @@ const JOBS = ['talk', 'letters', 'shop', 'quests', 'try', 'check'] as const;
 function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const publish = vi.fn(async () => undefined), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
   const controller = { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } };
-  const app = { root, registry, controller, refresh: vi.fn(), goTo: vi.fn(), go: vi.fn(), items: { show: vi.fn() }, pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined }, map: { backdrop: () => ui.flex({}) } };
+  const app = { root, registry, controller, refresh: vi.fn(), goTo: vi.fn(), go: vi.fn(), items: { show: vi.fn() }, pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, map: { backdrop: () => ui.flex({}) } };
   const model = createItemsTool({ access, kinds: ['npc', 'dialogue'], head: HEAD, history: [] as ContentRevisionRecord[], createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
   const screen = new TalkScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'session', 'get').mockReturnValue(session);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
@@ -36,6 +36,14 @@ describe('the page of what people say', () => {
     press('talk.answer.to'); press('talk.lead.new'); expect(bob().nodes).toHaveLength(many + 1); expect(session.changes).toHaveLength(1); expect(session.undoName).toBe('new letter');
     press('talk.away'); expect(bob().nodes).toHaveLength(many); press('talk.job.talk'); expect(show().find(({ id }) => id === 'talk.first')!.disabled).toBe(true);
     session.undo(); session.undo(); session.undo(); expect(bob()).toEqual(before); expect(session.changes).toHaveLength(0);
+  });
+  it('keeps the shop of a person and of their talk the same', () => {
+    const { app, screen, session, show } = table(), person = () => session.person('npc:farmer_bob')!, talk = () => session.talk('dialogue:farmer_bob')!, before = [person(), talk()]; screen.show('npc:farmer_bob', 'shop');
+    const choose = (...keys: string[]) => { app.root.focus.set(show().find(({ id }) => id === 'talk.shop')!); for (const key of ['Enter', ...keys, 'Enter']) expect(app.root.key({ key }), key).toBe(true); };
+    expect(person().shop).toBeDefined();
+    choose('Home'); expect(person().shop).toBeUndefined(); expect(talk().shop).toBeUndefined(); expect(talk().nodes.some(node => 'frameId' in node)).toBe(false); expect(session.model.snapshot().validation.valid).toBe(true);
+    choose('End'); expect(person().shop).toMatch(/^shop:/u); expect(talk().shop).toBe(person().shop); expect(session.model.snapshot().validation.valid).toBe(true);
+    session.undo(); session.undo(); expect([person(), talk()]).toEqual(before);
   });
   it('plays the talk with the window of the game', () => {
     const { press, screen, show } = table(); screen.show('npc:farmer_bob', 'try'); press('dialogue:jane'); expect(show().some(({ id }) => id === 'dialogue:jane')).toBe(false); press('talk.again'); press('dialogue:goodbye'); press('talk.over.again'); expect(show().some(({ id }) => id === 'dialogue:jane')).toBe(true);

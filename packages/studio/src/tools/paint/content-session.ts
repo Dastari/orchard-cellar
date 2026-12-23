@@ -88,3 +88,5 @@ export function changeWords(diff: DefinitionDiff): string {
   return [...words].join('. ');
 }
 
+/** The same thing without some of its facts. */
+export const without = (value: object, ...facts: readonly string[]): Record<string, unknown> => Object.fromEntries(Object.entries(value).filter(([key]) => !facts.includes(key)));

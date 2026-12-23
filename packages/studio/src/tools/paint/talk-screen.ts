@@ -6,7 +6,7 @@ import type { DefinitionDiff } from '../items/contracts.js';
 import { studioPeopleModel } from '../items/live-model.js';
 import type { StudioFrameApp } from './app.js';
 import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
-import { definitionName, plainName } from './content-session.js';
+import { definitionName, plainName, without } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
 import { answersNow, answerWith, leadsTo, letterName, letterOf, movedAnswer, newAnswer, newLetter, questAnswer, questInTalk, talkFaults, TalkSession, talkTree, tryTalk, withAnswer, withLetter, withoutAnswer, withoutLetter, withQuest, withShopLetter, type TalkQuestState, type TalkTry } from './talk-session.js';
 
@@ -44,17 +44,20 @@ export class TalkScreen implements ContentPage {
   /** The person who says this talk. */
   showTalk(id: string): void { const says = this.session?.people().find(({ dialogue }) => dialogue === id); if (says) this.show(says.id, 'talk'); }
   opens(diff: DefinitionDiff): (() => void) | null { const { id, kind } = changeSubject(this.session!, diff); return kind === 'person' && this.session!.person(id) ? () => this.show(id, 'talk') : null; }
-  toggle(panel: 'publish' | 'before'): void { this.panel = this.panel === panel ? null : panel; this.goLive.sure = false; this.app.refresh(); }
+  toggle(panel: 'publish' | 'before'): void { this.settle(); this.panel = this.panel === panel ? null : panel; this.goLive.sure = false; this.app.refresh(); }
   #leave(): void { this.#letter = null; this.#answer = null; this.#way = []; this.#try = null; this.#choosing = null; }
   #open(job: TalkJob): void { this.job = job; this.#answer = null; this.#choosing = null; this.#try = null; this.app.refresh(); }
   #go(letter: string): void { if (this.#letter && this.#letter !== letter) this.#way.push(this.#letter); this.#letter = letter; this.#answer = null; this.#choosing = null; this.app.refresh(); }
   #back(): void { this.#letter = this.#way.pop() ?? null; this.#answer = null; this.#choosing = null; this.app.refresh(); }
   key(event: KeyboardEvent): boolean {
     const key = event.key.toLowerCase(), { session } = this; if (!session) return false;
-    if (event.ctrlKey || event.metaKey) { if (key === 'z') { if (event.shiftKey) session.redo(); else session.undo(); return true; } if (key === 'y') { session.redo(); return true; } return false; }
+    if (event.ctrlKey || event.metaKey) { if (key === 'z') { this.settle(); if (event.shiftKey) session.redo(); else session.undo(); return true; } if (key === 'y') { session.redo(); return true; } return false; }
     if (event.key === 'Escape') { if (this.#choosing) this.#choosing = null; else if (this.#answer) this.#answer = null; else this.panel = null; this.app.refresh(); return true; }
     if (/^[1-6]$/u.test(key)) { this.#open(JOBS[Number(key) - 1]![0]); return true; } return false;
   }
+  /** What is typed goes into the draft a moment later, when other things may have changed in it. */
+  #now(talk: Talk): Talk { return this.session?.talk(talk.id) ?? talk; }
+  settle(): void { this.#fields.settle(); }
   /** Changes that the game would not read are not taken, and say why. */
   #change(name: string, values: readonly SupportedContentDefinition[], more = false): boolean {
     const session = this.session!; try { return session.change(name, values.map(value => parseContentDefinition(value.kind, value)), { more }); } catch (error: unknown) { session.error = error instanceof Error ? error.message : String(error); this.app.refresh(); return false; }
@@ -64,8 +67,8 @@ export class TalkScreen implements ContentPage {
     const { app, session } = this, { studio } = ui, { width, height } = app.root.viewport, people = session?.people() ?? [], person = people.find(({ id }) => id === this.personId) ?? people[0], talk = session?.talk(person?.dialogue);
     if (!session || !person || !talk) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The people are on their way.')]);
     this.personId = person.id; const letter = letterOf(talk, this.#letter) ?? letterOf(talk, talk.initialNodeId) ?? talk.nodes[0]!; this.#letter = letter.id; if (!letter.choices.some(({ id }) => id === this.#answer)) this.#answer = null;
-    const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), trying = this.job === 'try', left = trying ? all - 378 : Math.round(all * .48), right = all - left - 8, body = Math.min(deep - 64, 380), quests = session.questsOf(person, talk), faults = this.#faults(session, person, talk, quests);
-    const face: UiStudioPictureSource = () => app.pictures.frame(person.actorAsset), page = this.#page(session, person, talk, letter, quests, faults);
+    const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), trying = this.job === 'try', left = trying ? Math.min(260, all - 378) : Math.round(all * .48), right = all - left - 8, body = Math.min(deep - 64, 380), quests = session.questsOf(person, talk), faults = this.#faults(session, person, talk, quests);
+    const face: UiStudioPictureSource = () => app.pictures.person(person.actorAsset), page = this.#page(session, person, talk, letter, quests, faults);
     const windows = trying ? this.#trying(person, talk, quests, face, left - 50, body) : [this.#letterWindow(person, talk, letter, face, left - 50, body),
       ui.window({ id: 'talk.page', title: page.title, frame: this.job === 'talk' || page.close ? 'letter' : this.job === 'shop' ? 'crate' : 'window', ...(page.close ? { onClose: page.close } : {}), layout: { width: uiFixed(right - 50), height: uiFixed(body), gap: 4 }, children: page.children })];
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
@@ -74,21 +77,21 @@ export class TalkScreen implements ContentPage {
     ]);
   }
   #scroll(children: UiElement[]): UiElement { return ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, children); }
-  #face(person: NpcContentDefinition): UiStudioPictureSource { return () => this.app.pictures.frame(person.actorAsset); }
+  #face(person: NpcContentDefinition): UiStudioPictureSource { return () => this.app.pictures.person(person.actorAsset); }
 
   // ---------- the letter ----------
   #letterWindow(person: NpcContentDefinition, talk: Talk, letter: Letter, face: UiStudioPictureSource, width: number, body: number): UiElement {
     const locked = !this.writable, first = letter.id === talk.initialNodeId, key = `${talk.id}.${letter.id}`, small = body < 260;
-    const words = this.#fields.field(`${key}.words`, letter.body, value => { if (value.trim() !== '' && value !== letter.body) this.#change('words', [withLetter(talk, letter.id, { body: value })], true); }, { most: LETTER, lines: true });
-    const speaker = this.#fields.field(`${key}.speaker`, letter.speaker, value => { const next = value.trim(); if (next !== '' && next !== letter.speaker) this.#change('who speaks', [withLetter(talk, letter.id, { speaker: next })], true); });
+    const words = this.#fields.field(`${key}.words`, letter.body, value => { const now = this.#now(talk), old = letterOf(now, letter.id); if (old && value.trim() !== '' && value !== old.body) this.#change('words', [withLetter(now, letter.id, { body: value })], true); }, { most: LETTER, lines: true });
+    const speaker = this.#fields.field(`${key}.speaker`, letter.speaker, value => { const now = this.#now(talk), old = letterOf(now, letter.id), next = value.trim(); if (old && next !== '' && next !== old.speaker) this.#change('who speaks', [withLetter(now, letter.id, { speaker: next })], true); });
     const lead = leadsTo(talk, letter.id);
     return ui.window({ id: 'talk.letter', title: person.displayName, frame: 'letter', layout: { width: uiFixed(width), height: uiFixed(body), gap: 4 }, children: [
       ui.flex({ direction: 'row', gap: 8, width: 'grow', shrink: 0 }, [ui.studio.picture({ label: person.displayName, picture: face, well: true, layout: { width: uiFixed(small ? 52 : 68), height: uiFixed(small ? 60 : 84) } }), ui.flex({ width: 'grow', gap: small ? 2 : 4 }, [
         ui.heading(first ? 'What they say first' : 'What they say here'), ui.text(first ? 'Every talk begins here.' : lead === 0 ? 'No answer leads here yet.' : lead === 1 ? 'One answer leads here.' : `${lead} answers lead here.`, { wrap: true, layout: wide }),
         ...(talk.shop === undefined ? [] : [ui.checkbox({ id: 'talk.opens', label: 'The shop opens here', value: letter.mode === 'shop', disabled: locked, onChange: () => { this.#change('where the shop opens', [withShopLetter(talk, letter.id, letter.mode !== 'shop')]); } })])])]),
-      ui.textArea({ id: 'talk.body', label: 'What they say', editor: words, readOnly: locked, rows: Math.max(3, Math.floor((body - (small ? 124 : 148)) / 11)), layout: { width: 'grow', grow: 1 } }),
-      said('Who speaks', ui.input({ id: 'talk.speaker', label: 'Who speaks', editor: speaker, readOnly: locked, size: 'sm', layout: wide })),
-      row([ui.button({ id: 'talk.back', label: 'Back', icon: 'left', size: 'sm', disabled: this.#way.length === 0, onPress: () => this.#back() }), ui.button({ id: 'talk.first', label: 'To the start', icon: 'turn', size: 'sm', disabled: first, onPress: () => { this.#leave(); this.app.refresh(); } }), ui.spacer(),
+      ui.textArea({ id: 'talk.body', label: 'What they say', editor: words, readOnly: locked, rows: Math.max(3, Math.floor((body - (small ? 130 : 156)) / 10)), layout: { width: 'grow', grow: 1 } }),
+      said('Speaker', ui.input({ id: 'talk.speaker', label: 'Who speaks', editor: speaker, readOnly: locked, size: 'sm', layout: wide })),
+      row([ui.button({ id: 'talk.back', label: 'Back', icon: 'left', size: 'sm', disabled: this.#way.length === 0, onPress: () => this.#back() }), ui.button({ id: 'talk.first', label: 'To the start', icon: 'turn', size: 'sm', disabled: first, onPress: () => { this.#leave(); this.app.refresh(); } }), ui.flex({ width: 'grow' }),
         ...(first || locked ? [] : [ui.button({ id: 'talk.away', label: 'Take away', icon: 'cross', size: 'sm', onPress: () => { if (this.#change(`letter "${letterName(letter)}"`, [withoutLetter(talk, letter.id)])) { this.#way = this.#way.filter(id => id !== letter.id); this.#back(); } } })])]),
     ] });
   }
@@ -100,7 +103,7 @@ export class TalkScreen implements ContentPage {
     if (this.#choosing === 'letter' && this.#answer) return { title: 'Where does it lead?', children: this.#leads(talk, letter, this.#answer), close };
     if (this.job === 'talk' && this.#answer) return { title: 'Answer', children: this.#answerPage(talk, letter, this.#answer, quests), close };
     switch (this.job) {
-      case 'letters': return { title: 'All letters', children: [this.#scroll(talkTree(talk).map(({ letter: entry, deep }, index) => ui.flex({ direction: 'row', width: 'grow', shrink: 0 }, [ui.flex({ width: uiFixed(Math.min(5, deep ?? 0) * 10), shrink: 0 }), ui.studio.row({ id: `talk.letters.${index}`, label: letterName(entry), words: deep === null ? 'Nothing leads to it' : entry.mode === 'shop' ? 'The shop opens' : entry.choices.length === 1 ? '1 answer' : `${entry.choices.length} answers`, picture: { icon: deep === null ? 'warn' : entry.mode === 'shop' ? 'bag' : 'list' }, chosen: entry.id === letter.id, onPress: () => this.#go(entry.id) })])))] };
+      case 'letters': return { title: 'All letters', children: [this.#scroll(talkTree(talk).map(({ letter: entry, deep }, index) => ui.flex({ direction: 'row', width: 'grow', shrink: 0 }, [ui.flex({ width: uiFixed(Math.min(5, deep ?? 0) * 10), shrink: 0 }), ui.studio.row({ id: `talk.letters.${index}`, label: entry.body, words: deep === null ? 'Nothing leads to it' : entry.mode === 'shop' ? 'The shop opens' : entry.choices.length === 1 ? '1 answer' : `${entry.choices.length} answers`, picture: { icon: deep === null ? 'warn' : entry.mode === 'shop' ? 'bag' : 'list' }, chosen: entry.id === letter.id, onPress: () => this.#go(entry.id) })])))] };
       case 'shop': return { title: `${person.displayName} sells`, children: this.#shop(session, person, talk) };
       case 'quests': return { title: 'Quests', children: this.#quests(person, talk, quests) };
       case 'check': return { title: 'Check', children: this.#check(session, talk, faults) };
@@ -116,8 +119,8 @@ export class TalkScreen implements ContentPage {
   }
   #answerPage(talk: Talk, letter: Letter, id: string, quests: readonly QuestContentDefinition[]): UiElement[] {
     const choice = letter.choices.find(entry => entry.id === id)!, locked = !this.writable, at = letter.choices.indexOf(choice), to = letterOf(talk, choice.nextNodeId), { quest } = choice, session = this.session!;
-    const set = (name: string, next: Parameters<typeof withAnswer>[3], more = false) => { this.#change(name, [withAnswer(talk, letter.id, id, next)], more); };
-    const words = this.#fields.field(`${talk.id}.${letter.id}.${id}`, choice.label, value => { if (value.trim() !== '' && value !== choice.label) set('answer', { label: value }, true); }, { most: ANSWER });
+    const set = (name: string, next: Parameters<typeof withAnswer>[3]) => { this.#change(name, [withAnswer(talk, letter.id, id, next)]); };
+    const words = this.#fields.field(`${talk.id}.${letter.id}.${id}`, choice.label, value => { const now = this.#now(talk), old = letterOf(now, letter.id)?.choices.find(entry => entry.id === id); if (old && value.trim() !== '' && value !== old.label) this.#change('answer', [withAnswer(now, letter.id, id, { label: value })], true); }, { most: ANSWER });
     const all = [...new Map([...quests, ...[...session.definitions.values()].filter((entry): entry is QuestContentDefinition => entry.kind === 'quest' && entry.retired !== true)].map(entry => [entry.id, entry])).values()], acts = quest?.requires === 'available' || quest?.requires === 'complete';
     const about = (next: { readonly quest?: string; readonly requires?: TalkQuestState; readonly acts?: boolean; readonly sign?: boolean }) => questAnswer((next.quest ?? quest?.quest) as `quest:${string}`, next.requires ?? quest?.requires ?? 'available', next.acts ?? quest?.action !== undefined, next.sign ?? choice.questMarker !== undefined);
     return [this.#scroll([said('They say', ui.input({ id: 'talk.answer.words', label: 'What the player says', editor: words, readOnly: locked, layout: wide })),
@@ -126,7 +129,7 @@ export class TalkScreen implements ContentPage {
       said('Quest', ui.select({ id: 'talk.answer.quest', label: 'Quest', value: quest?.quest ?? 'none', disabled: locked, options: [{ value: 'none', label: 'None: it always shows' }, ...all.map(entry => ({ value: entry.id as string, label: entry.title }))], layout: wide, onChange: value => set('quest', value === 'none' ? { quest: undefined, questMarker: undefined } : about({ quest: value })) })),
       ...(quest ? [said('It shows', ui.select({ id: 'talk.answer.when', label: 'It shows', value: quest.requires, disabled: locked, options: STATES.map(({ value, label }) => ({ value, label })), layout: wide, onChange: value => set('when it shows', about({ requires: value as TalkQuestState })) })),
         ...(acts ? [ui.checkbox({ id: 'talk.answer.acts', label: quest.requires === 'available' ? 'The quest begins with it' : 'It hands the quest in', value: quest.action !== undefined, disabled: locked, onChange: () => set('what it does', about({ acts: quest.action === undefined })) }), ui.checkbox({ id: 'talk.answer.sign', label: 'With the sign of a quest', value: choice.questMarker !== undefined, disabled: locked, onChange: () => set('sign', about({ sign: choice.questMarker === undefined })) })] : [])] : [])]),
-      row([ui.button({ id: 'talk.answer.up', label: 'Up', icon: 'up', size: 'sm', disabled: locked || at === 0, onPress: () => { this.#change('order', [movedAnswer(talk, letter.id, id, -1)]); } }), ui.button({ id: 'talk.answer.down', label: 'Down', icon: 'down', size: 'sm', disabled: locked || at === letter.choices.length - 1, onPress: () => { this.#change('order', [movedAnswer(talk, letter.id, id, 1)]); } }), ui.spacer(),
+      row([ui.button({ id: 'talk.answer.up', label: 'Up', icon: 'up', size: 'sm', disabled: locked || at === 0, onPress: () => { this.#change('order', [movedAnswer(talk, letter.id, id, -1)]); } }), ui.button({ id: 'talk.answer.down', label: 'Down', icon: 'down', size: 'sm', disabled: locked || at === letter.choices.length - 1, onPress: () => { this.#change('order', [movedAnswer(talk, letter.id, id, 1)]); } }), ui.flex({ width: 'grow' }),
         ui.button({ id: 'talk.answer.away', label: 'Take away', icon: 'cross', size: 'sm', disabled: locked, onPress: () => { if (this.#change(`answer "${choice.label}"`, [withoutAnswer(talk, letter.id, id)])) { this.#answer = null; this.app.refresh(); } } })])];
   }
   #leads(talk: Talk, letter: Letter, id: string): UiElement[] {
@@ -135,13 +138,13 @@ export class TalkScreen implements ContentPage {
     return [ui.input({ id: 'talk.lead.search', label: 'Find', placeholder: 'A word from the letter', editor: this.#search, layout: wide }), this.#scroll([
       studio.row({ id: 'talk.lead.new', label: 'A new letter', words: 'Write what they say next', picture: { icon: 'plus' }, onPress: () => { const made = newLetter(talk, letter.speaker, 'What do I say here?', letter.choices.find(choice => choice.id === id)!.label); if (this.#change('new letter', [withAnswer({ ...made.talk, nodes: made.talk.nodes.map(node => node.id === made.id ? { ...node, choices: [{ id: 'goodbye', label: 'Goodbye.', nextNodeId: null }] } : node) }, letter.id, id, { nextNodeId: made.id })])) this.#go(made.id); } }),
       studio.row({ id: 'talk.lead.end', label: 'The talk ends', picture: { icon: 'stop' }, chosen: now === null, onPress: () => lead(null) }),
-      ...found.map(({ letter: entry }, index) => studio.row({ id: `talk.lead.${index}`, label: letterName(entry), words: entry.body, picture: { icon: entry.mode === 'shop' ? 'bag' : 'list' }, chosen: entry.id === now, onPress: () => lead(entry.id) }))])];
+      ...found.map(({ letter: entry }, index) => studio.row({ id: `talk.lead.${index}`, label: entry.body, words: entry.choices.length === 1 ? '1 answer' : `${entry.choices.length} answers`, picture: { icon: entry.mode === 'shop' ? 'bag' : 'list' }, chosen: entry.id === now, onPress: () => lead(entry.id) }))])];
   }
   #shop(session: TalkSession, person: NpcContentDefinition, talk: Talk): UiElement[] {
     const { pictures } = this.app, shop = person.shop ? session.definitions.get(person.shop) : undefined, offers = shop?.kind === 'shop' ? shop.offers : [], locked = !this.writable || !this.#may('/author/npcs');
     const keepers = session.people(), shops = [...session.definitions.values()].filter(entry => entry.kind === 'shop').map(entry => ({ value: entry.id as string, label: `Shop of ${keepers.find(other => other.shop === entry.id)?.displayName ?? plainName(entry.id)}` }));
     // The person and the talk both name the shop. They are kept the same here.
-    const take = (value: string) => { const { shop: _mine, ...alone } = person, { shop: _said, ...quiet } = talk; this.#change('shop', value === 'none' ? [alone, { ...quiet, nodes: talk.nodes.reduce((next, node) => withShopLetter(next, node.id, false), quiet as Talk).nodes }] as SupportedContentDefinition[] : [{ ...person, shop: value }, { ...talk, shop: value }] as SupportedContentDefinition[]); };
+    const take = (value: string) => { const quiet = without(talk, 'shop') as unknown as Talk; this.#change('shop', value === 'none' ? [without(person, 'shop') as unknown as NpcContentDefinition, talk.nodes.reduce((next, node) => withShopLetter(next, node.id, false), quiet)] : [{ ...person, shop: value as `shop:${string}` }, { ...talk, shop: value as `shop:${string}` }]); };
     return [said('Which one', ui.select({ id: 'talk.shop', label: 'Which shop', value: person.shop ?? 'none', disabled: locked, options: [{ value: 'none', label: 'None' }, ...shops], layout: wide, onChange: take })),
       this.#scroll(offers.length === 0 ? [ui.text('This person sells nothing.')] : offers.map(({ item }) => { const thing = session.definitions.get(item); return ui.studio.row({ id: `talk.offer.${item}`, label: definitionName(thing, item), picture: pictures.item(item), after: thing?.kind === 'item' ? String(thing.economy.buy ?? '') : '', onPress: () => { this.app.items.show(item, 'found'); this.app.go('items'); } }); })),
       ui.studio.quiet('What is sold is ticked at each item.', { layout: wide })];
@@ -166,7 +169,7 @@ export class TalkScreen implements ContentPage {
   #trying(person: NpcContentDefinition, talk: Talk, quests: readonly QuestContentDefinition[], face: UiStudioPictureSource, width: number, body: number): UiElement[] {
     const { pictures } = this.app, now = this.#try && (this.#try.letter === null || letterOf(talk, this.#try.letter)) ? this.#try : tryTalk(talk, this.#try?.quests), letter = letterOf(talk, now.letter), to = (next: TalkTry) => { this.#try = next; this.app.refresh(); }; this.#try = now;
     const again = () => to(tryTalk(talk, now.quests)), sign = (marker: 'offer' | 'complete' | undefined) => marker ? pictures.asset(`icon_cf_quest_${marker}`) : undefined;
-    return [ui.window({ id: 'talk.as', title: 'Try it', frame: 'notice', layout: { width: uiFixed(width), height: uiFixed(body), gap: 4 }, children: [this.#scroll([ui.fact({ name: 'Letters heard', value: `${now.heard.length} of ${talk.nodes.length}` }), ...(letter?.mode === 'shop' ? [ui.fact({ icon: 'bag', name: 'The shop opens', value: 'Now', tone: 'good' })] : []),
+    return [ui.window({ id: 'talk.as', title: 'Try it', frame: 'notice', layout: { width: uiFixed(width), height: uiFixed(Math.min(body, 260)), gap: 4 }, children: [this.#scroll([ui.fact({ name: 'Letters heard', value: `${now.heard.length} of ${talk.nodes.length}` }), ...(letter?.mode === 'shop' ? [ui.fact({ icon: 'bag', name: 'The shop opens', value: 'Now', tone: 'good' })] : []),
       ...(quests.length === 0 ? [] : [ui.heading('As if')]), ...quests.flatMap(quest => [ui.text(quest.title, { wrap: true, layout: wide }), ui.select({ id: `talk.as.${quest.id}`, label: quest.title, value: now.quests[quest.id] ?? 'available', options: STATES.map(({ value, now: label }) => ({ value, label })), layout: wide, onChange: value => to({ ...now, letter: now.letter ?? talk.initialNodeId, quests: { ...now.quests, [quest.id]: value as TalkQuestState } }) })])]),
       ui.button({ id: 'talk.again', label: 'From the start', icon: 'turn', size: 'md', layout: wide, onPress: again }), ...(letter ? [ui.button({ id: 'talk.change', label: 'Change this letter', icon: 'wrench', size: 'md', layout: wide, onPress: () => { this.job = 'talk'; this.#try = null; this.#go(letter.id); } })] : [])] }),
     ...(letter ? [ui.studio.talk({ face, onClose: () => to({ ...now, letter: null }), onChoose: id => to(answerWith(talk, now, id)), model: { id: letter.id, speaker: letter.speaker, body: letter.body, choices: answersNow(talk, now).map(({ id, label, tone, questMarker }) => { const marker = sign(questMarker); return { id, label, ...(tone && tone !== 'normal' ? { tone: tone === 'accept' ? 'success' as const : 'danger' as const } : {}), ...(marker ? { marker } : {}) }; }) } })]

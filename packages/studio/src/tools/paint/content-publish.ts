@@ -32,6 +32,8 @@ export interface ContentPage {
   readonly name: string; readonly about: string;
   panel: string | null; news: { readonly title: string; readonly words: string; readonly state: 'ready' | 'needs' } | null;
   toggle(panel: 'publish' | 'before'): void;
+  /** What was typed last goes into the draft. */
+  settle(): void;
   /** Shows what was changed on this page. Null: it does not stand on it. */
   opens(diff: DefinitionDiff): (() => void) | null;
 }
@@ -65,7 +67,7 @@ const count = (many: number, one: string, more: string): string => `${many} ${ma
 const row = (children: UiElement[]): UiElement => ui.flex({ direction: 'row', gap: 4, width: 'grow', align: 'center', shrink: 0 }, children);
 const bad = (screen: ContentPage, error: string): UiElement => ui.studio.note({ id: `${screen.name}.publish.error`, state: 'refused', width: WIDE, title: 'Not live', words: error });
 function changePicture(screen: ContentPage, session: ContentSession, { id, kind }: { readonly id: string; readonly kind: string }): UiStudioPictureSource {
-  const { pictures } = screen.app, person = kind === 'person' ? session.definitions.get(id) : undefined; return kind === 'item' ? pictures.item(id) : person?.kind === 'npc' ? () => pictures.frame(person.actorAsset) : { icon: 'bag' };
+  const { pictures } = screen.app, person = kind === 'person' ? session.definitions.get(id) : undefined; return kind === 'item' ? pictures.item(id) : person?.kind === 'npc' ? () => pictures.person(person.actorAsset) : { icon: 'bag' };
 }
 function changeRows(screen: ContentPage, session: ContentSession, diffs: readonly DefinitionDiff[], id: string, open: boolean, most: number): UiElement {
   return ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(most, Math.max(1, diffs.length)) * 26) }, diffs.slice(0, 200).map((diff, index) => { const subject = changeSubject(session, diff), opens = open ? screen.opens(diff) : null;

@@ -1,5 +1,5 @@
 import { resolveObjectAppearance, type ContentRegistry, type MapPrefabDocumentV2 } from '@orchard/sim';
-import type { OverworldArt } from '@orchard/engine';
+import { opaquePortraitFrame, type OverworldArt } from '@orchard/engine';
 import { loadGeneratedAsset, selectAtlasFrame, uiSlotArtByNeed, type LoadedAsset, type UiStudioImage, type UiStudioItem } from '@orchard/ui/studio';
 import { terrainPicture, type TerrainSample } from '../map/terrain-picture.js';
 
@@ -27,6 +27,10 @@ export class StudioPictures {
     const meta = asset.metadata, frame = (group === undefined ? null : meta.states?.[group] ?? selectAtlasFrame(meta, group, index)) ?? selectAtlasFrame(meta, 'base', 0) ?? selectAtlasFrame(meta, 'idle', 0)
       ?? Object.values(meta.states ?? {})[0] ?? Object.values(meta.variants ?? {})[0]?.[0] ?? Object.values(meta.animations)[0]?.[0];
     return frame ? { image: asset.image, frame } : undefined;
+  }
+  /** Somebody as large as the place for them allows: without the empty edges of their frame. */
+  person(name: string): UiStudioImage | undefined {
+    const asset = this.asset(name), meta = asset?.metadata, frame = meta && (selectAtlasFrame(meta, 'idle_down', 0) ?? selectAtlasFrame(meta, 'idle', 0) ?? selectAtlasFrame(meta, 'base', 0)); return asset && frame ? { image: asset.image, frame: opaquePortraitFrame(asset, frame) } : this.frame(name);
   }
   prefab(prefab: MapPrefabDocumentV2): UiStudioImage | undefined {
     const base = prefab.placements.reduce<(typeof prefab.placements)[number] | undefined>((best, one) => best ?? one, undefined); if (!base) return undefined;

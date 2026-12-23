@@ -10,12 +10,12 @@ import { createItemsTool, ITEMS_TOOL_ENGINE_VERSION, type ItemsToolModel } from 
 /** A draft of content: what it may change, whose right it needs, and the name it is kept under on this computer. */
 interface ContentDraft { readonly name: string; readonly tools: readonly string[]; readonly kinds: readonly SupportedContentKind[]; readonly key?: string }
 const ITEMS: ContentDraft = { name: 'Items', tools: ['items'], kinds: ITEMS_TOOL_CONTENT_KINDS };
-const PEOPLE: ContentDraft = { name: 'People', tools: ['dialogue-graph', 'npc-studio'], kinds: ['npc', 'dialogue'], key: 'orchard:studio:people-draft' };
+const PEOPLE: ContentDraft = { name: 'People', tools: ['dialogue-graph', 'npc-studio', 'quest-editor'], kinds: ['npc', 'dialogue', 'quest'], key: 'orchard:studio:people-draft' };
 
 /** The draft of items, recipes, processes and shops. The page of the new frame and the item editor of before hold the same one,
  * so neither can overwrite what was done in the other. */
 export const studioItemsModel = (controller: StudioShellController, routeAccess: StudioAccess): ItemsToolModel => modelOf(controller, routeAccess, ITEMS);
-/** The draft of people and of what they say. */
+/** The draft of people, of what they say and of their quests: the letters of a quest stand in the talk of a person, so all three go live in one step. */
 export const studioPeopleModel = (controller: StudioShellController, routeAccess: StudioAccess): ItemsToolModel => modelOf(controller, routeAccess, PEOPLE);
 
 function modelOf(controller: StudioShellController, routeAccess: StudioAccess, draft: ContentDraft): ItemsToolModel {
