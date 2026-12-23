@@ -56,6 +56,7 @@ describe('the deed in the hand', () => {
     expect(seen.has('60,33')).toBe(true);
   });
   it('speaks in short lines', () => {
+    expect(farmPlotWords({ notes: [{ feature: 'wood', side: 'everywhere' }], free: 1444, most: 1444, soil: 1444, trees: 200 })).toEqual(['Woods all over', 'Room to build once felled: 100%']);
     expect(farmPlotWords({ notes: [{ feature: 'cliff', side: 'north' }, { feature: 'stair', side: 'north' }], free: 1400, most: 1444, soil: 700, trees: 0 })).toEqual(['Cliff in the north, with a stair', 'Room to build: 96%', 'Good soil: 50%']);
     expect(farmPlotWords({ notes: [], free: 1444, most: 1444, soil: 0, trees: 0 })).toEqual(['Open land', 'Room to build everywhere', 'Crops need a garden bed here']);
   });

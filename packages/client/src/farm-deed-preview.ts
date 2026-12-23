@@ -103,14 +103,15 @@ export function drawFarmPlot(context: CanvasRenderingContext2D, { plot, allowed 
     for (let n = 0; n < FARM_PLOT; n += 1) {
       for (const [row, down] of [[0, inset], [last, size - width - inset]] as const) {
         const [x, y] = at(plot.tileX + n, plot.tileY + row);
-        context.fillRect(x, y + down, size, width);
+        const from = n === 0 ? inset : 0, to = n === last ? size - inset : size;
+        context.fillRect(x + from, y + down, to - from, width);
         if (n === last) continue;
         const next = at(plot.tileX + n + 1, plot.tileY + row)[1];
         if (next !== y) context.fillRect(x + size - (width >> 1), Math.min(y, next) + down, width, Math.abs(next - y) + width);
       }
       for (const [column, along] of [[0, inset], [last, size - width - inset]] as const) {
-        const [x, y] = at(plot.tileX + column, plot.tileY + n), end = n === last ? y + size : at(plot.tileX + column, plot.tileY + n + 1)[1];
-        if (end > y) context.fillRect(x + along, y, width, end - y);
+        const [x, y] = at(plot.tileX + column, plot.tileY + n), from = n === 0 ? y + inset : y, to = n === last ? y + size - inset : at(plot.tileX + column, plot.tileY + n + 1)[1];
+        if (to > from) context.fillRect(x + along, from, width, to - from);
       }
     }
   }

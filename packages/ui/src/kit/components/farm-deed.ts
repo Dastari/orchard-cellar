@@ -14,22 +14,22 @@ export interface UiFarmDeedModel {
   /** Null while it is being drawn. */
   readonly picture: UiFarmDeedPicture | null;
 }
-/** Side of the square of land in the picture, and the room above it for treetops and heights. */
+/** Side of the square of land in the picture, and the most room above it for treetops and heights. */
 export const UI_FARM_DEED_LAND = 120, UI_FARM_DEED_HEAD = 18, UI_FARM_DEED_WIDTH = UI_FARM_DEED_LAND + 16;
-const HEIGHT = UI_FARM_DEED_LAND + UI_FARM_DEED_HEAD;
 
 const inked = (text: string, ink: string): UiElement => { const node = uiText(text, { wrap: true, layout: { width: 'grow' } }); node.setProps({ ink }); return node; };
 function parts(model: UiFarmDeedModel): UiElement[] {
   const { picture } = model, lines = model.lines.map(line => inked(line, model.refused ? UI_ITEM_INKS.unmet : UI_ITEM_INKS.body));
   const title = inked(model.title, model.refused ? UI_ITEM_INKS.unmet : UI_ITEM_INKS.flavour);
   if (model.refused) return [title, ...lines];
-  return [title, new UiElement({ kind: 'farm-deed-picture', label: 'The farm this place gives', style: { width: uiFixed(UI_FARM_DEED_LAND), height: uiFixed(HEIGHT), shrink: 0 },
+  const height = Math.min(picture?.height ?? UI_FARM_DEED_LAND, UI_FARM_DEED_LAND + UI_FARM_DEED_HEAD);
+  return [title, new UiElement({ kind: 'farm-deed-picture', label: 'The farm this place gives', style: { width: uiFixed(UI_FARM_DEED_LAND), height: uiFixed(height), shrink: 0 },
     paint({ rect }, { context }) {
-      if (picture === null) { context.fillStyle = 'rgba(255, 255, 255, 0.06)'; context.fillRect(rect.x, rect.y + UI_FARM_DEED_HEAD, UI_FARM_DEED_LAND, UI_FARM_DEED_LAND); return; }
+      if (picture === null) { context.fillStyle = 'rgba(255, 255, 255, 0.06)'; context.fillRect(rect.x, rect.y, UI_FARM_DEED_LAND, UI_FARM_DEED_LAND); return; }
       context.save();
       context.beginPath(); context.rect(rect.x, rect.y, rect.width, rect.height); context.clip();
       context.imageSmoothingEnabled = false;
-      context.drawImage(picture.image, rect.x, rect.y + HEIGHT - picture.height, picture.width, picture.height);
+      context.drawImage(picture.image, rect.x, rect.y + height - picture.height, picture.width, picture.height);
       context.restore();
     } }), ...lines];
 }

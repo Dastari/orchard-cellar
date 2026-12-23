@@ -45,10 +45,10 @@ export function farmLandTones(kind: string): Tones | null {
   const known = BIOMES[kind] ?? kind, water = known.startsWith('water:'), list = water ? WATERS : GROUNDS, name = known.slice(known.indexOf(':') + 1);
   return Object.hasOwn(list, name) ? list[name]! : null;
 }
-/** Rock takes its colour from the land it carries: sand and earth stand on warm rock, snow on blue, ash on black. */
+/** Rock takes its colour from the land it carries: most lands stand on warm brown rock, snow on blue, ash on black. */
 const ROCKS: readonly (readonly [RegExp, Tones])[] = ([
-  [/desert|dunes|beach|coastal|gravel|clay|dirt|redearth/u, '9c6249 cf9a72 5f2f2e'], [/snow|frozen|ice/u, '889eb8 d8e6f0 41567a'], [/ash|cinder|blacksand|lavarock|sulphur/u, '454458 7e7d8d 1e1d2e'],
-  [/shroom|threads|spore/u, '76659c b7a8d3 3c2f5f'], [/peat|mud|bogmoss|reedland|leaffloor|jmoss/u, '435146 808a6d 20282a'], [/./u, '6c8177 b2b6ac 3d4c55'],
+  [/snow|frozen|ice/u, '889eb8 d8e6f0 41567a'], [/ash|cinder|blacksand|lavarock|sulphur/u, '454458 7e7d8d 1e1d2e'],
+  [/shroom|threads|spore/u, '76659c b7a8d3 3c2f5f'], [/peat|mud|bogmoss|reedland|leaffloor|jmoss/u, '435146 808a6d 20282a'], [/./u, '9c6249 cf9a72 5f2f2e'],
 ] as const).map(([land, text]) => [land, tones(text)]);
 const rockOf = (kind: string): Tones => ROCKS.find(([land]) => land.test(kind))![1];
 
@@ -146,5 +146,9 @@ export function paintFarmLand(land: FarmLand, plot: FarmPlotPlace, trees: readon
       if (x >= left && x < left + TILES && y >= top) layMiniature(rgba, W, height, picture, (x - left) * C + (C >> 1), head + v + 1 - (farmLevelAt(land, x, y) - low) * C);
     }
   }
-  return { width: W, height, head, rgba };
+  // Rows at the back in which nothing stands are cut off, in pairs, because the interface shows two of these pixels as one.
+  let empty = 0;
+  while (empty < head && rgba[empty * W * 4 + 3] === 0 && rgba.subarray(empty * W * 4, (empty + 1) * W * 4).every(value => value === 0)) empty += 1;
+  empty -= empty % 2;
+  return { width: W, height: height - empty, head: head - empty, rgba: rgba.slice(empty * W * 4) };
 }

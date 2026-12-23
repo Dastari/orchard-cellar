@@ -18,7 +18,8 @@ export function farmPlotWords({ notes, free, most, soil }: FarmPlotNotes): reado
   const lines: string[] = [], stair = notes.some(({ feature }) => feature === 'stair');
   for (const { feature, side } of notes) if (feature !== 'stair') lines.push(`${WHAT[feature]} ${WHERE[side]}${feature === 'cliff' && stair ? ', with a stair' : ''}`);
   if (lines.length === 0) lines.push('Open land');
-  lines.push(free === most ? 'Room to build everywhere' : `Room to build: ${Math.floor(free * 100 / most)}%`);
+  const wood = notes.some(({ feature, side }) => feature === 'wood' && side === 'everywhere');
+  lines.push(wood ? `Room to build once felled: ${Math.floor(free * 100 / most)}%` : free === most ? 'Room to build everywhere' : `Room to build: ${Math.floor(free * 100 / most)}%`);
   const good = free === 0 ? 0 : soil / free;
   if (good < .05) lines.push('Crops need a garden bed here');
   else if (good < .95) lines.push(`Good soil: ${Math.round(good * 100)}%`);

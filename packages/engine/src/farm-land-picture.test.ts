@@ -18,7 +18,7 @@ describe('the small picture of a farm', () => {
   it('fills the whole square, and grows at the top with the height of the land', () => {
     const flat = paint({}), hill = paint({ level: (_, y) => y < 12 ? 2 : 0 });
     expect([flat.width, flat.height - flat.head]).toEqual([SIDE, SIDE]);
-    expect(hill.head - flat.head).toBe(2 * C);
+    expect([flat.head, hill.head]).toEqual([0, 2 * C]);
     for (const { rgba, head, width } of [flat, hill]) for (let i = (head * width) * 4 + 3; i < rgba.length; i += 4) expect(rgba[i]).toBe(255);
   });
   it('shows water where the water is, and a tree where one stands', () => {
