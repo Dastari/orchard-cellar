@@ -9,6 +9,7 @@ import {
   serializeContentDefinitionForTransport,
   type ContentValidationReport,
   type ItemContentDefinition,
+  type SupportedContentKind,
   type SupportedContentDefinition,
 } from '@orchard/sim';
 import type {
@@ -56,6 +57,8 @@ export interface CreateItemsToolOptions {
   readonly persistence?: ItemsDraftPersistenceAdapter;
   readonly assetPicker?: ItemsAssetPickerAdapter;
   readonly createPublishAdapter?: ItemsPublishAdapterFactory;
+  /** What this draft may change. Items, recipes, processes and shops when it does not say. */
+  readonly kinds?: readonly SupportedContentKind[];
 }
 
 function rows(definitions: readonly SupportedContentDefinition[]) {
@@ -112,16 +115,12 @@ export function verifyItemsContentHeadSnapshot(head: ItemsContentHeadSnapshot): 
   return verified;
 }
 
-function editableKind(kind: string): kind is ItemsToolContentKind {
-  return (ITEMS_TOOL_CONTENT_KINDS as readonly string[]).includes(kind);
-}
-
-function parseEditableDefinition(value: unknown): SupportedContentDefinition {
+function parseEditableDefinition(value: unknown, kinds: readonly string[]): SupportedContentDefinition {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error('invalid_items_definition');
   }
   const kind = (value as { readonly kind?: unknown }).kind;
-  if (typeof kind !== 'string' || !editableKind(kind)) throw new Error('unsupported_items_definition_kind');
+  if (typeof kind !== 'string' || !kinds.includes(kind)) throw new Error('unsupported_items_definition_kind');
   return parseContentDefinition(kind, value);
 }
 
@@ -184,7 +183,7 @@ function serializeDraft(
   return JSON.stringify(document);
 }
 
-function parseDraft(value: string): ItemsDraftDocument {
+function parseDraft(value: string, kinds: readonly string[]): ItemsDraftDocument {
   let decoded: unknown;
   try {
     decoded = JSON.parse(value) as unknown;
@@ -205,7 +204,7 @@ function parseDraft(value: string): ItemsDraftDocument {
     formatVersion: 1,
     baseRevision: source.baseRevision,
     baseContentHash: source.baseContentHash,
-    upserts: source.upserts.map(parseEditableDefinition),
+    upserts: source.upserts.map((entry) => parseEditableDefinition(entry, kinds)),
     deletes: [...source.deletes],
   };
 }
@@ -225,6 +224,7 @@ interface ValidatedDraft {
 
 export class ItemsToolModel {
   readonly #access: ItemsToolAccess;
+  readonly #kinds: readonly string[];
   readonly #adapter: ItemsPublishAdapter | null;
   readonly #persistence: ItemsDraftPersistenceAdapter | null;
   readonly #assetPicker: ItemsAssetPickerAdapter | null;
@@ -241,6 +241,7 @@ export class ItemsToolModel {
 
   constructor(options: CreateItemsToolOptions) {
     this.#access = options.access;
+    this.#kinds = options.kinds ?? ITEMS_TOOL_CONTENT_KINDS;
     this.#remoteHead = verifyItemsContentHeadSnapshot(options.head ?? createItemsContentHeadSnapshot());
     this.#baseDefinitions = this.#remoteHead.definitions;
     this.#baseRevision = this.#remoteHead.revision;
@@ -310,9 +311,12 @@ export class ItemsToolModel {
     });
   }
 
+  /** A definition the way the draft found it; null when it is new. */
+  liveDefinition(id: string): SupportedContentDefinition | null { return this.#baseDefinitions.find((definition) => definition.id === id) ?? null; }
+
   definitions(kind?: ItemsToolContentKind, query = ''): readonly SupportedContentDefinition[] {
     const terms = query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
-    return this.snapshot().definitions.filter((definition) => editableKind(definition.kind))
+    return this.snapshot().definitions.filter((definition) => this.#kinds.includes(definition.kind))
       .filter((definition) => kind === undefined || definition.kind === kind)
       .filter((definition) => {
         const haystack = `${definition.id} ${definitionLabel(definition)} ${JSON.stringify(definition)}`.toLocaleLowerCase();
@@ -342,7 +346,7 @@ export class ItemsToolModel {
 
   upsertDefinitions(values: readonly unknown[]): ItemsToolSnapshot {
     this.#assertEditable();
-    const parsed = values.map(parseEditableDefinition);
+    const parsed = values.map((value) => parseEditableDefinition(value, this.#kinds));
     for (const definition of parsed) {
       this.#upserts.set(definition.id, definition);
       this.#deletes.delete(definition.id);
@@ -387,7 +391,7 @@ export class ItemsToolModel {
     this.#assertEditable();
     const definition = this.snapshot().definitions.find((entry) => entry.id === id);
     const target = this.snapshot().definitions.find((entry) => entry.id === replacement);
-    if (definition === undefined || !editableKind(definition.kind)) throw new Error(`items_definition_not_found:${id}`);
+    if (definition === undefined || !this.#kinds.includes(definition.kind)) throw new Error(`items_definition_not_found:${id}`);
     if (target === undefined || target.kind !== definition.kind || id === replacement) {
       throw new Error('invalid_retirement_replacement');
     }
@@ -413,7 +417,7 @@ export class ItemsToolModel {
     this.#assertEditable();
     const encoded = this.#persistence?.load(ITEMS_TOOL_DRAFT_KEY);
     if (encoded === null || encoded === undefined) return this.snapshot();
-    const draft = parseDraft(encoded);
+    const draft = parseDraft(encoded, this.#kinds);
     this.#upserts.clear();
     this.#deletes.clear();
     for (const definition of draft.upserts) this.#upserts.set(definition.id, definition);

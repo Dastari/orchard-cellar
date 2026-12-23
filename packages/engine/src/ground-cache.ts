@@ -538,8 +538,11 @@ export function authoredGrassFringeLayersAt(terrain: TerrainArray, tileX: number
   const height=terrainElevationAt(terrain,tileX,tileY);
   const neighbor=(dx:number,dy:number)=>{
     const x=tileX+dx,y=tileY+dy;
-    if(!groundTileInsideTerrain(terrain,x,y)||!vegetated(terrainBiomeAt(terrain,x,y))||terrainElevationAt(terrain,x,y)!==height)return null;
-    const family=familyAt(x,y);return own!==null&&family>=own?null:family;
+    if(!groundTileInsideTerrain(terrain,x,y)||terrainElevationAt(terrain,x,y)!==height)return null;
+    // A river and its banks lie on the first grass whatever grows beside them, so another grass meets that one here.
+    const other=terrainBiomeAt(terrain,x,y),river=own!==null&&(other==='freshwater'||other==='waterfall');
+    if(!river&&!vegetated(other))return null;
+    const family=river?'grass_1':familyAt(x,y);return own!==null&&family>=own?null:family;
   };
   const all=[neighbor(0,-1),neighbor(1,0),neighbor(0,1),neighbor(-1,0),neighbor(-1,-1),neighbor(1,-1),neighbor(-1,1),neighbor(1,1)];
   if(own===null&&!all.some(family=>family!==null&&family!=='grass_1'))return null;
