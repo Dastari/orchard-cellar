@@ -6,9 +6,10 @@ import { ui, uiFixed, UiRoot, type UiElement, UiTextBridge, type UiLabWorld, Can
   loadUiKitArt, loadStudioSpatialArt, loadUiLab, studioToolIcon,
   type UiPoint, type UiRect, type UiKitArt, type UiWorkbenchRegion, type StudioSpatialArt } from '@orchard/ui/studio';
 import { StudioShellController } from './controller.js';
+import type { StudioShellPlace } from './studio-host.js';
 import { studioConnectionStatus } from './connection-status.js';
 import { studioLiveContentSnapshot } from './live-content-readiness.js';
-import { studioDrawerContent, studioStackOperationControls, studioWorkspaceToolbar } from './workspace-controls.js';
+import { studioDrawerColumn, studioDrawerContent, studioStackOperationControls, studioWorkspaceToolbar } from './workspace-controls.js';
 import { clampStudioDrawerWidth, persistStudioWorkspaceView, restoreStudioWorkspaceView, studioWorkspaceLayoutDocks, studioWorkspaceViewFromDocks, type StudioWorkspaceView } from './workspace-layout.js';
 import { studioMapLoadError, studioMapLoadStatus } from './map-load-status.js';
 import { StudioShortcutMap } from './shortcuts.js';
@@ -154,16 +155,22 @@ export class StudioShellApp {
   #uiPointerOwner: number | null = null;
   #pendingFocusId: string | null = null;
   #pendingFocusSource: 'keyboard' | 'pointer' = 'keyboard';
+  /** Off when only the tool was built anew: the focus goes back to its place, but the panel stays where it was scrolled to. */
+  #pendingFocusReveal = true;
   #shellLayout = '';
   #palette: ReturnType<typeof studioCommandDialog> | null = null;
   constructor(private readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController,
-    private readonly canvasTools: StudioCanvasToolRegistry = defaultStudioCanvasToolRegistry) {}
+    private readonly canvasTools: StudioCanvasToolRegistry = defaultStudioCanvasToolRegistry,
+    private readonly place: StudioShellPlace | null = null) {}
+  /** The map editor of before has another address here, because the new one stands under its own. */
+  private readonly routeOf = (path: string): string => this.place?.routeOf(path) ?? (path === '/' ? '/build/map' : path);
+  private readonly addressOf = (route: string): string => this.place?.addressOf(route) ?? route;
 
   mount(): void {
     try { const saved = JSON.parse(sessionStorage.getItem(DRAWER_WIDTHS_KEY) ?? 'null') as { left?: unknown; right?: unknown } | null;
       if (saved) this.#drawerWidths = { left: clampStudioDrawerWidth(saved.left, 270), right: clampStudioDrawerWidth(saved.right, 286) };
     } catch { /* Optional session storage. */ }
-    this.controller.navigate(location.pathname === '/' ? '/build/map' : location.pathname);
+    this.controller.navigate(this.routeOf(location.pathname));
     this.restoreLayoutSession(this.controller.activeRoute().path);
     const { signal } = this.#abort;
     this.controller.notifications.subscribe(() => this.schedule(), signal);
@@ -176,7 +183,7 @@ export class StudioShellApp {
     this.canvas.addEventListener('keyup', event => { if (event.key === ' ') this.#spaceHeld = false; }, { signal });
     this.canvas.addEventListener('wheel', this.wheel, { signal, passive: false });
     this.canvas.addEventListener('orchard:studio-inspect', event => { const read = (event as CustomEvent<unknown>).detail; if (typeof read === 'function') read({ route: this.controller.activeRoute().path, elements: inspectUiElements(this.#root.tree), regions: this.#regions, ...(this.#kitLab ? { lab: this.#kitLab.inspect() } : {}) }); }, { signal });
-    window.addEventListener('popstate', () => { this.controller.navigate(location.pathname); this.restoreLayoutSession(this.controller.activeRoute().path); this.render(); }, { signal });
+    window.addEventListener('popstate', () => { this.controller.navigate(this.routeOf(location.pathname)); this.restoreLayoutSession(this.controller.activeRoute().path); this.render(); }, { signal });
     const updateViewport = () => { this.canvas.style.maxHeight = studioViewportLimit(window.visualViewport); };
     window.visualViewport?.addEventListener('resize', updateViewport, { signal });
     updateViewport();
@@ -250,7 +257,7 @@ export class StudioShellApp {
     this.#root.arrange();
     if (this.#dirtyTools && !this.#palette?.dialog.visible && this.#uiPointerOwner === null && !this.#root.entries().some(({element}) => element.kind === 'popover' && element.visible)) { this.#dirtyTools = false; this.buildTools(); this.#root.arrange(); }
     if (this.#pendingFocusId) { const target = this.#root.entries().find(({ element }) => element.id === this.#pendingFocusId)?.element;
-      if (target) this.#root.focus.set(target,this.#pendingFocusSource); this.#pendingFocusId = null; this.#pendingFocusSource = 'keyboard'; }
+      if (target) this.#root.focus.set(target,this.#pendingFocusSource,this.#pendingFocusReveal); this.#pendingFocusId = null; this.#pendingFocusSource = 'keyboard'; this.#pendingFocusReveal = true; }
     const context = this.canvas.getContext('2d', { alpha: false }); if (!context) throw new Error('studio_shell_canvas_context_unavailable');
     this.#root.draw(context); this.#bridge.sync();
     this.canvas.dataset['canvasReady'] = 'true'; this.canvas.dataset['canvasRoute'] = route.path;
@@ -268,7 +275,6 @@ export class StudioShellApp {
   }
   private buildShell(compact: boolean, short: boolean, shortInspector: boolean): void {
     for (const child of [...this.#root.tree.children]) child.dispose(); this.#palette = null; this.#regions = {};
-    this.#controls = ui.flex({ width: 'grow', height: 'grow' }); this.#inspector = ui.flex({ width: 'grow',height:'grow' });
     this.#workspace = ui.stack({ width: 'grow', height: 'grow' }); this.#secondary = ui.stack({ width: 'grow', height: 'grow' });
     const session = this.controller.session.snapshot();
     if (session.environment !== 'sandbox' && session.phase !== 'connected') {
@@ -305,11 +311,13 @@ export class StudioShellApp {
     });
     const library = ['map','items','npc-studio','dialogue-graph','quest-editor','world-tables','pack-studio','object'].includes(route.tool.id);
     const authoring = library && route.tool.id !== 'object';
+    const controlsFill = library || route.tool.id === 'character', inspectorFill = authoring || route.tool.id === 'character';
+    this.#controls = studioDrawerColumn(controlsFill); this.#inspector = studioDrawerColumn(inspectorFill);
     const compactInspectorTitle = (compact || short) && this.#workspaceView === 'inspector';
     this.#root.mount(ui.flex({width:'grow',height:'grow'},[toolbar,ui.workbench({ navigation: this.routeNavigation(),
       workspace, minWorkspaceWidth: uiFixed(160), activeDrawer: compact && this.#workspaceView === 'both' ? 'none' : this.#activeDrawer,
-      controls:{title:'',surface:'parchment_plain',fill:library || route.tool.id === 'character',visible:this.#toolControlsPath===route.path&&(this.#workspaceView==='both'||this.#workspaceView==='controls'),width:uiFixed(this.#drawerWidths.left/2),...(route.tool.id==='map'?{minWidth:uiFixed(248),maxWidth:uiFixed(480)}:{}),content:studioDrawerContent(this.#controls, short && library)},
-      inspector:{title:route.tool.id==='map' || compactInspectorTitle ? '' : 'Inspector',surface:route.tool.id==='map'?'unframed':'parchment_plain',fill:authoring || route.tool.id === 'character',visible:(this.#toolInspectorPath===route.path||this.#activeDrawer==='inspector')&&(this.#workspaceView==='both'||this.#workspaceView==='inspector'),width:uiFixed(this.#drawerWidths.right/2),content:studioDrawerContent(this.#inspector, shortInspector && authoring)},
+      controls:{title:'',surface:'parchment_plain',fill:controlsFill,visible:this.#toolControlsPath===route.path&&(this.#workspaceView==='both'||this.#workspaceView==='controls'),width:uiFixed(this.#drawerWidths.left/2),...(route.tool.id==='map'?{minWidth:uiFixed(248),maxWidth:uiFixed(480)}:{}),content:studioDrawerContent(this.#controls, short && library)},
+      inspector:{title:route.tool.id==='map' || compactInspectorTitle ? '' : 'Inspector',surface:route.tool.id==='map'?'unframed':'parchment_plain',fill:inspectorFill,visible:(this.#toolInspectorPath===route.path||this.#activeDrawer==='inspector')&&(this.#workspaceView==='both'||this.#workspaceView==='inspector'),width:uiFixed(this.#drawerWidths.right/2),content:studioDrawerContent(this.#inspector, shortInspector && authoring)},
       onRegionArrange:(name,rect)=>{this.#regions[name]=physical(rect);this.#dirtyTools=true;},
       onRegionVisibility:(name,visible)=>{if(!visible)delete this.#regions[name];this.#dirtyTools=true;},
       onDrawerResize:(side,width)=>{this.#drawerWidths[side==='controls'?'left':'right']=width.size*2;this.persistDrawers();this.render();},
@@ -344,7 +352,7 @@ export class StudioShellApp {
       this.replace(this.#secondary,this.surfaceWorkspace(this.#secondarySurface,this.#secondaryBounds,toolControls,toolInspector));
     }
     this.#mountedToolLifecycles=reconcileStudioToolLifecycles(this.#mountedToolLifecycles,[this.#surface?.lifecycle,this.#secondarySurface?.lifecycle].filter((entry):entry is StudioCanvasToolLifecycle=>entry!==undefined));
-    if (this.#pendingFocusId === null) { this.#pendingFocusId = focus; this.#pendingFocusSource = focusSource; }
+    if (this.#pendingFocusId === null) { this.#pendingFocusId = focus; this.#pendingFocusSource = focusSource; this.#pendingFocusReveal = false; }
   }
   private contentBounds(node: UiElement, fallback: UiRect): UiRect {
     return node.rect.width>0 ? {x:node.rect.x*2,y:node.rect.y*2,width:node.rect.width*2,height:Math.max(80,fallback.y+fallback.height-node.rect.y*2)} : fallback;
@@ -391,7 +399,7 @@ export class StudioShellApp {
       .filter((candidate,index,all)=>all.findIndex(({tool})=>tool.id===candidate.tool.id)===index).map(candidate=>({ id:candidate.tool.id,label:candidate.tool.label,
         icon:{fantasy:UI_ICON_CATALOG.find(icon=>icon.index===studioToolIcon(candidate.tool.id).frame)!.name},selected:candidate.tool.id===this.controller.activeRoute().tool.id,onPress:()=>this.navigate(candidate.path) }));
   }
-  private navigate(path:string):void { if(!this.controller.navigate(path))return;this.restoreLayoutSession(this.controller.activeRoute().path);history.pushState(null,'',path);this.render(); }
+  private navigate(path:string):void { if(this.place?.leave(path)||!this.controller.navigate(path))return;this.restoreLayoutSession(this.controller.activeRoute().path);history.pushState(null,'',this.addressOf(path));this.render(); }
   private point(event:Pick<MouseEvent,'clientX'|'clientY'>):UiPoint {const r=this.canvas.getBoundingClientRect();return{x:(event.clientX-r.x)*this.canvas.clientWidth/Math.max(1,r.width),y:(event.clientY-r.y)*this.canvas.clientHeight/Math.max(1,r.height)};}
   private pointer(type:'down'|'move'|'up'|'cancel',event:PointerEvent):void {
     if(this.#kitLab)return;const point=this.point(event);

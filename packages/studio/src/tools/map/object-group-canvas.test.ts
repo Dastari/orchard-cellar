@@ -2,7 +2,7 @@ import { createMapPrefabDocument } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
 import { StudioShellController } from '../../shell/controller.js';
 import type { StudioCanvasToolContext } from '../../shell/canvas-tool.js';
-import { kitElement, keyKit, pressKit } from '../kit-test-driver.js';
+import { kitElement, keyKit, pressKit, smallMapRoute } from '../kit-test-driver.js';
 import { buildMapCanvasTool } from './canvas.js';
 import type { MapEditorModel } from './model.js';
 import type { MapEditorController } from './editor-controller.js';
@@ -10,8 +10,7 @@ import type { MapEditorController } from './editor-controller.js';
 describe('map group drawer', () => {
   it('groups keyboard-picked props and invokes complete group edits without individual property controls', () => {
     const controller = new StudioShellController(async () => { throw new Error('Fixture cannot connect'); }, null);
-    controller.navigate('/build/map/terrain-lab');
-    const context: StudioCanvasToolContext = { controller, route: controller.activeRoute(),
+    const context: StudioCanvasToolContext = { controller, route: smallMapRoute(controller),
       controlsBounds: { x: 10, y: 20, width: 270, height: 720 },
       workspaceBounds: { x: 300, y: 20, width: 820, height: 720 },
       inspectorBounds: { x: 1140, y: 20, width: 286, height: 720 },

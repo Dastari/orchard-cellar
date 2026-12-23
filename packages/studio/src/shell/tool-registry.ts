@@ -100,7 +100,7 @@ export function registerStudioTool(
 
 export function registerBuiltinStudioTools(registry: StudioToolRegistry): void {
   const tools: readonly StudioToolDefinition[] = [
-    { id: 'map', label: 'Map Editor', mode: 'build', icon: 'editor.mode.build', routes: ['/build/map', '/build/map/terrain-lab', '/build/map/procedural-world'], docks: ['world_outliner', 'live_outliner', 'inspector', 'validation'], commands: [{ id: 'map.frame', label: 'Frame map' }] },
+    { id: 'map', label: 'Map Editor', mode: 'build', icon: 'editor.mode.build', routes: ['/build/map'], docks: ['world_outliner', 'live_outliner', 'inspector', 'validation'], commands: [{ id: 'map.frame', label: 'Frame map' }] },
     { id: 'object', label: 'Object Studio', mode: 'build', icon: 'editor.object', routes: ['/build/object'], docks: ['world_outliner', 'inspector', 'behaviour', 'validation'], commands: [{ id: 'object.new', label: 'New object definition' }] },
     ITEMS_TOOL_REGISTRATION,
     ...NARRATIVE_TOOL_REGISTRATIONS,

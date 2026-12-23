@@ -151,6 +151,13 @@ export interface StudioMapHead {
   readonly documentJson: string;
 }
 
+export interface StudioPreviousMap {
+  readonly id: string; readonly revision: number; readonly at: number; readonly by: string; readonly words: string;
+  /** `ready`: the world puts it back by itself. `rebuild`: Studio has to lay it out again. `gone`: nothing of it is kept. */
+  readonly state: 'ready' | 'rebuild' | 'gone';
+}
+export interface StudioPreviousMaps { readonly live: number; readonly maps: readonly StudioPreviousMap[]; readonly more: boolean }
+
 export interface StudioLiveAdapter {
   view(): StudioConnectionView;
   connect(): void;
@@ -161,6 +168,14 @@ export interface StudioLiveAdapter {
   spaceRegistry?(): Promise<readonly import('@orchard/sim').SpaceRegistryEntry[]>;
   /** Asks the world once what stands on the main map, from every table: the world refuses a map that harms any of it. */
   thingsOnTheIsland?(): Promise<MapChangeRowTables>;
+  /** The maps that were live before, newest first. */
+  previousMaps?(limit: number): Promise<StudioPreviousMaps>;
+  /** One of them, as the document it was. */
+  previousMapDocument?(id: string): Promise<string>;
+  /** The world puts one of them back by itself; the map that is live now stays in the list. */
+  bringBackMap?(id: string, expectedRevision: number): Promise<void>;
+  /** A few words about the map that has just gone live. */
+  nameMap?(revision: number, words: string): Promise<void>;
   /** Optional until final generated W4 bindings land. Connected U4 tools fail
    * closed when a live adapter does not implement this boundary. */
   readonly adminObjects?: AdminObjectsApi;
@@ -646,10 +661,20 @@ export class StudioConnection implements StudioLiveAdapter {
   }
 
   /** Everything on the island that somebody would miss, from every table of the world, without a word about whose it is. */
-  async thingsOnTheIsland(): Promise<MapChangeRowTables> {
+  async thingsOnTheIsland(): Promise<MapChangeRowTables> { return JSON.parse(await this.#live().procedures.thingsOnTheIsland({})) as MapChangeRowTables; }
+
+  #live(): DbConnection {
     if (this.#connection === null || !this.#connected) throw new Error('not_connected');
-    return JSON.parse(await this.#connection.procedures.thingsOnTheIsland({})) as MapChangeRowTables;
+    return this.#connection;
   }
+
+  async previousMaps(limit: number): Promise<StudioPreviousMaps> { return JSON.parse(await this.#live().procedures.previousLiveMaps({ limit })) as StudioPreviousMaps; }
+  async previousMapDocument(id: string): Promise<string> { return this.#live().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }); }
+  async bringBackMap(id: string, expectedRevision: number): Promise<void> {
+    try { await this.#live().reducers.bringBackLiveMap({ revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID() }); }
+    catch (error: unknown) { throw new Error(mapRefusalWords(error instanceof Error ? error.message : String(error)), { cause: error }); }
+  }
+  async nameMap(revision: number, words: string): Promise<void> { await this.#live().reducers.nameLiveMap({ revision, words }); }
 
   setMapViewport(viewport: StudioMapViewport): void {
     if (!Number.isInteger(viewport.spaceId) || viewport.spaceId < 0 || viewport.spaceId > 65_535) throw new Error('invalid_space_id');
