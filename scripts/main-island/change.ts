@@ -1,8 +1,8 @@
 /** The whole change of the main island, made from the map and the rows of the day. Pure: reads and writes nothing. */
-import { collisionMapForCompiledMapDocument, compileMapDocument, normalizeMapDocumentV3, terrainDocumentForMapV3, TILE_SIZE_FIXED, type MapDocumentV3, type MapPrefabDocumentV2, type MapResourcePlacement, type TerrainFault } from '../../packages/sim/src/index.js';
-import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-map-runtime.js';
-import { boatsIn, isWildAnimal, rowPlaces, tileOf } from '../map-change-room.js';
+import { normalizeMapDocumentV3, TILE_SIZE_FIXED, type MapDocumentV3, type MapPrefabDocumentV2, type MapResourcePlacement, type TerrainFault } from '../../packages/sim/src/index.js';
+import { boatsIn, isWildAnimal, rowPlaces, solidTiles, tileOf } from '../map-change-room.js';
 import type { Row, RowTables } from '../map-change-rows.js';
+export { solidTiles } from '../map-change-room.js';
 import { type Ground, GroundPlan, inMainIsland, key } from './ground.js';
 import { FALL, mendHills, mendMainIsland } from './mend.js';
 import { mendOases } from './oases.js';
@@ -26,13 +26,6 @@ const BERTH = 4;
 export const isWildTree = (row: Row): boolean => /^tree_/u.test(String(row.kind));
 const AREA: readonly (readonly [number, number])[] = Array.from({ length: 25 * 25 }, (_, i) => [i % 25 - 12, Math.floor(i / 25) - 12] as const)
   .sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2 || a[1] - b[1] || a[0] - b[0]);
-
-export function solidTiles(map: MapDocumentV3): (x: number, y: number) => boolean {
-  const { blocked, width } = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(map))), things = new Set<string>();
-  for (const box of liveMapObjectCollisionObstacles(map)) for (let y = Math.floor(box.top / TILE_SIZE_FIXED); y <= Math.floor(box.bottom / TILE_SIZE_FIXED); y += 1)
-    for (let x = Math.floor(box.left / TILE_SIZE_FIXED); x <= Math.floor(box.right / TILE_SIZE_FIXED); x += 1) things.add(key(x, y));
-  return (x, y) => Boolean(blocked[y * width + x]) || things.has(key(x, y));
-}
 
 function withFall(map: MapDocumentV3, art: ArtEntry, assetRegistryRevision: string): MapDocumentV3 {
   const prefab: MapPrefabDocumentV2 = {

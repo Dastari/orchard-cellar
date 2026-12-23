@@ -2,8 +2,15 @@
  * What a new map leaves alone: the places of players and their things, and the berths of boats. Moves nothing.
  * A parked boat never leaves its place, and the check on foot (map-change-rows.ts) cannot judge it: water is solid there. So a boat has to float
  * where it floats today, on water as open as before, and somebody has to be able to step ashore and come back.
+ *
+ *   npx tsx scripts/map-change-room.ts --before live-state.json --after candidate-map.json --rows rows.json --out room.json [--shut tiles-report.json]
+ *
+ * writes `{ boats, deep }`: the boats that would be harmed, and which of the tiles that close have no free tile beside them.
+ * `publish.ts` runs it beside itself: a map takes so long to read on a busy machine that the world would hang up on a process that waits for it.
  */
-import { collisionMapForCompiledMapDocument, compileMapDocument, findBoatDismountPosition, resolvedMapBiomeAt, terrainDocumentForMapV3, TILE_SIZE_FIXED, type BoatFacing, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { collisionMapForCompiledMapDocument, compileMapDocument, findBoatDismountPosition, parseMapDocumentV3, resolvedMapBiomeAt, terrainDocumentForMapV3, TILE_SIZE_FIXED, type BoatFacing, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { MAP_CHANGE_TABLES, type MapChangeTable } from '../packages/engine/src/map-change-rows.js';
 import type { Row, RowTables } from './map-change-rows.js';
@@ -42,6 +49,14 @@ function judge(map: MapDocumentV3) {
   };
 }
 
+/** What nobody can stand on: water, cliffs, walls and things. */
+export function solidTiles(map: MapDocumentV3): (x: number, y: number) => boolean {
+  const { blocked, width } = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(map))), things = new Set<string>();
+  for (const box of liveMapObjectCollisionObstacles(map)) for (let y = Math.floor(box.top / TILE_SIZE_FIXED); y <= Math.floor(box.bottom / TILE_SIZE_FIXED); y += 1)
+    for (let x = Math.floor(box.left / TILE_SIZE_FIXED); x <= Math.floor(box.right / TILE_SIZE_FIXED); x += 1) things.add(`${x},${y}`);
+  return (x, y) => Boolean(blocked[y * width + x]) || things.has(`${x},${y}`);
+}
+
 export interface HarmedBoat { readonly id: string; readonly tileX: number; readonly tileY: number; readonly because: string }
 /** Asked once for two maps, answered for any rows: the boats the second map would take something from. */
 export function boatsUnderMapChange(before: MapDocumentV3, after: MapDocumentV3): (tables: RowTables) => HarmedBoat[] {
@@ -53,3 +68,13 @@ export function boatsUnderMapChange(before: MapDocumentV3, after: MapDocumentV3)
   });
 }
 export const boatLine = ({ id, tileX, tileY, because }: HarmedBoat): string => `boat ${id} at ${tileX},${tileY} (${because})`;
+
+export interface RoomReport { readonly boats: readonly HarmedBoat[]; readonly deep: readonly string[] }
+function main(argv: readonly string[]): void {
+  const option = (name: string) => { const at = argv.indexOf(`--${name}`); return at < 0 ? undefined : argv[at + 1]; }, need = (name: string) => { const value = option(name); if (value === undefined) throw new Error(`--${name} is missing`); return value; };
+  const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as { mapRow?: { documentJson: string }; tables?: RowTables; rows?: { tileX: number; tileY: number; fate: string }[] };
+  const map = (path: string) => { const file = read(path); return parseMapDocumentV3(file.mapRow?.documentJson ?? JSON.stringify(file)); }, after = map(need('after')), shut = option('shut'), deep: string[] = [];
+  if (shut !== undefined) { const walled = solidTiles(after); for (const { tileX: x, tileY: y, fate } of read(shut).rows ?? []) if (fate !== 'stays' && walled(x - 1, y) && walled(x + 1, y) && walled(x, y - 1) && walled(x, y + 1)) deep.push(`${x},${y}`); }
+  writeFileSync(need('out'), JSON.stringify({ boats: boatsUnderMapChange(map(need('before')), after)(read(need('rows')).tables ?? {}), deep } satisfies RoomReport));
+}
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
