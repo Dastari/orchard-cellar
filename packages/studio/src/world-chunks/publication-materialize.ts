@@ -7,9 +7,10 @@ import {
   activeSurvivalLandmarks, bootstrapContentRegistry, buildContentRegistry, liveMapHeadSource, parseMapDocumentV3, TOPSIDE_SPACE_ID,
   type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
-import { canonicalChunkJson, worldChunkHash } from '@orchard/sim/world-chunk';
+import { canonicalChunkJson, decodeWorldChunk, worldChunkHash } from '@orchard/sim/world-chunk';
 import type { LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { prepareLiveMapPublication } from '../../../world/src/live-map-publication.js';
+import { groundPicturesIn, withGroundPictures } from './ground-pictures.js';
 import { assertMapRecordsReach, captureWorldChunkSnapshot, materializeWorldChunks, verifyWorldChunkParity } from './materialize.js';
 import {
   LIVE_ISLAND_PUBLICATION_MAP_ID, type LiveMapPublicationInput, type LiveMapPublicationPhase, type MaterializedLiveMapPublication,
@@ -62,7 +63,7 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
   });
   const assetRevision = worldChunkHash(new TextEncoder().encode(input.atlasIndexSource));
   onPhase('materialising');
-  const snapshot = captureWorldChunkSnapshot(row, registry);
+  const { snapshot, fit } = withGroundPictures(captureWorldChunkSnapshot(row, registry), groundPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))));
   const result = materializeWorldChunks(snapshot, row, registry, { atlasPackIdsForAssets, assetRevision, includeAuthoredDocument: true });
   onPhase('verifying');
   verifyWorldChunkParity(snapshot, result);
@@ -71,6 +72,7 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
     manifestJson: canonicalChunkJson(result.manifest) + '\n',
     registryContentHash: registry.contentHash,
     blobs: result.blobs.map((bytes, index) => ({ contentHash: result.manifest.chunks[index]!.contentHash, bytes })),
+    stalePictures: fit.stale,
   };
 }
 
