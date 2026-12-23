@@ -4,6 +4,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- The Wall Clock and the Grandfather Clock are useful now: they tell time, date and season to everyone in their room, guests too, in the same line as a worn Watch. Their hands show the time of day. The clocks in Willowharbour's inn, at the carpenter's and at the furnisher's do the same.
+
 ## Root 0.105.0 / Game 0.77.0 / World 0.52.0 / Sim 0.55.0 / Engine 0.46.0 / Assets 0.44.0 / UI 0.69.0 / Studio 0.31.0 — New cliffs, painted ground, one rowing boat
 
 - The whole island gets new cliffs and painted ground, once its pictures are published: rock walls with their own face on every side, waterfalls that move, and grass, sand and water that run into each other without tile edges. The streets of Willowharbour follow later.

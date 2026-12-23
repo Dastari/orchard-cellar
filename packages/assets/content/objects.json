@@ -5257,7 +5257,8 @@
       "identity": {
         "tags": [
           "furniture",
-          "item.placeable"
+          "item.placeable",
+          "utility.time"
         ]
       },
       "sprite": {
@@ -12901,7 +12902,8 @@
       "identity": {
         "tags": [
           "furniture",
-          "item.placeable"
+          "item.placeable",
+          "utility.time"
         ]
       },
       "sprite": {
