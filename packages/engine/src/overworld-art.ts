@@ -3665,13 +3665,17 @@ export interface BoatRiderOffset {
   readonly y: number;
 }
 
-const BOAT_TRAVEL_BOB = [0, 1, 2, 1] as const;
+/** One calm stroke of the oars: how high the boat rides in each of its pictures. */
+const BOAT_STROKE_BOB = [0, 0, 1, 1, 1, 0] as const;
+
+/** Which picture of the stroke an animation frame shows. Two frames a picture: a stroke takes a second and a half. */
+export function boatStroke(animationFrame: number): number {
+  const strokes = BOAT_STROKE_BOB.length, picture = Math.floor(animationFrame / 2) % strokes;
+  return (picture + strokes) % strokes;
+}
 
 export function boatTravelBob(moving: boolean, animationFrame: number): number {
-  if (!moving) return 0;
-  const frameIndex = ((Math.floor(animationFrame) % BOAT_TRAVEL_BOB.length)
-    + BOAT_TRAVEL_BOB.length) % BOAT_TRAVEL_BOB.length;
-  return BOAT_TRAVEL_BOB[frameIndex]!;
+  return moving ? BOAT_STROKE_BOB[boatStroke(animationFrame)]! : 0;
 }
 
 export function boatFlipsForDirection(facing: Direction): boolean {
@@ -3693,11 +3697,8 @@ export function boatRiderLayerMaximumRows(
   return undefined;
 }
 
-/** Every hull keeps its seat on the sprite's centre column, so the rider only
- * shifts vertically: level with the padded frame's centre plus the authored
- * travel bob, then compensated for the mounted player sheet whose lowest
- * visible pixel sits sixteen pixels above its world anchor. The east/west
- * hulls seat ten pixels below centre, the vertical hulls five above/below. */
+/** Where the rider's feet anchor lies from the middle of the boat, so that they sit on the middle thwart and
+ * ride up with the hull. Facing left is the mirrored picture. */
 export function boatRiderOffset(
   facing: Direction,
   moving = false,
@@ -3705,34 +3706,34 @@ export function boatRiderOffset(
 ): BoatRiderOffset {
   const cardinal = boatCardinalFacing(facing);
   const bob = boatTravelBob(moving, animationFrame);
-  if (cardinal === 'down') return { x: 0, y: 12 + bob };
-  if (cardinal === 'up') return { x: 0, y: 21 + bob };
-  return { x: 0, y: 26 + bob };
+  if (cardinal === 'down') return { x: 0, y: 12 - bob };
+  if (cardinal === 'up') return { x: 0, y: 18 - bob };
+  return { x: cardinal === 'left' ? 1 : -1, y: 14 - bob };
 }
 
-/** Each cardinal hull is authored in the sprite (base = east). If a facing's
- * animation is missing (placeholder art), fall back to mirroring west and
- * rotating the east pixels for north/south. */
-export function drawOverworldBoat(
+/** The boat comes whole while nobody sits in it. With somebody in it, it comes in two parts: the hull behind them,
+ * and its near side with the near oar, which is drawn after them. */
+function drawBoatPart(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
   x: number,
   y: number,
   facing: Direction,
+  part: 'whole' | 'behind' | 'before',
   moving: boolean,
   animationFrame: number,
   cameraX: number,
   cameraY: number,
   zoom: number,
-  mounted = false,
-  appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
-  riderFacing: Direction = facing,
 ): void {
   const boat = art.itemIcons.boat ?? art.missingItem;
   const cardinal = boatCardinalFacing(facing);
-  const frameIndex = moving ? animationFrame : 0;
-  const authored = cardinal === 'right' ? null : frame(boat, cardinal, frameIndex);
-  const selected = authored ?? frame(boat, 'base', frameIndex);
+  const whole = part === 'whole', oars = moving ? 'row' : 'rest';
+  const group = whole ? cardinal === 'right' ? 'base' : cardinal
+    : `${part === 'before' ? 'front_' : ''}${oars}_${cardinal}`;
+  const authored = frame(boat, group, !whole && moving ? boatStroke(animationFrame) : 0);
+  // Placeholder art has one picture: the east one, mirrored or turned.
+  const selected = authored ?? (part === 'before' ? null : frame(boat, 'base', 0));
   if (selected === null) return;
   const source = worldAssetFrameSource(context, boat, selected);
   if (source === null) return;
@@ -3755,22 +3756,45 @@ export function drawOverworldBoat(
   );
   context.imageSmoothingEnabled = previousImageSmoothingEnabled;
   restoreSpriteTransform(context, savedTransform);
-  if (!mounted) return;
-  // Boats supply their own four-frame movement bob. Keep the rider in one
-  // seated pose so horse idle/walk frames cannot animate independently.
+}
+
+export function drawOverworldBoat(
+  context: CanvasRenderingContext2D,
+  art: OverworldArt,
+  x: number,
+  y: number,
+  facing: Direction,
+  moving: boolean,
+  animationFrame: number,
+  cameraX: number,
+  cameraY: number,
+  zoom: number,
+  mounted = false,
+  appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
+  riderFacing: Direction = facing,
+): void {
+  const part = (name: 'whole' | 'behind' | 'before'): void => drawBoatPart(
+    context, art, x, y, facing, name, moving, animationFrame, cameraX, cameraY, zoom,
+  );
+  if (!mounted) { part('whole'); return; }
+  part('behind');
+  // The boat has its own movement. Keep the rider in one seated pose so horse
+  // idle/walk frames cannot animate independently.
   const riderFrame = horseFrameForDirection(riderFacing, false, 0, true);
   const flip = horseFlipsForDirection(riderFacing, true);
   const riderOffset = boatRiderOffset(facing, moving, animationFrame), waist = boatRiderLayerMaximumRows(facing, false, 0);
-  if (drawPlayerFigure(context, appearanceLook(appearance), { group: 'mount', index: riderFrame, ...(waist === undefined ? {} : { waist }) }, flip,
-    { x: x + riderOffset.x, y: y + riderOffset.y, cameraX, cameraY, zoom })) return;
-  for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, true).entries()) {
-    const maximumSourceRows = boatRiderLayerMaximumRows(facing, false, layerIndex);
-    drawAnchored(
-      context, layer, 'mount', riderFrame,
-      x + riderOffset.x, y + riderOffset.y,
-      cameraX, cameraY, zoom, flip, false, 'normal', maximumSourceRows,
-    );
+  if (!drawPlayerFigure(context, appearanceLook(appearance), { group: 'mount', index: riderFrame, ...(waist === undefined ? {} : { waist }) }, flip,
+    { x: x + riderOffset.x, y: y + riderOffset.y, cameraX, cameraY, zoom })) {
+    for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, true).entries()) {
+      const maximumSourceRows = boatRiderLayerMaximumRows(facing, false, layerIndex);
+      drawAnchored(
+        context, layer, 'mount', riderFrame,
+        x + riderOffset.x, y + riderOffset.y,
+        cameraX, cameraY, zoom, flip, false, 'normal', maximumSourceRows,
+      );
+    }
   }
+  part('before');
 }
 
 export function drawOverworldBoatMountedAction(
@@ -3789,10 +3813,10 @@ export function drawOverworldBoatMountedAction(
   actionVisual: ActionVisual,
   appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
 ): void {
-  drawOverworldBoat(
-    context, art, x, y, boatFacing, moving, animationFrame,
-    cameraX, cameraY, zoom,
+  const part = (name: 'behind' | 'before'): void => drawBoatPart(
+    context, art, x, y, boatFacing, name, moving, animationFrame, cameraX, cameraY, zoom,
   );
+  part('behind');
   const riderOffset = boatRiderOffset(boatFacing, moving, animationFrame);
   const riderX = x + riderOffset.x;
   const actionY = y + riderOffset.y + MOUNTED_ACTION_Y_OFFSET;
@@ -3806,7 +3830,7 @@ export function drawOverworldBoatMountedAction(
   };
   const waist = boatRiderLayerMaximumRows(boatFacing, true, 0);
   if (drawPlayerFigure(context, appearanceLook(appearance), { group: actionVisual.animation, index: actionFrame, ...(waist === undefined ? {} : { waist }) }, riderFlip,
-    { x: riderX, y: actionY, cameraX, cameraY, zoom }, { drawTool })) return;
+    { x: riderX, y: actionY, cameraX, cameraY, zoom }, { drawTool })) { part('before'); return; }
   if (riderFacing === 'up') drawTool();
   for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, false, true).entries()) {
     const maximumSourceRows = boatRiderLayerMaximumRows(boatFacing, true, layerIndex);
@@ -3816,6 +3840,7 @@ export function drawOverworldBoatMountedAction(
     );
   }
   if (riderFacing !== 'up') drawTool();
+  part('before');
 }
 
 export const MOUNTED_ACTION_Y_OFFSET = -10;
