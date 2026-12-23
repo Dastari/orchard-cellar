@@ -23,6 +23,8 @@ interface Drawing extends DrawingTiming {
   readonly anchor: readonly [number, number];
   /** Pictures a second for every group without a speed of its own. */
   readonly fps?: number;
+  /** Colours that shine by themselves: the night does not dim them. */
+  readonly emissive?: readonly string[];
   /** What a new sprite needs and an old one keeps. */
   readonly tags?: readonly string[];
   readonly placement?: Readonly<Record<string, unknown>>;
@@ -68,6 +70,7 @@ for (const file of (await readdir(art)).filter(name => name.endsWith('.hd2.png')
     // The joins of a fence are pictures to choose from, not a movement: what was a variant stays one.
     frameKinds: Object.fromEntries(Object.entries(drawing.frames).map(([frame, count]) => [frame, (kept.frameKinds as Record<string, string> | undefined)?.[frame] === 'variant' ? 'variant' : count > 1 ? 'animation' : 'state'])),
     ...(drawing.fps === undefined ? {} : { fps: drawing.fps }),
+    ...(drawing.emissive === undefined ? {} : { emissiveColors: drawing.emissive }),
     ...(old === undefined ? { tags: drawing.tags ?? [], placement: { layer: 'object', footprint: [1, 1], blocksMovement: false, builderAvailable: false, ...drawing.placement } } : {}),
     ...drawingTiming(name, drawing, old === undefined ? drawing.tags : kept.tags as readonly string[] | undefined),
     ...(shaded ? { bakedShadowColor: SHADOW } : {}),
