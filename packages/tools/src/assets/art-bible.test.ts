@@ -18,6 +18,7 @@ describe('art bible checks', () => {
   it('looks for vivid colour only on standing things', () => {
     expect(['building_cf_barn', 'prop_cf_join_hedge'].map(name => isStandingThing('structures', name))).toEqual([true, true]);
     expect(isStandingThing('nature', 'tree_cf_oak_mature')).toBe(true);
+    expect(isStandingThing('cinder', 'prop_cinder_wreck')).toBe(true);
     expect([['nature', 'nature_cf_flower_01'], ['village', 'nature_village_rock_a'], ['structures', 'prop_cf_willow_bank_3'], ['icons', 'icon_food_cake'], ['ui', 'ui_cf_button']]
       .some(([folder, name]) => isStandingThing(folder!, name!))).toBe(false);
   });
