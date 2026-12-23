@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hidingFaults, isStandingThing, pictureFacts, rampFaults, vividFaults } from './art-bible.js';
+import { depthFaults, isStandingThing, pictureFacts, rampFaults, vividFaults } from './art-bible.js';
 
 const picture = (...pixels: readonly (readonly [number, number, number, number])[]) => ({ rgba: Uint8Array.from(pixels.flat()) });
 
@@ -23,15 +23,15 @@ describe('art bible checks', () => {
   });
 
   it('refuses a new vivid picture and asks for a mended one to leave the list', () => {
-    const list = { vivid: ['old_tree', 'mended_tree', 'gone_tree'], vividOnPurpose: { kiln: 'fire' }, hides: [] };
+    const list = { vivid: ['old_tree', 'mended_tree', 'gone_tree'], vividOnPurpose: { kiln: 'fire' }, depth: [] };
     const result = vividFaults(new Map([['old_tree', 0.5], ['mended_tree', 0.08], ['kiln', 0.4], ['new_tree', 0.16], ['at_the_limit', 0.15]]), list);
     expect(result.faults).toEqual(['new_tree: 16 % vivid colour; at most 15 % for standing things']);
     expect(result.mended).toEqual(['mended_tree', 'gone_tree']);
   });
 
-  it('refuses a new thing that covers a whole player without saying so and lets a mended one leave the list', () => {
-    const result = hidingFaults(new Map([['old_barn', { at: [0, -40] }], ['new_barn', { at: [-3, -42] }]]), { vivid: [], vividOnPurpose: {}, hides: ['old_barn', 'mended_barn'] });
-    expect(result.faults).toEqual(['new_barn: it covers a whole player at -3, -42; state the part above as an `under` area in content/object-bounds.json']);
+  it('refuses a new thing that blocks the wrong depth and lets a mended one leave the list', () => {
+    const result = depthFaults(new Map([['old_barn', 'blocks 20 px too much'], ['new_barn', 'blocks 9 px too little']]), { vivid: [], vividOnPurpose: {}, depth: ['old_barn', 'mended_barn'] });
+    expect(result.faults).toEqual(['new_barn: blocks 9 px too little (content/object-bounds.json)']);
     expect(result.mended).toEqual(['mended_barn']);
   });
 

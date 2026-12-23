@@ -7,7 +7,6 @@ import {
 import { NATURAL_OBJECT_ASSET_ALIASES, isNaturalObjectProjection } from '@orchard/sim/content/natural-object';
 import machineDrawings from '../../../assets/props/automation_mapping.json' with { type: 'json' };
 import { framesForAsset } from '../assets/pixels.js';
-import { everyFrame } from './hiding.js';
 import { SpritePixels, drawnFoot, type DrawnFoot } from './pixels.js';
 
 /** A player's box, from their own foot line: 8 wide, 12 to 6 above it. */
@@ -28,10 +27,11 @@ export function boundsRuleProblems(name: string, bounds: ObjectBounds): readonly
     if (top + SOLE >= bounds.line) problems.push(`${name}: a player north of ${box} is drawn in front of it; its top must be at most ${bounds.line - SOLE - 1}`);
     if (bottom + HEAD < bounds.line) problems.push(`${name}: a player south of ${box} is drawn behind it; its bottom must be at least ${bounds.line - HEAD}`);
   }
-  if (bounds.under !== undefined) {
-    const [left, top, right, bottom] = bounds.under;
-    if (left >= right || top >= bottom) problems.push(`${name}: the part above, [${bounds.under.join(', ')}], is empty`);
-    else if (bottom > bounds.line - SOLE) problems.push(`${name}: the part above reaches down to ${bottom}; what stands on the ground stays solid`);
+  for (const [left, top, right, bottom] of bounds.under ?? []) {
+    const box = `[${left}, ${top}, ${right}, ${bottom}]`;
+    if (left >= right || top >= bottom) problems.push(`${name}: the part above, ${box}, is empty`);
+    else if (bottom > bounds.line - HEAD) problems.push(`${name}: the part above, ${box}, reaches down to people's feet`);
+    else if (bounds.feet.some(foot => foot[0] < right - HALF && foot[2] > left + HALF)) problems.push(`${name}: the ground under ${box} is blocked`);
   }
   for (const [side, from, to] of bounds.use ?? []) {
     const reach = useReach(bounds.feet, side, from, to);
@@ -62,13 +62,6 @@ export function boundsFitProblems(name: string, bounds: ObjectBounds, foot: Draw
   if (top < foot.body.top) problems.push(`${name}: the foot area starts at ${top}, above the drawing at ${foot.body.top}`);
   return problems;
 }
-/** Where the part above people's heads and the drawing disagree, in all of its frames. */
-export function underFitProblems(name: string, bounds: ObjectBounds, bodies: readonly DrawnFoot['body'][]): readonly string[] {
-  if (bounds.under === undefined || bodies.length === 0) return [];
-  const [left, top, right] = bounds.under, drawn = [Math.min(...bodies.map(body => body.left)), Math.min(...bodies.map(body => body.top)), Math.max(...bodies.map(body => body.right))] as const;
-  return Math.max(Math.abs(left - drawn[0]), Math.abs(top - drawn[1]), Math.abs(right - drawn[2])) > FIT_PIXELS
-    ? [`${name}: the part above, ${left}..${right} from ${top}, does not fit the drawing, ${drawn[0]}..${drawn[2]} from ${drawn[1]}`] : [];
-}
 /** Fruit hangs in front of leaves, on every drawing of its tree. */
 export function hangProblems(name: string, bounds: ObjectBounds, pictures: SpritePixels): readonly string[] {
   if (bounds.hang === undefined) return [];
@@ -79,7 +72,7 @@ export function hangProblems(name: string, bounds: ObjectBounds, pictures: Sprit
     if (points.length !== HANG_POINTS) problems.push(`${name} ${drawing}: ${points.length} points for fruit; ${HANG_POINTS} are needed`);
     for (const [x, y] of points) {
       const at = (px: number, py: number) => frame.rgba[(Math.round((py + frame.anchor[1]) * frame.density) * frame.width + Math.round((px + frame.anchor[0]) * frame.density)) * 4 + 3] ?? 0;
-      if (bounds.under === undefined || y > bounds.under[3] || [[0, 0], [-3, 4], [3, 4], [0, 8]].some(([dx, dy]) => at(x + dx!, y + dy!) < 200)) problems.push(`${name} ${drawing}: fruit at ${x}, ${y} hangs in the air`);
+      if (y > bounds.line - SOLE - HEAD || [[0, 0], [-3, 4], [3, 4], [0, 8]].some(([dx, dy]) => at(x + dx!, y + dy!) < 200)) problems.push(`${name} ${drawing}: fruit at ${x}, ${y} hangs in the air`);
     }
     return problems;
   });
@@ -143,7 +136,6 @@ export function objectBoundsProblems(registry = bootstrapContentRegistry(), pict
     if (foot === null) problems.push(`${name}: there is no such drawing`);
     else problems.push(...boundsFitProblems(name, bounds, foot));
     problems.push(...hangProblems(name, bounds, pictures));
-    if (bounds.under !== undefined) problems.push(...underFitProblems(name, bounds, everyFrame(pictures, name).flatMap(each => drawnFoot(each)?.body ?? [])));
   }
   for (const [kind, asset] of Object.entries(OBJECT_BOUNDS_KINDS)) if (objectBounds(asset) === null) problems.push(`${kind}: names ${asset}, which has no entry`);
   for (const [family, { rail: [top, bottom], post: [left, right] }] of Object.entries(JOIN_BOUNDS)) {

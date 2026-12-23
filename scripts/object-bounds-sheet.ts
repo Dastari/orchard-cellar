@@ -7,16 +7,18 @@
  *   npx tsx scripts/object-bounds-sheet.ts --assets=<name>,<name>,... --out=<folder> [--title=...] [--row=<cells in a row>] [--names=<label>,...]
  *                              the check picture of a set (wiki: Art/Art Bible/Where You Stand); needs no map
  *
- * One cell shows the object (red: blocked, blue: covers a player behind it, green: above people's heads; yellow: the
- * line at which an actor changes from behind to in front; cross: anchor), then a player at the nearest reachable place north, south,
- * west and east, then at the four corners. Whoever is covered shows through a round hole, about as in the game.
+ * One cell shows the object (red: blocked; yellow: the line at which an actor changes from behind to in front; cross:
+ * anchor), then a player at the nearest reachable place north, south, west and east, then at the four corners. The check
+ * picture shows players who walked as far as they can from every side, one deep behind, then the ground: red what the
+ * footprint blocks, blue the free ground the picture covers, green free ground under an arch. Whoever is covered shows
+ * through a round hole, about as in the game.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Canvas, createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
 import { objectBounds, playerHitboxBounds, FIXED_UNITS_PER_PIXEL as U } from '@orchard/sim';
 import { coveredShare } from '../packages/tools/src/bounds/hiding.js';
-import { SpritePixels, type FramePixels } from '../packages/tools/src/bounds/pixels.js';
+import { SpritePixels, drawnFoot, type FramePixels } from '../packages/tools/src/bounds/pixels.js';
 import { objectBoundsSubjects, type Box, type Picture, type Subject } from './object-bounds-subjects.js';
 
 const option = (name: string) => process.argv.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -41,25 +43,17 @@ function sprite(ref: Pick<Picture, 'asset' | 'animation' | 'frame'>) {
   }
   return entry;
 }
-/** The drawing with its areas tinted: green above people's heads, blue where it covers whoever stands behind. */
-function tinted(p: Picture, frame: FramePixels, feet: number): Canvas {
-  const canvas = createCanvas(frame.width, frame.height), context = canvas.getContext('2d'), image = context.createImageData(frame.width, frame.height), under = objectBounds(p.asset)?.under;
-  image.data.set(frame.rgba);
-  for (let at = 0, y = 0; y < frame.height; y += 1) for (let x = 0; x < frame.width; x += 1, at += 4) {
-    if (image.data[at + 3]! < 200) continue;
-    const px = (x + 0.5) / frame.density - frame.anchor[0], py = (y + 0.5) / frame.density - frame.anchor[1];
-    const above = under !== undefined && px >= under[0] && px < under[2] && py >= under[1] && py < under[3];
-    if (!above && py >= feet) continue;
-    const tint = above ? [40, 230, 90] : [60, 130, 255];
-    for (let channel = 0; channel < 3; channel += 1) image.data[at + channel] = Math.round(image.data[at + channel]! * 0.5 + tint[channel]! * 0.5);
-  }
+/** The free ground a drawing covers: its outline, laid flat. */
+function shadowed(frame: FramePixels): Canvas {
+  const canvas = createCanvas(frame.width, frame.height), context = canvas.getContext('2d'), image = context.createImageData(frame.width, frame.height);
+  for (let at = 0; at < frame.rgba.length; at += 4) if (frame.rgba[at + 3]! >= 200) image.data.set([60, 130, 255, 190], at);
   context.putImageData(image, 0, 0);
   return canvas;
 }
-function drawPicture(context: SKRSContext2D, p: Picture, x: number, y: number, look: { readonly feet?: number; readonly holes?: readonly (readonly [number, number])[] } = {}) {
+function drawPicture(context: SKRSContext2D, p: Picture, x: number, y: number, look: { readonly ground?: boolean; readonly holes?: readonly (readonly [number, number])[] } = {}) {
   const entry = sprite(p);
   if (!entry) return;
-  const { frame } = entry, s = zoom * p.scale, canvas = look.feet === undefined ? entry.canvas : tinted(p, frame, look.feet);
+  const { frame } = entry, s = zoom * p.scale, canvas = look.ground === true ? shadowed(frame) : entry.canvas;
   context.save(); context.translate(x + p.x * zoom, y + p.y * zoom); context.rotate((p.turns ?? 0) * Math.PI / 2); context.scale(p.flipX ? -1 : 1, 1);
   const put = (): void => context.drawImage(canvas, -frame.anchor[0] * s, -frame.anchor[1] * s, frame.width / frame.density * s, frame.height / frame.density * s);
   const holes = (look.holes ?? []).filter(([hx, hy]) => coveredShare([frame], hx, hy) > 1 / 3);
@@ -83,10 +77,10 @@ function standing(boxes: readonly Box[], reach: Box, dx: number, dy: number): re
   for (let step = 64; step > 0; step -= 1) if (touches(boxes, target[0] + dx * (step - 1), target[1] + dy * (step - 1))) return [target[0] + dx * step, target[1] + dy * step];
   return target;
 }
-/** As far behind as the part above still covers the head, or where one stands right behind if nothing is above. */
+/** Half as far behind as the picture reaches: hidden, on free ground. */
 function deep(subject: Subject, shape: Shape): readonly [number, number] {
-  const near = standing(shape.boxes, shape.boxes[0] ?? [-6, -8, 6, 0], 0, -1), under = objectBounds(subject.pictures.at(-1)!.asset)?.under;
-  return under === undefined ? near : [Math.round((under[0] + under[2]) / 2), Math.min(near[1], Math.round(under[1] * 0.55))];
+  const near = standing(shape.boxes, shape.boxes[0] ?? [-6, -8, 6, 0], 0, -1), picture = subject.pictures.at(-1)!, frame = sprite(picture)?.frame, top = (frame && drawnFoot(frame)?.body.top) ?? 0;
+  return [near[0], Math.min(near[1], Math.round((near[1] + top + 24) / 2))];
 }
 function extent(subject: Subject, shapes: readonly Shape[]): Box {
   const box = [-10, -20, 10, 4];
@@ -105,18 +99,21 @@ function panel(context: SKRSContext2D, subject: Subject, shape: Shape, x: number
   // Equal lines: an object's name sorts before `player:`, so the player is drawn over it.
   for (const a of actors) if (depth !== null && a[1] < depth) actor(a);
   for (const p of subject.pictures) {
-    drawPicture(context, p, x, y, places === null ? { feet: shape.boxes.length === 0 ? -Infinity : Math.max(...shape.boxes.map(b => b[3])) } : { holes: actors.filter(a => depth !== null && a[1] < depth).map(([ax, ay]) => [ax - p.x, ay - p.y] as const) });
+    drawPicture(context, p, x, y, places === null ? { ground: assets !== undefined } : { holes: actors.filter(a => depth !== null && a[1] < depth).map(([ax, ay]) => [ax - p.x, ay - p.y] as const) });
   }
   for (const a of actors) if (depth === null || a[1] >= depth) actor(a);
   if (places !== null) return;
-  context.fillStyle = 'rgba(255,0,0,0.38)'; context.strokeStyle = '#ff2020'; context.lineWidth = 1;
+  // The way under an arch: the ground between its posts.
+  context.fillStyle = 'rgba(40,220,90,0.8)';
+  for (const [l, , r] of assets === undefined ? [] : objectBounds(subject.pictures.at(-1)!.asset)?.under ?? []) context.fillRect(x + l * zoom, y + foot[1] * zoom, (r - l) * zoom, (foot[3] - foot[1]) * zoom);
+  context.fillStyle = 'rgba(255,0,0,0.45)'; context.strokeStyle = '#ff2020'; context.lineWidth = 1;
   for (const [l, t, r, b] of shape.boxes) { context.fillRect(x + l * zoom, y + t * zoom, (r - l) * zoom, (b - t) * zoom); context.strokeRect(x + l * zoom + 0.5, y + t * zoom + 0.5, (r - l) * zoom - 1, (b - t) * zoom - 1); }
   if (depth !== null) { context.fillStyle = '#ffe14d'; context.fillRect(x - Math.max(12, foot[2] + 4) * zoom, y + depth * zoom, Math.max(12, foot[2] + 4) * 2 * zoom, 1); }
   context.fillStyle = '#39c6ff'; context.fillRect(x - 4, y, 9, 1); context.fillRect(x, y - 4, 1, 9);
 }
 const SIDES = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const, CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
-// The check picture of a set gives each place a panel of its own: right behind, deep behind (0, 0), beside, in front.
-const PANELS: readonly (readonly (readonly [number, number])[] | null)[] = assets === undefined ? [null, SIDES, CORNERS] : [null, [[0, -1]], [[0, 0]], [[-1, 0], [1, 0]], [[0, 1]]];
+// The check picture of a set: as far as one can walk from every side, deep behind (0, 0), the ground.
+const PANELS: readonly (readonly (readonly [number, number])[] | null)[] = assets === undefined ? [null, SIDES, CORNERS] : [SIDES, [[0, 0]], null];
 
 const groups = option('group')?.split(','), only = option('only');
 const listed = (assets ?? []).map((asset, index): Subject => {
@@ -155,7 +152,7 @@ for (const [group, cells] of byGroup) {
         const px = cx + Math.round(panelIndex * w) + panelIndex * 2, py = cy + 18 + Math.round(shapeIndex * h);
         context.save(); context.beginPath(); context.rect(px, py, w, h - 2); context.clip();
         context.fillStyle = '#7f9a5c'; context.fillRect(px, py, w, h);
-        if (cell.w > 300 && assets !== undefined) { context.fillStyle = '#e8f0d8'; context.font = '11px sans-serif'; context.fillText(['blocked, behind, above', 'right behind', 'deep behind', 'beside', 'in front'][panelIndex]!, px + 4, py + 13); }
+        if (cell.w > 200 && assets !== undefined) { context.fillStyle = '#e8f0d8'; context.font = '11px sans-serif'; context.fillText(['as far as one can walk', 'deep behind', 'the ground'][panelIndex]!, px + 4, py + 13); }
         panel(context, cell.subject, shape, px - cell.box[0] * zoom, py - cell.box[1] * zoom, places);
         if (name !== '' && panelIndex === 0) { context.fillStyle = '#ffffff'; context.font = '12px sans-serif'; context.fillText(name, px + 4, py + 13); }
         context.restore();

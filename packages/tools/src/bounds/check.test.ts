@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, objectBounds, type ObjectBounds } from '@orchard/sim';
-import { boundsFitProblems, boundsRuleProblems, hangProblems, machinesWithoutBounds, objectBoundsProblems, objectsWithoutBounds, resourceBoundsProblems, underFitProblems } from './check.js';
-import { everyFrame, HIDDEN_SHARE, hidingPlace } from './hiding.js';
+import { boundsFitProblems, boundsRuleProblems, hangProblems, machinesWithoutBounds, objectBoundsProblems, objectsWithoutBounds, resourceBoundsProblems } from './check.js';
+import { depthProblem, everyFrame, HIDDEN_SHARE, hidingPlace } from './hiding.js';
 import { SpritePixels, type DrawnFoot } from './pixels.js';
 
 const foot: DrawnFoot = { left: -6, right: 6, bottom: 0, body: { left: -8, top: -19, right: 8, bottom: 0 } };
@@ -40,11 +40,11 @@ describe('object ground areas', () => {
     expect(boundsFitProblems('raised', area([-6, -16, 6, -8]), foot)).toHaveLength(1);
     expect(boundsFitProblems('reviewed', { ...area([-6, -16, 6, -8]), differs: 'steps' }, foot)).toEqual([]);
   });
-  it('refuses a part above that touches the ground or does not fit the crown', () => {
-    expect(boundsRuleProblems('low crown', { ...area([-4, -10, 4, -4]), under: [-20, -60, 20, -2] })).toHaveLength(1);
-    const body = { left: -20, top: -60, right: 20, bottom: -4 };
-    expect(underFitProblems('crown', { ...area(), under: [-20, -60, 20, -14] }, [body])).toEqual([]);
-    expect(underFitProblems('old crown', { ...area(), under: [-20, -40, 20, -14] }, [body])).toHaveLength(1);
+  it('refuses an arch whose way is blocked or that hangs at the height of feet', () => {
+    const arch = { line: 0, feet: [[-14, -8, -10, 0], [10, -8, 14, 0]] } satisfies ObjectBounds;
+    expect(boundsRuleProblems('arch', { ...arch, under: [[-10, -40, 10, -20]] })).toEqual([]);
+    expect(boundsRuleProblems('low arch', { ...arch, under: [[-10, -40, 10, -8]] })).toHaveLength(1);
+    expect(boundsRuleProblems('walled arch', { ...arch, feet: [[-14, -8, 14, 0]], under: [[-10, -40, 10, -20]] })).toHaveLength(1);
   });
   it('wants every stage of a tree on the ground that the tree blocks', () => {
     const registry = bootstrapContentRegistry(), oak = registry.resources.get('resource:tree_oak')!;
@@ -58,9 +58,18 @@ describe('object ground areas', () => {
     expect(hangProblems('tree_cf_apple_mature', { ...apple, hang: { ...apple.hang, base: [...points.slice(0, 5), [27, -62]] } }, pictures)).toHaveLength(1);
     expect(hangProblems('tree_cf_apple_mature', { ...apple, hang: { ...apple.hang, base: points.slice(0, 5) } }, pictures)).toHaveLength(1);
   });
-  it('finds where a tree covers a whole player, and that its crown is stated there', () => {
+  it('lets a tall thing hide a player, and wants its footprint to go with its height', () => {
     const frames = everyFrame(new SpritePixels(), 'tree_cf_oak_mature'), oak = objectBounds('tree_cf_oak_mature')!;
-    expect(hidingPlace(frames, { line: 0, feet: oak.feet }).share).toBeGreaterThan(HIDDEN_SHARE);
-    expect(hidingPlace(frames, oak).share).toBeLessThan(HIDDEN_SHARE);
+    expect(hidingPlace(frames, oak).share).toBeGreaterThan(HIDDEN_SHARE);
+    expect(depthProblem(oak, frames)).toBeNull();
+    expect(depthProblem({ feet: oak.feet }, frames)).toContain('states no `height`');
+    // Feet pulled up to the outline of the crown.
+    expect(depthProblem({ ...oak, feet: [[-4, -80, 4, -4]] }, frames)).toContain('too much ground');
+    expect(depthProblem({ ...oak, height: (oak.height as number) - 20 }, frames)).toContain('too little ground');
+  });
+  it('gives each wing of a house its own height', () => {
+    const inn = objectBounds('building_cf_hearth_inn')!, frames = everyFrame(new SpritePixels(), 'building_cf_hearth_inn');
+    expect(inn.height).toHaveLength(inn.feet.length);
+    expect(depthProblem({ feet: [inn.feet[0]!, [-72, -60, -24, -11], [41, -60, 88, -11]], height: inn.height! }, frames)).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
-/** Where a drawing hides a player who stands behind it (wiki: Art/Art Bible/Where You Stand). */
+/** Footprint and height: the ground a thing blocks, and what its picture covers behind it (wiki: Art/Art Bible/Where You Stand). */
 import { FOOT_AREA, OBJECT_BOUNDS, type FootBox, type ObjectBounds } from '@orchard/sim';
 import { framesForAsset } from '../assets/pixels.js';
-import type { FramePixels, SpritePixels } from './pixels.js';
+import { drawnFoot, type FramePixels, type SpritePixels } from './pixels.js';
 
 /** What a player shows of themself, from their own foot line: head to shoes, without the loose hair at the sides. */
 const BODY: FootBox = [-5, -28, 5, -7];
@@ -35,13 +35,13 @@ const share = (count: (box: FootBox) => number, x: number, y: number): number =>
   count([x + BODY[0], y + BODY[1], x + BODY[2], y + BODY[3]]) / ((BODY[2] - BODY[0]) * (BODY[3] - BODY[1])));
 /** How much of a player with their foot line at `x`, `y` a drawing covers. */
 export const coveredShare = (frames: readonly FramePixels[], x: number, y: number): number => share(covered(frames), x, y);
-/** The place where a drawing covers most of a player and does not say that this part of it is above people's heads (`under`). */
-export function hidingPlace(frames: readonly FramePixels[], bounds: Pick<ObjectBounds, 'feet' | 'line' | 'under'>): Hiding {
-  const count = covered(frames), middle = (BODY[1] + BODY[3]) / 2, { under } = bounds;
+/** The place behind a drawing where it covers most of a player. Being hidden there is right: the game shows whoever it covers. */
+export function hidingPlace(frames: readonly FramePixels[], bounds: Pick<ObjectBounds, 'feet' | 'line'>): Hiding {
+  const count = covered(frames);
   let best: Hiding = { share: 0, at: [0, 0] };
   const reach = Math.max(...frames.map(frame => Math.max(frame.anchor[0], frame.width / frame.density - frame.anchor[0]))), high = Math.max(...frames.map(frame => frame.anchor[1]));
   for (let y = bounds.line - 1; y > -high; y -= 1) for (let x = -Math.ceil(reach); x <= reach; x += 1) {
-    if (under !== undefined && x >= under[0] && x <= under[2] && y + middle >= under[1] && y + middle <= under[3] || blocks(bounds.feet, x, y)) continue;
+    if (blocks(bounds.feet, x, y)) continue;
     const hidden = share(count, x, y);
     if (hidden > best.share) best = { share: hidden, at: [x, y] };
   }
@@ -51,10 +51,37 @@ export function everyFrame(pictures: SpritePixels, asset: string): readonly Fram
   const source = pictures.source(asset);
   return source === null ? [] : Object.entries(framesForAsset(source)).flatMap(([animation, frames]) => frames.flatMap((_, frame) => pictures.frame({ asset, animation, frame }) ?? []));
 }
-/** Every drawing with a foot area that covers a whole player with a part that is not stated. */
-export function hidingThings(pictures: SpritePixels): ReadonlyMap<string, Hiding> {
+/** How far the back edge of a footprint may lie from where the height puts it. */
+const DEPTH_PIXELS = 4;
+/** The top of a drawing over the ground it stands on. With several boxes that each state a height, only above that box. */
+function drawnTop(frames: readonly FramePixels[], columns: FootBox | null): number {
+  if (columns === null) return Math.min(...frames.flatMap(frame => drawnFoot(frame)?.body.top ?? []));
+  const count = covered(frames), [left, , right] = columns;
+  for (let y = -Math.max(...frames.map(frame => frame.anchor[1])); y < 0; y += 0.5) if (count([left, y, right, y + 0.5]) > 0) return y;
+  return 0;
+}
+/** A thing stands on its footprint and rises by its height, so its top is drawn `height` above the back edge of the
+ * footprint. Too thin a footprint lets people walk into the back of it; too deep a one is a wall on open ground. */
+export function depthProblem(bounds: Pick<ObjectBounds, 'feet' | 'height'>, frames: readonly FramePixels[]): string | null {
+  const { height, feet } = bounds;
+  if (height === undefined) return 'covers a whole player, but states no `height`';
+  if (typeof height !== 'number' && height.length !== feet.length) return `states ${height.length} heights for ${feet.length} boxes`;
+  const parts = typeof height === 'number' ? [{ height, top: Math.min(...feet.map(box => box[1])), columns: null }]
+    : height.map((each, index) => ({ height: each, top: feet[index]![1], columns: feet[index]! }));
+  for (const part of parts) {
+    if (part.height <= 0) return 'has no height; leave it out for flat things';
+    const back = Math.round(drawnTop(frames, part.columns) + part.height), off = part.top - back;
+    if (Math.abs(off) > DEPTH_PIXELS) return `blocks ${Math.abs(off)} px too ${off > 0 ? 'little' : 'much'} ground at its back: it is ${part.height} high, so its back edge stands at ${back}, not at ${part.top}`;
+  }
+  return null;
+}
+/** Everything that covers a whole player or states a height, and where its footprint does not go with it. */
+export function depthProblems(pictures: SpritePixels): ReadonlyMap<string, string> {
   return new Map(Object.entries(OBJECT_BOUNDS).flatMap(([name, bounds]) => {
-    const frames = everyFrame(pictures, name), place = frames.length === 0 || bounds.flat === true ? null : hidingPlace(frames, bounds);
-    return place !== null && place.share >= HIDDEN_SHARE ? [[name, place] as const] : [];
+    if (bounds.flat === true) return [];
+    const frames = everyFrame(pictures, name);
+    if (frames.length === 0 || bounds.height === undefined && hidingPlace(frames, bounds).share < HIDDEN_SHARE) return [];
+    const problem = depthProblem(bounds, frames);
+    return problem === null ? [] : [[name, problem] as const];
   }));
 }

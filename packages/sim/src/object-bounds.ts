@@ -43,9 +43,11 @@ export interface ObjectBounds {
   readonly differs?: string;
   /** Spans a player must be able to stand against. */
   readonly use?: readonly UseSpan[];
-  /** The part above people's heads: a crown, a roof, an arch. A reviewed statement for check pictures and `assets:bible`; the game
-   * finds out from the pixels who is hidden. */
-  readonly under?: FootBox;
+  /** How far the thing rises above the back edge of its feet; a list gives each box its own. Only the feet block: the
+   * picture above them covers whoever stands behind, right up to that edge. `npm run assets:bible` compares it with the drawing. */
+  readonly height?: number | readonly number[];
+  /** Parts of the picture that are always over people and open round them: an arch, a gate, a balcony. */
+  readonly under?: readonly FootBox[];
   /** Where fruit hangs, for each drawing of the tree: the stalks, in the order in which fruit hangs there. */
   readonly hang?: Readonly<Record<string, readonly (readonly [x: number, y: number])[]>>;
 }

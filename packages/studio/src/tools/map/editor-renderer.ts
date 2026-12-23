@@ -1469,8 +1469,8 @@ export class MapEditorRenderer {
         const nodeClass:MiningNodeClass=marker.miningClass==='pure'||marker.miningClass==='pristine'||marker.miningClass==='rock'?marker.miningClass:'mixed';
         // The same tree of its kind as in the game.
         const tree=definition.visual.kind==='tree'?authoredResourceVisual(art,definition.visual,visualState)?.asset:undefined;
-        const treeLook=tree===undefined?undefined:{frame:treeVariantFrame(tree,marker.tileX,marker.tileY)};
-        drawAuthoredResourceVisual(context,art,definition.visual,visualState,worldX,worldY,camera.x,camera.y,camera.zoom,nodeClass,marker.richness??1,animationFrame,0,0,treeLook);
+        const treeShape=tree===undefined?undefined:treeVariantFrame(tree,marker.tileX,marker.tileY);
+        drawAuthoredResourceVisual(context,art,definition.visual,visualState,worldX,worldY,camera.x,camera.y,camera.zoom,nodeClass,marker.richness??1,animationFrame,0,0,treeShape);
         return;
       }
       if (marker.entityKind === 'chest') {
