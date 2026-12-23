@@ -447,7 +447,7 @@ export async function runPublishPipeline(deps: PipelineDeps, options: PipelineOp
   const shown = candidate.groundPictures ?? { pictures: [], stale: [] };
   const images = new Map(shown.pictures.flatMap(picture => picture.images.map(({ hash, byteLength }) => [hash, byteLength] as const)));
   const pictures = { squares: shown.pictures.length, older: shown.older?.length ?? 0, files: images.size, bytes: [...images.values()].reduce((sum, size) => sum + size, 0), stale: shown.stale, installed: 0, staged: 0 };
-  if (images.size > 0) log(`painted ground: ${pictures.squares} squares in ${pictures.files} files (${pictures.bytes} bytes), ${pictures.stale.length} squares without a picture that fits, ${pictures.older} painted by an older painter`);
+  if (images.size > 0) log(`painted ground and cliffs: ${pictures.squares} squares in ${pictures.files} files (${pictures.bytes} bytes), ${pictures.stale.length} squares without a picture that fits, ${pictures.older} painted by an older painter`);
   // --candidate-out (G8): saved for a plan, and for a publish only once its confirmation is
   // accepted (an unconfirmed exit 77 must not use up the directory), always before any
   // install or stage, so the gate compares exactly what is staged.
@@ -955,10 +955,10 @@ export async function connectWorld(target: { readonly host: string; readonly dat
 
 export async function materializeInProcess(input: Parameters<MaterializePort>[0]): Promise<Candidate> {
   const { materializeWorldChunksFromRows } = await import('./materialize-world-chunks.js');
-  const { groundPicturesIn } = await import('../packages/studio/src/world-chunks/ground-pictures.js');
+  const { mapPicturesIn } = await import('../packages/studio/src/world-chunks/map-pictures.js');
   const materialized = materializeWorldChunksFromRows({
     row: input.mapRow, contentRows: input.contentRows,
-    groundPictures: [...groundPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []],
+    groundPictures: [...mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []],
     atlasIndexSource: new TextDecoder('utf-8', { fatal: true }).decode(input.atlasIndex),
     assetRevision: worldChunkHash(input.atlasIndex),
     // Static world S7b: Studio publications carry the authored document (S7a) so Studio can read the map

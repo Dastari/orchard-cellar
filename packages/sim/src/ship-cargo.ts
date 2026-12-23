@@ -1,4 +1,4 @@
-import type { ContainerSnapshot } from './item-containers.js';
+import { isSingleCopy, type ContainerSnapshot } from './item-containers.js';
 import { buildDenseContainer, sameContainerCellStack, type StoredStackCodec } from './sparse-containers.js';
 
 /** Ordinary inventory, independent of any future sealed freight bays. */
@@ -28,7 +28,7 @@ export interface ShipCargo {
 
 export function cargoContainer(hold: ShipCargo, codec: StoredStackCodec): ContainerSnapshot {
   const { container, spill } = buildDenseContainer({
-    id: cargoAddress(hold.id), capacity: hold.capacity, cells: hold.cells, codec,
+    id: cargoAddress(hold.id), capacity: hold.capacity, cells: hold.cells, codec, size: 'vehicle',
   });
   if (spill.length) throw new Error('cargo_invalid_capacity');
   return container;
@@ -42,8 +42,8 @@ export function cargoChanges(hold: ShipCargo, after: ContainerSnapshot, codec: S
   const cells: CargoCell[] = [];
   after.slots.forEach((stack, index) => {
     if (!stack) return;
-    // The current world cell format cannot serialize instance gear.
-    if (stack.gear !== undefined) throw new Error('item_not_tradeable');
+    // The current world cell format has no room for a copy's own record.
+    if (isSingleCopy(stack)) throw new Error('item_not_tradeable');
     cells.push({ index, ...codec.write(stack) });
   });
   return cells.length === hold.cells.length && cells.every((cell, i) =>
