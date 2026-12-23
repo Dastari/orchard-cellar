@@ -704,7 +704,7 @@
   "approved": true,
   "importedFrom": "prop_cf_join_stone_large_fence.hd2.png",
   "frameKinds": {
-    "base": "animation"
+    "base": "variant"
   },
   "tags": [
     "world.nature",
