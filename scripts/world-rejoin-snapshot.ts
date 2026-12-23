@@ -101,7 +101,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -147,7 +147,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownHotWork', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'hot_work' },
   { accessor: 'ownPlayerQuests', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestBaselines', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
-  { accessor: 'ownPlayerQuestRuns', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
+  { accessor: 'ownPlayerQuestRuns', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'quest_stages' },
   { accessor: 'ownPlayerStatistics', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerStatisticMilestones', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerSkillTracks', categories: ['progression'], cardinality: 'at_least_one', identityScoped: true, query: 'caller_view' },
@@ -447,7 +447,7 @@ export function compareWorldRejoinSnapshots(
   // they too compare only against themselves.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
-      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' ? [accessor] : [])));
+      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'quest_stages' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);
