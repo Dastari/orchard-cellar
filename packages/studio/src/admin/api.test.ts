@@ -10,6 +10,7 @@ function playerMutations(): readonly AdminPlayerMutation[] {
     { ...common, clientMutationId: 'test-stats', operation: 'set_stats', patch: { farming: 9 } },
     { ...common, clientMutationId: 'test-vitals', operation: 'set_vitals', patch: { health: 80 } },
     { ...common, clientMutationId: 'test-grant-skill', operation: 'grant_skill_points', track: 'farming', points: 2 },
+    { ...common, clientMutationId: 'test-skill-level', operation: 'set_skill_level', track: 'farming', level: 12 },
     { ...common, clientMutationId: 'test-reset-skill', operation: 'reset_skill_tree' },
     { ...common, clientMutationId: 'test-quest', operation: 'set_quest_state', questId: 'welcome', state: 'complete' },
     { ...common, clientMutationId: 'test-reset-quests', operation: 'reset_quests' },

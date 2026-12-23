@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_magic_storm_thunderhead",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "3030000002079733",
+        "002002002a02177a",
+        "0797007001791791",
+        "2a10000079791911",
+        "812072072a211118",
+        "822a7722922a2218",
+        "82917222a2912a18",
+        "8a1129a91111a118",
+        "8413311111133188",
+        "8460cb0056bb0068",
+        "846006c005660568",
+        "444c0bbc0cd60644",
+        "44466bc00bb60444",
+        "44406dbc06dd0c44",
+        "5555555605555555",
+        "3335333366335333"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#e4ecff",
+    "1": "#171a44",
+    "2": "#6c78c8",
+    "3": "#0a0820",
+    "4": "#20245c",
+    "5": "#6a90ff",
+    "6": "#10104a",
+    "7": "#a4b4ec",
+    "8": "#121438",
+    "9": "#444a98",
+    "a": "#282c6a",
+    "b": "#3f4ca7",
+    "c": "#3448c0",
+    "d": "#363c88"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    96,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_storm_thunderhead",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

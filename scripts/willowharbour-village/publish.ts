@@ -25,7 +25,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
-import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, normalizeMapDocumentV3, parseMapDocumentV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
@@ -229,7 +229,9 @@ export async function main(argv: readonly string[]): Promise<void> {
       await refreshLiveMapBase(world); const { mapRow } = now();
       if (mapRow.revision === predicted.revision && mapRow.contentHash === predicted.contentHash) break;
       if (mapRow.revision !== seen.revision) throw new Error(`somebody else published map revision ${mapRow.revision} in between; nothing of this one is in it`);
-      if (/^[a-z][a-z0-9_]+(?::.*)?$/u.test(refusal) && !refusal.includes('destination_blocked')) throw new Error(`the world refused: ${refusal}`);
+      // The world looks for itself (packages/world/src/map-change-check.ts). Whoever only stands in the way walks on; anything else needs a decision.
+      const harmed = readMapChangeRefusal(refusal), onlyWalkers = harmed !== null && harmed.rows.length === harmed.total && harmed.rows.every(walksOn);
+      if (/^[a-z][a-z0-9_]+(?::.*)?$/u.test(refusal) && !refusal.includes('destination_blocked') && !onlyWalkers) throw new Error(harmed !== null ? `the world refused, ${harmed.total} things are in the way: ${harmed.rows.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}` : `the world refused: ${refusal}`);
       await wait(attempt, `the world refused (${refusal || 'no reason'})`);
     }
     if (mode === 'dry-run') { await save(at('dry-run.json'), seen); say(`dry run: revision ${predicted.revision} (${predicted.contentHash}) would be published. Nothing was written to the world.`); return; }

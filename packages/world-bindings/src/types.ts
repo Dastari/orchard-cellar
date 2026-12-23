@@ -586,6 +586,21 @@ export const HomesteadUpgrade = __t.object("HomesteadUpgrade", {
 });
 export type HomesteadUpgrade = __Infer<typeof HomesteadUpgrade>;
 
+export const HotWork = __t.object("HotWork", {
+  identity: __t.identity(),
+  recipeId: __t.string(),
+  pumps: __t.u8(),
+  brightTick: __t.option(__t.u64()),
+  heats: __t.u16(),
+  draw: __t.u8(),
+  flatten: __t.u8(),
+  bend: __t.u8(),
+  punch: __t.u8(),
+  freeTick: __t.u64(),
+  fuelHeats: __t.u8(),
+});
+export type HotWork = __Infer<typeof HotWork>;
+
 export const InnBoard = __t.object("InnBoard", {
   revision: __t.f64(),
   notice: __t.string(),
@@ -761,6 +776,28 @@ export const MembershipAudit = __t.object("MembershipAudit", {
   occurredAt: __t.timestamp(),
 });
 export type MembershipAudit = __Infer<typeof MembershipAudit>;
+
+export const MemoryMark = __t.object("MemoryMark", {
+  number: __t.u16(),
+  owner: __t.identity(),
+  spaceId: __t.u16(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
+  look: __t.string(),
+  journeys: __t.u8(),
+  markedTick: __t.u64(),
+});
+export type MemoryMark = __Infer<typeof MemoryMark>;
+
+export const MemoryMarkRecord = __t.object("MemoryMarkRecord", {
+  number: __t.u16(),
+  spaceId: __t.u16(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
+  look: __t.string(),
+  journeys: __t.u8(),
+});
+export type MemoryMarkRecord = __Infer<typeof MemoryMarkRecord>;
 
 export const MovementTimer = __t.object("MovementTimer", {
   scheduledId: __t.u64(),
@@ -999,6 +1036,9 @@ export type OwnHomesteadMembers = __Infer<typeof OwnHomesteadMembers>;
 
 export const OwnHomesteadUpgrades = __t.object("OwnHomesteadUpgrades", {});
 export type OwnHomesteadUpgrades = __Infer<typeof OwnHomesteadUpgrades>;
+
+export const OwnHotWork = __t.object("OwnHotWork", {});
+export type OwnHotWork = __Infer<typeof OwnHotWork>;
 
 export const OwnInnBoard = __t.object("OwnInnBoard", {});
 export type OwnInnBoard = __Infer<typeof OwnInnBoard>;
@@ -1965,12 +2005,35 @@ export const TravelPassage = __t.object("TravelPassage", {
 });
 export type TravelPassage = __Infer<typeof TravelPassage>;
 
+export const TravelPortal = __t.object("TravelPortal", {
+  id: __t.u64(),
+  door: __t.u64(),
+  owner: __t.identity(),
+  entrance: __t.bool(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  otherSpace: __t.u16(),
+  otherX: __t.i32(),
+  otherY: __t.i32(),
+  stone: __t.string(),
+  opened: __t.u64(),
+  closes: __t.u64(),
+  guests: __t.u8(),
+});
+export type TravelPortal = __Infer<typeof TravelPortal>;
+
 export const TravelRecord = __t.object("TravelRecord", {
   stones: __t.array(__t.string()),
   journeyReady: __t.u64(),
   fightReady: __t.u64(),
   word: __t.string(),
   wordTick: __t.u64(),
+  get marks() {
+    return __t.array(MemoryMarkRecord);
+  },
 });
 export type TravelRecord = __Infer<typeof TravelRecord>;
 

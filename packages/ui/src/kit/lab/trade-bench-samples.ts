@@ -1,6 +1,7 @@
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import type { CarriedContainers, ItemStack } from '@orchard/sim';
 import { tradeBenchPieces } from '../../game-host/trade-bench.js';
+import { uiForge, type UiForgeElement } from '../components/forge.js';
 import { uiTradeBench, type UiTradeBenchElement } from '../components/trade-bench.js';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { uiLabItemArtwork } from './inventory-mock.js';
@@ -21,4 +22,18 @@ export function uiLabTradeBench(mocks: UiLabMocks, state: 'stocked' | 'empty', s
   const bench = uiTradeBench({ model: { id: 'trade-bench', title: 'Anvil', pieces, selected }, artwork: uiLabItemArtwork(mocks, UI_LAB_BENCH_ITEMS), iconAnimation: ({ itemKind }) => itemDefinition(itemKind)?.iconAnimation ?? 'idle',
     onSelect: () => {}, onMake: (id, count) => mocks.activate(`Made ${count} ${id}`), onClose: () => {} });
   bench.arrangeBench(screen.width, screen.height, screen.touch); return bench;
+}
+const FORGE_STATES = {
+  dark: { heat: 'dark', pumps: 1, heats: 0, done: { draw: 0, flatten: 0, bend: 0, punch: 0 }, leftTicks: 0, swingMs: null },
+  bright: { heat: 'bright', pumps: 0, heats: 1, done: { draw: 4, flatten: 0, bend: 0, punch: 0 }, leftTicks: 420, swingMs: 400 },
+  red: { heat: 'red', pumps: 0, heats: 1, done: { draw: 6, flatten: 3, bend: 0, punch: 0 }, leftTicks: 190, swingMs: null },
+  shaped: { heat: 'red', pumps: 0, heats: 2, done: { draw: 6, flatten: 4, bend: 0, punch: 1 }, leftTicks: 120, swingMs: null },
+} as const;
+/** An Arming Sword on the anvil, in one of the moments of forging it. */
+export function uiLabForge(mocks: UiLabMocks, state: keyof typeof FORGE_STATES, screen: { readonly width: number; readonly height: number; readonly touch: boolean }): UiForgeElement {
+  const { leftTicks, swingMs, ...moment } = FORGE_STATES[state], tell = (what: string) => () => { mocks.activate(what); };
+  const forge = uiForge({ model: { id: 'forge', title: 'Anvil', name: 'Arming Sword', line: 'Smithing, level 10', output: { itemKind: 'arming_sword', quantity: 1 }, ...moment, needed: { draw: 6, flatten: 4, bend: 0, punch: 1 },
+    noFuel: false, hearth: true, trough: true, experience: 35, cleanExperience: 52 }, motion: () => ({ leftTicks, swingMs }), artwork: uiLabItemArtwork(mocks, UI_LAB_BENCH_ITEMS), iconAnimation: ({ itemKind }) => itemDefinition(itemKind)?.iconAnimation ?? 'idle',
+    onPump: tell('Pumped'), onStrike: (blow) => mocks.activate(`Struck ${blow}`), onQuench: tell('Quenched'), onPutDown: tell('Put away'), onClose: () => {} });
+  forge.arrangeForge(screen.width, screen.height, screen.touch); return forge;
 }

@@ -1,0 +1,20 @@
+import { mapChangeRefusal, type MapChangeRowReport } from '@orchard/sim';
+import { describe, expect, it } from 'vitest';
+import { mapRefusalWords } from './refusal-words.js';
+
+const row = (at: number): MapChangeRowReport => ({ table: 'world_chest', label: 'chest', key: `${at}`, what: '', owner: 'secret', tileX: at, tileY: 7, fate: 'cut-off', because: '' });
+
+describe('the words for a map that the world does not take', () => {
+  it('names each thing, where it is and what would happen to it', () => {
+    expect(mapRefusalWords(`Error: ${mapChangeRefusal([row(3)])}`)).toBe('Not published: one thing is in the way. chest at 3, 7 could not be reached.');
+  });
+  it('names a few and counts the rest, and never says whose they are', () => {
+    const words = mapRefusalWords(mapChangeRefusal(Array.from({ length: 60 }, (_, at) => row(at))));
+    expect(words).toContain('60 things are in the way'); expect(words).toContain('chest at 4, 7'); expect(words).toContain('and 55 more'); expect(words).not.toContain('secret');
+  });
+  it('explains the other two refusals and passes on what it does not know', () => {
+    expect(mapRefusalWords('map_change_unchecked')).toContain('could not read the island');
+    expect(mapRefusalWords('map_resource_destination_blocked:tree-12')).toContain('"tree-12"');
+    expect(mapRefusalWords('live_map_revision_conflict')).toBe('live_map_revision_conflict');
+  });
+});

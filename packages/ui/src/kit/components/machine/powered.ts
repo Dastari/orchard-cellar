@@ -82,7 +82,7 @@ export function uiMachineHero(facts: UiPoweredMachineFacts, drawn?: Omit<UiMachi
 /** The machines that work, burn or turn. */
 function engineModel(facts: UiPoweredMachineFacts): UiMachineModel {
   const { view, tick } = facts, { state, recipe, power, fuel, work, production } = view;
-  const low = (kind: string) => facts.name(kind).toLowerCase(), source = view.type === 'steam_engine' || view.type === 'wheel', hand = view.turns !== null;
+  const low = (kind: string) => facts.name(kind).toLowerCase(), source = view.type === 'steam_engine' || view.type === 'wheel' || view.type === 'jar', hand = view.turns !== null;
   const running = atWork(view), product = recipe?.outputs[0], full = fullest(view), stored = full?.stock ?? 0;
   const take: UiMachineAction = { id: UI_POWERED_ACTIONS.take, label: stored > 0 ? `Take ${stored}` : 'Take', icon: 'collect', disabled: stored < 1 };
   const wanted = loadable(facts), named = wanted ?? view.inputs[0];
@@ -111,6 +111,7 @@ function engineModel(facts: UiPoweredMachineFacts): UiMachineModel {
       case 'low_power': return { state: 'trouble', icon: 'turn', title: 'Not enough turning power', text: `${lead}, so it works slower.`, ...progress, ...time };
       case 'no_fuel': return { state: 'trouble', icon: 'flame', title: burns ? `Out of ${low(burns)}` : 'The fire is out', text: fuel?.links.length ? 'Nothing comes along the belt.' : 'It burns nothing until you add some.', ...progress, ...green(addFuel) };
       case 'no_water': return { state: 'trouble', icon: 'drop', title: 'No water', text: view.type === 'wheel' ? 'Its back has to stand in water.' : 'It has to stand beside water.' };
+      case 'no_charge': return { state: 'needs', icon: 'turn', title: 'The jar is empty', text: 'Cast Charge at it, or let a Thunderhead stand over it.' };
       case 'output_full': return { state: 'full', title: product ? `No room for more ${low(product.kind)}` : 'No room for more', text: targets.length ? `${list(targets.map(end => end.name))} cannot take more.` : 'Take some out, or lead a belt away.', ...progress, ...green(take) };
       case 'off': return { state: 'off', title: 'Turned off', text: 'Everything in it stays where it is.', ...progress, ...green({ id: UI_POWERED_ACTIONS.on, label: 'Turn on', icon: 'play' }) };
       case 'bad_site': return { state: 'trouble', title: 'It cannot stand here', text: 'The ground below it changed. What is in it is safe.' };
@@ -120,6 +121,9 @@ function engineModel(facts: UiPoweredMachineFacts): UiMachineModel {
   const supplies: UiMachineCardPart[] = [];
   if (fuel) { const { burning } = fuel, left = burning ? share(burning.leftTicks, burning.totalTicks) : 0;
     supplies.push({ kind: 'fuel', slot: UI_POWERED_FUEL, itemKind: burns, count: waiting, head: burning ? `Burns ${uiMachineSpan(burning.leftTicks / AUTHORITY_HZ)} more` : 'Nothing burns', line: fuel.lastsTicks > 0 ? `Enough for ${uiMachineSpan(fuel.lastsTicks / AUTHORITY_HZ)}` : 'Nothing left to burn', left, state: burning ? running ? 'burn' : 'rest' : waiting ? 'new' : 'out', enough: fuel.lastsTicks > 0 }); }
+  if (view.charge) { const { leftTicks, totalTicks } = view.charge;
+    supplies.push({ kind: 'supply', icon: 'turn', name: 'Storm in the jar', value: leftTicks > 0 ? uiMachineSpan(leftTicks / AUTHORITY_HZ) : 'Empty', share: share(leftTicks, totalTicks), bar: 'power', ...(leftTicks > 0 ? {} : { short: true }),
+      note: leftTicks <= 0 ? 'It waits for lightning.' : running ? 'It runs down while a machine uses it.' : 'It keeps while no machine uses it.' }); }
   if (power && !source) {
     // A machine that stands still for another reason takes no power. That is no fault: the bar then shows what it could have.
     const short = state === 'no_power' || state === 'low_power', takes = running || short;
@@ -143,7 +147,7 @@ function engineModel(facts: UiPoweredMachineFacts): UiMachineModel {
     made: product && recipe ? { itemKind: product.kind, name: facts.name(product.kind), rate: `${every}${need.length ? ` from ${list(need)}` : ''}`, shortRate: hand ? `${view.turns} turns for ${product.count}` : `${product.count} every ${uiMachineSpan(recipe.unitTicks / AUTHORITY_HZ)}`,
         ...(view.recipes.length > 1 && allowed(facts, UI_POWERED_ACTIONS.change) ? { action: { id: UI_POWERED_ACTIONS.change, label: 'Change', icon: 'swap' as const } } : {}) }
       : { icon: source ? 'turn' : fuel ? 'flame' : 'gear', name: source ? 'Turning power' : fuel ? 'Steam' : view.name, rate: source && power ? `Gives up to ${round(power.gives)}` : fuel ? `Burns ${list(fuel.accepts.map(low))}` : view.description },
-    status, inputs: fuel && !view.inputs.length ? [{ itemKind: burns, name: facts.name(burns), have: waiting, words: fuel.links.length ? `from ${list(fuel.links.map(end => end.name))}` : `${fuel.accepts.reduce((sum, kind) => sum + facts.carried(kind), 0)} in your bag`, ...link(fuel.links, !running) }] : view.type === 'steam_engine' ? [{ icon: 'flame', name: 'Steam', words: 'from the boiler', link: 'pipe', linkState: running ? 'run' : 'empty' }] : view.type === 'wheel' ? [{ icon: 'drop', name: 'Water', words: state === 'no_water' ? 'none behind it' : 'runs behind it', link: 'pipe', linkState: state === 'no_water' || state === 'off' ? 'empty' : 'run' }] : view.inputs.map(input),
+    status, inputs: fuel && !view.inputs.length ? [{ itemKind: burns, name: facts.name(burns), have: waiting, words: fuel.links.length ? `from ${list(fuel.links.map(end => end.name))}` : `${fuel.accepts.reduce((sum, kind) => sum + facts.carried(kind), 0)} in your bag`, ...link(fuel.links, !running) }] : view.type === 'steam_engine' ? [{ icon: 'flame', name: 'Steam', words: 'from the boiler', link: 'pipe', linkState: running ? 'run' : 'empty' }] : view.type === 'jar' ? [{ icon: 'turn', name: 'Lightning', words: 'from a spell', link: 'pipe', linkState: view.charge?.leftTicks ? 'run' : 'empty' }] : view.type === 'wheel' ? [{ icon: 'drop', name: 'Water', words: state === 'no_water' ? 'none behind it' : 'runs behind it', link: 'pipe', linkState: state === 'no_water' || state === 'off' ? 'empty' : 'run' }] : view.inputs.map(input),
     outputs: source && power ? [{ icon: 'turn', name: 'Turning power', words: `${round(power.others)} of ${round(power.gives)} in use`, fill: share(power.others, power.gives), fillBar: 'power', link: 'shaft', linkState: running ? 'run' : 'stopped' }] : fuel && !view.outputs.length ? [{ icon: 'flame', name: 'Steam', words: 'to the engine', link: 'pipe', linkState: running ? 'run' : 'empty' }] : view.outputs.map(output),
     goesTo: source && power ? power.users.slice(0, 3).map(user => ({ words: `${user.name} ${round(user.need)}` })) : targets.slice(0, 2).map(end => ({ words: `to ${end.name}`, ...(end.stuck ? { warn: true } : {}) })),
     ...(freeIn ? { freeIn } : {}), ...(freeOut ? { freeOut } : {}),

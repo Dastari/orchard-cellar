@@ -188,6 +188,10 @@ function mutationDocument(
       before['skillTracks'] = snapshot.skillTracks;
       after['skillTracks'] = [...snapshot.skillTracks, { id: mutation.track, grantedPoints: mutation.points }];
       break;
+    case 'set_skill_level':
+      before['skillTracks'] = snapshot.skillTracks;
+      after['skillTracks'] = [...snapshot.skillTracks.filter(({ id }) => id !== mutation.track), { id: mutation.track, level: mutation.level }];
+      break;
     case 'reset_skill_tree': before['skillNodes'] = snapshot.skillNodes; after['skillNodes'] = []; break;
     case 'set_quest_state':
       before['quests'] = snapshot.quests;
@@ -229,6 +233,7 @@ function applyMutation(record: MutablePlayerRecord, mutation: AdminPlayerMutatio
     case 'set_stats': update.stats = { ...snapshot.stats, ...mutation.patch }; break;
     case 'set_vitals': update.vitals = { ...snapshot.vitals, ...mutation.patch }; break;
     case 'grant_skill_points': update.skillTracks = [...snapshot.skillTracks, { id: mutation.track, grantedPoints: mutation.points }]; break;
+    case 'set_skill_level': update.skillTracks = [...snapshot.skillTracks.filter(({ id }) => id !== mutation.track), { id: mutation.track, level: mutation.level }]; break;
     case 'reset_skill_tree': update.skillNodes = []; break;
     case 'set_quest_state': update.quests = [...snapshot.quests, { id: mutation.questId, state: mutation.state }]; break;
     case 'reset_quests': update.quests = []; break;

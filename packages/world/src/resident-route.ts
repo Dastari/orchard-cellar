@@ -4,6 +4,7 @@ import {
   playerHitboxBounds,
   PLAYER_HITBOX_FOOT_OFFSET as foot,
   SIM_STEPS_PER_AUTHORITY_TICK,
+  stairPacedPosition,
   TILE_SIZE_FIXED as tile,
   type CollisionMap,
 } from '@orchard/sim';
@@ -73,6 +74,16 @@ function edgeMaps(map: CollisionMap) {
     }
     return local;
   };
+}
+
+/** One tick of a walk, in the same whole pixels as the plan. On a stair it takes fewer of them, so people keep their pace there as players do. */
+export function walk(map: CollisionMap, from: Point, to: Point) {
+  const full = SIM_STEPS_PER_AUTHORITY_TICK * pixel;
+  const ahead = { x: from.x, y: from.y + Math.max(-full, Math.min(full, to.y - from.y)) };
+  if (from.x !== to.x || ahead.y === from.y) return advance(map, from, to);
+  const paced = Math.abs(stairPacedPosition(from, ahead, map).y - from.y);
+  if (paced === Math.abs(ahead.y - from.y)) return advance(map, from, to);
+  return advance(map, from, to, Math.max(1, Math.round(paced / pixel)));
 }
 
 // Bounded best-first search. Only the remaining turns survive the reducer.

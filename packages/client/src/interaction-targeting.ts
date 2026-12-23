@@ -57,7 +57,7 @@ const TIE_PRIORITY: Readonly<Record<string, number>> = {
 };
 
 /** Where people gather to travel. Friends crowd round these, and a friend who stands closer must not turn the way into a trade. */
-const GATHERING_PLACES: ReadonlySet<string> = new Set(['lodestone']);
+const GATHERING_PLACES: ReadonlySet<string> = new Set(['lodestone', 'travel_portal']);
 
 /** Resolves the one target represented by the interaction prompt and E key.
  * Type priority is deliberately only a tie-breaker: a closer target of any

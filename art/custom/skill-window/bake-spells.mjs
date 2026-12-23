@@ -10,7 +10,7 @@ import { pathToFileURL, URL } from 'node:url';
 const [shop, ...wanted] = process.argv.slice(2); if (!shop) throw new Error('Name the art/hd folder');
 const from = file => import(pathToFileURL(`${shop}/families/${file}`));
 const [{ draw }, { ICONS: roads }, ways, { SMALL }] = await Promise.all([from('icons/skills2/kit.mjs'), from('icons/skills2/magic-roads.mjs'), from('icons/skills2/magic-ways.mjs'), from('spellbook/small.mjs')]);
-const ICONS = { ...roads, icon_skill_magic_ways_hearth: ways.hearthRecall, icon_skill_magic_ways_mark: ways.markRecall, icon_skill_magic_ways_blink: ways.blink, icon_skill_magic_ways_portal: ways.portal };
+const ICONS = { ...roads, icon_skill_magic_ways_hearth: ways.hearthRecall, icon_skill_magic_ways_mark: ways.markRecall, icon_skill_magic_ways_blink: ways.blink, icon_skill_magic_ways_portal: ways.portal, icon_skill_magic_ways_recall: ways.recall };
 const { createCanvas } = createRequire(import.meta.url)('@napi-rs/canvas');
 const assets = new URL('../../../packages/assets/', import.meta.url), pictures = new URL('../../../packages/ui/public/ui/skills/', import.meta.url);
 const picked = id => wanted.length === 0 || wanted.includes(id);
@@ -48,7 +48,7 @@ save(new URL(`../${SHEET}`, import.meta.url), sheet.width, sheet.height, painted
 /** What the picture shows first when it is cut: the middle of the spell in the still. */
 const FOCUS = { fire: [96, 56], kindle: [112, 60], flame_burst: [126, 62], flame_wall: [92, 58], spark: [110, 52], charge: [98, 62], thunderclap: [94, 58], thunderhead: [122, 46], rain: [100, 56], quicken_growth: [122, 60], frost_shard: [112, 54], root_snare: [106, 56],
   ice_path: [112, 58], harvest_moon: [62, 44], wisp: [98, 52], mend: [104, 56], ward: [92, 56], storm_ward: [94, 50], daybreak: [90, 52],
-  hearth_recall: [96, 56], mark: [96, 56], blink: [128, 56], portal: [112, 56] };
+  hearth_recall: [96, 56], mark: [96, 56], recall: [96, 58], blink: [128, 56], portal: [112, 56] };
 for (const [spell, [fx, fy]] of Object.entries(FOCUS)) if (picked(spell)) {
   const still = SMALL[spell]();
   for (const [size, w, h] of [['', 121, 68], ['-wide', 174, 55]]) {

@@ -1,6 +1,7 @@
-import type { MapDocumentV3, MapObjectInstance, MapPoint, MapPrefabDocumentV2 } from '@orchard/sim';
+import { mapArrivals, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2 } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { TerrainArray } from '@orchard/engine/terrain';
+import { FATE_WORDS } from '../../world-chunks/refusal-words.js';
 import type { MapEditorController } from '../map/editor-controller.js';
 import type { MapEditorModel } from '../map/model.js';
 import { MapEditorRenderer } from '../map/editor-renderer.js';
@@ -13,7 +14,6 @@ import { isPaintJob, JOB_SAMPLES, MAP_JOBS, PAINT_SHAPES, paintSet, paintSetsOf,
 import { mapThings, THING_KINDS, worldThingName, type Thing, type ThingKind } from './things.js';
 
 type Gate = { readonly document: MapDocumentV3; readonly state: 'asking' | 'failed' } | { readonly document: MapDocumentV3; readonly state: 'known'; readonly found: Belongings };
-const FATES: Readonly<Record<string, string>> = { blocked: 'would stand in it', ground: 'loses its ground', 'cut-off': 'could not be reached', number: 'has the number of a new lamp' };
 export type MapPanel = 'layers' | 'publish' | 'things' | null;
 /** The parts of the map in the words of the people who work on it. */
 const LAYERS: readonly { readonly name: string; readonly words: string; readonly ids: readonly string[] }[] = [
@@ -290,10 +290,10 @@ export class MapScreen {
   /** Asks the world what stands on the changed ground. Nothing goes live before this has been answered for the map as it is now. */
   #ask(): void {
     const { session, app } = this, { document } = session, published = session.model.publishedDocument(), live = app.controller.liveAdapter(); if (this.#gate?.document === document && this.#gate.state !== 'failed') return;
-    const gate: Gate = { document, state: published && live?.readRowsOnMap ? 'asking' : 'failed' }; this.#gate = gate; if (gate.state === 'failed') return;
+    const gate: Gate = { document, state: published && app.registry && live?.thingsOnTheIsland ? 'asking' : 'failed' }; this.#gate = gate; if (gate.state === 'failed') return;
     const say = (next: Gate) => { if (this.#gate !== gate) return; this.#gate = next; app.refresh(); };
     // The window opens first, the question follows.
-    setTimeout(() => { void belongingsUnder(published!, document, bounds => live!.readRowsOnMap!(bounds)).then(found => say({ document, state: 'known', found }), () => say({ document, state: 'failed' })); }, 60);
+    setTimeout(() => { void belongingsUnder(published!, document, mapArrivals(app.registry!, 0), () => live!.thingsOnTheIsland!()).then(found => say({ document, state: 'known', found }), () => say({ document, state: 'failed' })); }, 60);
   }
   #gateWords(): { readonly open: boolean; readonly name: string; readonly value: string; readonly tone: 'good' | 'warn' | 'bad'; readonly words: string } {
     const gate = this.#gate, count = gate?.state === 'known' ? gate.found.harmed.length : 0;
@@ -310,7 +310,7 @@ export class MapScreen {
       ui.heading(many === 0 ? 'Nothing has changed' : `${many} ${many === 1 ? 'change' : 'changes'} on Main island`),
       ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(shown, Math.max(1, many)) * 26) }, many === 0 ? [ui.text('Paint something first.')] : [...steps].reverse().map((step, index) => studio.row({ id: `map.publish.${index}`, label: this.#stepName(step), words: `${step.tiles} ${step.prefab ? step.tiles === 1 ? 'thing' : 'things' : step.tiles === 1 ? 'tile' : 'tiles'}${this.#near(step.at)}`, picture: this.#stepPicture(step), after: 'Show', onPress: () => this.goTo(step.at) }))),
       ...(many === 0 ? [] : [ui.fact({ icon: gate.open ? 'check' : 'warn', name: gate.name, value: gate.value, tone: gate.tone }),
-        ...(harmed.length > 0 ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(2, harmed.length) * 26) }, harmed.map((row, index) => studio.row({ id: `map.gate.${index}`, label: worldThingName(row.what && row.table !== 'player_position' ? row.what : row.label), words: FATES[row.fate] ?? row.fate, picture: { icon: 'warn' }, after: 'Show', onPress: () => this.goTo(row) })))] : []),
+        ...(harmed.length > 0 ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(2, harmed.length) * 26) }, harmed.map((row, index) => studio.row({ id: `map.gate.${index}`, label: worldThingName(row.what && row.table !== 'player_position' ? row.what : row.label), words: row.fate === 'stays' ? '' : FATE_WORDS[row.fate], picture: { icon: 'warn' }, after: 'Show', onPress: () => this.goTo(row) })))] : []),
         studio.quiet(gate.words, { layout: { width: 'grow' } })]),
       ui.fact({ icon: fresh === 0 ? 'check' : 'warn', name: fresh === 0 ? 'All places are right' : `${fresh} ${fresh === 1 ? 'place is' : 'places are'} not right yet`, value: fresh === 0 ? 'Good' : 'Look', tone: fresh === 0 ? 'good' : 'warn' }),
       ui.input({ id: 'map.publish.note', label: 'What did you do? Testers read this.', placeholder: 'A new stream by the harbour', editor: this.note, layout: { width: 'grow' } }),

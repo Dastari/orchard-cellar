@@ -44,6 +44,7 @@ export interface Machine extends Plan {
   output: Stack[];
   /** Pieces waiting to burn. */
   fuel: Stack[];
+  /** The piece that burns; in a storm jar, the charge it holds. */
   burning: { kind: string; left: number } | null;
   /** The process somebody chose; null when it goes by what is in it. */
   recipe: string | null;

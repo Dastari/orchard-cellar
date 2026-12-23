@@ -62,9 +62,9 @@ describe('harvest/cellar authority', () => {
 
   it('runs the full harvest handler and keeps failed seed insertion ahead of crop deletion and daily counters', () => {
     let cropDeleted = false;
-    const inserts: string[] = [];
+    const inserts: string[] = [], amounts: number[] = [];
     const statistics: string[] = [];
-    let failSeed = true;
+    let failSeed = true, moonlit = false;
     const crop = { id: 'crop', owner, cropKind: 'grape', growthTicks: 1n, growthUpdatedAtTick: 0n,
       tileX: 1, tileY: 1, plantedAtTick: 1n };
     const definition = { harvestItemKind: 'grape', seedItemKind: 'grape_seed', harvestQuantity: 4, tags: [] as string[] };
@@ -76,8 +76,8 @@ describe('harvest/cellar authority', () => {
       cropGrowthAt: () => ({ mature: true }), cropAutomaticallyWatered: () => false,
       cropCalendarOffset: () => 0n, cropGreenhouseProtected: () => false, homesteadUpgradeRank: () => 0,
       contentRegistry: () => registry, playerSkillRanks: () => ({}),
-      farmingHarvestReward: () => ({ quantity: 8, seeds: 1 }),
-      insertPlayerCarriedItem: (_ctx: unknown, kind: string) => { inserts.push(kind); return !(failSeed && kind === 'grape_seed'); },
+      farmingHarvestReward: () => ({ quantity: 8, seeds: 1 }), moonlitCrop: () => moonlit,
+      insertPlayerCarriedItem: (_ctx: unknown, kind: string, quantity: number) => { inserts.push(kind); amounts.push(quantity); return !(failSeed && kind === 'grape_seed'); },
       scheduleEmptyTopsideSoilDecay: () => {}, recordPlayerStatistic: (_ctx: unknown, _who: unknown, kind: string) => statistics.push(kind),
       grantSkillExperience: () => {},
     });
@@ -95,6 +95,10 @@ describe('harvest/cellar authority', () => {
     expect(cropDeleted).toBe(true);
     expect(inserts).toEqual(['grape', 'grape_seed', 'grape', 'grape_seed']);
     expect(statistics).toContain('crops_harvested');
+    // One more of each crop under a Harvest Moon, and no more seeds.
+    inserts.length = amounts.length = 0; moonlit = true;
+    harvest(ctx, { tileX: 1, tileY: 1 });
+    expect(inserts).toEqual(['grape', 'grape_seed']); expect(amounts).toEqual([9, 1]);
     definition.tags = ['crop.quest']; inserts.length = 0;
     harvest(ctx, { tileX: 1, tileY: 1 });
     expect(inserts).toEqual(['grape']);

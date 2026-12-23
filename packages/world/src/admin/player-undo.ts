@@ -275,7 +275,7 @@ const INVENTORY_OPERATIONS = new Set<AdminPlayerMutation['operation']>([
   'give_items', 'remove_items', 'set_slot', 'clear_cursor', 'drain_overflow',
 ]);
 const PROGRESSION_OPERATIONS = new Set<AdminPlayerMutation['operation']>([
-  'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'reset_skill_tree',
+  'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'set_skill_level', 'reset_skill_tree',
   'set_quest_state', 'reset_quests',
 ]);
 const POSITION_OPERATIONS = new Set<AdminPlayerMutation['operation']>([
