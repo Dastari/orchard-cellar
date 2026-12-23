@@ -6,6 +6,7 @@ import { campShape, sideRoom } from './model.js';
 import { wrapText } from './brush.js';
 import { beamHeight, button, buttonWidth, icon, main, notice, noticeHeight, over, panel, say, tube, type Notice } from './parts.js';
 import type { CampShape } from './scene.js';
+import { cog } from './settings.js';
 import { LOOK } from './tones.js';
 import type { CampPress, CampUi } from './ui.js';
 
@@ -45,7 +46,10 @@ export function drawCard(c: CampUi, back: Backdrop, card: CampCard): void {
   if (card.bare) { /* the world, or whatever else was being looked at */ } else if (shape === 'desk') wordmark(c, back.pictures, card.hero ? 14 : 40, card.hero ? 8 : 16, { zoom: !card.hero && x >= 740 ? 2 : 1 });
   else if (shape === 'upright' ? y >= nameTop + 54 : roomy) wordmark(c, back.pictures, beside ? Math.max(8, Math.min(28, x - 352)) : shape === 'upright' ? c.width / 2 : x + w / 2, nameTop, { center: !beside });
   if (card.version && shape === 'desk' && !card.bare) over(c, card.hero ? 18 : 40, c.height - 28, card.version, { face: 'small' });
-  panel(c, x, y, w, h, { title: card.title, see: .9 });
+  // in the corner of the window, or in the beam of a card that reaches into it
+  const { settings } = back, corner = shape === 'upright' ? nameTop + 62 : 14, free = y >= corner + 48 || x + w <= c.width - side - 52, inBeam = settings !== undefined && !card.bare && !free;
+  if (!card.bare && free) cog(c, back, c.width - (shape === 'flat' ? side + 44 : 60), corner);
+  panel(c, x, y, w, h, { title: card.title, see: .9, ...(inBeam && { beam: (right, top) => settings.inBeam(c, right, top) }) });
   let q = y + beam + 4;
   for (const row of rows) { row.draw(x + SIDE, q, w - SIDE * 2); q += row.h; }
 }

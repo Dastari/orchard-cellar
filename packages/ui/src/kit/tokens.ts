@@ -11,7 +11,9 @@ export const UI_SHAPES = ['chamfered', 'square', 'pill'] as const;
 export type UiShape = typeof UI_SHAPES[number];
 export const UI_LAYERS = ['base', 'floating', 'modal', 'toast', 'cursor'] as const;
 export type UiLayer = typeof UI_LAYERS[number];
-export type UiScale = 1 | 2 | 3;
+/** CSS pixels to a logical pixel. Whole for the kit's own previews; a player's interface size may lie between, where it is
+ * whole again in screen pixels (`interface-size.ts`). */
+export type UiScale = number;
 export const UI_FRAME_STYLES = ['wood', 'parchment', 'wood_parchment', 'thin', 'book', 'unframed',
   'tonal', 'parchment_plain', 'parchment_tacked', 'parchment_torn', 'grey_plain', 'grey_tacked', 'grey_torn'] as const;
 export type UiSurfaceStyle = typeof UI_FRAME_STYLES[number];

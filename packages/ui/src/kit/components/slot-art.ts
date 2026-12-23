@@ -40,11 +40,13 @@ export function uiSlotArt(options: UiSlotArtOptions = {}): UiSlotArt {
   return art;
 }
 
-/** Item art that is fetched when a slot first shows it. `art` answers undefined until the asset has arrived. */
-export function uiSlotArtByNeed(art: (name: string) => LoadedAsset | undefined): UiSlotArt {
+/** Item art that is fetched when a slot first shows it. `art` answers undefined until the asset has arrived.
+ * With a live registry (Studio), items take the picture they have there. */
+export function uiSlotArtByNeed(art: (name: string) => LoadedAsset | undefined, contentRegistry?: () => ContentRegistry | undefined): UiSlotArt {
+  const live = (kind: string) => contentRegistry?.()?.items.get(`item:${kind}`)?.icon;
   return uiSlotArt({ artwork: new Proxy<Record<string, LoadedAsset>>({}, {
-    get: (_, kind) => typeof kind === 'string' ? art(itemDefinition(kind)?.iconKey ?? kind) : undefined,
-  }) });
+    get: (_, kind) => typeof kind === 'string' ? art(live(kind)?.asset ?? itemDefinition(kind)?.iconKey ?? kind) : undefined,
+  }), ...(contentRegistry ? { contentRegistry, iconAnimation: (item: ItemStack) => live(item.itemKind)?.animation ?? itemDefinition(item.itemKind)?.iconAnimation ?? 'base' } : {}) });
 }
 
 /** Icon frame for an item asset: its declared animation, then the idle or closed pose. */

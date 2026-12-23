@@ -14,6 +14,7 @@ import {
   TILESET_CONTENT_ENGINE_VERSION,
   bootstrapTilesetDefinitions,
   buildTilesetRegistry,
+  runtimeTilesetResolver,
   terrainTransitionCapability,
   tilesetDefinitionsHash,
   validateTilesetDefinition,
@@ -24,6 +25,13 @@ function clone(definition: TilesetContentDefinition): TilesetContentDefinition {
 }
 
 describe('authored tileset registry', () => {
+  it('keeps the waterfall of every family when a tile set comes from content', () => {
+    const live = runtimeTilesetResolver(bootstrapTilesetDefinitions());
+    for (const familyId of TERRAIN_CLIFF_FAMILY_IDS) {
+      const family = TERRAIN_CLIFF_FAMILIES[familyId]; if (!family.available) continue;
+      expect([familyId, live.tileSetFor(familyId)?.waterfallAssetId]).toEqual([familyId, family.tileSet.waterfallAssetId]);
+    }
+  });
   it('reports the exact reproducible transition capability without substituting art', () => {
     expect(terrainTransitionCapability({
       kind: 'slope', direction: 'up', familyId: 'stone_1', width: 2,

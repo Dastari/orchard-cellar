@@ -68,7 +68,7 @@ export class UiRoot {
     this.tree.invalidate();
   }
   setScale(scale: UiScale): void {
-    if (![1, 2, 3].includes(scale)) throw new Error('UI scale must be 1, 2 or 3');
+    if (!(scale > 0 && Number.isFinite(scale))) throw new Error('UI scale must be a positive number');
     if (scale !== this.scale) { this.scale = scale; this.resize(this.cssWidth, this.cssHeight); }
   }
   get zoom(): number { return this.zoomed; }

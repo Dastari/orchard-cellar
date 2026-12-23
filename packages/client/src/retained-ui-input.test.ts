@@ -1,7 +1,8 @@
 import { WorldTouchInput, WORLD_TOUCH_ARMED_HOLD_MS } from './world-touch-input.js';
 import { SpellCaster } from './spell-bar.js';
 import { createCanvas } from '@napi-rs/canvas';
-import { fittedUiScale, insetCanvasViewport } from '@orchard/engine/display';
+import { insetCanvasViewport } from '@orchard/engine/display';
+import { interfaceScale } from '@orchard/ui/interface-size';
 import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT, runtimePlayerAppearanceCatalog, SKILL_NODE_DEFINITIONS, spellBook } from '@orchard/sim';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../../ui/src/overworld-ui.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
@@ -363,11 +364,11 @@ function viewportFixture(width: number, height: number, touch: boolean) {
     ? { top: 0, right: 47, bottom: 21, left: 47 }
     : { top: 47, right: 0, bottom: 34, left: 0 };
   const visualViewport = { offsetTop: 0, height };
-  const scope = { renderer: { cssWidth: width, cssHeight: height }, safeAreaInsets, desiredUiScale: 2,
-    touchControls: { available: touch }, fittedUiScale, insetCanvasViewport, chatOverlay: { isOpen: true },
+  const scope = { renderer: { cssWidth: width, cssHeight: height, dpr: 1 }, safeAreaInsets, heldUiScale: null, readInterfaceSize: () => null,
+    touchControls: { available: touch }, interfaceScale, insetCanvasViewport, chatOverlay: { isOpen: true },
     window: { visualViewport, innerHeight: height } };
   const handlers = mainSource.statements.filter(node => ts.isFunctionDeclaration(node)
-    && ['hudBottomInset', 'hudViewportCss', 'touchControlViewport', 'softwareKeyboardInset'].includes(node.name?.text ?? ''))
+    && ['hudBottomInset', 'hudViewportCss', 'interfaceView', 'currentUiScale', 'touchControlViewport', 'softwareKeyboardInset'].includes(node.name?.text ?? ''))
     .map(node => node.getText(mainSource)).join('\n');
   const source = ts.transpileModule(handlers, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const api: { touchControlViewport(): [number, number]; softwareKeyboardInset(scale: number): number } =
