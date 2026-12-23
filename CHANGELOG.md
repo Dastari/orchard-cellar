@@ -5,6 +5,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 ## Unreleased
 
 - Light burns behind the windows of Willowharbour's houses in the evening, in the fisherman's hut and the mill too, and it falls on the ground before them. Every house keeps its own hours: the shop closes first, the inn sits up until two.
+
+## Root 0.105.0 / Game 0.77.0 / World 0.52.0 / Sim 0.55.0 / Engine 0.46.0 / Assets 0.44.0 / UI 0.69.0 / Studio 0.31.0 — New cliffs, painted ground, one rowing boat
+
+- The whole island gets new cliffs and painted ground, once its pictures are published: rock walls with their own face on every side, waterfalls that move, and grass, sand and water that run into each other without tile edges. The streets of Willowharbour follow later.
 - There is one rowing boat now. Yours, the ones moored at the quay, the one on the slip and the upturned one are the same boat at the same size. You sit inside it and row with calm strokes, and the oars lie in the boat when you leave it.
 - The two basins of Willowharbour's harbour open to the sea, once their map change is published: the pier no longer runs down to the stone pier, and the rocks and fish traps leave the fairway. Every moored boat gets out, and you can row in and tie up.
 - The village's handcart, hay cart, flower barrow, bird bath and bean rows are drawn anew, and so are the things on the quay: rowing boats, nets, lobster pots, anchor, net winch, lifebuoy, signs and crates.
