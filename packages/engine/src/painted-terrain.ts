@@ -13,18 +13,20 @@ import { terrainProjectedSortOffset } from './terrain-sampling.js';
  * where they do with tiles. Rows are picture rows: the row of the map less the height of the ground.
  */
 export const PAINTED_SQUARE_TILES = 16;
-/** `wall`: the rock below an edge. `foot`: what lies before it on the lower ground. `top`: the edge itself and all that stands on it. `stair`: steps, and the stones beside them. */
-export type PaintedTerrainPart = 'wall' | 'foot' | 'top' | 'stair';
+/** Cells in one row of a sheet. */
+export const PAINTED_SHEET_CELLS = 16;
+/** `foot`: what lies on the lower ground before a wall. `cap`: the edge of the raised ground. `face`: the wall. `stair`: steps. `stand`: a stone or bush on the edge. */
+export type PaintedTerrainLayer = 'foot' | 'cap' | 'face' | 'stair' | 'stand';
 export interface PaintedTerrainCell {
-  /** Tile column of the map, and picture row. */
-  readonly tileX: number; readonly row: number;
-  /** The step of the hill it belongs to, 1 for the lowest. For a stair the level it leads up to, which gives it its light. */
+  /** Place in the square, in tiles of the picture (a map tile on level l is drawn l rows further north). */
+  readonly x: number; readonly y: number;
+  readonly layer: PaintedTerrainLayer;
+  /** The step of the hill it belongs to, 1 for the lowest. */
   readonly level: number;
-  readonly part: PaintedTerrainPart;
-  /** Place in the sheet, in cells. */
-  readonly sheetX: number; readonly sheetY: number;
-  /** `stair` only: the picture row its last step lies on, and the level of the ground there. */
-  readonly footRow?: number; readonly footLevel?: number;
+  /** `stair` and `stand` only: where it ends on the ground, in art pixels (32 a tile) from the top of the square. */
+  readonly foot?: number;
+  /** Place in the sheet, counted row by row. */
+  readonly at: number;
 }
 export interface PaintedTerrainSquare { readonly image: CanvasImageSource; readonly cells: readonly PaintedTerrainCell[] }
 export interface PaintedTerrain {
@@ -39,17 +41,25 @@ type Receiver = Required<Pick<WorldDepthItem, 'footY' | 'tie' | 'elevationLayer'
 export interface PaintedLightPlace { readonly tileX: number; readonly row: number; /** Row of the map. */ readonly mapY: number; readonly lightLevel: number; readonly face: 'flat' | 'south' }
 interface PaintedDepthCell extends Receiver, PaintedLightPlace { readonly source: AssetFrameSource; readonly left: number; readonly top: number }
 const depthCells = new WeakMap<PaintedTerrainSquare, readonly PaintedDepthCell[]>();
-/** The same places in the draw order as the tiles have (`raisedTerrainDepthLayers`). */
-function cellsOf(square: PaintedTerrainSquare): readonly PaintedDepthCell[] {
+const ART_PIXELS = 32;
+/** The same places in the draw order as the tiles have (`raisedTerrainDepthLayers`); stones and bushes on an edge sort as map objects do. */
+export function paintedDepthCells(square: PaintedTerrainSquare, squareX: number, squareY: number): readonly PaintedDepthCell[] {
   let cells = depthCells.get(square);
   if (cells === undefined) {
-    const size = TILE_SIZE_PIXELS;
-    cells = square.cells.map(({ tileX, row, level, part, sheetX, sheetY, footRow, footLevel }) => {
-      const stair = part === 'stair', lightLevel = part === 'top' || stair ? level : level - 1;
-      return { source: { image: square.image, x: sheetX * size, y: sheetY * size, width: size, height: size, seeThrough: true }, left: tileX * size, top: row * size, tileX, row,
-        mapY: row + level, face: part === 'top' || stair ? 'flat' : 'south',
-        footY: stair ? (footRow! + 1) * size + 0.25 : (row + 1) * size, depthOffset: stair ? 0 : terrainProjectedSortOffset(level, true), elevationLayer: stair ? footLevel! : lightLevel, lightLevel,
-        depthPhase: part === 'wall' ? 'boundary' : 'surface', tie: `0-terrain:${level}:${part}:${row}:${tileX}` };
+    const size = TILE_SIZE_PIXELS, place = (cell: PaintedTerrainCell): number => (cell.level * PAINTED_SQUARE_TILES + cell.y) * PAINTED_SQUARE_TILES + cell.x;
+    // The top of a flight is cut into the edge: there it lies on the raised ground, below that before the wall.
+    const caps = new Set(square.cells.filter(({ layer }) => layer === 'cap').map(place));
+    cells = square.cells.map(cell => {
+      const { x, y, layer, level, foot, at } = cell, head = layer === 'stair' && caps.has(place(cell));
+      const tileX = squareX * PAINTED_SQUARE_TILES + x, row = squareY * PAINTED_SQUARE_TILES + y, upper = layer === 'cap' || layer === 'stand' || head, bottom = (row + 1) * size;
+      const footY = foot === undefined ? bottom : squareY * PAINTED_SQUARE_TILES * size + foot * size / ART_PIXELS;
+      const lightLevel = upper || layer === 'stair' ? level : level - 1, onRow = layer === 'stand' ? Math.ceil(footY / size) - 1 : row;
+      return { source: { image: square.image, x: at % PAINTED_SHEET_CELLS * size, y: Math.floor(at / PAINTED_SHEET_CELLS) * size, width: size, height: size, seeThrough: true }, left: tileX * size, top: row * size, tileX, row,
+        mapY: onRow + (layer === 'foot' ? level - 1 : level), face: layer === 'face' ? 'south' : 'flat', lightLevel,
+        // Whoever stands on the lowest step is in front of the steps.
+        footY: head ? bottom : layer === 'stair' ? footY - 2 : footY, elevationLayer: upper ? level : level - 1,
+        depthOffset: upper ? terrainProjectedSortOffset(level) + (head ? 2 : 1) / 4_096 : terrainProjectedSortOffset(level, true),
+        depthPhase: layer === 'stand' ? 'entity' : layer === 'face' || (layer === 'stair' && !head) ? 'boundary' : 'surface', tie: `0-terrain:${level}:${layer}:${row}:${tileX}` };
     });
     depthCells.set(square, cells);
   }
@@ -64,7 +74,7 @@ export function enqueuePaintedTerrain(target: WorldDepthItem[], context: CanvasR
   for (let squareY = Math.floor(view.top / span); squareY <= Math.floor(view.bottom / span); squareY += 1) for (let squareX = Math.floor(view.left / span); squareX <= Math.floor(view.right / span); squareX += 1) {
     const square = painted.square(squareX, squareY);
     if (square === undefined) continue;
-    for (const cell of cellsOf(square)) {
+    for (const cell of paintedDepthCells(square, squareX, squareY)) {
       const { left, top, source } = cell;
       if (left + size <= view.left || left >= view.right || top + size <= view.top || top >= view.bottom) continue;
       if (circle && outsideWorldCircle(circle, left, top, left + size, top + size)) continue;
