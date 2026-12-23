@@ -24,7 +24,7 @@ export class QuestTalkDesk {
   /** The rows of one stage, or of the offer. */
   list(quest: Quest, stage?: string): UiElement[] {
     const { desk } = this.host, { words } = desk, all = ownTalks(quest).filter(entry => entry.stage === stage);
-    const when = ({ goals, conditions }: QuestTalkContent) => [goals === 'open' ? 'while it is not done' : goals === 'done' ? 'when all is done' : '', conditions?.length ? 'only if' : ''].filter(Boolean).join(', ');
+    const when = ({ goals, conditions }: QuestTalkContent) => [goals === 'open' ? 'while it is not done' : goals === 'done' ? 'when all is done' : '', conditions?.length ? `if ${conditions.map(part => words.condition(part)).join(', and ')}` : ''].filter(Boolean).join(', ');
     return [...all.map(({ talk }) => ui.studio.row({ id: `quest.talks.${talk.id}`, label: `${words.person(talk.npc)}${when(talk) ? `, ${when(talk)}` : ''}`, words: talk.pages[0]!.body, picture: desk.host.face(talk.npc), after: count(talk.pages.length, 'letter'), onPress: () => this.go({ talk: talk.id }) })),
       ...(stage === undefined ? [] : [desk.add(`quest.talks.${stage}.add`, all.length ? 'Somebody else speaks' : 'Somebody speaks', () => desk.aPerson('Who speaks?', npc => { const made = addTalk(quest, stage, npc); if (this.host.change(quest, 'somebody speaks', made.quest)) this.go({ talk: made.id }); }, quest.giver))])];
   }
@@ -59,8 +59,8 @@ export class QuestTalkDesk {
   #after(talk: QuestTalkContent, page: string): string { const before = answersOf(talk).filter(({ to }) => to === page).map(({ label }) => `"${label}"`); return before.length ? `After ${short(before.join(' or '), 60)}` : 'No answer leads here'; }
   /** What an answer does, in a line. */
   #leads(quest: Quest, { talk, stage }: OwnTalk, answer: QuestTalkAnswerContent): string {
-    const { words } = this.host.desk, does = this.#does(quest, stage, answer), to = answer.to === undefined ? 'The talk ends' : answer.to === MENU ? 'Back to everything else' : short(talk.pages.find(({ id }) => id === answer.to)?.body ?? 'A letter that is gone', 40);
-    return [...(does ? [does] : []), ...(answer.effects ?? []).map(effect => words.effect(effect).text), ...(answer.conditions?.length ? ['Only if'] : []), to].join('. ');
+    const { words } = this.host.desk, does = this.#does(quest, stage, answer), to = answer.to === undefined ? 'The talk ends' : answer.to === MENU ? 'Back to everything else' : `Then "${short(talk.pages.find(({ id }) => id === answer.to)?.body ?? 'A letter that is gone', 40)}"`;
+    return [...(does ? [does] : []), ...(answer.effects ?? []).map(effect => words.effect(effect).text), ...(answer.conditions?.length ? [`Only if: ${answer.conditions.map(part => words.condition(part)).join(', and ')}`] : []), to].join('. ');
   }
   #does(quest: Quest, stage: string | undefined, answer: QuestTalkAnswerContent): string {
     if (!answer.pulls) return ''; if (answer.pulls.kind === 'accept') return 'Takes the quest'; const line = lineOfAnswer(quest.stages.find(({ id }) => id === stage), answer);
@@ -79,7 +79,7 @@ export class QuestTalkDesk {
       desk.pickButton(`${key}.does`, 'It does', this.#does(quest, own.stage, answer) || 'Nothing more', does),
       ...(stage === undefined ? [] : [ui.heading('What happens'), ...desk.effects(`${key}.do`, answer.effects ?? [], (what, effects, more) => set(what, was => ({ ...was, effects }), more))]),
       ui.heading('Who can say it'), ...desk.conditions(`${key}.if`, answer.conditions ?? [], quest.id, (what, conditions, more) => set(what, was => ({ ...was, conditions }), more)),
-      ...(answer.conditions?.length || answer.pulls && answer.pulls.kind !== 'accept' ? [desk.text(`${key}.lacks`, 'If not', answer.lacks ?? '', lacks => set('why not', was => ({ ...was, lacks: lacks || undefined as never }), true), { most: 80, none: 'It is not shown' }), ui.studio.quiet(answer.lacks ? 'It is grey and says this.' : 'Write a reason, and it is grey and says why.')] : []),
+      ...(answer.conditions?.length || answer.pulls && answer.pulls.kind !== 'accept' ? [desk.text(`${key}.lacks`, 'If not', answer.lacks ?? '', lacks => set('the reason', was => ({ ...was, lacks: lacks || undefined as never }), true), { most: 80, none: 'It is not shown' }), ui.studio.quiet(answer.lacks ? 'It is grey and says this.' : 'Write a reason, and it is grey and says why.')] : []),
       row([push(), desk.drop(`${key}.away`, 'Take the answer away', () => { if (this.host.change(quest, 'answer taken away', removeAnswer(quest, place))) this.go(back); })])];
   }
 }
