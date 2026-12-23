@@ -106,6 +106,12 @@ describe('talk that belongs to a stage', () => {
     expect(ownTalk(quest, talk.id)!.talk.pages.map(page => page.id)).toEqual([first, 'thanks', id]); const less = read(removePage(quest, talk.id, id)); expect(answersOf(ownTalk(less, talk.id)!.talk).at(-1)).toEqual({ id: more.id, label: 'Why?' }); expect(removeAnswer(less, place)).toEqual(forked.quest);
     expect(removePage(quest, talk.id, first)).toEqual(quest); const chosen = pullLine(more.quest, place, forked.line); expect(answersOf(ownTalk(read(chosen), talk.id)!.talk).at(-1)!.pulls).toEqual({ kind: 'choice', choice: forked.line }); expect(pullLine(chosen, place, null)).toEqual(more.quest);
   });
+  it('gives a new letter no name that tells what is said, and names one that does', () => {
+    const { talk } = ownTalk(forked.quest, forked.talk!)!, page = talk.pages[0]!.id, more = addAnswer(forked.quest, talk.id, page, 'The baker hid it'), { quest, id } = addPage(more.quest, { talk: talk.id, page, answer: more.id });
+    expect([more.id, id]).toEqual(['answer', 'letter']); const tells = (made: QuestContentDefinition) => questFaults(made, content, live, words).filter(({ mark }) => mark === 'Tells'); expect(tells(quest)).toEqual([]);
+    const named = changeTalk(quest, talk.id, was => ({ ...was, pages: was.pages.map(entry => entry.id === page ? { ...entry, answers: entry.answers!.map(answer => answer.id === more.id ? { ...answer, id: 'baker_did_it' } : answer) } : entry) }));
+    expect(tells(named)).toEqual([expect.objectContaining({ title: 'An inner name tells something: Baker did it', stops: false })]);
+  });
   it('knows that an answer can give what a goal asks for', () => {
     const got = new Set(supplyGraph(live).items.filter(({ sources, producedBy }) => sources.length + producedBy.length > 0).map(({ id }) => id)), rare = [...live.items.keys()].find(id => !got.has(id)) as `item:${string}`, { quest } = addGoal(plainQuest, 'first', { id: 'bring', kind: 'collect', label: 'Bring it', items: [{ item: rare, count: 1 }] });
     const impossible = (made: QuestContentDefinition) => questFaults(made, content, live, words).some(({ mark }) => mark === 'Cannot be done'); expect(impossible(quest)).toBe(true);
