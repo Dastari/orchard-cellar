@@ -5,8 +5,8 @@
  *   ... --save=<file.json>      writes the boxes and lines, to compare with later
  *   ... --compare=<file.json>   draws only what differs from that file, old and new side by side
  *
- * One cell shows the object (red: collision area, blue cross: anchor, yellow: the line at which an actor changes from behind
- * to in front), then a player at the nearest reachable place north, south, west and east, then at the four corners.
+ * One cell shows the object (red: collision area; blue: the part that covers an actor behind it; blue cross: anchor; yellow:
+ * the line at which an actor changes from behind to in front), then a player at the nearest reachable place north, south, west and east, then at the four corners.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -76,6 +76,15 @@ function panel(context: SKRSContext2D, subject: Subject, shape: Shape, x: number
   for (const p of subject.pictures) drawPicture(context, p, x, y);
   for (const a of actors) if (depth === null || a[1] >= depth) actor(a);
   if (places !== null) return;
+  if (depth !== null) {
+    const cover = createCanvas(context.canvas.width, Math.max(1, Math.ceil(y + depth * zoom))), tint = cover.getContext('2d');
+    tint.imageSmoothingEnabled = false;
+    for (const p of subject.pictures) drawPicture(tint, p, x, y);
+    tint.globalCompositeOperation = 'source-in'; tint.fillStyle = 'rgba(40,90,255,0.45)'; tint.fillRect(0, 0, cover.width, cover.height);
+    tint.globalCompositeOperation = 'source-over';
+    for (const [l, t, r, b] of shape.boxes) tint.clearRect(x + l * zoom, y + t * zoom, (r - l) * zoom, (b - t) * zoom);
+    context.drawImage(cover, 0, 0);
+  }
   context.fillStyle = 'rgba(255,0,0,0.38)'; context.strokeStyle = '#ff2020'; context.lineWidth = 1;
   for (const [l, t, r, b] of shape.boxes) { context.fillRect(x + l * zoom, y + t * zoom, (r - l) * zoom, (b - t) * zoom); context.strokeRect(x + l * zoom + 0.5, y + t * zoom + 0.5, (r - l) * zoom - 1, (b - t) * zoom - 1); }
   if (depth !== null) { context.fillStyle = '#ffe14d'; context.fillRect(x - Math.max(12, foot[2] + 4) * zoom, y + depth * zoom, Math.max(12, foot[2] + 4) * 2 * zoom, 1); }
