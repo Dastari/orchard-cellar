@@ -1,7 +1,7 @@
 export interface LandMap {
   /** Land of a map tile, a name of the table. */
   readonly land: (x: number, y: number) => string;
-  /** Width of the belt in which two lands run into each other, 0 to 8 tiles; 0 is a hard edge. Without it `USUAL`. */
+  /** Width of the belt in which two lands run into each other, 0 to 8 tiles; 0 is a hard edge. Without it the land's own, else `USUAL`. */
   readonly belt?: (x: number, y: number) => number;
   /** A ground set by hand, or null for what the land has by itself. */
   readonly ground?: (x: number, y: number) => string | null;
