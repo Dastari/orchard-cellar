@@ -7,6 +7,7 @@ import {
   quickMoveItemStack, runtimeItemContainerSize, runtimeObjectContainerSize, runtimeStoredStackCodec, sortAndStackContainer,
   type ContainerSize, type ContainerSnapshot, type ItemStack, type RecipeDefinition,
 } from './index.js';
+import { FREIGHT_GOODS, move as moveFreight, type Stack as FreightStack } from './railway/freight.js';
 import { makePiece } from './trades.js';
 
 const registry = bootstrapContentRegistry();
@@ -184,6 +185,21 @@ describe('storing it', () => {
     const container = cargoContainer(hold, codec);
     expect(container.size).toBe('vehicle');
     expect(() => cargoChanges(hold, { ...container, slots: [chest, null] }, codec)).toThrow('item_not_tradeable');
+  });
+});
+
+describe('a freight wagon', () => {
+  it('takes counted goods only: by hand no container at all, and by hand or loader nothing filled', () => {
+    for (const kind of FREIGHT_GOODS) expect(runtimeItemContainerSize(registry, kind), kind).toBeNull();
+    const load = (stack: FreightStack) => moveFreight({ slots: 1, stacks: [stack] }, { slots: 8, stacks: [] }, stack);
+    expect(load({ kind: 'wood', count: 5 })).toBe(true);
+    // A stack that says more than kind and count is refused whole, never cut down to its count.
+    expect(load({ kind: 'chest', count: 1, contents: 2n } as FreightStack)).toBe(false);
+    expect(moveFreight({ slots: 1, stacks: [{ kind: 'wood', count: 5 }] }, { slots: 8, stacks: [{ kind: 'chest', count: 1, contents: 2n } as FreightStack] }, { kind: 'wood', count: 5 })).toBe(false);
+  });
+  it('would take filled chests and bags as a vehicle, and no filled boat', () => {
+    const wagon = place('wagon', 'vehicle', [null]);
+    expect([bag, chest, boat].map(stack => containerAcceptsStack(wagon, stack, content))).toEqual([true, true, false]);
   });
 });
 
