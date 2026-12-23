@@ -39,15 +39,20 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
   unresolved(quest.giver, 'npc', 'giver');
   quest.prerequisites?.forEach((id, index) => unresolved(id, 'quest', `prerequisites[${index}]`));
 
+  /** What a quest adds to a person stands in their own menu. */
+  const menuOf = (id: string, path: string): void => {
+    const npc = byId.get(id), own = npc?.kind === 'npc' ? byId.get(npc.dialogue ?? '') : undefined, first = own?.kind === 'dialogue' ? own.nodes.find((node) => node.id === own.initialNodeId) : undefined;
+    if (npc?.kind === 'npc' && first?.mode !== 'dialogue') add('invalid_quest', `${npc.displayName} has no menu to put a talk into`, path);
+  };
   const goals = questContentGoals(quest);
   for (const { goal, path } of goals) {
-    if (goal.kind === 'talk') goal.npcs.forEach((npc, index) => unresolved(npc, 'npc', `${path}.npcs[${index}]`));
-    if (goal.kind === 'location' && 'place' in goal) unresolved(goal.place, 'place', `${path}.place`);
+    if (goal.kind === 'talk' || goal.kind === 'give') goal.npcs.forEach((npc, index) => unresolved(npc, 'npc', `${path}.npcs[${index}]`));
+    if ((goal.kind === 'location' || goal.kind === 'statistic') && 'place' in goal && goal.place !== undefined) unresolved(goal.place, 'place', `${path}.place`);
+    if (goal.kind === 'give') goal.npcs.forEach((npc, index) => menuOf(npc, `${path}.npcs[${index}]`));
   }
   for (const { talk, path } of questContentTalks(quest)) {
     unresolved(talk.npc, 'npc', `${path}.npc`);
-    const npc = byId.get(talk.npc), own = npc?.kind === 'npc' ? byId.get(npc.dialogue ?? '') : undefined, first = own?.kind === 'dialogue' ? own.nodes.find(({ id }) => id === own.initialNodeId) : undefined;
-    if (npc?.kind === 'npc' && first?.mode !== 'dialogue') add('invalid_quest', `${npc.displayName} has no menu to put a talk into`, `${path}.npc`);
+    menuOf(talk.npc, `${path}.npc`);
   }
   // A person who is missing was named above, with the words of the content.
   const graph = questGraphFromContent(quest, (id) => { const npc = byId.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }, contentPlaces(byId)), world = questCheckWorld(byId);

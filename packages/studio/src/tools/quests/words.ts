@@ -4,17 +4,18 @@ import type { UiStudioBoardCard } from '@orchard/ui/studio';
 
 export type QuestIcon = UiStudioBoardCard['rows'][number]['icon'];
 export interface Said { readonly icon: QuestIcon; readonly text: string }
-type Names = Pick<ContentRegistry, 'items' | 'npcs' | 'quests' | 'crops' | 'creatures' | 'resources' | 'statistics' | 'spells' | 'recipes' | 'places'>;
+type Names = Pick<ContentRegistry, 'items' | 'npcs' | 'quests' | 'crops' | 'creatures' | 'resources' | 'statistics' | 'spells' | 'recipes' | 'places' | 'enemies'>;
 
 /** Work that is counted, as an author picks it: only what the world really counts today. `of` says what it is done with. */
-export interface CountedWork { readonly id: string; readonly verb: string; readonly of: 'item' | 'crop' | 'creature' | 'resource' | null; readonly what?: string }
+export interface CountedWork { readonly id: string; readonly verb: string; readonly of: 'item' | 'crop' | 'creature' | 'resource' | 'enemy' | 'spell' | null; readonly what?: string }
 export const COUNTED_WORK: readonly CountedWork[] = [
   { id: 'crops_harvested', verb: 'Harvest', of: 'crop' }, { id: 'crops_planted', verb: 'Plant', of: 'crop' }, { id: 'items_crafted', verb: 'Make', of: 'item' }, { id: 'food_cooked', verb: 'Cook', of: 'item' },
-  { id: 'fish_caught', verb: 'Catch', of: 'item' }, { id: 'animals_hunted', verb: 'Hunt', of: 'creature' }, { id: 'ore_nodes_depleted', verb: 'Mine', of: 'resource' }, { id: 'resources_gathered', verb: 'Gather', of: 'resource' },
+  { id: 'fish_caught', verb: 'Catch', of: 'item' }, { id: 'animals_hunted', verb: 'Hunt', of: 'creature' }, { id: 'enemies_defeated', verb: 'Defeat', of: 'enemy' }, { id: 'spells_cast', verb: 'Cast', of: 'spell' }, { id: 'ore_nodes_depleted', verb: 'Mine', of: 'resource' }, { id: 'resources_gathered', verb: 'Gather', of: 'resource' },
   { id: 'items_sold', verb: 'Sell', of: 'item' }, { id: 'items_bought', verb: 'Buy', of: 'item' }, { id: 'placeables_placed', verb: 'Put down', of: 'item' }, { id: 'trees_cut_down', verb: 'Cut down', of: null, what: 'trees' }, { id: 'rocks_broken', verb: 'Break', of: null, what: 'rocks' },
   { id: 'press_cycles_completed', verb: 'Press fruit', of: null, what: 'times' }, { id: 'bottles_produced', verb: 'Age', of: null, what: 'bottles' }, { id: 'farm_tiles_tilled', verb: 'Till', of: null, what: 'fields' }, { id: 'farm_tiles_watered', verb: 'Water', of: null, what: 'fields' },
   { id: 'horse_mounts', verb: 'Mount a horse', of: null, what: 'times' }, { id: 'chests_opened', verb: 'Open', of: null, what: 'chests' },
 ];
+export const ANY = { item: 'thing', crop: 'crop', creature: 'animal', resource: 'kind', enemy: 'enemy', spell: 'spell' } as const;
 const FURNITURE = { seat: 'a seat', table: 'a table', lamp: 'a lamp', rug: 'a rug' } as const;
 export const plain = (id: string): string => { const words = id.replace(/^[a-z]+:/u, '').replaceAll('_', ' '); return `${words[0]?.toUpperCase() ?? ''}${words.slice(1)}`; };
 const listed = (parts: readonly string[]): string => parts.length < 2 ? parts[0] ?? 'nothing' : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)!}`;
@@ -42,6 +43,8 @@ export class QuestWords {
     const work = COUNTED_WORK.find(({ id }) => id === statistic); if (work?.of === null) return work.what ?? '';
     if (work?.of === 'crop') return this.registry.crops.get(`crop:${subject}`)?.displayName ?? plain(subject);
     if (work?.of === 'item') return this.item(`item:${subject}`);
+    if (work?.of === 'enemy') return this.registry.enemies.get(`enemy:${subject}`)?.displayName ?? plain(subject);
+    if (work?.of === 'spell') return this.registry.spells.get(`spell:${subject}`)?.name ?? plain(subject);
     return plain(subject);
   }
   goal(goal: QuestGoalContent): Said {
@@ -53,9 +56,12 @@ export class QuestWords {
       case 'furnishing': return { icon: 'box', text: `Put ${FURNITURE[goal.category]} in your room` };
       case 'action': return { icon: 'flame', text: goal.count > 1 ? `${goal.label}, ${goal.count} times` : goal.label };
       case 'statistic': {
-        const work = COUNTED_WORK.find(({ id }) => id === goal.statisticKind), many = this.subject(goal.statisticKind, goal.subjectKind), what = work?.of === null && goal.count === 1 ? many.replace(/s$/u, '') : many;
-        return { icon: 'tools', text: work === undefined ? `${plain(this.registry.statistics.get(`statistic:${goal.statisticKind}`)?.name ?? goal.statisticKind)}: ${goal.count}` : `${work.verb} ${goal.count} ${what}`.trim() };
+        const work = COUNTED_WORK.find(({ id }) => id === goal.statisticKind), where = goal.place === undefined ? '' : ` at ${this.place(goal.place)}`;
+        if (goal.anySubject === true && work?.of) return { icon: 'tools', text: `${work.verb} ${goal.count === 1 ? `any ${ANY[work.of]}` : `${goal.count} times any ${ANY[work.of]}`}${where}` };
+        const many = this.subject(goal.statisticKind, goal.subjectKind), what = work?.of === null && goal.count === 1 ? many.replace(/s$/u, '') : many;
+        return { icon: 'tools', text: work === undefined ? `${plain(this.registry.statistics.get(`statistic:${goal.statisticKind}`)?.name ?? goal.statisticKind)}: ${goal.count}${where}` : `${work.of === 'spell' ? `${work.verb} ${what}${goal.count > 1 ? ` ${goal.count} times` : ''}` : `${work.verb} ${goal.count} ${what}`.trim()}${where}` };
       }
+      case 'give': return { icon: 'load', text: `Give ${goal.count} ${this.item(goal.item)} to ${goal.npcs.map(id => this.person(id)).join(' or ')}` };
       case 'condition': return { icon: 'clock', text: this.condition(goal.when) };
       case 'days': return { icon: 'clock', text: `${goal.label}, on ${goal.days} days` };
     }

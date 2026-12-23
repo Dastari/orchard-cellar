@@ -5,7 +5,7 @@ import {Identity} from 'spacetimedb';
 import * as sim from '@orchard/sim';
 import {currentContainerLayout,playerCellDependencies} from './player-cells.fixture.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
-function production(dependencies:Record<string,unknown>,names:readonly string[]=['clearOutdoorAdds','outdoorInsideCamp','combatElevationAt','outdoorEnemyDamageAllowed','damageOutdoorEnemy','outdoorProjectileSegmentAllowed','persistOutdoorEncounterDamage','claimOutdoorReward','insertEscrowStacksIntoInventory','tradeStack','storedStack']){
+function production(dependencies:Record<string,unknown>,names:readonly string[]=['clearOutdoorAdds','outdoorInsideCamp','combatElevationAt','outdoorEnemyDamageAllowed','recordWhenKnown','recordDefeat','damageOutdoorEnemy','outdoorProjectileSegmentAllowed','persistOutdoorEncounterDamage','claimOutdoorReward','insertEscrowStacksIntoInventory','tradeStack','storedStack']){
   const definitions=names.map(name=>{
     const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
     if(fn)return fn.getText(source);
@@ -37,7 +37,7 @@ function scheduledAmbientNpcPass(ctx:unknown,occupiedNpcs:readonly unknown[]):vo
   const code=ts.transpileModule(loop.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
   new Function('ctx','occupiedNpcs','residents','additional','collisionBySpace',code)(ctx,occupiedNpcs,new Set(),{owned:new Set()},{get:()=>{throw new Error('deleted add reached ambient NPC processing');}});
 }
-function fixture(contentMode:'active'|'missing'|'retired'='active'){
+function fixture(contentMode:'active'|'missing'|'retired'='active',before=false){
   const sender=Identity.fromString('a'.repeat(64)),other=Identity.fromString('b'.repeat(64));
   const encounters=records<{id:string;generation:bigint;phase:string;maximumHealthCenti:number;healthCenti:number;
     worldSeed:number;rewardJson:string;respawnAfterTick:bigint;respawnDelayTicks:bigint}>();
@@ -70,9 +70,10 @@ function fixture(contentMode:'active'|'missing'|'retired'='active'){
       respawnDelayTicks:6000,roles:[],members:[{enemy:'enemy:ember_slime',tileX:4,tileY:4}],
       reward:{revision:'test-v1',combatExperience:24,drops:[{item:'item:stone',minimum:2,maximum:2,chanceBasisPoints:10000}]},
       ...(contentMode==='retired'?{retired:true,replacement:'encounter:cinder_ash_shore'}:{})};
-  const registry=sim.buildContentRegistry([...sim.bootstrapContentRows(),
+  // The content of before 0.103: the module is always a moment ahead of it.
+  const registry=sim.buildContentRegistry([...sim.bootstrapContentRows().map(row=>before&&row.id==='statistic:enemies_defeated'?{...row,json:{...(typeof row.json==='string'?JSON.parse(row.json):row.json) as object,reserved:true}}:row),
     ...(contentMode==='missing'?[]:[{id:campDefinition.id,kind:campDefinition.kind,json:campDefinition}])]).registry;
-  const api=production({...sim,...playerCellDependencies,Identity,SenderError:Error,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
+  const api=production({...sim,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
     liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,outdoorCollisionMap:()=>collision,outdoorRecoveryPosition:()=>recoveryAvailable?{x:0,y:0}:null,
     updateWorldNpc:(_ctx:unknown,npc:Npc)=>npcs.set(npc.id,npc),recordPlayerStatistic:(_ctx:unknown,identity:Identity,kind:string,value:bigint,_tick:bigint,subject:string)=>statistics.push({identity:identity.toHexString(),kind,value,subject}),requireAuthorizedSender:()=>{},
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},contentRegistry:()=>registry,
@@ -196,6 +197,20 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.api.damageOutdoorEnemy(f.ctx,second,f.sender,9999,false,101n)).toBe(4);
     expect(f.encounters.id.find('camp')!.healthCenti).toBe(0);expect(f.claims.rows.size).toBe(1);
     expect([...f.contributions.rows.values()][0]!.damageCenti).toBe(1000);
+  });
+  it('counts a defeated enemy for everybody who fought it just now, once, and not for who left long ago',()=>{
+    const f=fixture(),defeats=()=>f.statistics.filter(row=>row.kind==='enemies_defeated').map(({identity,value,subject})=>[identity[0],value,subject]);
+    f.spawn(1n,4);const second=f.spawn(2n,6);
+    f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.other,200,false,100n);expect(defeats()).toEqual([]);
+    f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,9999,false,101n);
+    expect(defeats()).toEqual([['a',1n,'ember_slime'],['b',1n,'ember_slime']]);
+    f.api.damageOutdoorEnemy(f.ctx,second,f.sender,9999,false,2000n);
+    expect(defeats().slice(2)).toEqual([['a',1n,'ember_slime']]);
+  });
+  it('lets nobody down while the content does not count defeats yet',()=>{
+    const f=fixture('active',true);f.spawn(1n,10);
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,9999,false,100n)).toBe(10);
+    expect(f.statistics.map(({kind})=>kind)).not.toContain('enemies_defeated');expect(f.claims.rows.size).toBe(1);
   });
   it('rejects a stale member generation and an incompatible elevation before touching health or rewards',()=>{
     const f=fixture(),npc=f.spawn(1n,10);

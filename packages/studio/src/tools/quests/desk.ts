@@ -3,7 +3,7 @@ import { onto } from './changes.js';
 import { parseContentDefinition, SKILL_TRACKS, type ContentRegistry, type PlaceContentDefinition, type SupportedContentDefinition } from '@orchard/sim';
 import type { QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestRewardContent } from '@orchard/sim/quest-engine';
 import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
-import { COUNTED_WORK, plain, QuestWords, type Said } from './words.js';
+import { ANY, COUNTED_WORK, plain, QuestWords, type Said } from './words.js';
 
 const wide = { width: 'grow' } as const, SHOWN = 60;
 /** Pushes what follows to the right. A spacer would also grow downwards and make a list long. */
@@ -85,11 +85,16 @@ export class QuestDesk {
   #named(title: string, of: 'spells' | 'recipes', pick: (id: string) => void): Picking {
     const live = this.host.live(); return { title, all: this.#sorted(of === 'spells' ? [...live.spells.values()].map(({ id }) => ({ id, name: plain(id), picture: { icon: 'flame' } as const })) : [...live.recipes.values()].filter(({ retired }) => retired !== true).map(({ id, output }) => ({ id, name: this.words.item(output.item), words: plain(id), picture: this.host.item(output.item) }))), pick };
   }
-  /** What counted work is done with. */
-  aSubject(work: string, pick: (subject: string) => void): Picking {
+  /** What counted work is done with; null for anything at all. */
+  aSubject(work: string, pick: (subject: string | null) => void): Picking {
     const { of, verb } = COUNTED_WORK.find(({ id }) => id === work)!, live = this.host.live(), title = `${verb} what?`; if (of === 'item') return this.anItem(title, id => pick(id.slice(5)));
-    const slug = (id: string) => id.slice(id.indexOf(':') + 1), all = of === 'crop' ? [...live.crops.values()].map(({ id, displayName }) => ({ id: slug(id), name: displayName })) : [...(of === 'creature' ? live.creatures : live.resources).values()].map(({ id }) => ({ id: slug(id), name: plain(id) }));
-    return { title, all: this.#sorted(all.map(entry => ({ ...entry, picture: { icon: 'tools' } as const }))), pick };
+    const slug = (id: string) => id.slice(id.indexOf(':') + 1), all = of === 'crop' ? [...live.crops.values()].map(({ id, displayName }) => ({ id: slug(id), name: displayName })) : of === 'enemy' ? [...live.enemies.values()].map(({ runtimeKind, displayName }) => ({ id: runtimeKind, name: displayName }))
+      : of === 'spell' ? [...live.spells.values()].map(({ id, name }) => ({ id: slug(id), name })) : [...(of === 'creature' ? live.creatures : live.resources).values()].map(({ id }) => ({ id: slug(id), name: plain(id) }));
+    return { title, all: [...(of === 'enemy' || of === 'spell' || of === 'creature' ? [{ id: ANYTHING, name: `Any ${ANY[of]}`, picture: { icon: 'swap' } as const }] : []), ...this.#sorted(all.map(entry => ({ ...entry, picture: { icon: 'tools' } as const })))], pick: id => pick(id === ANYTHING ? null : id) };
+  }
+  /** Where the work has to be done to count. */
+  atPlace(key: string, goal: Work, set: (place: QuestPlaceId | null) => void): UiElement {
+    return this.pickButton(`${key}.at`, 'Where', goal.place === undefined ? 'Anywhere' : this.words.place(goal.place), () => { const { title, all, pick } = this.aPlace('Only at which place?', ({ id }) => set(id!), true); return { title, all: [{ id: ANYTHING, name: 'Anywhere', picture: { icon: 'swap' } }, ...all], pick: id => id === ANYTHING ? set(null) : pick(id) }; });
   }
 
   // ---------- parts of a quest ----------
@@ -146,9 +151,11 @@ export class QuestDesk {
     switch (goal.kind) {
       case 'collect': return [label, ...this.items(`${key}.items`, goal.items, (name, items, more) => put(name, { ...goal, items }, more))];
       case 'talk': return [label, this.pickButton(`${key}.who`, 'With', goal.npcs.map(id => this.words.person(id)).join(' or '), () => this.aPerson('Talk to whom?', npc => put('person', { ...goal, npcs: [npc] }), goal.npcs[0])), this.add(`${key}.or`, 'Or somebody else', () => this.aPerson('Or to whom?', npc => put('person', { ...goal, npcs: goal.npcs.includes(npc) ? goal.npcs : [...goal.npcs, npc] }))), this.amount(`${key}.many`, 'How often', goal.count, many => put('how often', { ...goal, count: many }, true))];
-      case 'statistic': { const work = COUNTED_WORK.find(({ id }) => id === goal.statisticKind); return [label, ...(work?.of ? [this.pickButton(`${key}.what`, 'What', this.words.subject(goal.statisticKind, goal.subjectKind), () => this.aSubject(goal.statisticKind, subjectKind => put('what', { ...goal, subjectKind, ...(goal.ownResource ? { ownResource: { ...goal.ownResource, item: `item:${subjectKind}` as const } } : {}) })))] : []), this.amount(`${key}.many`, 'How many', goal.count, many => put('how many', { ...goal, count: many }, true)), ...(goal.ownResource ? [ui.studio.quiet('This player finds a place of their own for it.')] : [])]; }
+      case 'statistic': { const work = COUNTED_WORK.find(({ id }) => id === goal.statisticKind); return [label, ...(work?.of ? [this.pickButton(`${key}.what`, 'What', goal.anySubject ? 'Anything' : this.words.subject(goal.statisticKind, goal.subjectKind), () => this.aSubject(goal.statisticKind, subject => put('what', workWith(goal, subject))))] : []), this.amount(`${key}.many`, 'How many', goal.count, many => put('how many', { ...goal, count: many }, true)), ...(goal.ownResource ? [] : [this.atPlace(key, goal, place => put('place', workAt(goal, place)))]), ...(goal.ownResource ? [ui.studio.quiet('This player finds a place of their own for it.')] : [])]; }
       case 'location': { const where = this.pickButton(`${key}.where`, 'Where', this.placeName(goal), () => this.aPlace('Go where?', place => set('place', { ...goTo(place), id: goal.id, label: goal.label.startsWith('Go to ') ? `Go to ${place.name}` : goal.label, ...marks(goal) })));
         return 'place' in goal ? [label, where, ...this.placeFields(goal.place)] : [label, where, ...this.spotFields(key, goal, set)]; }
+      case 'give': return [label, this.pickButton(`${key}.who`, 'To', goal.npcs.map(id => this.words.person(id)).join(' or '), () => this.aPerson('Give it to whom?', npc => put('person', { ...goal, npcs: [npc] }), goal.npcs[0])), this.pickButton(`${key}.what`, 'What', this.words.item(goal.item), () => this.anItem('Give what?', item => put('what', { ...goal, item }), goal.item)),
+        this.amount(`${key}.many`, 'How many', goal.count, many => put('how many', { ...goal, count: many }, true)), ui.studio.quiet('They take it in parts. It stands in their menu by itself.')];
       case 'equipment': return [label, this.pickButton(`${key}.what`, 'What', goal.category === 'weapon' ? 'A weapon' : 'Body armour', () => ({ title: 'Wear what?', all: [{ id: 'weapon', name: 'A weapon' }, { id: 'body', name: 'Body armour' }], pick: category => put('what', { ...goal, category: category as 'weapon' }) }))];
       case 'furnishing': return [label, this.pickButton(`${key}.what`, 'What', plain(goal.category), () => ({ title: 'Which furniture?', all: FURNITURE.map(id => ({ id, name: plain(id), picture: { icon: 'box' } as const })), pick: category => put('what', { ...goal, category: category as 'seat' }) }))];
       case 'action': return [label, this.amount(`${key}.many`, 'How often', goal.count, many => set('how often', { ...goal, count: many }, true))];
@@ -177,6 +184,11 @@ export class QuestDesk {
     const near = this.host.places().filter(({ spaceId }) => spaceId === goal.spaceId).map(place => ({ place, far: Math.hypot(place.tileX - goal.x / TILE, place.tileY - goal.y / TILE) })).sort((a, b) => a.far - b.far)[0]; return near === undefined ? 'A place' : near.far < 3 ? near.place.name : near.far < 100 ? `Near ${near.place.name}` : 'A place';
   }
 }
+type Work = Extract<QuestGoalContent, { kind: 'statistic' }>; type QuestPlaceId = NonNullable<Work['place']>;
+const ANYTHING = '*';
+/** The same work done with something else, or with anything. */
+const workWith = ({ anySubject: _any, ...goal }: Work, subject: string | null): Work => ({ ...goal, subjectKind: subject ?? '', ...(subject === null ? { anySubject: true } : {}), ...(goal.ownResource && subject !== null ? { ownResource: { ...goal.ownResource, item: `item:${subject}` as const } } : {}) });
+const workAt = ({ place: _place, ...goal }: Work, place: QuestPlaceId | null): Work => ({ ...goal, ...(place === null ? {} : { place }) });
 export const FURNITURE = ['seat', 'table', 'lamp', 'rug'] as const;
 type Go = Extract<QuestGoalContent, { kind: 'location' }>; type Spot = Extract<Go, { spaceId: number }>;
 const goTo = ({ id, name, spaceId, tileX, tileY }: NamedPlace): Go => { const goal = { id: 'go', kind: 'location', label: `Go to ${name}` } as const; return id ? { ...goal, place: id } : { ...goal, spaceId, x: tileX * TILE + TILE / 2, y: tileY * TILE + TILE / 2, radiusFixed: 6 * TILE }; };
@@ -185,13 +197,15 @@ const marks = ({ optional, hidden, sticky }: QuestGoalContent) => ({ ...(optiona
 
 /** The blocks on the shelf: only what the game can play today. Each asks for what it still has to know. */
 export interface QuestBlock { readonly id: string; readonly name: string; readonly words: string; readonly art: string; readonly icon: Said['icon']; readonly make: (desk: QuestDesk, add: (goal: QuestGoalContent) => void) => void }
-const counted = (id: string, name: string, work: string, words: string, art: string): QuestBlock => ({ id, name, words, art, icon: 'tools', make: (desk, add) => desk.pick(desk.aSubject(work, subjectKind => { const goal = { id: work, kind: 'statistic', label: '-', statisticKind: work, subjectKind, count: 1 } as const; add({ ...goal, label: desk.words.goal(goal).text }); })) });
+const counted = (id: string, name: string, work: string, words: string, art: string): QuestBlock => ({ id, name, words, art, icon: 'tools', make: (desk, add) => desk.pick(desk.aSubject(work, subject => { const goal = workWith({ id: work, kind: 'statistic', label: '-', statisticKind: work, subjectKind: '', count: 1 }, subject); add({ ...goal, label: desk.words.goal(goal).text }); })) });
 export const QUEST_BLOCKS: readonly QuestBlock[] = [
   { id: 'talk', name: 'Talk to', words: 'Speak with somebody', art: 'icon_cf_quest_offer', icon: 'info', make: (desk, add) => desk.pick(desk.aPerson('Talk to whom?', npc => add({ id: `talk_${npc.slice(4)}`, kind: 'talk', label: `Talk to ${desk.words.person(npc)}`, npcs: [npc], count: 1 }))) },
   { id: 'bring', name: 'Bring', words: 'Things to hand in', art: 'item:strawberry', icon: 'bag', make: (desk, add) => desk.pick(desk.anItem('Bring what?', item => add({ id: `bring_${item.slice(5)}`, kind: 'collect', label: `Bring 1 ${desk.words.item(item)}`, items: [{ item, count: 1 }] }))) },
+  { id: 'give', name: 'Give', words: 'To a person, in as many parts as they like', art: 'item:apple', icon: 'load', make: (desk, add) => desk.pick(desk.aPerson('Give to whom?', npc => desk.pick(desk.anItem('Give what?', item => { const goal = { id: `give_${item.slice(5)}`, kind: 'give', label: '-', npcs: [npc], item, count: 1 } as const; add({ ...goal, label: desk.words.goal(goal).text }); })))) },
   { id: 'go', name: 'Go to', words: 'Reach a place', art: 'item:field_map', icon: 'search', make: (desk, add) => desk.pick(desk.aPlace('Go where?', place => add(goTo(place)))) },
   counted('make', 'Make', 'items_crafted', 'Craft things', 'item:hammer'), counted('cook', 'Cook', 'food_cooked', 'Cook food', 'item:cooked_fish'), counted('plant', 'Plant', 'crops_planted', 'Sow a crop', 'item:carrot_seeds'), counted('grow', 'Grow', 'crops_harvested', 'Harvest a crop', 'item:carrot'),
   counted('fish', 'Catch', 'fish_caught', 'Catch fish', 'item:raw_fish'), counted('hunt', 'Hunt', 'animals_hunted', 'Hunt animals', 'item:raw_beef'), counted('mine', 'Mine', 'ore_nodes_depleted', 'Dig out ore', 'item:iron_pickaxe'), counted('sell', 'Sell', 'items_sold', 'Sell to a shop', 'item:gold_piece'), counted('place', 'Put down', 'placeables_placed', 'Put a thing in the world', 'item:chest'),
+  counted('defeat', 'Defeat', 'enemies_defeated', 'Fight an enemy', 'item:arming_sword'), counted('cast', 'Cast', 'spells_cast', 'Cast a spell or read a scroll', 'item:ash_wand'),
   { id: 'wear', name: 'Wear', words: 'A weapon, or armour', art: 'item:copper_sword', icon: 'lock', make: (desk, add) => desk.pick({ title: 'Wear what?', all: [{ id: 'weapon', name: 'A weapon' }, { id: 'body', name: 'Body armour' }], pick: category => add(category === 'weapon' ? { id: 'weapon', kind: 'equipment', label: 'Hold a weapon', category: 'weapon' } : { id: 'armour', kind: 'equipment', label: 'Wear body armour', category: 'body' }) }) },
   { id: 'room', name: 'Furnish', words: 'Furniture in their own room', art: 'item:furniture_rustic_chair', icon: 'box', make: (desk, add) => desk.pick({ title: 'Which furniture?', all: FURNITURE.map(id => ({ id, name: plain(id), picture: { icon: 'box' } as const })), pick: id => { const category = id as typeof FURNITURE[number], goal = { id, kind: 'furnishing', label: '-', category } as const; add({ ...goal, label: desk.words.goal(goal).text }); } }) },
   { id: 'other', name: 'Other work', words: 'Trees, rocks, fields, bottles, chests', art: 'item:iron_axe', icon: 'tools', make: (desk, add) => desk.pick({ title: 'What work?', all: COUNTED_WORK.filter(({ of }) => of === null).map(({ id, verb, what }) => ({ id, name: `${verb}${what ? ` ${what}` : ''}`, picture: { icon: 'tools' } as const })), pick: statisticKind => { const goal = { id: statisticKind, kind: 'statistic', label: '-', statisticKind, subjectKind: '', count: 1 } as const; add({ ...goal, label: desk.words.goal(goal).text }); } }) },

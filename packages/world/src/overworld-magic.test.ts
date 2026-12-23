@@ -23,7 +23,7 @@ import { readStrikes } from '@orchard/sim/pixel-magic';
 function fixture(ranks: Record<string, number> = {}, more: readonly SpellContentDefinition[] = []) {
   const registry: ContentRegistry = more.length === 0 ? bootstrapContentRegistry()
     : { ...bootstrapContentRegistry(), spells: new Map([...bootstrapContentRegistry().spells, ...more.map(row => [row.id, row] as const)]) };
-  const xp = vi.fn();
+  const xp = vi.fn(), castCounted = vi.fn();
   const marks = new Map<string, { id: string; day: bigint }>();
   const save = (row: { id: string; day: bigint }) => marks.set(row.id, row);
   const owner = { __identity__: 1n, toHexString: () => 'caster', isEqual: (other: unknown) => other === owner };
@@ -148,7 +148,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const services = {
     contentRegistry: () => registry,
     playerSkillRanks: () => ranks,
-    grantSkillExperience: xp,
+    grantSkillExperience: xp, spellWasCast: castCounted,
     skillLevel: () => sky.magicLevel,
     itemName: (_ctx: unknown, kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? kind,
     selectedInventorySlot: () => slot,
@@ -189,7 +189,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   } as unknown as MagicServices;
   return {
     casts,
-    xp,
+    xp, castCounted,
     clock,
     slot,
     stats,
@@ -311,6 +311,7 @@ it('charges once, retains cooldown across retries and credits the original caste
   f.step(52);
   expect(f.damage).toHaveBeenCalledTimes(4);
   expect(f.damage.mock.calls.every(args => args[7] === 'magic')).toBe(true);
+  expect(f.castCounted.mock.calls.map(args => args.slice(1, 3))).toEqual([[f.p.identity, 'fire']]);
   expect(f.xp).toHaveBeenCalledTimes(1);
   expect(f.xp.mock.calls[0]?.slice(1)).toEqual([f.p.identity, 'magic', 10n]);
   expect(f.damage.mock.calls[0]).toContain(f.p.identity);
@@ -328,7 +329,7 @@ it('does not debit on cancellation, movement, damage or focus loss', () => {
     f.step(20);
     expect(f.casts.size).toBe(0);
     expect(f.stats.manaCenti).toBe(5000);
-    expect(f.xp).not.toHaveBeenCalled();
+    expect(f.castCounted).not.toHaveBeenCalled(); expect(f.xp).not.toHaveBeenCalled();
   }
 });
 it('allows an untrained scroll exactly once at release, follows across chunks and expires', () => {
@@ -340,7 +341,7 @@ it('allows an untrained scroll exactly once at release, follows across chunks an
   f.step(15);
   expect(f.slot.quantity).toBe(1);
   f.step(16);
-  expect(f.slot.quantity).toBe(0);
+  expect(f.slot.quantity).toBe(0); expect(f.castCounted.mock.calls[0]?.[2]).toBe('wisp');
   f.p.chunkX = 1;
   f.step(17);
   expect(f.casts.get(1n)?.chunkX).toBe(1);

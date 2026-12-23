@@ -1,7 +1,7 @@
 import { SenderError, t } from 'spacetimedb/server';
-import { calendarAtTick, type ContentRegistry } from '@orchard/sim';
+import { calendarAtTick, QUEST_OWN_COUNTER, type ContentRegistry } from '@orchard/sim';
 import {
-  answerInQuestTalk, openQuestTalks, questConditionMet, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
+  answerInQuestTalk, openQuestGifts, openQuestTalks, questConditionMet, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
   type QuestCondition, type QuestTalkOpening, type QuestTalkPlace,
 } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
@@ -48,10 +48,23 @@ export function questMenu(ctx: Context, s: QuestServices, npcId: bigint, tick: (
   return found.sort((a, b) => rank(a) - rank(b));
 }
 
+/** An entry that hands something over is named after its goal. A talk has no colon in its name. */
+const GIFT = 'give:';
+/** What this person takes from the player for a quest, as much as is carried and still needed. */
+function questGifts(ctx: Context, s: QuestServices, npcId: bigint) {
+  const facts = questFacts(ctx, s, ctx.sender), takes = ({ stages }: QuestTalkPlace['graph']) => stages.some(({ goals }) => goals.some((goal) => goal.kind === 'give' && goal.npcIds.includes(npcId)));
+  return [...running(ctx, s, ctx.sender, takes)].flatMap(({ graph, run }) => openQuestGifts(graph, run, npcId, facts).map((gift) => {
+    const name = s.registry(ctx).items.get(`item:${gift.itemKind}`)?.displayName ?? gift.itemKind;
+    return { ...gift, questId: graph.id, id: questTalkNode(graph.id, `${GIFT}${gift.goalId}`), label: gift.count < gift.left ? `Give ${gift.count} ${name}, ${gift.left} are needed` : `Give ${gift.count} ${name}`, sign: 'complete' as string | undefined };
+  }));
+}
+
 /** What the player who speaks with somebody sees of their quests. `tick` is when this is judged; the view must not read the clock. */
 export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }: Speaking, inMenu: boolean, tick: () => bigint) {
   const at = readQuestTalkNode(nodeId);
-  if (at === null) return { npcId, nodeId, page: undefined, menu: !inMenu ? [] : questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })) };
+  if (at === null) return { npcId, nodeId, page: undefined, menu: !inMenu ? [] : [
+    ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })),
+  ] };
   const place = placeOf(ctx, s, at.questId, tick), page = place && questTalkPage(place, at.talkId, at.pageId ?? '', questFacts(ctx, s, ctx.sender));
   const name = [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '';
   return { npcId, nodeId, menu: [], page: {
@@ -98,6 +111,12 @@ export function chooseInQuestTalk(ctx: Context, s: QuestServices, { npcId, nodeI
   const now = () => tick;
   const at = readQuestTalkNode(nodeId);
   if (at === null) {
+    const gift = nodeId === menuNode ? questGifts(ctx, s, npcId).find(({ id }) => id === choiceId) : undefined;
+    if (gift !== undefined) {
+      s.take(ctx, ctx.sender, gift.itemKind, gift.count);
+      s.record(ctx, ctx.sender, QUEST_OWN_COUNTER, BigInt(gift.count), tick, `${gift.questId}:${gift.goalId}`);
+      return { nodeId: menuNode };
+    }
     const picked = readQuestTalkNode(choiceId), entry = nodeId !== menuNode || picked === null ? undefined : questMenu(ctx, s, npcId, now).find(({ questId, talk }) => questId === picked.questId && talk.id === picked.talkId);
     if (entry === undefined) throw new SenderError('dialogue_choice_unavailable');
     return { nodeId: questTalkNode(entry.questId, entry.talk.id, entry.talk.pages[0]!.id) };
