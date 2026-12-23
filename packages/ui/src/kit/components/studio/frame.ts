@@ -73,7 +73,7 @@ export function uiStudioJob(options: UiStudioButtonOptions & { readonly mark?: {
 
 /** One thing on the shelf: a picture in its well with the name below it. The chosen one stands in the kit's green corners. */
 export function uiStudioChoice(options: UiStudioButtonOptions & { readonly fit?: UiStudioPictureFit; readonly favourite?: boolean; readonly note?: string }): UiElement {
-  const button = uiButton({ id: options.id, label: options.label, disabled: options.disabled, onPress: options.onPress, layout: { height: uiFixed(42), width: uiFixed(UI_STUDIO_CHOICE), shrink: 0, ...options.layout },
+  const button = uiButton({ id: options.id, label: options.label, disabled: options.disabled, onPress: options.onPress, layout: { height: uiFixed(42), width: uiFixed(Math.max(UI_STUDIO_CHOICE, measurePixelText(options.label) + 4)), shrink: 0, ...options.layout },
     face(element, paint) {
       const { context, art } = paint, r = element.rect, state = stateOf(element, paint), ground = inkOf(element), ink = state.chosen ? ground.accent : paint.hovered ? ground.text : ground.muted;
       if (paint.hovered && !state.chosen) plate(context, art, r, { ...state, chosen: false });
@@ -82,7 +82,7 @@ export function uiStudioChoice(options: UiStudioButtonOptions & { readonly fit?:
       if (picture) { context.save(); if (paint.disabled) context.globalAlpha *= .45; paintStudioPicture(context, art, picture, { x: box.x + 2, y: box.y + 2, width: box.width - 4, height: box.height - 4 }, ground.accent, options.fit ?? 'cover'); context.restore(); }
       if (state.chosen) paintUiSelector(context, art.skin.cursor, 'confirm', box, -1);
       if (options.favourite) drawPixelText(context, art.pixel, '*', box.x + box.width - 5, box.y + 1, { font: 'bold', color: '#ffd35a' });
-      const font = state.chosen ? 'bold' : 'body', text = fitPixelText(options.label, r.width - 2, 1, font);
+      const font = state.chosen && measurePixelText(options.label, 1, 'bold') <= r.width - 2 ? 'bold' : 'body', text = fitPixelText(options.label, r.width - 2, 1, font);
       drawPixelText(context, art.pixel, text, Math.round(r.x + (r.width - measurePixelText(text, 1, font)) / 2), r.y + r.height - 10, { font, color: paint.disabled ? uiMixInk(ground.muted, ground.face, .5) : ink });
       if (state.focused) { context.fillStyle = '#ffd35a'; context.fillRect(r.x + 4, r.y + r.height - 1, r.width - 8, .5); }
     } });

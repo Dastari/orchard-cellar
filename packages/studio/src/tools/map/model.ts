@@ -7,7 +7,6 @@ import {
   isMapObjectLayer,
   applyMapDocumentV3Edit,
   terrainPlacementRefusal,
-  createEmptyMapDocument,
   createTerrainLabDocument,
   generateMapScatter,
   mapDocumentV3Hash,
@@ -141,17 +140,8 @@ export interface MapDraftStorage {
 const storageKey = (mapId: string): string => `orchard.studio.map-draft.v1.${mapId}`;
 
 function initialDocument(mapId: string): MapDocumentV3 {
-  if (mapId === 'terrain-lab') {
-    return migrateMapDocumentV2(createTerrainLabDocument());
-  }
-  if (mapId === 'procedural-world') {
-    return migrateMapDocumentV2(createEmptyMapDocument({
-      id: 'procedural-world',
-      title: 'Procedural Sanctuary Preview',
-      width: 400,
-      height: 400,
-    }));
-  }
+  // A small map for the tests of this editor. No page opens it.
+  if (mapId === 'terrain-lab') return migrateMapDocumentV2(createTerrainLabDocument());
   return createStudioLiveIslandBootstrapDocument();
 }
 
@@ -199,6 +189,7 @@ export class MapEditorModel {
     readonly mapId: string,
     private readonly services: MapEditorServices,
     private readonly storage: MapDraftStorage | null = typeof localStorage === 'undefined' ? null : localStorage,
+    /** How long the hand must rest before the draft is saved. Leaving the page always saves it. */ private readonly draftDelayMs = 250,
   ) {
     this.#document = initialDocument(mapId);
     this.restore();
@@ -274,10 +265,6 @@ export class MapEditorModel {
   }
 
   resizeAvailability(): MapResizeAvailability {
-    if (this.mapId === 'procedural-world') return {
-      allowed: false,
-      reason: 'Signed procedural worlds have no finite map edge',
-    };
     if (this.mapId !== LIVE_ISLAND_MAP_ID
       && this.#document.provenance.generator !== 'survival-island') return {
       allowed: true,
@@ -480,7 +467,7 @@ export class MapEditorModel {
       // brush is active. Navigation and disposal synchronously flush the draft.
       this.#dirty = true;
       if (this.#draftSaveTimer !== null) clearTimeout(this.#draftSaveTimer);
-      this.#draftSaveTimer = setTimeout(this.#flushPendingDraft, 250);
+      this.#draftSaveTimer = setTimeout(this.#flushPendingDraft, this.draftDelayMs);
     }
     this.reconcileKernels();
   }

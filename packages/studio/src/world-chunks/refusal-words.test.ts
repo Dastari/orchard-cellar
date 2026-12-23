@@ -12,9 +12,10 @@ describe('the words for a map that the world does not take', () => {
     const words = mapRefusalWords(mapChangeRefusal(Array.from({ length: 60 }, (_, at) => row(at))));
     expect(words).toContain('60 things are in the way'); expect(words).toContain('chest at 4, 7'); expect(words).toContain('and 55 more'); expect(words).not.toContain('secret');
   });
-  it('explains the other two refusals and passes on what it does not know', () => {
+  it('explains the other refusals and passes on what it does not know', () => {
     expect(mapRefusalWords('map_change_unchecked')).toContain('could not read the island');
     expect(mapRefusalWords('map_resource_destination_blocked:tree-12')).toContain('"tree-12"');
-    expect(mapRefusalWords('live_map_revision_conflict')).toBe('live_map_revision_conflict');
+    expect(mapRefusalWords('live_map_revision_conflict')).toContain('somebody else went live first');
+    expect(mapRefusalWords('something_new:3')).toBe('something_new:3');
   });
 });
