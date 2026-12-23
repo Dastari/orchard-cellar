@@ -4,6 +4,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- Houses, barns, boulders and boards block the ground they really stand on. You no longer walk into the back of the greenhouse, and no invisible wall stands behind the village barn. You can walk under the village bell.
+
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
 
 - New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
@@ -27,7 +29,6 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - On top of a hill you can walk to the real edge. A ring one tile wide was closed there. The island opens it with its next map.
 - Behind a tree, a house or a hill you still see yourself: a small see-through circle opens around you.
 - Every tree is drawn anew: oak, birch, spruce, apple, cherry, peach, pear, palm, acacia, ashwood and cactus. Each has its own look when small, medium and big, and a stump for each size. Big trees come in more than one shape, and the cactus is greener. The trunk blocks as before, however large the crown is.
-- Houses, barns, boulders and boards block the ground they really stand on. You no longer walk into the back of the greenhouse, and no invisible wall stands behind the village barn. You can walk under the village bell.
 - Furniture of the mage tower for your own house: 50 pieces, each with a recipe at the workbench. Willowharbour's furnisher sells six books of plans that teach them. Hold gem dust, face a piece and press F to change its light: topaz for the tower's own colours, emerald for grave light, sapphire for frost light.
 - Cinderwake: cliffs, coasts and lava rivers join without gaps.
 - The world refuses to take away the definition of anything a player still carries, stores or has built, and of a quest somebody is in the middle of. It says what is in use and how many.
