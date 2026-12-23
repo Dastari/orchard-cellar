@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { projectTiming, type CropTimingSource } from './timing.js';
 import { CROP_DEFINITIONS, cropGrowthAt } from './crops.js';
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { runtimeCropDefinition } from './content/runtime.js';
 import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON } from './time.js';
 import { TREE_REGROWTH_SWEEP_TICKS, treeRegrowthProgressAtSweep } from './tree-regrowth.js';
 import { anchorStatefulGrowth, createStatefulLifecycle, settleStatefulTransitions, type StatefulComponentSet } from './content/stateful-components.js';
@@ -51,6 +53,13 @@ describe('shared growth projection', () => {
     expect(projectTiming(source, 120n)).toMatchObject({ status: 'running', reason: 'ripening', remainingActiveTicks: 1_180n, nextTransitionTick: 1_300n });
     expect(projectTiming(source, 1_300n)).toMatchObject({ status: 'ready', reason: 'harvest' });
     expect(projectTiming({ ...source, resource: { ...source.resource, growthStage: 1 } }, 120n)).toMatchObject({ status: 'blocked', remainingActiveTicks: null });
+  });
+  it('counts the days between for a crop that grows only at night', () => {
+    const definition = runtimeCropDefinition(bootstrapContentRegistry(), 'moonwort')!;
+    const source: CropTimingSource = { kind: 'crop', definition, storedGrowthTicks: 0n, growthUpdatedAtTick: 0n, wateredAtTick: 0n, watered: true,
+      automaticallyWatered: true, calendarOffsetTicks: 0n, greenhouseProtected: false };
+    expect(projectTiming(source, 1_000n)).toMatchObject({ status: 'paused', reason: 'daylight', remainingActiveTicks: 16_250n });
+    expect(projectTiming(source, 12_000n)).toMatchObject({ status: 'running', reason: 'active-growth', remainingActiveTicks: 5_250n, nextTransitionTick: 12_750n, confidence: 'exact' });
   });
   it('preserves runtime fractional credit in a supplied settled timing checkpoint', () => {
     const components: StatefulComponentSet = { growth: { maxProgress: 5, sweepTicks: 10,

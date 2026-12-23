@@ -1,0 +1,70 @@
+{
+  "name": "item_moonwort_seeds",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...3333333333...",
+        "..388888888883..",
+        "..365565656563..",
+        "..365565656563..",
+        "..377777777773..",
+        "..0a9941149920..",
+        "..0a9411114920..",
+        "..0a41e1111420..",
+        "..0ab1e1111b20..",
+        "..04b165151b40..",
+        "..0ab111cc1120..",
+        "..0a41dfcdd420..",
+        "..0a9411c14920..",
+        "..0a2244142220..",
+        "..002222222200..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#5a4550",
+    "2": "#d2a26c",
+    "3": "#141c40",
+    "4": "#bfa28e",
+    "5": "#6c94c8",
+    "6": "#a8ccec",
+    "7": "#6a3a2c",
+    "8": "#ffffff",
+    "9": "#f8e2b8",
+    "a": "#fff4da",
+    "b": "#fffaee",
+    "c": "#123044",
+    "d": "#3c8078",
+    "e": "#dcf0fc",
+    "f": "#dcf4dc"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_moonwort_seeds.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_moonwort_seeds.hd2.png"
+}

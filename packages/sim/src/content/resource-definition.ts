@@ -19,6 +19,8 @@ export type ResourceFixedSiteDefinition = readonly [
   encounter: `encounter:${string}`,
 ];
 
+export type ResourceWildSite = readonly [runtimeId: string, tileX: number, tileY: number];
+
 export interface ResourceFootprintDefinition {
   /** Pixel offsets from the authored tile's bottom-centre anchor. */
   readonly left: number;
@@ -108,6 +110,14 @@ export interface ResourceContentDefinition {
   /** Compact fixed-site authority: [stable row id, tile x, tile y, plane,
    * encounter definition]. Health/richness/tool/yield remain definition-owned. */
   readonly fixedSites?: readonly ResourceFixedSiteDefinition[];
+  /** Plants that stand at written places and come back by themselves. */
+  readonly wild?: {
+    /** [stable row id, tile x, tile y], on the island. */
+    readonly sites: readonly ResourceWildSite[];
+    readonly regrowTicks: number;
+    /** Closed by day, and then nobody can pick it. */
+    readonly opens?: 'night';
+  };
   readonly discovery: {
     readonly kind: ResourceDiscoveryKind;
   };
@@ -193,10 +203,7 @@ function fixedSite(value: unknown, path: string): ResourceFixedSiteDefinition {
   if (!Array.isArray(value) || value.length !== 5) {
     fail(path, 'expected [runtimeId, tileX, tileY, elevation, encounter]');
   }
-  const runtimeId = stringValue(value[0], `${path}[0]`);
-  if (!/^\d+$/u.test(runtimeId) || BigInt(runtimeId) <= 0n || BigInt(runtimeId) > U64_MAX) {
-    fail(`${path}[0]`, 'expected positive unsigned 64-bit integer text');
-  }
+  const runtimeId = runtimeRowId(value[0], `${path}[0]`);
   const encounter = stringValue(value[4], `${path}[4]`);
   if (!ENCOUNTER_ID.test(encounter)) fail(`${path}[4]`, 'expected encounter: slug');
   return Object.freeze([
@@ -206,6 +213,27 @@ function fixedSite(value: unknown, path: string): ResourceFixedSiteDefinition {
     integer(value[3], `${path}[3]`, Number.MIN_SAFE_INTEGER),
     encounter as `encounter:${string}`,
   ] as const);
+}
+
+function runtimeRowId(value: unknown, path: string): string {
+  const id = stringValue(value, path);
+  if (!/^\d+$/u.test(id) || BigInt(id) <= 0n || BigInt(id) > U64_MAX) fail(path, 'expected positive unsigned 64-bit integer text');
+  return id;
+}
+
+function wildGrowth(value: unknown, path: string): NonNullable<ResourceContentDefinition['wild']> {
+  const source = record(value, path);
+  if (!Array.isArray(source.sites) || source.sites.length === 0) fail(`${path}.sites`, 'expected a list of sites');
+  if (source.opens !== undefined && source.opens !== 'night') fail(`${path}.opens`, 'expected night');
+  return Object.freeze({
+    sites: Object.freeze(source.sites.map((site: unknown, index: number): ResourceWildSite => {
+      const at = `${path}.sites[${index}]`;
+      if (!Array.isArray(site) || site.length !== 3) fail(at, 'expected [runtimeId, tileX, tileY]');
+      return Object.freeze([runtimeRowId(site[0], `${at}[0]`), integer(site[1], `${at}[1]`), integer(site[2], `${at}[2]`)] as const);
+    })),
+    regrowTicks: integer(source.regrowTicks, `${path}.regrowTicks`, 1),
+    ...(source.opens === undefined ? {} : { opens: 'night' as const }),
+  });
 }
 
 export function parseResourceDefinition(json: string | unknown): ResourceContentDefinition {
@@ -350,6 +378,7 @@ export function parseResourceDefinition(json: string | unknown): ResourceContent
     ...(fixedSites === undefined ? {} : {
       fixedSites: Object.freeze(fixedSites.map((site, index) => fixedSite(site, `$.fixedSites[${index}]`))),
     }),
+    ...(source.wild === undefined ? {} : { wild: mode === 'gather' ? wildGrowth(source.wild, '$.wild') : fail('$.wild', 'only gathered plants grow wild') }),
     discovery: Object.freeze({
       kind: oneOf<ResourceDiscoveryKind>(discovery.kind, '$.discovery.kind', DISCOVERY_KINDS),
     }),

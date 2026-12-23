@@ -3397,6 +3397,44 @@
     }
   },
   {
+    "id": "item:crystal_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Bed",
+    "icon": {
+      "asset": "item_crystal_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "build.crystal_bed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:crystal_shard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Shard",
+    "icon": {
+      "asset": "item_crystal_shard"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
     "id": "item:cucumber",
     "kind": "item",
     "schemaVersion": 1,
@@ -4039,6 +4077,45 @@
     "equip": {
       "slot": "hands",
       "itemLevel": 3
+    }
+  },
+  {
+    "id": "item:fireleaf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fireleaf",
+    "icon": {
+      "asset": "item_fireleaf"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crop",
+      "material.raw",
+      "material.herb",
+      "crop.fireleaf"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:fireleaf_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fireleaf Seeds",
+    "icon": {
+      "asset": "item_fireleaf_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.fireleaf"
+    ],
+    "economy": {
+      "buy": 10,
+      "sell": 2
     }
   },
   {
@@ -10696,6 +10773,45 @@
     }
   },
   {
+    "id": "item:graveroot",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Graveroot",
+    "icon": {
+      "asset": "item_graveroot"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crop",
+      "material.raw",
+      "material.herb",
+      "crop.graveroot"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:graveroot_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Graveroot Seeds",
+    "icon": {
+      "asset": "item_graveroot_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.graveroot"
+    ],
+    "economy": {
+      "buy": 10,
+      "sell": 2
+    }
+  },
+  {
     "id": "item:greathelm",
     "kind": "item",
     "schemaVersion": 1,
@@ -16177,6 +16293,45 @@
     "equip": {
       "slot": "head",
       "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:moonwort",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moonwort",
+    "icon": {
+      "asset": "item_moonwort"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crop",
+      "material.raw",
+      "material.herb",
+      "crop.moonwort"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:moonwort_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moonwort Seeds",
+    "icon": {
+      "asset": "item_moonwort_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.moonwort"
+    ],
+    "economy": {
+      "buy": 10,
+      "sell": 2
     }
   },
   {

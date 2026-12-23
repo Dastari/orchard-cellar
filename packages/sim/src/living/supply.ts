@@ -12,7 +12,7 @@ type Method = {
   knowledge?: boolean;
   skill?: { skillNode: string; minimumRank: number };
 };
-type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'animal' | 'shop' | 'starter' | 'spell'; id: string };
+type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'bed' | 'animal' | 'shop' | 'starter' | 'spell'; id: string };
 type Evidence = { sources: Source[]; producedBy: string[]; usedBy: string[] };
 
 function disposition(tags: readonly string[], evidence: Evidence) {
@@ -80,6 +80,8 @@ export function supplyGraph(registry: ContentRegistry) {
   for (const object of registry.objects.values()) {
     const beehive = object.retired ? undefined : object.components.farming?.beehive;
     if (beehive) source(beehive.produce, 'hive', object.id);
+    const crystalBed = object.retired ? undefined : object.components.farming?.crystalBed;
+    if (crystalBed) source(crystalBed.produce, 'bed', object.id);
   }
   for (const creature of registry.creatures.values()) {
     if (!creature.retired && creature.husbandry?.produce) source(creature.husbandry.produce, 'animal', creature.id);

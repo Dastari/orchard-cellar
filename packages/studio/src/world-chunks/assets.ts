@@ -62,6 +62,8 @@ export function chunkResourceAssetIds(visual: ResourceContentDefinition['visual'
     if (['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry'].includes(alias)) return `tree_cf_${alias.slice(5)}_fruiting`;
     const legacy = (LEGACY_LANDMARK_ASSET_NAMES as Readonly<Record<string, string>>)[alias];
     if (legacy) return legacy;
+    // A wild plant shows a stage of its crop, and names that drawing itself.
+    if (alias.startsWith('crop_cf_')) return alias;
     throw new Error(`Unmapped resource visual alias: ${alias}`);
   };
   const result = new Set<string>();

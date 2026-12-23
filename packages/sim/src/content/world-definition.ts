@@ -162,12 +162,14 @@ export interface CropContentDefinition extends WorldDefinitionBase<'crop', CropD
   readonly seedItem: `item:${string}`;
   readonly harvestItem: `item:${string}`;
   readonly asset: string;
-  readonly signAsset: string;
+  readonly signAsset?: string;
   readonly growthTicks: string;
   readonly harvestQuantity: number;
   readonly seedBuyPriceBronze: number;
   readonly harvestSellPriceBronze: number;
   readonly seasonless?: boolean;
+  /** `night`: grows only while the moon is up. `dark`: planted only in a cellar. */
+  readonly grows?: 'night' | 'dark';
   readonly tags?: readonly string[];
 }
 
@@ -650,7 +652,8 @@ export function parseCropDefinition(value: string | unknown): CropContentDefinit
   const source = sourceFor(value, 'crop');
   const ticks = string(source.growthTicks, '$.growthTicks');
   if (!/^\d+$/u.test(ticks)) throw new ContentParseError('invalid_type', '$.growthTicks', 'expected unsigned integer text');
-  return Object.freeze({ ...base(source, 'crop'), ...(source.sourceSheetOrder === undefined ? {} : { sourceSheetOrder: integer(source.sourceSheetOrder, '$.sourceSheetOrder') }), displayName: string(source.displayName, '$.displayName'), seedItem: item(source.seedItem, '$.seedItem'), harvestItem: item(source.harvestItem, '$.harvestItem'), asset: string(source.asset, '$.asset'), signAsset: string(source.signAsset, '$.signAsset'), growthTicks: ticks, harvestQuantity: integer(source.harvestQuantity, '$.harvestQuantity', 1), seedBuyPriceBronze: integer(source.seedBuyPriceBronze, '$.seedBuyPriceBronze'), harvestSellPriceBronze: integer(source.harvestSellPriceBronze, '$.harvestSellPriceBronze'), ...(source.seasonless === undefined ? {} : { seasonless: boolean(source.seasonless, '$.seasonless') }), ...(source.tags === undefined ? {} : { tags: Object.freeze(array(source.tags, '$.tags').map((tag, index) => string(tag, `$.tags[${index}]`))) }) });
+  if (source.grows !== undefined && source.grows !== 'night' && source.grows !== 'dark') throw new ContentParseError('invalid_type', '$.grows', 'expected night or dark');
+  return Object.freeze({ ...base(source, 'crop'), ...(source.sourceSheetOrder === undefined ? {} : { sourceSheetOrder: integer(source.sourceSheetOrder, '$.sourceSheetOrder') }), displayName: string(source.displayName, '$.displayName'), seedItem: item(source.seedItem, '$.seedItem'), harvestItem: item(source.harvestItem, '$.harvestItem'), asset: string(source.asset, '$.asset'), ...(source.signAsset === undefined ? {} : { signAsset: string(source.signAsset, '$.signAsset') }), growthTicks: ticks, harvestQuantity: integer(source.harvestQuantity, '$.harvestQuantity', 1), seedBuyPriceBronze: integer(source.seedBuyPriceBronze, '$.seedBuyPriceBronze'), harvestSellPriceBronze: integer(source.harvestSellPriceBronze, '$.harvestSellPriceBronze'), ...(source.seasonless === undefined ? {} : { seasonless: boolean(source.seasonless, '$.seasonless') }), ...(source.grows === undefined ? {} : { grows: source.grows as 'night' | 'dark' }), ...(source.tags === undefined ? {} : { tags: Object.freeze(array(source.tags, '$.tags').map((tag, index) => string(tag, `$.tags[${index}]`))) }) });
 }
 
 function creaturePresentation(
@@ -1387,7 +1390,7 @@ export function parseBalanceGroupDefinition(value: string | unknown): BalanceGro
 }
 
 export function compiledCropProjection(definition: CropContentDefinition) {
-  return { kind: definition.id.slice('crop:'.length), displayName: definition.displayName, seedItemKind: definition.seedItem.slice('item:'.length), harvestItemKind: definition.harvestItem.slice('item:'.length), assetKey: definition.asset, signAssetKey: definition.signAsset, growthTicks: BigInt(definition.growthTicks), harvestQuantity: definition.harvestQuantity, seedBuyPriceBronze: definition.seedBuyPriceBronze, harvestSellPriceBronze: definition.harvestSellPriceBronze, ...(definition.seasonless === undefined ? {} : { seasonless: definition.seasonless }), ...(definition.tags === undefined ? {} : { tags: definition.tags }) };
+  return { kind: definition.id.slice('crop:'.length), displayName: definition.displayName, seedItemKind: definition.seedItem.slice('item:'.length), harvestItemKind: definition.harvestItem.slice('item:'.length), assetKey: definition.asset, ...(definition.signAsset === undefined ? {} : { signAssetKey: definition.signAsset }), growthTicks: BigInt(definition.growthTicks), harvestQuantity: definition.harvestQuantity, seedBuyPriceBronze: definition.seedBuyPriceBronze, harvestSellPriceBronze: definition.harvestSellPriceBronze, ...(definition.seasonless === undefined ? {} : { seasonless: definition.seasonless }), ...(definition.grows === undefined ? {} : { grows: definition.grows }), ...(definition.tags === undefined ? {} : { tags: definition.tags }) };
 }
 
 export function compiledStatisticProjection(definition: StatisticContentDefinition) {
