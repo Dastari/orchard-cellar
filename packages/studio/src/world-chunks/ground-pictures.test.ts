@@ -49,6 +49,14 @@ describe('painted ground of a map', () => {
     expect([kind(12, 20), kind(14, 24), kind(12, 40)]).toEqual(['sand', 'grass', 'grass']);
   });
 
+  it('lets a brook run on under planks', () => {
+    const planks = 22 * SIZE + 41, terrain = { ...island(({ biome }) => { for (let y = 20; y < 25; y += 1) biome([41, y], y === 22 ? 'paving' : 'freshwater'); biome([44, 22], 'paving'); }),
+      cellParts: new Map([[planks, [{ slot: 'water', exact: { frame: 4 } }] as never], [planks + 3, [{ slot: 'water', exact: { frame: 4 } }] as never]]) };
+    const { kind } = groundSquareReader(terrain)(2, 1)!.input;
+    // The second tile has no water beside it to run on from.
+    expect([kind(41, 21), kind(41, 22), kind(41, 23), kind(44, 22)]).toEqual(['fresh', 'fresh', 'fresh', 'grass']);
+  });
+
   it('keeps every picture while the map stays, and only loses those near a change', () => {
     const before = island(), pictures = groundSquares(before).map(painted);
     expect(fitGroundPictures(before, pictures)).toEqual({ pictures, older: [], stale: [] });

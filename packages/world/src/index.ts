@@ -225,7 +225,9 @@ import {
   SOIL_TILL_OUTPUT_ITEM_TAG,
   runtimeTaggedLootTotals,
   runtimeIsRecoverableProjectileItem,
+  runtimeItemContainerSize,
   runtimeItemInventoryCapacity,
+  runtimeObjectContainerSize,
   runtimeItemIsDroppable,
   runtimeItemPurchaseGrant,
   runtimeItemPurchaseRequirement,
@@ -523,15 +525,15 @@ import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, first
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
   CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, CURRENT_CONTAINER_LAYOUT_VERSION, buildDenseContainer, diffDenseContainer,
-  isPlayerContainerId, runtimeStoredStackCodec, selectedSlotCell,
+  isPlayerContainerId, playerPlaceSize, runtimeStoredStackCodec, selectedSlotCell,
   type SparseContainerBuild,
 } from '@orchard/sim';
 import {
   CARRIED_CONTAINERS, CURRENT_HOTBAR_LAYOUT_VERSION, applyPlaceableContainerWrites, applyPlayerContainerWrites, carriedPlayerCellRows,
-  containerCellMigrationStatus, copyPlaceableToContainerCells, deletePlaceableCells, hotbarSlotCountForLayoutVersion,
+  containerCellMigrationStatus, contentsOf, copyPlaceableToContainerCells, deletePlaceableCells, hasContents, hotbarSlotCountForLayoutVersion,
   hasUnmovedLegacyStorage, isCarriedContainer, legacyPlayerStorage,
   movePlayerToContainerCells, playerCellId, placeableCellRows, planLegacyPlayerContainerMove, playerCellOrVacant, playerContainerCellsCurrent, playerContainerRows,
-  putPlaceableCell, putPlayerCell, spillPlayerCells,
+  putPlaceableCell, putPlayerCell, refuseContents, spillPlayerCells,
   type CarriedContainerId, type PlaceableCellRow, type PlayerCellRow,
 } from './container-cells.js';
 import { AUTHORED_HOOK_BUNDLE_SHA256, AUTHORED_LIFECYCLE_HOOKS } from '@orchard/lifecycle-authoring/hooks';
@@ -4064,7 +4066,7 @@ function ensureChestStorageRows(ctx: WorldReducerContext, chestId: bigint): Worl
     for (const row of rows
       .filter((candidate) => candidate.itemKind !== 'empty' && candidate.quantity > 0)
       .sort((left, right) => left.slot - right.slot)) {
-      const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+      const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
       if (stack === null) continue;
       const inserted = insertItemStackPartial(compacted, stack, activeItemContainerContent(ctx));
       if (!inserted.ok || inserted.remainderQuantity > 0) throw new SenderError('legacy_chest_over_capacity');
@@ -5933,6 +5935,7 @@ function storedStack(
   quantity: number,
   durability: number,
   lit = true,
+  contents?: bigint,
 ): ContainerSnapshot['slots'][number] {
   return itemKind === 'empty' || quantity === 0
     ? null
@@ -5941,6 +5944,7 @@ function storedStack(
         quantity,
         ...(runtimeDurabilityDefinition(contentRegistry(ctx), itemKind) === null ? {} : { durability }),
         lit,
+        ...(contents === undefined ? {} : { contents }),
       };
 }
 
@@ -5960,7 +5964,8 @@ function sameStoredStack(
   return left?.itemKind === right?.itemKind
     && left?.quantity === right?.quantity
     && left?.durability === right?.durability
-    && left?.lit === right?.lit;
+    && left?.lit === right?.lit
+    && left?.contents === right?.contents;
 }
 
 const WORLD_ITEM_MERGE_RADIUS_FIXED = 8 * FIXED_UNITS_PER_PIXEL;
@@ -6564,6 +6569,7 @@ function loadPlayerInventory(
     capacity: accessibleInventoryContainerCapacity(id, carriedCapacity, debugBackpackSlots),
     cells: byContainer.get(id) ?? [],
     codec,
+    size: playerPlaceSize(id),
     ...(id === 'equipment' ? { restrictions: EQUIPMENT_SLOT_RESTRICTIONS } : {}),
     ...(id === 'hotbar' && spellSlots ? { restrictions: spellSlots } : {}),
   }));
@@ -6595,9 +6601,9 @@ function loadAdminInventoryState(
       containers: inventory.containers,
       cursor: cursorRow === null
         ? null
-        : storedStack(ctx, cursorRow.itemKind, cursorRow.quantity, cursorRow.durability, cursorRow.lit),
+        : storedStack(ctx, cursorRow.itemKind, cursorRow.quantity, cursorRow.durability, cursorRow.lit, contentsOf(cursorRow).contents),
       overflow: overflowRows.flatMap((row) => {
-        const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+        const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
         return stack === null ? [] : [stack];
       }),
     },
@@ -6669,6 +6675,8 @@ function carriedPickupContainer(inventory: ReturnType<typeof loadPlayerInventory
   const { hotbar, backpack } = inventory.containers;
   return {
     id: 'carried', capacity: hotbar.capacity + backpack.capacity, slots: [...hotbar.slots, ...backpack.slots],
+    // One container has one size: that of the smaller part, so nothing filled is ever picked up into the bag.
+    ...(backpack.size === undefined ? {} : { size: backpack.size }),
     ...(hotbar.restrictions ? { restrictions: hotbar.restrictions } : {}),
   };
 }
@@ -6697,7 +6705,7 @@ function playerInventoryCursor(
   identity: WorldReducerContext['sender'],
 ): ItemStack | null {
   const row = ctx.db.inventory_cursor.identity.find(identity);
-  return row === null ? null : storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+  return row === null ? null : storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
 }
 
 function writePlayerInventoryCursor(
@@ -6706,6 +6714,7 @@ function writePlayerInventoryCursor(
   stack: ItemStack | null,
 ): void {
   const current = ctx.db.inventory_cursor.identity.find(identity);
+  if (stack !== null) withSenderErrors(() => refuseContents(stack));
   if (stack === null) {
     if (current !== null) ctx.db.inventory_cursor.identity.delete(identity);
     return;
@@ -6755,7 +6764,7 @@ function writePlaceableStack(
   ctx: Pick<WorldReducerContext, 'db'>, placeableId: bigint, index: number, stack: ItemStack | null,
 ): void {
   putPlaceableCell(ctx.db, placeableId, index, stack === null ? null : {
-    itemKind: stack.itemKind, quantity: stack.quantity,
+    itemKind: stack.itemKind, quantity: stack.quantity, ...contentsOf(stack),
     durability: storedDurability(ctx, stack.itemKind, stack.durability), lit: storedLit(stack.itemKind, stack.lit),
   });
 }
@@ -6769,6 +6778,7 @@ function loadPlaceableBuild(
   const cells = loadPlaceableCells(ctx, placeable);
   return withSenderErrors(() => buildDenseContainer({
     id, capacity, cells, codec: runtimeStoredStackCodec(contentRegistry(ctx)),
+    size: runtimeObjectContainerSize(contentRegistry(ctx), authoredPlaceableDefinition(ctx, placeable)),
     ...(restrictions === undefined || Object.keys(restrictions).length === 0 ? {} : { restrictions }),
   }));
 }
@@ -6954,7 +6964,7 @@ function loadHearthStashBuild(ctx:WorldReducerContext):SparseContainerBuild<Play
   if(capacity===undefined)throw new SenderError('stash_unavailable');
   const restrictions=hearthStashFrameRestrictions(registry);
   return withSenderErrors(()=>buildDenseContainer({id:'stash',capacity,cells:playerContainerRows(ctx.db,ctx.sender,'stash'),
-    codec:runtimeStoredStackCodec(registry),...(Object.keys(restrictions).length===0?{}:{restrictions})}));
+    size:playerPlaceSize('stash'),codec:runtimeStoredStackCodec(registry),...(Object.keys(restrictions).length===0?{}:{restrictions})}));
 }
 function openHearthStashEndpoint(ctx: WorldReducerContext, endpointId: string): void {
   requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
@@ -7017,12 +7027,14 @@ function loadOpenMenuInventory(
       const rowsBySlot = new Map(rows.map((row) => [row.slot, row]));
       // Same authored generic-chest rules the client applies (BUG-046); insertion only.
       const restrictions = legacyWorldChestFrameRestrictions(contentRegistry(ctx));
+      const size = runtimeItemContainerSize(contentRegistry(ctx), 'chest');
       const container: ContainerSnapshot = {
         id: 'chest', capacity: CHEST_STORAGE_CAPACITY,
+        ...(size === null ? {} : { size }),
         ...(Object.keys(restrictions).length === 0 ? {} : { restrictions }),
         slots: Array.from({ length: CHEST_STORAGE_CAPACITY }, (_, index) => {
           const row = rowsBySlot.get(index);
-          return row === undefined ? null : storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+          return row === undefined ? null : storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
         }),
       };
       containers.chest = container;
@@ -7142,6 +7154,7 @@ function writeOpenMenuInventory(
       const previous = menu.chest.container.slots[index];
       const next = after.slots[index];
       if (sameStoredStack(previous, next)) continue;
+      if (next != null) withSenderErrors(() => refuseContents(next));
       const position = ctx.db.player_position.identity.find(ctx.sender);
       if (position === null) throw new SenderError('player_not_ready');
       requireWorldModificationAuthorized(ctx, position);
@@ -7233,8 +7246,9 @@ function writeOpenMenuInventory(
 function stashOverflow(
   ctx: WorldReducerContext,
   identity: WorldReducerContext['sender'],
-  stack: { readonly itemKind: string; readonly quantity: number; readonly durability?: number; readonly lit?: boolean },
+  stack: Pick<ItemStack, 'itemKind' | 'quantity' | 'durability' | 'lit' | 'contents'>,
 ): void {
+  withSenderErrors(() => refuseContents(stack));
   const maximum = runtimeMaxStack(contentRegistry(ctx), stack.itemKind);
   if (maximum === null || stack.quantity <= 0) throw new SenderError('invalid_overflow_item');
   if (ctx.db.inventory_overflow_retry.identity.find(identity) !== null) {
@@ -7286,7 +7300,7 @@ function planPlayerOverflowDrain(ctx: WorldReducerContext, identity: WorldReduce
         [sourceId]: { id: sourceId, capacity: 1, slots: [{
           itemKind: row.itemKind, quantity: piece,
           ...(runtimeDurabilityDefinition(registry, row.itemKind) === null ? {} : { durability: row.durability }),
-          lit: row.lit,
+          lit: row.lit, ...contentsOf(row),
         }] },
       }, { fromContainer: sourceId, fromIndex: 0, toContainers: ['hotbar', 'backpack'] }, activeItemContainerContent(ctx));
       if (!moved.ok) {
@@ -7377,6 +7391,7 @@ function writeAdminInventoryState(
     .sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
   for (let index = 0; index < after.overflow.length; index += 1) {
     const stack = after.overflow[index]!;
+    withSenderErrors(() => refuseContents(stack));
     const values = {
       identity,
       itemKind: stack.itemKind,
@@ -13092,7 +13107,7 @@ function worldBehaviourEffectWriter(
       const itemKind = amount.kind!;
       let remaining = amount.count;
       const rows = hotbarAndBackpackCells(ctx, ctx.sender)
-        .filter((row) => row.itemKind === itemKind && row.quantity > 0);
+        .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row));
       for (const row of rows) {
         if (remaining === 0) break;
         const consumed = Math.min(remaining, row.quantity);
@@ -20274,6 +20289,7 @@ export const throwMenuItem = spacetimedb.reducer(
     const menu = loadOpenMenuInventory(ctx);
     const stack = menu.containers[request.container]?.slots[request.index] ?? null;
     if (stack === null) throw new SenderError('source_empty');
+    withSenderErrors(() => refuseContents(stack));
     if (runtimeItemHasTag(contentRegistry(ctx), stack.itemKind, UNIQUE_QUEST_ITEM_TAG)) {
       throw new SenderError('item_not_droppable');
     }
@@ -20302,6 +20318,7 @@ export const throwMenuItem = spacetimedb.reducer(
 function dropCursorStack(ctx: WorldReducerContext, button: 'left' | 'right'): void {
   const cursor = playerInventoryCursor(ctx, ctx.sender);
   if (cursor === null) throw new SenderError('source_empty');
+  withSenderErrors(() => refuseContents(cursor));
   if (runtimeItemHasTag(contentRegistry(ctx), cursor.itemKind, UNIQUE_QUEST_ITEM_TAG)) {
     throw new SenderError('item_not_droppable');
   }
@@ -20775,7 +20792,7 @@ function removePlayerBuildItem(
   itemKind: string,
 ) {
   const row = hotbarAndBackpackCells(ctx, ctx.sender)
-    .filter((candidate) => candidate.itemKind === itemKind && candidate.quantity > 0)[0];
+    .filter((candidate) => candidate.itemKind === itemKind && candidate.quantity > 0 && !hasContents(candidate))[0];
   if (row === undefined) throw new SenderError('build_item_missing');
   const quantity = row.quantity - 1;
   putInventoryCell(ctx, {
@@ -20871,8 +20888,8 @@ function removePlayerCarriedItem(
 ): void {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new SenderError('invalid_item_quantity');
   const rows = carriedCellsInSlotOrder(ctx, identity)
-    .filter((row) => row.itemKind === itemKind && row.quantity > 0);
-  const cursor = ctx.db.inventory_cursor.identity.find(identity);
+    .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row));
+  const held = ctx.db.inventory_cursor.identity.find(identity), cursor = held !== null && hasContents(held) ? null : held;
   const available = rows.reduce((sum, row) => sum + row.quantity, 0)
     + (cursor?.itemKind === itemKind ? cursor.quantity : 0);
   if (available < quantity) throw new SenderError('quest_delivery_items_missing');
@@ -21931,7 +21948,7 @@ function tradeOfferId(tradeId: string, identityHex: string, slot: number): strin
 }
 
 function tradeStack(ctx: WorldReducerContext, row: { readonly itemKind: string; readonly quantity: number; readonly durability: number; readonly lit: boolean }): ItemStack {
-  const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+  const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
   if (stack === null) throw new SenderError('invalid_trade_offer');
   return stack;
 }
@@ -22342,6 +22359,7 @@ export const setTradeOfferItem = spacetimedb.reducer(
     if (source.itemKind === 'empty' || source.quantity < quantity) {
       throw new SenderError('trade_item_unavailable');
     }
+    withSenderErrors(() => refuseContents(source));
     const definition = runtimeItemDefinition(contentRegistry(ctx), source.itemKind);
     if (definition === null
       || runtimeItemHasTag(contentRegistry(ctx), source.itemKind, UNIQUE_QUEST_ITEM_TAG)
@@ -23357,6 +23375,7 @@ export const dropSelected = spacetimedb.reducer((ctx) => {
     || runtimeItemHasTag(contentRegistry(ctx), slot.itemKind, UNIQUE_QUEST_ITEM_TAG)) {
     throw new SenderError('item_not_droppable');
   }
+  withSenderErrors(() => refuseContents(slot));
   const facing = parseDirection(position.facing) ?? 'down';
   const drop = itemDropPosition(position.x, position.y, facing);
   advancePlayerStats(ctx, ctx.sender, clock.authorityTick);
@@ -23431,7 +23450,7 @@ export const pickupWorldItem = spacetimedb.reducer(
         quantity: candidate.quantity,
         ...(runtimeDurabilityDefinition(contentRegistry(ctx), candidate.itemKind) === null
           ? {} : { durability: candidate.durability }),
-        lit: candidate.lit,
+        lit: candidate.lit, ...contentsOf(candidate),
       }, activeItemContainerContent(ctx));
       if (!inserted.ok) {
         if (inserted.code === 'container_full') break;

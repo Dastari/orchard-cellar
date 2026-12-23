@@ -28,6 +28,8 @@ interface Thing {
   readonly night?: Draw;
   /** Where the thing is held, in native pixels from the left; the middle unless a wall piece hangs in a corner. */
   readonly hold?: number;
+  /** Which row touches the ground, in native pixels from the top; the foot of the drawing unless a cloth lies over the edge of a table. */
+  readonly rest?: number;
 }
 
 const [folder, ...only] = process.argv.slice(2);
@@ -78,7 +80,7 @@ const THINGS: Readonly<Record<string, Thing>> = {
   bone_orrery: { draw: prop('bone_orrery'), loop: [32, 4] }, stopped_clock: { draw: prop('stopped_clock') }, grave_altar: { draw: prop('grave_altar'), loop: [4, 6] }, coffin_standing: { draw: prop('coffin_standing') },
   coffin_open: { draw: prop('coffin_open') }, shroud_statue: { draw: prop('shroud_statue'), loop: [4, 6] }, cage: { draw: prop('cage') }, reading_ribs: { draw: prop('reading_ribs') }, raven: { draw: prop('raven') },
   hourglass: { draw: prop('hourglass') }, soul_jar: { draw: prop('soul_jar'), loop: [12, 5] }, brazier: { draw: prop('brazier'), loop: [8, 6], off: 'dark' }, black_candles: { draw: prop('black_candles'), loop: [4, 6], off: 'clear' },
-  bone_heap: { draw: prop('bone_heap') }, dead_plant: { draw: prop('dead_plant') }, torn_banner: { draw: prop('torn_banner'), loop: [8, 5] }, desk_cloth: { draw: prop('desk_cloth') }, skull_niche: { draw: prop('skull_niche') },
+  bone_heap: { draw: prop('bone_heap') }, dead_plant: { draw: prop('dead_plant') }, torn_banner: { draw: prop('torn_banner'), loop: [8, 5] }, desk_cloth: { draw: prop('desk_cloth'), rest: 10 }, skull_niche: { draw: prop('skull_niche') },
   chains: { draw: prop('chains') }, wall_roots: { draw: prop('wall_roots') }, pale_portrait: { draw: prop('pale_portrait') }, rune_stone: { draw: prop('rune_stone') }, web_left: { draw: prop('web_left'), hold: 8 }, web_right: { draw: prop('web_right'), hold: 14 },
   // Empty tables, for small things of the player's own
   plain_long: { draw: prop('plain_long') }, plain_desk: { draw: prop('plain_desk') }, plain_side: { draw: prop('plain_side') },
@@ -123,7 +125,7 @@ for (const name of only.length > 0 ? only.filter(name => !name.startsWith('icon_
   const asset = `prop_tower_${name}`, file = `${asset}.hd2.png`, glowing = Object.values(sourcePalette).filter(colour => GLOWING.has(Number.parseInt(colour.slice(1), 16)));
   await writeFile(join(detail, file), encodePng(width * all.length, height, strip));
   await writeFile(fileURLToPath(new URL(`props/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify({
-    name: asset, category: 'props', size, anchor: [thing.hold ?? size[0] / 2, size[1] - 1],
+    name: asset, category: 'props', size, anchor: [thing.hold ?? size[0] / 2, thing.rest ?? size[1] - 1],
     frames: Object.fromEntries(Object.entries(cells).map(([animation, list]) => [animation, list.map(cell => pixelGrid(cell, named))])),
     frameKinds: Object.fromEntries(Object.entries(cells).map(([animation, { length }]) => [animation, length > 1 ? 'animation' : 'state'])),
     ...(count > 1 ? { fps: 8, animationFps: { base: fps } } : {}), lintAllow: ['sparkle'], tags: ['furniture', 'tower'],

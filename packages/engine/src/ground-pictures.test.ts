@@ -49,9 +49,9 @@ describe('painted ground of a square', () => {
 describe('a chunk of painted ground', () => {
   /** One meadow chunk drawn over and over; answers which sheets it was baked from last. `tile` stands for every sheet of ground tiles. */
   function meadow(change: Partial<TerrainArray> = {}) {
-    const tile = {} as CanvasImageSource, solid: TerrainPicture = { ...picture, squareX: 0, squareY: 0, pieces: [{ layer: 'ground', level: 0, x: 0, y: 0, w: 16, h: 16, sheetX: 0, sheetY: 0, solid: true }] };
+    const tile = {} as CanvasImageSource, brook = {} as CanvasImageSource, solid: TerrainPicture = { ...picture, squareX: 0, squareY: 0, pieces: [{ layer: 'ground', level: 0, x: 0, y: 0, w: 16, h: 16, sheetX: 0, sheetY: 0, solid: true }] };
     const asset = { image: tile, anchor: [8, 15], metadata: { frameWidth: 16, frameHeight: 16, animations: { base: [{ x: 0, y: 0, width: 16, height: 16 }] } } };
-    const terrainAssets = new Proxy({}, { get: () => asset }), art = new Proxy({} as OverworldArt, { get: (_, name) => name === 'terrainAssets' ? terrainAssets : asset });
+    const terrainAssets = new Proxy({}, { get: () => asset }), art = new Proxy({} as OverworldArt, { get: (_, name) => name === 'terrainAssets' ? terrainAssets : name === 'freshwater' ? { ...asset, image: brook } : asset });
     const ground = { spaceId: 1, seed: 1, version: 0, width: 16, height: 16, generator: 'debug_flat', biomes: new Uint8Array(256).fill(SURVIVAL_BIOMES.indexOf('meadow')), blocked: new Uint8Array(256),
       horseJumpableTerrain: new Uint8Array(256), elevations: new Int16Array(256), dirtTerraces: new Uint8Array(256), dirtCliffRoles: new Uint8Array(256), groundPictures: new Map([['0,0', solid]]), ...change } as TerrainArray;
     let baked: CanvasImageSource[] = [], bakes = 0;
@@ -62,7 +62,7 @@ describe('a chunk of painted ground', () => {
       return { width: 0, height: 0, getContext: () => context } as unknown as HTMLCanvasElement;
     };
     const cache = new GroundChunkCache(64, canvas), screen = { drawImage: () => undefined, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) } as unknown as CanvasRenderingContext2D;
-    return { tile, draw: () => { cache.draw(screen, art, ground, 0, 0, 1, 200, 200); return { sheets: new Set(baked), count: baked.length, bakes }; } };
+    return { tile, brook, draw: () => { cache.draw(screen, art, ground, 0, 0, 1, 200, 200); return { sheets: new Set(baked), count: baked.length, bakes }; } };
   }
 
   it('has nothing of the ground tiles under a closed picture', () => {
@@ -80,6 +80,15 @@ describe('a chunk of painted ground', () => {
     setGroundPictures(store(image));
     const { sheets } = draw();
     expect(sheets).toEqual(new Set([image, tile]));
+  });
+
+  it('shows the brook under planks, not the paving the map has there', () => {
+    const biomes = new Uint8Array(256).fill(SURVIVAL_BIOMES.indexOf('meadow')); for (let y = 0; y < 16; y += 1) biomes[y * 16 + 5] = SURVIVAL_BIOMES.indexOf(y === 5 ? 'paving' : 'freshwater');
+    const open: TerrainPicture = { ...picture, squareX: 0, squareY: 0, pieces: [{ layer: 'ground', level: 0, x: 0, y: 0, w: 5, h: 16, sheetX: 0, sheetY: 0, solid: true }, { layer: 'ground', level: 0, x: 6, y: 0, w: 10, h: 16, sheetX: 6, sheetY: 0, solid: true }] };
+    const { tile, brook, draw } = meadow({ biomes, groundPictures: new Map([['0,0', open]]), cellParts: new Map([[5 * 16 + 5, [{ slot: 'water', exact: { frame: 4 } }] as never]]) });
+    setGroundPictures(store(image));
+    const { sheets } = draw();
+    expect([sheets.has(brook), sheets.has(tile)]).toEqual([true, false]);
   });
 
   it('lays a field with its corners on the picture, and the same field on tiles', () => {
