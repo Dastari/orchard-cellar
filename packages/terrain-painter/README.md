@@ -42,8 +42,11 @@ meets other water it ends in black pillows, foam and steam. No pair is mentioned
 A land marked `draft` waits for the owner's yes and does not belong on a map that players see.
 
 A tile with a `level` below 0 lies in a hollow: `paintLandSquare` lays shade over it (`src/ground/sunk.mjs`), more with
-every step down, most under the near rim and beside the left wall. Open water darkens as well. The walls of a hollow are
-the wall painter's, which takes levels from 0 up until its own change is in.
+every step down, most under the near rim and beside the left wall. Open water darkens as well.
+Levels may be below 0 in both painters: the walls of a hollow come from `paintWallSquare`, the shade on its floor from
+`paintLandSquare`. Give the walls the finished, shaded picture as `ground`, or the rim of an inner pit stays light. Land is
+always fully solid (alpha 255); every px that lets something through is water. `wallSquareKey` changes with the shade by
+itself, but not with paths and small things of the ground: put the ground squares' own names into the name of the walls.
 
 Open green land, beach and desert show the same things in the same places with both painters.
 One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.
