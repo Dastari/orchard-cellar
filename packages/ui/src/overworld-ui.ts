@@ -36,6 +36,7 @@ import type { ContainerSnapshot, ContentRegistry, ItemContainerContentResolver, 
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import type { Spell } from '@orchard/sim/spell-book';
 import { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from './interface-size.js';
 import { SpellHand, spellLabel, spellOfKind, spellSlots, type SpellBarEntry } from './spell-bar.js';
 import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
@@ -332,6 +333,7 @@ export interface OverworldUiModel {
   readonly backpackSlotCapacity?: number;
   readonly audioVolumes: { readonly master: number; readonly music: number; readonly sfx: number; readonly ambience?: number; readonly interface?: number };
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
+  readonly interfaceSize?: InterfaceSizeModel;
   readonly nameplatesVisible?: boolean;
   readonly canAdministerWorld: boolean;
   /** A private Delve run is active, so the system menu may offer a safe exit. */
@@ -1386,7 +1388,7 @@ export class OverworldUi {
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
       nameplates: value => this.callbacks.setNameplatesVisible?.(value),
-      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes,
+      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, interfaceSize: changeInterfaceSize,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
@@ -4348,7 +4350,7 @@ export class OverworldUi {
       ['Display mode', this.model.fullscreen ? 'Fullscreen' : 'Windowed'],
       ['Pixel scaling', 'Integer'],
       ['World zoom', 'Auto'],
-      ['UI scale', 'Auto'],
+      ['Interface size', this.model.interfaceSize && !this.model.interfaceSize.auto ? `${interfacePercent(this.model.interfaceSize.now)}%` : 'Auto'],
       ['Lighting', sentenceCase(lightingSettingsMode(this.model))],
       ['World scale', worldScaleSettingLabel(readWorldScale())],
       ['30 Hz cap', readPresentationCap() === '30hz' ? 'On' : 'Off'],

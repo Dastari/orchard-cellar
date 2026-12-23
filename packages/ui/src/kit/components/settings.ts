@@ -12,6 +12,8 @@ import { UI_SETTINGS_INKS, paintUiSideTabJoin, uiMenuTab, uiMuteButton, uiSettin
 import { UiElement as UiNode } from '../runtime/element.js';
 import { paintUiSkin } from './art.js';
 import { measurePixelText } from '../../pixel-ui.js';
+import { interfacePercent, sizePlace, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
+import { uiButton } from './button.js';
 import { uiPageScroll } from './quest-log.js';
 
 export const UI_SETTINGS_TABS = ['gameplay', 'controls', 'video', 'audio', 'interface', 'accessibility'] as const;
@@ -25,6 +27,7 @@ export interface UiSettingsModel {
   readonly nameplatesVisible?: boolean;
   readonly reducedFlashes?: boolean;
   readonly fullscreen?: boolean;
+  readonly interfaceSize?: InterfaceSizeModel;
   readonly lightingModel?: 'classic' | 'unified';
   readonly lightingMode?: 'basic' | 'classic' | 'dynamic';
   readonly worldScale?: '1x' | '2x' | 'native';
@@ -42,6 +45,7 @@ export interface UiSettingsOptions {
   readonly onBackground: (bus: 'music' | 'sounds', value: boolean) => void;
   readonly onNameplates: (visible: boolean) => void;
   readonly onReducedFlashes?: (reduced: boolean) => void;
+  readonly onInterfaceSize?: (size: InterfaceSize) => void;
   readonly onLighting: (value: 'classic' | 'unified') => void;
   readonly onLightingMode?: (mode: 'basic' | 'classic' | 'dynamic') => void;
   readonly onWorldScale?: (scale: '1x' | '2x' | 'native') => void;
@@ -123,6 +127,22 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const rendering = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch', shrink: 0 }, [selectRow('Lighting', lightingMode), selectRow('World scale', worldScale), row('30 Hz frame cap', cap), row('Experimental WebGL', webgl), fallback]);
   // Reserved preferences read as settings with their current value, greyed until they are implemented.
   const reserved = (rows: readonly (readonly [string, string])[]) => rows.map(([label, value]) => row(label, uiSettingValue(value, { width: touchMode ? Math.max(56, measurePixelText(value) + 16) : 132 })));
+  // Only sizes that are sharp and fit are on the slider. It is told once it is let go, because the window grows and
+  // shrinks with it; Auto is always one press away.
+  const sizeHost = uiFlex({ alignSelf: 'stretch', shrink: 0 });
+  let sizes: readonly number[] = [], sizeSlider: UiElement | undefined, sizeValue = uiText('');
+  const showSize = (scale: number) => sizeValue.setProps({ text: `${interfacePercent(scale)}%` });
+  const buildSize = () => {
+    for (const child of [...sizeHost.children]) child.dispose();
+    sizeSlider = undefined; sizeValue = uiText('', { align: 'right', layout: { width: uiFixed(32) } });
+    if (sizes.length < 2 || options.onInterfaceSize === undefined) { sizeHost.replaceChildren([row('Interface size', uiSettingValue('Auto', { width: touchMode ? 56 : 132 }), touchMode ? undefined : 'Only this size fits the screen')]); return; }
+    const all = sizes, slider = sizeSlider = uiSlider({ id: 'settings.interface-size', label: 'Interface size', min: 0, max: all.length - 1, step: 1,
+      onChange: at => { showSize(all[at]!); }, onCommit: at => options.onInterfaceSize?.(all[at]!), layout: { width: touchMode ? 'grow' : uiFixed(74), height: uiFixed(touchMode ? 36 : 26) } });
+    const auto = uiButton({ id: 'settings.interface-size.auto', label: 'Auto', ariaLabel: 'Automatic interface size', onPress: () => options.onInterfaceSize?.(null), layout: { width: uiFixed(touchMode ? 48 : 38), ...(touchMode && { height: uiFixed(32) }), shrink: 0 } });
+    sizeHost.replaceChildren(touchMode
+      ? [caption('Interface size'), uiFlex({ direction: 'row', gap: 4, width: 'grow', align: 'center' }, [slider, sizeValue, auto])]
+      : [uiSettingRow('Interface size', uiFlex({ direction: 'row', gap: 4, align: 'center' }, [slider, sizeValue, auto]), 'Shift with - and =')]);
+  };
   const later = () => caption('Configuration support is reserved for a later update.');
   const page = (children: readonly UiElement[]) => uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, children);
   const pages: Record<UiSettingsTab, UiElement> = {
@@ -130,8 +150,8 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
       ...([['Show tutorial hints', true], ['Confirm rare item drops', true], ['Auto-sort pickups', false], ['Hold to harvest', false]] as const).map(([label, value]) => {
         const control = toggle(undefined, label, undefined, true); control.setProps({ value }, false); return uiSettingRow(label, control, undefined, { muted: true, wrap: touchMode }); })]),
     controls: page([touch, ...reserved([['Move', 'WASD / stick'], ['Interact', 'E / south'], ['Inventory', 'I / west'], ['Nameplates', 'N'], ['Chat', 'Enter'], ['Pause', 'Esc / start']])]),
-    video: page([display, uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [selectRow('Lighting model', lighting)]), rendering,
-      ...reserved([['Pixel scaling', 'Integer'], ['World zoom', 'Auto'], ['UI scale', 'Auto'], ['Weather detail', 'High']])]),
+    video: page([display, sizeHost, uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [selectRow('Lighting model', lighting)]), rendering,
+      ...reserved([['Pixel scaling', 'Integer'], ['World zoom', 'Auto'], ['Weather detail', 'High']])]),
     audio: page([...audio, row('Music in background', music), row('Sounds in background', sounds),
       caption('Guardian music · CC BY 4.0 · creativecommons.org/licenses/by/4.0/'),
       caption('MuldjordKit by Lars Muldjord / DrumGizmo, SFZ by kinwie. Kick trimmed, tuned and mixed. drumgizmo.org'),
@@ -219,6 +239,9 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     cap.setProps({ value: model.presentationCap === '30hz' }, false);
     webgl.setProps({ value: model.experimentalWebGL === true }, false);
     fallback.setProps({ text: model.lightingFallbackReason ?? '' }).setStyle({ visible: Boolean(model.lightingFallbackReason) });
+    const next = model.interfaceSize?.sizes ?? [];
+    if (sizeHost.children.length === 0 || next.length !== sizes.length || next.some((size, n) => size !== sizes[n])) { sizes = next; buildSize(); }
+    if (model.interfaceSize && sizeSlider && sizeSlider.props['held'] !== true) { sizeSlider.setProps({ value: sizePlace(sizes, model.interfaceSize.now) }, false); showSize(model.interfaceSize.now); }
     for(const [bus,control] of volumes){const value=model.audioVolumes[bus] ?? .35;control.slider.setProps({value},false);control.value.setProps({text:`${Math.round(value*100)}%`});control.mute.setProps({label:value<=.001?'Unmute':'Mute',tone:value<=.001?'danger':'success'});control.mute.label=`${value<=.001?'Unmute':'Mute'} ${audioLabels[bus]}`;control.mute.invalidate();}
     music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);flashes.setProps({value:model.reducedFlashes??false},false);
     display.setProps({text:`Display mode: ${model.fullscreen?'fullscreen':'windowed'}`, ink: UI_SETTINGS_INKS.label});

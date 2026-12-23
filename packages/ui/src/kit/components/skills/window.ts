@@ -24,8 +24,8 @@ import type { SkillDo, SkillPageView, SkillSpell } from './view.js';
 export type SkillWindowMode = 'desk' | 'sideways' | 'upright';
 export const SKILL_DESK = { width: 634, height: 397, leastWidth: 620, leastHeight: 330 } as const;
 export const skillWindowMode = (width: number, height: number): SkillWindowMode => width >= SKILL_DESK.leastWidth && height >= SKILL_DESK.leastHeight ? 'desk' : width > height && width >= 320 ? 'sideways' : 'upright';
-/** At interface scale 1 a phone, or a screen that shows one point for each pixel, gets the window twice as large: its drawings have two px to a logical one. */
-export function skillWindowZoom(width: number, height: number, touch: boolean): 1 | 2 { const { uiScale, dpr } = pixelTextSurface(); return uiScale < 2 && (touch || dpr < 1.5) && width >= 320 && height >= 300 ? 2 : 1; }
+/** At a small interface a phone, or a screen that shows one pixel for each point, gets the window twice as large: its drawings have two px to a logical one. */
+export function skillWindowZoom(width: number, height: number, touch: boolean): 1 | 2 { const { uiScale, dpr } = pixelTextSurface(); return (touch ? uiScale < 1.99 : uiScale * dpr < 1.5) && width >= 320 && height >= 300 ? 2 : 1; }
 /** The place of the window in a viewport of its own pixels. On a phone it fills the screen. */
 export function skillWindowPlace(width: number, height: number): UiRect {
   const mode = skillWindowMode(width, height), w = Math.min(width, mode === 'desk' ? SKILL_DESK.width : mode === 'sideways' ? SKILL_DESK.leastWidth : width <= 260 ? width : 240), h = Math.min(height, mode === 'desk' ? SKILL_DESK.height : mode === 'sideways' || width <= 260 ? height : 480);

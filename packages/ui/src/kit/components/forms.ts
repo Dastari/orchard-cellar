@@ -71,20 +71,23 @@ export function uiSwitch(options: UiChoiceOptions & { readonly value?: boolean; 
 export interface UiSliderOptions extends UiChoiceOptions {
   readonly value?: number; readonly min?: number; readonly max?: number; readonly step?: number;
   readonly orientation?: 'horizontal' | 'vertical'; readonly ticks?: number; readonly valueLabel?: boolean; readonly onChange?: (value: number) => void;
+  /** For a value that moves the slider itself, like the size of the interface: told once, when it is let go or a key
+   * changed it. While it is dragged the `held` prop is set, and the wheel is left to the page. */
+  readonly onCommit?: (value: number) => void;
 }
 export function uiSlider(options: UiSliderOptions): UiElement {
   const min = options.min ?? 0, max = options.max ?? 100, step = options.step ?? 1, vertical = options.orientation === 'vertical';
   if (!(Number.isFinite(min + max + step) && max > min && step > 0)) throw new Error('Slider requires finite ordered bounds and a positive step');
-  let dragging = false, pendingTouch = false;
+  let dragging = false, pendingTouch = false, before = min;
   const normalized = (value: number) => Math.max(min, Math.min(max, min + Math.round((value - min) / step) * step));
-  const change = (element: UiElement, value: number) => { const next = normalized(value); if (next !== element.props['value']) { element.setProps({ value: next }, false); options.onChange?.(next); } };
+  const change = (element: UiElement, value: number) => { const next = normalized(value); if (next !== element.props['value']) { element.setProps({ value: next }, false); options.onChange?.(next); if (!dragging) options.onCommit?.(next); } };
   const track = (element: UiElement) => { const r = element.rect; return { x: r.x + 8, y: r.y + 8, width: Math.max(1, r.width - 16 - (options.valueLabel && !vertical ? 36 : 0)), height: Math.max(1, r.height - 16) }; };
   const point = (element: UiElement, x: number, y: number) => change(element, min + sliderValueAtPosition(track(element), { x, y }, vertical ? 'vertical' : 'horizontal') * (max - min));
   return new UiElement({ id: options.id, kind: 'slider', label: options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture', props: { value: normalized(options.value ?? min) },
     style: { width: vertical ? uiFixed(32) : 'grow', height: vertical ? uiFixed(120) : uiFixed(32), ...options.layout },
     onPointer(event, element) {
       if (event.type === 'down' && event.button === 0) {
-        dragging = true; pendingTouch = event.pointerType === 'touch'; event.capture();
+        dragging = true; pendingTouch = event.pointerType === 'touch'; event.capture(); before = Number(element.props['value']); element.setProps({ held: true }, false);
         // Touch-scroll arbitration must decide direction before this control
         // sends a preference/world command. A stationary touch commits on up.
         if (!pendingTouch) point(element, event.point.x, event.point.y);
@@ -93,17 +96,22 @@ export function uiSlider(options: UiSliderOptions): UiElement {
       if (dragging && event.type === 'move') { pendingTouch = false; point(element, event.point.x, event.point.y); return true; }
       if (dragging && (event.type === 'up' || event.type === 'cancel')) {
         const commitTap = pendingTouch && event.type === 'up' && containsPoint(element.clip, event.point);
-        dragging = false; pendingTouch = false; event.release();
         if (commitTap) point(element, event.point.x, event.point.y);
+        dragging = false; pendingTouch = false; event.release();
+        if (options.onCommit && event.type === 'cancel') element.setProps({ value: before }, false);
+        element.setProps({ held: false }, false);
+        const value = Number(element.props['value']);
+        if (value !== before) options.onCommit?.(value);
         return true;
       }
       return false;
     },
-    onWheel(event, element) { change(element, Number(element.props['value']) + (event.deltaY < 0 ? step : -step)); return true; },
+    onWheel(event, element) { if (options.onCommit) return false; change(element, Number(element.props['value']) + (event.deltaY < 0 ? step : -step)); return true; },
     onKey(event, element) {
       const value = Number(element.props['value']);
       const next = event.key === 'Home' ? min : event.key === 'End' ? max : event.key === 'PageUp' ? value + step * 10 : event.key === 'PageDown' ? value - step * 10
-        : ['ArrowUp', 'ArrowRight'].includes(event.key) ? value + step : ['ArrowDown', 'ArrowLeft'].includes(event.key) ? value - step : undefined;
+        // from a value between two steps to the very next one
+        : ['ArrowUp', 'ArrowRight'].includes(event.key) ? min + (Math.floor((value - min) / step + 1e-6) + 1) * step : ['ArrowDown', 'ArrowLeft'].includes(event.key) ? min + (Math.ceil((value - min) / step - 1e-6) - 1) * step : undefined;
       if (next === undefined) return false; change(element, next); return true;
     },
     paint(element, { context, art }) {
