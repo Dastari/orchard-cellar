@@ -71,10 +71,22 @@ it('lights the native streetlamp from its lantern and rejects mismatched or reti
   const lights=liveMapObjectPointLights(document,registry,9000n);
   expect(liveMapObjectPointLights(document,registry,9000n,true)).toEqual([]);
   expect(lights).toHaveLength(1);
-  expect(lights[0]).toMatchObject({worldX:168,worldY:102,radiusTiles:5,receiverDirectionWorldY:176});
+  expect(lights[0]).toMatchObject({worldX:168,worldY:102,radiusTiles:7,receiverDirectionWorldY:176});
   const objects=new Map(registry.objects),definition=objects.get('object:hearth_streetlamp')!;
   objects.set(definition.id,{...definition,retired:true});
   expect(liveMapObjectPointLights(document,{...registry,objects},0n)).toEqual([]);
+});
+
+it('lights village lamps by the clock on the map itself, also where town lamps are world rows',async()=>{
+  const base=fixture();
+  for(const assetName of ['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse']){
+    const document={...base,prefabs:[{...base.prefabs[0]!,placements:[{
+      ...base.prefabs[0]!.placements[0]!,assetName,visual:{kind:'state' as const,name:'base',frameIndex:0},
+    }]}]};
+    await preloadLiveMapObjectAssets(document);
+    expect(liveMapObjectPointLights(document,registry,0n),assetName).toEqual([]);
+    expect(liveMapObjectPointLights(document,registry,9000n,true),assetName).toHaveLength(1);
+  }
 });
 
 it('binds a newly authored lamp without adding an engine asset mapping',async()=>{

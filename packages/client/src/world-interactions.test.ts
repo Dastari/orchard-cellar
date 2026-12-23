@@ -35,6 +35,14 @@ it('uses deterministic distance, priority and identity ordering across providers
   expect(registry.resolve(undefined, 0, 0)?.stableId).toBe('d');
 });
 
+it('gives E to what is everywhere only while nothing else in reach wants it', () => {
+  const registry = new WorldInteractionRegistry<{ chest: boolean }>();
+  registry.register('belt', () => [{ kind: 'belt', stableId: 'belt:1', x: 1, y: 0, reachFixed: 5, last: true, prompt: '[E] Open Belt', activate: vi.fn() }]);
+  registry.register('chest', ({ chest }) => chest ? [{ kind: 'chest', stableId: 'chest:1', x: 4, y: 0, reachFixed: 5, prompt: '[E] Open chest', activate: vi.fn() }] : []);
+  expect(registry.resolve({ chest: true }, 0, 0)?.prompt).toBe('[E] Open chest');
+  expect(registry.resolve({ chest: false }, 0, 0)?.prompt).toBe('[E] Open Belt');
+});
+
 it('preserves exclusive dismount and validates registration lifecycle', () => {
   const registry = new WorldInteractionRegistry<void>();
   const provider = () => [{ kind: 'boat', stableId: 'boat:1', x: 2, y: 0,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, runtimeTraversalPolicy, SURVIVAL_WORLD_SEED, survivalBiomeAt } from '@orchard/sim';
+import { groundAt } from '@orchard/sim/automation';
 import { createAuthoritySpaceCollisionMap, terrainCollisionForSpace } from './world-rules.js';
 
 /** Static world S6 review: the server's homestead traversal reads the published island (the live
@@ -29,5 +30,19 @@ describe('homestead exterior traversal from the published island', () => {
       const published = createAuthoritySpaceCollisionMap(registry, home.spaceId, [], [], medium, [], home, [], source);
       expect(published.traversalChannels, medium).not.toEqual(generator.traversalChannels);
     }
+  });
+
+  it('knows the water of a plot for a water wheel, and still lets people walk and build there', () => {
+    const map = (biomeAt: (x: number, y: number) => 'freshwater' | 'plains', key: string) =>
+      createAuthoritySpaceCollisionMap(registry, home.spaceId, [], [], 'ground', [], home, [], { key, biomeAt });
+    const wet = map((x) => (x < 349 ? 'freshwater' : 'plains'), 'wheel-bank'), dry = map(() => 'plains', 'wheel-dry');
+    const read = (of: typeof wet) => Array.from({ length: 46 * 46 }, (_, i) =>
+      groundAt(of, () => null, { tileX: 41 + i % 46, tileY: 33 + Math.floor(i / 46) }));
+    const land = read(dry), bank = read(wet);
+    expect(new Set(land)).toEqual(new Set(['floor', 'blocked']));
+    // Only open land can turn into shallows; what stands in the way stays in the way.
+    expect(bank.filter((ground, i) => ground !== land[i]).every(ground => ground === 'shallows')).toBe(true);
+    expect(bank).toEqual(expect.arrayContaining(['shallows', 'floor']));
+    expect(wet.blocked).toEqual(dry.blocked);
   });
 });

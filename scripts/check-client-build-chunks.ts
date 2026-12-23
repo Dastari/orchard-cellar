@@ -75,6 +75,9 @@ function visitStatic(file: string): void {
 }
 visitStatic(overworldChunk);
 if (visited.has(webglChunk) || visited.has(backendEntry)) throw new Error('Experimental WebGL implementation became an eager gameplay dependency');
+const delveChunks = chunksNamed('delve');
+if (delveChunks.length === 0 || !delveChunks.some((file) => overworldDynamicImports.includes(file))) throw new Error('The gameplay entry no longer dynamically imports the Delve screens');
+if (delveChunks.some((file) => visited.has(file))) throw new Error('The Delve screens became an eager gameplay dependency');
 if (!staticImports(readFileSync(resolve(assetsDirectory, backendEntry), 'utf8')).includes(webglChunk)) {
   throw new Error('Experimental backend entry no longer loads its isolated implementation');
 }

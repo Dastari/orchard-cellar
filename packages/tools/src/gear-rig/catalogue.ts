@@ -20,7 +20,7 @@ export type RarityId = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legen
 export interface Rarity {
   readonly id: RarityId;
   readonly name: string;
-  /** Tooltip name colour (game colours from roguelike-ui.ts; poor added). */
+  /** Tooltip name colour (game colours from the item look; poor added). */
   readonly color: string;
   readonly affixes: string;
   /** Number of effects (prefix, suffix, lineage or unique stats). Item level, not rarity, sets their size. */

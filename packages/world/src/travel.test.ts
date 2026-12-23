@@ -25,12 +25,13 @@ function world() {
   const db = { player_position: table('identity'), player_public: table('identity'), player_seat: table('identity'), rail_rider: table('identity'), bow_charge: table('identity'), fishing_cast: table('identity'), world_clock: table('id'),
     world_resource: table('id', 'by_chunk', 'none'), player_lodestone: table('id', 'by_identity', 'identity'), player_travel: table('identity'), travel_cast: table('id', 'by_owner', 'owner'), travel_passage: table('id'), travel_portal: table('id', 'by_door', 'door'), delve_essence: table('identity') };
   db.player_position.insert({ identity: me, ...start, spaceId: 0, chunkX: 0, chunkY: 0, moving: false }); db.player_public.insert({ identity: me, online: true }); db.world_clock.insert({ id: 0, authorityTick: 5000n });
-  const state = { trade: null as object | null, mount: null as object | null, carrying: false, delve: false, bonded: false, health: 1000, open: true, quests: new Set<string>(), xp: 0n };
+  const state = { trade: null as object | null, mount: null as object | null, carrying: false, delve: false, bonded: false, health: 1000, open: true, quests: new Set<string>(), xp: 0n, elsewhere: [] as { itemKind: string; quantity: number }[] };
   const cells: { itemKind: string; quantity: number; index: number }[] = [{ itemKind: 'arcane_essence', quantity: 5, index: 0 }];
   const size = 832, collision = { width: size, height: size, blocked: new Uint8Array(size * size), obstacles: lodestoneObstacles(network) };
   const services = {
     contentRegistry: () => registry, activeItemContainerContent: () => BOOTSTRAP_ITEM_CONTAINER_CONTENT, itemName: (_: unknown, kind: string) => kind, advancePlayerStats: () => ({ healthCenti: state.health }),
     tradeForPlayer: () => state.trade, mountedNpcFor: () => state.mount, handsOccupiedFor: () => state.carrying, rogueRunForIdentity: () => state.delve ? {} : null, spaceIsDelve: () => state.delve, bondedFreight: () => state.bonded,
+    everythingCarried: () => [...cells, ...state.elsewhere],
     hotbarAndBackpackCells: () => cells.filter(cell => cell.quantity > 0).map(cell => ({ ...cell })), writeInventorySlot: (_: unknown, row: typeof cells[0]) => { Object.assign(cells.find(cell => cell.index === row.index)!, row); },
     collisionForSpace: () => collision, liveIslandCombatPolicy: () => undefined, landIsOpen: () => state.open, questDone: (_: unknown, __: unknown, quest: string) => state.quests.has(quest), clearBowCharge: () => undefined,
     grantSkillExperience: (_: unknown, __: unknown, ___: unknown, amount: bigint) => { state.xp += amount; },
@@ -73,7 +74,10 @@ describe('from stone to stone', () => {
     w.wake('middle', 'moss'); noteFight(w.ctx, me as never, w.clock()); fail('Not in a fight. Wait 10 seconds'); w.run(200); w.state.trade = {}; fail('Finish the trade'); w.state.trade = null; w.state.delve = true; fail('No journey leads out of a delve'); w.state.delve = false; w.state.mount = {}; fail('Animals stay behind');
   });
   it('leaves cargo behind and says what', () => {
-    w.wake('middle', 'moss'); w.cells.push({ itemKind: 'barrel', quantity: 1, index: 1 }); fail('barrel cannot come along'); w.cells[1] = { itemKind: 'stone', quantity: 250, index: 1 }; fail('Leave 52 stone behind'); w.cells.pop(); w.state.carrying = true; fail('Put down what you carry'); w.state.carrying = false; w.state.bonded = true; fail('Bonded goods go by ship');
+    w.wake('middle', 'moss'); w.cells.push({ itemKind: 'barrel', quantity: 1, index: 1 }); fail('barrel cannot come along'); w.cells[1] = { itemKind: 'stone', quantity: 250, index: 1 }; fail('Leave 52 stone behind'); w.cells.pop();
+    // Neither the crafting grid nor the hand is a way around it.
+    w.state.elsewhere = [{ itemKind: 'stone', quantity: 250 }]; fail('Leave 52 stone behind'); w.state.elsewhere = [];
+    w.state.carrying = true; fail('Put down what you carry'); w.state.carrying = false; w.state.bonded = true; fail('Bonded goods go by ship');
   });
   it('breaks off when the traveller is hit, and checks the load again at the end', () => {
     w.wake('middle', 'moss'); w.touch('middle', 'moss'); w.ready(); w.run(10); noteFight(w.ctx, me as never, w.clock()); w.run(60); expect(w.own().word).toContain('You were hit'); expect(w.essence()).toBe(5); w.run(200);

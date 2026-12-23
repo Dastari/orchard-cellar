@@ -1,14 +1,19 @@
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
+import type { TradeId } from './content/definitions.js';
 import type { ItemStack } from './item-containers.js';
 import type { CookingRecipeId } from './food.js';
 
-export type CraftingStation = 'workbench' | 'furnace' | 'anvil' | 'campfire';
+/** What follows `station.` in the tag of a placed object: `workbench`, `anvil` and so on. */
+export type CraftingStation = string;
 
 interface RecipeBase {
   readonly id: string;
   readonly output: ItemStack;
   readonly station?: CraftingStation;
+  readonly trade?: TradeId;
+  /** Journeyman experience for making it once. */
+  readonly experience?: number;
   readonly requiresKnowledge?: boolean;
 }
 

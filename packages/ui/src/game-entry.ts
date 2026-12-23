@@ -7,10 +7,12 @@ export type { UiRootPointer } from './kit/runtime/input.js';
 export type { UiElement, UiElementKey, UiElementWheel } from './kit/runtime/element.js';
 export { loadUiKitArt, type UiKitArt } from './kit/components/art.js';
 export { uiFixed, uiOffset } from './kit/layout/box.js';
-export { DelveRewardsUi } from './game-host/overlays.js';
 
 export { GameOnlinePlayers, type GameOnlinePlayersModel, type OnlinePlayerManagementRequest } from './game-host/online-players.js';
 
+export { tradeBenchPieces, TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from './game-host/feedback.js';
-export { GameMachineWindow, uiHasPoweredWindow, uiPoweredCommand, type UiPoweredMachineFacts } from './game-host/machine-window.js';
 export { FAR_LANDS, GameLodestoneWindow, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
+export { gameHudCharacterTop } from './game-host/hud.js';
+export { GameDockMenu, type GameDockModel, type GameDockPart, type GameDockPrice, type GameDockTile } from './game-host/dock-menu.js';
+export { GameMachineWindow, UI_POWERED_ACTIONS, gameFreightPane, gameMachinePane, uiFreightCommand, uiPoweredCommand, type GameMachinePane, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture, type UiPoweredMachineFacts } from './game-host/machine-window.js';

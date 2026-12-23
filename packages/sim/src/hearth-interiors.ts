@@ -8,7 +8,7 @@ import {positionCollides} from './movement.js';
 import {fixtureObstacles} from './object-bounds.js';
 import {FIXED_UNITS_PER_PIXEL,type CollisionMap} from './state.js';
 
-export type HearthInteriorKind='inn'|'general-store'|'carpenter'|'furnisher'|'smith'|'guild'|'garden-cottage'|'orchard-cottage'|'barn'|'greenhouse';
+export type HearthInteriorKind='inn'|'general-store'|'carpenter'|'furnisher'|'smith'|'guild'|'garden-cottage'|'orchard-cottage'|'barn'|'greenhouse'|'river-hut'|'river-cottage'|'farmhouse';
 export interface HearthInteriorFurniture {
   readonly id:string;readonly kind:string;readonly definitionId:`object:${string}`;
   readonly tileX:number;readonly tileY:number;readonly halfWidth:number;readonly depth:number;
@@ -33,9 +33,10 @@ const artFingerprint=(asset:string)=>{
   for(const character of asset){hash^=character.charCodeAt(0);hash=Math.imul(hash,16777619);}
   return ((hash>>>4)%1296).toString(36).padStart(2,'0');
 };
+/** Only `prop_cf_` art furnishes a room, so other objects never take part in the two-letter code. */
 const objectForArt=(registry:ContentRegistry,fingerprint:string,presentation?:string)=>{
   const matches=[...registry.objects.values()].filter(object=>object.retired!==true&&!isNaturalObjectProjection(object)
-    &&object.components.sprite!==undefined&&artFingerprint(object.components.sprite.asset)===fingerprint);
+    &&object.components.sprite?.asset.startsWith('prop_cf_')===true&&artFingerprint(object.components.sprite.asset)===fingerprint);
   if(matches.length===1)return matches[0]!;
   const exact=presentation===undefined?[]:matches.filter(object=>object.components.sprite?.asset===`prop_cf_${presentation}`);
   return exact.length===1?exact[0]!:null;
@@ -46,7 +47,7 @@ const fixtureTag=(tags:readonly string[]|undefined)=>{
 };
 const number36=(value:string)=>Number.parseInt(value,36);
 const numbers=(value:string)=>[...value].map(number36);
-const KINDS={i:'inn',g:'general-store',c:'carpenter',f:'furnisher',s:'smith',u:'guild',h:'garden-cottage',o:'orchard-cottage',b:'barn',p:'greenhouse'} as const;
+const KINDS={i:'inn',g:'general-store',c:'carpenter',f:'furnisher',s:'smith',u:'guild',h:'garden-cottage',o:'orchard-cottage',b:'barn',p:'greenhouse',n:'river-hut',r:'river-cottage',a:'farmhouse'} as const;
 
 export function runtimeHearthInteriorForSpace(registry:ContentRegistry,spaceId:number):HearthInterior|null{
   const catalog=activeInteriorCatalog(registry);

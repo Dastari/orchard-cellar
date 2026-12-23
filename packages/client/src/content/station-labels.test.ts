@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import type { WorldPlaceable } from '@orchard/world-bindings/types';
-import { nearestStation, stationLine } from './station-labels.js';
+import { nearestInReach, nearestStation, stationLine, tilesAway } from './station-labels.js';
 
 const registry = bootstrapContentRegistry();
 const place = (id: bigint, kind: string, tileX: number, extra: Partial<WorldPlaceable> = {}) => ({ id, kind,
@@ -14,6 +14,13 @@ it('reads the nearest furnace, press or barrel within three tiles, and nothing e
   expect(at([place(1n, 'furnace', 13)])).toBeNull();
   expect(at([place(4n, 'chest', 10)])).toBeNull();
   expect(at([place(1n, 'furnace', 11, { spaceId: 1 }), place(2n, 'furnace', 11, { carriedBy: {} as WorldPlaceable['placedBy'] })])).toBeNull();
+});
+
+it('has one rule for the nearest, whatever the things are', () => {
+  const player = { x: 10.5, y: 20.5 }, tiles = [{ tileX: 12, tileY: 20 }, { tileX: 10, tileY: 21 }, { tileX: 30, tileY: 20 }];
+  expect(nearestInReach(tiles, tile => tilesAway(tile, player))).toBe(tiles[1]);
+  expect(nearestInReach(tiles, tile => (tile === tiles[1] ? null : tilesAway(tile, player)))).toBe(tiles[0]);
+  expect(nearestInReach([tiles[2]!], tile => tilesAway(tile, player))).toBeNull();
 });
 
 it('writes one short line', () => {

@@ -155,6 +155,7 @@ import JumpHorseReducer from "./jump_horse_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
+import MakeAtStationReducer from "./make_at_station_reducer";
 import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
 import MoveInventoryItemReducer from "./move_inventory_item_reducer";
@@ -281,6 +282,7 @@ import ActiveRailwayRow from "./active_railway_table";
 import CellarExcavationRow from "./cellar_excavation_table";
 import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
+import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import HomesteadRow from "./homestead_table";
 import LiveMapHeadRow from "./live_map_head_table";
@@ -309,6 +311,7 @@ import OwnContentEditorGrantRow from "./own_content_editor_grant_table";
 import OwnContentRevisionsRow from "./own_content_revisions_table";
 import OwnCookingJobRow from "./own_cooking_job_table";
 import OwnCurrentHomesteadRow from "./own_current_homestead_table";
+import OwnDelveRecordRow from "./own_delve_record_table";
 import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
@@ -331,6 +334,7 @@ import OwnPlacedPlaceableContainerCellsRow from "./own_placed_placeable_containe
 import OwnPlacedPlaceableDamageRow from "./own_placed_placeable_damage_table";
 import OwnPlacedPlaceableSlotsRow from "./own_placed_placeable_slots_table";
 import OwnPlayerContainerCellsRow from "./own_player_container_cells_table";
+import OwnPlayerIndustryRow from "./own_player_industry_table";
 import OwnPlayerPredictionRow from "./own_player_prediction_table";
 import OwnPlayerQuestBaselinesRow from "./own_player_quest_baselines_table";
 import OwnPlayerQuestsRow from "./own_player_quests_table";
@@ -375,6 +379,8 @@ import TravelPassageRow from "./travel_passage_table";
 import TravelPortalRow from "./travel_portal_table";
 import VisibleChatMessagesRow from "./visible_chat_messages_table";
 import VisibleWorldSpeechRow from "./visible_world_speech_table";
+import VisitedMachineRow from "./visited_machine_table";
+import VisitedWorkshopRow from "./visited_workshop_table";
 import WillowCartRow from "./willow_cart_table";
 import WorldCampfireStateRow from "./world_campfire_state_table";
 import WorldChestRow from "./world_chest_table";
@@ -446,6 +452,17 @@ const tablesSchema = __schema({
       { name: 'content_head_pack_id_key', constraint: 'unique', columns: ['packId'] },
     ],
   }, ContentHeadRow),
+  delveWins: __table({
+    name: 'delve_wins',
+    indexes: [
+      { accessor: 'identity', name: 'delve_wins_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+    ],
+    constraints: [
+      { name: 'delve_wins_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, DelveWinsRow),
   enemyAttack: __table({
     name: 'enemy_attack',
     indexes: [
@@ -1302,6 +1319,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnCurrentHomesteadRow),
+  ownDelveRecord: __table({
+    name: 'own_delve_record',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnDelveRecordRow),
   ownEffects: __table({
     name: 'own_effects',
     indexes: [
@@ -1456,6 +1480,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerContainerCellsRow),
+  ownPlayerIndustry: __table({
+    name: 'own_player_industry',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPlayerIndustryRow),
   ownPlayerPrediction: __table({
     name: 'own_player_prediction',
     indexes: [
@@ -1673,6 +1704,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, VisibleWorldSpeechRow),
+  visitedMachine: __table({
+    name: 'visited_machine',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, VisitedMachineRow),
+  visitedWorkshop: __table({
+    name: 'visited_workshop',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, VisitedWorkshopRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
@@ -1798,6 +1843,7 @@ const reducersSchema = __reducers(
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
+  __reducerSchema("make_at_station", MakeAtStationReducer),
   __reducerSchema("move_chest_item", MoveChestItemReducer),
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
   __reducerSchema("move_inventory_item", MoveInventoryItemReducer),
@@ -1927,6 +1973,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "content_definition": Omit<typeof tablesSchema.schemaType.tables["contentDefinition"], "accessorName"> & { readonly accessorName: "content_definition" };
     /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
     readonly "content_head": Omit<typeof tablesSchema.schemaType.tables["contentHead"], "accessorName"> & { readonly accessorName: "content_head" };
+    /** @deprecated Use `delveWins` instead. This alias will be removed in the next major version. */
+    readonly "delve_wins": Omit<typeof tablesSchema.schemaType.tables["delveWins"], "accessorName"> & { readonly accessorName: "delve_wins" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
@@ -2024,6 +2072,7 @@ const tableAccessorAliases = {
   "cellar_excavation": "cellarExcavation",
   "content_definition": "contentDefinition",
   "content_head": "contentHead",
+  "delve_wins": "delveWins",
   "enemy_attack": "enemyAttack",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
@@ -2090,6 +2139,8 @@ export type Tables = __TablesBase & {
   readonly "content_definition": __TablesBase["contentDefinition"];
   /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
   readonly "content_head": __TablesBase["contentHead"];
+  /** @deprecated Use `delveWins` instead. This alias will be removed in the next major version. */
+  readonly "delve_wins": __TablesBase["delveWins"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */

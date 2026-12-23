@@ -125,22 +125,29 @@ export function travelLanding(place: { tileX: number; tileY: number }, map: Coll
 export const lodestoneArrival = (stone: Pick<Lodestone, 'tileX' | 'tileY'>): { tileX: number; tileY: number } => ({ tileX: stone.tileX, tileY: stone.tileY + 2 });
 
 const sameBox = (a: CollisionObstacle, b: CollisionObstacle): boolean => a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
-/** Looks for a way on foot, the shortest guess first, and gives up after so many tiles. */
-const WAY_TILES = 700, WAY_FAR = 24;
-function walkable(from: Vec2Fixed, to: Vec2Fixed, map: CollisionMap): boolean {
-  const start = anchorTile(from), end = anchorTile(to), key = (x: number, y: number): string => `${x},${y}`, near = (x: number, y: number): number => Math.abs(x - end.tileX) + Math.abs(y - end.tileY);
-  const reach = (WAY_FAR + 2) * TILE_SIZE_FIXED, close: CollisionMap = { ...map, obstacles: (map.obstacles ?? []).filter(box => box.right >= from.x - reach && box.left <= from.x + reach && box.bottom >= from.y - reach && box.top <= from.y + reach) };
+/** Looks for a way on foot to the first of these places that has one, and gives up after so many tiles. One search serves them all. */
+const WAY_TILES = 500, WAY_FAR = 24;
+function firstWalkable(from: Vec2Fixed, places: readonly Vec2Fixed[], map: CollisionMap): Vec2Fixed | null {
+  if (places.length === 0) return null;
+  const start = anchorTile(from), end = anchorTile(places[0]!), key = (x: number, y: number): string => `${x},${y}`, near = (x: number, y: number): number => Math.abs(x - end.tileX) + Math.abs(y - end.tileY);
+  const around = ({ x, y }: Vec2Fixed, reach: number, boxes: readonly CollisionObstacle[]): CollisionObstacle[] => boxes.filter(box => box.right >= x - reach && box.left <= x + reach && box.bottom >= y - reach && box.top <= y + reach);
+  const close = around(from, (WAY_FAR + 3) * TILE_SIZE_FIXED, map.obstacles ?? []), wanted = new Map<string, number[]>(); let best = places.length;
+  places.forEach((place, i) => { const { tileX, tileY } = anchorTile(place), name = key(tileX, tileY); wanted.set(name, [...wanted.get(name) ?? [], i]); });
   const seen = new Set([key(start.tileX, start.tileY)]), open: { x: number; y: number; at: Vec2Fixed; steps: number; cost: number }[] = [{ x: start.tileX, y: start.tileY, at: from, steps: 0, cost: near(start.tileX, start.tileY) }];
-  for (let looked = 0; open.length > 0 && looked < WAY_TILES; looked += 1) {
-    let best = 0; for (let i = 1; i < open.length; i += 1) if (open[i]!.cost < open[best]!.cost) best = i;
-    const here = open.splice(best, 1)[0]!; if (here.x === end.tileX && here.y === end.tileY) return true;
+  for (let looked = 0; open.length > 0 && looked < WAY_TILES && best > 0; looked += 1) {
+    let next = 0; for (let i = 1; i < open.length; i += 1) if (open[i]!.cost < open[next]!.cost) next = i;
+    const here = open.splice(next, 1)[0]!; best = Math.min(best, ...wanted.get(key(here.x, here.y)) ?? []);
+    // Only what stands beside this tile can be in the way of a step from it.
+    const local: CollisionMap = { ...map, obstacles: around(here.at, 3 * TILE_SIZE_FIXED, close) };
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       const x = here.x + dx, y = here.y + dy, name = key(x, y); if (seen.has(name) || Math.max(Math.abs(x - start.tileX), Math.abs(y - start.tileY)) > WAY_FAR) continue;
-      const at = tileAnchor(x, y), last = x === end.tileX && y === end.tileY; if (!walks(here.at, at, close) && !(last && walks(here.at, to, close))) continue;
-      seen.add(name); open.push({ x, y, at, steps: here.steps + 1, cost: here.steps + 1 + near(x, y) });
+      const at = tileAnchor(x, y);
+      if (walks(here.at, at, local)) { seen.add(name); open.push({ x, y, at, steps: here.steps + 1, cost: here.steps + 1 + near(x, y) }); }
+      // The middle of its tile may be taken, and the place itself free.
+      else for (const i of wanted.get(name) ?? []) if (i < best && walks(here.at, places[i]!, local)) best = i;
     }
   }
-  return false;
+  return places[best] ?? null;
 }
 /**
  * The end of a Blink: as far towards `aim` as the way is open, up to `tiles`, or null when not even one step is.
@@ -163,8 +170,9 @@ export function blinkTarget(from: Vec2Fixed, aim: Vec2Fixed, map: CollisionMap, 
     }
     at = next; stood = stands; if (stands && reach * i / steps >= TILE_SIZE_FIXED * .75) ends.push({ point: next, over });
   }
-  for (const end of ends.reverse()) if (!end.over || walkable(from, end.point, map)) return end.point;
-  return null;
+  // The furthest place counts. Those before the first obstacle need no proof.
+  const straight = ends.filter(end => !end.over).at(-1)?.point ?? null;
+  return firstWalkable(from, ends.filter(end => end.over).reverse().map(end => end.point), map) ?? straight;
 }
 
 /** Why a door of light may not stand on that tile, or null. `near`: doors, beds, counters and stones, in tiles. */

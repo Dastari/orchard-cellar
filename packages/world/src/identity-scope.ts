@@ -83,6 +83,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_skill_node: { identity: 'character' },
   player_region_discovery: { identity: 'character' },
   player_industry: { identity: 'character' },
+  workshop_stroke: { account: 'account' },
   animal_friend: { identity: 'character' },
   animal_produce: { identity: 'character' },
   player_known_recipe: { identity: 'character' },
@@ -137,6 +138,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_party_invite: { inviter: 'character', invitee: 'character' },
   rogue_run: { owner: 'character' },
   rogue_run_member: { identity: 'character' },
+  delve_record: { identity: 'character' },
+  delve_wins: { identity: 'character' },
   // Others talk to and see the character. Its connection rows say who is standing in the world.
   connection_presence_v2: { identity: 'character' },
   connection_audit: { identity: 'character' },

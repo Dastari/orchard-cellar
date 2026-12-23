@@ -409,7 +409,7 @@ export type SpaceDecorationGeneratorDefinition = readonly [
   desertWeights: readonly SpaceDecorationPaletteEntry[],
 ];
 
-export type HearthInteriorContentKind = 'i' | 'g' | 'c' | 'f' | 's' | 'u' | 'h' | 'o' | 'b' | 'p';
+export type HearthInteriorContentKind = 'i' | 'g' | 'c' | 'f' | 's' | 'u' | 'h' | 'o' | 'b' | 'p' | 'n' | 'r' | 'a';
 /** Compact shared defaults and authored object-art keys. Object ids remain
  * renameable because runtime resolves each key through the active sprite asset. */
 export type HearthInteriorCatalogContentDefinition = readonly [
@@ -519,8 +519,33 @@ export interface HomesteadUpgradeContentDefinition extends UpgradeContentDefinit
   readonly costGrowth: number;
 }
 
+/** The painted boons a card can show. The sheets are baked from the art repository (packages/ui/src/kit/delve/pictures). */
+export const DELVE_BOON_PICTURES = ['field_dressing', 'fleet_foot', 'fletchers_eye', 'heavy_blows', 'iron_heart',
+  'keen_edge', 'lucky_strike', 'quick_hands'] as const;
+export type DelveBoonPicture = typeof DELVE_BOON_PICTURES[number];
+export interface DelveBoonPair {
+  /** The other boon's permanent id, the first value of its Delve boon. */
+  readonly with: string;
+  /** How the two play together, only what the rules really do. Up to 36 characters. */
+  readonly line: string;
+}
+export interface DelveBoonCardContent {
+  /** Which painting the card shows. */
+  readonly picture: DelveBoonPicture;
+  /** What the boon does, in plain words. {percent} is its strength as a whole percentage, {points} the bare number. */
+  readonly sentence: string;
+  /** Names the number on a wide card, such as Sword damage. Up to 14 characters. */
+  readonly label: string;
+  /** The same on a narrow card. Up to 9 characters. */
+  readonly shortLabel: string;
+  /** Lines for boons the player already carries, the card shows one. */
+  readonly pairs: readonly DelveBoonPair[];
+}
+
 export interface DelveBoonUpgradeContentDefinition extends UpgradeContentDefinitionBase {
   readonly delveBoon: DelveBoonTuple;
+  /** Picture and words of the boon's card. Without them the card says the description. */
+  readonly delveCard?: DelveBoonCardContent;
 }
 
 export interface LegacyUpgradeContentDefinition extends UpgradeContentDefinitionBase {
@@ -1070,7 +1095,7 @@ function parseHearthInteriorFloors(value: unknown): readonly HearthInteriorFloor
 function parseHearthInterior(value: unknown): HearthInteriorContentDefinition {
   const values = compactTuple(value, '$.hearthInterior', [3, 4]);
   const kind = string(values[0], '$.hearthInterior[0]') as HearthInteriorContentKind;
-  if (!['i', 'g', 'c', 'f', 's', 'u', 'h', 'o', 'b', 'p'].includes(kind)) {
+  if (!['i', 'g', 'c', 'f', 's', 'u', 'h', 'o', 'b', 'p', 'n', 'r', 'a'].includes(kind)) {
     throw new ContentParseError('invalid_type', '$.hearthInterior[0]', 'unknown hearth interior kind');
   }
   const rooms = string(values[1], '$.hearthInterior[1]');
@@ -1251,6 +1276,23 @@ export function parseStatisticDefinition(value: string | unknown): StatisticCont
   return Object.freeze({ ...base(source, 'statistic'), name: string(source.name, '$.name'), description: string(source.description, '$.description'), category: string(source.category, '$.category') as StatisticContentDefinition['category'], unit: string(source.unit, '$.unit') as StatisticContentDefinition['unit'], aggregation: string(source.aggregation, '$.aggregation') as StatisticContentDefinition['aggregation'], subject: string(source.subject, '$.subject') as StatisticContentDefinition['subject'], milestones, ...(source.reserved === undefined ? {} : { reserved: boolean(source.reserved, '$.reserved') }) });
 }
 
+function parseDelveCard(value: unknown): DelveBoonCardContent {
+  const at = '$.delveCard', source = object(value, at);
+  const short = (entry: unknown, path: string, limit: number): string => {
+    const text = string(entry, path);
+    if (text.trim() === '' || text.length > limit) throw new ContentParseError('invalid_type', path, `expected 1 to ${limit} characters`);
+    return text;
+  };
+  const picture = string(source.picture, `${at}.picture`);
+  if (!DELVE_BOON_PICTURES.includes(picture as DelveBoonPicture)) throw new ContentParseError('invalid_type', `${at}.picture`, `unknown Delve boon picture ${picture}`);
+  return Object.freeze({ picture: picture as DelveBoonPicture, sentence: short(source.sentence, `${at}.sentence`, 90),
+    label: short(source.label, `${at}.label`, 14), shortLabel: short(source.shortLabel, `${at}.shortLabel`, 9),
+    pairs: Object.freeze(array(source.pairs, `${at}.pairs`).map((entry, index) => {
+      const path = `${at}.pairs[${index}]`, pair = object(entry, path);
+      return Object.freeze({ with: string(pair.with, `${path}.with`), line: short(pair.line, `${path}.line`, 36) });
+    })) });
+}
+
 export function parseUpgradeDefinition(value: string | unknown): UpgradeContentDefinition {
   const source = sourceFor(value, 'upgrade');
   let mechanic:HomesteadUpgradeMechanicBinding|undefined;
@@ -1291,7 +1333,8 @@ export function parseUpgradeDefinition(value: string | unknown): UpgradeContentD
   return Object.freeze(delveBoon===undefined?{...base(source,'upgrade'),mechanic:mechanic as HomesteadUpgradeMechanicBinding,
     displayName,description,maximumRank:integer(source.maximumRank,'$.maximumRank',1),
     baseCostGold:number(source.baseCostGold,'$.baseCostGold'),costGrowth:number(source.costGrowth,'$.costGrowth',1)}
-    :{...base(source,'upgrade'),displayName,description,delveBoon});
+    :{...base(source,'upgrade'),displayName,description,delveBoon,
+      ...(source.delveCard===undefined?{}:{delveCard:parseDelveCard(source.delveCard)})});
 }
 
 export function parseBalanceGroupDefinition(value: string | unknown): BalanceGroupContentDefinition {

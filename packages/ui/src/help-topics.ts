@@ -109,6 +109,14 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Collect finished goods from the output slot and keep inputs supplied for further work. Output slots are for collecting, not storing unrelated items.',
     'Smelting turns suitable ore into metal bars. The furnace also processes its supported clay and sand materials.',
   ], illustrations: [{ itemKind: 'furnace', caption: 'Furnace: input and fuel become finished goods in the output slot.' }] },
+  { title: 'Crucible and anvil', entries: [
+    'Build a Crucible at a workbench: three bricks down the left side, three down the right, and a copper plate at the top and the bottom between them.',
+    'The Crucible mixes metals. Give it copper, tin and fuel, and it pours bronze by itself. It burns nothing while a metal is missing.',
+    'Bronze is stronger than copper and a small part of it is tin, so look for tin ore in the caves of your farm.',
+    'Press E at an anvil to see everything you can forge there. Hammer bars into plates, pipes, rods and bolts first, and make weapons, tools and armour from them.',
+    'Each piece shows what it needs and how many of that you have. The goods come straight from your bag.',
+    'Making things teaches the Journeyman. The first piece of each kind gives five times as much.',
+  ], illustrations: [{ itemKind: 'crucible', caption: 'Crucible: copper and tin become bronze.' }, { itemKind: 'anvil', caption: 'Anvil: metal parts, weapons, tools and armour.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',
@@ -316,10 +324,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice has daily limits.',
   ] },
   { title: 'Delves', entries: [
-    'A Delve is a private run entered through its travel prompt. Confirm when you are ready, then clear rooms, choose a boon and pick the next door.',
-    'Run boons help during that run. Guardian rooms test your preparation and choices.',
+    'A Delve is a private run of twelve rooms. Go down when you are ready, win the room, take a boon and pick the next door. The signs say what waits behind each door.',
+    'Boons last until the run ends. A guardian waits in rooms 4, 8 and 12. It gets up twice more; the marks beside its bar count that.',
     'Run-only items and boons do not leave the Delve. Your normal vitals and supplies return when you exit, rather than becoming expedition loot.',
     'A first complete victory teaches a lasting decorative keepsake pattern for your residence. The recipe book records that discovery.',
-    'Use the exit action if you want to leave a run. Read room and reward prompts before choosing.',
+    'Enemies drop embers. The Cellar Trader sells boons for them, as many as you can pay. Embers go cold when the run ends.',
+    'To leave a run early, open the menu and choose Exit delve.',
   ] },
 ];

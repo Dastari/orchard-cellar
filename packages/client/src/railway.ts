@@ -16,7 +16,11 @@ import {
   type Stop,
 } from '@orchard/sim/railway';
 import { drawRail, drawCar, interpolate, type DrawRider } from './rail-render.js';
-import './railway.css';
+import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
+import type { GameDockModel, GameDockPart, GameDockTile } from '@orchard/ui/game';
+import mapping from '../../assets/props/rail_mapping.json';
+import { railRefusal, type FreightCar } from './railway-freight.js';
+import { buildTile } from './workshop-panel.js';
 
 export interface RailSnapshot {
   state: RailwayState | RailProjection;
@@ -25,10 +29,12 @@ export interface RailSnapshot {
   actor: string;
   terrain: RailWorld;
   workshop?: import('@orchard/sim/automation').Works | undefined;
+  /** Somebody who sees the trains but has no part in them. */
+  watching?: boolean;
 }
 type Camera = { x: number; y: number };
 type Tool = 'inspect' | Fixture | Vehicle;
-type Action =
+export type RailAction =
   | {
       op: 'workshop';
       train: string;
@@ -127,43 +133,35 @@ export function snap(x: number, y: number, camera: Camera, spaceId: number): Til
     tileY: Math.floor((y + Math.round(camera.y)) / 16),
   };
 }
-export function railwayToolHint(tool: Tool) {
-  if (tool === 'inspect') return 'Select a car or toggle a switch or signal.';
+/** What one of these costs, as the world takes it. */
+export function railwayToolCost(tool: Tool): Stack[] {
+  if (tool === 'inspect') return [];
   if (fixtures.includes(tool as Fixture))
-    return 'Cost per tile · ' + (tool === 'track' ? '1 iron bar' : '2 iron bars') + ' + 1 wood';
-  const placement = tool.endsWith('_car') ? 'Place behind selected train' : 'Place on track';
-  return 'Cost · ' + (tool === 'locomotive' ? 8 : 3) + ' iron bars · ' + placement;
+    return [{ kind: 'iron_bar', count: tool === 'track' ? 1 : 2 }, { kind: 'wood', count: 1 }];
+  return [{ kind: 'iron_bar', count: tool === 'locomotive' ? 8 : 3 }];
+}
+export function railwayToolHint(tool: Tool) {
+  if (tool === 'inspect') return 'Select a car, or press a switch or signal to turn it.';
+  if (fixtures.includes(tool as Fixture)) return 'Choose a tile for it.';
+  return tool.endsWith('_car') ? 'Place it behind the selected train.' : 'Place it on track.';
 }
 
-function button(name: string, run: () => void) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = name;
-  b.onclick = run;
-  return b;
+const icons = new Map<string, LoadedAsset | null>();
+/** The picture of a tool, once it is loaded. */
+function toolPicture(tool: Exclude<Tool, 'inspect'>, loaded: () => void): GameDockTile['picture'] {
+  const name = mapping[tool === 'track' ? 'rail_straight' : tool].icon;
+  if (!icons.has(name)) {
+    icons.set(name, null);
+    void loadGeneratedAsset(name).then((asset) => { icons.set(name, asset); loaded(); }).catch(() => {});
+  }
+  const asset = icons.get(name), frame = asset && selectAtlasFrame(asset.metadata, 'base', 0);
+  if (!asset || !frame) return undefined;
+  return (context, { x, y }) => context.drawImage(asset.image, frame.x, frame.y, frame.width, frame.height, x, y, frame.width, frame.height);
 }
-function field(name: string, input: HTMLInputElement | HTMLSelectElement) {
-  const label = document.createElement('label');
-  label.append(name, input);
-  return label;
-}
-function select<T extends string>(name: string, values: T[], initial: T, set: (v: T) => void) {
-  const input = document.createElement('select');
-  input.setAttribute('aria-label', name);
-  for (const value of values) input.add(new Option(label(value), value));
-  input.value = initial;
-  input.onchange = () => set(input.value as T);
-  return field(name, input);
-}
-function numberInput(name: string, value: number, set: (n: number) => void) {
-  const input = document.createElement('input');
-  input.type = 'number';
-  input.min = '1';
-  input.value = String(value);
-  input.setAttribute('aria-label', name);
-  input.oninput = () => set(input.valueAsNumber);
-  return field(name, input);
-}
+/** One step through a list, round its ends. */
+const step = <T>(list: readonly T[], now: T, by: number): T => list[(list.indexOf(now) + by + list.length) % list.length]!;
+/** The world counts ten of them in a second. */
+const DWELL_TICKS = 10, LONGEST_DWELL = 60 * DWELL_TICKS;
 
 export class RailwayClient {
   private snapshot?: RailSnapshot;
@@ -176,72 +174,69 @@ export class RailwayClient {
   private point?: Camera;
   private selected = '';
   private index = 0;
-  private item = 'wood';
-  private count = 1;
   private dwell = 10;
   private reverse = false;
   private freight: 'none' | 'load' | 'unload' = 'none';
   private station = '';
-  private root = document.createElement('section');
-  private toggle = document.createElement('button');
-  private panel = document.createElement('div');
-  private message = document.createElement('output');
-  private signature = '';
+  private message = '';
   private opened = false;
   get active() {
     return this.opened && !!this.snapshot;
   }
   constructor(
-    host: HTMLElement,
     private send: (args: { commandJson: string }) => void | Promise<unknown>,
-  ) {
-    this.root.className = 'railway-ui';
-    this.root.hidden = true;
-    this.root.setAttribute('aria-label', 'Railway');
-    this.toggle.type = 'button';
-    this.toggle.onclick = () => {
-      if (this.active) return this.closePanel();
-      this.opened = true;
-      this.refresh();
-      this.panel.querySelector<HTMLElement>('select,button')?.focus();
-    };
-    this.root.onkeydown = (event) => {
-      if (event.key === 'Escape') this.closePanel();
-    };
-    this.panel.setAttribute('role', 'group');
-    this.panel.setAttribute('aria-label', 'Railway controls');
-    this.message.setAttribute('aria-atomic', 'true');
-    this.root.append(this.toggle, this.panel);
-    host.append(this.root);
+    /** Opens the window of a freight car. */
+    private openCargo: (train: string, index: number) => void = () => {},
+    /** Something its menu shows is different now. */
+    private changed: () => void = () => {},
+  ) {}
+  /** Whether there is a railway here for this player, whose menu can open. */
+  get offered() {
+    return !!this.snapshot && this.snapshot.watching !== true;
+  }
+  openPanel() {
+    this.opened = this.offered;
+    this.changed();
   }
   closePanel() {
-    if (this.panel.contains(document.activeElement)) this.toggle.focus();
+    if (!this.opened) return;
     this.opened = false;
     this.point = undefined;
-    this.refresh();
+    this.changed();
   }
   clear() {
     this.snapshot = undefined;
     this.rail = undefined;
     this.view = { rails: [], cars: [] };
     this.previous.clear();
-    this.root.hidden = true;
     this.opened = false;
     this.selected = '';
     this.index = 0;
     this.point = undefined;
     this.tool = 'inspect';
-    this.message.textContent = '';
+    this.message = '';
     this.station = '';
-    this.signature = '';
-    this.panel.replaceChildren();
-  }
-  destroy() {
-    this.clear();
-    this.root.remove();
+    this.changed();
   }
   riding(actor: string) {
     return this.view.cars.some((c) => c.seats.some((s) => s.rider === actor));
+  }
+  /** The player's own freight cars here. */
+  freightCars(): FreightCar[] {
+    const { snapshot } = this;
+    if (!snapshot) return [];
+    return this.view.cars.flatMap((c) => {
+      const train = c.visual === 'freight_car' && c.spaceId === snapshot.spaceId
+        ? this.rail!.trains.find((t) => t.id === c.train && t.owner === snapshot.actor) : undefined;
+      if (!train) return [];
+      const tileX = c.x - 0.5, tileY = c.y - 0.5;
+      const stands = train.status !== 'running' && train.status !== 'braking' && Number.isInteger(tileX) && Number.isInteger(tileY);
+      return [{ train: c.train, index: c.index, facing: c.facing, cargo: train.cars[c.index]?.cargo.stacks ?? [],
+        at: stands ? { spaceId: c.spaceId, tileX, tileY } : null }];
+    });
+  }
+  freightCar(train: string, index: number) {
+    return this.freightCars().find((car) => car.train === train && car.index === index) ?? null;
   }
   private position(c: Car, now: number) {
     return interpolate(this.previous.get(carKey(c)) ?? c, c, (now - this.since) / 100);
@@ -250,7 +245,7 @@ export class RailwayClient {
     const old = this.snapshot;
     if (old && (old.spaceId !== snapshot.spaceId || old.actor !== snapshot.actor)) this.clear();
     this.snapshot = snapshot;
-    this.root.hidden = false;
+    if (snapshot.watching) this.opened = false;
     this.rail = railPresentation(snapshot);
     const next = this.rail.view;
     if (!this.view.cars.length || old?.revision !== snapshot.revision || old.state !== snapshot.state) {
@@ -264,13 +259,15 @@ export class RailwayClient {
       this.index = seat.index;
       this.tool = 'inspect';
     }
-    this.refresh();
+    this.changed();
   }
   reject(reason: string) {
-    this.message.textContent = reason;
+    this.message = reason;
+    this.changed();
   }
-  private async issue(action: Action) {
-    if (!this.snapshot) return;
+  /** The answer is what went wrong, in words, or null. */
+  async issue(action: RailAction): Promise<string | null> {
+    if (!this.snapshot) return null;
     const { spaceId, revision } = this.snapshot;
     const commandJson = JSON.stringify({
       ...action,
@@ -278,11 +275,14 @@ export class RailwayClient {
       revision,
       id: crypto.randomUUID(),
     });
-    this.message.textContent = '';
+    if (this.message) this.reject('');
     try {
       await this.send({ commandJson });
+      return null;
     } catch (e) {
-      this.reject(e instanceof Error ? e.message : 'Railway action rejected');
+      const words = e instanceof Error ? railRefusal(e.message) : 'Railway action rejected';
+      this.reject(words);
+      return words;
     }
   }
   hover(x: number, y: number, camera: Camera) {
@@ -318,8 +318,8 @@ export class RailwayClient {
       if (car) {
         this.selected = car.train;
         this.index = car.index;
-        this.message.textContent = '';
-        this.refresh();
+        this.reject('');
+        if (this.freightCar(car.train, car.index)) this.openCargo(car.train, car.index);
       } else if (r && (r.links.length === 3 || r.fixture === 'signal')) void this.issue({ ...p, op: 'toggle' });
       else this.reject('Select a train, signal or switch.');
     } else if (!r || this.rail!.occupied(p)) this.reject('Choose an empty track tile.');
@@ -389,227 +389,109 @@ export class RailwayClient {
       );
     }
   }
-  private refresh() {
-    this.panel.hidden = !this.active;
-    this.toggle.setAttribute('aria-expanded', String(this.active));
-    this.toggle.textContent = this.active ? 'Close railway ×' : 'Railway';
-    if (!this.active || !this.snapshot) return;
-    const { actor, spaceId } = this.snapshot;
-    const state = this.rail!;
-    const riding = this.riding(actor);
-    const t = state.trains.find((t) => t.id === this.selected);
-    const car = t?.cars[this.index];
-    const stations = this.view.rails.filter((r) => r.spaceId === spaceId && r.fixture === 'station');
-    const coords = (p: Tile) => p.tileX + ', ' + p.tileY;
-    const signature = JSON.stringify([
-      this.tool,
-      riding,
-      this.selected,
-      this.index,
-      t?.status,
-      t?.water,
-      t?.fuel,
-      t?.schedule,
-      t?.cursor,
-      car?.cargo,
-      this.snapshot.workshop?.machines.map((m) => [m.id, m.enabled]),
-      this.view.cars.find((c) => c.train === this.selected && c.index === this.index)?.x,
-      this.view.cars.find((c) => c.train === this.selected && c.index === this.index)?.y,
-      car?.seats,
-      stations.map(coords),
-    ]);
-    if (signature === this.signature) return;
-    this.signature = signature;
-    const focused = document.activeElement;
-    const restore =
-      this.panel.contains(focused) && focused instanceof HTMLElement
-        ? (focused.getAttribute('aria-label') ?? focused.textContent)
-        : null;
-    const scroll = this.panel.scrollTop;
-    this.panel.replaceChildren();
-    const group = (name: string) => {
-      const section = document.createElement('fieldset');
-      const title = document.createElement('legend');
-      title.textContent = name;
-      section.append(title);
-      this.panel.append(section);
-      return section;
+  private stations() {
+    return this.view.rails.filter((r) => r.spaceId === this.snapshot?.spaceId && r.fixture === 'station');
+  }
+  /** The train whose car was selected last, with that car. */
+  private chosen() {
+    const train = this.rail?.trains.find((t) => t.id === this.selected), car = train?.cars[this.index];
+    return train && car ? { train, car } : null;
+  }
+  /** The menu of the railway: what is selected, and what can be built. */
+  menu(available?: (kind: string) => number): GameDockModel {
+    const { actor = '' } = this.snapshot ?? {}, riding = this.riding(actor), { tool } = this;
+    const loose = tool === 'minecart' || tool === 'locomotive';
+    return {
+      title: 'Railway',
+      head: [
+        ...(riding ? [{ kind: 'buttons' as const, buttons: [{ id: 'disembark', label: 'Get off', icon: 'down' as const }] }] : [
+          { kind: 'buttons' as const, buttons: [{ id: 'tool:inspect', label: 'Inspect', icon: 'search' as const, selected: tool === 'inspect' }] },
+          ...(loose ? [{ kind: 'choice' as const, id: 'facing', name: 'It faces', value: label(this.facing) }] : []),
+          { kind: 'text' as const, text: railwayToolHint(tool), tone: 'muted' as const },
+        ]),
+        ...(this.message ? [{ kind: 'text' as const, text: this.message, tone: 'warn' as const }] : []),
+      ],
+      body: [
+        ...this.trainParts(actor, riding),
+        ...(riding ? [] : [
+          { kind: 'heading' as const, text: 'Build' },
+          { kind: 'tiles' as const, tiles: tools.flatMap((each) => each === 'inspect' ? [] : [buildTile('tool:' + each, label(each),
+            railwayToolCost(each), available, each === tool, toolPicture(each, this.changed))]) },
+        ]),
+      ],
     };
-    let panel = group(riding ? 'Passenger' : 'Railway');
-    function line(text: string) {
-      const row = document.createElement('div');
-      row.textContent = text;
-      panel.append(row);
+  }
+  private trainParts(actor: string, riding: boolean): GameDockPart[] {
+    const chosen = this.chosen();
+    if (!chosen) return [];
+    const { train: t, car } = chosen, mine = t.owner === actor;
+    const parts: GameDockPart[] = [{ kind: 'heading', text: label(car.kind), right: label(t.status) }];
+    const buttons = (...list: Extract<GameDockPart, { kind: 'buttons' }>['buttons']) => { if (list.length) parts.push({ kind: 'buttons', buttons: list }); };
+    const text = (words: string) => parts.push({ kind: 'text', text: words, tone: 'muted' });
+    if (car.kind === 'freight_car')
+      text(!mine ? 'Somebody else’s freight.' : car.cargo.stacks.map((s) => s.count + ' × ' + label(s.kind)).join(', ') || 'It is empty.');
+    if (car.kind === 'locomotive' && mine) text('Fuel ' + t.fuel + ' · Water ' + t.water);
+    const drives = mine && (!riding || t.cars[0]!.seats.includes(actor));
+    buttons(
+      ...(!riding && car.seats.includes(null) ? [{ id: 'board', label: 'Get on', icon: 'up' as const }] : []),
+      ...(drives && !riding && car.kind === 'freight_car' ? [{ id: 'cargo', label: 'Open cargo', icon: 'box' as const }] : []),
+    );
+    if (!drives) return parts;
+    buttons({ id: 'go', label: car.kind === 'minecart' ? 'Push' : 'Go', tone: 'success' }, { id: 'brake', label: 'Brake', tone: 'danger' }, { id: 'reverse', label: 'Reverse' });
+    if (car.kind !== 'locomotive') return parts;
+    buttons({ id: 'coal', label: 'Add coal', icon: 'flame' }, { id: 'water', label: 'Add water', icon: 'drop' });
+    parts.push({ kind: 'heading', text: 'Timetable' });
+    const stations = this.stations();
+    if (!stations.length) { text('Build a station to add stops.'); return parts; }
+    t.schedule.forEach((stop, i) => {
+      const at = stations.findIndex((r) => key(r) === key(stop.at));
+      buttons({ id: 'stop:' + i, icon: 'cross', selected: i === t.cursor, label: [
+        at < 0 ? place(stop.at) : 'Station ' + (at + 1), stop.dwell / DWELL_TICKS + ' s',
+        stop.freight ? label(stop.freight) : '', stop.reverse ? 'Back' : '',
+      ].filter(Boolean).join(' · ') });
+    });
+    const station = this.nextStation();
+    parts.push(
+      { kind: 'choice', id: 'station', name: 'Stop at', value: `Station ${stations.indexOf(station!) + 1} (${place(station!)})` },
+      { kind: 'choice', id: 'dwell', name: 'Wait', value: this.dwell / DWELL_TICKS + ' s' },
+      { kind: 'choice', id: 'freight', name: 'Freight', value: label(this.freight) },
+      { kind: 'check', id: 'back', label: 'Turn back there', value: this.reverse },
+    );
+    buttons({ id: 'add', label: 'Add stop', icon: 'plus' });
+    return parts;
+  }
+  private nextStation() {
+    const stations = this.stations();
+    return stations.find((r) => key(r) === this.station) ?? stations[0];
+  }
+  /** What a button of the menu does. */
+  act(id: string) {
+    if (!this.snapshot || !this.rail) return;
+    const chosen = this.chosen(), train = chosen?.train.id ?? '', by = id.endsWith('-') ? -1 : 1;
+    const schedule = (stops: Stop[]) => void this.issue({ op: 'schedule', train, stops });
+    const [name, at] = id.split(':');
+    if (name === 'tool') { this.tool = at as Tool; this.message = ''; }
+    else if (id === 'disembark') void this.issue({ op: 'disembark' });
+    else if (id === 'facing-' || id === 'facing+') this.facing = step(directions, this.facing, by);
+    else if (id === 'dwell-' || id === 'dwell+') this.dwell = Math.max(DWELL_TICKS, Math.min(LONGEST_DWELL, this.dwell + by * DWELL_TICKS));
+    else if (id === 'freight-' || id === 'freight+') this.freight = step(['none', 'load', 'unload'] as const, this.freight, by);
+    else if (id === 'back') this.reverse = !this.reverse;
+    else if (id === 'station-' || id === 'station+') {
+      const stations = this.stations(), now = this.nextStation();
+      if (now) this.station = key(step(stations, now, by));
+    } else if (!chosen) return;
+    else if (id === 'board') void this.issue({ op: 'board', train, car: this.index });
+    else if (id === 'cargo') this.openCargo(train, this.index);
+    else if (id === 'go' || id === 'brake' || id === 'reverse' || id === 'coal' || id === 'water') void this.issue({ op: id, train });
+    else if (name === 'stop') schedule(chosen.train.schedule.filter((_, i) => i !== Number(at)));
+    else if (id === 'add') {
+      const station = this.nextStation();
+      if (station) schedule([...chosen.train.schedule, {
+        at: { spaceId: station.spaceId, tileX: station.tileX, tileY: station.tileY }, dwell: this.dwell, reverse: this.reverse,
+        ...(this.freight === 'none' ? {} : { freight: this.freight }),
+      }]);
     }
-    if (riding) panel.append(button('Disembark', () => this.issue({ op: 'disembark' })));
-    else {
-      panel.append(
-        select('Railway tool', tools, this.tool, (v) => {
-          this.tool = v;
-          this.message.textContent = '';
-          this.refresh();
-        }),
-      );
-      if (this.tool === 'minecart' || this.tool === 'locomotive')
-        panel.append(select('Facing', [...directions], this.facing, (v) => (this.facing = v)));
-      const hint = railwayToolHint(this.tool);
-      panel.querySelector('select')!.setAttribute('aria-description', hint);
-      line(hint);
-    }
-    if (t && car) {
-      panel = group('Train controls');
-      const train = t.id;
-      const index = this.index;
-      line(label(car.kind) + ' · ' + train + ' · ' + t.status);
-      if (!riding && car.seats.includes(null))
-        panel.append(button('Board', () => this.issue({ op: 'board', train, car: index })));
-      if (car.kind === 'freight_car')
-        line(
-          t.owner !== actor
-            ? 'Private wagon'
-            : car.cargo.stacks.map((s) => s.count + ' × ' + s.kind).join(', ') || 'Empty wagon',
-        );
-      if (t.owner === actor && (!riding || t.cars[0]!.seats.includes(actor))) {
-        for (const op of ['go', 'brake', 'reverse'] as const)
-          panel.append(
-            button(op === 'go' && car.kind === 'minecart' ? 'Push' : label(op), () => this.issue({ op, train })),
-          );
-        if (car.kind === 'freight_car' && !riding) {
-          panel = group('Freight');
-          line('Stand beside wagon · carried goods');
-          panel.append(
-            select(
-              'Cargo',
-              [
-                'wood',
-                'plank',
-                'stone',
-                'coal',
-                'iron_ore',
-                'copper_ore',
-                'iron_bar',
-                'copper_bar',
-                'apple',
-                'must',
-                'pomace',
-              ],
-              this.item,
-              (v) => (this.item = v),
-            ),
-            numberInput('Count', this.count, (v) => (this.count = v)),
-          );
-          for (const op of ['load', 'unload'] as const)
-            panel.append(
-              button(label(op), () => {
-                if (!Number.isSafeInteger(this.count) || this.count < 1)
-                  return this.reject('Enter a positive whole quantity.');
-                return this.issue({
-                  op,
-                  train,
-                  car: index,
-                  item: this.item,
-                  count: this.count,
-                });
-              }),
-            );
-          const wagon = this.view.cars.find((c) => c.train === train && c.index === index);
-          if (wagon && Number.isInteger(wagon.x - 0.5) && Number.isInteger(wagon.y - 0.5)) {
-            const at = { spaceId, tileX: wagon.x - 0.5, tileY: wagon.y - 0.5 };
-            for (const m of this.snapshot.workshop?.machines ?? []) {
-              if (!m.enabled || !['loader', 'hopper', 'bin'].includes(m.kind)) continue;
-              const direction = toward(m, at);
-              if (
-                !direction ||
-                (m.kind === 'loader' && direction !== m.direction) ||
-                (m.kind === 'hopper' && direction !== directions[(directions.indexOf(m.direction) + 2) % 4])
-              )
-                continue;
-              const flow = m.kind === 'loader' ? 'load' : 'unload';
-              const port = { spaceId, tileX: m.tileX, tileY: m.tileY, direction };
-              panel.append(
-                button((flow === 'load' ? 'Load from ' : 'Unload to ') + label(m.kind) + ' · ' + coords(m), () => {
-                  if (!this.snapshot?.workshop || !Number.isSafeInteger(this.count) || this.count < 1)
-                    return this.reject('Select workshop stock and a positive quantity.');
-                  return this.issue({
-                    op: 'workshop',
-                    train,
-                    car: index,
-                    flow,
-                    port,
-                    stack: { kind: this.item, count: this.count },
-                    workshopRevision: this.snapshot.workshop.revision,
-                  });
-                }),
-              );
-            }
-          }
-        }
-        if (car.kind === 'locomotive') {
-          line('Fuel ' + t.fuel + ' · Water ' + t.water);
-          for (const op of ['coal', 'water'] as const)
-            panel.append(button(op === 'coal' ? 'Add coal' : 'Refill water', () => this.issue({ op, train })));
-          panel = group('Schedule');
-          line('10 dwell ticks = 1 second');
-          const schedule = (stops: Stop[]) => this.issue({ op: 'schedule', train, stops });
-          t.schedule.forEach((stop, i) =>
-            panel.append(
-              button(
-                (i === t.cursor ? '▶ ' : '') +
-                  coords(stop.at) +
-                  ' · ' +
-                  stop.dwell +
-                  (stop.freight ? ' · ' + label(stop.freight) : '') +
-                  (stop.reverse ? ' ↩' : '') +
-                  ' · Remove stop',
-                () => schedule(t.schedule.filter((_, j) => j !== i)),
-              ),
-            ),
-          );
-          if (stations.length) {
-            const choices = stations.map(coords);
-            if (!choices.includes(this.station)) this.station = choices[0]!;
-            const reverse = document.createElement('input');
-            reverse.type = 'checkbox';
-            reverse.setAttribute('aria-label', 'Reverse at stop');
-            reverse.checked = this.reverse;
-            reverse.onchange = () => (this.reverse = reverse.checked);
-            const caption = document.createElement('label');
-            caption.append(reverse, 'Reverse');
-            panel.append(
-              select('Station', choices, this.station, (v) => (this.station = v)),
-              numberInput('Dwell ticks', this.dwell, (v) => (this.dwell = v)),
-              caption,
-              select(
-                'Automatic freight',
-                ['none', 'load', 'unload'] as const,
-                this.freight,
-                (v) => (this.freight = v),
-              ),
-              button('Add stop', () => {
-                if (!Number.isSafeInteger(this.dwell) || this.dwell < 1)
-                  return this.reject('Enter a positive whole dwell time.');
-                const { tileX, tileY } = stations.find((r) => coords(r) === this.station)!;
-                return schedule([
-                  ...t.schedule,
-                  {
-                    at: { spaceId, tileX, tileY },
-                    dwell: this.dwell,
-                    reverse: this.reverse,
-                    ...(this.freight === 'none' ? {} : { freight: this.freight }),
-                  },
-                ]);
-              }),
-            );
-          } else line('Build a station to add stops.');
-        }
-      }
-    }
-    this.panel.append(this.message);
-    this.panel.scrollTop = scroll;
-    if (restore !== null) {
-      const controls = this.panel.querySelectorAll<HTMLElement>('button, select, input');
-      const match = [...controls].find((el) => (el.getAttribute('aria-label') ?? el.textContent) === restore);
-      (match ?? controls[0] ?? this.toggle).focus({ preventScroll: !!match });
-    }
+    this.changed();
   }
 }
+const place = (p: Tile) => p.tileX + ', ' + p.tileY;

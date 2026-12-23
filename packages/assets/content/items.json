@@ -222,7 +222,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 308
+      "sell": 513
     },
     "durability": {
       "max": 260,
@@ -509,6 +509,25 @@
     }
   },
   {
+    "id": "item:bark",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bark",
+    "icon": {
+      "asset": "item_bark"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.bark"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:barn",
     "kind": "item",
     "schemaVersion": 1,
@@ -607,7 +626,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 457
+      "sell": 463
     },
     "durability": {
       "max": 284,
@@ -822,6 +841,25 @@
     "equip": {
       "slot": "head",
       "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:bolts",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bolts",
+    "icon": {
+      "asset": "item_bolts"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.metalwork"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
     }
   },
   {
@@ -1286,7 +1324,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 200
+      "sell": 125
     }
   },
   {
@@ -1313,11 +1351,68 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 713
+      "sell": 532
     },
     "equip": {
       "slot": "body",
       "itemLevel": 6
+    }
+  },
+  {
+    "id": "item:bronze_pickaxe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bronze Pickaxe",
+    "icon": {
+      "asset": "icon_wardrobe_bronze_pickaxe"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "gear.hand"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 339
+    },
+    "durability": {
+      "max": 500,
+      "repairMaterial": "item:bronze_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 5000,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "specialization": "mining",
+      "tier": 3,
+      "reachTiles": 1,
+      "swingTicks": 10,
+      "swing": {
+        "rangeFixed": 256,
+        "arcDegrees": 45,
+        "baseDamageCenti": 900
+      },
+      "mineableResources": [
+        "rock_large",
+        "ore_iron",
+        "ore_copper",
+        "ore_gold",
+        "ore_emerald",
+        "ore_sapphire",
+        "ore_topaz",
+        "ore_ruby",
+        "ore_amethyst",
+        "rock_basalt",
+        "ore_cinder",
+        "ore_emberglass"
+      ]
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 6,
+      "avatarAction": "swing_pickaxe"
     }
   },
   {
@@ -1565,7 +1660,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 312
+      "sell": 526
     },
     "durability": {
       "max": 320,
@@ -1586,6 +1681,24 @@
       "slot": "hand",
       "itemLevel": 6,
       "avatarAction": "water"
+    }
+  },
+  {
+    "id": "item:candle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Candle",
+    "icon": {
+      "asset": "item_candle"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
     }
   },
   {
@@ -2816,6 +2929,44 @@
     }
   },
   {
+    "id": "item:copper_pipe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Copper Pipe",
+    "icon": {
+      "asset": "item_copper_pipe"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.metalwork"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 117
+    }
+  },
+  {
+    "id": "item:copper_plate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Copper Plate",
+    "icon": {
+      "asset": "item_copper_plate"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.metalwork"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 117
+    }
+  },
+  {
     "id": "item:copper_shovel",
     "kind": "item",
     "schemaVersion": 1,
@@ -3191,6 +3342,25 @@
     }
   },
   {
+    "id": "item:crucible",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crucible",
+    "icon": {
+      "asset": "item_crucible"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.crucible"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 226
+    }
+  },
+  {
     "id": "item:crusher",
     "kind": "item",
     "schemaVersion": 1,
@@ -3457,7 +3627,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 175
+      "sell": 225
     },
     "durability": {
       "max": 176,
@@ -3996,7 +4166,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 443
+      "sell": 462
     },
     "durability": {
       "max": 272,
@@ -4126,7 +4296,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 442
+      "sell": 297
     },
     "durability": {
       "max": 236,
@@ -10720,7 +10890,7 @@
     ],
     "economy": {
       "buy": 500,
-      "sell": 200
+      "sell": 332
     },
     "durability": {
       "max": 300,
@@ -10755,7 +10925,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 208
+      "sell": 211
     },
     "durability": {
       "max": 220,
@@ -14108,7 +14278,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 443
+      "sell": 223
     },
     "durability": {
       "max": 700,
@@ -14409,7 +14579,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 161
+      "sell": 243
     },
     "durability": {
       "max": 212,
@@ -14587,7 +14757,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 920
+      "sell": 783
     },
     "equip": {
       "slot": "body",
@@ -14756,6 +14926,44 @@
     }
   },
   {
+    "id": "item:iron_plate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Iron Plate",
+    "icon": {
+      "asset": "item_iron_plate"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.metalwork"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 165
+    }
+  },
+  {
+    "id": "item:iron_rod",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Iron Rod",
+    "icon": {
+      "asset": "item_iron_rod"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.metalwork"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 82
+    }
+  },
+  {
     "id": "item:iron_shovel",
     "kind": "item",
     "schemaVersion": 1,
@@ -14866,7 +15074,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 456
+      "sell": 486
     },
     "equip": {
       "slot": "head",
@@ -15101,7 +15309,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 615
+      "sell": 610
     },
     "durability": {
       "max": 308,
@@ -15227,7 +15435,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 160
+      "sell": 113
     },
     "durability": {
       "max": 200,
@@ -15518,7 +15726,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 190
+      "sell": 214
     },
     "equip": {
       "slot": "legs",
@@ -15549,7 +15757,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 142
+      "sell": 187
     },
     "equip": {
       "slot": "head",
@@ -15580,7 +15788,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 100
+      "sell": 124
     },
     "equip": {
       "slot": "hands",
@@ -15699,7 +15907,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 341
+      "sell": 333
     },
     "equip": {
       "slot": "head",
@@ -16106,7 +16314,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 321
+      "sell": 444
     },
     "durability": {
       "max": 296,
@@ -16383,7 +16591,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 457
+      "sell": 514
     },
     "durability": {
       "max": 980,
@@ -16563,7 +16771,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 321
+      "sell": 226
     },
     "durability": {
       "max": 200,
@@ -18360,7 +18568,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 233
+      "sell": 195
     },
     "equip": {
       "slot": "off_hand",
@@ -18728,7 +18936,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 252
+      "sell": 216
     },
     "equip": {
       "slot": "feet",
@@ -19150,7 +19358,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 296
+      "sell": 456
     },
     "durability": {
       "max": 284,
@@ -19286,7 +19494,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 334
+      "sell": 354
     },
     "durability": {
       "max": 200,
@@ -19372,7 +19580,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 310
+      "sell": 298
     },
     "durability": {
       "max": 860,
@@ -19420,7 +19628,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 175
+      "sell": 129
     },
     "durability": {
       "max": 188,
@@ -20334,7 +20542,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 459
+      "sell": 381
     },
     "durability": {
       "max": 344,
@@ -21176,7 +21384,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 149
+      "sell": 299
     },
     "durability": {
       "max": 236,
@@ -21398,7 +21606,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 442
+      "sell": 222
     },
     "tool": {
       "tier": 0,
@@ -21502,7 +21710,7 @@
     },
     "economy": {
       "buy": null,
-      "sell": 442
+      "sell": 313
     },
     "durability": {
       "max": 284,

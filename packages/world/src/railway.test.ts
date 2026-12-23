@@ -89,7 +89,7 @@ describe('saved railway authority', () => {
     expect(a.from).toEqual(tile(4, 1));
   });
   it('charges fuel and transfers only the adjacent cargo stack once', () => {
-    const { a, inventory, send, read } = setup();
+    const { world, a, inventory, send, read } = setup();
     for (let x = 1; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
     expect(send('spawn', { ...tile(3), kind: 'locomotive', facing: 'east' })).toBe('ok');
     expect(send('couple', { ...tile(2), train: 'r5', kind: 'freight_car' })).toBe('ok');
@@ -99,7 +99,13 @@ describe('saved railway authority', () => {
     a.from = tile(1, 3);
     expect(send('load', load)).toBe('rejected');
     a.from = tile(2, 3);
+    // Somebody else in the way of the car stops it. The feet of whoever loads do not.
+    world.clear = () => false;
+    a.portClear = () => false;
+    expect(send('load', load)).toBe('rejected');
+    a.portClear = () => true;
     expect(send('load', load)).toBe('ok');
+    world.clear = () => true;
     expect(send('load', { ...load, id: 'req7', revision: 7 })).toBe('replay');
     expect(inventory.coal).toBe(2);
     expect(JSON.stringify(railSnapshot(read().state, 'guest'))).not.toContain('coal');

@@ -179,7 +179,7 @@ const kindle: SpellBehaviour = {
   refuse(moment) {
     const { ctx, s, tick, cast, player } = moment, fire = ctx.db.world_placeable.id.find(cast.target);
     if (!fire) return 'Nothing there';
-    if (!s.mutableFarmTileAuthorized(ctx, player, fire.tileX, fire.tileY)) return 'That fire is not yours to light';
+    if (!s.fireAuthorized(ctx, player, fire.tileX, fire.tileY)) return 'That fire is not yours to light';
     if (!feedsFire(moment, fire)) return fire.lit ? 'It burns already' : null;
     return fire.lit && spellState(ctx.db, objectSubject(fire.id), 'fed', tick) ? 'This fire was fed a short while ago' : null;
   },

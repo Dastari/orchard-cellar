@@ -3,17 +3,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, bootstrapContentRegistry, lodestoneNetwork, RESIDENCE_ENTRY_TILE, spellBook, spellNumbers, tileAnchor, TILE_SIZE_FIXED as T, TRAVEL } from '@orchard/sim';
 import type { SpellMoment } from './spell-kinds.js';
 import { blink, home, portal } from './travel-spells.js';
+import { createAuthoritySpaceCollisionMap } from './world-rules.js';
 
 type Row = Record<string, unknown>;
 const registry = bootstrapContentRegistry(), book = spellBook(registry), HOME = 30_001, LAND = lodestoneNetwork(registry)!.spaceId;
 const me = { toHexString: () => 'me', isEqual: (other: unknown) => other === me };
+/** The boxes that the collision map of the world has for these trees and rocks, and for nothing else. */
+const standing = (trees: readonly Row[]) => {
+  const boxes = (rows: readonly Row[]) => createAuthoritySpaceCollisionMap(registry, 0, rows as never).obstacles ?? [];
+  return trees.length === 0 ? [] : boxes(trees).slice(boxes([]).length);
+};
 /** A caster on open ground, twenty tiles from every edge. */
 function world() {
   const p: Row = { identity: me, ...tileAnchor(20, 20), spaceId: 0, chunkX: 1, chunkY: 1, moving: false, facing: 'right' };
   const passages: Row[] = [], placeables: Row[] = [], doors: Row[] = [], stats = { healthCenti: 1000 }, said: Row[] = [];
   const state = { trade: null as object | null, delve: false, cart: null as object | null, home: { residenceSpaceId: HOME } as object | null, trees: [] as Row[], cargo: [] as { itemKind: string; quantity: number; index: number }[], fought: undefined as bigint | undefined };
   const woken = new Set<string>(), quests = new Set<string>(), gates: Row[] = [], npcs: Row[] = [];
-  const collision = { width: 832, height: 832, blocked: new Uint8Array(832 * 832) }, none = { find: () => null, filter: () => [] as Row[] };
+  const looks = { count: 0 }, collision = { width: 832, height: 832, blocked: new Uint8Array(832 * 832) }, none = { find: () => null, filter: () => [] as Row[] };
   const db = {
     player_position: { identity: { find: () => p, update: (row: Row) => Object.assign(p, row) } }, player_public: { identity: { find: () => ({ online: true }) } }, rail_rider: { identity: { find: () => state.cart } }, player_seat: { identity: none }, bow_charge: { identity: none }, fishing_cast: { identity: none },
     world_resource: { by_chunk: { filter: ([, x, y]: number[]) => x === 1 && y === 1 ? state.trees : [] } }, world_placeable: { by_chunk: { filter: () => placeables } },
@@ -25,7 +31,7 @@ function world() {
   };
   const s = {
     contentRegistry: () => registry, activeItemContainerContent: () => BOOTSTRAP_ITEM_CONTAINER_CONTENT, itemName: (_: unknown, kind: string) => kind, advancePlayerStats: () => stats, tradeForPlayer: () => state.trade, mountedNpcFor: () => null, handsOccupiedFor: () => false,
-    rogueRunForIdentity: () => state.delve ? {} : null, spaceIsDelve: () => state.delve, bondedFreight: () => false, hotbarAndBackpackCells: () => state.cargo, collisionForSpace: () => collision, homesteadForOwner: () => state.home, homesteadForSpace: () => null, liveIslandCombatPolicy: () => undefined, landIsOpen: () => true, questDone: (_: unknown, __: unknown, quest: string) => quests.has(quest),
+    rogueRunForIdentity: () => state.delve ? {} : null, spaceIsDelve: () => state.delve, bondedFreight: () => false, hotbarAndBackpackCells: () => state.cargo, everythingCarried: () => state.cargo, collisionForSpace: () => { looks.count += 1; return { ...collision, obstacles: standing(state.trees) }; }, homesteadForOwner: () => state.home, homesteadForSpace: () => null, liveIslandCombatPolicy: () => undefined, landIsOpen: () => true, questDone: (_: unknown, __: unknown, quest: string) => quests.has(quest),
     writeInventorySlot: (_: unknown, row: typeof state.cargo[0]) => { state.cargo[state.cargo.findIndex(({ index }) => index === row.index)] = row; }, clearBowCharge: () => undefined,
     teleportPlayer: (_: unknown, row: Row, spaceId: number, x: number, y: number) => Object.assign(p, row, { spaceId, x, y }),
   };
@@ -34,7 +40,7 @@ function world() {
     const row = book.spells.get(spell)!; return { ctx: { db, sender: me }, s, tick: 100n, player: p, row, numbers: spellNumbers(row, new Map(Object.entries(ranks))), practise: practised, onceToday: () => true, cast: { owner: me, start, spaceId: 0, aimX: aim.x, aimY: aim.y, subject } } as unknown as SpellMoment;
   };
   const block = (tileX: number, tileY: number): void => { collision.blocked[tileY * 832 + tileX] = 1; };
-  return { p, state, passages, placeables, doors, woken, gates, npcs, said, practised, moment, block, at: () => ({ spaceId: p.spaceId, tileX: Math.floor((p.x as number) / T), tileY: Math.floor(((p.y as number) - 1) / T) }) };
+  return { p, state, looks, passages, placeables, doors, woken, gates, npcs, said, practised, moment, block, at: () => ({ spaceId: p.spaceId, tileX: Math.floor((p.x as number) / T), tileY: Math.floor(((p.y as number) - 1) / T) }) };
 }
 let w: ReturnType<typeof world>; beforeEach(() => { w = world(); });
 const tile = (tileX: number, tileY = 20) => ({ x: (tileX + .5) * T, y: (tileY + .5) * T });
@@ -44,6 +50,14 @@ describe('Blink', () => {
     const moment = w.moment('blink', { magic_ways_blink: 1 }, tile(23)); expect(blink.refuse!(moment)).toBeNull(); blink.release(moment);
     expect(w.at()).toEqual({ spaceId: 0, tileX: 23, tileY: 20 }); expect(w.passages.map(({ kind, coming }) => [kind, coming])).toEqual([['blink', false], ['blink', true]]); expect(w.practised).toHaveBeenCalledOnce();
     const [one, two] = [1, 2].map(rank => Math.floor(spellNumbers(book.spells.get('blink')!, new Map([['magic_ways_blink', rank]])).range / 16)); expect([one, two]).toEqual([3, 4]);
+  });
+  it.each(['tree', 'tree_oak', 'rock_large'])('goes over a %s as the world really has it', (kind) => {
+    w.state.trees = [{ id: 1n, kind, tileX: 21, tileY: 20, spaceId: 0, depleted: false }];
+    expect(standing(w.state.trees)).toHaveLength(1);
+    const moment = w.moment('blink', {}, tile(23)); expect(blink.refuse!(moment)).toBeNull(); blink.release(moment);
+    expect(w.at().tileX).toBeGreaterThanOrEqual(22);
+    // Checked and gone in one tick, with one look at the land.
+    expect(w.looks.count).toBe(1);
   });
   it('stops before a wall and does not start against one', () => {
     for (let y = 0; y < 48; y += 1) w.block(22, y);

@@ -165,7 +165,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     damageOutdoorEnemy: damage,
     collisionForSpace: () => collision,
     worldSoilId: (_: number, x: number, y: number) => [x, y].join(','),
-    mutableFarmTileAuthorized: () => true,
+    mutableFarmTileAuthorized: () => true, fireAuthorized: () => true,
     cropAutomaticallyWatered: () => false,
     cropCalendarOffset: () => 0n,
     cropGreenhouseProtected: () => false,
