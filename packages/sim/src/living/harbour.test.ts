@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry } from '../content/bootstrap-registry.js';
+import { parseNpcDefinition, type NpcContentDefinition, type NpcDayContentDefinition } from '../content/npc-definition.js';
+import type { ContentRegistry } from '../content/registry.js';
+import { homeFaults, villageHomes, villageHousing } from './harbour.js';
+
+const registry = bootstrapContentRegistry();
+const homes = villageHousing(registry);
+const homeOf = (id: string) => homes.assignments.find(({ actor }) => actor.id === id)!;
+const withPeople = (...people: readonly NpcContentDefinition[]): ContentRegistry => ({ ...registry, npcs: new Map([...registry.npcs, ...people.map((person) => [person.id, person] as const)]) });
+const day = (id: string, next: NpcDayContentDefinition, more: Partial<NpcContentDefinition> = {}) => ({ ...registry.npcs.get(id as 'npc:marlow')!, ...more, day: next });
+const bedOf = (id: string) => { const { interior, bed, storage } = homeOf(id); return { spaceId: interior.spaceId, tileX: bed.tileX, tileY: bed.tileY, cupboard: { tileX: storage.tileX, tileY: storage.tileY } }; };
+const mage = (next: NpcDayContentDefinition) => day('npc:willow_archivist', next, { id: 'npc:tobit_inkle', runtimeId: '77001', displayName: 'Tobit Inkle' });
+
+describe('the homes of people', () => {
+  it('gives the sixteen villagers the beds they always had, and finds no fault', () => {
+    expect(homes.assignments.map(({ actor }) => actor.id)).toEqual(villageHomes.map(([id]) => id));
+    expect(homes.others).toEqual([]);
+    expect(homeFaults(registry)).toEqual([]);
+  });
+
+  it('takes a bed from a person\'s own data, and leaves everybody else where they are', () => {
+    const { storage, ...bed } = { ...bedOf('npc:willow_smith'), storage: 0 }; void storage;
+    // Smith and carpenter change houses.
+    const moved = withPeople(day('npc:willow_smith', { bed: bedOf('npc:willow_carpenter') }), day('npc:willow_carpenter', { bed }));
+    const now = villageHousing(moved), at = (id: string) => now.assignments.find(({ actor }) => actor.id === id)!;
+    expect(homeFaults(moved)).toEqual([]);
+    expect(at('npc:willow_smith').bed.id).toBe(homeOf('npc:willow_carpenter').bed.id);
+    expect(at('npc:willow_carpenter').interior.spaceId).toBe(homeOf('npc:willow_smith').interior.spaceId);
+    expect(now.ownsStorage(at('npc:willow_smith').runtimeId, at('npc:willow_smith').interior.spaceId, at('npc:willow_smith').storage.id)).toBe(true);
+    expect(now.assignments).toHaveLength(16);
+  });
+
+  it('houses somebody new without making them part of the village\'s purse', () => {
+    const { interior } = homeOf('npc:willow_archivist'), taken = new Set(homes.assignments.map(({ bed }) => bed));
+    const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && !taken.has(thing)).map((bed) => ({ house, bed })))[0];
+    const spot = free ? { spaceId: free.house.spaceId, tileX: free.bed.tileX, tileY: free.bed.tileY } : null;
+    if (spot) {
+      const now = villageHousing(withPeople(mage({ bed: spot })));
+      expect(now.others.map(({ runtimeId }) => runtimeId)).toEqual(['77001']);
+      expect(now.assignments).toHaveLength(16);
+      expect(homeFaults(withPeople(mage({ bed: spot })))).toEqual([]);
+    } else expect(interior).toBeDefined();
+  });
+
+  it('names a bed that is not there, a bed for two and a missing cupboard, and never throws', () => {
+    const { cupboard, ...bed } = bedOf('npc:willow_smith');
+    expect(homeFaults(withPeople(mage({ bed: { ...bed, tileX: 1, tileY: 1 } })))).toEqual([{ person: 'npc:tobit_inkle', fault: 'no_bed' }]);
+    // The new person was given the smith's bed: the smith has none any more.
+    expect(homeFaults(withPeople(mage({ bed })))).toEqual([{ person: 'npc:willow_smith', fault: 'bed_taken' }]);
+    expect(homeFaults(withPeople(mage({ bed }), day('npc:willow_smith', { bed: { ...bed, cupboard } }))))
+      .toEqual([{ person: 'npc:willow_smith', fault: 'bed_taken' }]);
+    expect(homeFaults(withPeople(day('npc:willow_smith', { bed })))).toEqual([{ person: 'npc:willow_smith', fault: 'no_cupboard' }]);
+  });
+});
+
+describe('a person\'s day and outfit', () => {
+  const smith = registry.npcs.get('npc:willow_smith')!;
+  const looks = { hairKind: 'bun', shirtKind: 'farmer_blue', pantsKind: 'farmer_black', shoesKind: 'brown', hairColour: 'grey', skin: 'tan', eyes: 'natural', beard: 'none' };
+  it('is read as it was written, and is not there when nobody wrote it', () => {
+    const day = { hours: { from: 7, to: 15, rest: 11 }, bed: { spaceId: 65_524, tileX: 9, tileY: 13, cupboard: { tileX: 11, tileY: 12 } } };
+    const outfit = { looks, wears: { head: { piece: 'head_wizard_hat', way: 'cloth.teal/cloth.purple/metal.gold/-' }, body: { piece: 'body_long_robe' } }, holds: { piece: 'staff_orb' } };
+    const written = parseNpcDefinition({ ...smith, day, outfit });
+    expect(written.day).toEqual(day); expect(written.outfit).toEqual(outfit);
+    expect(parseNpcDefinition(JSON.stringify(written))).toEqual(written);
+    expect(parseNpcDefinition(smith)).toEqual(smith);
+    expect([...registry.npcs.values()].every((person) => !('day' in person) && !('outfit' in person))).toBe(true);
+  });
+  it.each([
+    [{ hours: { from: 5, to: 12 } }], [{ hours: { from: 8, to: 23 } }], [{ hours: { from: 12, to: 13 } }], [{ hours: { from: 8, to: 12, rest: 12 } }], [{ hours: { from: 8.5, to: 12 } }],
+  ])('refuses hours that nobody can keep: %j', (day) => { expect(() => parseNpcDefinition({ ...smith, day })).toThrow(/\$\.day\.hours/u); });
+  it('refuses an outfit with a strange place, three colours or half a face', () => {
+    expect(() => parseNpcDefinition({ ...smith, outfit: { looks, wears: { shield: { piece: 'shield_hearth_common' } } } })).toThrow(/unknown place/u);
+    expect(() => parseNpcDefinition({ ...smith, outfit: { looks, wears: { head: { piece: 'head_crown', way: 'cloth.red/-/-' } } } })).toThrow(/four colours/u);
+    expect(() => parseNpcDefinition({ ...smith, outfit: { looks: { ...looks, skin: undefined } } })).toThrow(/looks\.skin/u);
+  });
+});

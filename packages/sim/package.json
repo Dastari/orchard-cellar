@@ -10,6 +10,7 @@
     "./automation": "./src/automation/index.ts",
     "./industrial-layout": "./src/industrial-layout.ts",
     "./industrial-transfer": "./src/industrial-transfer.ts",
+    "./living/harbour": "./src/living/harbour.ts",
     "./living/ledger": "./src/living/ledger.ts",
     "./living/production": "./src/living/production.ts",
     "./pixel-magic": "./src/pixel-magic.ts",
