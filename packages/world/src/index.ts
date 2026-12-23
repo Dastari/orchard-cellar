@@ -105,7 +105,7 @@ import {
   SUPPORTED_CONTENT_KINDS,
   AUTHORITY_HZ,
   hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile, roomPlanRescueTile,
-  hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments,
+  hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments, hearthFurnitureShapeAt,
   hearthFurnitureStateWithSupport, type HearthFurniturePlacement,
   hearthFurnitureDefinition, planHearthSeating,
   hearthFurnitureRevision, hearthFurnitureStateWithRevision,
@@ -21382,7 +21382,7 @@ export const placeHearthFurniture = spacetimedb.reducer(
     const eligible = hearthFurnitureDefinition(contentRegistry(ctx), itemKind);
     if (eligible === null) throw new SenderError('furniture_definition_unavailable');
     const { definition, shape } = eligible;
-    const candidate = { id: 'new', shape, tileX, tileY, ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
+    const candidate = { id: 'new', shape: hearthFurnitureShapeAt(shape, supportId?.toString()), tileX, tileY, ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
     requireFurnitureDestination(ctx, position, candidate);
     const item = removePlayerBuildItem(ctx, itemKind);
     const row = insertWorldPlaceable(ctx, position, definition.id, tileX, tileY);
@@ -21401,7 +21401,8 @@ export const moveHearthFurniture = spacetimedb.reducer(
     const revision = hearthFurnitureRevision(row.stateJson);
     if (revision !== expectedRevision) throw new SenderError('furniture_changed');
     const candidate = { id: row.id.toString(),
-      shape: hearthFurnitureShapeForPlaceable(contentRegistry(ctx), row)!, tileX, tileY,
+      // Without the state of the row: where the piece goes decides how it stands, not where it stood.
+      shape: hearthFurnitureShapeAt(hearthFurnitureShapeForPlaceable(contentRegistry(ctx), { kind: row.kind, definitionId: row.definitionId })!, supportId?.toString()), tileX, tileY,
       ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
     requireFurnitureDestination(ctx, position, candidate);
     const stateJson = hearthFurnitureStateWithRevision(hearthFurnitureStateWithSupport(row.stateJson, candidate.supportId), revision + 1n);

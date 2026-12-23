@@ -34,8 +34,9 @@ const [folder, ...only] = process.argv.slice(2);
 if (folder === undefined) throw new Error('usage: import-tower-art.ts <art/hd folder> [name...]');
 const family = join(resolve(folder), 'families/magetower'), load = (file: string) => import(pathToFileURL(join(family, file)).href);
 const { propImg } = await load('props.mjs') as { propImg: (name: string, options?: object) => Picture };
-// What only the dark rooms have; it adds itself to the props.
+// What only the dark rooms have, and the empty tables; both add themselves to the props.
 await load('pale-props.mjs');
+await load('plain-tables.mjs');
 const { ICONS, icon } = await load('slot-icons.mjs') as { ICONS: Readonly<Record<string, unknown>>; icon: (name: string, density?: 2 | 4) => Picture };
 const wall = await load('decals.mjs') as Record<'window_' | 'chart' | 'portrait' | 'ivy' | 'tapestry' | 'bracketShelf', (...options: unknown[]) => Picture>;
 const kit = await load('kit.mjs') as { GLOW: Record<string, string[]>; M: Record<string, unknown>; WAL: unknown; scene: (w: number, h: number, fill: null) => Picture;
@@ -79,6 +80,8 @@ const THINGS: Readonly<Record<string, Thing>> = {
   hourglass: { draw: prop('hourglass') }, soul_jar: { draw: prop('soul_jar'), loop: [12, 5] }, brazier: { draw: prop('brazier'), loop: [8, 6], off: 'dark' }, black_candles: { draw: prop('black_candles'), loop: [4, 6], off: 'clear' },
   bone_heap: { draw: prop('bone_heap') }, dead_plant: { draw: prop('dead_plant') }, torn_banner: { draw: prop('torn_banner'), loop: [8, 5] }, desk_cloth: { draw: prop('desk_cloth') }, skull_niche: { draw: prop('skull_niche') },
   chains: { draw: prop('chains') }, wall_roots: { draw: prop('wall_roots') }, pale_portrait: { draw: prop('pale_portrait') }, rune_stone: { draw: prop('rune_stone') }, web_left: { draw: prop('web_left'), hold: 8 }, web_right: { draw: prop('web_right'), hold: 14 },
+  // Empty tables, for small things of the player's own
+  plain_long: { draw: prop('plain_long') }, plain_desk: { draw: prop('plain_desk') }, plain_side: { draw: prop('plain_side') },
   // On the walls
   window: { draw: still(() => wall.window_(16, 28, 'day')), night: still(() => wall.window_(16, 28, 'night')) }, window_small: { draw: still(() => wall.window_(14, 24, 'day')), night: still(() => wall.window_(14, 24, 'night')) },
   star_chart: { draw: still(() => wall.chart(26, 20, 4)) }, star_chart_small: { draw: still(() => wall.chart(20, 16, 3)) },

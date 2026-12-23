@@ -5914,6 +5914,105 @@
     ]
   },
   {
+    "id": "recipe:furniture_tower_plain_desk",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_plain_desk",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        null,
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_plain_long",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_plain_long",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        null,
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_plain_side",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_plain_side",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        null,
+        "item:nails",
+        null
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_tower_planter_glow",
     "kind": "recipe",
     "schemaVersion": 1,

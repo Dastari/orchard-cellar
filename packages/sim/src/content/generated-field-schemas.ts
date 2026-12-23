@@ -440,7 +440,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s434": {"type":"literal","value":"w"},
     "s435": {"type":"tuple","items":["s434","s9"],"minItems":2},
     "s436": {"type":"tuple","items":["s9","s9","s437"],"minItems":2},
-    "s437": {"type":"union","options":["s9","s438"]},
+    "s437": {"type":"union","options":["s9","s433","s438"]},
     "s438": {"type":"tuple","items":["s9","s9","s9","s9","s9"],"minItems":5},
     "s439": {"type":"object","fields":{"receivesGlobal":{"schema":"s131","help":"Whether day/night and weather tint the object's art."},"castsShadow":{"schema":"s440"},"occludesLight":{"schema":"s57","optional":true,"help":"Falls back to `collision.occludesLight` when omitted."}}},
     "s440": {"type":"union","options":["s441","s442","s443"]},
