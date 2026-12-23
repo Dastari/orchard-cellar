@@ -1,12 +1,12 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { parseContentDefinition, type ContentRegistry } from '@orchard/sim';
+import { calendarAtTick, parseContentDefinition, type ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { readQuestTalkNode } from '@orchard/sim/quest-engine';
 import { sealedLetter } from '../../sim/src/quest-engine/talk.fixture.js';
 import { refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
-import { chooseInQuestTalk, questTalkShown } from './quest-talk.js';
+import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkShown } from './quest-talk.js';
 
 const base = bootstrapContentRegistry();
 /** The letter goes between two people of the game, and asks for wood instead of roses. */
@@ -94,6 +94,19 @@ describe('quest talk in the world', () => {
     speaker.pick('The Letter'); speaker.say('no');
     expect(speaker.nodeId).toBe('hello');
     expect(speaker.menu).toEqual(['The Letter (offer)']);
+  });
+
+  it('moves an open talk on when an hour or a season comes that a quest asks about, and at no other tick', () => {
+    const night = parseContentDefinition('quest', { ...JSON.parse(written) as object, offerWhen: [{ timeOfDay: { fromMinute: 21 * 60, toMinute: 5 * 60 } }] });
+    const at = (hour: number, minute = 0): bigint => { for (let tick = 0; ; tick += 1) { const time = calendarAtTick(tick); if (time.hour === hour && time.minute >= minute) return BigInt(tick); } };
+    const nights = { ...base, quests: new Map([...base.quests, [night.id, night]]) } as ContentRegistry, speaker = new Speaker().to(ada), offset = 7n;
+    const talk = { identity: speaker.world.identity, npcId: speaker.npcId, nodeId: 'hello', judgedTick: at(20) - offset }, update = vi.fn((row: typeof talk) => { Object.assign(talk, row); });
+    const ctx = { db: { active_dialogue: { iter: () => [{ ...talk }], identity: { update } } } } as unknown as typeof speaker.world.ctx, passes = (tick: bigint, content = nights) => keepQuestTalksOnTime(ctx, content, tick - offset, offset);
+    const menu = () => questTalkShown(speaker.world.ctx, { ...speaker.world.services, registry: () => nights, calendarTick: () => talk.judgedTick + offset }, talk, true, () => talk.judgedTick).menu.map(({ label }) => label);
+    passes(at(20, 30)); expect(update).not.toHaveBeenCalled(); expect(menu()).toEqual([]);
+    passes(at(22), base); expect(update).not.toHaveBeenCalled();
+    passes(at(22)); expect(update).toHaveBeenCalledTimes(1); expect(talk.judgedTick).toBe(at(22) - offset); expect(menu()).toEqual(['The Letter']);
+    passes(at(23)); expect(update).toHaveBeenCalledTimes(1);
   });
 
   it('can always be left when the quest was changed in the middle of a talk', () => {
