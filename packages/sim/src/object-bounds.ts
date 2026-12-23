@@ -43,7 +43,8 @@ export interface ObjectBounds {
   readonly differs?: string;
   /** Spans a player must be able to stand against. */
   readonly use?: readonly UseSpan[];
-  /** How far the thing rises above the back edge of its feet; a list gives each box its own. Only the feet block: the
+  /** How far the thing rises above the back edge of its feet; a list gives each box its own, and
+   * boxes after its end are low things that stand in front. Only the feet block: the
    * picture above them covers whoever stands behind, right up to that edge. `npm run assets:bible` compares it with the drawing. */
   readonly height?: number | readonly number[];
   /** Parts of the picture that are always over people and open round them: an arch, a gate, a balcony. */

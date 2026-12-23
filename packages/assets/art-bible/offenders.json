@@ -67,26 +67,7 @@
     "prop_village_lamp_garden": "a lit lamp"
   },
   "depth": [
-    "automation_cauldron",
-    "building_cf_barn",
     "building_cf_cinder_tower",
-    "building_cf_coop",
-    "building_cf_farmhouse",
-    "building_cf_fisherman_hut",
-    "building_cf_greenhouse",
-    "building_cf_hearth_barn",
-    "building_cf_hearth_carpenter",
-    "building_cf_hearth_general_store",
-    "building_cf_hearth_guild",
-    "building_cf_hearth_inn",
-    "building_cf_shed",
-    "nature_village_rock_c",
-    "nature_village_searock_c",
-    "nature_village_searock_e",
-    "prop_cf_cinder_fort_wing",
-    "prop_village_harbour_board",
-    "prop_village_net_rack",
-    "prop_village_notice_board",
-    "prop_village_washing_line"
+    "prop_cf_cinder_fort_wing"
   ]
 }
