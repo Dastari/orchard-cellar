@@ -36,4 +36,14 @@ it('joins two cards by a line pulled out of the right edge, into the open for a 
   drag(edge('b'), { x: b.x + b.width + 10, y: b.y + 30 }, { x: c.x + 30, y: c.y + 10 }); expect(onJoin).toHaveBeenLastCalledWith('b', 'c'); drag(edge('c'), { x: c.x + c.width + 8, y: c.y + 40 }, { x: c.x + c.width + 10, y: c.y + c.height + 40 }); expect(onJoin).toHaveBeenLastCalledWith('c', null);
   onJoin.mockClear(); const end = at('end'); drag(edge('end'), { x: end.x - 30, y: end.y + 20 }, { x: c.x + 30, y: c.y + 10 }); expect(onJoin).not.toHaveBeenCalled();
 });
-it('stays where it was pulled to when the page is built anew', () => { const view = { x: 17, y: 23, placed: true }; board({ view }); expect(view).toEqual({ x: 17, y: 23, placed: true }); });
+it('stays where it was pulled to when the page is built anew', () => { const { view, drag } = board(); drag({ x: 3, y: 3 }, { x: 23, y: 13 }); const left = { ...view }; board({ view }); expect(view).toEqual(left); });
+it('lies in the middle of the room that is free, and moves when a window takes some of it', () => {
+  const { view, at } = board(), wide = view.x, end = at('end'); expect(end.x + end.width).toBeLessThan(700); board({ view, margin: { right: 150 } }); expect(view.x).toBe(wide - 75); board({ view }); expect(view.x).toBe(wide);
+});
+it('brings the open card into the free room, also when the drawing was pulled away', () => {
+  const { view, drag } = board(); drag({ x: 3, y: 3 }, { x: 303, y: 13 }); const open = cards.map(entry => entry.id === 'end' ? { ...entry, chosen: true } : entry), { at } = board({ view, cards: open, margin: { right: 250 } }), end = at('end'); expect(end.x + end.width).toBeLessThanOrEqual(450); expect(end.x).toBeGreaterThanOrEqual(0);
+});
+it('draws a line between two cards beside each other straight, and lays its words on no card', () => {
+  const pair = [card('a', 0, 0, { rows: [] }), card('b', 1, 0, { rows: [{ icon: 'dot', text: 'One thing and another, and yet another after that' }, { icon: 'dot', text: 'Two' }] })], said = [line('ab', 'a', 'b', 'Handed in')], places = studioBoardPlaces(pair, said), [{ points, label }] = studioBoardPaths(pair, said, places) as [ReturnType<typeof studioBoardPaths>[number]];
+  expect(points).toHaveLength(2); expect(label!.x).toBeGreaterThan(places.get('a')!.x + places.get('a')!.width); expect(label!.x + label!.width).toBeLessThan(places.get('b')!.x);
+});

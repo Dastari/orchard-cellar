@@ -47,7 +47,7 @@ export class QuestWords {
       case 'furnishing': return { icon: 'box', text: `Put ${FURNITURE[goal.category]} in your room` };
       case 'action': return { icon: 'flame', text: goal.count > 1 ? `${goal.label}, ${goal.count} times` : goal.label };
       case 'statistic': {
-        const work = COUNTED_WORK.find(({ id }) => id === goal.statisticKind), what = this.subject(goal.statisticKind, goal.subjectKind);
+        const work = COUNTED_WORK.find(({ id }) => id === goal.statisticKind), many = this.subject(goal.statisticKind, goal.subjectKind), what = work?.of === null && goal.count === 1 ? many.replace(/s$/u, '') : many;
         return { icon: 'tools', text: work === undefined ? `${plain(this.registry.statistics.get(`statistic:${goal.statisticKind}`)?.name ?? goal.statisticKind)}: ${goal.count}` : `${work.verb} ${goal.count} ${what}`.trim() };
       }
       case 'condition': return { icon: 'clock', text: this.condition(goal.when) };
@@ -97,7 +97,7 @@ export class QuestWords {
   }
   reward(pays: QuestRewardContent): readonly Said[] {
     return [
-      ...(pays.bronze > 0 ? [{ icon: 'collect', text: money(pays.bronze) } as const] : []), ...(pays.items.length > 0 ? [{ icon: 'bag', text: this.things(pays.items) } as const] : []),
+      ...(pays.bronze > 0 ? [{ icon: 'bag', text: money(pays.bronze) } as const] : []), ...(pays.items.length > 0 ? [{ icon: 'box', text: this.things(pays.items) } as const] : []),
       ...pays.experience.map(({ skill, amount }): Said => ({ icon: 'plus', text: `${plain(skill)} +${amount}` })), ...(pays.homesteadSizeTier === undefined ? [] : [{ icon: 'up', text: `A larger home, size ${pays.homesteadSizeTier}` } as const]),
     ];
   }
@@ -105,7 +105,7 @@ export class QuestWords {
   way(line: QuestLineContent): string | undefined {
     const { trigger } = line, asks = line.conditions?.map(part => this.condition(part)).join(', and ');
     const said = trigger.kind === 'handIn' ? 'Handed in' : trigger.kind === 'choice' ? plain(trigger.choice) : trigger.kind === 'timeout' ? 'Too late' : trigger.kind === 'event' ? plain(trigger.counter.statisticKind) : undefined;
-    return asks ? `${said === undefined ? 'If' : `${said}, if`} ${asks}` : said;
+    return asks ? said === undefined ? `${asks[0]!.toUpperCase()}${asks.slice(1)}` : `${said}, if ${asks}` : said;
   }
 }
 export const stageTitle = (quest: QuestContentDefinition, id: string): string => {

@@ -4,6 +4,8 @@ import { CanvasTextEditor, ui, uiFixed, type UiElement, type UiStudioPictureSour
 import { COUNTED_WORK, plain, QuestWords, type Said } from './words.js';
 
 const wide = { width: 'grow' } as const, SHOWN = 60;
+/** Pushes what follows to the right. A spacer would also grow downwards and make a list long. */
+export const push = (): UiElement => ui.flex({ width: 'grow' });
 export const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ direction: 'row', gap, width: 'grow', align: 'center', shrink: 0 }, children);
 export const count = (many: number, one: string, more = `${one}s`): string => `${many} ${many === 1 ? one : more}`;
 /** One thing to pick from a list. */
@@ -106,7 +108,7 @@ export class QuestDesk {
     return [...effects.flatMap((effect, index) => { const key = `${id}.${index}`; return this.part(key, this.words.effect(effect), () => [
       ...('items' in effect ? this.items(`${key}.items`, effect.items, (name, items, again) => at(index, name, { ...effect, items }, again)) : effect.kind === 'say' ? [this.letter(`${key}.say`, 'The thought', effect.body, body => at(index, 'thought', { ...effect, body }, true), 3)] : effect.kind === 'reward' ? this.reward(`${key}.pay`, effect.reward, (name, reward, again) => at(index, name, { ...effect, reward }, again))
         : effect.kind === 'learnSpell' ? [this.pickButton(`${key}.spell`, 'Spell', plain(effect.spell), () => this.#named('Which spell?', 'spells', spell => at(index, 'spell', { ...effect, spell: spell as typeof effect.spell })))] : effect.kind === 'learnRecipe' ? [this.pickButton(`${key}.recipe`, 'Recipe', plain(effect.recipe), () => this.#named('Which recipe?', 'recipes', recipe => at(index, 'recipe', { ...effect, recipe: recipe as typeof effect.recipe })))]
-          : effect.kind === 'placeSurfaceItem' ? [ui.text('Only this player sees it. It lies there until the goal it belongs to is done.', { wrap: true, layout: wide })] : []), row([ui.spacer(), this.drop(`${key}.away`, 'Take away', () => { this.open = null; set('what happens', effects.filter((_, place) => place !== index)); })])]); }),
+          : effect.kind === 'placeSurfaceItem' ? [ui.text('Only this player sees it. It lies there until the goal it belongs to is done.', { wrap: true, layout: wide })] : []), row([push(), this.drop(`${key}.away`, 'Take away', () => { this.open = null; set('what happens', effects.filter((_, place) => place !== index)); })])]); }),
       this.add(`${id}.add`, 'Something happens', () => ({ title: 'What happens?', all: [{ id: 'give', name: 'The player gets something', picture: { icon: 'bag' } }, { id: 'take', name: 'Something is taken', words: 'As much as the player has of it', picture: { icon: 'load' } }, { id: 'say', name: 'The player thinks something', picture: { icon: 'info' } }, { id: 'pay', name: 'Money and points', picture: { icon: 'collect' } }, { id: 'spell', name: 'The player learns a spell', picture: { icon: 'flame' } }, { id: 'recipe', name: 'The player learns to make something', picture: { icon: 'tools' } }], pick: what => {
         if (what === 'give' || what === 'take') this.pick(this.anItem(what === 'give' ? 'What do they get?' : 'What is taken?', item => more({ kind: what === 'give' ? 'giveItems' : 'takeItems', items: [{ item, count: 1 }] })));
         else if (what === 'say') more({ kind: 'say', body: 'What was that?', tone: 'thought', durationTicks: 120 }); else if (what === 'pay') more({ kind: 'reward', reward: { bronze: 100, experience: [], items: [] } });

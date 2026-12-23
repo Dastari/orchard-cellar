@@ -20,7 +20,7 @@ export interface UiStudioBoardCard {
 }
 export interface UiStudioBoardLine { readonly id: string; readonly from: string; readonly to: string; readonly ink: UiStudioBoardInk; readonly label?: string; readonly chosen?: boolean }
 /** Where the ground has been pulled to. The host keeps it, so a page that is built anew stays where it was. */
-export interface UiStudioBoardView { x: number; y: number; /** False until the first picture has set it. */ placed?: boolean }
+export interface UiStudioBoardView { x: number; y: number; /** False until the first picture has set it. */ placed?: boolean; /** Somebody pulled it: it stays where they left it. */ pulled?: boolean; /** The room and the card it was last set for. */ seen?: string }
 
 export const UI_STUDIO_BOARD_CARD = 107;
 const HEAD = 14, ROW = 11.5, FOOT = 13, GAP = 22, LANE_GAP = 26, EDGE = 9, ROOM = UI_STUDIO_BOARD_CARD - 22, PORT = 12;
@@ -28,8 +28,9 @@ const HEADS: Readonly<Record<UiStudioBoardTone, string>> = { start: '#ffc83d', s
 const LINE: Readonly<Record<UiStudioBoardInk, string>> = { on: '#ffc83d', one: '#57aef2', two: '#b57bf0', three: '#4fd0c4', bad: '#f0606a', walked: '#74d860' };
 const PILL: Readonly<Record<UiStudioBoardInk, readonly [string, string]>> = { on: ['#f0b02a', '#2a1210'], one: ['#236fbe', '#ffffff'], two: ['#8d46b0', '#ffffff'], three: ['#1f7f78', '#ffffff'], bad: ['#c22f42', '#ffffff'], walked: ['#2c7f3c', '#ffffff'] };
 
-const rowsOf = (card: UiStudioBoardCard) => card.rows.map(({ icon, text }) => ({ icon, lines: wrapPixelText(text, ROOM, 1, 'body').slice(0, 2) }));
-export function studioBoardCardHeight(card: UiStudioBoardCard): number { return Math.ceil(HEAD + 4 + rowsOf(card).reduce((sum, { lines }) => sum + ROW + (lines.length - 1) * 8.5, 0) + (card.foot ? FOOT : 0) + 3); }
+/** The words of a row take up to three lines. More is cut, and one can see that it is. */
+const rowsOf = (card: UiStudioBoardCard) => card.rows.map(({ icon, text }) => { const all = wrapPixelText(text, ROOM, 1, 'body'); return { icon, lines: all.length <= 3 ? all : [...all.slice(0, 2), fitPixelText(all.slice(2).join(' '), ROOM, 1, 'body')] }; });
+export function studioBoardCardHeight(card: UiStudioBoardCard): number { return Math.ceil(Math.max(33, HEAD + 4 + rowsOf(card).reduce((sum, { lines }) => sum + ROW + (lines.length - 1) * 8.5, 0) + (card.foot ? FOOT : 0) + 3)); }
 
 /** Where every card lies, from its column and lane. A gap is as wide as the words of the lines that go through it. */
 export function studioBoardPlaces(cards: readonly UiStudioBoardCard[], lines: readonly UiStudioBoardLine[] = []): ReadonlyMap<string, UiRect> {
@@ -41,13 +42,14 @@ export function studioBoardPlaces(cards: readonly UiStudioBoardCard[], lines: re
 }
 
 export interface UiStudioBoardPath { readonly line: UiStudioBoardLine; readonly points: readonly UiPoint[]; readonly label?: UiRect }
-const PORT_Y = 28;
+/** How far below its top a line meets a card. The same on every card, so that lines between cards beside each other are straight. */
+const PORT_Y = 22;
 /** The way of every line, in right angles: straight on to the next column, through the gutter below a lane when it goes further, and along the foot when it goes back. */
 export function studioBoardPaths(cards: readonly UiStudioBoardCard[], lines: readonly UiStudioBoardLine[], places = studioBoardPlaces(cards, lines)): readonly UiStudioBoardPath[] {
   const columnOf = new Map(cards.map(({ id, column }) => [id, column])), foot = Math.max(0, ...[...places.values()].map(({ y, height }) => y + height)); let back = 0;
   return lines.flatMap((line): UiStudioBoardPath[] => {
     const a = places.get(line.from), b = places.get(line.to); if (!a || !b) return [];
-    const mine = lines.filter(({ from }) => from === line.from), at = mine.indexOf(line), y = a.y + Math.min(PORT_Y, a.height / 2) + (at - (mine.length - 1) / 2) * Math.min(10, (a.height - 20) / Math.max(1, mine.length)), end = b.y + Math.min(PORT_Y, b.height / 2);
+    const mine = lines.filter(({ from }) => from === line.from), at = mine.indexOf(line), y = a.y + PORT_Y + (at - (mine.length - 1) / 2) * Math.min(10, (a.height - 20) / Math.max(1, mine.length)), end = b.y + PORT_Y;
     const from = { x: a.x + a.width, y }, to = { x: b.x, y: end }, step = columnOf.get(line.to)! - columnOf.get(line.from)!; let points: UiPoint[];
     if (step === 1) { const x = Math.round((from.x + to.x) / 2 + (at - (mine.length - 1) / 2) * 3); points = Math.abs(from.y - to.y) < 1 ? [from, to] : [from, { x, y: from.y }, { x, y: to.y }, to]; }
     else if (step > 1) { const low = Math.max(a.y + a.height, b.y + b.height) + 8 + at * 4, out = from.x + 8 + at * 3; points = [from, { x: out, y: from.y }, { x: out, y: low }, { x: to.x - 9, y: low }, { x: to.x - 9, y: to.y }, to]; }
@@ -55,17 +57,23 @@ export function studioBoardPaths(cards: readonly UiStudioBoardCard[], lines: rea
     if (!line.label) return [{ line, points }];
     // The word lies on the longest piece of the line.
     const width = Math.ceil(measurePixelText(line.label, 1, 'bold')) + 9, pieces = points.slice(1).map((point, index) => ({ from: points[index]!, to: point })), long = pieces.reduce((best, piece) => Math.abs(piece.to.x - piece.from.x) + Math.abs(piece.to.y - piece.from.y) > Math.abs(best.to.x - best.from.x) + Math.abs(best.to.y - best.from.y) ? piece : best);
-    return [{ line, points, label: { x: Math.round((long.from.x + long.to.x - width) / 2), y: Math.round((long.from.y + long.to.y - 11) / 2), width, height: 11 } }];
+    // Between two columns the gap was made wide enough for it: there it lies in the middle, and on no card.
+    const middle = step === 1 ? { x: from.x + to.x, y: from.y + to.y } : { x: long.from.x + long.to.x, y: long.from.y + long.to.y };
+    return [{ line, points, label: { x: Math.round((middle.x - width) / 2), y: Math.round((middle.y - 11) / 2), width, height: 11 } }];
   });
 }
 const near = (point: UiPoint, a: UiPoint, b: UiPoint): boolean => point.x >= Math.min(a.x, b.x) - 4 && point.x <= Math.max(a.x, b.x) + 4 && point.y >= Math.min(a.y, b.y) - 4 && point.y <= Math.max(a.y, b.y) + 4;
 const inside = (point: UiPoint, r: UiRect): boolean => point.x >= r.x && point.y >= r.y && point.x < r.x + r.width && point.y < r.y + r.height;
 
-function cardFace(card: UiStudioBoardCard, element: UiElement, { context, art, hovered, focused }: Parameters<NonNullable<Parameters<typeof uiButton>[0]['face']>>[1]): void {
-  const r = element.rect, ground = UI_GROUNDS.paper, fill = (x: number, y: number, w: number, h: number, ink: string) => { context.fillStyle = ink; context.fillRect(x, y, w, h); }, head = HEADS[card.tone];
+/** What lies around a card: its shadow, and the hem that says it is open or that something is wrong. A card is clipped to itself, so the ground draws this. */
+function cardHem(context: CanvasRenderingContext2D, card: UiStudioBoardCard, r: UiRect): void {
+  const fill = (x: number, y: number, w: number, h: number, ink: string) => { context.fillStyle = ink; context.fillRect(x, y, w, h); };
   fill(r.x + 2, r.y + 2, r.width, r.height, 'rgba(12,5,10,.5)');
   if (card.mark) { fill(r.x - 2, r.y - 2, r.width + 4, r.height + 4, '#7c1028'); context.fillStyle = '#ff8c8c'; for (let along = 0; along < (r.width + r.height) * 2; along += 6) { const x = along < r.width ? r.x + along : along < r.width + r.height ? r.x + r.width : along < r.width * 2 + r.height ? r.x + r.width * 2 + r.height - along : r.x - 2, y = along < r.width ? r.y - 2 : along < r.width + r.height ? r.y + along - r.width : along < r.width * 2 + r.height ? r.y + r.height : r.y + (r.width + r.height) * 2 - along; context.fillRect(x, y, 3, 2); } }
-  else if (card.chosen || focused) fill(r.x - 1.5, r.y - 1.5, r.width + 3, r.height + 3, '#ffe28a');
+  else if (card.chosen) fill(r.x - 1.5, r.y - 1.5, r.width + 3, r.height + 3, '#ffe28a');
+}
+function cardFace(card: UiStudioBoardCard, element: UiElement, { context, art, hovered }: Parameters<NonNullable<Parameters<typeof uiButton>[0]['face']>>[1]): void {
+  const r = element.rect, ground = UI_GROUNDS.paper, fill = (x: number, y: number, w: number, h: number, ink: string) => { context.fillStyle = ink; context.fillRect(x, y, w, h); }, head = HEADS[card.tone];
   fill(r.x, r.y, r.width, r.height, '#1c0c14'); fill(r.x + .5, r.y + .5, r.width - 1, HEAD - 1, head); fill(r.x + .5, r.y + .5, r.width - 1, .5, uiMixInk(head, '#ffffff', .55)); fill(r.x + .5, r.y + HEAD - 1, r.width - 1, .5, uiMixInk(head, '#40101c', .45));
   fill(r.x + .5, r.y + HEAD, r.width - 1, r.height - HEAD - .5, hovered ? uiMixInk('#fcecc9', '#ffffff', .4) : '#fcecc9'); fill(r.x + .5, r.y + r.height - 1, r.width - 1, .5, ground.line);
   drawPixelText(context, art.pixel, fitPixelText(card.title, r.width - 9, 1, 'bold'), r.x + 4.5, r.y + 4, { font: 'bold', color: '#2a1016' });
@@ -99,7 +107,7 @@ export function uiStudioBoard(options: UiStudioBoardOptions): UiElement {
   const place = (board: UiElement) => { board.children.forEach((child, index) => { const r = places.get(cards[index]!.id)!; child.setStyle({ inset: { left: uiOffset(Math.round(r.x + view.x)), top: uiOffset(Math.round(r.y + view.y)) } }); }); };
   const move = (board: UiElement, x: number, y: number) => {
     const room = free(board), keep = (at: number, start: number, wide: number, all: number) => Math.round(Math.min(start + wide - 40, Math.max(start + 40 - all, at)));
-    const next = { x: keep(x, left, room.width, size.width), y: keep(y, top, room.height, size.height) }; if (next.x === view.x && next.y === view.y) return; view.x = next.x; view.y = next.y; place(board);
+    const next = { x: keep(x, left, room.width, size.width), y: keep(y, top, room.height, size.height) }; if (next.x === view.x && next.y === view.y) return; view.x = next.x; view.y = next.y; view.pulled = true; place(board);
   };
   const local = (board: UiElement, point: UiPoint): UiPoint => ({ x: point.x - board.rect.x - view.x, y: point.y - board.rect.y - view.y });
   const cardAt = (point: UiPoint) => cards.find(({ id }) => inside(point, places.get(id)!));
@@ -121,9 +129,11 @@ export function uiStudioBoard(options: UiStudioBoardOptions): UiElement {
   const element: UiElement = new UiElement({ id: options.id, kind: 'studio-board', label: options.label, focusable: true, pointerMode: 'capture', props: { focusChrome: true, cards: cards.length },
     style: { width: 'grow', height: 'grow', display: 'stack', overflow: 'clip', ...options.layout }, children,
     onArrange(board) {
-      if (view.placed || board.rect.width === 0) return; view.placed = true; const room = free(board);
-      // A drawing that fits lies in the middle, a larger one begins at the left.
-      view.x = Math.round(size.width <= room.width - EDGE * 2 ? left + (room.width - size.width) / 2 : left + EDGE); view.y = Math.round(size.height <= room.height - EDGE * 2 ? top + (room.height - size.height) / 2 : top + EDGE); place(board);
+      const room = free(board), chosen = cards.find(card => card.chosen), seen = [room.width, room.height, size.width, size.height, chosen?.id].join(); if (board.rect.width === 0 || view.seen === seen) return; view.seen = seen;
+      // A drawing that fits lies in the middle, a larger one begins at the left. One that was pulled stays, unless the open card would be hidden.
+      if (!view.placed || !view.pulled) { view.x = Math.round(size.width <= room.width - EDGE * 2 ? left + (room.width - size.width) / 2 : left + EDGE); view.y = Math.round(size.height <= room.height - EDGE * 2 ? top + (room.height - size.height) / 2 : top + EDGE); }
+      if (chosen) { const r = places.get(chosen.id)!, into = (at: number, from: number, long: number, start: number, wide: number) => Math.round(Math.max(start + EDGE - from, Math.min(start + wide - EDGE - from - long, at))); view.x = into(view.x, r.x, r.width, left, room.width); view.y = into(view.y, r.y, r.height, top, room.height); }
+      view.placed = true; place(board);
     },
     onPointer(event, board) {
       if (event.type === 'down') { held = event.point; moved = false; event.capture(); return true; }
@@ -139,6 +149,7 @@ export function uiStudioBoard(options: UiStudioBoardOptions): UiElement {
       for (let y = r.y + wrap(view.y); y < r.y + r.height; y += 16) for (let x = r.x + wrap(view.x); x < r.x + r.width; x += 16) context.fillRect(x, y, 1, 1);
       context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip(); context.translate(r.x + view.x, r.y + view.y);
       for (const { line, points } of paths) { if (line.chosen) drawPath(context, points, '#fff3c4', false, 4); drawPath(context, points, LINE[line.ink], line.ink === 'bad'); }
+      for (const card of cards) cardHem(context, card, places.get(card.id)!);
       context.restore();
     },
     paintOverlay(board, { context, art }) {
