@@ -189,11 +189,24 @@ export class MapPaintSession {
     else if (fault.kind === 'cliff_too_thin') ideas.push({ name: 'Make it wider', paint: { kind: 'level', elevation }, tiles: wide }, { name: 'Take it down', paint: { kind: 'level', elevation: elevation - 1 }, tiles }, { name: 'Fill the gap', paint: { kind: 'level', elevation: elevation + 1 }, tiles });
     else if (fault.kind === 'ground_too_thin') { const set = PAINT_SETS.find(entry => { const paint = entry.paint(0); return paint.kind === 'ground' && paint.biome === biome; }); if (set) ideas.push({ name: 'Make it wider', paint: set.paint(0), tiles: wide }); ideas.push({ name: 'Make it grass', paint: grass, tiles }); }
     else if (fault.kind === 'ground_border_missing') ideas.push({ name: 'Put grass between', paint: grass, tiles: wide }, { name: 'More grass between', paint: grass, tiles: wider });
-    else if (fault.kind === 'water_drop_without_fall' || fault.kind === 'fall_off_river' || fault.kind === 'fall_without_cliff') ideas.push({ name: 'Make it a river', paint: water, tiles: wide });
+    else if (fault.kind === 'water_drop_without_fall' || fault.kind === 'fall_off_river' || fault.kind === 'fall_without_cliff') ideas.push(...this.#straightCliff(tiles), { name: 'Make it a river', paint: water, tiles: wide });
     const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }; for (const { tileX, tileY } of tiles) { box.minX = Math.min(box.minX, tileX); box.minY = Math.min(box.minY, tileY); box.maxX = Math.max(box.maxX, tileX); box.maxY = Math.max(box.maxY, tileY); }
     const around = { minX: Math.max(0, box.minX - 6), minY: Math.max(0, box.minY - 6), maxX: Math.min(document.width - 1, box.maxX + 6), maxY: Math.min(document.height - 1, box.maxY + 6) }, now = terrainPaintFaultsOf(document, around).length;
     const tried = ideas.map(idea => { const stroke = this.#newStroke(idea.paint); stroke.add(idea.tiles); if (stroke.empty) return { ...idea, left: Infinity }; const cells = { ...Object.fromEntries(stroke.cells()) }, after = { ...document, cells: Object.assign(Object.create(document.cells) as MapDocumentV3['cells'], cells) }; return { ...idea, left: terrainPaintFaultsOf(after, around).length }; });
-    return tried.filter(({ left }) => left < now).sort((a, b) => a.left - b.left).slice(0, 3);
+    return tried.filter(({ left }) => left < now).sort((a, b) => a.left - b.left).filter((fix, index, all) => all.findIndex(({ name }) => name === fix.name) === index).slice(0, 3);
+  }
+  /** A river needs a cliff without a step: the tiles between the highest and the lowest edge go down, or up. */
+  #straightCliff(tiles: readonly MapPoint[]): { name: string; paint: TerrainPaint; tiles: MapPoint[] }[] {
+    const name = 'Straighten the cliff', xs = tiles.map(({ tileX }) => tileX), left = Math.min(...xs), right = Math.max(...xs), height = (x: number, y: number) => resolvedMapCellAt(this.document as unknown as MapDocumentV2, x, y).elevation;
+    // A river may come down more than one cliff in the same place: every cliff is looked at by itself, by the height of its foot.
+    const rows = tiles.map(({ tileY }) => tileY), top = Math.min(...rows) - 4, bottom = Math.max(...rows) + 4, feet = new Set<number>(); for (let y = top; y <= bottom; y += 1) feet.add(height(left, y));
+    return [...feet].flatMap(foot => [1, 2].flatMap(room => {
+      const columns = Array.from({ length: right - left + 1 + room * 2 }, (_, index) => left - room + index);
+      const edges = columns.flatMap(x => { for (let y = bottom; y > top; y -= 1) if (height(x, y) > foot && height(x, y + 1) <= foot) return [y]; return []; });
+      if (edges.length === 0) return []; const first = Math.min(...edges), last = Math.max(...edges); if (first === last) return [];
+      const step = columns.flatMap(tileX => Array.from({ length: last - first }, (_, index) => ({ tileX, tileY: first + 1 + index })));
+      return [foot, foot + 1].map(elevation => ({ name, paint: { kind: 'level', elevation } as const, tiles: step }));
+    }));
   }
   applyFix(place: PaintFaultPlace, fix: PaintFix): void { this.paint(fix.paint, fix.tiles, `${fix.name.toLowerCase()} at ${place.at.tileX}, ${place.at.tileY}`); if (this.places.length === 0) this.news = { state: 'ready', title: 'Mended' }; this.invalidate(); }
   runCheck(): void {

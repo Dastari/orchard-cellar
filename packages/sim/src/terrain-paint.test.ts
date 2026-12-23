@@ -59,10 +59,10 @@ describe('painting terrain', () => {
 
   it('turns a river that leaves high ground into a waterfall as wide as its water', () => {
     const made = stroke(painted(field(), RAISE, box(4, 4, 16, 8)), RIVER, box(10, 6, 2, 14));
-    expect(picture(made, 8, 10, 6, 7)).toEqual(['1b~~b1', '1b~~b1', '0FFFF0', '0FFFF0', '0b~~b0', '0b~~b0', '0b~~b0']);
+    expect(picture(made, 8, 10, 6, 7)).toEqual(['1b~~b1', '1FFFF1', '0FFFF0', '0FFFF0', '0b~~b0', '0b~~b0', '0b~~b0']);
     expect(faults(made)).toEqual([]);
     // Taking the hill away gives the river back.
-    expect(picture(stroke(made.finish(), LOWER, box(4, 4, 16, 8)), 8, 10, 6, 4)).toEqual(['0b~~b0', '0b~~b0', '0~~~~0', '0~~~~0']);
+    expect(picture(stroke(made.finish(), LOWER, box(4, 4, 16, 8)), 8, 10, 6, 4)).toEqual(['0b~~b0', '0b~~b0', '0b~~b0', '0b~~b0']);
   });
 
   it('names a river that runs over the side or the back of a hill, where no waterfall is drawn', () => {

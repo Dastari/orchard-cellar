@@ -258,7 +258,11 @@ export class TerrainStroke {
     if (wet || bank) {
       if (this.#falls(tileX, tileY, (x, y) => this.#paintedAt(x, y), (x, y) => this.#river(x, y))) return cell.biome === 'waterfall' ? cell : { ...cell, biome: 'waterfall', surface: 'water', feature: 'none' };
       // A waterfall whose cliff or river the stroke took away is a river again; one that never followed the rule stays.
-      if (cell.biome === 'waterfall' && this.#falls(tileX, tileY, (x, y) => this.#clampedBase(x, y), (x, y) => riverbed(this.#clampedBase(x, y)))) return { ...cell, biome: 'freshwater' };
+      if (cell.biome === 'waterfall' && this.#falls(tileX, tileY, (x, y) => this.#clampedBase(x, y), (x, y) => riverbed(this.#clampedBase(x, y)))) {
+        // A fall takes its banks along, so its outer tiles are banks again.
+        const inside = [-1, 1].every(side => freshWater(this.#clampedBase(tileX + side, tileY)));
+        return { ...cell, biome: 'freshwater', ...(inside ? {} : { surface: 'grass' as const }) };
+      }
     }
     if (wet) return cell;
     const sea = this.paint.kind === 'water' ? (x: number, y: number) => this.#isPainted(x, y) : this.paint.kind === 'ground' && this.#isPainted(tileX, tileY) ? () => true : null;
@@ -299,17 +303,29 @@ const SQUARES = [[0, 0], [-1, 0], [0, -1], [-1, -1]] as const, CORNERS = [[0, 0]
 /** True when the tile lies in a square of two by two tiles that all match. */
 const squareOf = (tileX: number, tileY: number, matches: (x: number, y: number) => boolean): boolean => SQUARES.some(([left, top]) => CORNERS.every(([dx, dy]) => matches(tileX + left + dx, tileY + top + dy)));
 
+/** The box, grown until no waterfall runs over its edge: half a fall looks like one that never meets its river. */
+function wholeFalls(box: TerrainSurveyBox, width: number, height: number, falls: (x: number, y: number) => boolean): TerrainSurveyBox {
+  let { minX, minY, maxX, maxY } = box;
+  const row = (y: number) => { for (let x = minX; x <= maxX; x += 1) if (falls(x, y)) return true; return false; };
+  const column = (x: number) => { for (let y = minY; y <= maxY; y += 1) if (falls(x, y)) return true; return false; };
+  for (let grown = true; grown;) {
+    grown = false;
+    if (minY > 0 && row(minY)) { minY -= 1; grown = true; }
+    if (maxY < height - 1 && row(maxY)) { maxY += 1; grown = true; }
+    if (minX > 0 && column(minX)) { minX -= 1; grown = true; }
+    if (maxX < width - 1 && column(maxX)) { maxX += 1; grown = true; }
+  }
+  return { minX, minY, maxX, maxY };
+}
+
 /** Every tile of the box that has a fault, by the rules of the terrain survey and one of painting itself. */
 function terrainPaintFaults(width: number, height: number, cellAt: (x: number, y: number) => Cell, document: Pick<MapDocumentV3, 'transitions'>, box: TerrainSurveyBox): Omit<TerrainPaintFault, 'before'>[] {
   const found: Omit<TerrainPaintFault, 'before'>[] = [];
   const inBox = (x: number, y: number) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
   const near = (document.transitions ?? []).filter(({ lowerTileX: x, lowerTileY: y }) => x >= box.minX - 8 && x <= box.maxX + 8 && y >= box.minY - 4 && y <= box.maxY + 4);
-  for (const { kind, detail, tiles } of surveyTerrain({ width, height, transitions: near, biomeAt: (x, y) => cellAt(x, y).biome, elevationAt: (x, y) => cellAt(x, y).elevation }, box)) {
-    for (const [tileX, tileY] of tiles) {
-      // The edge of grass beside fresh water is drawn on the bank, so a strip of one tile between two banks is whole.
-      if (!inBox(tileX, tileY) || kind === 'ground_too_thin' && detail === 'grass' && squareOf(tileX, tileY, (x, y) => { const { biome } = cellAt(x, y); return GRASSES.has(biome) || biome === 'freshwater'; })) continue;
-      found.push({ kind, detail, tileX, tileY });
-    }
+  const survey = wholeFalls(box, width, height, (x, y) => cellAt(x, y).biome === 'waterfall');
+  for (const { kind, detail, tiles } of surveyTerrain({ width, height, transitions: near, biomeAt: (x, y) => cellAt(x, y).biome, elevationAt: (x, y) => cellAt(x, y).elevation }, survey)) {
+    for (const [tileX, tileY] of tiles) if (inBox(tileX, tileY)) found.push({ kind, detail, tileX, tileY });
   }
   for (let y = Math.max(1, box.minY); y <= Math.min(height - 2, box.maxY); y += 1) for (let x = Math.max(1, box.minX); x <= Math.min(width - 2, box.maxX); x += 1) {
     const cell = cellAt(x, y);
