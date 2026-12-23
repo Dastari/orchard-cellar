@@ -52,7 +52,7 @@ describe('the page of a quest', () => {
   it('shows what everybody can read of a quest that keeps its letters back, and says nothing of it for the others', () => {
     const { screen, show, quest, session } = desk(); screen.show('quest:fisherman_first_catch', 'check'); expect(said(show())).not.toContain('Everybody can read this');
     const made = writeOwnTalk(newQuest('quest:a_loaf_for_marlow', 'A Loaf for Marlow', quest().giver, 'Somebody'), { offer: true, handIn: true }); expect(screen.desk.edit('new quest', made)).toBe(true); expect(session.definitions.has(made.id)).toBe(true); screen.show(made.id, 'check');
-    const words = said(show()); for (const open of ['Everybody can read this', made.title, made.summary, made.stages[0]!.goals[0]!.label]) expect(words).toContain(open); expect(words.join(' ')).not.toContain('I would like to do that');
+    const page = show(), words = [...said(page), ...page.map(({ label }) => label)]; for (const open of ['Everybody can read this', `The title: ${made.title}`, `The summary: ${made.summary}`, `A goal: ${made.stages[0]!.goals[0]!.label}`]) expect(words).toContain(open); expect(words.join(' ')).not.toContain('I would like to do that');
   });
   it('shows a road on the board, and walks the quest by hand', () => {
     const { screen, show, quest } = desk(); screen.show('quest:marlow_first_bottle', 'check'); screen.road = new Set([ASKED, ...quest().stages[0]!.lines.map(({ id }) => id)]); expect(show().length).toBeGreaterThan(10); screen.show('quest:marlow_first_bottle', 'try'); expect(said(show()).some(words => words.startsWith('Hand it in'))).toBe(false);
