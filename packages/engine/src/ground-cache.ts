@@ -1193,9 +1193,10 @@ export class GroundChunkCache {
           return true;
         };
         if (onPicture) {
-          const gaps = painted.open(localX, localY), water = gaps && biome !== 'paving' ? waterUnder(terrain, tileX, tileY) : null;
+          // Under planks over a brook the map keeps the water as a part of the tile, and the planks are an object of their own.
+          const gaps = painted.open(localX, localY), stands = biome === 'paving' && !exactParts?.has('water'), water = gaps && !stands ? waterUnder(terrain, tileX, tileY) : null;
           // A quay stands in the sea: its own ground fills what the picture leaves open, and its stones or planks follow below.
-          if (gaps && biome === 'paving') drawGroundAsset(context, base, localX, localY, baseFrame);
+          if (gaps && stands) drawGroundAsset(context, base, localX, localY, baseFrame);
           else if (water === 'fresh') drawGroundAsset(context, art.freshwater, localX, localY, 4);
           else if (water === 'sea') {
             const sea = groundAssetForTile(art, terrain, tileX, tileY, 'water');
