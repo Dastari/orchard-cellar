@@ -24,7 +24,8 @@ describe('Willowharbour facades', () => {
     expect(sha256(facades.objects)).toBe('3b0a10762d476fb7fda1c70a2d24f0ebf685032435512d65b541c672a37e6fb0');
     // Only the workbench prefab changes: native 32x32 art and a left-cell anchor.
     // The trees of the art pass are taller and wider: only the size and pivot of eight tree prefabs change; every object, and the tile under each trunk, stays.
-    expect(sha256(scenery.prefabs)).toBe('a944ab9ad3823017c7959b5e48ee12114cb08d3a1f9a1f6a503e06027b738c76');
+    // Bench, stool and barrels of the art pass are larger pictures: only size, pivot and cells of their prefabs change.
+    expect(sha256(scenery.prefabs)).toBe('198590e7df131c7bf5b3346496e95516fc0918c1bcf3e87947e4e92011bad82e');
     expect(sha256(scenery.objects)).toBe('3f8fdca2464c49a99db29b65a29f19d9d460d4c5f60e68ca484a3c0cf86742e9');
   });
   it('marks only public service thresholds with nonblocking ground runners',()=>{
