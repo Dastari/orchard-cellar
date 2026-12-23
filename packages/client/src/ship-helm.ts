@@ -1,0 +1,128 @@
+import { anchorRefusal, headingPicture, sailingShip, windHeading, type AnchorRefusal, type Helm, type HelmOrder, type Sailing, type SailingWeather, type Ship } from '@orchard/sim/sailing';
+import type { CollisionMap, Direction, Vec2Fixed } from '@orchard/sim';
+import type { NoAnchor } from '@orchard/sim/sailing';
+import { HelmPrediction, type HelmReport, type HelmSea } from './net/helm-prediction.js';
+
+/** The row `ship_helm` of the world, as far as the helm needs it. */
+export interface ShipHelmRow extends Sailing { readonly sequence: number; readonly orderTick: bigint; readonly authorityTick: bigint }
+export interface HelmView {
+  readonly boatId: bigint; readonly kind: string;
+  /** The world's row for this boat, and whether this player is the one at its helm. */ readonly row: ShipHelmRow | null; readonly mine: boolean;
+  readonly direction: Direction | 'idle';
+  readonly water: CollisionMap; readonly keepOpen: readonly NoAnchor[]; readonly weather: SailingWeather;
+}
+export type SendHelm = (boatId: bigint, sequence: number, order: HelmOrder) => void;
+
+const REPEAT_STEPS = 60, ASK_AGAIN_STEPS = 120;
+const goesUp = (direction: Direction | 'idle') => direction === 'up' || direction === 'upLeft' || direction === 'upRight';
+const goesDown = (direction: Direction | 'idle') => direction === 'down' || direction === 'downLeft' || direction === 'downRight';
+const sideways = (direction: Direction | 'idle'): Helm => /left$/iu.test(direction) ? -1 : /right$/iu.test(direction) ? 1 : 0;
+
+/**
+ * Turns the movement keys into orders for a ship: a press up or down sets one step more or less sail, left and right hold the rudder, and holding
+ * down with the sails furled pushes the ship astern with the pole. Orders are worked out from what the ship does, not from what was ordered before,
+ * so a sail that the world has lowered stays down until the player raises it.
+ */
+export class ShipHelm {
+  private prediction = new HelmPrediction();
+  private boatId: bigint | null = null;
+  private sequence = 0; private last: HelmOrder | null = null;
+  private quiet = 0; private asked = 0;
+  private seen = ''; private manned = false;
+  private wasUp = false; private wasDown = false; private pushing = false;
+  private taps = 0; private wantsAnchor: Helm = 0;
+  private sea: HelmSea | null = null;
+
+  constructor(private readonly send: SendHelm) {}
+
+  get state(): Sailing | null { return this.manned ? this.prediction.state : null; }
+  get ship(): Ship | null { return this.sea?.ship ?? null; }
+
+  /** A key that went down, for one that is let go again before the next step looks. */
+  tap(direction: 'up' | 'down'): void { if (this.manned) this.taps += direction === 'up' ? 1 : -1; }
+  /** Lets the anchor go or hauls it up. Says why not when it may not go down here. */
+  anchor(): AnchorRefusal | null {
+    const { state, sea } = this;
+    if (state === null || sea === null || state.anchor === 'raising') return 'busy';
+    if (state.anchor !== 'up') { this.wantsAnchor = -1; return null; }
+    const refusal = anchorRefusal(state, sea.ship, sea.water, sea.keepOpen);
+    if (refusal === null) this.wantsAnchor = 1;
+    return refusal;
+  }
+  furl(): void { const { state, ship } = this; if (state !== null && ship !== null) this.taps = -state.throttle; }
+  underWay(): boolean { const { state, ship } = this; return state !== null && ship !== null && Math.abs(state.speed) > ship.poleSpeed; }
+
+  /** One sixtieth of a second. `null` when nobody sails here: on foot, on a horse, in a rowing boat. */
+  update(view: HelmView | null): { readonly state: Sailing | null; readonly correctedFrom: Vec2Fixed | null } | null {
+    const ship = view === null ? null : sailingShip(view.kind);
+    if (view === null || ship === null) { if (this.boatId !== null) this.leave(); return null; }
+    if (view.boatId !== this.boatId) { this.leave(); this.boatId = view.boatId; }
+    const sea = this.sea = { ship, water: view.water, keepOpen: view.keepOpen, weather: view.weather };
+    const correctedFrom = this.hear(view, sea);
+    if (!this.manned) this.takeHelm(view, sea);
+    else this.steer(view.direction, sea);
+    this.prediction.advance(sea);
+    return { state: this.state, correctedFrom };
+  }
+
+  private leave(): void {
+    this.prediction = new HelmPrediction(); this.boatId = null; this.sea = null; this.last = null; this.manned = false;
+    this.sequence = 0; this.asked = 0; this.quiet = 0; this.seen = ''; this.taps = 0; this.wantsAnchor = 0; this.pushing = false;
+  }
+  private hear({ row, mine, direction }: HelmView, sea: HelmSea): Vec2Fixed | null {
+    if (row === null || !mine) { if (this.manned) { this.manned = false; this.prediction = new HelmPrediction(); this.asked = 0; } return null; }
+    const now = `${row.authorityTick}:${row.sequence}`;
+    if (this.manned && now === this.seen) return null;
+    this.seen = now; this.sequence = Math.max(this.sequence, row.sequence);
+    const before = this.manned ? this.prediction.state : null;
+    if (!this.manned) { this.manned = true; this.taps = 0; this.wasUp = goesUp(direction); this.wasDown = goesDown(direction); }
+    const report: HelmReport = { sailing: row, sequence: row.sequence, orderTick: row.orderTick, tick: row.authorityTick };
+    const after = this.prediction.receive(report, sea);
+    return before === null || (before.x === after.x && before.y === after.y) ? null : before;
+  }
+  private takeHelm({ row }: HelmView, sea: HelmSea): void {
+    if (this.asked > 0) { this.asked = (this.asked + 1) % ASK_AGAIN_STEPS; return; }
+    this.asked = 1; this.sequence = Math.max(this.sequence, row?.sequence ?? 0);
+    this.give({ throttle: sea.ship.neutral, steer: 0, pole: 0, anchor: 0 }, sea);
+  }
+  private steer(direction: Direction | 'idle', sea: HelmSea): void {
+    const { ship } = sea, state = this.prediction.state!, up = goesUp(direction), down = goesDown(direction);
+    let presses = this.taps;
+    if (presses === 0) presses = (up && !this.wasUp ? 1 : 0) - (down && !this.wasDown ? 1 : 0);
+    this.taps = 0;
+    // The pole only for a press that began with the sails down, or lowering the sail for a moment too long would push the ship astern.
+    if (!down) this.pushing = false; else if (!this.wasDown) this.pushing = state.throttle === ship.neutral;
+    this.wasUp = up; this.wasDown = down;
+    const free = state.anchor === 'up' && this.wantsAnchor !== 1;
+    const throttle = free ? Math.max(ship.neutral, Math.min(ship.throttle.length - 1, state.throttle + presses)) : state.throttle;
+    const order: HelmOrder = { throttle, steer: sideways(direction), pole: free && this.pushing && throttle === ship.neutral ? -1 : 0, anchor: this.wantsAnchor };
+    this.wantsAnchor = 0;
+    if (order.anchor !== 0 || order.throttle !== state.throttle || order.steer !== state.steer || order.pole !== state.pole) { this.give(order, sea); return; }
+    this.quiet += 1;
+    // Whatever moves the ship has to be asked for again and again, or a lost connection would leave it sailing.
+    if (this.quiet >= REPEAT_STEPS && (state.throttle !== ship.neutral || state.steer !== 0 || state.pole !== 0)) {
+      this.quiet = 0;
+      this.send(this.boatId!, this.sequence, this.last ?? order);
+    }
+  }
+  private give(order: HelmOrder, sea: HelmSea): void {
+    this.sequence += 1; this.quiet = 0; this.last = order;
+    this.prediction.give(this.sequence, order, sea);
+    this.send(this.boatId!, this.sequence, order);
+  }
+}
+
+const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] as const;
+const SAILS: Readonly<Record<string, string>> = { furled: 'Sails down', half: 'Half sail', full: 'Full sail' };
+const ANCHORS = { up: '', falling: 'anchor going down', down: 'at anchor', raising: 'anchor coming up' } as const;
+/** One line for the player until the helm has its own display. */
+export function helmLine(state: Sailing, ship: Ship, weather: SailingWeather): string {
+  const sail = SAILS[ship.throttleIds[state.throttle] ?? ''] ?? '', from = POINTS[(headingPicture(weather.wind, 8) + 4) % 8]!;
+  const doing = ANCHORS[state.anchor] || (state.pole === 0 ? sail : 'Pushing astern');
+  return `${doing.charAt(0).toUpperCase()}${doing.slice(1)}, heading ${POINTS[headingPicture(state.heading, 8)]!}, wind from the ${from}`;
+}
+export const ANCHOR_REFUSALS: Readonly<Record<AnchorRefusal, string>> = {
+  no_anchor: 'This boat has no anchor', busy: 'The anchor is still moving', too_deep: 'Too deep for the anchor here. Try closer to land',
+  ferry: 'The ferry needs this water', harbour_mouth: 'Other ships need this way into the harbour',
+};
+export const seaWeather = (wind: readonly [number, number], skills: { readonly legs: number; readonly trim: number }): SailingWeather => ({ wind: windHeading(wind), legs: skills.legs, trim: skills.trim });
