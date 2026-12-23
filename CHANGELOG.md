@@ -4,6 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- Bob's farm is drawn anew: farmhouse, red barn, well, hay, scarecrow, trough, Jane's stone, flower pots, the wooden and white fences and the gate. The fences you build look the same way and meet without gaps.
 - Marlow's and Fin's camps are drawn anew: both tents, the camp fire in its ring of stones with a flame that climbs and throws sparks, the cooking fire with a pot under a tripod, log bench, stump seat, stool, folding chair and fishing rod. The barrels everywhere look the same way.
 - Houses, barns, boulders and boards block the ground they really stand on. You no longer walk into the back of the greenhouse, and no invisible wall stands behind the village barn. You can walk under the village bell.
 
