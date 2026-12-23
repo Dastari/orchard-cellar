@@ -1,5 +1,5 @@
 import {
-  facingHeading, headingFacing, layUp, leaveHelm, startSailing, stepSailing, takeOrder,
+  STUCK_STEPS, facingHeading, headingFacing, layUp, leaveHelm, startSailing, stepSailing, takeOrder, workFree,
   type Helm, type HelmOrder, type NoAnchor, type Sailing, type SailingWeather, type Ship,
 } from '@orchard/sim/sailing';
 import { SIM_STEPS_PER_AUTHORITY_TICK } from '@orchard/sim/net-timing';
@@ -62,6 +62,8 @@ export function sailHelm(db: HelmDb, row: ShipHelmRow, ship: Ship, berth: ShipBe
   const before = sailingAt(row, ship, berth);
   let state = nowMicros - row.heardAtMicros > HELM_SILENCE_MICROS ? leaveHelm(before, ship) : before;
   for (let step = 0; step < SIM_STEPS_PER_AUTHORITY_TICK; step += 1) state = stepSailing(state, ship, water, weather);
+  // Three seconds of pushing without getting anywhere: the crew works the ship free, or nobody could ever sail it again.
+  if (state.pole !== 0 && state.touching >= STUCK_STEPS) state = workFree(state, ship, water) ?? state;
   const next: ShipHelmRow = { ...row, spaceId: berth.spaceId, chunkX: chunkAt(state.x), chunkY: chunkAt(state.y), ...state };
   // A ship at rest costs nothing.
   if ((Object.keys(next) as (keyof ShipHelmRow)[]).some(key => next[key] !== row[key])) db.ship_helm.boatId.update({ ...next, authorityTick: tick });
