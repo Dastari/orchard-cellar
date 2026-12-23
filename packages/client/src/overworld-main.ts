@@ -258,6 +258,8 @@ import {
   selectedWoodcuttingUseWithAction,
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
+import { createFarmDeedPreview, drawFarmPlot, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
+import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
 import { FarmMiniatures } from './farm-miniature.js';
 import { homesteadPreviewBlocked, homesteadTentPresentationTargets } from './homestead-presentation.js';
 
@@ -282,7 +284,7 @@ import { CharacterNamePrompt } from '@orchard/ui';
 import { NpcInteractionUi } from '@orchard/ui';
 import { TradeUi } from '@orchard/ui';
 import { BACKPACK_EQUIPMENT_INDEX, OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
-import { QuestTracker, type QuestTrackerEntry } from '@orchard/ui';
+import { FarmDeedCard, QuestTracker, type QuestTrackerEntry } from '@orchard/ui';
 import { HomesteadBuildPalette, type HomesteadBuildPaletteModel } from '@orchard/ui';
 import type { QuestLogEntry } from '@orchard/ui';
 import {
@@ -528,6 +530,9 @@ const spawnReadiness = new SpawnReadinessGate();
 const furnitureMoves = new FurnitureMoveController((...args) => network.moveHearthFurniture(...args));
 const objectPresentations = new LiveObjectPresentationCache(() => { networkDirty = true; });
 const farmMiniatures = new FarmMiniatures();
+const farmDeed = createFarmDeedPreview();
+/** What the deed in the hand shows in this frame. */
+let farmDeedAim: FarmDeedAim | null = null;
 /** The ground under farms that show their picture, as the painter found it last. */
 let farmGround: ReadonlySet<string> = new Set();
 const authoredActionArt = new AuthoredActionArt(() => { networkDirty = true; });
@@ -1452,6 +1457,8 @@ const questTracker = new QuestTracker(
   (questId) => { overworldUi.openQuest(questId); },
 );
 
+const farmDeedCard = new FarmDeedCard(kitArt);
+
 const onlineRoster = new GameOnlinePlayers(kitArt, {
   onManage: manageOnlinePlayer,
   onClose: () => setOnlinePlayersVisible(false),
@@ -1700,7 +1707,7 @@ import.meta.hot?.dispose(() => {
   gameFeedback.dispose(); touchControls.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
-  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
+  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeedCard.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
 });
 
 /** The stage a quest is in. Absent for one that was taken before there were stages: it is in its first. */
@@ -5905,6 +5912,7 @@ function renderFrame(alpha = 1): void {
     || (!farmTileSelected
       && selectedItemLifecycleAction(placementContentDefinition, 'place') !== null);
   const interactionTarget = tileToolSelected || placeableSelected ? targetInteractionTile() : null;
+  farmDeedAim = null;
   const farmTarget = farmTileSelected ? interactionTarget : null;
   if (!interfaceHidden && !debugEntitiesHidden && interactionTarget !== null && localMount(snapshot) === null
     && overworldUi.openWindow === null && !chatOverlay.isOpen) {
@@ -5929,7 +5937,12 @@ function renderFrame(alpha = 1): void {
       : placeableSelected && !boatSelected && footprintReference !== undefined
         ? runtimeObjectFootprintTiles(snapshot.content.registry, { ...footprintReference, ...interactionTarget }, 'placement')
         : [interactionTarget];
-    for (const tile of previewTiles) {
+    const store = network.chunkTerrainStore;
+    if (FARM_LAND_OPEN && deedSelected && store !== undefined) {
+      farmDeedAim = farmDeed.at(interactionTarget.tileX, interactionTarget.tileY, farmDeedWorld(store, snapshot.portals, snapshot.homesteads), performance.now());
+      if (farmDeedAim !== null) drawFarmPlot(context, farmDeedAim, (tileX, tileY) => projectionAt(tileX * 16 + 8, (tileY + 1) * 16 - 0.001), cameraX, cameraY, scale);
+      renderItems += 1;
+    } else for (const tile of previewTiles) {
       drawInteractionTileReticle(
         context,
         blocked ? art.uiSkin.selectorDeny : art.uiSkin.selectorNeutral,
@@ -6928,6 +6941,8 @@ function renderFrame(alpha = 1): void {
     overworldUi.drawHud(uiContext);
     delve.drawRun(uiContext);
     questTracker.draw(uiContext);
+    farmDeedCard.update(farmDeedAim?.card ?? null, { width: uiWidth, height: uiHeight, top: 48, bottom: 40 });
+    farmDeedCard.draw(uiContext);
     chatOverlay.draw(uiContext);
     overworldUi.draw(uiContext, false);
     gameFeedback.roots.hud.drawInContext(uiContext, feedbackNow);
