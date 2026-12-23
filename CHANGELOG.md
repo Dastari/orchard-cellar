@@ -4,6 +4,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- Fin's hut, his small dock and the mossy rocks of the camps are drawn anew.
+- Bob's farm is drawn anew: farmhouse, red barn, well, hay, scarecrow, trough, Jane's stone, flower pots, the wooden and white fences and the gate. The fences you build look the same way and meet without gaps.
+- Marlow's and Fin's camps are drawn anew: both tents, the camp fire in its ring of stones with a flame that climbs and throws sparks, the cooking fire with a pot under a tripod, log bench, stump seat, stool, folding chair and fishing rod. The barrels everywhere look the same way.
+- Houses, barns, boulders and boards block the ground they really stand on. You no longer walk into the back of the greenhouse, and no invisible wall stands behind the village barn. You can walk under the village bell.
 - Ready for new animals and people: every movement of a drawing can have its own speed, an animal can show its own pictures when it is hit, and people with a trade can be seen working at their place during their working hours. Everybody who is in the game today moves as before.
 
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
