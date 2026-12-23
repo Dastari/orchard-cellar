@@ -6,7 +6,7 @@ import type { ActorShadowBody } from '@orchard/engine/overworld-art';
 import type { DirectionalCaster } from '@orchard/engine/directional-shadows';
 import type { UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { lightingOwner } from '@orchard/engine/world-lighting-renderer';
-import { terrainProjectedElevationAtFoot, terrainProjectedSortOffset,
+import { terrainLyingMapY, terrainProjectedElevationAtFoot, terrainProjectedSortOffset,
   terrainShadowContactAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
 
 interface GameplayPainterInput {
@@ -86,6 +86,7 @@ export function createGameplayPainter(input: GameplayPainterInput) {
       ...(placed && { place: { x: worldX, projection } }),
       sortIdentity: identity,
       footY: item.footY - projection,
+      mapY: item.mapY ?? (item.depthPhase === 'surface' ? terrainLyingMapY(terrain, worldX, item.footY) : item.footY),
       depthOffset: terrainProjectedSortOffset(elevation),
       elevationLayer: Math.ceil(Math.max(0, elevation - 0.001)),
       depthPhase: item.depthPhase ?? 'entity',

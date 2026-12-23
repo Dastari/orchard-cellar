@@ -181,22 +181,23 @@ export class TravelStage {
       items: names.map(name => ({ footY: 0, tie: `portal:${index}:${name}`, elevationLayer: 0, depthPhase: name === 'ground' ? 'surface' as const : 'entity' as const, draw: () => { if (name === 'door') this.drawDoor(door); else this.drawAir(door, name); } })) };
     return door;
   }
-  enqueue(items: WorldDepthItem[], context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, groundFootY: number, receiver?: TravelStage['receiver']): void {
+  enqueue(items: WorldDepthItem[], context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, groundFootY: number, receiver?: TravelStage['receiver'],
+    mapY?: (worldX: number, drawnFootY: number, level: number, lying: boolean) => number): void {
     this.context = context; this.camera.x = cameraX; this.camera.y = cameraY; this.camera.scale = scale; this.receiver = receiver;
-    const push = (item: Mutable<WorldDepthItem>, footY: number, level: number): void => {
+    const push = (item: Mutable<WorldDepthItem>, footY: number, level: number, x: number, ground?: number): void => {
       const prepared = item as Partial<Mutable<WorldDepthItem>>; delete prepared.sortKey; delete prepared.sortIdentity; delete prepared.debugTie;
-      item.footY = footY; item.elevationLayer = Math.ceil(Math.max(0, level - .001)); item.depthOffset = terrainProjectedSortOffset(level); items.push(item);
+      item.footY = footY; item.elevationLayer = Math.ceil(Math.max(0, level - .001)); item.depthOffset = terrainProjectedSortOffset(level); item.mapY = mapY?.(x, ground ?? footY, level, ground !== undefined); items.push(item);
     };
     for (const door of this.doors) {
-      if (!door.used || door.hidden) continue; const y = door.air.places.ground.y;
+      if (!door.used || door.hidden) continue; const { x, y } = door.air.places.ground;
       // Whoever stands on the threshold stands in front of the door.
-      push(door.items[0]!, groundFootY, door.level); push(door.items[1]!, y - 1, door.level); push(door.items[2]!, y, door.level); push(door.items[3]!, y + SOLES + 1.5, door.level);
+      push(door.items[0]!, groundFootY, door.level, x, y); push(door.items[1]!, y - 1, door.level, x); push(door.items[2]!, y, door.level, x); push(door.items[3]!, y + SOLES + 1.5, door.level, x);
     }
     for (const air of this.airs) {
       if (!air.used || air.hidden) continue; const { ground, caster } = air.view.places;
-      push(air.items[0]!, groundFootY, air.level); push(air.items[1]!, Math.min(ground.y, caster.y) - 1, air.level); push(air.items[2]!, Math.max(ground.y, caster.y + SOLES) + 1.5, air.level);
+      push(air.items[0]!, groundFootY, air.level, ground.x, ground.y); push(air.items[1]!, Math.min(ground.y, caster.y) - 1, air.level, ground.x); push(air.items[2]!, Math.max(ground.y, caster.y + SOLES) + 1.5, air.level, ground.x);
     }
-    for (const shift of this.shifts.values()) if (this.replaces(shift.what.id)) push(shift.item, shift.y - shift.lift + (shift.what.kind === 'door' ? .5 : 0), shift.level);
+    for (const shift of this.shifts.values()) if (this.replaces(shift.what.id)) push(shift.item, shift.y - shift.lift + (shift.what.kind === 'door' ? .5 : 0), shift.level, shift.x);
   }
   private blit(canvas: HTMLCanvasElement, x: number, y: number, anchorX: number, anchorY: number, width: number, height: number): void {
     const { scale } = this.camera, context = this.context!; context.drawImage(canvas, 0, 0, width, height, Math.round(x * scale) - Math.round(this.camera.x * scale) - anchorX * scale, Math.round(y * scale) - Math.round(this.camera.y * scale) - anchorY * scale, width * scale, height * scale);
