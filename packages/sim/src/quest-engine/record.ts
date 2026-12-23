@@ -1,5 +1,5 @@
 import type { ContentRegistry } from '../content/registry.js';
-import { questAcceptBaselines, questGraph, type QuestProgressSource, type QuestState } from '../quests.js';
+import { questAcceptBaselines, questGraph, type QuestProgressSource, type QuestState, type QuestSurroundings } from '../quests.js';
 import type { QuestGoalRun, QuestRun } from './engine.js';
 import { questEnding, questStage, type QuestGoal, type QuestGraph } from './model.js';
 
@@ -13,7 +13,7 @@ export interface QuestRecord {
 
 const graphs = new WeakMap<object, Map<string, QuestGraph | null>>();
 /** The drawing of a quest in the live content, read once for each content. Null when it is not there or retired. */
-export function runtimeQuestGraph(registry: Pick<ContentRegistry, 'npcs' | 'quests'>, questId: string): QuestGraph | null {
+export function runtimeQuestGraph(registry: QuestSurroundings & Pick<ContentRegistry, 'quests'>, questId: string): QuestGraph | null {
   let known = graphs.get(registry);
   if (known === undefined) graphs.set(registry, known = new Map<string, QuestGraph | null>());
   let graph = known.get(questId);

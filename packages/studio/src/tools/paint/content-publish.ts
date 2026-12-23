@@ -11,7 +11,8 @@ const REFUSED: readonly (readonly [RegExp, string])[] = [
 ];
 /** Why the world did not take it, in words. */
 export const contentRefusal = (error: unknown): string => { const said = error instanceof Error ? error.message : String(error); const held = /content_in_use: (.*)/su.exec(said)?.[1];
-  return held !== undefined ? `Players still have it. ${held}.` : REFUSED.find(([code]) => code.test(said))?.[1] ?? said; };
+  const homeless = /person_without_home: (.*)/su.exec(said)?.[1];
+  return held !== undefined ? `Players still have it. ${held}.` : homeless !== undefined ? `${homeless}. Give them another bed under Day.` : REFUSED.find(([code]) => code.test(said))?.[1] ?? said; };
 
 /** What a change is about: the thing or the person itself, or what a recipe makes and a talk belongs to. */
 export function changeSubject(session: ContentSession, diff: DefinitionDiff): { readonly id: string; readonly kind: 'item' | 'person' | 'other'; readonly name: string } {
@@ -47,7 +48,7 @@ export class ContentGoLive {
   sending = false; error: string | null = null; sure = false; chosen: bigint | null = null; #waits: bigint | null = null;
   constructor(readonly screen: ContentPage) {}
   async go(session: ContentSession, words: string): Promise<void> {
-    const { screen } = this, { model } = session, { headRevision } = model.snapshot(), note = words.trim() || changesInWords(session.changes.map(diff => ({ name: changeSubject(session, diff).name })));
+    const { screen } = this, { model } = session, { headRevision } = model.snapshot(), note = words.trim() || changeTitle(session, session.changes);
     this.sending = true; this.error = null; this.#waits = headRevision; screen.app.refresh();
     try { await model.publish(`${this.screen.name}.${crypto.randomUUID()}`, note); this.arrived(); } catch (error: unknown) { this.sending = false; this.#waits = null; this.error = contentRefusal(error); }
     screen.app.refresh();
@@ -64,6 +65,8 @@ export class ContentGoLive {
   }
 }
 
+/** What a change is called in the list. A person with their talk is one name. */
+export const changeTitle = (session: ContentSession, diffs: readonly DefinitionDiff[]): string => { const names = diffs.map(diff => changeSubject(session, diff).name); return changesInWords(names.filter(name => !names.some(other => name === `Talk: ${other}`)).map(name => ({ name }))); };
 /** Things and quests that taking a change back would wipe out. Players may carry them or be in the middle of them, so that is refused here at once. From 0.103.0 on the world looks for the things too, not for quests. */
 export const wipedOut = (diffs: readonly DefinitionDiff[], kind: 'item' | 'quest' = 'item'): readonly string[] => diffs.flatMap(diff => diff.kind === 'delete' && diff.before?.kind === kind ? [definitionName(diff.before, diff.id)] : []);
 
@@ -71,7 +74,7 @@ const count = (many: number, one: string, more: string): string => `${many} ${ma
 const row = (children: UiElement[]): UiElement => ui.flex({ direction: 'row', gap: 4, width: 'grow', align: 'center', shrink: 0 }, children);
 const bad = (screen: ContentPage, error: string): UiElement => ui.studio.note({ id: `${screen.name}.publish.error`, state: 'refused', width: WIDE, title: 'Not live', words: error });
 function changePicture(screen: ContentPage, session: ContentSession, { id, kind }: { readonly id: string; readonly kind: string }): UiStudioPictureSource {
-  const { pictures } = screen.app, person = kind === 'person' ? session.definitions.get(id) : undefined; return kind === 'item' ? pictures.item(id) : person?.kind === 'npc' ? () => pictures.person(person.actorAsset) : { icon: 'bag' };
+  const { pictures } = screen.app, person = kind === 'person' ? session.definitions.get(id) : undefined; return kind === 'item' ? pictures.item(id) : person?.kind === 'npc' ? () => pictures.somebody(person) : { icon: 'bag' };
 }
 function changeRows(screen: ContentPage, session: ContentSession, diffs: readonly DefinitionDiff[], id: string, open: boolean, most: number): UiElement {
   return ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(most, Math.max(1, diffs.length)) * 26) }, diffs.slice(0, 200).map((diff, index) => { const subject = changeSubject(session, diff), opens = open ? screen.opens(diff) : null;
@@ -89,7 +92,7 @@ export function contentPublishWindow(screen: ContentPage, session: ContentSessio
   return window([ui.heading(many === 0 ? 'Nothing has changed' : `${count(many, 'change', 'changes')} to ${screen.about}`), ...(many === 0 ? [ui.text('Change something first.')] : [changeRows(screen, session, state.diffs, `${screen.name}.publish`, true, most),
     ui.fact({ icon: good ? 'check' : 'warn', name: good ? 'The world can read it' : `${count(mend, 'thing', 'things')} to mend first`, value: good ? 'Good' : 'Closed', tone: good ? 'good' : 'bad' }), ...stuck.slice(0, 2).map(({ id, name, many: wrong, show }) => ui.studio.row({ id: `${screen.name}.publish.mend.${id}`, label: name, words: `${count(wrong, 'thing', 'things')} would leave a player stuck`, picture: { icon: 'warn' }, after: 'Show', onPress: show })), ...faults.slice(0, 2).map(({ message }) => ui.text(message, { wrap: true, layout: wide }))]),
     ...(goLive.error ? [bad(screen, goLive.error)] : []), ...(state.engineGate === 'requires_update' ? [bad(screen, 'This Studio is older than the world. Load the page again.')] : []),
-    ...(screen.writable ? many > 0 ? [ui.input({ id: `${screen.name}.publish.note`, label: 'Its name in the list', placeholder: changesInWords(state.diffs.map(diff => ({ name: changeSubject(session, diff).name }))), editor: screen.note, layout: wide }), ui.button({ id: `${screen.name}.publish.go`, label: 'Go live', icon: state.canPublish && good ? 'check' : 'lock', size: 'lg', tone: 'success', layout: wide, disabled: !state.canPublish || !good, onPress: () => { void goLive.go(session, screen.note.snapshot().value); } })] : [] : [ui.text('You may look at everything. To change it you need the right for it.', { wrap: true, layout: wide })]),
+    ...(screen.writable ? many > 0 ? [ui.input({ id: `${screen.name}.publish.note`, label: 'Its name in the list', placeholder: changeTitle(session, state.diffs), editor: screen.note, layout: wide }), ui.button({ id: `${screen.name}.publish.go`, label: 'Go live', icon: state.canPublish && good ? 'check' : 'lock', size: 'lg', tone: 'success', layout: wide, disabled: !state.canPublish || !good, onPress: () => { void goLive.go(session, screen.note.snapshot().value); } })] : [] : [ui.text('You may look at everything. To change it you need the right for it.', { wrap: true, layout: wide })]),
     ui.flex({ direction: 'row', gap: 4, width: 'grow', justify: 'end', shrink: 0 }, [...(many > 0 ? [away] : []), ui.button({ id: `${screen.name}.publish.before`, label: 'Changes before', icon: 'turn', size: 'sm', onPress: () => screen.toggle('before') })])]);
 }
 

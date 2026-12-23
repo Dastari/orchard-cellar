@@ -50,6 +50,12 @@ describe('a bed of a person\'s own', () => {
     expect(residentStep(plan, npc, newRoutine(plan.id), at(12), at(12), true, lookup, collision, () => true)).toMatchObject({ x: npc.x, y: npc.y, wanderDirection: 'idle' });
   });
 
+  it('gives the ferry to whoever works on the other side of the water', () => {
+    const far = { ...tobit, home: { ...tobit.home, spaceId: 0, tileX: 334, tileY: 359 }, day: { bed: free } };
+    expect(planOf(withPeople(far), 'npc:tobit_inkle').home!.ferry).toMatchObject({ inbound: expect.anything(), outbound: expect.anything() });
+    expect(planOf(withPeople({ ...person('npc:willow_smith'), day: { bed: free } }), 'npc:willow_smith').home).not.toHaveProperty('ferry');
+  });
+
   it('is a home too in a room without a door to the island, for those who work in it', () => {
     const inner = withPeople({ ...tobit, home: { spaceId: free.spaceId, tileX: free.tileX, tileY: free.tileY + 2 }, day: { bed: free } });
     const island = [...inner.spaces.values()].find(({ spaceId }) => spaceId === 0)!, room = [...inner.spaces.values()].find(({ spaceId }) => spaceId === free.spaceId)!;

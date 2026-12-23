@@ -1,5 +1,5 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { calendarAtTick, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
+import { calendarAtTick, placeAreas, placeContains, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
   abandonQuestEffects, creditQuestTalk, handInQuest, openQuestGoals, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
@@ -131,13 +131,19 @@ export function questFacts(ctx: Context, s: QuestServices, identity: Identity): 
     const state = ctx.db.player_quest.id.find(questRowId(identity, questId))?.state;
     return state === 'active' || state === 'complete' || state === 'turned_in' ? state : 'available';
   };
+  // Stands still while one step is worked out, and is only looked up when a quest asks.
+  let stands: Place | null | undefined;
+  const inPlace = (id: string): boolean => {
+    const area = placeAreas(s.registry(ctx))(id); stands ??= ctx.db.player_position.identity.find(identity);
+    return area !== undefined && stands !== null && placeContains(area, stands);
+  };
   const bronze = ctx.db.player_wallet.identity.find(identity)?.balanceBronze;
   return {
     ...counts, statistic: (kind, subject) => s.statisticValue(ctx, identity, kind, subject),
     questState: stateOf, questEnding: (questId) => ctx.db.player_quest_run.id.find(questRowId(identity, questId))?.ending,
     ...(bronze === undefined ? {} : { bronze }),
     skillRank: (skill) => s.skillRank(ctx, identity, skill), knowsSpell: (spell) => s.knowsSpell(ctx, identity, spell), knowsRecipe: (recipe) => s.knowsRecipe(ctx, identity, recipe),
-    get minuteOfDay() { return calendar().hour * 60 + calendar().minute; }, get season() { return calendar().season; },
+    get minuteOfDay() { return calendar().hour * 60 + calendar().minute; }, get season() { return calendar().season; }, inPlace,
   };
 }
 
@@ -312,10 +318,29 @@ function lookAtPlaces(ctx: Context, s: QuestServices, place: Place, graph: Quest
     } else if (!inside && present !== null) ctx.db.player_quest_reach_presence.id.delete(id);
   }
 }
-const asksForPlace = (graph: QuestGraph): boolean => graph.stages.some(({ goals }) => goals.some(({ kind }) => kind === 'location'));
-/** Stepping into a place that a goal asks for counts once until the character has left it again. Runs at every step. */
-export function visitQuestPlaces(ctx: Context, s: QuestServices, place: Place, tick: bigint): void {
-  for (const { graph, run } of running(ctx, s, place.identity, asksForPlace)) if (questRecordFromRun(graph, run)?.state === 'active') lookAtPlaces(ctx, s, place, graph, run, tick);
+/** Drawings that never ask where somebody stands are not read at every step. */
+const placeQuests = new WeakMap<QuestGraph, boolean>();
+const asksForPlace = (graph: QuestGraph): boolean => {
+  let asks = placeQuests.get(graph);
+  if (asks === undefined) placeQuests.set(graph, asks = graph.stages.some(({ goals, lines }) => goals.some(({ kind }) => kind === 'location') || JSON.stringify(lines.map(({ conditions }) => conditions)).includes('"inPlace"')));
+  return asks;
+};
+/**
+ * Stepping into a place that a goal asks for counts once until the character has left it again. A line that asks whether
+ * they are at a named place is looked at when they come or go. Runs at every step; `from` is where they stood before.
+ */
+export function visitQuestPlaces(ctx: Context, s: QuestServices, place: Place, tick: bigint, from?: Omit<Place, 'identity'>): void {
+  const area = placeAreas(s.registry(ctx)); let facts: QuestFacts | undefined;
+  for (const { graph, run } of running(ctx, s, place.identity, asksForPlace)) {
+    if (questRecordFromRun(graph, run)?.state === 'active') lookAtPlaces(ctx, s, place, graph, run, tick);
+    const crossed = questTopics(graph, run).some((topic) => { const at = topic.startsWith('place:') ? area(topic.slice('place:'.length)) : undefined; return at !== undefined && (from === undefined || placeContains(at, from) !== placeContains(at, place)); });
+    if (!crossed || moving.has(questRowId(place.identity, graph.id))) continue;
+    // The goal above may have moved the quest already.
+    const now = questRunOf(ctx, place.identity, graph);
+    if (now === null || now.ending !== undefined) continue;
+    const step = refreshQuest(graph, now, facts ??= questFacts(ctx, s, place.identity), tick);
+    if (step.run !== now) { move(ctx, s, { identity: place.identity, graph, tick }, null, step); facts = undefined; }
+  }
 }
 
 /** Small effects the first time a thing happens in a stage, once for each character. */

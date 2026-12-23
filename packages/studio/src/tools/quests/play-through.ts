@@ -1,7 +1,7 @@
 import type { ContentRegistry, SupportedContentDefinition } from '@orchard/sim';
 import { supplyGraph } from '@orchard/sim/living/supply';
 import {
-  answerInQuestTalk, checkQuestGraph, chooseInQuest, handInQuest, openQuestChoices, openQuestTalks, questTalkPage, playQuestRoad, questBeyondToday, questCheckWorld, questDefinitionIssues, questGoalViews, questGraphFromContent, questRoads, questStage, QuestPlayer, refreshQuest, settleQuest, startQuest,
+  answerInQuestTalk, checkQuestGraph, contentPlaces, chooseInQuest, handInQuest, openQuestChoices, openQuestTalks, questTalkPage, playQuestRoad, questBeyondToday, questCheckWorld, questDefinitionIssues, questGoalViews, questGraphFromContent, questRoads, questStage, QuestPlayer, refreshQuest, settleQuest, startQuest,
   type QuestAnswer, type QuestContentDefinition, type QuestGraph, type QuestIssue, type QuestIssueCode, type QuestRun, type QuestStep,
 } from '@orchard/sim/quest-engine';
 import { ASKED } from './board.js';
@@ -15,7 +15,7 @@ export interface QuestFault { readonly at?: string; readonly line?: string; /** 
 export interface QuestRoadPlayed { readonly lines: readonly string[]; readonly name: string; readonly ends: string; readonly pays: string; readonly good: boolean }
 export interface QuestPlayedThrough { readonly faults: readonly QuestFault[]; readonly roads: readonly QuestRoadPlayed[]; /** False when there are more roads than were walked. */ readonly complete: boolean; readonly endings: number }
 
-export const graphOf = (quest: QuestContentDefinition, content: Content): QuestGraph => questGraphFromContent(quest, id => { const npc = content.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; });
+export const graphOf = (quest: QuestContentDefinition, content: Content): QuestGraph => questGraphFromContent(quest, id => { const npc = content.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }, contentPlaces(content));
 
 const reachable = new WeakMap<ContentRegistry, ReadonlySet<string>>();
 /** Everything a player can get somehow. Quests do not change it, so it is worked out once for what is live. */
