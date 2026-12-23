@@ -3139,7 +3139,7 @@ const ship_hold = table(
  * the hold of a ship or a railway wagon. What lies in it are the `placeable_container_cell` rows under `number`. A packed
  * object keeps the number it had as `world_placeable`; everything else counts from `CONTAINER_NUMBER_BASE`. */
 const container = table(
-  { name: 'container' },
+  { name: 'container', indexes: [{ accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] }] },
   {
     id: t.u64().primaryKey().autoInc(),
     number: t.u64().unique(),
@@ -8678,12 +8678,12 @@ export const ownShipHolds = spacetimedb.view(
 );
 
 /** What lies in the filled containers the sender can look into: those they carry, keep in the stash, have in their own
- * ships, see in the chest that is open, or find on either side of their trade. The number is `contents` of the stack that is the container.
+ * ships and freight cars, see in the chest that is open, or find on either side of their trade. The number is `contents` of the stack that is the container.
  * The filled stacks of a hold are here too, under the hold's number, because its list has only the plain goods. */
 export const ownFilledContainerCells = spacetimedb.view(
   { name: 'own_filled_container_cells', public: true },
   t.array(placeable_container_cell.rowType),
-  ctx => filledCellsInSight(ctx.db, ctx.sender, tradeForPlayer(ctx, ctx.sender)?.id),
+  ctx => filledCellsInSight(ctx.db, ctx.sender, tradeForPlayer(ctx, ctx.sender)?.id, accountOf(ctx.sender)),
 );
 
 export const ownActiveHearthStash=spacetimedb.view(
@@ -29113,7 +29113,7 @@ export const activeRailway = spacetimedb.view(
         revision: row?.revision ?? 0,
         snapshotJson: JSON.stringify(
           row ? railSnapshot(JSON.parse(row.stateJson), viewer, account.toHexString(), hold =>
-            [...ctx.db.placeable_container_cell.by_placeable.filter(BigInt(hold))].map(({ index, itemKind }) => ({ place: index, item: itemKind })))
+            [...ctx.db.placeable_container_cell.by_placeable.filter(BigInt(hold))].map(({ index, itemKind, contents }) => ({ place: index, item: itemKind, ...(contents === undefined ? {} : { contents: contents.toString() }) })))
             : { rails: [], cars: [], trains: [] },
         ),
       },

@@ -46,7 +46,7 @@ export function storageWorld({ ship = false, aboard = ship }: { readonly ship?: 
     inventory_migration: plain('identity'), player_survival: plain('identity'), player_stats: plain('identity'), player_public: plain('identity'),
     player_seat: plain('identity'), rail_rider: plain('identity'), rail_network: plain('spaceId'),
     player_container_cell: plain('id', { by_identity: byOwner, by_identity_container: found => [found['identity'], found['container']] }),
-    placeable_container_cell: plain('id', { by_placeable: byPlaceable }), container: plain('id', {}, ['number']),
+    placeable_container_cell: plain('id', { by_placeable: byPlaceable }), container: plain('id', { by_owner: found => found['owner'] }, ['number']),
     world_placeable_slot: plain('id', { by_placeable: byPlaceable }), placeable_container_copy: plain('placeableId'),
     world_placeable: plain('id', { by_carrier: byCarrier }), world_placeable_damage: plain('placeableId'), world_placeable_build: plain('placeableId'),
     object_lifecycle_state: plain('placeableId'), entity_timer: plain('id', { by_entity: found => found['entityId'] }), station_fire: plain('placeableId'),

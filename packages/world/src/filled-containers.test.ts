@@ -263,7 +263,7 @@ describe('a move that is cut off half way', () => {
 
 it('is seen by whoever has it, down to the pouch in the chest in the hold', () => {
   const w = storageWorld({ ship: true, aboard: false }); armful(w); w.call(alice, 'stowCarriedContainer', { boatId: BOAT });
-  const seen = (who: typeof alice, trade?: string) => filledCellsInSight(w.db as never, who as never, trade).map(({ itemKind, quantity }) => `${itemKind}x${quantity}`).sort();
+  const seen = (who: typeof alice, trade?: string) => filledCellsInSight(w.db as never, who as never, trade, who as never).map(({ itemKind, quantity }) => `${itemKind}x${quantity}`).sort();
   expect(seen(alice)).toEqual(['arrowx20', 'chestx1', 'quiver_hunterx1', 'woodx12']);
   expect(seen(bob)).toEqual([]);
   // In a trade the other side sees what is in the pouch, and nothing else.
@@ -271,6 +271,14 @@ it('is seen by whoever has it, down to the pouch in the chest in the hold', () =
   expect(seen(bob, 'trade')).toEqual([]);
   w.call(alice, 'setTradeOfferItem', { tradeId: 'trade', inventoryContainer: 'hotbar', inventoryIndex: 1, tradeSlot: 0, quantity: 1 });
   expect(seen(bob, 'trade')).toEqual(['arrowx3']);
+});
+
+it('is seen in a freight car by the account the car belongs to, whichever of its characters plays', () => {
+  const w = storageWorld(), wagon = { cargo: { slots: FREIGHT_PLACES, stacks: [] } };
+  stowInWagon(w.db as never, wagon as never, row(w.filled('chest', 1n, [wood(5), w.filled('quiver_hunter', 2n, [arrows(3)])])) as never, FREIGHT_PLACES, alice as never);
+  const seen = (keeper: typeof alice) => filledCellsInSight(w.db as never, bob as never, undefined, keeper as never).map(({ itemKind, quantity }) => `${itemKind}x${quantity}`).sort();
+  expect(seen(alice)).toEqual(['arrowx3', 'quiver_hunterx1', 'woodx5']);
+  expect(seen(bob)).toEqual([]);
 });
 
 it('finds every kind of fault', () => {
