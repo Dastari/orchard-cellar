@@ -4,7 +4,7 @@
  *   npm run import:bible -w @orchard/tools -- /path/to/art/hd/out/bible/trees trees nature
  *
  * Every `<asset>.hd2.png` in the folder has an `<asset>.json` beside it with its native size, its anchor and the number
- * of pictures of every frame. The native sprite is the drawing at half size in its own colours, and the drawing itself
+ * of pictures of every frame. It can name a speed (`animationFps`) and a loop (`animationLoop`) for single groups. The native sprite is the drawing at half size in its own colours, and the drawing itself
  * goes beside it as detail art. A sprite that the game has already keeps everything that is not the picture: tags,
  * placement, collision, category. Translucent pixels are always the shadow on the ground.
  */
@@ -14,13 +14,14 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetsRoot, loadPalette } from './assets/load.js';
 import { decodePng } from './assets/png.js';
+import { drawingTiming, type DrawingTiming } from './bible-art-timing.js';
 import { spritePalette } from './sprite-palette.js';
 import { reduceCell, type Cell } from './wardrobe/reduce.js';
 
-interface Drawing {
+interface Drawing extends DrawingTiming {
   readonly size: readonly [number, number];
   readonly anchor: readonly [number, number];
-  readonly frames: Readonly<Record<string, number>>;
+  /** Pictures a second for every group without a speed of its own. */
   readonly fps?: number;
   /** What a new sprite needs and an old one keeps. */
   readonly tags?: readonly string[];
@@ -68,6 +69,7 @@ for (const file of (await readdir(art)).filter(name => name.endsWith('.hd2.png')
     frameKinds: Object.fromEntries(Object.entries(drawing.frames).map(([frame, count]) => [frame, (kept.frameKinds as Record<string, string> | undefined)?.[frame] === 'variant' ? 'variant' : count > 1 ? 'animation' : 'state'])),
     ...(drawing.fps === undefined ? {} : { fps: drawing.fps }),
     ...(old === undefined ? { tags: drawing.tags ?? [], placement: { layer: 'object', footprint: [1, 1], blocksMovement: false, builderAvailable: false, ...drawing.placement } } : {}),
+    ...drawingTiming(name, drawing, old === undefined ? drawing.tags : kept.tags as readonly string[] | undefined),
     ...(shaded ? { bakedShadowColor: SHADOW } : {}),
     sourcePalette: { ...sourcePalette, ...(shaded ? { [shadowCharacter]: SHADOW } : {}) },
     sourcePaletteMode: 'exact', approved: true, importedFrom: file, sourcePath: `packages/assets/detail/${detail}/${file}`,
