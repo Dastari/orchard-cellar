@@ -97,6 +97,15 @@
       },
       {
         "item": "item:grape_seeds"
+      },
+      {
+        "item": "item:fireleaf_seeds"
+      },
+      {
+        "item": "item:moonwort_seeds"
+      },
+      {
+        "item": "item:graveroot_seeds"
       }
     ],
     "currency": {

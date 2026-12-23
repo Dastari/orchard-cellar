@@ -20,7 +20,7 @@ export class StudioFinder {
   #open(): Found[] {
     const { app } = this, map = app.map!;
     return [{ name: 'Main island', words: 'Paint the land, put things down, go live', kind: 'Open', picture: () => app.pictures.terrain(JOB_SAMPLES.ground!), go: () => app.go('map') },
-      ...studioTools(app).map((tool): Found => ({ name: tool.name, words: tool.words, kind: 'Open', picture: tool.picture(app), go: () => { if (tool.name === 'Items') app.go('items'); else if (tool.name === 'Talk') app.go('talk'); else if (tool.name === 'People') app.go('people'); else app.goTo(tool.path); } })),
+      ...studioTools(app).map((tool): Found => ({ name: tool.name, words: tool.words, kind: 'Open', picture: tool.picture(app), go: () => { if (tool.name === 'Items') app.go('items'); else if (tool.name === 'Talk') app.go('talk'); else if (tool.name === 'People') app.go('people'); else if (tool.name === 'Quests') app.go('quests'); else app.goTo(tool.path); } })),
       { name: 'Maps before', words: 'What was live, and the way back', kind: 'Open', picture: { icon: 'turn' }, go: () => { app.go('map'); if (map.panel !== 'before') map.togglePanel('before'); } }];
   }
   #all(): Found[] {
@@ -36,6 +36,7 @@ export class StudioFinder {
       ...map.things().slice(0, 500).map((entry): Found => ({ name: entry.name, words: `${entry.count} on this map`, kind: 'Thing', picture: () => pictures.prefab(entry.prefab), go: open(() => map.chooseThing(entry.prefab)) })),
       ...(studioTools(app).some(({ path }) => path === '/author/dialogue') ? app.talk.session?.people() ?? [] : []).map((person): Found => ({ name: person.displayName, words: 'What they say', kind: 'Talk', picture: () => pictures.somebody(person), go: () => { app.talk.show(person.id); app.go('talk'); } })),
       ...(app.people.session && studioTools(app).some(({ path }) => path === '/author/npcs') ? everybody(app.people.session) : []).map((person): Found => ({ name: person.displayName, words: 'Looks, place and day', kind: 'Person', picture: () => pictures.somebody(person), go: () => { app.people.show(person.id); app.go('people'); } })),
+      ...(studioTools(app).some(({ path }) => path === '/author/quests') ? app.quests.quests() : []).map((quest): Found => ({ name: quest.title, words: 'Its stages, letters and rewards', kind: 'Quest', picture: () => pictures.frame('icon_cf_quest_offer'), go: () => { app.quests.show(quest.id); app.go('quests'); } })),
       ...[...(app.registry?.items.values() ?? [])].map((item): Found => ({ name: item.displayName, words: 'Item', kind: 'Item', picture: pictures.item(item.id), go: () => { app.items.show(item.id); app.go('items'); } })).filter(() => studioTools(app).some(({ path }) => path === '/author/items')),
     ];
   }

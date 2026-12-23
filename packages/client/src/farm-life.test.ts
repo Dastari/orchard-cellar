@@ -30,6 +30,15 @@ describe('farm life prompts', () => {
     both.use(1); expect(both.actions.notReady).toHaveBeenCalledOnce();
     expect(offers({ beekeeping: 1 }, { hives: [{ ...hives[0]!, tileX: 12 }] }).prompts).toEqual([]);
   });
+  it('offers the crystals of a bed to anyone', () => {
+    const bed = { id: 7n, kind: 'crystal_bed', definitionId: 'object:crystal_bed', tileX: 5, tileY: 6, spaceId: 0, processStartTick: 1_000n };
+    const grown = offers({}, { placeables: [bed] });
+    expect(grown.prompts).toEqual(['[E] Gather 5 crystal shards']);
+    grown.use(); expect(grown.actions.gatherHoneycomb).toHaveBeenCalledWith(true, 7n, 'Gathered 5 crystal shards');
+    expect(offers({}, { placeables: [{ ...bed, processStartTick: 8_000n }] }).prompts).toEqual(['[E] Gather 1 crystal shard']);
+    const empty = offers({}, { placeables: [{ ...bed, processStartTick: 9_999n }] });
+    expect(empty.prompts).toEqual(['[E] Look at the crystals']); empty.use(); expect(empty.actions.notReady).toHaveBeenCalledOnce();
+  });
   it('offers wool first, then friendship, for farm animals only', () => {
     const skills = { herd_keeper: 1, animal_friend: 1 };
     expect(offers(skills, { npcs }).prompts).toEqual(['[E] Gather wool from the sheep', '[E] Make friends with the cow']);

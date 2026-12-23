@@ -6,6 +6,7 @@ it('publishes only complete verified data at the exact map/content/CAS revision'
  const {manifest,blobs}=runtimeChunkFixture(),input={manifestJson:JSON.stringify(manifest),contentHash:'content-1',expectedRevision:0};
  const current={mapRevision:3,mapHash:'map-3',contentHash:'content-1',shadowRevision:0};
  expect(validateShadowPublication(input,current,()=>blobs[0])).toEqual(manifest);
+ const seen:string[]=[];validateShadowPublication(input,current,()=>blobs[0],chunk=>seen.push(chunk.contentHash));expect(seen).toEqual(manifest.chunks.map(head=>head.contentHash));
  expect(()=>validateShadowPublication(input,{...current,shadowRevision:1},()=>blobs[0])).toThrow(/revision_conflict/);
  expect(()=>validateShadowPublication(input,{...current,contentHash:'other'},()=>blobs[0])).toThrow(/source_conflict/);
  expect(()=>validateShadowPublication(input,current,()=>undefined)).toThrow(/missing/);

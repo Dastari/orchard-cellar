@@ -34,11 +34,11 @@ it('re-renders without re-uploading when a shadow only moves, and uploads change
 it('separates levels, bounds them, and restores the default target even when drawing fails', () => {
   const { deleted, sink, targets } = setup();
   targets.begin(); expect(targets.field(0, plane(), []).entry).not.toBe(targets.field(1, plane(), []).entry);
-  for (let level = 2; level < 12; level++) { targets.begin(); targets.field(level, plane(), []); }
-  expect(targets.count).toBe(16); expect(targets.bytes).toBe(8 * (16 * 16 + 4 * 4) * 4);
+  for (let level = 2; level < 20; level++) { targets.begin(); targets.field(level, plane(), []); }
+  expect(targets.count).toBe(32); expect(targets.bytes).toBe(16 * (16 * 16 + 4 * 4) * 4);
   sink.draw.mockImplementationOnce(() => { throw new Error('lost'); }); sink.close.mockClear();
-  targets.begin(); expect(() => targets.field(11, plane(), [])).toThrow('lost'); expect(sink.close).toHaveBeenCalledOnce();
-  deleted.length = 0; targets.dispose(); expect(deleted).toHaveLength(24); expect(targets.bytes).toBe(0);
+  targets.begin(); expect(() => targets.field(19, plane(), [])).toThrow('lost'); expect(sink.close).toHaveBeenCalledOnce();
+  deleted.length = 0; targets.dispose(); expect(deleted).toHaveLength(48); expect(targets.bytes).toBe(0);
 });
 it('refuses a plane whose pixels do not cover its size', () => {
   const { targets } = setup(); targets.begin();

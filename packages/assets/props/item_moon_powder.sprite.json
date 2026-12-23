@@ -1,0 +1,67 @@
+{
+  "name": "item_moon_powder",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "......555.......",
+        "......5445......",
+        ".....584665.....",
+        "....548466c5....",
+        "..004486622200..",
+        ".01444888222210.",
+        "09144668222221b0",
+        "0111111221111110",
+        ".09111111111170.",
+        "..0933333aaa70..",
+        "..093333377770..",
+        "...0003337000...",
+        "......0000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#32141e",
+    "1": "#4a1f24",
+    "2": "#6c94c8",
+    "3": "#dc9059",
+    "4": "#dcf0fc",
+    "5": "#141c40",
+    "6": "#a8ccec",
+    "7": "#83402f",
+    "8": "#fff2a0",
+    "9": "#ffe0b8",
+    "a": "#b7653e",
+    "b": "#f3ba83",
+    "c": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_moon_powder.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_moon_powder.hd2.png"
+}

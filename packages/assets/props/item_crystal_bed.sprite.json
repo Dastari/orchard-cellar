@@ -1,0 +1,66 @@
+{
+  "name": "item_crystal_bed",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........000....",
+        ".....0...0440...",
+        "....040.04a90...",
+        "..0.049004a0.0..",
+        ".0400b9004a0040.",
+        ".049049004a0440.",
+        ".04a04a00490b90.",
+        ".10888800880800.",
+        "1555555555555551",
+        ".17773333336661.",
+        ".12222222222221.",
+        ".17773333336661.",
+        ".17773333336661.",
+        ".12222222222221.",
+        "..111111111111.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0c1438",
+    "1": "#32141e",
+    "2": "#83402f",
+    "3": "#dc9059",
+    "4": "#b8e0ff",
+    "5": "#ffe0b8",
+    "6": "#b7653e",
+    "7": "#f3ba83",
+    "8": "#1c2a6c",
+    "9": "#3050a8",
+    "a": "#7cb4f4",
+    "b": "#f4fcff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_crystal_bed.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crystal_bed.hd2.png"
+}

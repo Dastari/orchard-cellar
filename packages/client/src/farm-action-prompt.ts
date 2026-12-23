@@ -7,11 +7,16 @@ export interface FarmActionPromptState {
   readonly compostSelected?: boolean;
   readonly cropComposted?: boolean;
   readonly treeSeedSelected: boolean;
+  /** Why the selected seed cannot go into the ground here. */
+  readonly seedRefusal?: 'crop_needs_daylight' | 'crop_needs_darkness' | null;
+  readonly underground?: boolean;
   readonly soilExists: boolean;
   readonly soilWatered: boolean;
   readonly cropName: string | null;
   readonly cropMature: boolean;
   readonly cropWatered: boolean;
+  /** A night crop by day. */
+  readonly cropAsleep?: boolean;
 }
 
 /** Keeps the displayed farm action aligned with the input path. Tool actions
@@ -38,10 +43,11 @@ export function farmActionPrompt(state: FarmActionPromptState): string | null {
   if (state.selectedTool === 'cultivate' && cropName !== null) return `[F] Dig up ${cropName}`;
   if (cropName !== null) {
     if (state.cropMature) return `[E] Harvest ${cropName}`;
-    return `${cropName} ${state.cropWatered ? 'growing' : 'needs water'}`;
+    return `${cropName} ${!state.cropWatered ? 'needs water' : state.cropAsleep ? 'grows only at night' : 'growing'}`;
   }
+  if (state.seedSelected && state.seedRefusal) return state.seedRefusal === 'crop_needs_darkness' ? 'Plant this in your cellar, without light' : 'This needs daylight';
   if (state.seedSelected && state.treeSeedSelected) return '[F] Plant tree seed';
   if (state.seedSelected) return state.soilExists ? '[F] Plant seeds' : 'Till soil before planting';
-  if (state.selectedTool === 'cultivate') return state.soilExists ? '[F] Restore grass' : '[F] Till soil';
+  if (state.selectedTool === 'cultivate') return state.soilExists ? state.underground ? '[F] Level the soil' : '[F] Restore grass' : '[F] Till soil';
   return null;
 }

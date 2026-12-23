@@ -1,5 +1,5 @@
 import {
-  animalCareAction, ANIMAL_CARE_REACH_FIXED, beehiveHoneycombs, directionUnitVector, farmingSkillEffects, placeableObjectDefinition,
+  animalCareAction, ANIMAL_CARE_REACH_FIXED, beehiveHoneycombs, crystalBedPieces, directionUnitVector, farmingSkillEffects, placeableObjectDefinition,
   runtimeCreatureDefinition, runtimeItemDefinition, TILE_SIZE_FIXED, wildHiveHoneycombs, type ContentRegistry, type Direction,
 } from '@orchard/sim';
 import type { WorldInteraction } from './world-interactions.js';
@@ -35,8 +35,8 @@ export interface FarmLifeActions {
   readonly notReady: (message: string) => void;
 }
 
-/** What E offers a farmer with the right skills: honeycomb from hives, and care for farm animals. Without the skills
- * nothing is offered, so nobody meets a prompt that cannot work. The server decides every action again. */
+/** What E offers a farmer with the right skills: honeycomb from hives, and care for farm animals; and crystals from a bed
+ * to anyone. Without the skills nothing else is offered, so nobody meets a prompt that cannot work. The server decides every action again. */
 export function farmLifeInteractions(view: FarmLifeView, actions: FarmLifeActions): WorldInteraction<never>[] {
   const skills = farmingSkillEffects(view.registry, view.skillRanks);
   const offered: WorldInteraction<never>[] = [];
@@ -44,6 +44,17 @@ export function farmLifeInteractions(view: FarmLifeView, actions: FarmLifeAction
   const offer = (stableId: string, x: number, y: number, prompt: string, activate: () => void) => {
     offered.push({ kind: 'farm-life', stableId, x, y, reachFixed: ANIMAL_CARE_REACH_FIXED, prompt: `[E] ${prompt}`, activate });
   };
+  for (const row of view.placeables) {
+    const bed = row.spaceId !== view.spaceId || row.carriedBy !== undefined || row.processStartTick === undefined ? undefined
+      : placeableObjectDefinition(view.registry, row)?.components.farming?.crystalBed;
+    const x = (row.tileX + 0.5) * TILE_SIZE_FIXED, y = (row.tileY + 0.5) * TILE_SIZE_FIXED;
+    if (bed === undefined || !near(x, y)) continue;
+    const { pieces } = crystalBedPieces(bed, row.processStartTick!, view.authorityTick);
+    const grown = `${pieces} ${(runtimeItemDefinition(view.registry, bed.produce.slice('item:'.length))?.displayName ?? 'crystal').toLowerCase()}${pieces === 1 ? '' : 's'}`;
+    offer(`crystal-bed:${row.id}`, x, y, pieces > 0 ? `Gather ${grown}` : 'Look at the crystals', pieces > 0
+      ? () => actions.gatherHoneycomb(true, row.id, `Gathered ${grown}`)
+      : () => actions.notReady('No crystals yet. They are still growing.'));
+  }
   if (skills.beekeeping) {
     const hive = (kept: boolean, row: FarmPlaceable | FarmHive, combs: number) => {
       const x = row.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y = row.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;

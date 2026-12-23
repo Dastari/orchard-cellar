@@ -6,7 +6,7 @@ import {
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
-  PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
+  PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
   REQUIRED_REJOIN_TABLES,
   WORLD_REJOIN_EXCLUSIONS,
   RETIRED_CHEST_ACCESSORS,
@@ -263,7 +263,7 @@ describe('world rejoin snapshot normalization', () => {
       'worldChest', 'ownActiveChest', 'ownOpenChestSlots',
       'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
       'activeRailway', 'ownWorkshop', 'ownOpenStationFire',
-      'visitedWorkshop', 'visitedMachine',
+      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -360,8 +360,16 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -1) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -2) }))
       .toThrow('invalid_world_rejoin_snapshot');
+  });
+
+  it('accepts the exact exclusion list from before quests had talk of their own', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_QUEST_TALK_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('a9d974bce15414453fb6e0fd938da4c70a10a0997bc367cd7d523cc5bc8dff11');
+    const current = snapshot();
+    const previous = { ...current, exclusions: PRE_QUEST_TALK_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
   it('accepts the exact exclusion list from before visitors saw a workshop', () => {

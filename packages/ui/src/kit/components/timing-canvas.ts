@@ -11,7 +11,7 @@ const reasons: Readonly<Record<string, string>> = {
   'needs-input': 'Add inputs', 'no-fuel': 'Needs fuel', 'output-full': 'Output full',
   'fire-out': 'Fire out', unsealed: 'Seal to start', 'invalid-batch': 'Check batch',
   'invalid-duration': 'Timing unavailable', 'start-pending': 'Start pending',
-  dry: 'Paused: needs water', dormant: 'Dormant until Spring', harvest: 'Ready to harvest',
+  dry: 'Paused: needs water', dormant: 'Dormant until Spring', daylight: 'Grows only at night', harvest: 'Ready to harvest',
   'active-growth': 'Growing', regrowing: 'Regrowing', ripening: 'Ripening',
   'fully-grown': 'Fully grown', 'growth-paused': 'Growth paused',
   'anchor-unavailable': 'Timing unavailable', 'checkpoint-unavailable': 'Timing unavailable',

@@ -1,0 +1,67 @@
+{
+  "name": "item_storm_glass",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        ".....040040.....",
+        "..000c4004c000..",
+        "..0aaa44449990..",
+        "..077777777770..",
+        "..322222111623..",
+        "..322255816623..",
+        "..322551816623..",
+        "..322518811623..",
+        "..325188886623..",
+        "..355511866b23..",
+        "..35555816bb23..",
+        "..311111111113..",
+        "..0aaa44449990..",
+        "..0aaa44449990..",
+        "..000000000000.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#0c1034",
+    "2": "#8cb4ee",
+    "3": "#122a3e",
+    "4": "#b1c6de",
+    "5": "#5278cc",
+    "6": "#304a9c",
+    "7": "#1c4458",
+    "8": "#fff9b4",
+    "9": "#53679a",
+    "a": "#ffffff",
+    "b": "#1a2662",
+    "c": "#1d2140"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_storm_glass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_storm_glass.hd2.png"
+}

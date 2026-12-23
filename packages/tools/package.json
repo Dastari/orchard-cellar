@@ -1,12 +1,13 @@
 {
   "name": "@orchard/tools",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "validate": "tsx src/validate-assets.ts",
+    "art-bible": "tsx src/check-art-bible.ts",
     "content:export": "tsx src/content-export.ts",
     "content:validate": "tsx src/content-export.ts --check",
     "content:measure": "tsx src/content-measure.ts",

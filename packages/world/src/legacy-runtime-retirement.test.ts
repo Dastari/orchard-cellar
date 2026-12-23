@@ -130,7 +130,7 @@ describe('Phase 6 legacy runtime retirement', () => {
   it('routes quest and dialogue authority through the active live content registry', () => {
     expect(worldSource).not.toMatch(/\bquestDefinition\(/gu);
     expect(worldSource).not.toMatch(/\bdialogueDefinition\(/gu);
-    expect(worldSource).toContain('runtimeQuestDefinition(contentRegistry(ctx),');
+    expect(worldSource).toContain('runtimeQuestGraph(contentRegistry(ctx),');
     expect(worldSource).toContain('runtimeDialogueDefinition(contentRegistry(ctx),');
   });
 

@@ -160,7 +160,7 @@ export function generateHearthLobbyLayout(
   };
   for(const rectangle of lobby.carves)carve(...rectangle);
   const elevations=Int16Array.from(blocked,value=>value?1:0);
-  const terrainPlaneBlocked=terrainPlaneCollisionBytesForElevationGrid(width,height,elevations,[],'dungeon_1',{baseDatum:0});
+  const terrainPlaneBlocked=terrainPlaneCollisionBytesForElevationGrid(width,height,elevations,[],'dungeon_1');
   return {width,height,blocked,elevations,terrainPlaneBlocked};
 }
 

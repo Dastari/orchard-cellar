@@ -16,4 +16,5 @@ export default __t.row({
   dialogueId: __t.string().name("dialogue_id"),
   nodeId: __t.string().name("node_id"),
   socialGreeting: __t.string().name("social_greeting"),
+  judgedTick: __t.u64().name("judged_tick"),
 });

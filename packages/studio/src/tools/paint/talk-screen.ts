@@ -31,7 +31,7 @@ export class TalkScreen implements ContentPage {
   /** The draft, as soon as the content of the world has been read and checked. People and what they say are one draft. */
   get session(): TalkSession | null {
     const { controller } = this.app, live = controller.liveAdapter(); if (live === null || studioLiveContentSnapshot(live).mode !== 'ready') return null;
-    const { role } = controller.session.snapshot(), access = ['/author/dialogue', '/author/npcs'].map(path => controller.tools.resolve(path, role)?.access ?? 'hidden'), model = studioPeopleModel(controller, access.includes('write') ? 'write' : access.includes('read_only') ? 'read_only' : 'hidden');
+    const { role } = controller.session.snapshot(), access = ['/author/dialogue', '/author/npcs', '/author/quests'].map(path => controller.tools.resolve(path, role)?.access ?? 'hidden'), model = studioPeopleModel(controller, access.includes('write') ? 'write' : access.includes('read_only') ? 'read_only' : 'hidden');
     if (this.#session?.model !== model) this.#session = new TalkSession(model, () => { this.news = null; this.app.refresh(); });
     return this.#session;
   }
@@ -58,6 +58,8 @@ export class TalkScreen implements ContentPage {
   /** What is typed goes into the draft a moment later, when other things may have changed in it. */
   #now(talk: Talk): Talk { return this.session?.talk(talk.id) ?? talk; }
   settle(): void { this.#fields.settle(); }
+  /** A changed talk can leave a quest that nobody can take. */
+  unready() { return this.app.quests.unready(); }
   /** Changes that the game would not read are not taken, and say why. */
   #change(name: string, values: readonly SupportedContentDefinition[], more = false): boolean {
     const session = this.session!; try { return session.change(name, values.map(value => parseContentDefinition(value.kind, value)), { more }); } catch (error: unknown) { session.error = error instanceof Error ? error.message : String(error); this.app.refresh(); return false; }
