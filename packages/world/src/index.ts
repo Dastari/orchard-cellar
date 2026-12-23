@@ -84,6 +84,7 @@ import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
+import { keepQuestLetters, quest_letters, questWordsOf } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
 import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
@@ -3642,6 +3643,7 @@ const spacetimedb = schema({
   soil_decay_timer,
   // authoring lane 55-B0 registration (additive; preserves every legacy timer).
   entity_timer,
+  quest_letters,
 });
 
 // Everything declared below acts as the character being played, unless it is declared `accountOnly`.
@@ -5829,7 +5831,7 @@ function expeditionPreparationFor(ctx:CarriedInventoryReadContext,identity:World
 
 /** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
 const questServices: QuestServices = {
-  registry: contentRegistry, calendarTick: cropCalendarTick,
+  registry: contentRegistry, words: (ctx) => questWordsOf(ctx.db), calendarTick: cropCalendarTick,
   statisticValue: (ctx, identity, kind, subject) => ctx.db.player_statistic.id.find(playerStatisticRowId(identity.toHexString(), kind, subject))?.value ?? 0n,
   counts: (ctx, identity) => {
     let items: Map<string, number> | undefined, furnishing: ReturnType<typeof residenceFurnishingFor> | undefined, equipment: ReturnType<typeof expeditionPreparationFor> | undefined;
@@ -10974,6 +10976,14 @@ export const stageTown = spacetimedb.reducer(
   }),
 );
 
+/** The words of quests for somebody who may write them. Players are only ever sent what they are being told. */
+export const readQuestLetters = spacetimedb.procedure(
+  { seals: t.array(t.string()) }, t.array(quest_letters.rowType), (ctx, { seals }) => ctx.withTx(tx => {
+    if (!scopesFor(tx).includes('narrative')) throw new SenderError('studio_scope_required:narrative');
+    return seals.flatMap(seal => tx.db.quest_letters.seal.find(seal) ?? []);
+  }),
+);
+
 function requireContentEditor(ctx: WorldReducerContext): void {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (!scopesFor(ctx).some(scope => CONTENT_SCOPES.includes(scope))) throw new SenderError('content_editor_required');
@@ -11012,13 +11022,15 @@ function commitContentPublication(
     throw error;
   }
   const nextRevision = head.revision + 1n;
+  // Everybody is sent the definitions: the words of the quests stay here.
+  const sealed = keepQuestLetters(ctx.db, upserts);
   let plan;
   try {
     plan = planContentPublication(contentDefinitionRows(ctx), nextRevision, {
       packId: LIVE_CONTENT_PACK_ID,
       expectedRevision,
       clientMutationId,
-      upserts,
+      upserts: sealed,
       deletes,
       note,
     }, { restore: auditAction === 'restore_content_revision' });

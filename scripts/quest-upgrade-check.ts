@@ -181,7 +181,8 @@ async function content(): Promise<void> {
   });
   // When the content of before is already that of the release, there is nothing to put in.
   const made = prepareContentHeadCandidate({ capture, captureSha256: artifactSha256(canonicalArtifactBytes(capture)), reviewer: 'trial', changeRequest: 'Throwaway world', reviewedAt: new Date().toISOString() });
-  if (made.upserts.length > 0) await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: made.clientMutationId, upserts: JSON.stringify(made.upserts), deletes: '[]', note: made.note });
+  const { questWordsFrom, withQuestWords } = await import('./quest-letters.js');
+  if (made.upserts.length > 0) await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: made.clientMutationId, upserts: JSON.stringify(withQuestWords(made.upserts, await questWordsFrom(process.env['QUEST_LETTERS_DIR']))), deletes: '[]', note: made.note });
   await until('the content of the release', () => db(OWNER).contentHead.packId.find('live')!.contentHash === made.resultingHead.contentHash); await until('its rows', () => db(OWNER).contentDefinition.id.find(BOOK)?.json.includes('"stages"') === true);
   console.log(`  content: ${made.upserts.length} definitions new, ${made.upserts.filter(({ kind }) => kind === 'quest').length} of them quests`);
   // Half done before the update, finished after it. The harbour was seen before; only Pip is left.
@@ -198,6 +199,41 @@ async function content(): Promise<void> {
 async function restarted(): Promise<void> {
   assert.deepEqual([states(OWNER), states(PLAYER)], kept('states')); assert.deepEqual([runs(OWNER).length, runs(PLAYER).length], kept('runs'));
   assert.deepEqual([BOOK, ARRIVAL].map(id => runOf(PLAYER, id)?.ending ?? quest(PLAYER, id)?.state), ['turned_in', 'turned_in']); console.log(`  after a restart: ${runs(OWNER).length} and ${runs(PLAYER).length} quests stand where they stood`);
+}
+
+/** A quest whose letters nobody can read ahead. Its words are made up. */
+const SAMPLE = 'quest:sample_letters';
+async function letters(): Promise<void> {
+  const page = (id: string, body: string, answers: object[] = []) => ({ id, body, answers }), later = 'A sample that comes later.';
+  const sample = (body: string) => ({
+    id: SAMPLE, kind: 'quest', schemaVersion: 1, title: 'A sample quest', summary: 'Everybody sees this.', giver: 'npc:marlow', start: 'a',
+    offer: { id: 'ask', npc: 'npc:marlow', label: 'A sample to ask about', pages: [page('one', body, [{ id: 'yes', label: 'Sample yes', to: 'two', pulls: { kind: 'accept' } }]), page('two', later)] },
+    stages: [{ id: 'a', goals: [{ id: 'g', kind: 'talk', label: 'Talk to Marlow', npcs: ['npc:marlow'], count: 1 }], lines: [{ id: 'l', to: 'end', trigger: { kind: 'handIn' } }] }], endings: [{ id: 'end', outcome: 'success' }],
+  });
+  const head = () => db(OWNER).contentHead.packId.find('live')!, sent = (i: number) => db(i).contentDefinition.id.find(SAMPLE)?.json ?? '';
+  const publish = async (json: string): Promise<bigint> => {
+    const expectedRevision = head().revision; await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision, clientMutationId: `sample-${expectedRevision}`, upserts: JSON.stringify([{ id: SAMPLE, kind: 'quest', json }]), deletes: '[]', note: 'A sample' });
+    await until('the sample', () => head().revision === expectedRevision + 1n); await until('it at the player', () => db(PLAYER).contentHead.packId.find('live')!.revision === expectedRevision + 1n && sent(PLAYER) === sent(OWNER)); return expectedRevision + 1n;
+  };
+  const sql = async (i: number, table: string): Promise<Response> => fetch(`${target.host}/v1/database/${database}/sql`, { method: 'POST', body: `SELECT * FROM ${table}`, headers: { Authorization: `Bearer ${(JSON.parse(readFileSync(`identity-${i}.json`, 'utf8')) as { token: string }).token}` } });
+  const words = (i: number, seals: string[]) => people[i]!.connection.procedures.readQuestLetters({ seals }), first = 'A sample nobody may read ahead.';
+  await publish(JSON.stringify(sample(first)));
+  const seal = /✉([0-9a-f]{16})/u.exec(sent(PLAYER))?.[1]; assert(seal, 'the words were sent to everybody'); assert.match(sent(PLAYER), /Everybody sees this/u);
+  // What the player holds, all of it, before they have asked: not one of the words.
+  const holds = () => JSON.stringify(Object.values(db(PLAYER) as unknown as Record<string, Partial<Rows<object>>>).flatMap(table => typeof table?.iter === 'function' ? [...table.iter()] : []), (_, value: unknown) => typeof value === 'bigint' ? String(value) : value);
+  assert.doesNotMatch(holds(), /nobody may read|comes later|sample to ask/u);
+  await assert.rejects(words(PLAYER, [seal]), /studio_scope_required/u); assert.equal((await sql(PLAYER, 'quest_letters')).ok, false); assert.equal((await sql(PLAYER, 'content_revision')).ok, false);
+  for (const table of ['content_definition', 'content_revision', 'world_admin_audit']) { const answer = await sql(OWNER, table); assert(answer.ok); assert.doesNotMatch(await answer.text(), /nobody may read ahead/u, table); }
+  const [kept] = await words(OWNER, [seal]); assert.deepEqual([kept?.quest, [...kept?.words ?? []].sort()], [SAMPLE, [first, later, 'A sample to ask about', 'Sample yes'].sort()]);
+  const said = async (): Promise<string> => (await open(PLAYER, 'npc:marlow', SAMPLE)).body;
+  assert.equal(await said(), first); assert.doesNotMatch(holds(), /comes later/u, 'the next letter was sent too early');
+  // Somebody changes one text and sends the marks of the others back, then takes that back.
+  const mixed = sent(OWNER).replace(JSON.stringify(`✉${seal}.${kept!.words.indexOf(first)}`), JSON.stringify('Another sample.')); assert.notEqual(mixed, sent(OWNER));
+  const changed = await publish(mixed); assert(!sent(PLAYER).includes(seal)); assert.equal(await said(), 'Another sample.');
+  await act(OWNER).restoreContentRevision({ revision: changed, expectedRevision: head().revision, clientMutationId: `sample-back-${changed}`, note: 'Back' }); await until('the first words again', () => sent(PLAYER).includes(seal)); assert.equal(await said(), first);
+  await refused(/quest_words_unknown/u, publish(sent(OWNER).replaceAll(seal, '0123456789abcdef')));
+  await act(PLAYER).chooseDialogueOption({ choiceId: answerThat(PLAYER, SAMPLE, 'accept') }); await until('the second letter', () => talkOf(PLAYER)?.page?.body === later); assert.equal(quest(PLAYER, SAMPLE)?.state === undefined, false);
+  console.log('  letters: only marks are sent, one letter at a time is read, an older revision brings its words back');
 }
 
 async function published(): Promise<void> {
@@ -224,7 +260,7 @@ async function published(): Promise<void> {
   }
 }
 
-const parts: Readonly<Record<string, () => Promise<void>>> = { before, updated, content, restarted, published };
+const parts: Readonly<Record<string, () => Promise<void>>> = { before, updated, content, restarted, letters, published };
 try { console.log(phase); await Promise.all([join(OWNER), join(PLAYER)]); await parts[phase]!(); console.log(`PASS ${phase}`); }
 finally { pulses.forEach(clearInterval); for (const { connection } of people) connection.disconnect(); }
 process.exit(0);
