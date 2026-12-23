@@ -97,7 +97,8 @@ export function buildHearthVillageScenery(
     const pivot={ tileX: Math.floor(asset.anchor[0]/16), tileY: Math.floor(asset.anchor[1]/16) };
     const collisionCells=[];
     const decorative=name.startsWith('wildlife_') || name.startsWith('nature_cf_') && !name.includes('_rock_') || name.includes('flowers') || name.startsWith('crop_') || groundScenery(name)||name==='prop_cf_willow_waterfall';
-    const solidWidth=tree ? 1 : !decorative ? Math.ceil(asset.width/16) : 0;
+    // A piece of fence, hedge or wall stands on one tile, however far its picture reaches past it.
+    const solidWidth=tree || /_(boundary|hedge|picket)(_|$)/.test(name) ? 1 : !decorative ? Math.ceil(asset.width/16) : 0;
     const solidRows=name==='prop_cf_hearth_fountain' ? 2 : 1;
     for(let y=0;y<solidRows;y++) for(let x=0;x<solidWidth;x++) collisionCells.push({
       id: `base-${x}-${y}`, tileX: tree ? pivot.tileX : x, tileY: pivot.tileY-y,

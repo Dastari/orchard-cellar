@@ -1,1 +1,90 @@
-{"name":"prop_village_flower_box","category":"props","size":[32,16],"anchor":[24,15],"frameKinds":{"base":"state"},"approved":true,"tags":["village"],"placement":{"layer":"object","footprint":[2,1],"blocksMovement":true,"builderAvailable":false},"importedFrom":"prop_village_flower_box.hd2.png","sourcePath":"packages/assets/detail/village/prop_village_flower_box.hd2.png","sourcePaletteMode":"exact","sourcePalette":{"0":"#0b2532","1":"#0d3340","2":"#1f8449","3":"#240e1c","4":"#26071f","5":"#392a38","6":"#3a0b2e","7":"#3a1018","8":"#42b045","9":"#441038","a":"#54222a","b":"#5a1a1c","c":"#6a1a50","d":"#7c372c","e":"#86d64c","f":"#a95838","g":"#d17f49","h":"#e2cdb0","i":"#f58cbc","j":"#ff6a58","k":"#ffc8dc","l":"#ffcb3a","m":"#fff0e4","n":"#fffaee","o":"#fffbe0","p":"#00000064"},"bakedShadowColor":"#00000064","frames":{"base":[["................................","........................44.999..","..555.......9.7oo7.....4mm4koi..","..nnh590.779kkoool44.444mojioi9.","..nohkki9olkkiclllmjjmjjjj09i9..",".01h1koi1olbii0170jj6jjj00e.0...",".02e21ii1ll11102e1jj1jj1022020..",".321111111111112111111121118033.",".3gggggggggggggggggggggggggggg3.",".3ffffffffffffffffffffffffffffd.",".3ffffffffffffffffffffffffffff3.",".3gggggggggggggggggggggggggggg3.",".3ffffffffffffffffffffffffffffd.",".3ffffffffffffffffffffffffffffd.",".3aaaaaaaaaaaaaaaaaaaaaaaaaaaa3.",".......pppppppppppppppppp......."]]}}
+{
+  "name": "prop_village_flower_box",
+  "category": "props",
+  "size": [
+    36,
+    24
+  ],
+  "anchor": [
+    26,
+    21
+  ],
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "village"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      2,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "importedFrom": "prop_village_flower_box.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_village_flower_box.hd2.png",
+  "sourcePaletteMode": "exact",
+  "sourcePalette": {
+    "0": "#081a26",
+    "1": "#5e4745",
+    "2": "#82675a",
+    "3": "#3d2c33",
+    "4": "#48843f",
+    "5": "#a78a72",
+    "6": "#10363a",
+    "7": "#0a2030",
+    "8": "#1a4e40",
+    "9": "#74a34b",
+    "a": "#2c6a40",
+    "b": "#fbf3de",
+    "c": "#e79a78",
+    "d": "#ead6b6",
+    "e": "#d49a3c",
+    "f": "#c9644f",
+    "g": "#cbb092",
+    "h": "#1f1620",
+    "i": "#edc463",
+    "j": "#efe1c4",
+    "k": "#b06f28",
+    "l": "#a63d3c",
+    "m": "#b59d8a",
+    "n": "#f9cfac",
+    "o": "#fffdf2",
+    "S": "#00000064"
+  },
+  "frames": {
+    "base": [
+      [
+        "....................................",
+        "....................................",
+        "....................................",
+        "....................................",
+        "....................................",
+        ".........00000.0.......000.0........",
+        "....000004994404000000077604000.....",
+        "..009974449647a499a766999644a7700...",
+        "..044o6a66cf7aa66644ie9466ncf44h50..",
+        ".099bj6464cl747bb444ik746acf746880..",
+        "..06be844784467bjm46768aa7ae4686g0..",
+        "..077884688477666747778a67a47881d0..",
+        "..0gd22h585555555575555555d2222dg0..",
+        "..05222222222222221111112222111550..",
+        "..05111111111111111111222222111150..",
+        "..05533333333333333333333333333550SS",
+        "..05222222112222222222221111111150SS",
+        "..05222222222211111111111111111550SS",
+        "..05533333333333333333333333333550SS",
+        "...000000000000000000000000000000SS.",
+        "....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..",
+        "....................................",
+        "....................................",
+        "...................................."
+      ]
+    ]
+  },
+  "bakedShadowColor": "#00000064"
+}
