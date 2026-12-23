@@ -14,8 +14,7 @@ import { lunarNightWeightAtProgress, unifiedDecorationLightReceiver } from '@orc
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
-import { litHouseLights, windowsLitAt } from '@orchard/engine/window-lights';
-import { LEGACY_LANDMARK_ASSET_NAMES } from '@orchard/engine/legacy-landmark-assets';
+import { litHouseLights, litLandmarkLights, windowsLitAt } from '@orchard/engine/window-lights';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
 import { drawFarmMiniature, farmGroundTiles } from './farm-miniature.js';
@@ -307,7 +306,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       && survivalDecorationResource(decoration, snapshot.content.registry) !== null) continue;
     if (collectLights && !decoration.landmark?.quarterTurns) {
-      for (const glow of litHouseLights((LEGACY_LANDMARK_ASSET_NAMES as Readonly<Record<string, string>>)[decoration.kind], decorationX, decorationY, windowsLit, decoration.landmark?.flipX)) {
+      for (const glow of litLandmarkLights(decoration.kind, decorationX, decorationY, windowsLit, decoration.landmark?.flipX)) {
         pointLights.push(projectedLight(glow, decorationY));
       }
     }

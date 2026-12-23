@@ -1,4 +1,5 @@
 import { streetlampState } from '@orchard/sim/streetlamp';
+import { LEGACY_LANDMARK_ASSET_NAMES } from './legacy-landmark-assets.js';
 import type { PointLight } from './lighting.js';
 
 /** Houses with a second drawing, `on`, in which a lamp burns behind the windows, and where that light comes from:
@@ -22,3 +23,7 @@ export function litHouseLights(assetName: string | undefined, x: number, y: numb
     worldX: x + (flipX ? -dx : dx), worldY: y + dy, receiverDirectionWorldY: y, radiusTiles, strengthPerMille: 900, color: { r: 255, g: 178, b: 92 },
   }));
 }
+
+/** The same for a house that stands on the map as a landmark, by the kind of the landmark. */
+export const litLandmarkLights = (kind: string, x: number, y: number, windowsLit: boolean, flipX = false): PointLight[] =>
+  litHouseLights((LEGACY_LANDMARK_ASSET_NAMES as Readonly<Record<string, string>>)[kind], x, y, windowsLit, flipX);
