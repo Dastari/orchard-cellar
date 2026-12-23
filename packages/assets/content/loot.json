@@ -3741,6 +3741,69 @@
     ]
   },
   {
+    "id": "loot:resource_wild_fireleaf",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "fireleaf",
+            "weight": 1,
+            "target": {
+              "item": "item:fireleaf",
+              "min": 3,
+              "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_wild_graveroot",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "graveroot",
+            "weight": 1,
+            "target": {
+              "item": "item:graveroot",
+              "min": 3,
+              "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:resource_wild_moonwort",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "moonwort",
+            "weight": 1,
+            "target": {
+              "item": "item:moonwort",
+              "min": 3,
+              "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:wildlife_chicken",
     "kind": "loot",
     "schemaVersion": 1,

@@ -93,17 +93,8 @@ describe('authored hoe and watering-can lifecycle authority', () => {
       "'crops_uprooted'",
       'grantSkillExperience(',
     ]) expect(mutation, legacyMechanic).toContain(legacyMechanic);
-    // Tutorial thoughts remain one-shot, active-quest-owned narrative triggers.
-    for (const narrativeGate of [
-      "if (quest.state !== 'active') continue",
-      'runtimeQuestDefinition(contentRegistry(ctx), quest.questId)',
-      "trigger.event === 'water_crop' && trigger.subjectKind === cropRow.cropKind",
-      'if (ctx.db.player_quest_flag.id.find(flagId) !== null) continue',
-      'ctx.db.player_quest_flag.insert({ id: flagId, identity: ctx.sender, flag: trigger.id })',
-      'body: trigger.body',
-      'tone: trigger.tone',
-      'expiresTick: clock.authorityTick + BigInt(trigger.durationTicks)',
-    ]) expect(mutation, narrativeGate).toContain(narrativeGate);
+    // What a quest makes of it, once for each player, is tested in `quest-runs.test.ts`.
+    expect(mutation).toContain("if (cropRow !== null) questMoment(ctx, questServices, 'water_crop', cropRow.cropKind, clock.authorityTick)");
   });
 
   it('routes keyboard and pointer actions through generic useSelected and retires old reducers', () => {

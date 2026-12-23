@@ -1,0 +1,80 @@
+import { SenderError, t } from 'spacetimedb/server';
+import {
+  answerInQuestTalk, openQuestTalks, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
+  type QuestTalkOpening, type QuestTalkPlace,
+} from '@orchard/sim/quest-engine';
+import type { WorldReducerContext as Context } from './index.js';
+import { acceptQuest, creditQuestSpeaker, moveQuest, questFacts, questRefusal, questRunOf, running, type QuestServices } from './quest-runs.js';
+
+/**
+ * What people say for a quest. Design: wiki `Roadmap/Quest System`, "Talk".
+ *
+ * A player speaks with one person at a time (`active_dialogue`). While they are in the person's own menu, the talks of
+ * their quests stand in it. While they are in one of those talks, the row names its page. The world works out what each
+ * player sees and sends only that, so nobody can read ahead.
+ */
+interface Speaking { readonly npcId: bigint; readonly nodeId: string }
+
+export const questTalkRow = t.row('QuestTalkShown', {
+  npcId: t.u64(), nodeId: t.string(),
+  /** Stands above the answers of the person's own menu. */
+  menu: t.array(t.object('QuestTalkMenuEntry', { id: t.string(), label: t.string(), sign: t.option(t.string()) })),
+  page: t.option(t.object('QuestTalkPageShown', {
+    speaker: t.string(), body: t.string(),
+    answers: t.array(t.object('QuestTalkAnswerShown', { id: t.string(), label: t.string(), tone: t.option(t.string()), lacks: t.option(t.string()), final: t.bool() })),
+  })),
+});
+
+function placeOf(ctx: Context, s: QuestServices, questId: string, tick: () => bigint): QuestTalkPlace | null {
+  const graph = runtimeQuestGraph(s.registry(ctx), questId);
+  return graph === null ? null : { graph, run: questRunOf(ctx, ctx.sender, graph), offered: graph.offer !== undefined && questRefusal(ctx, s, ctx.sender, graph, graph.repeat?.kind === 'afterTicks' ? tick() : 0n) === null };
+}
+/** Who waits for something first, then who has something to say, then who has a new quest. */
+const rank = ({ talk, sign }: QuestTalkOpening): number => sign === 'offer' ? 3 : sign === undefined ? 2 : talk.goals === 'done' ? 0 : 1;
+
+/** The talks of all quests that this person has for the player now. */
+export function questMenu(ctx: Context, s: QuestServices, npcId: bigint, tick: () => bigint): readonly (QuestTalkOpening & { readonly questId: string })[] {
+  const facts = questFacts(ctx, s, ctx.sender), registry = s.registry(ctx), found: (QuestTalkOpening & { questId: string })[] = [];
+  const add = (place: QuestTalkPlace): void => { for (const opening of openQuestTalks(place, facts, npcId)) found.push({ ...opening, questId: place.graph.id }); };
+  for (const { graph, run } of running(ctx, s, ctx.sender, ({ stages }) => stages.some(({ talks }) => talks?.some((talk) => talk.npcId === npcId)))) add({ graph, run, offered: false });
+  for (const { id, offer, retired } of registry.quests.values()) {
+    if (offer === undefined || retired === true) continue;
+    const graph = runtimeQuestGraph(registry, id.slice('quest:'.length));
+    if (graph?.offer?.npcId !== npcId) continue;
+    const place = placeOf(ctx, s, graph.id, tick);
+    if (place?.offered === true) add(place);
+  }
+  return found.sort((a, b) => rank(a) - rank(b));
+}
+
+/** What the player who speaks with somebody sees of their quests. The clock is read only when a quest waits for it. */
+export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }: Speaking, inMenu: boolean, tick: () => bigint) {
+  const at = readQuestTalkNode(nodeId);
+  if (at === null) return { npcId, nodeId, page: undefined, menu: !inMenu ? [] : questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })) };
+  const place = placeOf(ctx, s, at.questId, tick), page = place && questTalkPage(place, at.talkId, at.pageId ?? '', questFacts(ctx, s, ctx.sender));
+  const name = [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '';
+  return { npcId, nodeId, menu: [], page: {
+    // The quest can be changed while somebody is in the middle of this talk.
+    speaker: page?.speaker ?? name, body: page?.body ?? 'There is nothing more to say about this.',
+    answers: (page?.answers ?? []).map(({ id, label, tone, lacks, final }) => ({ id, label, tone: tone as string | undefined, lacks, final: final === true })),
+  } };
+}
+
+/** The player picks a talk in the menu, or an answer in a talk. Says where the talk is then: null when it is over. */
+export function chooseInQuestTalk(ctx: Context, s: QuestServices, { npcId, nodeId }: Speaking, menuNode: string, choiceId: string, tick: bigint): { readonly nodeId: string | null; readonly questAction?: 'accept' | 'turn_in' } {
+  const now = () => tick;
+  const at = readQuestTalkNode(nodeId);
+  if (at === null) {
+    const picked = readQuestTalkNode(choiceId), entry = nodeId !== menuNode || picked === null ? undefined : questMenu(ctx, s, npcId, now).find(({ questId, talk }) => questId === picked.questId && talk.id === picked.talkId);
+    if (entry === undefined) throw new SenderError('dialogue_choice_unavailable');
+    return { nodeId: questTalkNode(entry.questId, entry.talk.id, entry.talk.pages[0]!.id) };
+  }
+  const place = placeOf(ctx, s, at.questId, now);
+  if (place === null) throw new SenderError('quest_not_found');
+  const said = answerInQuestTalk(place, at.talkId, at.pageId ?? '', choiceId, questFacts(ctx, s, ctx.sender), tick);
+  if (!said.ok) throw new SenderError(said.reason === 'quest_answer_unavailable' ? 'dialogue_choice_unavailable' : said.reason);
+  if (said.accept === true) { acceptQuest(ctx, s, at.questId, tick); creditQuestSpeaker(ctx, s, at.questId, npcId, tick); }
+  if (said.step !== undefined) moveQuest(ctx, s, place.graph, said.step, tick);
+  const questAction = said.accept === true ? 'accept' : said.step?.changes.some((change) => change.kind === 'ended' && change.outcome === 'success') === true ? 'turn_in' : undefined;
+  return { nodeId: said.to === null ? null : said.to === QUEST_TALK_MENU ? menuNode : questTalkNode(at.questId, at.talkId, said.to), ...(questAction === undefined ? {} : { questAction }) };
+}

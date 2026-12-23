@@ -291,50 +291,36 @@ describe('NPC/dialogue/quest content definitions', () => {
       }],
     };
     const sourceResourceQuest = bootstrapQuestDefinitions()
-      .find((definition) => definition.world?.personalResource !== undefined)!;
+      .find((definition) => definition.id === 'quest:fisherman_first_catch')!;
     const resourceQuest = parseQuestDefinition({
       ...sourceResourceQuest,
       id: 'quest:harbour_lesson',
       giver: npc.id,
-      world: {
-        personalResource: {
-          ...sourceResourceQuest.world!.personalResource!,
-          resourceId: '2990000100',
-          spaceId: space.spaceId,
-          tileX: 8,
-          tileY: 7,
-        },
-      },
+      stages: sourceResourceQuest.stages.map((stage) => ({ ...stage, goals: stage.goals.map((goal) => goal.kind !== 'statistic' ? goal
+        : { ...goal, ownResource: { ...goal.ownResource!, resourceId: '2990000100', spaceId: space.spaceId, tileX: 8, tileY: 7 } }) })),
     });
     const sourceSurfaceQuest = bootstrapQuestDefinitions()
-      .find((definition) => definition.world?.surfaceItemsOnAccept !== undefined)!;
+      .find((definition) => definition.id === 'quest:marlow_important_book')!;
+    const onDesk = (surfaceId: string) => sourceSurfaceQuest.onStart!.map((effect) => effect.kind === 'placeSurfaceItem' ? { ...effect, surfaceId, slot: 1 } : effect);
     const surfaceQuest = parseQuestDefinition({
       ...sourceSurfaceQuest,
       id: 'quest:archive_errand',
       giver: npc.id,
-      world: {
-        surfaceItemsOnAccept: [{
-          ...sourceSurfaceQuest.world!.surfaceItemsOnAccept![0]!,
-          surfaceId: space.surfaces[0]!.id,
-          slot: 1,
-        }],
-      },
+      onStart: onDesk(space.surfaces[0]!.id),
     });
     const report = validateContentDefinitions([
       ...bootstrapContentDefinitions(), npc, space, resourceQuest, surfaceQuest,
     ]);
     expect(report.errors).toEqual([]);
-    expect(resourceQuest.world?.personalResource?.resourceId).toBe('2990000100');
-    expect(surfaceQuest.world?.surfaceItemsOnAccept?.[0]?.surfaceId).toBe('4990000100');
+    expect(resourceQuest.stages[0]!.goals[0]).toMatchObject({ ownResource: { resourceId: '2990000100' } });
+    expect(surfaceQuest.onStart).toMatchObject([{ surfaceId: '4990000100' }]);
 
-    const dangling = { ...surfaceQuest, world: {
-      surfaceItemsOnAccept: [{ ...surfaceQuest.world!.surfaceItemsOnAccept![0]!, surfaceId: '4999999999' }],
-    } };
+    const dangling = { ...surfaceQuest, onStart: onDesk('4999999999') };
     expect(validateContentDefinitions([
       ...bootstrapContentDefinitions(), npc, space, resourceQuest, dangling,
     ]).errors).toContainEqual(expect.objectContaining({
       definitionId: surfaceQuest.id,
-      path: 'world.surfaceItemsOnAccept[0].surfaceId',
+      path: 'onStart[0].surfaceId',
       code: 'unresolved_reference',
     }));
   });

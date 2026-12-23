@@ -1219,7 +1219,7 @@ export function survivalTerrainPlaneCollisionBytes(seed: number): Uint8Array {
           blocked[contourLevel * stride + tileIndex] = 1;
         }
         if (!plan.faceLayers.some((face) => face.direct && face.blocksMovement)) continue;
-        const projectedTileY = tileY - contourLevel * projectedRows;
+        const projectedTileY = tileY - projectedRows; // as in terrain-plane-collision.ts: the same at every step
         if (projectedTileY < 0) continue;
         blocked[(contourLevel - 1) * stride
           + projectedTileY * SURVIVAL_WORLD_SIZE + tileX] = 1;

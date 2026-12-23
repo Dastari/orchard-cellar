@@ -103,10 +103,12 @@ function uprightRows(casters: readonly PreparedCaster[]): Map<number, PreparedCa
   return rows;
 }
 
+/** Kept bytes of shadow coverage and of resolved light, all levels and camera windows together. */
+const COVERAGE_BUDGET = 8 * 1024 * 1024, RASTER_BUDGET = 16 * 1024 * 1024;
 interface CachedRaster {
   readonly signature: readonly number[]; readonly raster: ReceiverLightRaster;
   plane: CoveragePlane | null; planeVersion: number; skyRevision: number;
-  localRevision: string | number;
+  localRevision: string | number; usedFrame: number;
 }
 interface PendingGeometry {
   readonly id: number; readonly key: number; readonly sun: CelestialSource; readonly moon: CelestialSource;
@@ -552,6 +554,12 @@ export class CelestialReceiverScene {
     }
     return resolveReceiverLight(this.skyValue, receiver.receiver, 1 - sun, 1 - moon, local, contact);
   }
+  /** A frame may draw with every level it has asked for, and the next frame wants the same ones. A tall
+   * mountain on a large screen needs more than the budget, so only levels out of use make room; a caller
+   * that never starts a new frame is held at four budgets. */
+  private evictable(bucket: readonly { readonly usedFrame: number }[], bytes: number, budget: number): boolean {
+    return bytes > budget * 4 || bucket.every((entry) => entry.usedFrame < this.frame - 1);
+  }
   private coverage(left: number, top: number, width: number, height: number, receiverHeight: number, step: number): CoveragePlane {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 || step <= 0 || width * height > 4_194_304) throw new Error('invalid_receiver_raster_bounds');
     const key = this.key.reset().add(left).add(top).add(width).add(height).add(receiverHeight).add(step);
@@ -560,15 +568,15 @@ export class CelestialReceiverScene {
     if (coverage === undefined) {
       // Reserve room for a target, next target, fade origin and blend.
       const bytes = width * height * 3;
-      if (bytes * 4 > 8 * 1024 * 1024) throw new Error('directional_coverage_budget_exceeded');
-      while (this.coverageBytes + bytes * 4 > 8 * 1024 * 1024 || this.coverageCount >= 64) {
-        const oldest = this.coverageFields.keys().next().value;
-        if (oldest === undefined) break;
-        for (const entry of this.coverageFields.get(oldest)!) {
+      if (bytes * 4 > COVERAGE_BUDGET) throw new Error('directional_coverage_budget_exceeded');
+      for (const [hash, bucket] of this.coverageFields) {
+        if (this.coverageBytes + bytes * 4 <= COVERAGE_BUDGET && this.coverageCount < 64) break;
+        if (!this.evictable(bucket, this.coverageBytes, COVERAGE_BUDGET)) continue;
+        for (const entry of bucket) {
           this.coverageBytes -= entry.bytes; this.coverageCount--;
           if (this.recycledCoverage.length < 4) this.recycledCoverage.push(entry.target);
         }
-        this.coverageFields.delete(oldest);
+        this.coverageFields.delete(hash);
       }
       let target: ReceiverCoverageChannels | undefined;
       for (let i = this.recycledCoverage.length - 1; i >= 0; i--) {
@@ -616,22 +624,23 @@ export class CelestialReceiverScene {
     const key = this.key.reset().add(left).add(top).add(width).add(height).add(receiverHeight).add(step);
     const hash = this.lookupKey(key.hash);
     let entry = this.rasters.get(hash)?.find((entry) => key.matches(entry.signature));
+    if (entry !== undefined) entry.usedFrame = this.frame;
     if (entry !== undefined && entry.plane === plane && entry.planeVersion === plane.fixedVersion
       && entry.skyRevision === this.skyRevision && entry.localRevision === localRevision) return entry.raster;
     if (entry === undefined) {
       const signature = key.copy();
       const bytes = width * height * 8;
-      if (bytes > 16 * 1024 * 1024) throw new Error('receiver_raster_budget_exceeded');
-      while (this.rasterBytes + bytes > 16 * 1024 * 1024 || this.rasterCount >= 64) {
-        const oldest = this.rasters.keys().next().value;
-        if (oldest === undefined) break;
-        for (const old of this.rasters.get(oldest)!) {
+      if (bytes > RASTER_BUDGET) throw new Error('receiver_raster_budget_exceeded');
+      for (const [hash, bucket] of this.rasters) {
+        if (this.rasterBytes + bytes <= RASTER_BUDGET && this.rasterCount < 64) break;
+        if (!this.evictable(bucket, this.rasterBytes, RASTER_BUDGET)) continue;
+        for (const old of bucket) {
           this.rasterBytes -= old.raster.pixels.byteLength + old.raster.local.byteLength; this.rasterCount--;
           if (this.recycledRasterArrays.length < 8) {
             this.recycledRasterArrays.push(old.raster.pixels, old.raster.local);
           }
         }
-        this.rasters.delete(oldest);
+        this.rasters.delete(hash);
       }
       const needed = width * height * 4;
       const takeRasterArray = (): Uint8ClampedArray<ArrayBuffer> => {
@@ -642,7 +651,7 @@ export class CelestialReceiverScene {
       };
       entry = { signature, raster: { left, top, width, height, step, pixels: takeRasterArray(),
         local: takeRasterArray(), revision: 0, localVersion: 0 },
-        plane: null, planeVersion: -1, skyRevision: -1, localRevision: Number.NaN };
+        plane: null, planeVersion: -1, skyRevision: -1, localRevision: Number.NaN, usedFrame: this.frame };
       const bucket = this.rasters.get(hash);
       if (bucket === undefined) this.rasters.set(hash, [entry]); else bucket.push(entry);
       this.rasterBytes += bytes; this.rasterCount++;

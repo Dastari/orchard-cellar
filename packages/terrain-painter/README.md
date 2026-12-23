@@ -1,0 +1,10 @@
+# Terrain painter
+
+Paints the picture of one map square of 16 x 16 tiles (512 px): bytes in, bytes out, the same bits in every
+browser and in Node. It runs where the map is made (Studio, the publisher), never in a player's game.
+
+- `src/cliffs/*.mjs` come unchanged from the art workshop. Fix a painter there, then copy the files again.
+- `src/index.ts` is the only door. A new painter gets its own folder, `.d.mts` types, golden squares and an export here.
+- `src/cliffs/data/golden.json` holds eight squares and the hash of their pictures. A change of a pixel needs a
+  higher `VERSION` in `square.mjs` (it is part of a picture's name) and new hashes:
+  `node packages/terrain-painter/src/cliffs/golden.mjs --write` in the workshop, where its test map lies.

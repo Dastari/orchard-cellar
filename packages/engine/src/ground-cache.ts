@@ -5,6 +5,7 @@ import { authoredFarmlandRuleLayersAt } from './terrain-sampling.js';
 import { terrainContains, terrainIndexAt, terrainTileBounds } from './terrain-index.js';
 import {hearthDoorwayFeatures} from './hearth-doorway.js';
 import {residenceWallAt} from './residence-wall.js';
+import { paintRoomPlanChunk } from './room-plan-painter.js';
 import { groundLightSource } from './ground-light-source.js';
 import { worldAssetFrameSource, worldAssetPresentationKey, inheritWorldAssetPresentation } from './world-asset-presentation.js';
 import {
@@ -27,6 +28,7 @@ import {
   type SurvivalBiome,
 } from "@orchard/sim";
 import type { OverworldArt } from "./overworld-art.js";
+import { CINDERWAKE_SHEET, cinderwakeGroundFrame } from './cinderwake-terrain.js';
 import { pavingLayersAt } from './paving-ground.js';
 import type { LoadedAsset } from '@orchard/ui';
 import { selectAtlasFrame, snapRectForContext, worldArt, worldArtVersion, drawArt } from '@orchard/ui';
@@ -509,6 +511,7 @@ export function groundAssetForTile(
   biome: SurvivalBiome,
 ): LoadedAsset {
   const index = terrainIndexAt(terrain, tileX, tileY);
+  if (cinderwakeGroundFrame(biome, tileX, tileY) !== null && art.terrainAssets[CINDERWAKE_SHEET]) return art.terrainAssets[CINDERWAKE_SHEET]!;
   const native=authoredCliffGroundLayerAt(terrain,tileX,tileY);
   if(native&&art.terrainAssets[native.assetId])return art.terrainAssets[native.assetId]!;
   if (terrain.authoredSurfaces?.[index] === 'cave_floor') {
@@ -584,6 +587,7 @@ export class GroundChunkCache {
   private artGeneration = lazyArtReadyGeneration();
   private terrainKey = "";
   private residenceTerrain: TerrainArray | undefined;
+  private roomPlan: TerrainArray['roomPlan'];
   private presentationKey = "original";
   private presentationContext: CanvasRenderingContext2D | null = null;
   /** Canvas pixels per native pixel of newly painted chunks: 2 while the world is drawn at 2 or more. */
@@ -646,8 +650,9 @@ export class GroundChunkCache {
   private prepareTerrain(terrain: TerrainArray): void {
     const key = `${terrain.spaceId}:${terrain.generator ?? "unknown"}:${terrain.width}x${terrain.height}:${terrain.seed}:${terrain.version}:${terrain.rogueRoomRevision ?? ''}`;
     const residence=terrain.generator==='residence'?terrain:undefined;
-    if (key === this.terrainKey && residence===this.residenceTerrain) return;
+    if (key === this.terrainKey && residence===this.residenceTerrain && terrain.roomPlan === this.roomPlan) return;
     this.terrainKey = key;
+    this.roomPlan = terrain.roomPlan;
     this.residenceTerrain=residence;
     this.waiting.clear();
     this.chunks.clear();
@@ -941,6 +946,10 @@ export class GroundChunkCache {
     }
     if (this.presentationContext !== null) inheritWorldAssetPresentation(this.presentationContext, context);
     context.imageSmoothingEnabled = false;
+    if (terrain.roomPlan !== undefined) {
+      paintRoomPlanChunk(context, terrain.roomPlan, chunkX, chunkY, density);
+      return canvas;
+    }
     const firstTileX = chunkX * SURVIVAL_CHUNK_TILES;
     const firstTileY = chunkY * SURVIVAL_CHUNK_TILES;
     const cellarPatchCache = new Map<string, 0 | 1 | null>();
@@ -1141,7 +1150,8 @@ export class GroundChunkCache {
         const base = groundAssetForTile(art, terrain, tileX, tileY, biome);
         const interiorFloor = terrain.authoredSurfaces?.[index] === 'cave_floor';
         const nativeGround=authoredCliffGroundLayerAt(terrain,tileX,tileY);
-        const nativeFrame=nativeGround&&art.terrainAssets[nativeGround.assetId]===base?nativeGround.frame:null;
+        const cinderwake = base === art.terrainAssets[CINDERWAKE_SHEET] ? cinderwakeGroundFrame(biome, tileX, tileY) : null;
+        const nativeFrame=cinderwake!==null?cinderwake:nativeGround&&art.terrainAssets[nativeGround.assetId]===base?nativeGround.frame:null;
         const baseFrame = nativeFrame ?? (
           interiorFloor ? (base === art.caveFloorMiddle ? 0 : (tileY % 3)*3+tileX%3) : biome === 'paving'
             ? terrain.dirtTerraces[index]?46:(tileY % 2) * 2 + tileX % 2

@@ -21,7 +21,7 @@ export interface CanvasSink {
   valid(): void;
 }
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
-const COMPOSITES: ReadonlySet<string> = new Set(['source-over', 'source-atop', 'multiply', 'lighter']);
+const COMPOSITES: ReadonlySet<string> = new Set(['source-over', 'source-atop', 'multiply', 'lighter', 'color-dodge']);
 const initialState = (): CanvasState => ({ matrix: IDENTITY, alpha: 1, composite: 'source-over', smooth: false, fill: '#000000', clip: null,
   filter: null, filterText: 'none', vector: DEFAULT_VECTOR_STYLE });
 

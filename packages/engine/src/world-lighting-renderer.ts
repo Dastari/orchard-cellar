@@ -1,5 +1,5 @@
 import { renderOperationCounters, type AssetFrameSource } from '@orchard/ui';
-import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim';
+import { FIXED_UNITS_PER_PIXEL, TERRAIN_LEVEL_COUNT } from '@orchard/sim';
 import type { CelestialLighting } from './celestial-lighting.js';
 import { groundedSpriteCaster, type DirectionalCaster } from './directional-shadows.js';
 import type { LightOcclusionMap } from './light-occlusion.js';
@@ -124,7 +124,7 @@ export class WorldLightingRenderer {
   private plane(level: number): Plane {
     const existing = this.planes.get(level);
     if (existing !== undefined) return existing;
-    if (this.planes.size >= 8) throw new Error('world_receiver_plane_budget_exceeded');
+    if (this.planes.size >= TERRAIN_LEVEL_COUNT) throw new Error('world_receiver_plane_budget_exceeded');
     const { left, top, width, height, step } = this.window(level);
     const mergeStarted = performance.now();
     // Projection is constant across this entire receiver plane. Resolving
@@ -147,7 +147,7 @@ export class WorldLightingRenderer {
     const { width, height, raster } = plane;
     let upload = this.uploads.get(level);
     if (upload === undefined) {
-      if (this.uploads.size >= 8) {
+      if (this.uploads.size >= TERRAIN_LEVEL_COUNT) {
         const first = this.uploads.keys().next().value!;
         const old = this.uploads.get(first)!; old.canvas.width = old.canvas.height = 0; this.uploads.delete(first);
       }

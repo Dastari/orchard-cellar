@@ -228,6 +228,7 @@ import ShipFreightReducer from "./ship_freight_reducer";
 import SitHearthFurnitureReducer from "./sit_hearth_furniture_reducer";
 import SkipRogueRewardReducer from "./skip_rogue_reward_reducer";
 import SortMenuContainerReducer from "./sort_menu_container_reducer";
+import StageTerrainPicturesReducer from "./stage_terrain_pictures_reducer";
 import StageTownReducer from "./stage_town_reducer";
 import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
@@ -279,6 +280,7 @@ import * as PreviousLiveMapsProcedure from "./previous_live_maps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
 import * as ReadStagedTownProcedure from "./read_staged_town_procedure";
+import * as ReadTerrainPictureProcedure from "./read_terrain_picture_procedure";
 import * as ReadTownActivationProcedure from "./read_town_activation_procedure";
 import * as ReadWorldChunkBlobProcedure from "./read_world_chunk_blob_procedure";
 import * as StudioScopeReceiptProcedure from "./studio_scope_receipt_procedure";
@@ -350,6 +352,7 @@ import OwnPlayerContainerCellsRow from "./own_player_container_cells_table";
 import OwnPlayerIndustryRow from "./own_player_industry_table";
 import OwnPlayerPredictionRow from "./own_player_prediction_table";
 import OwnPlayerQuestBaselinesRow from "./own_player_quest_baselines_table";
+import OwnPlayerQuestRunsRow from "./own_player_quest_runs_table";
 import OwnPlayerQuestsRow from "./own_player_quests_table";
 import OwnPlayerSkillNodesRow from "./own_player_skill_nodes_table";
 import OwnPlayerSkillTracksRow from "./own_player_skill_tracks_table";
@@ -357,6 +360,7 @@ import OwnPlayerSpawnRow from "./own_player_spawn_table";
 import OwnPlayerStatisticMilestonesRow from "./own_player_statistic_milestones_table";
 import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
+import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
 import OwnRogueRewardOffersRow from "./own_rogue_reward_offers_table";
 import OwnRogueRoomExitsRow from "./own_rogue_room_exits_table";
@@ -1521,6 +1525,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerQuestBaselinesRow),
+  ownPlayerQuestRuns: __table({
+    name: 'own_player_quest_runs',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPlayerQuestRunsRow),
   ownPlayerQuests: __table({
     name: 'own_player_quests',
     indexes: [
@@ -1570,6 +1581,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerThoughtRow),
+  ownQuestTalk: __table({
+    name: 'own_quest_talk',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnQuestTalkRow),
   ownQuestWorldItems: __table({
     name: 'own_quest_world_items',
     indexes: [
@@ -1936,6 +1954,7 @@ const reducersSchema = __reducers(
   __reducerSchema("sit_hearth_furniture", SitHearthFurnitureReducer),
   __reducerSchema("skip_rogue_reward", SkipRogueRewardReducer),
   __reducerSchema("sort_menu_container", SortMenuContainerReducer),
+  __reducerSchema("stage_terrain_pictures", StageTerrainPicturesReducer),
   __reducerSchema("stage_town", StageTownReducer),
   __reducerSchema("stage_world_chunk_blob", StageWorldChunkBlobReducer),
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
@@ -1989,6 +2008,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
   __procedureSchema("read_staged_town", ReadStagedTownProcedure.params, ReadStagedTownProcedure.returnType),
+  __procedureSchema("read_terrain_picture", ReadTerrainPictureProcedure.params, ReadTerrainPictureProcedure.returnType),
   __procedureSchema("read_town_activation", ReadTownActivationProcedure.params, ReadTownActivationProcedure.returnType),
   __procedureSchema("read_world_chunk_blob", ReadWorldChunkBlobProcedure.params, ReadWorldChunkBlobProcedure.returnType),
   __procedureSchema("studio_scope_receipt", StudioScopeReceiptProcedure.params, StudioScopeReceiptProcedure.returnType),

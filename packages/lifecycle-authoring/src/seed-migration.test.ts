@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import {
   bootstrapContentRegistry,
   runtimeCropDefinitionForSeed,
+  runtimeQuestDefinition,
   type Handler,
   type ReadOnlySnapshot,
 } from '@orchard/sim';
@@ -34,7 +35,7 @@ describe('authored seed migration', () => {
     const expectedIds: ReadonlySet<string> = new Set(expected);
     const handlers = source.handlers.filter((handler) => handler.source.includes('plantSeed:'));
     expect(handlers.map((handler) => handler.itemId)).toEqual(expected);
-    expect(handlers).toHaveLength(27);
+    expect(handlers).toHaveLength(30);
     for (const handler of handlers) {
       expect(handler.event).toBe('onUse');
       expect(handler.triggers).toEqual(['place']);
@@ -60,7 +61,7 @@ describe('authored seed migration', () => {
     expect(definition).toMatchObject({
       kind: 'bob_fast_strawberry', harvestItemKind: 'strawberry', growthTicks: 600n,
     });
-    expect(registry.quests.get('quest:farmer_bob_fast_strawberries')?.objectives)
+    expect(runtimeQuestDefinition(registry, 'farmer_bob_fast_strawberries')?.objectives)
       .toContainEqual(expect.objectContaining({
         kind: 'statistic', statisticKind: 'crops_harvested', subjectKind: definition?.harvestItemKind,
       }));

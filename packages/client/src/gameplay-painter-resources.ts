@@ -5,6 +5,7 @@ import { naturalObjectId } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
 import { runtimeItemDefinition, runtimeItemHasTag, runtimeResourceDefinition, runtimeIsRecoverableProjectileItem } from '@orchard/sim/content/runtime';
 import { cropGrowthAt } from '@orchard/sim/crops';
+import { resourceIsOpen } from '@orchard/sim/wild-plants';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
@@ -227,6 +228,13 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         }
         if (definition.interaction.mode === 'gather') {
           if (resource.depleted) return;
+          if (definition.wild !== undefined) {
+            // A wild herb is the grown plant of its crop. Closed, it looks like the plant before it opens.
+            drawOverworldCrop(context, art, resolvedVisual.asset.slice('crop_cf_'.length),
+              resourceIsOpen(snapshot.content.registry, resource, renderAuthorityTick + cropCalendarOffsetForSnapshot(snapshot)) ? 3 : 2,
+              resourceX, resourceY, cameraX, cameraY, scale * visualScale);
+            return;
+          }
           drawAuthoredResourceVisual(
             context, art, resolvedVisual, 'mature', resourceX, resourceY,
             cameraX, cameraY, scale * visualScale,

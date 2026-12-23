@@ -3,7 +3,7 @@ import { decodeWorldChunk, type WorldChunk, type WorldChunkManifest } from '@orc
 
 export function validateShadowPublication(input: { manifestJson: string; contentHash: string; expectedRevision: number },
   current: { mapRevision: number; mapHash: string; contentHash: string; shadowRevision: number },
-  readBlob: (hash: string) => Uint8Array | undefined): WorldChunkManifest {
+  readBlob: (hash: string) => Uint8Array | undefined, onChunk?: (chunk: WorldChunk) => void): WorldChunkManifest {
   if (input.manifestJson.length > 1024 * 1024) throw new Error('chunk_manifest_too_large');
   const manifest = validateRuntimeManifest(JSON.parse(input.manifestJson));
   if (input.expectedRevision !== current.shadowRevision) throw new Error('chunk_shadow_revision_conflict');
@@ -16,7 +16,8 @@ export function validateShadowPublication(input: { manifestJson: string; content
     if (!bytes) throw new Error('chunk_shadow_blob_missing');
     // The decoded chunk is validated and discarded immediately; borrow avoids copying
     // every channel array (~28 MiB per 169-chunk publication).
-    verifyRuntimeChunk(bytes, manifest, head.cx, head.cy, readBlob, 'borrow');
+    const chunk = verifyRuntimeChunk(bytes, manifest, head.cx, head.cy, readBlob, 'borrow');
+    onChunk?.(chunk);
   }
   return manifest;
 }

@@ -1932,5 +1932,346 @@
     "statistics": {
       "depletion": "tree"
     }
+  },
+  {
+    "id": "resource:wild_fireleaf",
+    "kind": "resource",
+    "schemaVersion": 1,
+    "displayName": "Wild Fireleaf",
+    "runtimeKind": "wild_fireleaf",
+    "tags": [
+      "world.resource",
+      "resource.gatherable",
+      "resource.wild_herb"
+    ],
+    "visual": {
+      "kind": "gatherable",
+      "asset": "crop_cf_fireleaf"
+    },
+    "collision": {
+      "blocksMovement": false,
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -16,
+        "bottom": -1
+      }
+    },
+    "target": {
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -16,
+        "bottom": -1
+      }
+    },
+    "interaction": {
+      "mode": "gather",
+      "event": "use",
+      "pickupLabel": "Fireleaf"
+    },
+    "health": {
+      "initial": 1
+    },
+    "loot": "loot:resource_wild_fireleaf",
+    "wild": {
+      "sites": [
+        [
+          "8700000001",
+          660,
+          193
+        ],
+        [
+          "8700000002",
+          664,
+          199
+        ],
+        [
+          "8700000003",
+          660,
+          203
+        ],
+        [
+          "8700000004",
+          655,
+          201
+        ],
+        [
+          "8700000005",
+          653,
+          210
+        ],
+        [
+          "8700000006",
+          648,
+          199
+        ],
+        [
+          "8700000007",
+          668,
+          202
+        ],
+        [
+          "8700000008",
+          652,
+          202
+        ],
+        [
+          "8700000009",
+          654,
+          193
+        ],
+        [
+          "8700000010",
+          645,
+          194
+        ],
+        [
+          "8700000011",
+          656,
+          196
+        ],
+        [
+          "8700000012",
+          649,
+          209
+        ]
+      ],
+      "regrowTicks": 18000
+    },
+    "discovery": {
+      "kind": "none"
+    },
+    "statistics": {
+      "depletion": "gatherable"
+    }
+  },
+  {
+    "id": "resource:wild_graveroot",
+    "kind": "resource",
+    "schemaVersion": 1,
+    "displayName": "Wild Graveroot",
+    "runtimeKind": "wild_graveroot",
+    "tags": [
+      "world.resource",
+      "resource.gatherable",
+      "resource.wild_herb"
+    ],
+    "visual": {
+      "kind": "gatherable",
+      "asset": "crop_cf_graveroot"
+    },
+    "collision": {
+      "blocksMovement": false,
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -16,
+        "bottom": -1
+      }
+    },
+    "target": {
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -16,
+        "bottom": -1
+      }
+    },
+    "interaction": {
+      "mode": "gather",
+      "event": "use",
+      "pickupLabel": "Graveroot"
+    },
+    "health": {
+      "initial": 1
+    },
+    "loot": "loot:resource_wild_graveroot",
+    "wild": {
+      "sites": [
+        [
+          "8700000025",
+          298,
+          458
+        ],
+        [
+          "8700000026",
+          308,
+          448
+        ],
+        [
+          "8700000027",
+          287,
+          456
+        ],
+        [
+          "8700000028",
+          296,
+          455
+        ],
+        [
+          "8700000029",
+          311,
+          453
+        ],
+        [
+          "8700000030",
+          306,
+          441
+        ],
+        [
+          "8700000031",
+          300,
+          452
+        ],
+        [
+          "8700000032",
+          294,
+          449
+        ],
+        [
+          "8700000033",
+          301,
+          441
+        ],
+        [
+          "8700000034",
+          306,
+          457
+        ],
+        [
+          "8700000035",
+          300,
+          446
+        ],
+        [
+          "8700000036",
+          293,
+          455
+        ]
+      ],
+      "regrowTicks": 18000,
+      "opens": "night"
+    },
+    "discovery": {
+      "kind": "none"
+    },
+    "statistics": {
+      "depletion": "gatherable"
+    }
+  },
+  {
+    "id": "resource:wild_moonwort",
+    "kind": "resource",
+    "schemaVersion": 1,
+    "displayName": "Wild Moonwort",
+    "runtimeKind": "wild_moonwort",
+    "tags": [
+      "world.resource",
+      "resource.gatherable",
+      "resource.wild_herb"
+    ],
+    "visual": {
+      "kind": "gatherable",
+      "asset": "crop_cf_moonwort"
+    },
+    "collision": {
+      "blocksMovement": false,
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -16,
+        "bottom": -1
+      }
+    },
+    "target": {
+      "footprint": {
+        "left": -8,
+        "right": 7,
+        "top": -16,
+        "bottom": -1
+      }
+    },
+    "interaction": {
+      "mode": "gather",
+      "event": "use",
+      "pickupLabel": "Moonwort"
+    },
+    "health": {
+      "initial": 1
+    },
+    "loot": "loot:resource_wild_moonwort",
+    "wild": {
+      "sites": [
+        [
+          "8700000013",
+          474,
+          506
+        ],
+        [
+          "8700000014",
+          463,
+          504
+        ],
+        [
+          "8700000015",
+          473,
+          503
+        ],
+        [
+          "8700000016",
+          483,
+          516
+        ],
+        [
+          "8700000017",
+          487,
+          514
+        ],
+        [
+          "8700000018",
+          494,
+          510
+        ],
+        [
+          "8700000019",
+          486,
+          509
+        ],
+        [
+          "8700000020",
+          489,
+          519
+        ],
+        [
+          "8700000021",
+          467,
+          505
+        ],
+        [
+          "8700000022",
+          479,
+          511
+        ],
+        [
+          "8700000023",
+          494,
+          514
+        ],
+        [
+          "8700000024",
+          470,
+          506
+        ]
+      ],
+      "regrowTicks": 18000,
+      "opens": "night"
+    },
+    "discovery": {
+      "kind": "none"
+    },
+    "statistics": {
+      "depletion": "gatherable"
+    }
   }
 ]

@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { parseSpaceContentDefinition } from './content/world-definition.js';
+import { positionCollides } from './movement.js';
+import { curveBoxes, roomPlanCollision, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanProblems, roomPlanRescueTile, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, type RoomPlan } from './room-plan.js';
+import { FIXED_UNITS_PER_PIXEL, type CollisionMap } from './state.js';
+
+const TOWER = 65_518;
+const room = (shapes: RoomPlan['rooms'][number]['shapes'], id = 'room') => ({ id, shapes, height: 48, wall: 'panelled', floor: 'boards' }) as const;
+const collides = (map: CollisionMap, x: number, y: number) => positionCollides({ x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL }, map);
+/** Everywhere the foot box can walk, pixel by pixel, from a starting point. */
+function walk(map: CollisionMap, startX: number, startY: number) {
+  const size = map.width * 16, seen = new Uint8Array(size * size), queue = [startY * size + startX], rim: [number, number][] = [];
+  seen[queue[0]!] = 1;
+  let places = 0, outside = false;
+  while (queue.length > 0) {
+    const at = queue.pop()!, x = at % size, y = Math.floor(at / size);
+    places += 1;
+    let edge = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const X = x + dx, Y = y + dy;
+      if (X < 8 || Y < 8 || X >= size - 8 || Y >= size - 8) { outside = true; continue; }
+      if (seen[Y * size + X] === 1) continue;
+      if (collides(map, X, Y)) { edge = true; continue; }
+      seen[Y * size + X] = 1; queue.push(Y * size + X);
+    }
+    if (edge) rim.push([x, y]);
+  }
+  return { places, outside, rim, reached: (x: number, y: number) => seen[y * size + x] === 1 };
+}
+/** The four corners of the foot box round a position, in pixels, found by asking the collision itself. */
+const FOOT = (() => {
+  const wall = (left: number, top: number, right: number, bottom: number): CollisionMap => ({ width: 8, height: 8, blocked: new Uint8Array(64), obstacles: [{
+    left: left * FIXED_UNITS_PER_PIXEL, top: top * FIXED_UNITS_PER_PIXEL, right: right * FIXED_UNITS_PER_PIXEL - 1, bottom: bottom * FIXED_UNITS_PER_PIXEL - 1 }] });
+  const hit = Array.from({ length: 41 }, (_, i) => i - 20);
+  const across = hit.filter(d => collides(wall(64 + d, 0, 65 + d, 128), 64, 64)), down = hit.filter(d => collides(wall(0, 64 + d, 128, 65 + d), 64, 64));
+  const [left, right, top, bottom] = [across[0]!, across.at(-1)! + 1, down[0]!, down.at(-1)! + 1];
+  return [[left, top], [right, top], [left, bottom], [right, bottom]] as const;
+})();
+
+describe('round floor plans', () => {
+  it.each([[7, 56], [11, 88], [15, 120]])('keeps feet within two pixels of a round wall %i tiles across', (_tiles, radius) => {
+    const plan: RoomPlan = { arrival: [9, 9], exit: [9, 9], rooms: [room([[160, 160, radius]])], doors: [] };
+    expect(roomPlanProblems(plan, 20)).toEqual([]);
+    const map = roomPlanCollision(plan, 20), result = walk(map, 160, 160);
+    expect(result.outside).toBe(false);
+    let over = -Infinity, gap = -Infinity;
+    for (const [x, y] of result.rim) {
+      const far = Math.max(...FOOT.map(([dx, dy]) => Math.hypot(x + dx - 160, y + dy - 160) - radius));
+      over = Math.max(over, far); gap = Math.max(gap, -far);
+    }
+    expect(over).toBeLessThanOrEqual(2.05);
+    expect(gap).toBeLessThanOrEqual(2.05);
+  });
+
+  it('leaves no open pocket outside the circle where somebody could be put', () => {
+    const map = roomPlanCollision({ arrival: [9, 9], exit: [9, 9], rooms: [room([[160, 160, 88]])], doors: [] }, 20);
+    for (let y = 8; y < 312; y += 2) for (let x = 8; x < 312; x += 2)
+      if (Math.hypot(x - 160, y - 160) > 100) expect(collides(map, x, y), `${x},${y}`).toBe(true);
+  });
+
+  it('covers the whole ring behind a curve', () => {
+    const boxes = curveBoxes(88);
+    for (let a = 0; a < 720; a += 1) for (const r of [90, 96, 100]) {
+      const x = Math.cos(a * Math.PI / 360) * r, y = Math.sin(a * Math.PI / 360) * r;
+      expect(boxes.some(([left, top, right, bottom]) => x >= left && x < right && y >= top && y < bottom), `${a},${r}`).toBe(true);
+    }
+  });
+
+  it('opens one shape into another: a square room with a round end', () => {
+    const plan: RoomPlan = { arrival: [12, 9], exit: [12, 9], rooms: [room([[160, 96, 280, 224], [160, 160, 64]])], doors: [] };
+    const map = roomPlanCollision(plan, 20), result = walk(map, 240, 160);
+    expect(result.reached(110, 160)).toBe(true);
+    expect(result.outside).toBe(false);
+  });
+
+  it('says what is wrong with a plan', () => {
+    const good: RoomPlan = { arrival: [9, 9], exit: [9, 9], rooms: [room([[160, 160, 88]])], doors: [] };
+    expect(roomPlanProblems({ ...good, exit: [2, 2] }, 20)).toEqual(['exit: stands in a wall']);
+    expect(roomPlanProblems({ ...good, rooms: [room([[160, 160, 20]])] }, 20)[0]).toContain('radius of 32');
+    expect(roomPlanProblems({ ...good, rooms: [room([[60, 160, 88]])] }, 20)[0]).toContain('too close to the edge');
+    expect(roomPlanProblems({ ...good, rooms: [...good.rooms, ...good.rooms] }, 20)[0]).toContain('two rooms have this name');
+    expect(roomPlanProblems({ ...good, rooms: [{ ...good.rooms[0]!, inlays: [{ look: 'teal_runner', shape: [160, 160, 30] }] }] }, 20)[0]).toContain('another shape');
+  });
+
+  it('refuses a wall or floor nobody can paint', () => {
+    const space = { ...bootstrapContentRegistry().spaces.get('space:mage_tower_ground')! };
+    const plan = space.roomPlan!;
+    expect(() => parseSpaceContentDefinition({ ...space, roomPlan: { ...plan, rooms: [{ ...plan.rooms[0]!, wall: 'marzipan' }] } })).toThrow(/expected one of/u);
+  });
+});
+
+describe('the ground floor of the mage tower', () => {
+  const registry = bootstrapContentRegistry(), plan = roomPlanForSpace(registry, TOWER)!.plan, map = roomPlanCollisionForSpace(registry, TOWER)!;
+  const middle = ([x, y]: readonly [number, number]) => [x * 16 + 8, y * 16 + 8] as const;
+
+  it('lets a visitor walk from the door mat into every room and out again, and nowhere else', () => {
+    const result = walk(map, ...middle(plan.arrival));
+    expect(result.outside).toBe(false);
+    expect(result.reached(...middle(plan.exit))).toBe(true);
+    // Furniture may stand on the very middle, so any spot round it will do.
+    for (const shape of roomPlanShapes(plan)) {
+      const [x, y] = shape.length === 3 ? shape : [Math.round((shape[0] + shape[2]) / 2), Math.round((shape[1] + shape[3]) / 2)];
+      const near = Array.from({ length: 49 }, (_, i) => [x + (i % 7 - 3) * 12, y + (Math.floor(i / 7) - 3) * 12] as const).filter(([a, b]) => roomShapeDistance(shape, a, b) < 0);
+      expect(near.some(([a, b]) => result.reached(a, b)), `${shape.join(',')}`).toBe(true);
+    }
+    // No corner of the foot box gets deeper into any wall than two pixels.
+    const shapes = roomPlanShapes(plan);
+    for (const [x, y] of result.rim) for (const [dx, dy] of FOOT)
+      expect(Math.min(...shapes.map(shape => roomShapeDistance(shape, x + dx, y + dy)))).toBeLessThanOrEqual(2.05);
+  });
+
+  it('is closed to visitors: only the owner may enter, and no door leads there from the island', () => {
+    const space = registry.spaces.get('space:mage_tower_ground')!;
+    expect(space.ownerOnly).toBe(true);
+    const doors = [...registry.spaces.values()].flatMap(entry => entry.portals ?? []).filter(portal => portal.toSpace === space.id);
+    expect(doors.map(door => door.fromSpace)).toEqual(['space:debug_flat']);
+  });
+
+  it('brings somebody saved inside a wall back to the door mat', () => {
+    const at = (x: number, y: number) => ({ spaceId: TOWER, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL });
+    expect(roomPlanRescueTile(registry, at(30, 30))).toEqual({ tileX: 21, tileY: 15 });
+    expect(roomPlanRescueTile(registry, at(128, 150))).toBeNull();
+    expect(roomPlanRescueTile(registry, { ...at(30, 30), spaceId: 0 })).toBeNull();
+  });
+});
+
+describe('solid parts and posts', () => {
+  const inside = (boxes: ReturnType<typeof roomPlanWallBoxes>, x: number, y: number) => boxes.some(([left, top, right, bottom]) => x >= left && x < right && y >= top && y < bottom);
+  const room = { id: 'room', shapes: [[32, 80, 160, 208]] as const, solid: [[64, 128, 128, 144]] as const, height: 48, wall: 'stone', floor: 'slate' } as const;
+  it('blocks a pillar in a room and leaves the floor round it open', () => {
+    const boxes = roomPlanWallBoxes({ arrival: [3, 6], exit: [3, 6], rooms: [room], doors: [] });
+    expect(inside(boxes, 96, 136)).toBe(true);
+    for (const [x, y] of [[96, 120], [96, 150], [60, 136], [132, 136]] as const) expect(inside(boxes, x, y)).toBe(false);
+  });
+  it('leads a doorway through a solid part, between its posts', () => {
+    const boxes = roomPlanWallBoxes({ arrival: [3, 6], exit: [3, 6], rooms: [room], doors: [{ bounds: [80, 128, 112, 144], floor: 'slate', posts: 'front' }] });
+    expect(inside(boxes, 96, 136)).toBe(false); expect(inside(boxes, 82, 136)).toBe(true); expect(inside(boxes, 110, 136)).toBe(true);
+  });
+});

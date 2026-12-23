@@ -1,0 +1,71 @@
+{
+  "name": "item_ichor_vial",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......4444......",
+        ".....4f8994.....",
+        "......4884......",
+        "......7557......",
+        ".....7gaac7.....",
+        ".....055550.....",
+        ".....06d550.....",
+        ".....063110.....",
+        "....03611120....",
+        "...0661112320...",
+        "...0311122230...",
+        "...0111122230...",
+        "...011e222330...",
+        "....01222330....",
+        ".....0b33b0.....",
+        "......0000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#20271f",
+    "2": "#0f1311",
+    "3": "#4c5846",
+    "4": "#2a1626",
+    "5": "#1c4458",
+    "6": "#ffffff",
+    "7": "#100f20",
+    "8": "#3b2230",
+    "9": "#977059",
+    "a": "#5b6789",
+    "b": "#86ccc8",
+    "c": "#3c4366",
+    "d": "#2f6f80",
+    "e": "#c0ccb0",
+    "f": "#fff3d6",
+    "g": "#b9c7d8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_ichor_vial.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_ichor_vial.hd2.png"
+}

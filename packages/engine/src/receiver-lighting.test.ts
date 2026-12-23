@@ -174,6 +174,34 @@ describe('retained static and moving receiver coverage', () => {
     expect(scene.rasterizeCached(1, 0, 0, 64, 64, 0, 4).pixels).toEqual(adopted.rasterize(0, 0, 64, 64, 0, 4).pixels);
   });
 
+  it('keeps every level of a tall mountain on a large screen, and forgets them once out of view', () => {
+    // 1920 x 1080 world pixels with their margin: sixteen levels need more than the budget.
+    const scene = new CelestialReceiverScene(4), width = 528, height = 304, levels = Array.from({ length: 16 }, (_, level) => level);
+    const local = (level: number) => () => ({ r: level * 16, g: 255 - level * 16, b: 7 });
+    const frame = (left: number, wanted: readonly number[]) => {
+      scene.prepareSplit(sky, fixed, [], 1);
+      return wanted.map((level) => scene.rasterizeCached(1, left, 0, width, height, level * 4, 4, local(level)));
+    };
+    const first = frame(0, levels);
+    // No level's bytes were handed on to another level of the same frame.
+    expect(new Set(first.map((raster) => raster.pixels)).size).toBe(16);
+    for (const level of levels) expect(first[level]!.local.subarray(0, 3)).toEqual(new Uint8ClampedArray([level * 16, 255 - level * 16, 7]));
+    const { rgbMerges, staticCoverageBuilds } = scene.diagnostics;
+    expect(frame(0, levels)).toEqual(first);
+    expect(scene.diagnostics).toMatchObject({ rgbMerges, staticCoverageBuilds });
+    for (let step = 1; step < 6; step++) frame(step * 64, [0]);
+    expect(scene.retainedRasterBytes).toBeLessThanOrEqual(16 * 1024 * 1024);
+    expect(scene.retainedCoverageBytes).toBeLessThanOrEqual(8 * 1024 * 1024);
+  });
+
+  it('holds a caller that never starts a new frame at four budgets', () => {
+    const scene = new CelestialReceiverScene(4), width = 528, height = 304;
+    scene.prepareSplit(sky, fixed, [], 1);
+    for (let left = 0; left < 80; left++) scene.rasterizeCached(1, left * 64, 0, width, height, 0, 4);
+    expect(scene.retainedRasterBytes).toBeLessThanOrEqual(4 * 16 * 1024 * 1024 + width * height * 8);
+    expect(scene.retainedCoverageBytes).toBeLessThanOrEqual(4 * 8 * 1024 * 1024 + width * height * 3);
+  });
+
   it('cancels height preparation when a moving generation changes and releases every retained byte', async () => {
     const scene = new CelestialReceiverScene(4);
     scene.prepareSplit(sky, Array.from({ length: 12 }, (_, index) => ({ ...fixed[0]!, worldX: index * 16 })), [moving], 1);

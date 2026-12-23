@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TERRAIN_ELEVATION_LIMIT } from '@orchard/sim/terrain-elevation';
 import { TileLightmap } from './lighting.js';
 import type { TerrainArray } from './terrain.js';
 
@@ -48,5 +49,13 @@ describe('receiver local RGB fields', () => {
     expect(map.sampleReceiverLight(48, 48, 1)).toEqual({ r: 0, g: 0, b: 0 });
     map.reset();
     expect(map.sampleReceiverLight(48, 48, 0)).toEqual({ r: 0, g: 0, b: 0 });
+  });
+  it('lights a lamp on every step of a mountain', () => {
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ putImageData: vi.fn() }) }) });
+    vi.stubGlobal('ImageData', class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} });
+    const map = new TileLightmap(), levels = Array.from({ length: TERRAIN_ELEVATION_LIMIT + 1 }, (_, level) => level);
+    const lamps = levels.map((elevationLayer) => ({ worldX: 48 + elevationLayer * 8, worldY: 48, radiusTiles: 4, color: { r: 250, g: 120, b: 30 }, elevationLayer }));
+    map.prepare({ width: 16, height: 16 } as TerrainArray, 0, 0, 1, 256, 128, { r: 0, g: 0, b: 0 }, lamps, null, 'unified', true);
+    for (const level of levels) expect(map.sampleReceiverLight(48 + level * 8, 48, level).r).toBeGreaterThan(200);
   });
 });
