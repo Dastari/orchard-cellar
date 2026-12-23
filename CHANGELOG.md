@@ -2,7 +2,7 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
-## Root 0.102.0 / Game 0.74.0 / World 0.49.0 / Sim 0.52.0 / Engine 0.43.0 / Assets 0.41.0 / UI 0.67.0 / Studio 0.27.1 — Fifteen spells, doors of light and hot work
+## Root 0.102.0 / Game 0.74.0 / World 0.49.0 / Sim 0.52.0 / Engine 0.43.0 / Assets 0.41.0 / UI 0.67.0 / Studio 0.28.0 — Fifteen spells, doors of light and hot work
 
 - Twelve more spells for those who go further along the roads. Nine of them are in the skill window:
   - **Flame Burst** (Fire, level 18) opens a ring of fire where you aim and burns up to four enemies.
@@ -24,6 +24,9 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Finish a piece in two heats or fewer and it gives half as much experience again. Making it cold with one press stays possible.
 - New to build at the workbench: Bellows, the Forge Hearth and the Quench Trough. The trough cools a finished piece at once; without one it cools by itself in a few seconds.
 - A click on a machine casts the spell you have ready, and no longer opens the machine.
+- Animals, villagers and enemies walk on stairs at their usual pace, as you do.
+- When the island is rebuilt, the world first checks that nothing of yours ends up under water, in a wall or out of reach: chests, crops, beds, doors and the places in your memory stones. A map that would do that is refused.
+- Studio can set the level of a character in any of the five skills. The points follow from the level. A level too low for the points already spent is refused.
 
 ## Root 0.101.0 / Game 0.73.0 / World 0.48.1 / Sim 0.51.0 / Engine 0.42.0 / Assets 0.40.0 / UI 0.66.0 / Studio 0.27.0 — The main island, mended
 
