@@ -44,7 +44,7 @@ describe('land painter', () => {
     expect(seen.size).toBeGreaterThan(8);
   });
 
-  it.each([['a town', town], ['many waters', SQUARES.find(square => square.name === 'every water')!]] as const)('paints %s the same whatever lies further away than it says it reads', (_name, square) => {
+  it.each([['a town', town], ['many waters', SQUARES.find(square => square.name === 'every water')!], ['lava', SQUARES.find(square => square.name === 'lava runs into the sea')!]] as const)('paints %s the same whatever lies further away than it says it reads', (_name, square) => {
     const within = (margin: number) => (x: number, y: number): boolean =>
       x >= square.x0 - margin && y >= square.y0 - margin && x < square.x0 + SIDE + margin && y < square.y0 + SIDE + margin;
     const near = within(NEAR), paved = within(PATH_NEAR);
