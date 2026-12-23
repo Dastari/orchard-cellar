@@ -1,4 +1,4 @@
-import { kitElement, pressKit, keyKit } from '../kit-test-driver.js';
+import { kitElement, pressKit, keyKit, smallMapRoute } from '../kit-test-driver.js';
 import {
   bootstrapTilesetDefinitions,
   contentDefinitionRowsHash,
@@ -52,13 +52,12 @@ async function context(): Promise<StudioCanvasToolContext> {
   const controller = new StudioShellController(async () => adapter, null);
   controller.chooseEnvironment('production');
   await controller.connectExplicit();
-  expect(controller.navigate('/build/map/terrain-lab')).toBe(true);
   return {
     controlsBounds: CONTROLS,
     workspaceBounds: WORKSPACE,
     inspectorBounds: INSPECTOR,
     bounds: WORKSPACE,
-    route: controller.activeRoute(),
+    route: smallMapRoute(controller),
     controller,
     invalidate: vi.fn(),
   };

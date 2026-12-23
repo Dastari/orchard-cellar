@@ -38,14 +38,14 @@ export class MapScreen {
   #curtainHeld = false; #moving: { id: string; start: UiPoint; went: boolean } | null = null; #rowStart: MapPoint | null = null; #things: { document: MapDocumentV3['prefabs']; things: Thing[] } | null = null;
   #liveSide: { document: MapDocumentV3; renderer: MapEditorRenderer; model: MapEditorModel } | null = null; #ghost: { key: string; document: MapDocumentV3; model: MapEditorModel } | null = null; #rows: unknown = null;
 
-  constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); window.addEventListener('keyup', this.#up); window.addEventListener('pagehide', this.#keep);
+  constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); window.addEventListener('keyup', this.#up); window.addEventListener('pagehide', this.keep);
     this.goLive = new MapGoLive(session, () => app.controller.liveAdapter(), () => app.registry, () => app.refresh()); this.live();
     // The draft of an earlier visit is still there: say so, by the names it was made under.
     if (session.model.dirty()) session.earlier = keptChanges(localStorage, session.model.baseRevision(), keptPlace(localStorage)?.at ?? PLACES[0]!.at, 1);
   }
   /** What the next visit goes on with. */
-  readonly #keep = (): void => { const { session } = this; keepChanges(localStorage, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(localStorage, { at: this.middle(), zoom: this.view.zoom }); };
-  dispose(): void { this.#keep(); window.removeEventListener('keyup', this.#up); window.removeEventListener('pagehide', this.#keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#liveSide?.renderer.dispose(); }
+  readonly keep = (): void => { const { session } = this; keepChanges(localStorage, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(localStorage, { at: this.middle(), zoom: this.view.zoom }); };
+  dispose(): void { this.keep(); window.removeEventListener('keyup', this.#up); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#liveSide?.renderer.dispose(); }
   live(): void {
     const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (this.goLive.follow()) this.note = new CanvasTextEditor({ maxLength: 120 });
     if (view?.rows && this.#rows !== view.rows) { this.#rows = view.rows; session.controller.setLiveRows(view.rows, app.registry); }
@@ -59,7 +59,7 @@ export class MapScreen {
   #measured: MapDocumentV3 | null = null; #measuring: ReturnType<typeof setTimeout> | undefined;
   /** How many places of my changes do not look right yet, counted a moment after each change. */
   get wrong(): number {
-    const { session, goLive } = this; if (session.document !== this.#measured) { this.#measured = session.document; clearTimeout(this.#measuring); this.#measuring = setTimeout(() => { if (session.stroke !== null) { this.#measured = null; return; } goLive.measure(); this.app.refresh(); }, 500); }
+    const { session, goLive } = this; if (session.document !== this.#measured) { this.#measured = session.document; clearTimeout(this.#measuring); this.#measuring = setTimeout(() => { if (session.stroke !== null) { this.#measured = null; return; } goLive.measure(); this.keep(); this.app.refresh(); }, 500); }
     return (goLive.wrong ?? session.places.filter(place => place.fresh)).length;
   }
   showWrong(): void { this.goLive.measure(); this.session.places = this.goLive.wrong ?? this.session.places; this.panel = null; this.showPlace(0); }

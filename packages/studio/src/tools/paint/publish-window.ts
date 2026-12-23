@@ -31,12 +31,12 @@ export function publishWindow(screen: MapScreen): UiElement {
     ...(goLive.error ? [bad(goLive.error)] : []),
     ...(waits ? [ui.text(`${wrong === 1 ? 'This place only looks' : 'These places only look'} wrong. Players will see ${wrong === 1 ? 'it as it is' : 'them as they are'}.`, { wrap: true, layout: wide }),
       row([ui.button({ id: 'map.publish.look', label: 'Show me', size: 'lg', layout: wide, onPress: () => screen.showWrong() }), ui.button({ id: 'map.publish.anyway', label: 'Go live anyway', size: 'lg', tone: 'primary', layout: wide, disabled: !goLive.ready, onPress: () => { void goLive.go(screen.note.snapshot().value); } })])]
-      : [...(many > 0 && goLive.allowed ? [ui.input({ id: 'map.publish.note', label: 'What did you do? It stands in the list of maps', placeholder: changesInWords(changes), editor: screen.note, layout: wide })] : []),
+      : [...(many > 0 && goLive.allowed ? [...(app.root.viewport.height > 400 ? [studio.quiet('Its name in the list of maps', { layout: wide })] : []), ui.input({ id: 'map.publish.note', label: 'Its name in the list of maps', placeholder: changesInWords(changes), editor: screen.note, layout: wide })] : []),
         ...(goLive.allowed ? [] : [ui.text('You may look and try everything. To go live you need the right to publish maps.', { wrap: true, layout: wide })]),
         row([ui.button({ id: 'map.publish.compare', label: 'Compare', size: 'lg', layout: wide, disabled: many === 0, onPress: () => { screen.panel = null; screen.job('compare'); } }),
           many > 0 && gate.value === 'No answer' ? ui.button({ id: 'map.publish.ask', label: 'Ask again', icon: 'turn', size: 'lg', layout: wide, onPress: () => goLive.askAgain() })
             : ui.button({ id: 'map.publish.go', label: 'Go live', icon: goLive.ready ? 'check' : 'lock', size: 'lg', tone: 'success', layout: wide, disabled: !goLive.ready, onPress: () => { void goLive.go(screen.note.snapshot().value); } })])]),
-    row([studio.quiet(`Live now: map ${revision}`, { layout: wide }), ...(many > 0 ? [throwAway(screen)] : []), ui.button({ id: 'map.publish.before', label: 'Maps before', icon: 'turn', size: 'sm', disabled: revision < 2, onPress: () => { app.root.invalidate(); screen.togglePanel('before'); } })]),
+    ui.flex({ direction: 'row', gap: 4, width: 'grow', justify: 'end', shrink: 0 }, [...(many > 0 ? [throwAway(screen)] : []), ui.button({ id: 'map.publish.before', label: 'Maps before', icon: 'turn', size: 'sm', disabled: revision < 2, onPress: () => { app.root.invalidate(); screen.togglePanel('before'); } })]),
   ]);
 }
 /** Asks once more by itself: the second press does it. */
@@ -56,9 +56,9 @@ export function beforeWindow(screen: MapScreen): UiElement {
     studio.quiet(goLive.working ?? (chosen ? `Left: map ${chosen.revision}. Right: now.` : 'Press one to lay it beside the map of now.'), { layout: wide }),
     ...(chosen && chosen.state === 'rebuild' ? [ui.text('The pictures of the game have changed since. It is laid out here first, then you go live with it.', { wrap: true, layout: wide })] : []),
     ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with them or throw them away first.`, { wrap: true, layout: wide })] : !goLive.allowed ? [ui.text('To bring a map back you need the right to publish maps.', { wrap: true, layout: wide })] : []),
-    row([ui.button({ id: 'map.before.publish', label: 'Publish', icon: 'left', size: 'lg', layout: wide, onPress: () => { screen.job('look'); screen.togglePanel('publish'); } }),
+    row([ui.button({ id: 'map.before.publish', label: waiting > 0 ? 'Publish' : 'Close', ...(waiting > 0 ? { icon: 'left' as const } : {}), size: 'lg', layout: wide, onPress: () => { screen.job('look'); if (waiting > 0) screen.togglePanel('publish'); else { screen.panel = null; app.refresh(); } } }),
       ui.button({ id: 'map.before.back', label: screen.sureToBring === chosen?.id && chosen ? 'Yes, bring it back' : 'Bring it back', icon: 'turn', size: 'lg', tone: 'success', layout: wide, disabled: chosen === null || waiting > 0 || !goLive.allowed || goLive.working !== null || goLive.sending !== null, onPress: () => {
         if (!chosen) return; if (screen.sureToBring !== chosen.id) { screen.sureToBring = chosen.id; app.refresh(); return; }
-        screen.sureToBring = null; void goLive.bringBack(chosen).then(done => { if (done === 'failed') return; screen.job('look'); screen.panel = done === 'waiting' ? 'publish' : null; app.refresh(); }); } })]),
+        screen.sureToBring = null; void goLive.bringBack(chosen).then(done => { if (done === 'failed') return; const { news } = session; screen.job('look'); session.news = news; screen.panel = done === 'waiting' ? 'publish' : null; app.refresh(); }); } })]),
   ] });
 }

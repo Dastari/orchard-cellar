@@ -67,9 +67,9 @@ export class MapGoLive {
     const gate = this.#gate?.document === this.session.document ? this.#gate : null, count = gate?.state === 'known' ? gate.found.harmed.length : 0;
     if (gate === null || gate.state === 'asking') return { open: false, name: 'What players own', value: 'Looking', tone: 'warn', words: 'Go live opens when no player loses anything.' };
     if (gate.state !== 'known') return { open: false, name: 'What players own', value: 'No answer', tone: 'bad', words: 'The world did not answer. Nothing goes live until it does.' };
-    if (gate.found.state === 'harm') return { open: false, name: count === 1 ? '1 thing is in the way' : `${count} things are in the way`, value: 'Closed', tone: 'bad', words: 'Paint around them, or take the change back.' };
+    if (gate.found.state === 'harm') return { open: false, name: count === 1 ? '1 thing is in the way' : `${count} things are in the way`, value: 'Closed', tone: 'bad', words: `Paint around ${count === 1 ? 'it' : 'them'}, or take the change back.` };
     if (gate.found.state === 'unseen') return { open: false, name: 'Nothing found, not all seen', value: 'Closed', tone: 'warn', words: `Not seen yet: ${gate.found.unseen.join(', ')}.` };
-    return { open: true, name: 'No player loses anything', value: 'Good', tone: 'good', words: gate.found.looked === 1 ? '1 thing on this ground was looked at.' : `${gate.found.looked} things on this ground were looked at.` };
+    return { open: true, name: 'No player loses anything', value: 'Good', tone: 'good', words: gate.found.looked === 0 ? 'Nobody has anything on this ground.' : gate.found.looked === 1 ? '1 thing on this ground was looked at.' : `${gate.found.looked} things on this ground were looked at.` };
   }
   /** Asks again after no answer, or when what stood there may have gone. */
   askAgain(): void { this.#gate = null; this.error = null; this.look(); this.refresh(); }

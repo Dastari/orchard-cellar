@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LoadedAsset } from '@orchard/ui/studio';
 import { StudioShellController } from '../../shell/controller.js';
 import type { StudioCanvasToolContext } from '../../shell/canvas-tool.js';
-import { kitElement, kitElements, pressKit } from '../kit-test-driver.js';
+import { kitElement, kitElements, pressKit, smallMapRoute } from '../kit-test-driver.js';
 
 const mocked = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('@orchard/ui/studio', async importOriginal => ({
@@ -14,8 +14,7 @@ import { buildMapCanvasTool } from './canvas.js';
 
 function context(): StudioCanvasToolContext {
   const controller = new StudioShellController(async () => { throw new Error('unused'); }, null);
-  controller.navigate('/build/map/terrain-lab');
-  return { controller, route: controller.activeRoute(), invalidate: vi.fn(),
+  return { controller, route: smallMapRoute(controller), invalidate: vi.fn(),
     controlsBounds: { x: 0, y: 0, width: 300, height: 600 },
     workspaceBounds: { x: 300, y: 0, width: 600, height: 600 },
     bounds: { x: 300, y: 0, width: 600, height: 600 },
