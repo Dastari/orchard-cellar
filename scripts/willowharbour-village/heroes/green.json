@@ -29,7 +29,7 @@
   { "was": "prop_cf_hearth_streetlamp", "at": [165, 397], "art": "prop_willow_street_lamp" },
   { "was": "prop_cf_hearth_streetlamp", "at": [170, 397], "art": "prop_willow_street_lamp" },
   { "was": "prop_cf_hearth_streetlamp", "at": [177, 397], "art": "prop_willow_street_lamp" },
-  { "was": "prop_cf_hearth_streetlamp", "at": [159, 403], "art": "prop_willow_street_lamp" },
+  { "was": "prop_cf_hearth_streetlamp", "at": [159, 403], "art": "prop_willow_street_lamp", "to": [157, 403] },
   { "was": "prop_cf_hearth_streetlamp", "at": [187, 403], "art": "prop_willow_street_lamp" },
   { "was": "prop_cf_hearth_streetlamp", "at": [169, 404], "art": "prop_willow_street_lamp" },
   { "was": "prop_cf_hearth_streetlamp", "at": [175, 404], "art": "prop_willow_street_lamp" },
