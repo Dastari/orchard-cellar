@@ -2,6 +2,15 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- The village's stalls, benches, tables, flower tubs, notice board, woodpile and lamps are drawn anew. Every stall shows what it sells.
+- Hedges, stone walls, the fences and gates of the village and the rose arch are drawn anew. Walls carry pillars only where they end, turn or meet; every join closes without a gap.
+- Fin's hut, his small dock and the mossy rocks of the camps are drawn anew.
+- Bob's farm is drawn anew: farmhouse, red barn, well, hay, scarecrow, trough, Jane's stone, flower pots, the wooden and white fences and the gate. The fences you build look the same way and meet without gaps.
+- Marlow's and Fin's camps are drawn anew: both tents, the camp fire in its ring of stones with a flame that climbs and throws sparks, the cooking fire with a pot under a tripod, log bench, stump seat, stool, folding chair and fishing rod. The barrels everywhere look the same way.
+- Houses, barns, boulders and boards block the ground they really stand on. You no longer walk into the back of the greenhouse, and no invisible wall stands behind the village barn. You can walk under the village bell.
+
 ## Root 0.104.0 / Game 0.76.0 / World 0.51.0 / Sim 0.54.0 / Engine 0.45.0 / Assets 0.43.0 / UI 0.68.0 / Studio 0.30.0 — Marlow's camp, Willowharbour's green and harbour, lamps that keep the hours
 
 - Marlow's camp gets a place of its own, once its map change is published: a clearing under rocks and an old oak with lanterns, a brook with two small falls and a pond, the wagon, a stone door in the rock and earth paths that lead there.

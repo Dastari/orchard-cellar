@@ -1,11 +1,21 @@
 import { bootstrapContentRegistry, runtimeCreaturePresentation, type ContentRegistry, type CropContentDefinition, type ItemContentDefinition } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { authoredResourceVisual, rogueEnemyWorldBounds, type OverworldArt } from './overworld-art.js';
-import { authoredActorShadowBody, authoredWildlifeAnimationName, authoredWildlifeFlipsForDirection, BOW_LOCOMOTION_SPLIT_ROW, MOUNTED_ACTION_Y_OFFSET, actionToolFlipsForDirection, additionalTerrainAssetIds, axeAnimationForDirection, avatarAnimationForDirection, boatCardinalFacing, boatFlipsForDirection, boatRiderLayerMaximumRows, boatRiderOffset, boatTravelBob, bowLocomotionBobOffset, capybaraVisualAtFrame, createOverworldContentArtRequests, drawOverworldItem, GROUND_DROP_PROP_ITEMS, heldLightAnimationForDirection, heldLightFrameIndices, horseFlipsForDirection, horseFrameForDirection, horseJumpPose, idleAvatarAnimationForDirection, isOverworldRoad, isPondWaterPixel, natureDecorationFrame, overworldItemIconKey, overworldPlaceableVisualScale, overworldPoiDecorationDepthY, pondShimmerFrameAtTick, sortWorldDrawItems, wildlifeAnimationName, wildlifeFlipsForDirection } from './overworld-art.js';
+import { authoredActorShadowBody, authoredWildlifeAnimationName, authoredWildlifeFlipsForDirection, BOW_LOCOMOTION_SPLIT_ROW, MOUNTED_ACTION_Y_OFFSET, actionToolFlipsForDirection, additionalTerrainAssetIds, axeAnimationForDirection, avatarAnimationForDirection, boatCardinalFacing, boatFlipsForDirection, boatRiderLayerMaximumRows, boatRiderOffset, boatTravelBob, bowLocomotionBobOffset, capybaraVisualAtFrame, createOverworldContentArtRequests, drawOverworldItem, FIXED_LINE_TIP, GROUND_DROP_PROP_ITEMS, heldLightAnimationForDirection, heldLightFrameIndices, horseFlipsForDirection, horseFrameForDirection, horseJumpPose, idleAvatarAnimationForDirection, isOverworldRoad, isPondWaterPixel, natureDecorationFrame, overworldItemIconKey, overworldPlaceableVisualScale, overworldPoiDecorationDepthY, pondShimmerFrameAtTick, sortWorldDrawItems, wildlifeAnimationName, wildlifeFlipsForDirection } from './overworld-art.js';
 import { canonicalBlob47Index } from './tilemap.js';
 
 describe('overworld art topology', () => {
+  it('starts the shoreline line at the tip of its rod, from which nothing else hangs', () => {
+    const rod = JSON.parse(readFileSync(new URL('../../assets/props/prop_cf_camp_fishing_rod.sprite.json', import.meta.url), 'utf8')) as { anchor: [number, number]; frames: Record<string, string[][]> };
+    const cast = rod.frames['cast']![0]!, top = cast.findIndex(line => /[^.]/u.test(line)), [x, y] = FIXED_LINE_TIP;
+    // The rod is drawn mirrored: its tip on the left stands on the right.
+    expect(cast[rod.anchor[1] + y]![rod.anchor[0] - x]).not.toBe('.');
+    expect(Math.abs(rod.anchor[1] + y - top)).toBeLessThanOrEqual(1);
+    const left = (frame: string) => rod.frames[frame]![0]!.slice(top + 4, top + 16).filter(line => /[^.]/u.test(line.slice(0, 5))).length;
+    expect(left('base')).toBeGreaterThan(8); expect(left('cast')).toBe(0);
+  });
   it('leaves a defeated enemy on the last frame of its fall', () => {
     const asset = { assetId: 1, name: 'enemy', anchor: [0, 10], metadata: { image: '', animations: {
       idle: [{ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 0, width: 11, height: 10 }],
