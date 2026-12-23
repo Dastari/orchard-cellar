@@ -36,6 +36,8 @@
     "cinderwake-flow.test.ts",
     "willow-cart.test.ts",
     "cinderwake-summit.test.ts",
-    "native-island-publication.ts"
+    "native-island-publication.ts",
+    "main-island/apply.ts",
+    "main-island.test.ts"
   ]
 }
