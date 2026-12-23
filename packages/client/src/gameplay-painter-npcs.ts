@@ -193,7 +193,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       );
       else drawAuthoredOverworldWildlife(
         context, art, presentation!, profile?.variant ?? 0, npc.wanderDirection,
-        x, y, facing, moving, animationFrame, cameraX, cameraY, scale, inWater,
+        x, y, facing, moving, animationFrame, cameraX, cameraY, scale, inWater, hitAge,
       );
       });
     };
