@@ -53,6 +53,8 @@ export class ItemSession {
   #sync(): void { const { diffs } = this.model.snapshot(); if (this.#left === diffs) return; this.#left = diffs; this.#done = []; this.#undone = []; }
 }
 
+/** The name of the picture an item has. Only its name: pictures are shown by the slots. */
+export const pictureName = (item: ItemContentDefinition): string => item.icon.asset;
 /** The same thing without some of its facts. */
 export const without = (value: object, ...facts: readonly string[]): Record<string, unknown> => Object.fromEntries(Object.entries(value).filter(([key]) => !facts.includes(key)));
 
@@ -89,7 +91,7 @@ export const definitionName = (definition: Definition | undefined, id: string): 
   const said = definition as { displayName?: unknown; title?: unknown } | undefined; return typeof said?.displayName === 'string' ? said.displayName : typeof said?.title === 'string' ? said.title : plainName(id);
 };
 const FACTS: Readonly<Record<string, string>> = {
-  displayName: 'Name', 'icon.asset': 'Picture', 'icon.animation': 'Picture', quality: 'Rarity', maxStack: 'Stack', 'economy.buy': 'Price', 'economy.sell': 'Pays', 'durability.max': 'Uses', 'vigour.costCenti': 'Strength', 'tool.tier': 'Quality',
+  displayName: 'Name', quality: 'Rarity', maxStack: 'Stack', 'economy.buy': 'Price', 'economy.sell': 'Pays', 'durability.max': 'Uses', 'vigour.costCenti': 'Strength', 'tool.tier': 'Quality',
   'combat.baseDamageCenti': 'Harm', 'food.restoreCenti': 'Food', 'fuel.smelts': 'Fuel', 'equip.itemLevel': 'Level', 'equip.inventoryCapacity': 'Room', 'light.radiusTiles': 'Light', pattern: 'Things on the grid', inputs: 'Things on the grid', recipeKind: 'Places',
   'output.count': 'How many', 'stationRequirement.objectTag': 'Where', trade: 'Trade', experience: 'Points', offers: 'What is sold', food: 'Food', fuel: 'Fuel', stationRequirement: 'Where', droppable: 'Dropping',
 };
@@ -99,7 +101,7 @@ const say = (value: unknown, path: string): string | null => value === null || v
 export function changeWords(diff: DefinitionDiff): string {
   if (diff.kind === 'create') return 'New'; if (diff.kind === 'delete') return 'Taken away';
   const words = new Set(diff.changedPaths.map(full => {
-    const path = full.replace(/^\$\.?/u, ''), name = FACTS[path] ?? 'Other facts', now = say(at(diff.after, path), path), was = say(at(diff.before, path), path);
+    const path = full.replace(/^\$\.?/u, ''), name = path.startsWith('icon') ? 'Picture' : FACTS[path] ?? 'Other facts', now = say(at(diff.after, path), path), was = say(at(diff.before, path), path);
     return FACTS[path] && now !== null && was !== null ? `${name} ${now}, was ${was}` : name;
   }));
   return [...words].join('. ');

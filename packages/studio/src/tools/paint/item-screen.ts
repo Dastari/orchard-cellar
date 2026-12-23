@@ -6,7 +6,7 @@ import { itemsHeadFromConnection, itemsHistoryFromConnection } from '../items/co
 import { studioItemsModel } from '../items/live-model.js';
 import type { StudioFrameApp } from './app.js';
 import { itemPublishWindow, itemsBeforeWindow, ItemsGoLive } from './item-publish.js';
-import { BY_HAND, definitionName, freshId, ItemSession, itemUses, plainName, recipeCells, recipeWith, stationTagName, without, type ItemUse, type RecipeCell } from './item-session.js';
+import { BY_HAND, definitionName, freshId, ItemSession, itemUses, pictureName, plainName, recipeCells, recipeWith, stationTagName, without, type ItemUse, type RecipeCell } from './item-session.js';
 import { itemKindOf } from './pictures.js';
 
 const JOBS = [['picture', 'Picture', 'search'], ['facts', 'Facts', 'list'], ['recipe', 'Recipe', 'wrench'], ['found', 'Found at', 'collect'], ['used', 'Used in', 'swap'], ['check', 'Check', 'check']] as const;
@@ -132,7 +132,7 @@ export class ItemScreen {
   }
   #otherPicture(session: ItemSession, item: ItemContentDefinition): Choosing {
     if (this.#art === null) { this.#art = []; void loadGeneratedAssetRegistry().then(({ assetsById }) => { this.#art = Object.values(assetsById).filter(name => /^(icon|item)_/u.test(name)).sort(); this.app.refresh(); }, () => { this.#art = null; }); }
-    return { title: 'Choose a picture', of: 'picture', chosen: item.icon.asset, pick: asset => { if (this.#change(session, 'picture', [{ ...item, icon: { asset } }])) this.#choosing = null; this.app.refresh(); } };
+    return { title: 'Choose a picture', of: 'picture', chosen: pictureName(item), pick: asset => { if (this.#change(session, 'picture', [{ ...item, icon: { asset } }])) this.#choosing = null; this.app.refresh(); } };
   }
   #facts(session: ItemSession, item: ItemContentDefinition): UiElement[] {
     const locked = !this.writable, mark = (id: string, label: string, value: boolean, next: () => unknown) => ui.checkbox({ id: `item.can.${id}`, label, value, disabled: locked, onChange: () => { this.#change(session, label.toLowerCase(), [next()]); } });
@@ -176,16 +176,16 @@ export class ItemScreen {
   /** What keeps this thing from going live, from the same rules the world uses. */
   #faults(item: ItemContentDefinition): readonly string[] { const { session } = this; if (!session) return []; const recipe = session.recipeOf(item.id)?.id; return session.model.snapshot().validation.errors.filter(({ definitionId }) => definitionId === item.id || definitionId !== undefined && definitionId === recipe).map(({ message }) => message); }
   #check(session: ItemSession, item: ItemContentDefinition, uses: readonly ItemUse[]): UiElement[] {
-    const { buy, sell } = item.economy, faults = this.#faults(item), checks = [['The world can read it', faults.length === 0], ['A price that pays less than it costs', buy === null || sell < buy], ['A way to get it', uses.some(({ from }) => from)], ['Something to do with it', uses.some(({ from }) => !from) || Boolean(item.tool ?? item.equip ?? item.food ?? item.combat ?? item.fuel) || item.onUse.length > 0], ['A picture', this.app.pictures.asset(item.icon.asset) !== undefined]] as const;
+    const { buy, sell } = item.economy, faults = this.#faults(item), checks = [['The world can read it', faults.length === 0], ['A price that pays less than it costs', buy === null || sell < buy], ['A way to get it', uses.some(({ from }) => from)], ['Something to do with it', uses.some(({ from }) => !from) || Boolean(item.tool ?? item.equip ?? item.food ?? item.combat ?? item.fuel) || item.onUse.length > 0], ['A picture', this.app.pictures.asset(pictureName(item)) !== undefined]] as const;
     return [this.#scroll([...checks.map(([name, good]) => ui.fact({ icon: good ? 'check' : 'warn', name, value: good ? 'Good' : 'Look', tone: good ? 'good' : 'warn' })), ...faults.slice(0, 6).map(words => ui.text(words, { wrap: true, layout: wide })), ...(session.error ? [ui.text(session.error, { wrap: true, layout: wide })] : [])])];
   }
 
   // ---------- choosing and making ----------
   #chooser(session: ItemSession, choosing: Choosing, width: number): UiElement[] {
     const { studio } = ui, words = this.#search.snapshot().value.toLowerCase().split(/[\s_]+/u).filter(Boolean), fits = (name: string) => words.every(word => name.includes(word)), size = 56, columns = Math.max(3, Math.floor((width - 8) / (size + 2)));
-    const named = choosing.of === 'picture' ? new Map(session.items().map(item => [item.icon.asset, item.displayName])) : null;
+    const named = choosing.of === 'picture' ? new Map(session.items().map(item => [pictureName(item), item])) : null;
     const all = choosing.of === 'item' ? session.items().map(item => ({ id: item.id as string, name: item.displayName, say: `${item.displayName} ${item.tags.join(' ')}`.toLowerCase(), picture: this.picture(item.id) }))
-      : [...new Set([...session.items().map(({ icon }) => icon.asset), ...(this.#art ?? [])])].map(asset => ({ id: asset, name: named!.get(asset) ?? plainName(asset.replace(/^(icon|item|prop)_((cf|craft|wardrobe|tool|item|material|food|seed|prop|alchemy|animal)_)*/u, 'x.')), say: `${asset.replaceAll('_', ' ')} ${named!.get(asset) ?? ''}`.toLowerCase(), picture: (() => this.app.pictures.frame(asset)) as UiStudioPictureSource }));
+      : [...new Set([...named!.keys(), ...(this.#art ?? [])])].map(asset => ({ id: asset, name: named!.get(asset)?.displayName ?? plainName(asset.replace(/^(icon|item|prop)_((cf|craft|wardrobe|tool|item|material|food|seed|prop|alchemy|animal)_)*/u, 'x.')), say: `${asset.replaceAll('_', ' ')} ${named!.get(asset)?.displayName ?? ''}`.toLowerCase(), picture: named!.has(asset) ? this.picture(named!.get(asset)!.id) : (() => this.app.pictures.frame(asset)) as UiStudioPictureSource }));
     const found = all.filter(entry => fits(entry.say)), first = words[0] ?? '', best = first === '' ? found : [...found].sort((a, b) => Number(!a.name.toLowerCase().startsWith(first)) - Number(!b.name.toLowerCase().startsWith(first))), shown = best.slice(0, SHOWN);
     const rows = Array.from({ length: Math.ceil(shown.length / columns) }, (_, at) => ui.flex({ direction: 'row', gap: 2, shrink: 0 }, shown.slice(at * columns, at * columns + columns).map(entry => studio.choice({ id: `item.pick.${entry.id}`, label: entry.name, picture: entry.picture, fit: 'contain', chosen: entry.id === choosing.chosen, layout: { width: uiFixed(size) }, onPress: () => choosing.pick(entry.id) }))));
     return [row([ui.input({ id: 'item.pick.search', label: 'Find', placeholder: 'Try iron, bread, blue', editor: this.#search, layout: wide }), ...(choosing.empty ? [ui.button({ id: 'item.pick.none', label: 'Leave it empty', size: 'sm', onPress: choosing.empty })] : [])]),
