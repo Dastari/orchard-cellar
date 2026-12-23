@@ -16,16 +16,24 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "cactus",
-          350
+          "tree_cf_cactus_stump",
+          1000
+        ],
+        "depletedSmall": [
+          "tree_cf_cactus_stump_small",
+          1000
+        ],
+        "depletedMedium": [
+          "tree_cf_cactus_stump_medium",
+          1000
         ],
         "small": [
-          "cactus",
-          550
+          "tree_cf_cactus_sapling",
+          1000
         ],
         "medium": [
-          "cactus",
-          760
+          "tree_cf_cactus_young",
+          1000
         ]
       }
     },
@@ -984,26 +992,30 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_stump",
+          "tree_cf_oak_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_stump_small",
+          "tree_cf_oak_stump_small",
           1000
         ],
         "depletedMedium": [
-          "tree_stump_medium",
+          "tree_cf_oak_stump_medium",
           1000
         ],
         "small": [
-          "tree_oak_sapling",
+          "tree_cf_oak_sapling",
           1000
         ],
         "medium": [
-          "tree_oak_young",
+          "tree_cf_oak_young",
           1000
         ]
-      }
+      },
+      "leaf": [
+        "oak",
+        66
+      ]
     },
     "collision": {
       "blocksMovement": true,
@@ -1063,29 +1075,29 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_acacia_stump",
+          "tree_cf_acacia_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_acacia_stump",
-          500
+          "tree_cf_acacia_stump_small",
+          1000
         ],
         "depletedMedium": [
-          "tree_acacia_stump",
-          750
+          "tree_cf_acacia_stump_medium",
+          1000
         ],
         "small": [
-          "tree_acacia",
-          500
+          "tree_cf_acacia_sapling",
+          1000
         ],
         "medium": [
-          "tree_acacia",
-          750
+          "tree_cf_acacia_young",
+          1000
         ]
       },
       "leaf": [
         "oak",
-        62
+        72
       ]
     },
     "collision": {
@@ -1147,26 +1159,30 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_fruit_stump",
+          "tree_cf_apple_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_fruit_stump_small",
+          "tree_cf_apple_stump_small",
           1000
         ],
         "depletedMedium": [
-          "tree_fruit_stump_medium",
+          "tree_cf_apple_stump_medium",
           1000
         ],
         "small": [
-          "tree_sapling",
+          "tree_cf_apple_sapling",
           1000
         ],
         "medium": [
-          "tree_young",
+          "tree_cf_apple_young",
           1000
         ]
-      }
+      },
+      "leaf": [
+        "oak",
+        48
+      ]
     },
     "collision": {
       "blocksMovement": true,
@@ -1231,15 +1247,23 @@
       "asset": "tree_ashwood",
       "states": {
         "depleted": [
-          "tree_ashwood_stump",
+          "tree_cf_ashwood_stump",
+          1000
+        ],
+        "depletedSmall": [
+          "tree_cf_ashwood_stump_small",
+          1000
+        ],
+        "depletedMedium": [
+          "tree_cf_ashwood_stump_medium",
           1000
         ],
         "small": [
-          "tree_ashwood_stump",
+          "tree_cf_ashwood_sapling",
           1000
         ],
         "medium": [
-          "tree_ashwood_stump",
+          "tree_cf_ashwood_young",
           1000
         ]
       }
@@ -1324,29 +1348,29 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_birch_stump",
+          "tree_cf_birch_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_birch_stump_small",
+          "tree_cf_birch_stump_small",
           1000
         ],
         "depletedMedium": [
-          "tree_birch_stump_medium",
+          "tree_cf_birch_stump_medium",
           1000
         ],
         "small": [
-          "tree_birch_sapling",
+          "tree_cf_birch_sapling",
           1000
         ],
         "medium": [
-          "tree_birch_young",
+          "tree_cf_birch_young",
           1000
         ]
       },
       "leaf": [
         "birch",
-        34
+        44
       ]
     },
     "collision": {
@@ -1408,26 +1432,30 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_fruit_stump",
+          "tree_cf_cherry_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_fruit_stump_small",
+          "tree_cf_cherry_stump_small",
           1000
         ],
         "depletedMedium": [
-          "tree_fruit_stump_medium",
+          "tree_cf_cherry_stump_medium",
           1000
         ],
         "small": [
-          "tree_sapling",
+          "tree_cf_cherry_sapling",
           1000
         ],
         "medium": [
-          "tree_young",
+          "tree_cf_cherry_young",
           1000
         ]
-      }
+      },
+      "leaf": [
+        "oak",
+        50
+      ]
     },
     "collision": {
       "blocksMovement": true,
@@ -1493,26 +1521,30 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_stump",
+          "tree_cf_oak_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_stump_small",
+          "tree_cf_oak_stump_small",
           1000
         ],
         "depletedMedium": [
-          "tree_stump_medium",
+          "tree_cf_oak_stump_medium",
           1000
         ],
         "small": [
-          "tree_oak_sapling",
+          "tree_cf_oak_sapling",
           1000
         ],
         "medium": [
-          "tree_oak_young",
+          "tree_cf_oak_young",
           1000
         ]
-      }
+      },
+      "leaf": [
+        "oak",
+        66
+      ]
     },
     "collision": {
       "blocksMovement": true,
@@ -1572,26 +1604,30 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_palm_stump",
+          "tree_cf_palm_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_palm_stump",
-          500
+          "tree_cf_palm_stump_small",
+          1000
         ],
         "depletedMedium": [
-          "tree_palm_stump",
-          750
+          "tree_cf_palm_stump_medium",
+          1000
         ],
         "small": [
-          "tree_palm",
-          500
+          "tree_cf_palm_sapling",
+          1000
         ],
         "medium": [
-          "tree_palm",
-          750
+          "tree_cf_palm_young",
+          1000
         ]
-      }
+      },
+      "leaf": [
+        "oak",
+        62
+      ]
     },
     "collision": {
       "blocksMovement": true,
@@ -1652,26 +1688,30 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_fruit_stump",
+          "tree_cf_peach_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_fruit_stump_small",
+          "tree_cf_peach_stump_small",
           1000
         ],
         "depletedMedium": [
-          "tree_fruit_stump_medium",
+          "tree_cf_peach_stump_medium",
           1000
         ],
         "small": [
-          "tree_sapling",
+          "tree_cf_peach_sapling",
           1000
         ],
         "medium": [
-          "tree_young",
+          "tree_cf_peach_young",
           1000
         ]
-      }
+      },
+      "leaf": [
+        "oak",
+        52
+      ]
     },
     "collision": {
       "blocksMovement": true,
@@ -1738,26 +1778,30 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_fruit_stump",
+          "tree_cf_pear_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_fruit_stump_small",
+          "tree_cf_pear_stump_small",
           1000
         ],
         "depletedMedium": [
-          "tree_fruit_stump_medium",
+          "tree_cf_pear_stump_medium",
           1000
         ],
         "small": [
-          "tree_sapling",
+          "tree_cf_pear_sapling",
           1000
         ],
         "medium": [
-          "tree_young",
+          "tree_cf_pear_young",
           1000
         ]
-      }
+      },
+      "leaf": [
+        "oak",
+        36
+      ]
     },
     "collision": {
       "blocksMovement": true,
@@ -1823,29 +1867,29 @@
       "anchorOffsetYPixels": -4,
       "states": {
         "depleted": [
-          "tree_spruce_stump",
+          "tree_cf_spruce_stump",
           1000
         ],
         "depletedSmall": [
-          "tree_spruce_stump_small",
+          "tree_cf_spruce_stump_small",
           1000
         ],
         "depletedMedium": [
-          "tree_spruce_stump_medium",
+          "tree_cf_spruce_stump_medium",
           1000
         ],
         "small": [
-          "tree_spruce_sapling",
+          "tree_cf_spruce_sapling",
           1000
         ],
         "medium": [
-          "tree_spruce_young",
+          "tree_cf_spruce_young",
           1000
         ]
       },
       "leaf": [
         "spruce",
-        34
+        48
       ]
     },
     "collision": {

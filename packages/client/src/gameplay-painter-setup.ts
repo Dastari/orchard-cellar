@@ -135,6 +135,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       materializedStreetlamps: true,
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
+      actor: { x: localX, y: projectedLocalY },
       enqueue: (worldX, worldFootY, item) => enqueueWorldDepth(worldX, worldFootY, item),
     });
   }

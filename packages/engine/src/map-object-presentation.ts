@@ -31,6 +31,7 @@ import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-a
 import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab } from '@orchard/sim/map-object-records';
 import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
+import { crownOpacity, SOLID_TRUNK_ROWS } from './tree-art.js';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
@@ -187,6 +188,8 @@ export interface MapObjectRenderOptions {
   readonly scale: number;
   readonly timeMs: number;
   readonly visible: (worldX: number, worldY: number) => boolean;
+  /** Where the player's feet are drawn. The crown of a tall tree that hides them turns faint. */
+  readonly actor?: { readonly x: number; readonly y: number };
   readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
 }
 
@@ -613,17 +616,22 @@ export function enqueueMapObjects(
       if (seaSize) {
         drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
           -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
-      } else options.context.drawImage(
-        source.image,
-        source.x,
-        source.y,
-        frame.width,
-        frame.height,
-        (direct ? screenX : 0) - asset.anchor[0] * options.scale,
-        (direct ? screenY : 0) + (-asset.anchor[1] + groundTopOffset) * options.scale,
-        frame.width * options.scale,
-        frame.height * options.scale,
-      );
+      } else {
+        const left = (direct ? screenX : 0) - asset.anchor[0] * options.scale;
+        const top = (direct ? screenY : 0) + (-asset.anchor[1] + groundTopOffset) * options.scale;
+        const crown = object.layer === 'ground' || object.quarterTurns + placement.quarterTurns !== 0 ? 1
+          : crownOpacity(asset, { x: worldX, y: worldFootY - (projectionAt?.(worldX, worldFootY) ?? 0) }, options.actor, objectScale);
+        const solid = crown === 1 ? 0 : Math.max(0, Math.min(frame.height, asset.anchor[1] - SOLID_TRUNK_ROWS));
+        const rows = (from: number, to: number): void => options.context.drawImage(source.image, source.x, source.y + from, frame.width, to - from,
+          left, top + from * options.scale, frame.width * options.scale, (to - from) * options.scale);
+        if (solid > 0) {
+          const alpha = options.context.globalAlpha;
+          options.context.globalAlpha = alpha * crown;
+          rows(0, solid);
+          options.context.globalAlpha = alpha;
+        }
+        rows(solid, frame.height);
+      }
       if (!direct) options.context.restore();
     };
     const tie = stamp.tie ??= authoredMapContentPainterTie(

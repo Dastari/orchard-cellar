@@ -7,7 +7,8 @@ import { runtimeItemDefinition, runtimeItemHasTag, runtimeResourceDefinition, ru
 import { cropGrowthAt } from '@orchard/sim/crops';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
-import { drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
+import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
+import { crownOpacity, treeVariantFrame } from '@orchard/engine/tree-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { treeSwayOffset } from '@orchard/engine/weather-effects';
@@ -125,8 +126,11 @@ type Inputs = Pick<GameplayPainterInputs,
   'scale' | 'visualTickClock' | 'treeShakeRemaining' | 'resourceGlanceRemaining' | 'effectPhase' | 'drawSouthFacingReceiver' |
   'miningClassFromWire' | 'cropDefinitionForSnapshot' | 'renderAuthorityTick' | 'cropAutomaticallyWateredForSnapshot' | 'cropCalendarOffsetForSnapshot' |
   'cropGreenhouseProtectedForSnapshot' | 'collectLights' | 'lightVisible' | 'pointLights' |
-  'projectedLight' | 'objectPresentations'
+  'projectedLight' | 'objectPresentations' | 'localX' | 'projectedLocalY' | 'projectionAt'
 >;
+
+/** The tallest tree stands this far above its foot, beyond the margin that `visible` has. */
+const TREE_OVERHANG_PIXELS = 48;
 
 // A white flash on the struck face, then sparks flying off it, bright then cooling, over MINING_GLANCE_TICKS.
 const GLANCE_SPARKS = [[-1, -1], [1, -1], [-1.4, 0], [1.4, 0], [-0.7, 0.8], [0.7, 0.8]] as const;
@@ -153,17 +157,19 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     scale, visualTickClock, treeShakeRemaining, resourceGlanceRemaining, effectPhase, drawSouthFacingReceiver,
     miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot, cropCalendarOffsetForSnapshot,
     cropGreenhouseProtectedForSnapshot, collectLights, lightVisible, pointLights,
-    projectedLight, objectPresentations,
+    projectedLight, objectPresentations, localX, projectedLocalY, projectionAt,
   } = input;
   if (!debugEntitiesHidden) {
     const resourceLists: readonly (readonly RenderWorldResource[])[] = [
       worldResourcesIncludingPersonalQuest(snapshot),
       homesteadSurroundingResources(seed),
     ];
-    for (const resourceList of resourceLists) for (const resource of visibleResourceList(resourceList, visible)) {
+    // The crown of a tall tree is in view before its foot is.
+    const reach = { ...visible, bottom: visible.bottom + TREE_OVERHANG_PIXELS };
+    for (const resourceList of resourceLists) for (const resource of visibleResourceList(resourceList, reach)) {
     const resourceX = resource.tileX * 16 + 8;
     const resourceY = (resource.tileY + 1) * 16;
-    if (!worldPointVisible(resourceX, resourceY, visible)) continue;
+    if (!worldPointVisible(resourceX, resourceY, reach)) continue;
     if (liveMapSuppressesGeneratedResource(snapshot, resource.id)) continue;
     const definition = runtimeResourceDefinition(snapshot.content.registry, resource);
     if (definition === null) continue;
@@ -242,12 +248,17 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         }
         const shaking = (treeShakeRemaining.get(resource.id) ?? 0) > 0;
         const shakeX = shaking ? (effectPhase < 2 ? -1 : 1) : 0;
-        const drawTree = (): void => drawAuthoredResourceVisual(
+        const tree = definition.visual.kind === 'tree' ? authoredResourceVisual(art, resolvedVisual)?.asset : undefined;
+        const shape = tree === undefined ? 'base' : treeVariantFrame(tree, resource.tileX, resource.tileY);
+        const crown = tree === undefined || resource.depleted || localX === undefined ? 1
+          : crownOpacity(tree, { x: resourceX, y: resourceY - projectionAt(resourceX, resourceY) }, { x: localX, y: projectedLocalY });
+        // A stump does not bend in the wind.
+        const [swayX, swayY] = resource.depleted ? [0, 0] : sway;
+        drawAuthoredResourceVisual(
           context, art, resolvedVisual, 'mature',
           resourceX + shakeX, resourceY, cameraX, cameraY, scale * visualScale,
-          'mixed', 1, 0, sway[0], sway[1],
+          'mixed', 1, 0, swayX, swayY, { frame: shape, crown },
         );
-        drawTree();
       },
     }, resourceY, definition.visual.kind === 'fish' ? 'flat' : 'south');
     }

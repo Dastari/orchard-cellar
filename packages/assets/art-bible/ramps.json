@@ -48,7 +48,7 @@
     "ICE": {"use":"snow: frozen water, ice crystals","steps":["#123a5c","#1f5f86","#3c8aae","#72b6cc","#aadce4","#e2f6f6"]},
     "FROZENEARTH": {"use":"snow: trodden earth","steps":["#2c2838","#4a4352","#6b606a","#8e8286","#b2a8a6"]},
     "FROSTSEA": {"use":"snow: open cold water","steps":["#0a1e34","#123350","#1e4d70","#2f6a8c","#5a98ae","#a8d0d8"]},
-    "PINELEAF": {"use":"conifers, all lands","steps":["#0c2034","#143444","#1e4c50","#2f6858","#4c8664","#7ca878","#b4cc98"]},
+    "PINELEAF": {"use":"conifers, all lands","steps":["#05121d","#0a2935","#124048","#1f5a58","#337564","#58957c","#8fb898"]},
     "FROSTLEAF": {"use":"snow: frosted twigs and grass","steps":["#34406a","#5a6c98","#8a9ec4","#b8c8e0","#dce8f4","#f8fcff"]},
     "BERRY": {"use":"snow: berries, the accent","steps":["#3a0c1c","#7a1c2c","#b43838","#dc6a50","#f6b088"]},
     "MUD": {"use":"swamp: mud","steps":["#1c1a20","#33292a","#4e3f36","#6a5744","#877256","#a8946e"]},

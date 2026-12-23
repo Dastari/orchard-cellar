@@ -10,6 +10,7 @@ import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from 
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
+import { lazyTreeArt, SOLID_TRUNK_ROWS, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
@@ -104,6 +105,8 @@ export interface OverworldArt {
   readonly heldLights: Readonly<Record<"torch" | "lantern", HeldLightArt>>;
   readonly actionAssets: Readonly<Record<string, LoadedAsset>>;
   readonly hearthResources?: Readonly<Record<string, LoadedAsset>>;
+  /** Every tree at every stage by sprite name. */
+  readonly trees?: Readonly<Record<string, LoadedAsset>>;
   readonly oreNodes: Readonly<Record<string, LoadedAsset>>;
   readonly oreItems: Readonly<Record<string, LoadedAsset>>;
   readonly itemIcons: Readonly<Record<string, LoadedAsset>>;
@@ -392,6 +395,10 @@ async function loadNatureDecorationArt(): Promise<
       ]),
     ),
   );
+}
+
+async function loadTreeArt(): Promise<Readonly<Record<string, LoadedAsset>>> {
+  return Object.fromEntries(await Promise.all(TREE_ART_NAMES.map(async name => [name, await loadGeneratedAsset(name, "summer")] as const)));
 }
 
 async function loadFruitTreeArt(): Promise<
@@ -748,6 +755,7 @@ export async function loadMapEditorArt(
   const named = Object.fromEntries(namedEntries) as Record<keyof typeof MAP_EDITOR_ASSET_NAMES, LoadedAsset>;
   const art = {
     hearthResources: await loadHearthResourceArt(),
+    trees: await loadTreeArt(),
     ...named,
     terrainAssets: {
       ...Object.fromEntries(registeredTerrainEntries),
@@ -1061,7 +1069,7 @@ function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGam
 }
 
 type LazyWorldArtKey = keyof typeof WORLD_ART_ASSET_NAMES | 'terrainAssets' | 'poiDecorations' | 'natureDecorations'
-  | 'oceanSurfaceDecorations' | 'fruitTrees' | 'oreNodes';
+  | 'oceanSurfaceDecorations' | 'fruitTrees' | 'trees' | 'oreNodes';
 
 /** Adds the lazily loaded world art to the eagerly loaded rest. */
 function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): OverworldArt {
@@ -1072,6 +1080,7 @@ function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): Overworld
     natureDecorations: lazyNatureDecorationArt(),
     oceanSurfaceDecorations: lazyAssetList(['nature_cf_ocean_surface_01', 'nature_cf_ocean_surface_02']),
     fruitTrees: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]))),
+    trees: lazyTreeArt(),
     oreNodes: lazyAssetRecord(oreNodeAssetNames()),
   };
   for (const [key, name] of Object.entries(WORLD_ART_ASSET_NAMES)) defineLazyAsset(art, key, name);
@@ -1412,6 +1421,14 @@ function drawAnchoredBand(
   restoreSpriteTransform(context, savedTransform);
 }
 
+/** What a tree on the map looks like besides its kind and stage. */
+export interface TreeLook {
+  /** The frame with the shape that grows on this tile (`treeVariantFrame`). */
+  readonly frame?: string;
+  /** How solid the crown is while somebody stands behind it (`crownOpacity`). */
+  readonly crown?: number;
+}
+
 function drawAnchoredTreeSway(
   context: CanvasRenderingContext2D,
   asset: LoadedAsset,
@@ -1422,48 +1439,47 @@ function drawAnchoredTreeSway(
   zoom: number,
   swayX: number,
   swayY: number,
+  { frame: shape = "base", crown = 1 }: TreeLook = {},
 ): void {
-  const selected = frame(asset, "base", 0);
+  const selected = frame(asset, shape, 0) ?? frame(asset, "base", 0);
   if (selected === null) return;
   const source = worldAssetFrameSource(context, asset, selected);
   if (source === null) return;
-  if (swayX === 0 && swayY === 0) {
-    drawAnchored(
-      context,
-      asset,
-      "base",
-      0,
-      worldX,
-      worldY,
-      cameraX,
-      cameraY,
-      zoom,
-    );
+  const still = swayX === 0 && swayY === 0;
+  if (still && crown === 1) {
+    drawAnchored(context, asset, shape, 0, worldX, worldY, cameraX, cameraY, zoom);
     return;
   }
   const destinationX = Math.round((worldX - cameraX - asset.anchor[0]) * zoom);
   const destinationY = Math.round((worldY - cameraY - asset.anchor[1]) * zoom);
-  const pivotX = Math.round((worldX - cameraX) * zoom);
-  const pivotY = Math.round((worldY - cameraY) * zoom);
-  const horizontalShear = -swayX / Math.max(1, asset.anchor[1]);
-  const verticalScale = 1 - swayY / Math.max(1, asset.anchor[1]);
-  const savedTransform = saveSpriteTransform(context, true);
-  context.translate(pivotX, pivotY);
-  // One foot-anchored draw bends the crown while keeping every translucent pixel
-  // single-composited. This avoids the dark seams produced by overlapping bands.
-  context.transform(1, 0, horizontalShear, verticalScale, 0, 0);
-  context.translate(-pivotX, -pivotY);
-  context.drawImage(
-    source.image,
-    source.x,
-    source.y,
-    source.width,
-    source.height,
-    destinationX,
-    destinationY,
-    source.width * zoom,
-    source.height * zoom,
-  );
+  const savedTransform = saveSpriteTransform(context, !still);
+  if (!still) {
+    const pivotX = Math.round((worldX - cameraX) * zoom);
+    const pivotY = Math.round((worldY - cameraY) * zoom);
+    const horizontalShear = -swayX / Math.max(1, asset.anchor[1]);
+    // A faded crown keeps its height, so that its rows still meet the solid trunk on whole pixels.
+    const verticalScale = crown === 1 ? 1 - swayY / Math.max(1, asset.anchor[1]) : 1;
+    context.translate(pivotX, pivotY);
+    // One foot-anchored draw bends the crown while keeping every translucent pixel
+    // single-composited. This avoids the dark seams produced by overlapping bands.
+    context.transform(1, 0, horizontalShear, verticalScale, 0, 0);
+    context.translate(-pivotX, -pivotY);
+  }
+  const rows = (from: number, to: number): void => {
+    const top = destinationY + Math.round(from * zoom), bottom = destinationY + Math.round(to * zoom);
+    context.drawImage(source.image, source.x, source.y + from, source.width, to - from,
+      destinationX, top, source.width * zoom, bottom - top);
+  };
+  if (crown === 1) {
+    context.drawImage(source.image, source.x, source.y, source.width, source.height,
+      destinationX, destinationY, source.width * zoom, source.height * zoom);
+  } else {
+    const trunk = Math.max(0, Math.min(source.height, asset.anchor[1] - SOLID_TRUNK_ROWS)), alpha = context.globalAlpha;
+    context.globalAlpha = alpha * crown;
+    rows(0, trunk);
+    context.globalAlpha = alpha;
+    rows(trunk, source.height);
+  }
   restoreSpriteTransform(context, savedTransform);
 }
 
@@ -1585,7 +1601,7 @@ function authoredResourceAsset(art: OverworldArt, asset: string): LoadedAsset {
   // Nature decoration families are variant lists. An authored resource such as
   // the fishing pool names the family, not a single atlas entry, so its first
   // variant is the canonical sprite; without this the pool drew the "?" tile.
-  const dynamic = hearthResourceVisualAsset(art, asset)
+  const dynamic = hearthResourceVisualAsset(art, asset) ?? art.trees?.[asset]
     ?? art.fruitTrees[asset] ?? art.poiDecorations[asset] ?? art.natureDecorations[asset]?.[0];
   if (dynamic !== undefined) return dynamic;
   switch (asset) {
@@ -1634,10 +1650,10 @@ export function authoredResourceVisual(
 ): AuthoredResourceVisual | null {
   let selected: readonly [string, number] | undefined;
   if (state === 'mature' || state === 'fruitless') {
-    // The four native orchard varieties share the same fruitless canopy.
+    // A picked fruit tree is the same tree without its fruit.
     if (state === 'fruitless' && visual.kind === 'tree'
       && ['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry'].includes(visual.asset)) {
-      return { asset: art.treeMature, scale: 1 };
+      return { asset: art.trees?.[treeArtName(visual.asset, 'big')] ?? art.treeMature, scale: 1 };
     }
     const variant = visual.kind === 'ore' && visual.variant !== 'fixed'
       ? miningNodeArtVariant(nodeClass, richness) : null;
@@ -1672,11 +1688,12 @@ export function drawAuthoredResourceVisual(
   animationFrame = 0,
   swayX = 0,
   swayY = 0,
+  look?: TreeLook,
 ): void {
   const resolved = authoredResourceVisual(art, visual, state, nodeClass, richness);
   if (resolved === null) return;
-  if (visual.kind === 'tree' && (state === 'mature' || state === 'fruitless')) {
-    drawAnchoredTreeSway(context, resolved.asset, x, y, cameraX, cameraY, zoom, swayX, swayY);
+  if (visual.kind === 'tree' && resolved.scale === 1) {
+    drawAnchoredTreeSway(context, resolved.asset, x, y, cameraX, cameraY, zoom, swayX, swayY, look);
     return;
   }
   if (resolved.scale === 1) {
@@ -1750,42 +1767,7 @@ export function drawOverworldTree(
 
 /** Shared artwork selection for drawing and optical geometry. */
 export function stumpVisual(art: OverworldArt, kind: string, stage: TreeGrowthStage): { asset: LoadedAsset; scale: number } {
-  if (kind === 'tree_ashwood') return { asset: hearthResourceVisualAsset(art, kind, true)!, scale: 1 };
-  if (kind === 'cactus') return { asset: art.cactus, scale: 0.35 };
-  const small = stage === "small";
-  const medium = stage === "medium";
-  const stump =
-    kind === "tree_birch"
-      ? small
-        ? art.treeBirchStumpSmall
-        : medium
-          ? art.treeBirchStumpMedium
-          : art.treeBirchStump
-      : kind === "tree_spruce"
-        ? small
-          ? art.treeSpruceStumpSmall
-          : medium
-            ? art.treeSpruceStumpMedium
-            : art.treeSpruceStump
-        : kind === "tree_acacia"
-          ? art.treeAcaciaStump
-          : kind === "tree_palm"
-            ? art.treePalmStump
-            : kind === "tree_apple" ||
-                kind === "tree_pear" ||
-                kind === "tree_peach" ||
-                kind === "tree_cherry"
-              ? small
-                ? art.treeFruitStumpSmall
-                : medium
-                  ? art.treeFruitStumpMedium
-                  : art.treeFruitStump
-              : small
-                ? art.treeStumpSmall
-                : medium
-                  ? art.treeStumpMedium
-                  : art.treeStump;
-  return { asset: stump, scale: (kind === 'tree_acacia' || kind === 'tree_palm') && stage !== 'big' ? (small ? 0.5 : 0.75) : 1 };
+  return { asset: art.trees?.[treeArtName(kind, stage, true)] ?? art.missingItem, scale: 1 };
 }
 
 export function drawOverworldStump(
@@ -1804,29 +1786,7 @@ export function drawOverworldStump(
 }
 
 export function treeRegrowthVisual(art: OverworldArt, kind: string, stage: Exclude<TreeGrowthStage, 'big'>): { asset: LoadedAsset; scale: number } {
-  if (kind === 'tree_ashwood') return stumpVisual(art, kind, 'big');
-  const sapling = stage === 'small';
-  if (kind === 'cactus') return { asset: art.cactus, scale: sapling ? 0.55 : 0.76 };
-  const authored =
-    kind === "tree_oak"
-      ? sapling
-        ? art.treeOakSapling
-        : art.treeOakYoung
-      : kind === "tree_birch"
-        ? sapling
-          ? art.treeBirchSapling
-          : art.treeBirchYoung
-        : kind === "tree_spruce"
-          ? sapling
-            ? art.treeSpruceSapling
-            : art.treeSpruceYoung
-          : kind === "tree_acacia" || kind === "tree_palm"
-            ? null
-            : sapling
-              ? art.treeSapling
-              : art.treeYoung;
-  return authored !== null ? { asset: authored, scale: 1 }
-    : { asset: kind === 'tree_acacia' ? art.treeAcacia : art.treePalm, scale: sapling ? 0.5 : 0.75 };
+  return { asset: art.trees?.[treeArtName(kind, stage)] ?? art.missingItem, scale: 1 };
 }
 
 export function drawOverworldTreeRegrowth(

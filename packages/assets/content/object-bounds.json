@@ -184,7 +184,7 @@
     "sign_cf_crop_wheat": { "line": 0, "feet": [[-5, -11, 5, 0]] },
     "structure_village_lighthouse": { "line": 0, "feet": [[-18, -22, 18, 0]] },
     "tree_apple_fruiting": { "line": 0, "feet": [[-4, -11, 5, 0]] },
-    "tree_cf_oak_mature": { "line": 0, "feet": [[-4, -12, 4, -4]] },
+    "tree_cf_oak_mature": { "line": 0, "feet": [[-4, -12, 4, -4]], "differs": "Only the trunk stops you; the roots are walked on." },
     "vehicle_cf_boat": { "line": 0, "feet": [[-20, -7, 21, 20]] }
   },
   "joins": {

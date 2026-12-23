@@ -1,0 +1,64 @@
+{
+  "name": "tree_cf_cactus_stump_small",
+  "category": "trees",
+  "size": [
+    14,
+    16
+  ],
+  "anchor": [
+    7,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        ".....0000.....",
+        "....013310....",
+        ".....01150....",
+        ".....02420....",
+        ".....02420....",
+        "....S00000....",
+        "..............",
+        "..............",
+        "..............",
+        "..............",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "vegetation.cactus",
+    "resource.choppable.stump"
+  ],
+  "placement": {
+    "layer": "canopy",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#142426",
+    "1": "#8ca854",
+    "2": "#557262",
+    "3": "#c4c874",
+    "4": "#7c967a",
+    "5": "#a8b896",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "tree_cf_cactus_stump_small.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/tree_cf_cactus_stump_small.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

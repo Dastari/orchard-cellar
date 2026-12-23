@@ -11,17 +11,19 @@ vi.mock('@orchard/engine/weather-effects', async original => ({
   ...await original<typeof import('@orchard/engine/weather-effects')>(),
   treeSwayOffset: () => [0, 0],
 }));
-function nativeAsset(path: string, anchorOverride?: readonly [number, number]) {
+function nativeAsset(path: string) {
   const source = JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as {
     size: [number, number]; anchor: [number, number]; sourcePath: string;
   };
-  const asset = { image: { sourcePath: source.sourcePath }, anchor: anchorOverride ?? source.anchor,
+  const asset = { image: { sourcePath: source.sourcePath }, anchor: source.anchor,
     metadata: { animations: { base: [{ x: 0, y: 0, width: source.size[0], height: source.size[1], durationTicks: 1 }] } },
   } as unknown as LoadedAsset;
   return asset;
 }
 const tree = nativeAsset('../../assets/props/resource_cf_hearth_ashwood.sprite.json');
-const stump = nativeAsset('../../assets/props/prop_cf_poi_stump.sprite.json', [8, 13]);
+const stages = Object.fromEntries(['sapling', 'young', 'stump'].map(stage => [`tree_cf_ashwood_${stage}`,
+  nativeAsset(`../../assets/trees/tree_cf_ashwood_${stage}.sprite.json`)]));
+const stump = stages['tree_cf_ashwood_stump']!;
 function render(depleted: boolean, growthStage = 3, registry = bootstrapContentRegistry()) {
   const resource = { id: 8_600_000_003n, kind: 'tree_ashwood', tileX: 10, tileY: 10,
     spaceId: 0, depleted, growthStage };
@@ -34,7 +36,7 @@ function render(depleted: boolean, growthStage = 3, registry = bootstrapContentR
     liveMapSuppressesGeneratedResource: () => false, seed: 1,
     visible: { left: 0, top: 0, right: 320, bottom: 320 }, windTrees: [], renderWeather: {}, weatherVisualTick: 0,
     enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => queued.push(item),
-    context: { drawImage, save: vi.fn(), restore: vi.fn() }, art: { hearthResources: { tree_ashwood: tree, tree_ashwood_stump: stump } },
+    context: { drawImage, save: vi.fn(), restore: vi.fn() }, art: { hearthResources: { tree_ashwood: tree }, trees: stages },
     cameraX: 7, cameraY: 9, scale: 2, treeShakeRemaining: new Map(), effectPhase: 0,
     drawSouthFacingReceiver: (_x: number, _y: number, draw: () => void) => draw(),
   };
@@ -49,19 +51,15 @@ function render(depleted: boolean, growthStage = 3, registry = bootstrapContentR
 it('keeps actual producer full ashwood and depleted stump opaque roots on the same world contact', () => {
   const full = render(false), cut = render(true);
   expect(full[0]).toBe(tree.image); expect(cut[0]).toBe(stump.image);
-  expect(full.slice(1, 5)).toEqual([0, 0, 48, 64]);
-  expect(cut.slice(1, 5)).toEqual([0, 0, 16, 16]);
-  expect(full.slice(5, 7)).toEqual([(168 - 7 - 25) * 2, (176 - 9 - 52) * 2]);
-  expect(cut.slice(5, 7)).toEqual([(168 - 7 - 8) * 2, (176 - 9 - 13) * 2]);
-  // Measured native opaque root rows, not the lower translucent shadow pixels.
-  expect(Number(full[6]) + 52 * 2).toBe((176 - 9) * 2);
-  expect(Number(cut[6]) + 13 * 2).toBe((176 - 9) * 2);
+  for (const [draw, asset] of [[full, tree], [cut, stump]] as const) {
+    expect(draw.slice(5, 7)).toEqual([(168 - 7 - asset.anchor[0]) * 2, (176 - 9 - asset.anchor[1]) * 2]);
+  }
 });
-it('keeps defensive immature ashwood rendering on that same cut-stump contact', () => {
-  for (const stage of [1, 2]) {
-    const draw = render(false, stage);
-    expect(draw[0]).toBe(stump.image);
-    expect(Number(draw[6]) + 13 * 2).toBe((176 - 9) * 2);
+it('draws a growing ashwood with its own pictures on that same contact', () => {
+  for (const [stage, name] of [[1, 'sapling'], [2, 'young']] as const) {
+    const draw = render(false, stage), asset = stages[`tree_cf_ashwood_${name}`]!;
+    expect(draw[0]).toBe(asset.image);
+    expect(Number(draw[6]) + asset.anchor[1] * 2).toBe((176 - 9) * 2);
   }
 });
 it('renders through a renamed active definition and fails neutral when it is retired or missing', () => {
