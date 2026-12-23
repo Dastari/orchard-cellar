@@ -1,20 +1,20 @@
-import { mapArrivals, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2 } from '@orchard/sim';
+import type { MapDocumentV3, MapObjectInstance, MapPoint, MapPrefabDocumentV2 } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { TerrainArray } from '@orchard/engine/terrain';
-import { FATE_WORDS } from '../../world-chunks/refusal-words.js';
 import type { MapEditorController } from '../map/editor-controller.js';
 import type { MapEditorModel } from '../map/model.js';
 import { MapEditorRenderer } from '../map/editor-renderer.js';
 import type { TerrainAuthoringPalette } from '../map/terrain-authoring-palette.js';
 import { clipPaintSide, drawPaintCurtain, drawPaintDusk, drawPaintPin, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import type { StudioFrameApp } from './app.js';
-import { belongingsUnder, type Belongings } from './belongings.js';
-import type { MapPaintSession, PaintFaultPlace, PaintStep } from './session.js';
+import { keepChanges, keepPlace, keptChanges, keptPlace } from './drafts.js';
+import { MapGoLive } from './go-live.js';
+import { beforeWindow, publishWindow } from './publish-window.js';
+import type { MapPaintSession, PaintChange, PaintFaultPlace } from './session.js';
 import { isPaintJob, JOB_SAMPLES, MAP_JOBS, PAINT_SHAPES, paintSet, paintSetsOf, STEPS_SAMPLE, type MapJob } from './sets.js';
-import { mapThings, THING_KINDS, worldThingName, type Thing, type ThingKind } from './things.js';
+import { mapThings, THING_KINDS, type Thing, type ThingKind } from './things.js';
 
-type Gate = { readonly document: MapDocumentV3; readonly state: 'asking' | 'failed' } | { readonly document: MapDocumentV3; readonly state: 'known'; readonly found: Belongings };
-export type MapPanel = 'layers' | 'publish' | 'things' | null;
+export type MapPanel = 'layers' | 'publish' | 'before' | 'things' | null;
 /** The parts of the map in the words of the people who work on it. */
 const LAYERS: readonly { readonly name: string; readonly words: string; readonly ids: readonly string[] }[] = [
   { name: 'Land', words: 'Ground, water, paths, cliffs', ids: ['generated_base', 'terrain'] }, { name: 'Ground details', words: 'Stones, ruts, puddles', ids: ['ground'] }, { name: 'Things', words: 'Houses, trees, furniture', ids: ['objects', 'canopy'] },
@@ -30,27 +30,45 @@ const DRAWN_KEYS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Ar
 /** The map editor: the jobs on the left, what the job works with at the foot, and the map in all the rest. */
 export class MapScreen {
   panel: MapPanel = null; grid = false; curtain: number | null = null; selected: string | null = null; thingKind: ThingKind | 'often' = 'often'; row = false;
-  /** The last place that was looked at, for the start page. */
-  readonly note = new CanvasTextEditor({ maxLength: 120 });
+  readonly goLive: MapGoLive; /** The second yes to throwing everything away, and to bringing back a map. */ sureToThrow = false; sureToBring: string | null = null;
+  /** What somebody says they did, for the list of maps. */
+  note = new CanvasTextEditor({ maxLength: 120 });
   readonly #search: CanvasTextEditor; readonly #favourites = new Set<string>(JSON.parse(localStorage.getItem('orchard:studio:favourites') ?? '["White picket fence","Hedge"]') as string[]);
   #framed = false; #bounds: UiRect = { x: 0, y: 0, width: 0, height: 0 }; #pan: { point: UiPoint; camera: { x: number; y: number; zoom: number } } | null = null; #space = false; #touches = new Map<number, UiPoint>(); #pinch = false;
   #curtainHeld = false; #moving: { id: string; start: UiPoint; went: boolean } | null = null; #rowStart: MapPoint | null = null; #things: { document: MapDocumentV3['prefabs']; things: Thing[] } | null = null;
   #liveSide: { document: MapDocumentV3; renderer: MapEditorRenderer; model: MapEditorModel } | null = null; #ghost: { key: string; document: MapDocumentV3; model: MapEditorModel } | null = null; #rows: unknown = null;
 
-  constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); window.addEventListener('keyup', this.#up); this.live(); }
-  dispose(): void { window.removeEventListener('keyup', this.#up); this.session.renderer.dispose(); this.#liveSide?.renderer.dispose(); }
+  constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); window.addEventListener('keyup', this.#up); window.addEventListener('pagehide', this.#keep);
+    this.goLive = new MapGoLive(session, () => app.controller.liveAdapter(), () => app.registry, () => app.refresh()); this.live();
+    // The draft of an earlier visit is still there: say so, by the names it was made under.
+    if (session.model.dirty()) session.earlier = keptChanges(localStorage, session.model.baseRevision(), keptPlace(localStorage)?.at ?? PLACES[0]!.at, 1);
+  }
+  /** What the next visit goes on with. */
+  readonly #keep = (): void => { const { session } = this; keepChanges(localStorage, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(localStorage, { at: this.middle(), zoom: this.view.zoom }); };
+  dispose(): void { this.#keep(); window.removeEventListener('keyup', this.#up); window.removeEventListener('pagehide', this.#keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#liveSide?.renderer.dispose(); }
   live(): void {
-    const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead();
+    const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (this.goLive.follow()) this.note = new CanvasTextEditor({ maxLength: 120 });
     if (view?.rows && this.#rows !== view.rows) { this.#rows = view.rows; session.controller.setLiveRows(view.rows, app.registry); }
   }
 
   // ---------- what others ask of it ----------
+  /** The tile in the middle of the picture. */
+  middle(): MapPoint { const { x, y, zoom } = this.view, { document } = this.session, tile = (from: number, size: number, most: number) => Math.max(0, Math.min(most - 1, Math.floor((from + size / 2 / zoom) / 16))); return { tileX: tile(x, this.#bounds.width, document.width), tileY: tile(y, this.#bounds.height, document.height) }; }
+  /** Where one was last time, or what was painted last. */
+  lastPlace(): MapPoint { return this.session.changes.at(-1)?.at ?? (this.#framed ? this.middle() : keptPlace(localStorage)?.at ?? PLACES[0]!.at); }
+  #measured: MapDocumentV3 | null = null; #measuring: ReturnType<typeof setTimeout> | undefined;
+  /** How many places of my changes do not look right yet, counted a moment after each change. */
+  get wrong(): number {
+    const { session, goLive } = this; if (session.document !== this.#measured) { this.#measured = session.document; clearTimeout(this.#measuring); this.#measuring = setTimeout(() => { if (session.stroke !== null) { this.#measured = null; return; } goLive.measure(); this.app.refresh(); }, 500); }
+    return (goLive.wrong ?? session.places.filter(place => place.fresh)).length;
+  }
+  showWrong(): void { this.goLive.measure(); this.session.places = this.goLive.wrong ?? this.session.places; this.panel = null; this.showPlace(0); }
   /** A gesture is under way on the map. */
   get busy(): boolean { return this.session.stroke !== null || this.#pan !== null || this.#moving !== null || this.#rowStart !== null || this.#curtainHeld || this.#touches.size > 0; }
   places(): typeof PLACES { return PLACES; }
   things(): readonly Thing[] { const { prefabs } = this.session.document; if (this.#things?.document !== prefabs) this.#things = { document: prefabs, things: mapThings(this.session.document) }; return this.#things.things; }
-  job(id: MapJob): void { this.selected = null; this.curtain = id === 'compare' ? .5 : null; if (this.panel === 'things' && id !== 'things') this.panel = null; if (id === 'walls' && !this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = this.things().find(thing => thing.joins)?.prefab ?? null; if (id === 'things' && this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = null; this.session.chooseJob(id); if (id === 'check' && this.session.survey === null) this.session.runCheck(); }
-  togglePanel(panel: Exclude<MapPanel, null>): void { this.panel = this.panel === panel ? null : panel; if (this.panel === 'publish') this.session.news = null; this.app.refresh(); }
+  job(id: MapJob): void { this.selected = null; if (id !== 'compare') this.goLive.beside = null; this.curtain = id === 'compare' ? .5 : null; if (this.panel === 'things' && id !== 'things') this.panel = null; if (id === 'walls' && !this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = this.things().find(thing => thing.joins)?.prefab ?? null; if (id === 'things' && this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = null; this.session.chooseJob(id); if (id === 'check' && this.session.survey === null) this.session.runCheck(); }
+  togglePanel(panel: Exclude<MapPanel, null>): void { this.sureToThrow = false; this.sureToBring = null; this.panel = this.panel === panel ? null : panel; if (this.panel === 'publish') { this.session.news = null; this.goLive.error = null; } if (this.panel === 'before') void this.goLive.list(); this.app.refresh(); }
   chooseThing(prefab: MapPrefabDocumentV2): void { this.session.chooseJob(prefab.tags.includes('studio.smart-family') ? 'walls' : 'things'); this.session.thing = prefab; this.panel = null; this.app.refresh(); }
   goTo(tile: MapPoint, zoom?: number): void {
     const { controller } = this.session, view = controller.snapshot(), next = zoom ?? view.camera.zoom, width = this.#bounds.width || 1200, height = this.#bounds.height || 600;
@@ -125,7 +143,7 @@ export class MapScreen {
   // ---------- drawing ----------
   #renderMap = (context: CanvasRenderingContext2D, bounds: UiRect, now: number): void => {
     const { session, app } = this, { controller, renderer, model } = session; this.#bounds = bounds; if (!app.art || bounds.width < 1) return;
-    controller.setViewport(bounds); if (!this.#framed) this.goTo(PLACES[0]!.at, 2);
+    controller.setViewport(bounds); if (!this.#framed) { const last = keptPlace(localStorage); this.goTo(last?.at ?? PLACES[0]!.at, last?.zoom ?? 2); }
     const { camera } = controller.snapshot(), document = session.document, terrain = renderer.inspectionTerrain(model.terrainIdentity());
     app.controller.liveAdapter()?.setMapViewport?.({ spaceId: 0, mapWidthTiles: document.width, mapHeightTiles: document.height, cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom, viewportWidth: bounds.width, viewportHeight: bounds.height });
     renderer.draw(context, this.#modelWithGhost(), session.stroke ? this.#withoutMoving(controller.snapshot(), true) : controller, this.grid, app.art);
@@ -177,8 +195,8 @@ export class MapScreen {
     } });
   }
   #renderLive(context: CanvasRenderingContext2D, bounds: UiRect): void {
-    const { session, app } = this, published = session.model.publishedDocument(); if (!published || !app.art || this.curtain === null) return;
-    if (this.#liveSide?.document.revision !== published.revision) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
+    const { session, app } = this, published = this.goLive.beside?.document ?? session.model.publishedDocument(); if (!published || !app.art || this.curtain === null) return;
+    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
     const side = this.#liveSide!, at = this.curtain * bounds.width; if (!side.renderer.inspectionTerrain(side.model.terrainIdentity())) { app.root.invalidate(); return; } clipPaintSide(context, { ...bounds, width: at }, () => { side.renderer.draw(context, side.model, session.controller, this.grid, app.art!); }); drawPaintCurtain(context, bounds, bounds.x + at);
   }
   /** The real map as a still picture, for the start page and lists. */
@@ -209,7 +227,7 @@ export class MapScreen {
     ]);
   }
   #jobs(): UiElement[] {
-    const { session, app } = this, fresh = session.places.filter(place => place.fresh).length;
+    const { session, app } = this, fresh = this.wrong;
     const picture = (job: MapJob): UiStudioPictureSource => { const sample = JOB_SAMPLES[job]; if (sample) return () => app.pictures.terrain(sample); if (job === 'walls') return () => app.pictures.frame('prop_cf_join_white_fence', 'base', 12); if (job === 'things') return () => app.pictures.frame('prop_cf_hearth_streetlamp'); return job === 'look' ? { glyph: 'hand' } : job === 'check' ? { icon: 'check' } : { glyph: 'split' }; };
     return MAP_JOBS.flatMap(job => [...(job.id === 'ground' || job.id === 'stairs' || job.id === 'check' ? [ui.flex({ height: uiFixed(4), shrink: 0 }, [])] : []),
       ui.studio.job({ id: `map.job.${job.id}`, label: job.name, picture: picture(job.id), chosen: session.job === job.id, ...(job.id === 'check' && fresh > 0 ? { mark: { text: String(fresh), tone: 'needs' as const } } : {}), onPress: () => this.job(job.id) })]);
@@ -238,16 +256,16 @@ export class MapScreen {
     } else if (job === 'check') {
       const all = session.survey ?? [], kinds = new Map<string, { count: number; first: number }>(); all.forEach((place, index) => { const entry = kinds.get(place.words); if (entry) entry.count += 1; else kinds.set(place.words, { count: 1, first: index }); });
       parts.push(this.#say(all.length === 0 ? 'Nothing found.' : `${all.length} places in the whole map`, 'Press a pin, or step through them.', 150), ui.button({ id: 'map.check.back', label: 'Back', icon: 'left', size: 'md', disabled: all.length === 0, onPress: () => this.#stepPlace(-1) }), ui.button({ id: 'map.check.next', label: 'Next', icon: 'right', size: 'md', tone: 'primary', disabled: all.length === 0, onPress: () => this.#stepPlace(1) }), studio.gap(), ui.button({ id: 'map.check.again', label: 'Check again', icon: 'turn', size: 'md', onPress: () => session.runCheck() }));
-    } else if (job === 'compare') parts.push(this.#say('Left: live now. Right: yours.', 'Pull the bar across the map.', 170), studio.gap(), ...session.steps.slice(-Math.max(2, Math.floor((room - 260) / 96))).map((step, index) => studio.word({ id: `map.compare.${index}`, label: this.#stepName(step), picture: this.#stepPicture(step), onPress: () => { this.goTo(step.at); } })));
+    } else if (job === 'compare') parts.push(this.#say(this.goLive.beside ? `Left: map ${this.goLive.beside.map.revision}. Right: ${session.changes.length > 0 ? 'yours' : 'now'}.` : 'Left: live now. Right: yours.', 'Pull the bar across the map.', 170), studio.gap(), ...session.changes.slice(-Math.max(2, Math.floor((room - 260) / 96))).map((step, index) => studio.word({ id: `map.compare.${index}`, label: this.stepName(step), picture: this.stepPicture(step), onPress: () => { this.goTo(step.at); } })));
     else parts.push(this.#say(this.selected ? 'Drag it to move it.' : 'Drag to move the map.', this.selected ? 'Delete takes it away.' : 'Press a thing to pick it up. Two fingers or the wheel zoom.', 250), studio.gap(), ...PLACES.map(place => studio.word({ id: `map.place.${place.name}`, label: place.name, picture: { icon: 'dot' }, onPress: () => this.goTo(place.at, 2) })).slice(0, room > 760 ? 5 : 3));
     return studio.band({ id: 'map.shelf', edge: 'bottom', layout: { width: 'grow', height: uiFixed(UI_STUDIO_SHELF), padding: { left: 6, right: 6, top: 4 }, gap: 2, overflow: 'clip', ...(room > 900 ? { justify: 'center' as const } : {}) }, children: parts });
   }
   #say(first: string, second: string, width = 210): UiElement { return ui.flex({ width: uiFixed(width), gap: 2, justify: 'center', shrink: 1 }, [ui.text(first, { role: 'header', layout: { height: uiFixed(12) } }), ui.studio.quiet(second, { layout: { height: uiFixed(12) } })]); }
   #stepPlace(by: number): void { const { session } = this, all = this.#shownPlaces(); if (all.length === 0) return; session.chosenPlace = (session.chosenPlace + by + all.length) % all.length; this.goTo(all[session.chosenPlace]!.at, Math.max(2, this.view.zoom)); this.app.refresh(); }
-  #stepName({ name }: PaintStep): string { return `${name[0]!.toUpperCase()}${name.slice(1)}`; }
+  stepName({ name }: PaintChange): string { return `${name[0]!.toUpperCase()}${name.slice(1)}`; }
   /** The nearest place with a name: numbers of tiles mean nothing to anybody. */
-  #near(at: MapPoint): string { const [place] = PLACES.map(entry => ({ name: entry.name, far: Math.hypot(entry.at.tileX - at.tileX, entry.at.tileY - at.tileY) })).sort((a, b) => a.far - b.far); return place && place.far < 90 ? `, ${place.name}` : ''; }
-  #stepPicture(step: PaintStep): UiStudioPictureSource { const { app } = this; if (step.set) return () => app.pictures.terrain(paintSet(step.set!).sample); if (step.prefab) return () => { const prefab = this.session.document.prefabs.find(({ id }) => id === step.prefab); return prefab ? app.pictures.prefab(prefab) : undefined; }; return step.name === 'steps' ? () => app.pictures.terrain(STEPS_SAMPLE) : { icon: 'wrench' }; }
+  near(at: MapPoint): string { const [place] = PLACES.map(entry => ({ name: entry.name, far: Math.hypot(entry.at.tileX - at.tileX, entry.at.tileY - at.tileY) })).sort((a, b) => a.far - b.far); return place && place.far < 90 ? `, ${place.name}` : ''; }
+  stepPicture(step: PaintChange): UiStudioPictureSource { const { app } = this; if (step.set) return () => app.pictures.terrain(paintSet(step.set!).sample); if (step.prefab) return () => { const prefab = this.session.document.prefabs.find(({ id }) => id === step.prefab); return prefab ? app.pictures.prefab(prefab) : undefined; }; return step.name === 'steps' ? () => app.pictures.terrain(STEPS_SAMPLE) : { icon: 'wrench' }; }
 
   // ---------- what floats over the map ----------
   #floats(width: number): UiElement[] {
@@ -268,7 +286,7 @@ export class MapScreen {
   }
   #zoom(by: number): void { const centre = { x: this.#bounds.x + this.#bounds.width / 2, y: this.#bounds.y + this.#bounds.height / 2 }; if (by === 0) { const { x, y, zoom } = this.view; this.#camera({ zoom: 2, x: x + this.#bounds.width / 2 / zoom - this.#bounds.width / 4, y: y + this.#bounds.height / 2 / zoom - this.#bounds.height / 4 }); } else this.session.controller.wheel(centre, by); this.app.refresh(); }
   #right(): UiElement | null {
-    if (this.panel === 'layers') return this.#layers(); if (this.panel === 'publish') return this.#publish();
+    if (this.panel === 'layers') return this.#layers(); if (this.panel === 'publish') return publishWindow(this); if (this.panel === 'before') return beforeWindow(this);
     const { session, app } = this, object = this.selected === null ? undefined : session.document.objects.find(({ id }) => id === this.selected); if (!object) return null;
     const prefab = session.document.prefabs.find(({ id }) => id === object.prefabId)!, name = this.#thingOf(prefab), kin = session.document.objects.filter(({ prefabId }) => prefabId === object.prefabId).length;
     return ui.window({ id: 'map.thing', title: name, frame: 'glass', onClose: () => { this.selected = null; app.refresh(); }, layout: { width: uiFixed(RIGHT - 16), gap: 4 }, children: [
@@ -284,39 +302,6 @@ export class MapScreen {
       return ui.flex({ direction: 'row', width: 'grow', align: 'center', gap: 0, shrink: 0 }, [studio.word({ id: `map.layer.${index}.eye`, label: shown ? 'Shown' : 'Hidden', picture: { glyph: shown ? 'eye' : 'closed' }, layout: { width: uiFixed(48) }, onPress: () => { for (const id of ids) if (model.isLayerEyeVisible(id) === shown) model.toggleLayer(id); app.refresh(); } }),
         studio.row({ id: `map.layer.${index}`, label: layer.name, words: layer.words, disabled: true }), studio.word({ id: `map.layer.${index}.lock`, label: locked ? 'Locked' : 'Free', ...(locked ? { picture: { icon: 'lock' as const } } : {}), disabled: system, layout: { width: uiFixed(54) }, onPress: () => { for (const id of ids) if (model.isLayerLocked(id) === locked) model.toggleLayerLock(id); app.refresh(); } })]);
     }) });
-  }
-  // ---------- may it go live ----------
-  #gate: Gate | null = null;
-  /** Asks the world what stands on the changed ground. Nothing goes live before this has been answered for the map as it is now. */
-  #ask(): void {
-    const { session, app } = this, { document } = session, published = session.model.publishedDocument(), live = app.controller.liveAdapter(); if (this.#gate?.document === document && this.#gate.state !== 'failed') return;
-    const gate: Gate = { document, state: published && app.registry && live?.thingsOnTheIsland ? 'asking' : 'failed' }; this.#gate = gate; if (gate.state === 'failed') return;
-    const say = (next: Gate) => { if (this.#gate !== gate) return; this.#gate = next; app.refresh(); };
-    // The window opens first, the question follows.
-    setTimeout(() => { void belongingsUnder(published!, document, mapArrivals(app.registry!, 0), () => live!.thingsOnTheIsland!()).then(found => say({ document, state: 'known', found }), () => say({ document, state: 'failed' })); }, 60);
-  }
-  #gateWords(): { readonly open: boolean; readonly name: string; readonly value: string; readonly tone: 'good' | 'warn' | 'bad'; readonly words: string } {
-    const gate = this.#gate, count = gate?.state === 'known' ? gate.found.harmed.length : 0;
-    if (gate === null || gate.state === 'asking') return { open: false, name: 'What players own', value: 'Looking', tone: 'warn', words: 'Go live opens when no player loses anything.' };
-    if (gate.state !== 'known') return { open: false, name: 'What players own', value: 'No answer', tone: 'bad', words: 'The world did not answer. Nothing goes live until it does.' };
-    if (gate.found.state === 'harm') return { open: false, name: count === 1 ? '1 thing is in the way' : `${count} things are in the way`, value: 'Closed', tone: 'bad', words: 'Paint around them, or take the change back.' };
-    if (gate.found.state === 'unseen') return { open: false, name: 'Nothing found, not all seen', value: 'Closed', tone: 'warn', words: `Not seen yet: ${gate.found.unseen.join(', ')}.` };
-    return { open: true, name: 'No player loses anything', value: 'Good', tone: 'good', words: gate.found.looked === 1 ? '1 thing on this ground was looked at.' : `${gate.found.looked} things on this ground were looked at.` };
-  }
-  #publish(): UiElement {
-    const { session, app } = this, { studio } = ui, { steps } = session, fresh = session.places.filter(place => place.fresh).length, revision = session.model.publishedDocument()?.revision ?? 0, many = steps.length;
-    if (many > 0) this.#ask(); const gate = this.#gateWords(), harmed = this.#gate?.state === 'known' ? this.#gate.found.harmed : [], shown = harmed.length > 0 ? 3 : 4;
-    return ui.window({ id: 'map.publish', title: 'Publish', frame: 'notice', onClose: () => this.togglePanel('publish'), layout: { width: uiFixed(224), gap: 6 }, children: [
-      ui.heading(many === 0 ? 'Nothing has changed' : `${many} ${many === 1 ? 'change' : 'changes'} on Main island`),
-      ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(shown, Math.max(1, many)) * 26) }, many === 0 ? [ui.text('Paint something first.')] : [...steps].reverse().map((step, index) => studio.row({ id: `map.publish.${index}`, label: this.#stepName(step), words: `${step.tiles} ${step.prefab ? step.tiles === 1 ? 'thing' : 'things' : step.tiles === 1 ? 'tile' : 'tiles'}${this.#near(step.at)}`, picture: this.#stepPicture(step), after: 'Show', onPress: () => this.goTo(step.at) }))),
-      ...(many === 0 ? [] : [ui.fact({ icon: gate.open ? 'check' : 'warn', name: gate.name, value: gate.value, tone: gate.tone }),
-        ...(harmed.length > 0 ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(2, harmed.length) * 26) }, harmed.map((row, index) => studio.row({ id: `map.gate.${index}`, label: worldThingName(row.what && row.table !== 'player_position' ? row.what : row.label), words: row.fate === 'stays' ? '' : FATE_WORDS[row.fate], picture: { icon: 'warn' }, after: 'Show', onPress: () => this.goTo(row) })))] : []),
-        studio.quiet(gate.words, { layout: { width: 'grow' } })]),
-      ui.fact({ icon: fresh === 0 ? 'check' : 'warn', name: fresh === 0 ? 'All places are right' : `${fresh} ${fresh === 1 ? 'place is' : 'places are'} not right yet`, value: fresh === 0 ? 'Good' : 'Look', tone: fresh === 0 ? 'good' : 'warn' }),
-      ui.input({ id: 'map.publish.note', label: 'What did you do? Testers read this.', placeholder: 'A new stream by the harbour', editor: this.note, layout: { width: 'grow' } }),
-      ui.flex({ direction: 'row', gap: 4, width: 'grow' }, [ui.button({ id: 'map.publish.compare', label: 'Compare', size: 'lg', layout: { width: 'grow' }, onPress: () => { this.panel = null; this.job('compare'); } }), ui.button({ id: 'map.publish.go', label: 'Go live', icon: gate.open && many > 0 ? 'check' : 'lock', size: 'lg', tone: 'success', layout: { width: 'grow' }, disabled: many === 0 || !gate.open, onPress: () => { this.panel = null; session.news = { state: 'ready', title: 'This trial publishes nothing', words: 'In the real one the map goes live now, and Bring back undoes it with one press.' }; app.refresh(); } })]),
-      ui.flex({ direction: 'row', width: 'grow', align: 'center', gap: 4 }, [studio.quiet(`Live now: map ${revision}`, { layout: { width: 'grow' } }), ui.button({ id: 'map.publish.back', label: `Bring back map ${Math.max(0, revision - 1)}`, icon: 'turn', size: 'sm', disabled: revision < 2, onPress: () => { this.panel = null; session.news = { state: 'ready', title: 'This trial brings nothing back', words: 'In the real one the map before goes live again as a new one, so nothing is lost.' }; app.refresh(); } })]),
-    ] });
   }
   #browser(room: number): UiElement {
     const { app, session } = this, { studio } = ui, width = Math.min(room - 24, 588), words = this.#search.snapshot().value.toLowerCase().trim(), columns = Math.max(2, Math.floor((width - 156) / 72)), deep = Math.max(120, Math.min(310, app.root.viewport.height - 172)), all = this.things().filter(thing => !thing.joins);
