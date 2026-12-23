@@ -49,6 +49,7 @@
     "./hearth-interiors": "./src/hearth-interiors.ts",
     "./art-styles": "./src/art-styles.ts",
     "./room-plan": "./src/room-plan.ts",
+    "./room-plan-space": "./src/room-plan-space.ts",
     "./hearth-lobby": "./src/hearth-lobby.ts",
     "./roguelike": "./src/roguelike.ts",
     "./delve-boon-card": "./src/delve-boon-card.ts",

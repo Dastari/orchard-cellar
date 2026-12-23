@@ -180,6 +180,7 @@ export * from './hearth-lobby.js';
 export * from './hearth-interiors.js';
 export * from './art-styles.js';
 export * from './room-plan.js';
+export * from './room-plan-space.js';
 export * from './hearth-furniture-placement.js';
 export * from './hearth-residence-expansion.js';
 export * from './hearth-furniture-state.js';
