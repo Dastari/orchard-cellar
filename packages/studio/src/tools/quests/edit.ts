@@ -10,7 +10,7 @@ export function tidy<T extends object>(value: T): T { return Object.fromEntries(
 const KEEP_EMPTY = ['goals', 'lines', 'items', 'experience'] as const;
 const clean = <T extends object>(value: T): T => ({ ...tidy(value), ...Object.fromEntries(KEEP_EMPTY.filter(key => Array.isArray((value as Record<string, unknown>)[key])).map(key => [key, (value as Record<string, unknown>)[key]])) });
 
-/** Every name in use: goals, lines, stages and endings share one book, so nothing can be mistaken for another. */
+/** Every name in use: goals, lines, stages and endings share one book, so nothing can be mistaken for another. Everybody can read these names, so none is made from a title or a letter that is kept back. */
 function names(quest: Quest): Set<string> { return new Set([...quest.stages.flatMap(stage => [stage.id, ...stage.goals.map(({ id }) => id), ...stage.lines.map(({ id }) => id), ...(stage.moments ?? []).map(({ id }) => id), ...(stage.talks ?? []).map(({ id }) => id)]), ...quest.endings.map(({ id }) => id), ...(quest.offer ? [quest.offer.id] : [])]); }
 export function freeName(quest: Quest, wish: string): string { const used = names(quest), base = wish.toLowerCase().replace(/[^a-z0-9]+/gu, '_').replace(/^[^a-z]+|_+$/gu, '') || 'part'; if (!used.has(base)) return base; for (let next = 2; ; next += 1) if (!used.has(`${base}_${next}`)) return `${base}_${next}`; }
 
@@ -41,7 +41,7 @@ export function removeGoal(quest: Quest, stage: string, goal: string): Quest {
 
 /** A new stage between this one and where its first way leads. What was asked for at that way, such as handing in, is asked for in the new stage. */
 export function insertStage(quest: Quest, after: string, title = 'New stage'): { readonly quest: Quest; readonly id: string } {
-  const id = freeName(quest, title);
+  const id = freeName(quest, 'stage');
   if (after === ASKED) { const first: QuestStageContent = { id, title, goals: [], lines: [{ id: freeName(quest, `${id}_done`), to: quest.start, trigger: { kind: 'done' } }] }; return { id, quest: { ...quest, start: id, stages: [first, ...quest.stages.map(stage => named(quest, stage))] } }; }
   const at = quest.stages.findIndex(stage => stage.id === after), was = quest.stages[at]; if (!was) return { quest, id: after };
   const ending = quest.endings.find(({ outcome }) => outcome === 'success') ?? quest.endings[0]!, [way = { id: freeName(quest, `${id}_done`), to: ending.id, trigger: { kind: 'done' } } as QuestLineContent, ...others] = was.lines;
@@ -71,7 +71,7 @@ export function joinStages(quest: Quest, from: string, to: string, asks: QuestCo
 export const removeLine = (quest: Quest, id: string): Quest => ({ ...quest, stages: quest.stages.map(stage => ({ ...stage, lines: stage.lines.filter(line => line.id !== id) })) });
 
 export function addEnding(quest: Quest, title: string, outcome: QuestEndingContent['outcome']): { readonly quest: Quest; readonly id: string } {
-  const id = freeName(quest, title); return { id, quest: { ...quest, endings: [...quest.endings, { id, title, outcome, ...(outcome === 'success' ? { reward: { bronze: 0, experience: [], items: [] } } : {}) }] } };
+  const id = freeName(quest, 'ending'); return { id, quest: { ...quest, endings: [...quest.endings, { id, title, outcome, ...(outcome === 'success' ? { reward: { bronze: 0, experience: [], items: [] } } : {}) }] } };
 }
 export function removeEnding(quest: Quest, id: string): Quest | null {
   const rest = quest.endings.filter(ending => ending.id !== id), to = rest.find(({ outcome }) => outcome === 'success') ?? rest[0]; if (!to || rest.length === quest.endings.length) return null;
