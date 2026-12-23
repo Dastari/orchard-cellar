@@ -24,6 +24,11 @@ export function money(bronze: number): string {
 }
 const clock = (minute: number): string => `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, '0')}`;
 
+/** The words of the answer that takes this way. */
+const spoken = (line: QuestLineContent, quest: QuestContentDefinition | undefined): string | undefined => {
+  const stage = quest?.stages.find(({ lines }) => lines.some(({ id }) => id === line.id)), said = stage?.talks?.flatMap(({ pages }) => pages.flatMap(({ answers = [] }) => answers)).find(({ pulls }) => pulls?.kind === 'choice' && line.trigger.kind === 'choice' && pulls.choice === line.trigger.choice);
+  return said && `"${said.label}"`;
+};
 /** Says every part of a quest the way a person would. The registry only gives the names. */
 export class QuestWords {
   constructor(readonly registry: Names) {}
@@ -102,9 +107,9 @@ export class QuestWords {
     ];
   }
   /** What makes a player go this way, or nothing when it is simply the way on. */
-  way(line: QuestLineContent): string | undefined {
+  way(line: QuestLineContent, quest?: QuestContentDefinition): string | undefined {
     const { trigger } = line, asks = line.conditions?.map(part => this.condition(part)).join(', and ');
-    const said = trigger.kind === 'handIn' ? 'Handed in' : trigger.kind === 'choice' ? plain(trigger.choice) : trigger.kind === 'timeout' ? 'Too late' : trigger.kind === 'event' ? plain(trigger.counter.statisticKind) : undefined;
+    const said = trigger.kind === 'handIn' ? 'Handed in' : trigger.kind === 'choice' ? spoken(line, quest) ?? plain(trigger.choice) : trigger.kind === 'timeout' ? 'Too late' : trigger.kind === 'event' ? plain(trigger.counter.statisticKind) : undefined;
     return asks ? said === undefined ? `${asks[0]!.toUpperCase()}${asks.slice(1)}` : `${said}, if ${asks}` : said;
   }
 }

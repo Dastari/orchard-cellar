@@ -1,7 +1,8 @@
 import type { ContentRegistry, DialogueContentDefinition, NpcContentDefinition } from '@orchard/sim';
 import type { QuestContentDefinition } from '@orchard/sim/quest-engine';
+import { answersOf, silentLines } from './own-talk.js';
 
-/** The talk that belongs to a quest: letters of the people who offer it, remind of it and thank for it. They live in the talk of each person. */
+/** Letters about a quest that stand in the talk of a person: those who offer it, remind of it and thank for it. The first ten quests are written this way; others have a talk of their own (`own-talk.ts`). */
 export type LetterMoment = 'asks' | 'accepted' | 'reminds' | 'thanks';
 export interface QuestLetter { readonly moment: LetterMoment; readonly npc: NpcContentDefinition; readonly dialogue: DialogueContentDefinition; readonly node: DialogueContentDefinition['nodes'][number]; /** What a player says to get here: the answer, and the letter it stands in. */ readonly from: readonly { readonly node: string; readonly choice: string; readonly label: string }[] }
 const ORDER: readonly LetterMoment[] = ['asks', 'accepted', 'reminds', 'thanks'];
@@ -24,32 +25,13 @@ export function questLetters(registry: Registry, quest: string): readonly QuestL
 export const changeLetter = (dialogue: DialogueContentDefinition, node: string, body: string): DialogueContentDefinition => ({ ...dialogue, nodes: dialogue.nodes.map(entry => entry.id === node ? { ...entry, body } : entry) });
 export const changeAnswer = (dialogue: DialogueContentDefinition, node: string, choice: string, label: string): DialogueContentDefinition => ({ ...dialogue, nodes: dialogue.nodes.map(entry => entry.id === node ? { ...entry, choices: entry.choices.map(one => one.id === choice ? { ...one, label } : one) } : entry) });
 
-/** What the talk must offer, or the quest can never be taken or handed in. */
+/** What somebody must say, in the quest's own talk or in theirs, or the quest can never be taken or handed in. */
 export function talkGaps(registry: Registry, quest: QuestContentDefinition): readonly ('accept' | 'turn_in')[] {
   const actions = new Set([...registry.npcs.values()].flatMap(npc => (npc.dialogue ? registry.dialogues.get(npc.dialogue)?.nodes ?? [] : []).flatMap(node => node.choices.filter(choice => choice.quest?.quest === quest.id).map(choice => choice.quest!.action))));
-  return (['accept', 'turn_in'] as const).filter(action => !actions.has(action) && (action === 'accept' || quest.stages.some(stage => stage.lines.some(line => line.trigger.kind === 'handIn'))));
+  if (quest.offer && answersOf(quest.offer).some(({ pulls }) => pulls?.kind === 'accept')) actions.add('accept');
+  return (['accept', 'turn_in'] as const).filter(action => !actions.has(action) && (action === 'accept' || quest.stages.some(stage => silentLines(stage).some(({ trigger }) => trigger.kind === 'handIn'))));
 }
 
-/** Writes the four letters of a quest into the talk of the person who asks. Null when this person has no talk to write in. */
-export function writeTalk(registry: Registry, quest: QuestContentDefinition): { readonly dialogue: DialogueContentDefinition; readonly npc: NpcContentDefinition } | null {
-  const npc = registry.npcs.get(quest.giver), dialogue = npc?.dialogue ? registry.dialogues.get(npc.dialogue) : undefined; if (!npc || !dialogue) return null;
-  const base = quest.id.slice('quest:'.length), ids = { request: `${base}_request`, accepted: `${base}_accepted`, reminder: `${base}_reminder`, rewarded: `${base}_rewarded` }, first = dialogue.nodes.find(({ id }) => id === dialogue.initialNodeId)!, missing = new Set(talkGaps(registry, quest));
-  if (missing.size === 0) return { dialogue, npc };
-  const asked = { quest: quest.id }, back: Choice = { id: 'back', label: 'Let us talk about something else.', nextNodeId: first.id }, bye: Choice = { id: 'goodbye', label: 'Goodbye.', nextNodeId: null };
-  const have = new Set(dialogue.nodes.map(({ id }) => id)), letter = (id: string, body: string, choices: readonly Choice[]) => have.has(id) ? [] : [{ id, speaker: npc.displayName, body, mode: 'dialogue' as const, choices }];
-  const opening: Choice[] = [
-    ...(missing.has('turn_in') ? [{ id: `${base}_complete`, label: `It is done: ${quest.title}`, nextNodeId: ids.rewarded, quest: { ...asked, requires: 'complete', action: 'turn_in' } } as const] : []),
-    ...(missing.has('accept') ? [{ id: `${base}_offer`, label: quest.title, nextNodeId: ids.request, quest: { ...asked, requires: 'available' } } as const, { id: `${base}_active`, label: `Remind me: ${quest.title}`, nextNodeId: ids.reminder, quest: { ...asked, requires: 'active' } } as const] : []),
-  ];
-  return {
-    npc: npc.questGiver.includes(quest.id) ? npc : { ...npc, questGiver: [...npc.questGiver, quest.id] },
-    dialogue: { ...dialogue, nodes: [
-      ...dialogue.nodes.map(node => node.id === first.id ? { ...node, choices: [...opening, ...node.choices] } : node),
-      ...(missing.has('accept') ? [...letter(ids.request, quest.summary, [{ id: 'accept', label: 'I would like to do that.', nextNodeId: ids.accepted, quest: { ...asked, requires: 'available', action: 'accept' } }, back]), ...letter(ids.accepted, 'Good. Come back to me when it is done.', [back, bye]), ...letter(ids.reminder, quest.summary, [back, bye])] : []),
-      ...(missing.has('turn_in') ? letter(ids.rewarded, 'Thank you. This is for you.', [back, bye]) : []),
-    ] },
-  };
-}
 /** Takes the letters of a quest out of a talk, and nothing else. */
 export function removeTalk(dialogue: DialogueContentDefinition, quest: string): DialogueContentDefinition {
   const reached = (nodes: DialogueContentDefinition['nodes']): ReadonlySet<string> => { const seen = new Set([dialogue.initialNodeId]), open = [dialogue.initialNodeId]; for (let id = open.pop(); id !== undefined; id = open.pop()) for (const { nextNodeId } of nodes.find(node => node.id === id)?.choices ?? []) if (nextNodeId !== null && !seen.has(nextNodeId)) { seen.add(nextNodeId); open.push(nextNodeId); } return seen; };

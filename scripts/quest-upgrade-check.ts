@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { tables } from '@orchard/world-bindings';
 import { buildContentRegistry, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, type ContentRegistry } from '../packages/sim/src/index.js';
@@ -38,7 +38,8 @@ async function join(i: number): Promise<void> {
   assert.equal(world.identityHex, own.identity);
   await act(i).acknowledgeInventoryProtocol({ version: CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION });
   pulses.push(setInterval(() => { void world.connection.reducers.heartbeat({ active: true }).catch(() => undefined); }, 5000));
-  const later = phase === 'before' ? [] : [(tables as unknown as { ownPlayerQuestRuns: typeof tables.ownPlayerQuests }).ownPlayerQuestRuns];
+  // What the module of before does not have yet.
+  const known = tables as unknown as Readonly<Record<string, typeof tables.ownPlayerQuests | undefined>>, later = ['ownPlayerQuestRuns', 'ownQuestTalk'].flatMap(name => known[name] ?? []);
   await withTimeout('quest_upgrade_subscription', new Promise<void>((resolve, reject) => {
     world.connection.subscriptionBuilder().onApplied(() => resolve()).onError(() => reject(new Error('quest_upgrade_subscription_failed'))).subscribe([
       tables.worldNpc, tables.playerPosition, tables.ownWallet, tables.ownPlayerSkillTracks, tables.ownPlayerContainerCells, tables.contentHead, tables.contentDefinition,
@@ -97,6 +98,20 @@ async function say(i: number, npc: string, id: string, action: 'accept' | 'turn_
   await speak(i, npc); for (const choiceId of answers(npc, id, action)) await act(i).chooseDialogueOption({ choiceId });
   await until(`${action} ${id}`, () => { const state = quest(i, id)?.state; return action === 'accept' ? state !== undefined : state === 'turned_in'; });
 }
+interface TalkRow { readonly nodeId: string; readonly menu: readonly { readonly id: string; readonly label: string }[]; readonly page?: { readonly body: string; readonly answers: readonly { readonly id: string; readonly label: string; readonly lacks?: string | undefined; readonly final: boolean }[] } | undefined }
+const talkOf = (i: number): TalkRow | undefined => [...(db(i) as unknown as { ownQuestTalk: Rows<TalkRow> }).ownQuestTalk.iter()][0];
+/** Picks the talk of a quest in the menu of a person, and gives back the letter they say first. */
+async function open(i: number, npc: string, id: string): Promise<NonNullable<TalkRow['page']>> {
+  await speak(i, npc); const entry = () => talkOf(i)?.menu.find(one => one.id.startsWith(`quest/${short(id)}/`)); await until(`${npc} has something to say of ${id}`, () => entry() !== undefined);
+  await act(i).chooseDialogueOption({ choiceId: entry()!.id }); await until('the first letter', () => talkOf(i)?.page !== undefined); return talkOf(i)!.page!;
+}
+/** The answer of this letter that takes the quest, or goes a way. */
+const answerThat = (i: number, id: string, does: string): string => {
+  const [, , talkId, pageId] = talkOf(i)!.nodeId.split('/'), made = registry().quests.get(id as never) as unknown as OwnTalk, talk = [...made.offer ? [made.offer] : [], ...made.stages.flatMap(({ talks = [] }) => talks)].find(one => one.id === talkId)!, stage = made.stages.find(({ talks = [] }) => talks.includes(talk));
+  const answer = talk.pages.find(one => one.id === pageId)!.answers!.find(({ pulls }) => pulls !== undefined && (pulls.kind === does || pulls.kind === 'choice' && stage?.lines.some(({ to, trigger }) => to === does && trigger.choice === pulls.choice))); assert(answer, `nobody can say: ${does}`); return answer.id;
+};
+interface OwnTalk { readonly offer?: Talk; readonly stages: readonly { readonly talks?: readonly Talk[]; readonly lines: readonly { readonly to: string; readonly trigger: { readonly choice?: string } }[] }[] }
+interface Talk { readonly id: string; readonly pages: readonly { readonly id: string; readonly body: string; readonly answers?: readonly { readonly id: string; readonly pulls?: { readonly kind: string; readonly choice?: string } }[] }[] }
 const reward = (id: string): { readonly bronze: number; readonly experience: readonly { readonly skill: string; readonly amount: number }[] } => {
   const now = registry().quests.get(id as never) as unknown as { rewards?: { bronze: number; experience: never[] }; endings?: { outcome: string; reward: { bronze: number; experience: never[] } }[] }; return now.rewards ?? now.endings!.find(({ outcome }) => outcome === 'success')!.reward;
 };
@@ -141,6 +156,11 @@ function sameRows(): void {
     const [was] = kept(`before-${table}`) as Sql, [now] = kept(`after-${table}`) as Sql, words = (rows: Sql[0]['rows']) => rows.map(row => JSON.stringify(row)).sort();
     assert.deepEqual(now.schema, was.schema, `${table} has another shape`); assert.deepEqual(words(now.rows), words(was.rows), `${table} changed`); console.log(`  ${table}: ${was.rows.length} rows, all the same`);
   }
+  if (existsSync('before-player_quest_run.json')) {
+    // A row of before gets the columns that are new, each with nothing in it.
+    const [was] = kept('before-player_quest_run') as Sql, [now] = kept('after-player_quest_run') as Sql, more = now.schema.elements.length - was.schema.elements.length, words = (rows: Sql[0]['rows']) => rows.map(row => JSON.stringify(row.slice(0, was.schema.elements.length))).sort();
+    assert(more >= 0); assert(was.rows.length > 0, 'no quest was under way'); assert.deepEqual(words(now.rows), words(was.rows), 'player_quest_run changed'); assert(now.rows.every(row => row.slice(was.schema.elements.length).every(value => JSON.stringify(value) === '[]'))); console.log(`  player_quest_run: ${was.rows.length} rows, all the same, ${more} new columns`);
+  }
   const [was] = kept('before-player_statistic') as Sql, [now] = kept('after-player_statistic') as Sql; assert(now.rows.length >= was.rows.length, 'counts were lost');
 }
 
@@ -159,8 +179,9 @@ async function content(): Promise<void> {
     head: { packId: 'live', revision: String(head.revision), contentHash: head.contentHash, engineVersion: head.engineVersion, definitionCount: head.definitionCount, clientMutationId: head.clientMutationId },
     definitions: [...db(OWNER).contentDefinition.iter()].map(row => ({ id: row.id, kind: row.kind, revision: String(row.revision), hash: row.hash, json: row.json })),
   });
+  // When the content of before is already that of the release, there is nothing to put in.
   const made = prepareContentHeadCandidate({ capture, captureSha256: artifactSha256(canonicalArtifactBytes(capture)), reviewer: 'trial', changeRequest: 'Throwaway world', reviewedAt: new Date().toISOString() });
-  await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: made.clientMutationId, upserts: JSON.stringify(made.upserts), deletes: '[]', note: made.note });
+  if (made.upserts.length > 0) await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: made.clientMutationId, upserts: JSON.stringify(made.upserts), deletes: '[]', note: made.note });
   await until('the content of the release', () => db(OWNER).contentHead.packId.find('live')!.contentHash === made.resultingHead.contentHash); await until('its rows', () => db(OWNER).contentDefinition.id.find(BOOK)?.json.includes('"stages"') === true);
   console.log(`  content: ${made.upserts.length} definitions new, ${made.upserts.filter(({ kind }) => kind === 'quest').length} of them quests`);
   // Half done before the update, finished after it. The harbour was seen before; only Pip is left.
@@ -186,10 +207,20 @@ async function published(): Promise<void> {
   for (const [i, ending] of [[PLAYER, 'mended'], [OWNER, 'told']] as const) {
     if (quest(i, NET)?.state === 'turned_in') continue;
     // There is one free spot beside Fin.
-    await goTo(i === OWNER ? PLAYER : OWNER, HARBOUR.spaceId, HARBOUR.tileX, HARBOUR.tileY); await say(i, 'npc:fisherman_fin', NET, 'accept'); await speak(i, 'npc:farmer_bob');
-    await until('the way that fits', () => (runOf(i, NET)?.road.length ?? 0) > 0 && (quest(i, NET)?.state === 'complete' || runOf(i, NET)?.stage === 'mend'));
-    if (runOf(i, NET)?.stage === 'mend') { await speak(i, 'npc:marlow'); await until('the net mended', () => quest(i, NET)?.state === 'complete'); }
-    await handIn(i, 'npc:fisherman_fin', NET, (made as unknown as { endings: readonly { id: string; reward: never }[] }).endings.find(({ id }) => id === ending)!.reward); assert.equal(runOf(i, NET)?.ending, ending); console.log(`  ${i === PLAYER ? 'with a rod' : 'without a rod'}: ${runOf(i, NET)?.road.join(' > ')} > ${ending}`);
+    const aside = () => goTo(i === OWNER ? PLAYER : OWNER, HARBOUR.spaceId, HARBOUR.tileX, HARBOUR.tileY); await aside();
+    if (quest(i, NET) === undefined) { await open(i, 'npc:fisherman_fin', NET); await act(i).chooseDialogueOption({ choiceId: answerThat(i, NET, 'accept') }); await until('the quest taken', () => quest(i, NET) !== undefined); }
+    if (runOf(i, NET)?.stage === 'first') await speak(i, 'npc:farmer_bob');
+    await until('the way that fits', () => (runOf(i, NET)?.road.length ?? 0) > 0);
+    if (runOf(i, NET)?.stage === 'mend') await speak(i, 'npc:marlow');
+    await until('the last stage', () => runOf(i, NET)?.stage === 'back'); await aside();
+    // The letters of the stage are not in the menu of anybody else, and nothing of a later letter is sent.
+    const said = await open(i, 'npc:fisherman_fin', NET), whole = said.answers.find(({ id }) => id === answerThat(i, NET, 'mended'))!, told = said.answers.find(({ id }) => id === answerThat(i, NET, 'told'))!; assert.equal(told.final, true);
+    if (i === OWNER) { assert.match(whole.lacks ?? '', /rod/u); await refused(/dialogue_choice_unavailable/u, act(i).chooseDialogueOption({ choiceId: whole.id })); assert.equal(runOf(i, NET)?.stage, 'back'); } else assert.equal(whole.lacks, undefined);
+    const gift = said.answers.find(({ label }) => /strawberry/u.test(label))!, berries = carried(i, 'strawberry'); await act(i).chooseDialogueOption({ choiceId: gift.id }); await until('the gift', () => carried(i, 'strawberry') === berries + 1);
+    const again = await open(i, 'npc:fisherman_fin', NET); assert.equal(again.answers.some(({ id }) => id === gift.id), false, 'the gift is given twice'); await refused(/dialogue_choice_unavailable/u, act(i).chooseDialogueOption({ choiceId: gift.id }));
+    const pays = (made as unknown as { endings: readonly { id: string; reward: { bronze: number } }[] }).endings.find(({ id }) => id === ending)!.reward.bronze, money = bronze(i);
+    await act(i).chooseDialogueOption({ choiceId: answerThat(i, NET, ending) }); await until('the end', () => quest(i, NET)?.state === 'turned_in' && bronze(i) === money + BigInt(pays)); assert.equal(runOf(i, NET)?.ending, ending); await until('the last letter', () => talkOf(i)?.page !== undefined && talkOf(i)!.page!.answers.length === 0);
+    console.log(`  ${i === PLAYER ? 'with a rod' : 'without a rod'}: ${runOf(i, NET)?.road.join(' > ')} > ${ending}, ${pays} bronze, then: "${talkOf(i)!.page!.body}"`);
   }
 }
 

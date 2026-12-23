@@ -7,6 +7,8 @@ import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.
 import { ASKED } from '../quests/board.js';
 import { onto, questChangeWords } from '../quests/changes.js';
 import { QUEST_BLOCKS } from '../quests/desk.js';
+import { newQuest } from '../quests/edit.js';
+import { ownTalks } from '../quests/own-talk.js';
 import { removeTalk } from '../quests/talk.js';
 import type { StudioFrameApp } from './app.js';
 import { wipedOut } from './content-publish.js';
@@ -22,14 +24,14 @@ function desk(width = 960, height = 540, access: 'write' | 'read_only' = 'write'
   const model = createItemsTool({ access, head: HEAD, history: [] as ContentRevisionRecord[], kinds: ['npc', 'dialogue', 'quest'], persistence: { load: key => kept.get(key) ?? null, save: (key, value) => { kept.set(key, value); }, remove: key => { kept.delete(key); } }, createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
   const screen = new QuestScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'session', 'get').mockReturnValue(session);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
-  return { screen, session, model, publish, kept, show, quest: () => screen.quest()! };
+  return { root, screen, session, model, publish, kept, show, quest: () => screen.quest()! };
 }
 const said = (elements: readonly UiElement[]) => elements.flatMap(element => [element.props['label'], element.props['text'], element.props['ariaLabel']]).filter((words): words is string => typeof words === 'string');
 
 describe('the page of a quest', () => {
   it.each(IDS)('%s opens with every card and line, is in order, and says no code', id => {
     for (const [width, height, access] of [[640, 360, 'write'], [960, 540, 'read_only'], [1706, 610, 'write']] as const) { const { screen, show } = desk(width, height, access), quest = registry.quests.get(id)!;
-      const open = [() => screen.show(id), () => screen.show(id, 'facts'), () => screen.show(id, 'talk'), () => screen.show(id, 'try'), () => screen.show(id, 'check'), ...quest.stages.flatMap(stage => (['goals', 'happens', 'ways'] as const).map(tab => () => { screen.show(id); screen.open(stage.id, tab); })), ...quest.endings.map(ending => () => { screen.show(id); screen.open(ending.id); }), ...quest.stages.flatMap(stage => stage.lines.map(line => () => { screen.show(id); screen.open(line.id); }))];
+      const open = [() => screen.show(id), () => screen.show(id, 'facts'), () => screen.show(id, 'talk'), () => screen.show(id, 'try'), () => screen.show(id, 'check'), ...quest.stages.flatMap(stage => (['goals', 'talk', 'happens', 'ways'] as const).map(tab => () => { screen.show(id); screen.open(stage.id, tab); })), ...quest.endings.map(ending => () => { screen.show(id); screen.open(ending.id); }), ...quest.stages.flatMap(stage => stage.lines.map(line => () => { screen.show(id); screen.open(line.id); }))];
       for (const part of open) { part(); for (const words of said(show())) expect(words, id).not.toMatch(CODE); }
       screen.show(id); const page = show(); expect(page.filter(element => element.id?.startsWith('quest.board.card.'))).toHaveLength(1 + quest.stages.length + quest.endings.length); expect(screen.played(quest).faults).toEqual([]); }
   });
@@ -71,6 +73,13 @@ describe('quests from "I am done" to "everybody has it"', () => {
     const { screen, session, show, quest } = desk(); screen.show('quest:fisherman_first_catch'); const giver = quest().giver, dialogue = session.person(giver)!.dialogue; expect(session.change('answer taken away', [removeTalk(session.talk(dialogue)!, quest().id)])).toBe(true);
     screen.toggle('publish'); const page = show(), go = page.find(element => element.id === 'quest.publish.go')!; expect(session.model.snapshot().validation.errors).toEqual([]); expect(go.disabled).toBe(true); expect(page.some(element => element.id === `quest.publish.mend.${quest().id}`)).toBe(true);
     screen.unready()[0]!.show(); expect(screen.job).toBe('check'); expect(said(show())).toContain('Write the letters'); session.undo(); screen.desk.edit('name of the quest', { ...quest(), title: 'The First Fish' }); screen.toggle('publish'); expect(show().find(element => element.id === 'quest.publish.go')?.disabled).toBe(false);
+  });
+  it('writes the talk of a new quest into the quest, and opens every letter and answer of it', () => {
+    const { screen, show, quest, session, root } = desk(); screen.show('quest:fisherman_first_catch'); const made = newQuest('quest:a_loaf_for_marlow', 'A Loaf for Marlow', quest().giver, 'Somebody'); expect(screen.desk.edit('new quest', made)).toBe(true); screen.show(made.id, 'check'); show();
+    const press = (id: string) => { const element = show().find(entry => entry.id === id); expect(element, id).toBeDefined(); expect(element!.disabled, id).toBe(false); root.focus.set(element!); expect(root.key({ key: 'Enter' }), id).toBe(true); }; press('quest.mend.talk'); expect(screen.job).toBe('talk'); expect(screen.played(quest()).faults).toEqual([]); expect(session.changes.map(({ id }) => id)).toEqual([made.id]);
+    for (const { talk } of ownTalks(quest())) for (const page of talk.pages) for (const answer of [undefined, ...page.answers ?? []]) { screen.show(made.id, 'talk'); screen.talks.go({ talk: talk.id, page: page.id, ...(answer ? { answer: answer.id } : {}) }); const words = said(show()); expect(words.join('|')).toContain(answer ? 'Back to the letter' : 'All talk'); for (const word of words) expect(word).not.toMatch(CODE); }
+    const { talk } = ownTalks(quest())[0]!; screen.talks.go({ talk: talk.id, page: talk.pages[0]!.id, answer: 'no' }); screen.back(); expect(screen.talks.spot).toEqual({ talk: talk.id, page: talk.pages[0]!.id }); press(`quest.say.${talk.id}.request.answer.add`); expect(quest().offer!.pages[0]!.answers).toHaveLength(3); expect(screen.talks.spot?.answer).toBe('tell_me_more');
+    screen.back(); screen.back(); expect(screen.job).toBe('talk'); expect(screen.talks.spot).toBeNull(); screen.back(); expect(screen.job).toBe('board');
   });
   it('does not take back a change that made a quest', () => { const quest = registry.quests.get('quest:fisherman_first_catch')!; expect(wipedOut([{ id: quest.id, definitionKind: 'quest', kind: 'delete', before: quest, changedPaths: [] } as never], 'quest')).toEqual([quest.title]); });
 });
