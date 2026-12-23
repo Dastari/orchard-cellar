@@ -36,6 +36,10 @@ lies alone on a single tile. Lava makes its own bank in every land, and where it
 meets other water it ends in black pillows, foam and steam. No pair is mentioned anywhere, so a new land is one more row. `meet-pairs.test.ts` tries every pair, `meet-triples.test.ts` every third group of three.
 A land marked `draft` waits for the owner's yes and does not belong on a map that players see.
 
+A tile with a `level` below 0 lies in a hollow: `paintLandSquare` lays shade over it (`src/ground/sunk.mjs`), more with
+every step down, most under the near rim and beside the left wall. Open water darkens as well. The walls of a hollow are
+the wall painter's, which takes levels from 0 up until its own change is in.
+
 One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.
 
 After a change in the workshop raise `VERSION` in `layer-square.mjs`, run `node families/ground/layer-golden.mjs --write`

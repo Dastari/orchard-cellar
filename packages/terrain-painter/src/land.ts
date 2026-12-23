@@ -2,6 +2,8 @@ import { fnv } from './cliffs/square.mjs';
 import {
   CLEAR, GROUND_NAMES, layerSquare, NEAR, PATH_NAMES, PATH_NEAR, SIDE, VERSION, WATER_NAMES, type LayerSquareInput,
 } from './ground/layer-square.mjs';
+import { LAND_OF } from './ground/grounds.mjs';
+import { shade, SUNK, type SunkMap } from './ground/sunk.mjs';
 import type { PaintedGround } from './ground.js';
 import { once, ROUND, shown, takeTiles } from './near.js';
 import { packSquare } from './pack.js';
@@ -12,7 +14,8 @@ export interface LandSquareInput extends LayerSquareInput {
   readonly y0: number;
   /**
    * Height of a map tile. Each height is painted by itself, so nothing runs over a rim. The picture stays in map tiles;
-   * lifting them is up to whoever draws. Asked up to eleven tiles round the square.
+   * lifting them is up to whoever draws. Below 0 lies the floor of a hollow, in shade. Asked up to eleven tiles round the
+   * square, and further below it when there is a hollow.
    */
   readonly level?: (x: number, y: number) => number;
 }
@@ -32,7 +35,9 @@ interface Tile { readonly ground: string; readonly over: number; readonly water:
 /** What the painter gets to see: everything of the 26 x 26 tiles, and the paths of 36 x 36. */
 interface View { readonly tiles: readonly Tile[]; readonly paths: readonly (string | null)[]; readonly name: string }
 /** The views of a square, and for each of its 16 x 16 tiles the view it is painted from. */
-interface Seen { readonly views: readonly View[]; readonly from: readonly number[] }
+interface Seen { readonly views: readonly View[]; readonly from: readonly number[]; readonly hollow: Hollow | null }
+/** What the shade of a hollow depends on, and its part of the name. */
+interface Hollow extends SunkMap { readonly name: string }
 
 const WIDE = SIDE + NEAR * 2, PATH_WIDE = SIDE + PATH_NEAR * 2;
 
@@ -80,15 +85,33 @@ function read({ x0, y0, ground, over, water, path, quiet, level }: LandSquareInp
     }
     from.push(byHeight.get(height)!);
   }
-  return { views, from };
+  return { views, from, hollow: hollowOf(x0, y0, levelAt, (x, y) => tileAt(x, y).ground) };
 }
 
-const nameOf = (x0: number, y0: number, { views, from }: Seen): string => fnv([
-  VERSION, x0, y0, ...views.flatMap(view => [...view.name].map(letter => letter.charCodeAt(0))), ...(views.length > 1 ? from : []),
+/** null where no tile of the square lies below 0. */
+function hollowOf(x0: number, y0: number, level: SunkMap['level'], ground: (x: number, y: number) => string): Hollow | null {
+  const inside = Array.from({ length: SIDE * SIDE }, (_, at) => level(x0 + at % SIDE, y0 + Math.floor(at / SIDE)));
+  if (inside.every(height => height >= 0)) return null;
+  /** Water takes the shade of the land beside it. */
+  const land = once((x, y) => {
+    const near = ROUND.slice(0, 25).find(([a, b]) => ground(x + a, y + b) !== '');
+    return near ? LAND_OF[ground(x + near[0], y + near[1])] ?? 'green' : 'green';
+  });
+  const read: (string | number)[] = [];
+  for (let y = y0 - SUNK.side; y < y0 + SIDE + SUNK.down; y++) for (let x = x0 - SUNK.side; x < x0 + SIDE + SUNK.side; x++) {
+    read.push(level(x, y));
+    if (y < y0 + SIDE + SUNK.side) read.push(land(x, y));
+  }
+  return { level, land, name: read.join() };
+}
+
+const letters = (text: string): number[] => [...text].map(letter => letter.charCodeAt(0));
+const nameOf = (x0: number, y0: number, { views, from, hollow }: Seen): string => fnv([
+  VERSION, x0, y0, ...views.flatMap(view => letters(view.name)), ...(views.length > 1 ? from : []), ...(hollow ? letters(hollow.name) : []),
 ]);
 
-/** No land in the square, nor so near that a shore reaches into it. */
-const onlyOpen = ({ views }: Seen): boolean => views.every(({ tiles }) => tiles.every((tile, i) => tile.water !== null && OPEN.has(tile.water)
+/** No land in the square, nor so near that a shore reaches into it. In a hollow even open water has its shade. */
+const onlyOpen = ({ views, hollow }: Seen): boolean => hollow === null && views.every(({ tiles }) => tiles.every((tile, i) => tile.water !== null && OPEN.has(tile.water)
   || i % WIDE < NEAR - 1 || i % WIDE > NEAR + SIDE || Math.floor(i / WIDE) < NEAR - 1 || Math.floor(i / WIDE) > NEAR + SIDE));
 
 /** Name of the finished picture of a square, null when it is open water. Costs next to nothing beside painting. */
@@ -117,5 +140,6 @@ export function paintLandSquare(input: LandSquareInput): PaintedGround | null {
   };
   const data = paint(seen.views[0]!);
   seen.views.slice(1).forEach((view, more) => takeTiles(data, paint(view), seen.from, more + 1));
+  if (seen.hollow) shade(data, seen.hollow, x0, y0);
   return { key: nameOf(x0, y0, seen), version: VERSION, ...packSquare(shown(data), data) };
 }
