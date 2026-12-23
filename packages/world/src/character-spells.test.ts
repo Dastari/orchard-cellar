@@ -147,6 +147,11 @@ describe('the Spell Pouch', () => {
     expect(w.layout().items).toMatchObject({ ...worn, 'pouch:0': 'fire_saltx3' });
     expect(w.layout().items['pouch:4']).toBeUndefined();
     expect(w.total()).toEqual(before);
+    // Studio sees all twelve cells, but not the cell of the pouch itself, and nothing without a pouch.
+    const view = spellPouch.pouchView(w.db as never, mage as never);
+    expect(view).toHaveLength(12);
+    expect([view[0], view[4]]).toEqual([{ area: 'pouch', index: 0, itemKind: 'fire_salt', quantity: 3 }, { area: 'pouch', index: 4, itemKind: 'empty', quantity: 0 }]);
+    expect(spellPouch.pouchView(world().db as never, mage as never)).toEqual([]);
     // The pouch itself is in no menu.
     expect(() => w.click('pouch', 1000)).toThrow();
     expect(w.total()).toEqual(before);

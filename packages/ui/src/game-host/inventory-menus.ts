@@ -239,11 +239,12 @@ export class InventoryMenus {
     const grid = (id: string, container: string, cells: Partial<UiInventoryGridOptions>) => uiInventoryGrid({ id, container, fixedColumns: true, controller: this.controller,
       artwork: snapshot.artwork, iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.(),
       cellStatus: index => this.authority.slotStatus?.({ container, index }) ?? null, layout: { width: 'fit', shrink: 0 }, ...cells });
-    // The pouch is a belt over the hotbar, its lines of three set a little apart.
+    // The pouch is a belt over the hotbar, its lines of three set a little apart. On a narrow screen it breaks in half.
+    const line = (of: number) => grid(`inventory.pouch.${of}`, 'pouch', { columns: SPELL_POUCH_ROW,
+      cells: SPELL_POUCH_ITEMS.slice(of * SPELL_POUCH_ROW, (of + 1) * SPELL_POUCH_ROW).map((item, column) => ({ id: item, index: of * SPELL_POUCH_ROW + column,
+        placeholder: { item }, rules: { allowItems: [item] } })) });
     const pouch = () => uiFlex({ direction: 'column', gap: 4, align: 'center', shrink: 0 }, [uiHeading('Spell pouch'), uiFlex({ direction: 'row', wrap: true, gap: 8, justify: 'center' },
-      Array.from({ length: SPELL_POUCH_ITEMS.length / SPELL_POUCH_ROW }, (_, line) => grid(`inventory.pouch.${line}`, 'pouch', { columns: SPELL_POUCH_ROW,
-        cells: SPELL_POUCH_ITEMS.slice(line * SPELL_POUCH_ROW, (line + 1) * SPELL_POUCH_ROW).map((item, column) => ({ id: item, index: line * SPELL_POUCH_ROW + column,
-          placeholder: { item }, rules: { allowItems: [item] } })) })))]);
+      Array.from({ length: SPELL_POUCH_ITEMS.length / SPELL_POUCH_ROW / 2 }, (_, half) => uiFlex({ direction: 'row', gap: 8, shrink: 0 }, [line(half * 2), line(half * 2 + 1)])))]);
     const options = {
       slotActions: actions.length ? uiFlex({ direction: 'row', gap: 4, shrink: 0 }, actions) : undefined,
       definition: snapshot.definition, aliases: snapshot.aliases, registry: snapshot.registry,

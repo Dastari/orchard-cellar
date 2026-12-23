@@ -46,7 +46,7 @@ import { readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine'
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { stepWildPlants } from './wild-herbs.js';
-import { loadPouch, writePouch } from './spell-pouch.js';
+import { loadPouch, pouchView, writePouch } from './spell-pouch.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
@@ -9104,6 +9104,7 @@ export const adminPlayerInventory = spacetimedb.procedure(
         return { area, index, itemKind: cell?.itemKind ?? 'empty', quantity: cell?.quantity ?? 0, durability: cell?.durability ?? 0 };
       });
     });
+    slots.push(...pouchView(tx.db, target));
     const cursor = tx.db.inventory_cursor.identity.find(target);
     if (cursor !== null) slots.push({ area: 'cursor', index: 0, itemKind: cursor.itemKind, quantity: cursor.quantity, durability: cursor.durability });
     for (const [index, row] of [...tx.db.inventory_overflow.by_identity.filter(target)].entries()) {

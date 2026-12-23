@@ -6,7 +6,7 @@ import type {
   AdminContainerSnapshot,
   AdminEntitySummary,
   AdminHomesteadSnapshot,
-  AdminInventoryArea,
+  AdminInventoryViewArea,
   AdminInventorySlot,
   AdminMissingContainerInspection,
   AdminPage,
@@ -168,7 +168,7 @@ export function buildAdminPlayerSnapshot(source: AdminPlayerSnapshotSource): Adm
 }
 
 export interface AdminInventoryStackRow {
-  readonly area: AdminInventoryArea;
+  readonly area: AdminInventoryViewArea;
   readonly index: number;
   readonly itemKind: string;
   readonly quantity: number;
