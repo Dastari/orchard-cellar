@@ -4,6 +4,7 @@ import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-
 import type { Row, RowTables } from '../map-change-rows.js';
 import { type Ground, GroundPlan, inMainIsland, key } from './ground.js';
 import { FALL, mendHills, mendMainIsland } from './mend.js';
+import { mendOases } from './oases.js';
 import { placeRocks } from './rocks.js';
 
 export const FALL_ART = 'prop_cf_cliff_waterfall';
@@ -49,7 +50,7 @@ function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan
     && !stairs.some(([sx, sy]) => Math.abs(sx - x) <= 3 && Math.abs(sy - y) <= 3);
   for (const row of [...tables.world_resource ?? []].sort((a, b) => Number(a.id) - Number(b.id))) {
     const x = Number(row.tileX), y = Number(row.tileY);
-    const sand = plan.ground(x, y) === 'beach' && plan.groundBefore(x, y) !== 'beach' && row.kind !== 'tree_palm';
+    const sand = row.kind !== 'tree_palm' && (plan.ground(x, y) === 'beach' && plan.groundBefore(x, y) !== 'beach' || plan.biome(x, y) === 'desert_shore' && plan.groundBefore(x, y) !== 'desert' && row.kind !== 'tree_acacia');
     if (!isWildTree(row) || Number(row.spaceId ?? 0) !== 0 || !inMainIsland(x, y) || was(x, y) || !solid(x, y) && !sand && !(slope(x, y) && plan.level(x, y) > plan.levelBefore(x, y))) continue;
     // Clear of its neighbours where it can be, and in a dense wood at least on a tile of its own.
     const near = AREA.map(([dx, dy]) => [x + dx, y + dy] as const), ground = plan.groundBefore(x, y), others = (['dry_grass', 'grass'] as const).filter(other => other !== ground);
@@ -92,4 +93,14 @@ export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: F
   const rocks = placeRocks(plan, map, tables, wild, (x, y) => built.has(key(x, y)) || fixed.areas.some(area => x >= area.minX - 3 && x <= area.maxX + 3 && y >= area.minY - 3 && y <= area.maxY + 3));
   const falls = withFall(plan.document(), art, assetRegistryRevision), ground = { ...falls, objects: [...falls.objects, ...rocks] }, moved = moveTrees(map, ground, plan, tables);
   return { document: withTrees(map, ground, moved), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };
+}
+
+/** The shores of the two oases, a change of its own: it works on the mended island as well as on the old one. Whatever is not a wild tree stays where it
+ * is, on dry ground or in the pool. The way back is the map as it was. */
+export function changeOases(map: MapDocumentV3, tables: RowTables, fixed: Fixed): MainIslandChange {
+  const plan = new GroundPlan(map), fall = map.objects.some(({ id }) => id === FALL_OBJECT) ? FALL : undefined, faultsBefore = plan.faults(fall), built = new Set(fixed.tiles.map(([x, y]) => key(x, y)));
+  mendOases(plan, (x, y) => built.has(key(x, y)) || fixed.areas.some(area => x >= area.minX - 3 && x <= area.maxX + 3 && y >= area.minY - 3 && y <= area.maxY + 3));
+  if (plan.changed().length === 0) throw new Error('the oases already have their shores');
+  const ground = plan.document(), moved = moveTrees(map, ground, plan, tables);
+  return { document: withTrees(map, ground, moved), plan, moved, rocks: 0, faultsBefore, faultsAfter: plan.faults(fall) };
 }

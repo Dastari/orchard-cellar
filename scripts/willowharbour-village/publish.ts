@@ -2,9 +2,10 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
- * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts).
+ * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts), and `--change oases` with the shores
+ * of its two oases.
  * Run it from the checkout of the release that is live, after its world, content and chunks are published. An Admin token is enough.
  *   1. Reads the map (`readLiveMapPublicationBase`, the private read for owner and Admins), the content and the chunk publication,
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
@@ -36,7 +37,9 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island';
+type Change = 'village' | 'main-island' | 'oases';
+// Everybody on the main island arrives below the travel stone at 386,398.
+const MAIN_PLACE = { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } };
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
 interface ChangeFacts { readonly place: Place; readonly make: readonly string[]; readonly mutation: string; readonly pieces: () => Promise<ReadonlySet<string>> }
 /** What differs between the maps this publishes: where it looks, what makes the map, and which pieces the content must know. */
@@ -45,8 +48,8 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
     const island = JSON.parse(gunzipSync(await readFile(new URL('./island.json.gz', import.meta.url))).toString()) as { prefabs: { placements: { assetName: string }[] }[] };
     return new Set(island.prefabs.flatMap(prefab => prefab.placements.map(({ assetName }) => assetName)));
   } },
-  // Everybody arrives below the travel stone at 386,398.
-  'main-island': { place: { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } }, make: ['scripts/main-island/apply.ts'], mutation: 'main-island', pieces: async () => new Set() },
+  'main-island': { place: MAIN_PLACE, make: ['scripts/main-island/apply.ts'], mutation: 'main-island', pieces: async () => new Set() },
+  oases: { place: MAIN_PLACE, make: ['scripts/main-island/apply.ts', '--oases'], mutation: 'oases', pieces: async () => new Set() },
 };
 
 export interface Options { readonly change: Change; readonly directory: string; readonly host: string; readonly database: string; readonly tokenFile: string; readonly tokenLabel: string | undefined;
@@ -64,7 +67,7 @@ export function parseOptions(argv: readonly string[]): Options {
   const need = (name: string) => { const value = values.get(name); if (value === undefined) throw new Error(`${name} is missing`); return value; };
   if (plain.length !== 1) throw new Error('give one directory');
   const number = (name: string) => { const value = values.get(name); if (value === undefined) return undefined; if (!/^[1-9]\d{0,8}$/u.test(value)) throw new Error(`${name} needs a number`); return Number(value); };
-  const change = values.get('--change') ?? 'village'; if (change !== 'village' && change !== 'main-island') throw new Error(`unknown change ${change}`);
+  const change = values.get('--change') ?? 'village'; if (change !== 'village' && change !== 'main-island' && change !== 'oases') throw new Error(`unknown change ${change}`);
   const url = new URL(need('--host')), database = need('--database');
   if (!/^https?:$/u.test(url.protocol) || url.pathname !== '/' || url.search !== '' || url.username !== '') throw new Error('--host needs a plain address');
   if (database === PRODUCTION_DATABASE && url.origin !== PRODUCTION_HOST) throw new Error(`${PRODUCTION_DATABASE} is only published at ${PRODUCTION_HOST}`);

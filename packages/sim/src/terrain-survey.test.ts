@@ -4,7 +4,7 @@ import { migrateMapDocumentV2 } from './map-document-v3.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 import { surveyMapDocument, surveyTerrain, terrainFaultIssues, terrainFaultMessage, type TerrainFault } from './terrain-survey.js';
 
-const BIOME: Readonly<Record<string, string>> = { '.': 'plains', '1': 'plains', '2': 'plains', '~': 'freshwater', '=': 'freshwater', 'F': 'waterfall', 'w': 'water', 's': 'beach', 'd': 'desert', 'v': 'savanna' };
+const BIOME: Readonly<Record<string, string>> = { '.': 'plains', '1': 'plains', '2': 'plains', '~': 'freshwater', '=': 'freshwater', 'F': 'waterfall', 'w': 'water', 's': 'beach', 'd': 'desert', 'b': 'desert_shore', 'o': 'oasis_water', 'v': 'savanna' };
 /** One sign per tile: digits are the level of grass, `=` is water one level up. */
 const survey = (rows: readonly string[], more: { transitions?: readonly TerrainTransition[]; fallObjectAt?: (x: number, y: number) => boolean; blockedAt?: (x: number, y: number) => boolean } = {}): TerrainFault[] => surveyTerrain({
   width: rows[0]!.length, height: rows.length, transitions: more.transitions ?? [],
@@ -29,9 +29,10 @@ describe('terrain survey', () => {
 
   it('lets every ground meet only the grounds it has an edge for, on the flat and on a rim', () => {
     const meet = (a: string, b: string) => survey([a, a, a, b, b, b].map(sign => sign.repeat(6))).filter(({ kind }) => kind === 'ground_border_missing');
-    for (const [a, b] of [['.', 'v'], ['.', 's'], ['v', 'd'], ['v', 's'], ['s', 'w']] as const) expect(meet(a, b), `${a}${b}`).toEqual([]);
-    for (const [a, b] of [['.', 'd'], ['s', 'd'], ['d', 'w'], ['.', 'w']] as const) expect(meet(a, b), `${a}${b}`).toHaveLength(1);
-    expect(meet('d', 'w')[0]).toMatchObject({ detail: 'desert_and_sea', source: 'art' });
+    for (const [a, b] of [['.', 'v'], ['.', 's'], ['v', 'd'], ['v', 's'], ['s', 'w'], ['.', 'd'], ['b', 'w'], ['b', 'o'], ['b', 'd'], ['b', 'v'], ['b', '.']] as const) expect(meet(a, b), `${a}${b}`).toEqual([]);
+    for (const [a, b] of [['s', 'd'], ['d', 'w'], ['d', 'o'], ['.', 'o'], ['b', '~'], ['.', 'w']] as const) expect(meet(a, b), `${a}${b}`).toHaveLength(1);
+    expect(meet('d', 'w')[0]).toMatchObject({ detail: 'desert_and_sea', source: 'map' });
+    expect(terrainFaultMessage(meet('d', 'o')[0]!)).toBe('Bare desert has no waterline; put two tiles of desert shore between them (desert and oasis water)');
     expect(short(surveyTerrain({ width: 6, height: 4, transitions: [], biomeAt: () => 'savanna', elevationAt: (_, y) => Number(y < 2) }))).toEqual(['ground_on_cliff_rim dry_grass 0,1 6']);
   });
 
