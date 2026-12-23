@@ -10,9 +10,10 @@ import { clientErrorReporter } from './client-error-reporter.js';
 import { playingInThisTab, rememberedHero } from './camp-session.js';
 import { recoverStartupSession } from './startup-session.js';
 
-const popupCallbackRelayed = (await import('@orchard/auth')).relayOidcPopupCallback();
+const { hasOidcCallback: answered, oidcCallbackIsOurs, relayOidcPopupCallback } = await import('@orchard/auth');
+const relayed = document.documentElement.hasAttribute('data-account-answer') || relayOidcPopupCallback();
 if (isStandaloneWebApp()) document.documentElement.classList.add('installed-web-app');
-if (!popupCallbackRelayed) {
+if (!relayed) {
   setLoadingScreenStage({ title: 'Opening the orchard', detail: 'Looking for your account', progress: 12 });
   if (playingInThisTab() && !new URLSearchParams(location.search).has('camp')) setLoadingTraveller({ hero: rememberedHero() });
   // The screen says what goes on, and nothing waits for its pictures. When it cannot open at all, the previous page's
@@ -45,10 +46,14 @@ if (location.pathname !== '/') {
   history.replaceState(null, '', `/${location.search}${location.hash}`);
 }
 
+// An answer to a question this tab never asked (the button in a letter): it is thrown away and the account server asked
+// afresh, which knows the player by now.
+if (!relayed && answered() && !oidcCallbackIsOurs()) history.replaceState(null, '', '/');
+
 const parameters = new URLSearchParams(location.search);
 
 async function launchClient(): Promise<void> {
-  if (popupCallbackRelayed) return;
+  if (relayed) return;
   const {
     enableOidcFrames,
     ensureOidcSession,

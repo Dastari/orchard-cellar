@@ -491,6 +491,14 @@ export function hasOidcCallback(search = location.search): boolean {
   return parameters.has('code') || parameters.has('error');
 }
 
+/** Whether the answer in the address belongs to a question this tab has asked. The button in a letter opens a tab that
+ * never asked anything: the account server has signed the player in there, but its answer is for the tab with the card. */
+export function oidcCallbackIsOurs(search = location.search, storage = browserSessionStorage()): boolean {
+  const state = new URLSearchParams(search).get('state');
+  if (state === null || storage === null) return false;
+  try { return (JSON.parse(storage.getItem(PENDING_KEY) ?? 'null') as Partial<OidcPending> | null)?.state === state; } catch { return false; }
+}
+
 export async function completeOidcCallback(
   search = location.search,
   storage = browserSessionStorage(),
