@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FARM_BLOCK as B, farmKindAt, farmLand, farmLevelAt, farmTreesStanding, islandTreeStands, type FarmLand } from './farm-land.js';
+import { FARM_BLOCK as B, farmKindAt, farmCliffFoot, farmEdgeSides, farmLand, farmLevelAt, type FarmLand } from './farm-land.js';
 import { drawnIsland, liveIsland, northStair } from './farm-land-island.fixture.js';
 import { hash2 } from './farm-land-noise.js';
 import { FARM_LAND_BIOMES, farmLandRule } from './farm-land-rules.js';
@@ -50,6 +50,12 @@ describe('land rules', () => {
     expect(farmLandRule('oasis')!.walk).toBe(true);
     for (const name of ['moon', 'ground:moon', 'water:', 'sky:grass', 'toString', 'ground:toString']) expect(farmLandRule(name), name).toBeNull();
   });
+  it('ploughs grass, bare earth and ash, and wants a bed on sand and frozen ground', () => {
+    const plough = (names: string): readonly string[] => [...new Set(names.split(' ').map(name => farmLandRule(name)!.plough))];
+    expect(plough('meadow forest savanna oasis dirt_terrace volcanic_ash ground:dry ground:dirt ground:ash')).toEqual(['soil']);
+    expect(plough('beach desert desert_shore ground:snow ground:frozen ground:dunes')).toEqual(['bed']);
+    expect(plough('freshwater lava paving ground:ice path:green.road')).toEqual(['none']);
+  });
   it('refuses an island with land it has no rule for', () => {
     expect(() => farmLand(drawnIsland(['??????'], { '?': 'moon' }), 0, 0, 8, 8)).toThrow('farm_land_without_rule:moon');
   });
@@ -68,7 +74,8 @@ describe('farm land of the live island', () => {
   it('tells the story of the frame: water, height and trees of each island tile are found in its block', () => {
     for (const { tileX, tileY } of plots) {
       const land = plotLand(tileX, tileY);
-      for (const { tileX: x, tileY: y, first } of farmTreesStanding(land)) {
+      for (let n = 0; n < FARM_PLOT * FARM_PLOT; n += 1) {
+        const x = tileX + n % FARM_PLOT, y = tileY + Math.floor(n / FARM_PLOT), first = land.trees.filter(tree => Math.floor(tree.x / B) === x && Math.floor(tree.y / B) === y).length;
         const wetTile = farmLandRule(island.kind(x, y))!.over === 'water';
         let wet = 0, high = 0;
         for (let j = 0; j < B; j += 1) for (let i = 0; i < B; i += 1) { if (farmLandRule(farmKindAt(land, x * B + i, y * B + j))!.over === 'water') wet += 1; if (farmLevelAt(land, x * B + i, y * B + j) === island.level(x, y)) high += 1; }
@@ -190,19 +197,28 @@ describe('shapes of the land', () => {
     expect(farmPieces(land)).toHaveLength(1);
     expect(farmLand(drawnIsland(grass, names, side, [{ ...stair, kind: 'ladder', lowerTileY: 7, upperTileY: 7 }]), 24, 40, 48, 48).stairs).toHaveLength(1);
   });
-});
-
-describe('trees the island shows', () => {
-  it('stand until more than half of the first trees of their block are gone', () => {
-    const land = plotLand(526, 469), all = farmTreesStanding(land), wooded = all.filter(({ first }) => first >= 2);
-    expect(all).toHaveLength(25);
-    expect(all.reduce((sum, { first }) => sum + first, 0)).toBe(land.trees.length);
-    const { tileX, tileY, first } = wooded[0]!, own = land.trees.flatMap((tree, at) => Math.floor(tree.x / B) === tileX && Math.floor(tree.y / B) === tileY ? [at] : []);
-    const after = (n: number): boolean => islandTreeStands(farmTreesStanding(land, new Set(own.slice(0, n))).find(row => row.tileX === tileX && row.tileY === tileY)!);
-    expect(after(0)).toBe(true);
-    expect(after(Math.floor(first / 2))).toBe(true);
-    expect(after(Math.floor(first / 2) + 1)).toBe(false);
-    expect(after(first)).toBe(false);
-    expect(islandTreeStands({ first: 0, standing: 0 })).toBe(false);
+  it('never loses water, lava, a rock or a hollow, however small and wherever it lies', () => {
+    // One of them every five tiles, so each lies differently in the wandering lines.
+    const kinds = { ...names, l: 'lava' }, wide = 62, lost: string[] = [], dots = (ground: string, dot: string): string[] => Array.from({ length: wide }, (_, y) => Array.from({ length: wide }, (_, x) => x % 5 === 3 && y % 5 === 3 ? dot : ground).join(''));
+    for (const dot of ['w', 'l', '1', '-'] as const) {
+      const flat = dot === 'w' || dot === 'l', land = farmLand(flat ? drawnIsland(dots('g', dot), kinds) : drawnIsland(dots('g', 'g'), kinds, dots('.', dot)), B, B, (wide - 2) * B, (wide - 2) * B), sizes = new Map<string, number>();
+      for (let y = land.y; y < land.y + land.height; y += 1) for (let x = land.x; x < land.x + land.width; x += 1) if (flat ? farmKindAt(land, x, y) !== 'meadow' : farmLevelAt(land, x, y) !== 0) { const at = `${Math.floor((x / B - 1) / 5)},${Math.floor((y / B - 1) / 5)}`; sizes.set(at, (sizes.get(at) ?? 0) + 1); }
+      for (let i = 0; i < 144; i += 1) { const at = `${i % 12},${Math.floor(i / 12)}`, size = sizes.get(at) ?? 0; if (size < (flat ? 9 : 16)) lost.push(`${dot} ${at}: ${size}`); }
+    }
+    expect(lost).toEqual([]);
+  });
+  it('knows the edges of a cliff, their sides and where the rock ends below', () => {
+    const rows = grass.map((_, y) => y >= 5 && y < 10 ? '.....22222......' : '................'), land = farmLand(drawnIsland(grass, names, rows), 24, 24, 80, 80), sides = new Set<string>();
+    for (let y = 24; y < 104; y += 1) for (let x = 24; x < 104; x += 1) for (const side of farmEdgeSides(land, x, y)) {
+      const foot = farmCliffFoot(land, x, y, side)!;
+      sides.add(side);
+      expect(foot).toMatchObject({ level: 0, drop: 2 });
+      expect(Math.abs(foot.x - x) + Math.abs(foot.y - y)).toBe(1);
+      expect(farmLevelAt(land, foot.x, foot.y)).toBe(0);
+    }
+    expect([...sides].sort()).toEqual(['down', 'left', 'right', 'up']);
+    expect(farmEdgeSides(land, 60, 60)).toEqual([]);
+    expect(farmEdgeSides(land, 24, 24)).toEqual([]);
+    expect(farmCliffFoot(land, 103, 60, 'right')).toBeNull();
   });
 });

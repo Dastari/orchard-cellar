@@ -10,7 +10,9 @@ export interface FarmLandRule {
   readonly inPlot: boolean;
   /** Counts for the share of dry land that a plot needs. */
   readonly dry: boolean;
-  readonly walk: boolean; readonly build: boolean; readonly plough: boolean; readonly fish: boolean;
+  readonly walk: boolean; readonly build: boolean; readonly fish: boolean;
+  /** `soil`: crops grow in the ground itself. `bed`: only in a garden bed or a greenhouse. Owner, 2026-12-24; more may follow. */
+  readonly plough: 'soil' | 'bed' | 'none';
   /** `wood`: trees everywhere. `open`: only round the trees of the island. `none`: no trees, whatever stands on the island. */
   readonly trees: 'wood' | 'open' | 'none';
   /** The farm shows this land instead: rims of cliffs are ordinary land there, because the farm has cliffs of its own. */
@@ -20,12 +22,12 @@ export interface FarmLandRule {
 }
 
 type Row = Omit<FarmLandRule, 'inPlot' | 'dry' | 'walk' | 'fish' | 'trees'> & Partial<FarmLandRule>;
-const land = (row: Partial<Row> = {}): FarmLandRule => ({ inPlot: true, dry: true, walk: true, build: true, plough: true, fish: false, trees: 'open', ...row });
-const sand = (row: Partial<Row> = {}): FarmLandRule => land({ plough: false, ...row });
-const water = (fish: boolean, over: 'water' | 'lava' = 'water'): FarmLandRule => ({ inPlot: true, dry: false, walk: false, build: false, plough: false, fish, trees: 'none', over });
-const road = (): FarmLandRule => ({ inPlot: false, dry: false, walk: true, build: false, plough: false, fish: false, trees: 'none', over: 'road' });
+const land = (row: Partial<Row> = {}): FarmLandRule => ({ inPlot: true, dry: true, walk: true, build: true, plough: 'soil', fish: false, trees: 'open', ...row });
+const sand = (row: Partial<Row> = {}): FarmLandRule => land({ plough: 'bed', ...row });
+const water = (fish: boolean, over: 'water' | 'lava' = 'water'): FarmLandRule => ({ inPlot: true, dry: false, walk: false, build: false, plough: 'none', fish, trees: 'none', over });
+const road = (): FarmLandRule => ({ inPlot: false, dry: false, walk: true, build: false, plough: 'none', fish: false, trees: 'none', over: 'road' });
 /** Carries feet, but nothing heavy and nothing with roots. */
-const ice = (): FarmLandRule => ({ inPlot: true, dry: false, walk: true, build: false, plough: false, fish: false, trees: 'none' });
+const ice = (): FarmLandRule => ({ inPlot: true, dry: false, walk: true, build: false, plough: 'none', fish: false, trees: 'none' });
 
 const BIOMES: Readonly<Record<MapBiomeId, FarmLandRule>> = {
   water: water(true), freshwater: water(true), oasis_water: water(true),
@@ -46,7 +48,7 @@ const GROUNDS: Readonly<Record<string, FarmLandRule>> = {
   // green, high and dry land, and the earth of caves
   ...each('grass shade sunny lush heath dry lawn dirt cave', land), ...each('forest', () => land({ trees: 'wood' })),
   ...each('beach', sand),
-  // snow: the ground is frozen, so crops need a greenhouse
+  // snow: the ground is frozen, so crops need a bed or a greenhouse
   ...each('snow thinsnow frozen', sand), ...each('ice darkice thinice', ice),
   // swamp
   ...each('peat mud bogmoss', land), ...each('reedland', sand),

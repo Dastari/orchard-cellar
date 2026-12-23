@@ -10,7 +10,7 @@
  */
 import { farmLandRule, type FarmLandRule } from './farm-land-rules.js';
 import { hash2, valueNoise } from './farm-land-noise.js';
-import type { TerrainTransition } from './terrain-elevation.js';
+import { TERRAIN_TRANSITION_DIRECTIONS, type TerrainTransition } from './terrain-elevation.js';
 
 /** Farm tiles along one side of an island tile. Owner, 2026-12-24. */
 export const FARM_BLOCK = 8;
@@ -64,6 +64,8 @@ const bell = (square: number, width: number): number => {
 };
 /** How strongly an island tile counts, by the distance of its middle. Cliffs get round corners. */
 const SOFT = .55;
+/** A height with less than this share of its surroundings counts for more, or it would be smoothed away. A corner has .77. */
+const LONE = .75;
 /** Shores are rounder than cliffs: a river that runs aslant over the island must not show the steps of its tiles. */
 const SHORE = 1;
 /** Lands keep a lone tile of the island as a spot of its own, and still get round corners: one sharp look at the tiles and one soft, half and half. */
@@ -86,7 +88,7 @@ class Island {
   readonly kind: Uint8Array; readonly level: Int16Array; readonly over: Uint8Array;
   /** One land on one height for two tiles round about, so there is nothing to weigh. */
   readonly #plain: Uint8Array;
-  readonly #deep = new Map<number, number>(); readonly #whole = new Map<number, number>();
+  readonly #deep = new Map<number, number>(); readonly #whole = new Map<number, number>(); readonly #rock = new Map<number, number>();
   constructor(readonly source: FarmIsland, readonly x: number, readonly y: number, readonly width: number, readonly height: number) {
     const size = width * height, said = new Map<string, { readonly name: string; readonly rule: FarmLandRule }>(), kinds: string[] = [];
     this.kind = new Uint8Array(size); this.level = new Int16Array(size); this.over = new Uint8Array(size); this.#plain = new Uint8Array(size);
@@ -137,6 +139,17 @@ class Island {
       known.set(at, deep = own / all);
     }
     return deep;
+  }
+  /** The same for a lone rock or hollow. Corners and ridges have enough of their own and stay as they are. */
+  steep(at: number): number {
+    let steep = this.#rock.get(at);
+    if (steep === undefined) {
+      let own = 0, all = 0;
+      for (let k = 0; k < AROUND; k += 1) { const weight = bell((k % 5 - REACH) ** 2 + (Math.floor(k / 5) - REACH) ** 2, SOFT); all += weight; if (this.level[this.near(at, k)] === this.level[at]) own += weight; }
+      const lack = LONE * all / own, cube = lack * lack * lack;
+      this.#rock.set(at, steep = Math.max(1, cube * cube));
+    }
+    return steep;
   }
   /** Half the width of the road a tile belongs to: the point of the tile that lies deepest in it. */
   halfRoad(at: number): number {
@@ -200,9 +213,11 @@ export function farmLand(source: FarmIsland, x: number, y: number, width: number
     if (!island.plain(at)) for (let k = 0; k < AROUND; k += 1) { const level = island.level[island.near(at, k)]!; least = Math.min(least, level); most = Math.max(most, level); }
     if (least < most) {
       island.weights(us[i]!, vs[i]!, SOFT, near);
+      let all = 0;
+      for (let k = 0; k < AROUND; k += 1) all += near[k]! *= island.steep(island.near(at, k));
       for (let sum = 0; ; least += 1) {
         for (let k = 0; k < AROUND; k += 1) if (island.level[island.near(at, k)] === least) sum += near[k]!;
-        if (sum >= .5 || least === most) break;
+        if (sum * 2 >= all || least === most) break;
       }
     }
     levels[i] = least + LOW;
@@ -343,8 +358,8 @@ const steps = (stairs: readonly TerrainTransition[]): ReadonlySet<string> => new
 /** Trees stand in a loose net of this many tiles, so no two share one. */
 const NET = 2.7;
 /**
- * Trees of one block. A tree of the island is a small group, a wood tile a piece of wood. Where the island has a tree there is always at least one, because the
- * tree of the island stands for them (`farmTreesStanding`).
+ * Trees of one block. A tree of the island is a small group, a wood tile a piece of wood. Where the island has a tree there is always at least one,
+ * or the farm would tell another story than the island.
  */
 function blockTrees(source: FarmIsland, blockX: number, blockY: number, grows: (x: number, y: number) => FarmLandRule['trees']): FarmTree[] {
   const own = source.tree(blockX, blockY), about: { readonly kind: string; readonly x: number; readonly y: number }[] = [];
@@ -402,19 +417,18 @@ function blockThings(source: FarmIsland, blockX: number, blockY: number, rule: (
 export const farmKindAt = (land: FarmLand, x: number, y: number): string => land.kinds[land.ground[(y - land.y) * land.width + x - land.x]!]!;
 export const farmLevelAt = (land: FarmLand, x: number, y: number): number => land.levels[(y - land.y) * land.width + x - land.x]!;
 
-const blockOf = ({ x, y }: { readonly x: number; readonly y: number }): string => `${Math.floor(x / B)},${Math.floor(y / B)}`;
+/** Where a cliff ends below: the first tile of the low ground beside its edge, its height, and how many levels the cliff is high. */
+export interface FarmCliffFoot { readonly x: number; readonly y: number; readonly level: number; readonly drop: number }
 /**
- * First trees of each island tile under the land, and how many of them stand. The island shows its tree as long as at least half of them do
- * (`islandTreeStands`), so it needs these numbers and nothing else of the farm. `felled` holds numbers of `land.trees`.
+ * The foot of the cliff that falls from this tile to `side`, or null where the ground does not fall there. It is the tile right beside the edge, on every side:
+ * the rock itself takes no tiles. Ask for land one tile wider than the plot, because nothing is known of tiles outside `land`.
  */
-export function farmTreesStanding(land: FarmLand, felled: ReadonlySet<number> = new Set()): readonly { readonly tileX: number; readonly tileY: number; readonly first: number; readonly standing: number }[] {
-  const first = new Map<string, number>(), standing = new Map<string, number>();
-  land.trees.forEach((tree, at) => { const key = blockOf(tree); first.set(key, (first.get(key) ?? 0) + 1); if (!felled.has(at)) standing.set(key, (standing.get(key) ?? 0) + 1); });
-  const rows = [];
-  for (let tileY = Math.floor(land.y / B); tileY * B < land.y + land.height; tileY += 1) for (let tileX = Math.floor(land.x / B); tileX * B < land.x + land.width; tileX += 1) {
-    const key = `${tileX},${tileY}`;
-    rows.push({ tileX, tileY, first: first.get(key) ?? 0, standing: standing.get(key) ?? 0 });
-  }
-  return rows;
+export function farmCliffFoot(land: FarmLand, x: number, y: number, side: TerrainTransition['direction']): FarmCliffFoot | null {
+  const [dx, dy] = DELTA[side], fx = x + dx, fy = y + dy;
+  if (!holds(land, x, y) || !holds(land, fx, fy)) return null;
+  const level = farmLevelAt(land, fx, fy), drop = farmLevelAt(land, x, y) - level;
+  return drop > 0 ? { x: fx, y: fy, level, drop } : null;
 }
-export const islandTreeStands = ({ first, standing }: { readonly first: number; readonly standing: number }): boolean => standing > 0 && standing * 2 >= first;
+/** The sides on which this tile is the edge of a cliff and the ground falls. None: not an edge. Two or more: a corner. */
+export const farmEdgeSides = (land: FarmLand, x: number, y: number): readonly TerrainTransition['direction'][] => TERRAIN_TRANSITION_DIRECTIONS.filter(side => farmCliffFoot(land, x, y, side) !== null);
+const holds = (land: FarmLand, x: number, y: number): boolean => x >= land.x && y >= land.y && x < land.x + land.width && y < land.y + land.height;
