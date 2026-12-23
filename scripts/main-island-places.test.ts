@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { activeSurvivalLandmarks, bootstrapContentRegistry, createEmptyMapDocument, generateSurvivalLandmarkDecorations, mapDocumentSemanticHash, migrateMapDocumentV2, normalizeMapDocumentV3, objectBounds, resolvedMapBiomeAt, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { activeSurvivalLandmarks, bootstrapContentRegistry, createEmptyMapDocument, generateSurvivalLandmarkDecorations, mapDocumentSemanticHash, migrateMapDocumentV2, normalizeMapDocumentV3, objectBounds, resolvedMapBiomeAt, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
+import { chunkMapRecordsReach } from '../packages/engine/src/chunk-map-records.js';
 import { planLiveMapResourceMoves } from '../packages/world/src/live-map-resource-placement.js';
 import { key } from './main-island/ground.js';
 import { buildPlace, type PlaceChange, type PlaceFacts } from './main-island/places.js';
@@ -11,7 +12,7 @@ const folder = new URL('./main-island/places/', import.meta.url), PLACES = readd
 /** Grass with the camps of today on it, and one wild tree that an earlier map has already moved. */
 function today(): MapDocumentV3 {
   const empty = migrateMapDocumentV2(createEmptyMapDocument({ id: 'live-island', title: 'Places', width: 620, height: 620 }));
-  const landmarks = generateSurvivalLandmarkDecorations(activeSurvivalLandmarks(bootstrapContentRegistry(), TOPSIDE_SPACE_ID)).map(({ id, kind, tileX, tileY, groupId, layer }) => ({ id: `landmark-${id}`, sourceDecorationId: id, groupId, groupLabel: groupId, kind, tileX, tileY, elevation: 0, layer, variant: 0, animationOffset: 0, quarterTurns: 0 as const, flipX: false, enabled: true }));
+  const landmarks = generateSurvivalLandmarkDecorations(activeSurvivalLandmarks(bootstrapContentRegistry(), TOPSIDE_SPACE_ID)).map(({ id, kind, tileX, tileY, groupId, layer }) => ({ id: `landmark-${id}`, sourceDecorationId: id, groupId, groupLabel: groupId, kind, tileX, tileY, elevation: 0, layer: layer ?? ('objects' as const), variant: 0, animationOffset: 0, quarterTurns: 0 as const, flipX: false, enabled: true }));
   return normalizeMapDocumentV3({ ...empty, landmarks, generatedSuppressions: ['resource-9'], resourcePlacements: [{ id: '1', originTileX: 300, originTileY: 300, tileX: 334, tileY: 361 }] });
 }
 
@@ -42,7 +43,7 @@ describe.each(PLACES)('$label', facts => {
   }, 60_000);
 
   it('buries nothing of a player and can be built once only', () => {
-    const { rows } = rowsUnderMapChange(before, change.document, { world_chest: tables.world_chest }, { minX: 224, minY: 224, maxX: 607, maxY: 607 }, [386, 400]); expect(rows.map(({ fate }) => fate)).toEqual(['stays']);
+    const { rows } = rowsUnderMapChange(before, change.document, { world_chest: tables.world_chest! }, { minX: 224, minY: 224, maxX: 607, maxY: 607 }, [386, 400]); expect(rows.map(({ fate }) => fate)).toEqual(['stays']);
     expect(() => buildPlace(change.document, facts, tables, art, 'art')).toThrow('already built');
     expect(mapDocumentSemanticHash(change.document)).not.toBe(mapDocumentSemanticHash(before));
   }, 60_000);
@@ -56,4 +57,10 @@ describe.each(PLACES)('$label', facts => {
     for (const id of facts.landmarksGone) expect(enabled.get(id)?.enabled).toBe(false);
     for (const [id, tileX, tileY] of facts.landmarksMoved) expect(enabled.get(id)).toMatchObject({ enabled: true, tileX, tileY });
   });
+});
+
+// One light that hangs higher or shines further than the window margin allows stops every later map of the world, not only this one.
+it('has no light that reaches past the edge of the ground a player has loaded', () => {
+  const tower = { pivot: { tileX: 0, tileY: 0 }, placements: [{ tileX: 6, tileY: 0 }] } as unknown as MapPrefabDocumentV2, { prefabTiles, fits } = chunkMapRecordsReach([tower], bootstrapContentRegistry(), 4);
+  expect(prefabTiles).toBe(13); expect(fits).toBe(true);
 });

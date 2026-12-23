@@ -11794,7 +11794,7 @@
         "radiusTiles": 8,
         "intensityPerMille": 2300,
         "profile": "flicker",
-        "offsetY": -50
+        "offsetY": -44
       },
       "lighting": {
         "receivesGlobal": true,
