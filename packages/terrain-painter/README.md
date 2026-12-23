@@ -14,5 +14,8 @@ browser and in Node. It runs where the map is made (Studio, the publisher), neve
 `src/ground/*.mjs` is the ground painter: sand, shades of grass, bare grounds, banks and seams. It reads five tiles
 round the square, and `src/ground.ts` puts all of them into the picture's name. Open water stays clear.
 
+Give it `level` as well and each height is painted by itself: a tile of another height counts as the nearest ground of
+this one, looked for up to five tiles further out. It stays one picture in map tiles; whoever draws it lifts the tiles.
+
 After a change in the workshop raise `VERSION` in `square.mjs`, run
 `node families/ground/golden.mjs --write` there and copy the files and `data/golden.json` again.
