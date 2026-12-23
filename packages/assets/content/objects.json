@@ -12097,6 +12097,31 @@
     }
   },
   {
+    "id": "object:isle_stone_door_top",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Stone Door, Top",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_stone_door_top",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_wagon",
     "kind": "object",
     "schemaVersion": 1,

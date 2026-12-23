@@ -27,22 +27,26 @@ export interface PlaceFacts {
   readonly paths: readonly Run[];
   /** Where the closed wood will come. Until then the trees that leave the clearing stand there. */
   readonly wood: readonly Run[];
-  /** `ground` lies flat; `open` stands, and people walk through it. */
-  readonly things: readonly { readonly art: string; readonly at: readonly [number, number]; readonly ground?: boolean; readonly open?: boolean }[];
+  /** `ground` lies flat; `open` stands, and people walk through it. `look` is the picture of a thing that has several. */
+  readonly things: readonly { readonly art: string; readonly at: readonly [number, number]; readonly ground?: boolean; readonly open?: boolean; readonly look?: string }[];
   readonly landmarksGone: readonly number[];
   readonly landmarksMoved: readonly (readonly [id: number, x: number, y: number])[];
-  /** Trees with a place of their own in the picture. */
-  readonly trees: readonly (readonly [kind: string, size: string, x: number, y: number])[];
+  /** Trees with a place of their own in the picture. A map moves trees and makes none, so one that does not grow near names the tile it is fetched `from`. */
+  readonly trees: readonly (readonly [kind: string, size: string, x: number, y: number, from?: readonly [number, number]])[];
 }
 export interface PlaceChange { readonly document: MapDocumentV3; readonly cells: number; readonly moved: readonly MovedTree[]; readonly hidden: readonly string[]; readonly things: number; readonly landmarks: number }
 
 const tilesOf = (runs: readonly (readonly [number, number, number, ...number[]])[]): (readonly [number, number])[] => runs.flatMap(([y, from, to]) => Array.from({ length: to - from + 1 }, (_, i) => [from + i, y] as const));
+/** Shelves without a stair of their own: seen from below, closed by the wood. Nobody walks there, so nothing of the wild is left there either. */
+export function closedTiles({ heights, stairs }: Pick<PlaceFacts, 'heights' | 'stairs'>): ReadonlySet<string> {
+  return new Set(tilesOf(heights.filter(([, , , level]) => !stairs.some(stair => stair.level === level))).map(tile => key(...tile)));
+}
 /** Loose things of the wild that lie in the way. A map cannot move them, so it leaves them out; the row stays, and an undo shows it again as it was. */
 const LOOSE = /^(loose_stone|rock_|fallen_branch)/u;
 export const placeMark = (id: string): string => `isle-${id}-`;
 
 /** The picture and what it blocks: every tile that its feet touch. The foot table then says how much of the tile. */
-function prefabOf(art: ArtEntry, ground: boolean, open: boolean, assetRegistryRevision: string): MapPrefabDocumentV2 {
+function prefabOf(art: ArtEntry, ground: boolean, open: boolean, look: string, assetRegistryRevision: string): MapPrefabDocumentV2 {
   const feet = ground || open ? [] : objectBounds(art.name)?.feet ?? [];
   if (!ground && !open && feet.length === 0) throw new Error(`${art.name} has no feet in object-bounds.json`);
   const left = Math.min(0, ...feet.map(([l]) => Math.floor((l + 8) / 16))), right = Math.max(0, ...feet.map(([, , r]) => Math.floor((r + 7) / 16))), up = Math.max(0, ...feet.map(([, t]) => Math.ceil(-t / 16) - 1)), pivot = { tileX: -left, tileY: up };
@@ -50,28 +54,30 @@ function prefabOf(art: ArtEntry, ground: boolean, open: boolean, assetRegistryRe
   return {
     schemaVersion: 2, kind: 'map_prefab', id: `isle-${art.name.replaceAll('_', '-')}`, title: art.name, width: right - left + 1, height: up + 1, tileSize: 16, pivot, revision: 1, assetRegistryRevision, tags: ['authored.scenery'],
     collection: { id: 'main-island', label: 'Main island', color: '#5fa8d3' }, behaviors: [{ kind: 'static' }],
-    placements: [{ id: 'visual', assetId: art.assetId, assetName: art.name, visual: { kind: 'state', name: 'base', frameIndex: 0 }, ...pivot, elevation: 0, layer: ground ? 'ground' : 'object', quarterTurns: 0, flipX: false }],
+    placements: [{ id: 'visual', assetId: art.assetId, assetName: art.name, visual: { kind: 'state', name: look, frameIndex: 0 }, ...pivot, elevation: 0, layer: ground ? 'ground' : 'object', quarterTurns: 0, flipX: false }],
     cells: [...touched].map(tile => { const [tileX, tileY] = tile.split(',').map(Number) as [number, number]; return { id: `solid-${tileX}-${tileY}`, tileX, tileY, elevation: 0, collisionMask: 65535 }; }),
   };
 }
 
+const openWood = (facts: PlaceFacts): ReadonlySet<string> => { const closed = closedTiles(facts); return new Set(tilesOf(facts.wood).map(tile => key(...tile)).filter(tile => !closed.has(tile))); };
+
 /** The trees of the clearing: first the ones with a place in the picture, biggest first, then the rest into the wood around it, never two side by side. */
 function plantTrees(facts: PlaceFacts, plan: GroundPlan, after: MapDocumentV3, tables: RowTables): MovedTree[] {
   const [minX, minY, maxX, maxY] = facts.window, inside = (row: Row) => Number(row.spaceId ?? 0) === 0 && Number(row.tileX) >= minX && Number(row.tileX) <= maxX && Number(row.tileY) >= minY && Number(row.tileY) <= maxY;
-  const wood = new Set(tilesOf(facts.wood).map(tile => key(...tile))), solid = solidTiles(after), at = (row: Row) => key(Number(row.tileX), Number(row.tileY));
+  const wood = openWood(facts), solid = solidTiles(after), at = (row: Row) => key(Number(row.tileX), Number(row.tileY));
   const wild = (tables.world_resource ?? []).filter(row => isWildTree(row) && inside(row)).sort((a, b) => Number(b.growthStage) - Number(a.growthStage) || Number(a.id) - Number(b.id));
   const closed = (tile: string) => { const [x, y] = tile.split(',').map(Number) as [number, number]; return solid(x, y); };
   const goal = new Map(facts.trees.map(([kind, , x, y]) => [key(x, y), kind])), stay = (row: Row) => goal.get(at(row)) === String(row.kind) || wood.has(at(row)) && !closed(at(row)), leaving = wild.filter(row => !stay(row));
   const gone = new Set(leaving.map(({ id }) => String(id))), taken = new Set([...takenTiles(tables, gone), ...rowPlaces(tables).filter(({ table, row }) => table !== 'world_resource' || !gone.has(String(row.id))).map(({ tileX, tileY }) => key(tileX, tileY))]), moved: MovedTree[] = [];
-  const send = (row: Row, x: number, y: number) => { taken.add(key(x, y)); moved.push({ id: String(row.id), kind: String(row.kind), from: [Number(row.tileX), Number(row.tileY)], to: [x, y] }); leaving.splice(leaving.indexOf(row), 1); };
-  const order = ['big', 'medium', 'small'];
-  for (const [kind, , x, y] of [...facts.trees].sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]))) {
-    const tree = leaving.find(row => row.kind === kind);
+  const send = (row: Row, x: number, y: number) => { taken.add(key(x, y)); moved.push({ id: String(row.id), kind: String(row.kind), from: [Number(row.tileX), Number(row.tileY)], to: [x, y] }); const index = leaving.indexOf(row); if (index >= 0) leaving.splice(index, 1); };
+  const order = ['big', 'medium', 'small'], fetched = (kind: string, [x, y]: readonly [number, number]) => (tables.world_resource ?? []).find(row => row.kind === kind && Number(row.spaceId ?? 0) === 0 && Number(row.tileX) === x && Number(row.tileY) === y);
+  for (const [kind, , x, y, from] of [...facts.trees].sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]))) {
+    const tree = from === undefined ? leaving.find(row => row.kind === kind) : fetched(kind, from);
     if (tree !== undefined && !taken.has(key(x, y)) && !solid(x, y)) send(tree, x, y);
   }
   // Level ground only: a tree on a rim hangs over it.
   const flat = (x: number, y: number) => [-1, 0, 1].every(dy => [-1, 0, 1].every(dx => plan.level(x + dx, y + dy) === plan.level(x, y)));
-  const room = tilesOf(facts.wood).filter(([x, y]) => !solid(x, y) && flat(x, y));
+  const room = tilesOf(facts.wood).filter(([x, y]) => wood.has(key(x, y)) && !solid(x, y) && flat(x, y));
   for (const row of [...leaving]) {
     const far = ([x, y]: readonly [number, number]) => (x - Number(row.tileX)) ** 2 + (y - Number(row.tileY)) ** 2, clear = (x: number, y: number, reach: readonly (readonly [number, number])[]) => !reach.some(([dx, dy]) => taken.has(key(x + dx, y + dy)));
     const near = [...room].sort((a, b) => far(a) - far(b) || a[1] - b[1] || a[0] - b[0]), cross = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -96,9 +102,9 @@ export function buildPlace(map: MapDocumentV3, facts: PlaceFacts, tables: RowTab
   const ground = plan.document(), cells = { ...ground.cells };
   for (const [x, y] of tilesOf(facts.planks)) cells[key(x, y)] = { ...cells[key(x, y)], surface: 'stone' };
 
-  const prefabs = new Map(facts.things.map(({ art: name, ground: flat = false, open = false }) => {
+  const prefabs = new Map(facts.things.map(({ art: name, ground: flat = false, open = false, look = 'base' }) => {
     const entry = art.find(({ name: known }) => known === name); if (entry === undefined) throw new Error(`run \`npm run assets:build\` first: ${name} is missing`);
-    return [name, prefabOf(entry, flat, open, assetRegistryRevision)] as const;
+    return [name, prefabOf(entry, flat, open, look, assetRegistryRevision)] as const;
   }));
   const known = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), objects = facts.things.map(({ art: name, at: [tileX, tileY], ground: flat }): MapObjectInstance => {
     const prefab = prefabs.get(name)!; return { id: `${mark}${name.replace(/^prop_(isle|cf)_/u, '').replaceAll('_', '-')}-${tileX}-${tileY}`, prefabId: prefab.id, prefabRevision: known.get(prefab.id)?.revision ?? prefab.revision, tileX, tileY, elevation: plan.level(tileX, tileY), layer: flat === true ? 'ground' : 'objects', quarterTurns: 0, flipX: false, enabled: true };
@@ -110,8 +116,8 @@ export function buildPlace(map: MapDocumentV3, facts: PlaceFacts, tables: RowTab
 
   const moved = plantTrees(facts, plan, bare, tables), earlier = new Map((map.resourcePlacements ?? []).map(placement => [placement.id, placement])), placements = new Map<string, MapResourcePlacement>(earlier);
   for (const { id, from, to } of moved) { const first = earlier.get(id); placements.set(id, { id, originTileX: first?.originTileX ?? from[0], originTileY: first?.originTileY ?? from[1], tileX: to[0], tileY: to[1] }); }
-  const [minX, minY, maxX, maxY] = facts.window, wood = new Set(tilesOf(facts.wood).map(tile => key(...tile)));
-  const hidden = (tables.world_resource ?? []).filter(row => LOOSE.test(String(row.kind)) && Number(row.spaceId ?? 0) === 0 && Number(row.tileX) >= minX && Number(row.tileX) <= maxX && Number(row.tileY) >= minY && Number(row.tileY) <= maxY && !wood.has(key(Number(row.tileX), Number(row.tileY)))).map(row => `resource-${String(row.id)}`);
+  const [minX, minY, maxX, maxY] = facts.window, wood = openWood(facts), covered = solidTiles(bare);
+  const hidden = (tables.world_resource ?? []).filter(row => LOOSE.test(String(row.kind)) && Number(row.spaceId ?? 0) === 0 && Number(row.tileX) >= minX && Number(row.tileX) <= maxX && Number(row.tileY) >= minY && Number(row.tileY) <= maxY && (!wood.has(key(Number(row.tileX), Number(row.tileY))) || covered(Number(row.tileX), Number(row.tileY)))).map(row => `resource-${String(row.id)}`);
   const document = normalizeMapDocumentV3({ ...bare, generatedSuppressions: [...map.generatedSuppressions, ...hidden], ...(placements.size > 0 ? { resourcePlacements: [...placements.values()] } : {}) });
   return { document, cells: plan.changed().length, moved, hidden, things: objects.length, landmarks: gone.size + away.size };
 }

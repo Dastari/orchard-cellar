@@ -17,13 +17,11 @@ import { reduceCell, type Cell } from './wardrobe/reduce.js';
 interface Piece { readonly name: string; readonly size: readonly [number, number]; readonly anchor: readonly [number, number]; readonly lit: boolean }
 /** What the game calls the drawings. */
 export const ISLAND_PIECES: Readonly<Record<string, string>> = {
-  old_oak: 'old oak with lanterns', planks: 'planks', stone_door: 'old stone door', crate: 'crate', rug: 'rug with goods', land_board: 'land board', wagon: "pedlar's wagon", signpost: 'signpost',
+  old_oak: 'old oak with lanterns', planks: 'planks', stone_door: 'old stone door', stone_door_top: 'old stone door, top', crate: 'crate', rug: 'rug with goods', land_board: 'land board', wagon: "pedlar's wagon", signpost: 'signpost',
   boundary_stone_1: 'boundary stone 1', boundary_stone_2: 'boundary stone 2', ruin_2: 'broken wall, 2 tiles', ruin_4: 'broken wall, 4 tiles', ruin_5: 'broken wall, 5 tiles',
   bush: 'bush-small', bush_violet: 'bush-small-violet', bush_red: 'bush-small-red', bush_wide: 'bush-wide', bush_wide_violet: 'bush-wide-violet', bush_wide_red: 'bush-wide-red',
   plot_sold: 'pegged plot 5 x 6, sold', plot_sale: 'pegged plot 3 x 6, for sale',
 };
-/** The planks lie over two tiles; the game stands them on the left one. */
-const SHIFT: Readonly<Record<string, number>> = { planks: 8 };
 
 const [given, ...only] = process.argv.slice(2);
 if (given === undefined) throw new Error('usage: import-island-art.ts <folder with pieces.json> [name...]');
@@ -46,7 +44,7 @@ for (const name of only.length > 0 ? only : Object.keys(ISLAND_PIECES)) {
   await writeFile(join(detail, file), encodePng(width * pictures.length, height, strip));
   await writeFile(join(props, `${asset}.sprite.json`), `${JSON.stringify({
     // An anchor lies inside the picture.
-    name: asset, category: 'props', size: piece.size, anchor: [piece.anchor[0] - (SHIFT[name] ?? 0), Math.min(piece.anchor[1], piece.size[1] - 1)], frameKinds: Object.fromEntries(states.map(state => [state, 'state'])),
+    name: asset, category: 'props', size: piece.size, anchor: [piece.anchor[0], Math.min(piece.anchor[1], piece.size[1] - 1)], frameKinds: Object.fromEntries(states.map(state => [state, 'state'])),
     approved: true, tags: ['island'], placement: { layer: 'object', footprint: [1, 1], blocksMovement: false, builderAvailable: false },
     importedFrom: file, sourcePath: `packages/assets/detail/island/${file}`, sourcePaletteMode: 'exact', sourcePalette, frames: Object.fromEntries(states.map((state, index) => [state, [pixelGrid(cells[index]!, named)]])),
   })}\n`);

@@ -4,7 +4,7 @@ import { activeSurvivalLandmarks, bootstrapContentRegistry, createEmptyMapDocume
 import { chunkMapRecordsReach } from '../packages/engine/src/chunk-map-records.js';
 import { planLiveMapResourceMoves } from '../packages/world/src/live-map-resource-placement.js';
 import { key } from './main-island/ground.js';
-import { buildPlace, type PlaceChange, type PlaceFacts } from './main-island/places.js';
+import { buildPlace, closedTiles, type PlaceChange, type PlaceFacts } from './main-island/places.js';
 import { solidTiles } from './map-change-room.js';
 import { rowsUnderMapChange, type Row, type RowTables } from './map-change-rows.js';
 
@@ -46,6 +46,23 @@ describe.each(PLACES)('$label', facts => {
     const { rows } = rowsUnderMapChange(before, change.document, { world_chest: tables.world_chest! }, { minX: 224, minY: 224, maxX: 607, maxY: 607 }, [386, 400]); expect(rows.map(({ fate }) => fate)).toEqual(['stays']);
     expect(() => buildPlace(change.document, facts, tables, art, 'art')).toThrow('already built');
     expect(mapDocumentSemanticHash(change.document)).not.toBe(mapDocumentSemanticHash(before));
+  }, 60_000);
+
+  it('hides a branch that falls under a new thing, also in the wood', () => {
+    const wood = new Set(facts.wood.flatMap(([y, from, to]) => Array.from({ length: to - from + 1 }, (_, i) => key(from + i, y)))), solid = solidTiles(change.document);
+    const under = facts.things.map(({ at }) => at).find(([x, y]) => wood.has(key(x, y)) && solid(x, y)); if (under === undefined) return;
+    expect(buildPlace(before, facts, { ...tables, world_resource: [...world_resource, { id: 60, kind: 'fallen_branch', tileX: under[0], tileY: under[1] }] }, art, 'art').hidden).toContain('resource-60');
+  }, 60_000);
+
+  it('plants no tree where an archery target stands, whose foot is on the lower edge of its tile', () => {
+    const goal = change.moved.find(({ to: [x, y] }) => facts.trees.some(tree => tree[2] === x && tree[3] === y))!.to, target = { id: 7, x: (goal[0] + 0.5) * 256, y: (goal[1] + 1) * 256, spaceId: 0 };
+    expect(buildPlace(before, facts, { ...tables, world_combat_target: [target] }, art, 'art').moved.map(({ to }) => key(...to))).not.toContain(key(...goal));
+  }, 60_000);
+
+  it('cuts off no free ground: every shelf has its way up, and nothing stands before a stair', () => {
+    const box = { minX: minX - 8, minY: minY - 8, maxX: maxX + 8, maxY: maxY + 8 }, solid = solidTiles(change.document), closed = closedTiles(facts), ground: Row[] = [];
+    for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) if (!solid(x, y) && !closed.has(key(x, y))) ground.push({ id: y * 1000 + x, tileX: x, tileY: y });
+    expect(rowsUnderMapChange(before, change.document, { world_chest: ground }, box, [minX - 6, maxY + 6]).rows.filter(({ fate }) => fate !== 'stays').map(({ tileX, tileY }) => key(tileX, tileY))).toEqual([]);
   }, 60_000);
 
   it('stands every thing on ground that carries it, and says where people are stopped', () => {

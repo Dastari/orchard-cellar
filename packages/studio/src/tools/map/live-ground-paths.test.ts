@@ -46,6 +46,12 @@ describe('Studio live camp ground paths', () => {
     expect(JSON.stringify(document)).toBe(before);
   });
 
+  it('leaves the old paths out of a map that paints the ground of the camp itself, like the game', () => {
+    const [{ tileX, tileY }] = studioLiveGroundPathTiles(document, registry, true) as [{ tileX: number; tileY: number }];
+    expect(studioLiveGroundPathTiles({ ...document, cells: { [`${tileX},${tileY}`]: { biome: 'dirt_terrace' } } }, registry, true)).toEqual([]);
+    expect(studioLiveGroundPathTiles({ ...document, cells: { [`${tileX},${tileY}`]: { biome: 'plains' } } }, registry, true)).not.toEqual([]);
+  });
+
   it('does not put live paths onto offline maps or resurrect unverified/retired content', () => {
     expect(studioLiveGroundPathTiles({ id: 'draft' }, registry, true)).toEqual([]);
     expect(studioLiveGroundPathTiles(document, null, true)).toEqual([]);

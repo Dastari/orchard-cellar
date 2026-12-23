@@ -123,6 +123,8 @@ export function withoutGoneTrees(live: MapDocumentV3, back: MapDocumentV3, table
 }
 /** What an undo may do: a pool or a rock that nobody could walk up to before the change is out of reach again. */
 export const outOfReachAgain = (row: Pick<RowReport, 'table' | 'fate'>): boolean => row.table === 'world_resource' && row.fate === 'cut-off';
+/** A wild thing that the new map leaves out on purpose, a branch or a loose stone: its row stays, needs no ground, and an undo shows it again. */
+export const leftOut = (row: Pick<RowReport, 'table' | 'key'>, hidden: ReadonlySet<string>): boolean => row.table === 'world_resource' && hidden.has(`resource-${row.key}`);
 /** Players, people, animals and boats walk away; anything else needs somebody to decide. */
 export const walksAway = (row: Pick<RowReport, 'table'>): boolean => row.table === 'player_position' || row.table === 'world_npc';
 /** The place of every row on the island, without the walkers: the same before and after means nothing was put down or taken away. */
@@ -177,7 +179,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     const { arrival } = place, report = file.replace(/\.json$/u, '-report.json');
     const { code, out } = await run('scripts/map-change-rows.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--start', `${arrival.tileX},${arrival.tileY}`, '--box', [place.minX, place.minY, place.maxX, place.maxY].join(), '--out', report);
     if (code !== 0 && code !== 2) throw new Error(`the check of the players' things could not run: ${out.trim().slice(-400)}`);
-    return (await readJson<MapChangeReport>(report)).rows.filter(row => row.fate !== 'stays');
+    const hidden = new Set((await readJson<{ generatedSuppressions: string[] }>(join(work, 'candidate-map.json'))).generatedSuppressions);
+    return (await readJson<MapChangeReport>(report)).rows.filter(row => row.fate !== 'stays' && !leftOut(row, hidden));
   };
   /** What it does to boats, and with a report of closed tiles, which of them lie deep. */
   const room = async (file: string, ...shut: string[]): Promise<RoomReport> => { await must('scripts/map-change-room.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--out', join(work, 'room.json'), ...shut); return readJson<RoomReport>(join(work, 'room.json')); };
