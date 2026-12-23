@@ -1,3 +1,5 @@
+import type { StudioShellController } from '../shell/controller.js';
+import type { StudioToolRoute } from '../shell/tool-registry.js';
 import { UiRoot, scrollUiElement, type UiElement, type UiButtonModifiers } from '@orchard/ui/studio';
 import type { StudioCanvasToolSurface } from '../shell/canvas-tool.js';
 
@@ -37,3 +39,6 @@ export function chooseKit(surface: StudioCanvasToolSurface, id: string, label: s
 export function keyKit(surface: StudioCanvasToolSurface, id: string, key: string, modifiers: UiButtonModifiers = {}): boolean {
   return drive(surface,id,[key],modifiers);
 }
+
+/** The small map that the map tests work on. Studio has no page for it. */
+export function smallMapRoute(controller: StudioShellController): StudioToolRoute { return { ...controller.activeRoute(), path: '/build/map/terrain-lab' }; }

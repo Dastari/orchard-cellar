@@ -239,6 +239,18 @@ it('selects complete native cardinal and diagonal grass fringes for all four pal
  }
 });
 
+it('ends another grass with the fringe of the river bank beside it, never with a straight edge',async()=>{
+ const {authoredGrassFringeLayersAt}=await import('./ground-cache.js');
+ const {terrainArrayForMapDocument}=await import('./editor-terrain.js');
+ const {createEmptyMapDocument,migrateMapDocumentV2,terrainDocumentForMapV3,TerrainStroke}=await import('@orchard/sim');
+ const map=migrateMapDocumentV2(createEmptyMapDocument({id:'bank',title:'Bank',width:12,height:12})),box=(x:number,y:number,w:number,h:number)=>Array.from({length:w*h},(_,i)=>({tileX:x+i%w,tileY:y+Math.floor(i/w)}));
+ const river=new TerrainStroke(map,{kind:'water',biome:'freshwater'});river.add(box(1,1,3,10));
+ const moor=new TerrainStroke(river.finish(),{kind:'ground',biome:'highland',surface:'grass',surfaceFamily:'grass_3'});moor.add(box(5,1,5,10));
+ const terrain=terrainArrayForMapDocument(terrainDocumentForMapV3(moor.finish()));
+ expect(authoredGrassFringeLayersAt(terrain,5,5)).toEqual([{assetId:'tile_cf_grass_1_sheet',frame:16}]);
+ expect(authoredGrassFringeLayersAt(terrain,7,5)).toEqual([]);
+});
+
 it('uses native corners and opaque fill for combined grass neighbors',async()=>{
  const {authoredGrassFringeLayersAt}=await import('./ground-cache.js');
  const {terrainArrayForMapDocument}=await import('./editor-terrain.js');

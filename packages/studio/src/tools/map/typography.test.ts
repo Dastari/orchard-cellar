@@ -12,7 +12,7 @@ import { registerBuiltinStudioCanvasTools } from '../../shell/builtin-canvas-too
 import type { StudioCanvasToolContext, StudioCanvasToolSurface } from '../../shell/canvas-tool.js';
 import { studioPropertyRow } from '../../shell/studio-models.js';
 import { buildMapCanvasTool } from './canvas.js';
-import { kitElement, kitElements, pressKit } from '../kit-test-driver.js';
+import { kitElement, kitElements, pressKit, smallMapRoute } from '../kit-test-driver.js';
 import type { MapEditorController, MapEditorLiveMarker } from './editor-controller.js';
 import type { MapEditorModel } from './model.js';
 import type { MapEditorRenderer } from './editor-renderer.js';
@@ -86,9 +86,9 @@ function check(node: UiElement, scenario: string, options: { scale: UiScale; dpr
 function context(path = '/build/map'): StudioCanvasToolContext {
   const controller = new StudioShellController(async () => { throw new Error('No authority connection in typography fixture'); }, null);
   controller.session.connected({ identity: 'local-typography', role: 'owner', contentRevision: null, mapRevision: null });
-  expect(controller.navigate(path)).toBe(true);
+  const small = path === '/build/map/terrain-lab'; if (!small) expect(controller.navigate(path)).toBe(true);
   const workspaceBounds = { x: 300, y: 20, width: 820, height: 620 };
-  return { controller, route: controller.activeRoute(), controlsBounds: { x: 10, y: 20, width: 248, height: 620 },
+  return { controller, route: small ? smallMapRoute(controller) : controller.activeRoute(), controlsBounds: { x: 10, y: 20, width: 248, height: 620 },
     inspectorBounds: { x: 1140, y: 20, width: 286, height: 620 }, workspaceBounds, bounds: workspaceBounds, invalidate() {} };
 }
 interface MapProbe {
@@ -100,7 +100,7 @@ interface MapProbe {
 }
 function map(path = '/build/map') {
   const ctx = context(path); let surface = buildMapCanvasTool(ctx);
-  const id = path.endsWith('terrain-lab') ? 'terrain-lab' : path.endsWith('procedural-world') ? 'procedural-world' : 'live-island';
+  const id = path.endsWith('terrain-lab') ? 'terrain-lab' : 'live-island';
   const state = ctx.controller.toolState<MapProbe>(`map-canvas:${id}`, () => { throw new Error('Missing retained map state'); });
   cleanups.push(() => surface.lifecycle?.dispose());
   return { ctx, state, rebuild: () => surface = buildMapCanvasTool(ctx), surface: () => surface };
@@ -122,7 +122,7 @@ describe('production Studio typography', () => {
     root.dispose();
   });
 
-  it.each(['/build/map', '/build/map/terrain-lab', '/build/map/procedural-world'])('draws actual %s controls, layer titles and overlay labels at every scale', path => {
+  it.each(['/build/map', '/build/map/terrain-lab'])('draws actual %s controls, layer titles and overlay labels at every scale', path => {
     const h = map(path);
     h.state.model.renameLayer('objects', 'Objects with a deliberately long author label');
     checkSurface(h.rebuild(), path);

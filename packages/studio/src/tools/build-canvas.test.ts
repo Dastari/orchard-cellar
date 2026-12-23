@@ -1,5 +1,5 @@
 import type { AssetPaletteItem } from './object/asset-palette.js';
-import { kitElement, kitElements, pressKit, chooseKit, keyKit } from './kit-test-driver.js';
+import { kitElement, kitElements, pressKit, chooseKit, keyKit, smallMapRoute } from './kit-test-driver.js';
 import { UiRoot } from '@orchard/ui/studio';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
@@ -24,9 +24,9 @@ const INSPECTOR = Object.freeze({ x: 1140, y: 20, width: 260, height: 620 });
 
 function context(path: string): StudioCanvasToolContext {
   const controller = new StudioShellController(async () => { throw new Error('unused'); }, null);
-  expect(controller.navigate(path)).toBe(true);
+  const small = path === '/build/map/terrain-lab'; if (!small) expect(controller.navigate(path)).toBe(true);
   return { controlsBounds: CONTROLS, workspaceBounds: WORKSPACE, inspectorBounds: INSPECTOR, bounds: WORKSPACE,
-    route: controller.activeRoute(), controller, invalidate: vi.fn() };
+    route: small ? smallMapRoute(controller) : controller.activeRoute(), controller, invalidate: vi.fn() };
 }
 
 function fakeCanvasContext(): CanvasRenderingContext2D {
@@ -46,7 +46,7 @@ describe('canvas-native Build and asset tools', () => {
   it('delegates the lab to its complete retained kit canvas without legacy draw nodes', () => {
     expect(buildUiLabCanvasTool(context('/author/ui-lab'))).toEqual({ standalone: 'ui-lab' });
   });
-  it.each(['/build/map', '/build/map/terrain-lab', '/build/map/procedural-world'])('builds map route %s with retained drawers', (path) => {
+  it.each(['/build/map', '/build/map/terrain-lab'])('builds map route %s with retained drawers', (path) => {
  const c=context(path);let s=buildMapCanvasTool(c);
  for(const id of ['objects','terrain','raise','lower','fill'])expect(kitElement(s,'map-tool-'+id)).toMatchObject({kind:'button'});
  expect(kitElement(s,'map-eyedropper')).toBeDefined();expect(kitElement(s,'map-workspace')).toBeUndefined();expect(kitElement(s,'map-auto-publish')).toBeUndefined();
@@ -241,12 +241,6 @@ describe('canvas-native Build and asset tools', () => {
       disabled: true, label: 'Live island dimensions are fixed by server authority',
     });
     expect(kitElements(protectedMap).some(({ id }) => id === 'map-resize-west-shrink')).toBe(false);
-    const procedural = buildMapCanvasTool(context('/build/map/procedural-world'));
-    expect(kitElement(procedural, 'map-resize-mode')).toMatchObject({
-      disabled: true, label: 'Signed procedural worlds have no finite map edge',
-    });
-    expect(kitElements(procedural).some(({ id }) => id === 'map-resize-west-shrink')).toBe(false);
-
     const toolContext = context('/build/map/terrain-lab');
     let surface = buildMapCanvasTool(toolContext);
     expect(kitElement(surface, 'map-resize-mode')).toMatchObject({ disabled: false });

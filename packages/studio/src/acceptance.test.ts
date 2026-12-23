@@ -4,13 +4,15 @@ import evidenceJson from '../../../scripts/studio-browser-acceptance-evidence.js
 import canvasEvidenceJson from '../../../scripts/studio-canvas-browser-evidence.json';
 import { StudioToolRegistry, registerBuiltinStudioTools } from './shell/tool-registry.js';
 
+/** Pages that the capture still saw and that are gone since the map editor was made anew. */
+const GONE_ROUTES: readonly string[] = ['/build/map/terrain-lab', '/build/map/procedural-world'];
 const CAPTURED_ANONYMOUS_ROUTES = [
   '/build/map', '/build/map/terrain-lab', '/build/map/procedural-world', '/build/object',
   '/author/items', '/author/npcs', '/author/dialogue', '/author/quests', '/author/character',
   '/author/audio', '/author/ui-lab', '/build/tiles', '/author/world-tables', '/author/pack',
 ] as const;
 // The September browser capture predates the local Living World editor.
-const EXPECTED_ANONYMOUS_ROUTES = [...CAPTURED_ANONYMOUS_ROUTES, '/author/living-world'] as const;
+const EXPECTED_ANONYMOUS_ROUTES = [...CAPTURED_ANONYMOUS_ROUTES.filter(route => !GONE_ROUTES.includes(route)), '/author/living-world'] as const;
 const EXPECTED_PRIVILEGED_ROUTES = [
   '/operate/players', '/operate/playbooks', '/operate/membership', '/observe/world',
   '/operate/containers', '/operate/objects', '/operate/npcs', '/operate/world',
