@@ -73,7 +73,7 @@ export function backEdges({ height, feet }: Pick<ObjectBounds, 'feet' | 'height'
 export function depthProblem(bounds: Pick<ObjectBounds, 'feet' | 'height'>, frames: readonly FramePixels[]): string | null {
   const { height, feet } = bounds;
   if (height === undefined) return 'covers a whole player, but states no `height`';
-  if (typeof height !== 'number' && height.length !== feet.length) return `states ${height.length} heights for ${feet.length} boxes`;
+  if (typeof height !== 'number' && height.length > feet.length) return `states ${height.length} heights for ${feet.length} boxes`;
   for (const { height: high, stated, real } of backEdges(bounds, frames)) {
     if (high <= 0) return 'has no height; leave it out for flat things';
     const off = stated - real;
