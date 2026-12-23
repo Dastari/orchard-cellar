@@ -6,7 +6,7 @@ import { itemsHeadFromConnection, itemsHistoryFromConnection } from '../items/co
 import { studioItemsModel } from '../items/live-model.js';
 import type { StudioFrameApp } from './app.js';
 import { itemPublishWindow, itemsBeforeWindow, ItemsGoLive } from './item-publish.js';
-import { BY_HAND, definitionName, freshId, ItemSession, itemUses, plainName, recipeCells, recipeWith, stationTagName, type ItemUse, type RecipeCell } from './item-session.js';
+import { BY_HAND, definitionName, freshId, ItemSession, itemUses, plainName, recipeCells, recipeWith, stationTagName, without, type ItemUse, type RecipeCell } from './item-session.js';
 import { itemKindOf } from './pictures.js';
 
 const JOBS = [['picture', 'Picture', 'search'], ['facts', 'Facts', 'list'], ['recipe', 'Recipe', 'wrench'], ['found', 'Found at', 'collect'], ['used', 'Used in', 'swap'], ['check', 'Check', 'check']] as const;
@@ -29,7 +29,7 @@ const NUMBERS: readonly NumberFact[] = [
 const read = (value: unknown, path: string): unknown => path.split('.').reduce<unknown>((inner, key) => (inner as Record<string, unknown> | null | undefined)?.[key], value);
 const write = <T>(value: T, path: string, next: unknown): T => { const [key, ...rest] = path.split('.'), inner = value as Record<string, unknown>; return { ...inner, [key!]: rest.length === 0 ? next : write(inner[key!] ?? {}, rest.join('.'), next) } as T; };
 const wide = { width: 'grow' } as const, SHOWN = 60;
-const row = (children: UiElement[], gap = 4): UiElement => ui.flex({ direction: 'row', gap, width: 'grow', align: 'center', shrink: 0 }, children);
+const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ direction: 'row', gap, width: 'grow', align: 'center', shrink: 0 }, children);
 
 interface Choosing { readonly title: string; readonly words?: string; readonly of: 'item' | 'picture'; readonly pick: (id: string) => void; readonly empty?: () => void; readonly chosen?: string }
 
@@ -61,7 +61,7 @@ export class ItemScreen {
     return this.#registry.value;
   }
 
-  show(id: string, job?: ItemJob): void { this.itemId = id; if (job) this.job = job; this.#choosing = null; this.#making = false; this.app.refresh(); }
+  show(id: string, job?: ItemJob): void { if (id !== this.itemId) this.#search = this.#field(''); this.itemId = id; if (job) this.job = job; this.#choosing = null; this.#making = false; this.app.refresh(); }
   toggle(panel: 'publish' | 'before' | 'kinds'): void { this.panel = this.panel === panel ? null : panel; this.goLive.sure = false; this.app.refresh(); }
   key(event: KeyboardEvent): boolean {
     const key = event.key.toLowerCase(), { session } = this; if (!session) return false;
@@ -69,31 +69,31 @@ export class ItemScreen {
     if (event.key === 'Escape') { if (this.#choosing || this.#making) { this.#choosing = null; this.#making = false; } else this.panel = null; this.app.refresh(); return true; }
     if (/^[1-6]$/u.test(key)) { this.#open(JOBS[Number(key) - 1]![0]); return true; } return false;
   }
-  #open(job: ItemJob): void { this.job = job; this.#choosing = null; this.#making = false; this.app.refresh(); }
-  #choose(choosing: Choosing): void { this.#search = this.#field(''); this.#choosing = choosing; this.app.refresh(); }
+  #open(job: ItemJob): void { this.job = job; this.#search = this.#field(''); this.#choosing = null; this.#making = false; this.app.refresh(); }
+  #choose(choosing: Choosing): void { this.#search = this.#field(''); this.#choosing = choosing; if (this.panel === 'kinds') this.panel = null; this.app.refresh(); }
   picture(id: string): UiStudioPictureSource { return this.app.pictures.item(id); }
 
   page(): UiElement {
     const { app, session } = this, { studio } = ui, { width, height } = app.root.viewport, item = session?.item(this.itemId) ?? session?.items()[0] ?? null;
     if (!session || !item) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The items are on their way.')]);
     this.itemId = item.id;
-    const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 660), left = Math.round(all * .38), right = all - left - 8, body = Math.min(deep - 64, 300), faults = this.#faults(item).length;
+    const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), left = Math.round(all * .38), right = all - left - 8, body = Math.min(deep - 64, 380), faults = this.#faults(item).length;
     const uses = itemUses(session, item.id), ways = uses.filter(({ from }) => from), choosing = this.#choosing, made = session.changes.find(({ id }) => id === item.id)?.kind === 'create';
     const [title, frame, children] = this.#making ? ['New item', 'window', this.#newItem(session, item)] as const : choosing ? [choosing.title, 'window', this.#chooser(session, choosing, right - 50)] as const
-      : [JOBS.find(([id]) => id === this.job)![1], this.job === 'recipe' ? 'workshop' : 'window', this.#jobPage(session, item, uses)] as const;
+      : [JOBS.find(([id]) => id === this.job)![1], this.job === 'recipe' ? 'workshop' : 'window', this.#jobPage(session, item, uses, right - 50, body)] as const;
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       studio.band({ id: 'item.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, name, icon]) => studio.job({ id: `item.job.${id}`, label: name, picture: id === 'picture' ? this.picture(item.id) : { icon }, chosen: this.job === id, ...(id === 'check' && faults > 0 ? { mark: { text: String(faults), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
       ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.map!.backdrop(app.map!.places()[1]!.at, .7), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [
         ui.window({ id: 'item.thing', title: item.displayName, frame: 'crate', layout: { width: uiFixed(left - 50), height: uiFixed(body), gap: 6 }, children: [studio.picture({ id: 'item.large', label: item.displayName, picture: this.picture(item.id), well: true, layout: { width: 'grow', height: 'grow' } }),
-          ui.fact({ name: 'Kind', value: plainName(item.tags.find(tag => tag.startsWith('item.') && tag !== 'item.crafted') ?? item.tags[0] ?? 'x.thing') }), ui.fact({ name: 'Rarity', value: plainName(`x.${item.quality}`) }), ui.fact({ name: 'Ways to get it', value: String(ways.length), tone: ways.length > 0 ? 'good' : 'warn' }),
+          ui.fact({ name: 'Kind', value: plainName(item.tags.find(tag => tag.startsWith('item.') && tag !== 'item.crafted') ?? item.tags.find(tag => tag !== 'item.crafted') ?? 'x.thing') }), ui.fact({ name: 'Rarity', value: plainName(`x.${item.quality}`) }), ui.fact({ name: 'Ways to get it', value: String(ways.length), tone: ways.length > 0 ? 'good' : 'warn' }),
           ...(this.writable ? [row([ui.button({ id: 'item.like', label: 'One like it', icon: 'plus', size: 'sm', layout: wide, onPress: () => { this.#name.setValue(''); this.#making = true; app.refresh(); } }), ...(made ? [ui.button({ id: 'item.away', label: 'Throw away', icon: 'cross', size: 'sm', layout: wide, onPress: () => this.#throwAway(session, item) })] : [])])] : [])] }),
         ui.window({ id: 'item.page', title, frame, ...(choosing || this.#making ? { onClose: () => { this.#choosing = null; this.#making = false; app.refresh(); } } : {}), layout: { width: uiFixed(right - 50), height: uiFixed(body), gap: 6 }, children }) ]), ...this.#floats(session, room)]),
       this.#shelfBand(session, item, room)]),
     ]);
   }
-  #jobPage(session: ItemSession, item: ItemContentDefinition, uses: readonly ItemUse[]): UiElement[] {
+  #jobPage(session: ItemSession, item: ItemContentDefinition, uses: readonly ItemUse[], width: number, body: number): UiElement[] {
     switch (this.job) {
-      case 'picture': return this.#look(session, item); case 'facts': return this.#facts(session, item); case 'recipe': return this.#recipe(session, item);
+      case 'picture': return this.#look(session, item, width, body); case 'facts': return this.#facts(session, item); case 'recipe': return this.#recipe(session, item);
       case 'found': return this.#found(session, item, uses.filter(({ from }) => from)); case 'used': return this.#list('used', uses.filter(({ from }) => !from), 'Nothing is made from it.'); case 'check': return this.#check(session, item, uses);
     }
   }
@@ -118,23 +118,26 @@ export class ItemScreen {
       ui.button({ id: `${id}.less`, label: '', ariaLabel: `${name}: less`, icon: 'minus', size: 'sm', disabled: locked || now === null || now <= least * scale, onPress: () => set((now ?? 0) / scale - step) }), ui.input({ id, label: name, editor, inputMode: 'decimal', size: 'sm', readOnly: locked, ...(none ? { placeholder: none } : {}), layout: { width: uiFixed(48) } }),
       ui.button({ id: `${id}.more`, label: '', ariaLabel: `${name}: more`, icon: 'plus', size: 'sm', disabled: locked, onPress: () => set((now ?? 0) / scale + step) })]);
   }
-  #look(session: ItemSession, item: ItemContentDefinition): UiElement[] {
+  #look(session: ItemSession, item: ItemContentDefinition, width: number, body: number): UiElement[] {
     const { pictures } = this.app, locked = !this.writable, stack = { itemKind: itemKindOf(item.id), quantity: 1 };
     const name = this.#text(`${item.id}.name`, item.displayName, value => { const next = value.trim(); if (next !== '' && next !== item.displayName) this.#change(session, 'name', [{ ...item, displayName: next }], { more: true }); });
-    return [this.#scroll([row([ui.text('Name', { layout: { width: uiFixed(44) } }), ui.input({ id: 'item.name', label: 'Name', editor: name, readOnly: locked, layout: wide })]),
+    const seen = (words: string, picture: UiElement): UiElement => ui.flex({ gap: 4, align: 'center', shrink: 0, width: uiFixed(76) }, [picture, ui.text(words, { align: 'center' })]);
+    const top = [row([ui.text('Name', { layout: { width: uiFixed(44) } }), ui.input({ id: 'item.name', label: 'Name', editor: name, readOnly: locked, layout: wide })]),
       row([ui.text('Rarity', { layout: { width: uiFixed(44) } }), ui.select({ id: 'item.rarity', label: 'Rarity', value: item.quality, disabled: locked, options: RARITY.map(value => ({ value, label: plainName(`x.${value}`) })), layout: wide, onChange: quality => this.#change(session, 'rarity', [{ ...item, quality }]) })]),
-      ui.studio.quiet('How it looks in the game'), row([['In the bag', 1], ['Many of them', Math.min(12, item.maxStack)]].map(([words, quantity]) => ui.flex({ gap: 4, align: 'center', width: 'grow' }, [ui.slot({ label: String(words), art: pictures.items, stack: { ...stack, quantity: Number(quantity) }, layout: { width: uiFixed(48), height: uiFixed(54) } }), ui.text(String(words), { align: 'center' })])), 8),
-      ui.button({ id: 'item.picture.other', label: 'Choose another picture', icon: 'search', size: 'md', disabled: locked, layout: wide, onPress: () => this.#otherPicture(session, item) })])];
+      row([ui.text('In the game', { layout: { width: uiFixed(64) } }), seen('In the bag', ui.slot({ label: 'In the bag', art: pictures.items, stack: { ...stack, quantity: 1 } })), ...(item.maxStack > 1 ? [seen('Many of them', ui.slot({ label: 'Many of them', art: pictures.items, stack: { ...stack, quantity: Math.min(12, item.maxStack) } }))] : []), seen('On the ground', ui.studio.picture({ label: 'On the ground', picture: this.picture(item.id), layout: { width: uiFixed(16), height: uiFixed(28) } }))], 8)];
+    if (locked) return top;
+    // Where there is room the pictures lie open; on a small screen they are one press away.
+    if (body < 240) return [...top, ui.button({ id: 'item.picture.other', label: 'Choose another picture', icon: 'search', size: 'md', layout: wide, onPress: () => this.#choose(this.#otherPicture(session, item)) })];
+    return [...top, ui.heading('Another picture'), ...this.#chooser(session, this.#otherPicture(session, item), width)];
   }
-  #otherPicture(session: ItemSession, item: ItemContentDefinition): void {
+  #otherPicture(session: ItemSession, item: ItemContentDefinition): Choosing {
     if (this.#art === null) { this.#art = []; void loadGeneratedAssetRegistry().then(({ assetsById }) => { this.#art = Object.values(assetsById).filter(name => /^(icon|item)_/u.test(name)).sort(); this.app.refresh(); }, () => { this.#art = null; }); }
-    this.#choose({ title: 'Choose a picture', of: 'picture', chosen: item.icon.asset, pick: asset => { if (this.#change(session, 'picture', [{ ...item, icon: { asset } }])) this.#choosing = null; this.app.refresh(); } });
+    return { title: 'Choose a picture', of: 'picture', chosen: item.icon.asset, pick: asset => { if (this.#change(session, 'picture', [{ ...item, icon: { asset } }])) this.#choosing = null; this.app.refresh(); } };
   }
   #facts(session: ItemSession, item: ItemContentDefinition): UiElement[] {
     const locked = !this.writable, mark = (id: string, label: string, value: boolean, next: () => unknown) => ui.checkbox({ id: `item.can.${id}`, label, value, disabled: locked, onChange: () => { this.#change(session, label.toLowerCase(), [next()]); } });
-    const { food: _food, ...noFood } = item, { fuel: _fuel, ...noFuel } = item, { droppable: _droppable, ...drops } = item;
     return [this.#scroll([...NUMBERS.filter(({ path }) => read(item, path) !== undefined).map(fact => this.#number(session, item, fact)),
-      ui.flex({ direction: 'row', wrap: true, gap: 6, width: 'grow', shrink: 0 }, [mark('eat', 'Can be eaten', item.food !== undefined, () => item.food ? noFood : { ...item, food: { restoreCenti: 500 } }), mark('burn', 'Burns', item.fuel !== undefined, () => item.fuel ? noFuel : { ...item, fuel: { smelts: 1 } }), mark('drop', 'Can be dropped', item.droppable !== false, () => item.droppable === false ? drops : { ...item, droppable: false })]),
+      ui.flex({ direction: 'row', wrap: true, gap: 6, width: 'grow', shrink: 0 }, [mark('eat', 'Can be eaten', item.food !== undefined, () => item.food ? without(item, 'food') : { ...item, food: { restoreCenti: 500 } }), mark('burn', 'Burns', item.fuel !== undefined, () => item.fuel ? without(item, 'fuel') : { ...item, fuel: { smelts: 1 } }), mark('drop', 'Can be dropped', item.droppable !== false, () => item.droppable === false ? without(item, 'droppable') : { ...item, droppable: false })]),
       ui.studio.row({ id: 'item.fact.all', label: 'Every fact of it', words: 'Opens the item editor of before', picture: { icon: 'gear' }, onPress: () => this.#before(item) })])];
   }
   #before(item: ItemContentDefinition): void { const pending = this.app.controller.toolState<{ id: string | null }>('content-navigation', () => ({ id: null })); pending.id = item.id; this.app.goTo(STUDIO_OLD_ITEMS_PATH); }
@@ -148,14 +151,14 @@ export class ItemScreen {
     const slot = (cell: RecipeCell | null, index: number): UiElement => ui.slot({ id: `item.cell.${index}`, label: cell ? definitionName(session.definitions.get(cell.item), cell.item) : 'Empty place', art: pictures.items, stack: cell ? { itemKind: itemKindOf(cell.item), quantity: cell.count } : null, onPress: () => { if (locked) { if (cell) this.show(cell.item); return; }
       this.#choose({ title: cell ? 'Something else here' : 'What goes here?', of: 'item', ...(cell ? { chosen: cell.item, empty: () => put(index, null) } : {}), pick: id => put(index, { item: id as ItemDefinitionId, count: cell?.count ?? 1 }) }); } });
     const stations = [...new Set([BY_HAND, 'station.workbench', 'station.anvil', ...[...session.definitions.values()].flatMap(entry => entry.kind === 'recipe' ? entry.stationRequirement?.objectTag ?? [] : [])])];
-    const { stationRequirement: _station, ...anywhere } = recipe, { trade: _trade, experience: _experience, ...untaught } = recipe, output = (count: number) => take('how many it makes', { ...recipe, output: { ...recipe.output, count: Math.max(1, count) } }, true), points = recipe.experience ?? 0;
+    const output = (count: number) => take('how many it makes', { ...recipe, output: { ...recipe.output, count: Math.max(1, count) } }, true), points = recipe.experience ?? 0;
     const step = (id: string, value: string, less: () => void, more: () => void, least = false) => [ui.button({ id: `${id}.less`, label: '', ariaLabel: 'Less', icon: 'minus', size: 'sm', disabled: locked || least, onPress: less }), ui.text(value, { align: 'center', layout: { width: uiFixed(26) } }), ui.button({ id: `${id}.more`, label: '', ariaLabel: 'More', icon: 'plus', size: 'sm', disabled: locked, onPress: more })];
-    return [this.#scroll([row([ui.flex({ gap: 2, shrink: 0 }, [0, 1, 2].map(line => ui.flex({ direction: 'row', gap: 2 }, [0, 1, 2].map(column => slot(cells[line * 3 + column]!, line * 3 + column))))), studio.picture({ label: 'gives', picture: { icon: 'right' }, layout: { width: uiFixed(14), height: uiFixed(14) } }),
-      ui.flex({ gap: 4, align: 'center' }, [ui.slot({ id: 'item.made', label: item.displayName, art: pictures.items, stack: { itemKind: itemKindOf(item.id), quantity: recipe.output.count }, layout: { width: uiFixed(48), height: uiFixed(54) } }), row(step('item.output', String(recipe.output.count), () => output(recipe.output.count - 1), () => output(recipe.output.count + 1), recipe.output.count <= 1), 2)])], 8),
+    return [this.#scroll([ui.flex({ direction: 'row', gap: 12, width: 'grow', align: 'center', justify: 'center', shrink: 0 }, [ui.flex({ gap: 2, shrink: 0 }, [0, 1, 2].map(line => ui.flex({ direction: 'row', gap: 2 }, [0, 1, 2].map(column => slot(cells[line * 3 + column]!, line * 3 + column))))), studio.picture({ label: 'gives', picture: { icon: 'right' }, layout: { width: uiFixed(14), height: uiFixed(14) } }),
+      ui.flex({ gap: 4, align: 'center' }, [ui.slot({ id: 'item.made', label: item.displayName, art: pictures.items, stack: { itemKind: itemKindOf(item.id), quantity: recipe.output.count } }), ui.flex({ direction: 'row', gap: 2, align: 'center', shrink: 0 }, step('item.output', String(recipe.output.count), () => output(recipe.output.count - 1), () => output(recipe.output.count + 1), recipe.output.count <= 1))])]),
       ui.checkbox({ id: 'item.recipe.placed', label: 'The places matter', value: placed, disabled: locked || !placed && recipeWith(recipe, cells, true) === null, onChange: () => take('places', recipeWith(recipe, cells, !placed)) }),
       ...(placed ? [] : cells.flatMap((cell, index) => cell ? [row([ui.text(definitionName(session.definitions.get(cell.item), cell.item), { layout: wide }), ...step(`item.input.${index}`, String(cell.count), () => take('recipe', recipeWith(recipe, cells.map((old, at) => at === index ? { ...cell, count: cell.count - 1 } : old), false), true), () => take('recipe', recipeWith(recipe, cells.map((old, at) => at === index ? { ...cell, count: cell.count + 1 } : old), false), true), cell.count <= 1)])] : [])),
-      row([ui.text('Made at', { layout: { width: uiFixed(48) } }), ui.select({ id: 'item.station', label: 'Made at', value: recipe.stationRequirement?.objectTag ?? BY_HAND, disabled: locked, options: stations.map(value => ({ value, label: stationTagName(value) })), layout: wide, onChange: tag => take('where it is made', tag === BY_HAND ? anywhere : { ...recipe, stationRequirement: { objectTag: tag } }) })]),
-      row([ui.text('Trade', { layout: { width: uiFixed(48) } }), ui.select({ id: 'item.trade', label: 'Trade', value: recipe.trade ?? 'none', disabled: locked, options: ['none', ...TRADES].map(value => ({ value, label: value === 'none' ? 'Everybody' : plainName(`x.${value}`) })), layout: wide, onChange: trade => take('trade', trade === 'none' ? untaught : { ...recipe, trade }) }), ...(recipe.trade ? step('item.points', String(points), () => take('points', { ...recipe, experience: Math.max(1, points - 1) }, true), () => take('points', { ...recipe, experience: points + 1 }, true), points <= 1) : [])]),
+      row([ui.text('Made at', { layout: { width: uiFixed(48) } }), ui.select({ id: 'item.station', label: 'Made at', value: recipe.stationRequirement?.objectTag ?? BY_HAND, disabled: locked, options: stations.map(value => ({ value, label: stationTagName(value) })), layout: wide, onChange: tag => take('where it is made', tag === BY_HAND ? without(recipe, 'stationRequirement') : { ...recipe, stationRequirement: { objectTag: tag } }) })]),
+      row([ui.text('Trade', { layout: { width: uiFixed(48) } }), ui.select({ id: 'item.trade', label: 'Trade', value: recipe.trade ?? 'none', disabled: locked, options: ['none', ...TRADES].map(value => ({ value, label: value === 'none' ? 'Everybody' : plainName(`x.${value}`) })), layout: wide, onChange: trade => take('trade', trade === 'none' ? without(recipe, 'trade', 'experience') : { ...recipe, trade }) }), ...(recipe.trade ? step('item.points', String(points), () => take('points', { ...recipe, experience: Math.max(1, points - 1) }, true), () => take('points', { ...recipe, experience: points + 1 }, true), points <= 1) : [])]),
       ...(recipe.unlockHint ? [ui.fact({ icon: 'info', name: 'Learned from', value: definitionName(session.definitions.get(recipe.unlockHint.book), recipe.unlockHint.book) })] : []),
       ui.button({ id: 'item.recipe.away', label: 'Take the recipe away', icon: 'cross', size: 'sm', disabled: locked, onPress: () => { session.change('recipe', [], { removed: [recipe.id] }); } })])];
   }
@@ -180,8 +183,9 @@ export class ItemScreen {
   // ---------- choosing and making ----------
   #chooser(session: ItemSession, choosing: Choosing, width: number): UiElement[] {
     const { studio } = ui, words = this.#search.snapshot().value.toLowerCase().split(/[\s_]+/u).filter(Boolean), fits = (name: string) => words.every(word => name.includes(word)), size = 56, columns = Math.max(3, Math.floor((width - 8) / (size + 2)));
+    const named = choosing.of === 'picture' ? new Map(session.items().map(item => [item.icon.asset, item.displayName])) : null;
     const all = choosing.of === 'item' ? session.items().map(item => ({ id: item.id as string, name: item.displayName, say: `${item.displayName} ${item.tags.join(' ')}`.toLowerCase(), picture: this.picture(item.id) }))
-      : [...new Set([...session.items().map(({ icon }) => icon.asset), ...(this.#art ?? [])])].map(asset => ({ id: asset, name: plainName(asset.replace(/^(icon|item)_/u, 'x.')), say: asset.replaceAll('_', ' '), picture: (() => this.app.pictures.frame(asset)) as UiStudioPictureSource }));
+      : [...new Set([...session.items().map(({ icon }) => icon.asset), ...(this.#art ?? [])])].map(asset => ({ id: asset, name: named!.get(asset) ?? plainName(asset.replace(/^(icon|item|prop)_((cf|craft|wardrobe|tool|item|material|food|seed|prop|alchemy|animal)_)*/u, 'x.')), say: `${asset.replaceAll('_', ' ')} ${named!.get(asset) ?? ''}`.toLowerCase(), picture: (() => this.app.pictures.frame(asset)) as UiStudioPictureSource }));
     const found = all.filter(entry => fits(entry.say)), first = words[0] ?? '', best = first === '' ? found : [...found].sort((a, b) => Number(!a.name.toLowerCase().startsWith(first)) - Number(!b.name.toLowerCase().startsWith(first))), shown = best.slice(0, SHOWN);
     const rows = Array.from({ length: Math.ceil(shown.length / columns) }, (_, at) => ui.flex({ direction: 'row', gap: 2, shrink: 0 }, shown.slice(at * columns, at * columns + columns).map(entry => studio.choice({ id: `item.pick.${entry.id}`, label: entry.name, picture: entry.picture, fit: 'contain', chosen: entry.id === choosing.chosen, layout: { width: uiFixed(size) }, onPress: () => choosing.pick(entry.id) }))));
     return [row([ui.input({ id: 'item.pick.search', label: 'Find', placeholder: 'Try iron, bread, blue', editor: this.#search, layout: wide }), ...(choosing.empty ? [ui.button({ id: 'item.pick.none', label: 'Leave it empty', size: 'sm', onPress: choosing.empty })] : [])]),

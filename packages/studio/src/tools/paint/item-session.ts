@@ -53,6 +53,9 @@ export class ItemSession {
   #sync(): void { const { diffs } = this.model.snapshot(); if (this.#left === diffs) return; this.#left = diffs; this.#done = []; this.#undone = []; }
 }
 
+/** The same thing without some of its facts. */
+export const without = (value: object, ...facts: readonly string[]): Record<string, unknown> => Object.fromEntries(Object.entries(value).filter(([key]) => !facts.includes(key)));
+
 // ---------- recipes on a grid of three by three ----------
 export interface RecipeCell { readonly item: ItemDefinitionId; readonly count: number }
 export type RecipeCells = readonly (RecipeCell | null)[];
@@ -65,18 +68,18 @@ export function recipeCells(recipe: RecipeContentDefinition): RecipeCells {
 }
 /** The recipe with these things on its grid. `placed`: each has its place; otherwise only how many of each counts. Null: nothing is on the grid, or too much for places. */
 export function recipeWith(recipe: RecipeContentDefinition, cells: RecipeCells, placed: boolean): RecipeContentDefinition | null {
-  const { recipeKind: _kind, ...rest } = recipe as RecipeContentDefinition & { pattern?: unknown; inputs?: unknown }; delete (rest as { pattern?: unknown }).pattern; delete (rest as { inputs?: unknown }).inputs;
+  const rest = without(recipe, 'recipeKind', 'pattern', 'inputs');
   const filled = cells.filter((cell): cell is RecipeCell => cell !== null); if (filled.length === 0) return null;
   if (!placed) {
     const inputs = new Map<ItemDefinitionId, number>(); for (const { item, count } of filled) inputs.set(item, (inputs.get(item) ?? 0) + count);
-    return { ...rest, recipeKind: 'shapeless', inputs: [...inputs].map(([item, count]) => ({ item, count })) } as RecipeContentDefinition;
+    return { ...rest, recipeKind: 'shapeless', inputs: [...inputs].map(([item, count]) => ({ item, count })) } as unknown as RecipeContentDefinition;
   }
   // Heaps are laid out one by one when the places begin to matter.
   let all: RecipeCells = cells; if (filled.some(({ count }) => count > 1)) { all = filled.flatMap(({ item, count }) => Array.from({ length: count }, () => ({ item, count: 1 }))); if (all.length > RECIPE_SIDE * RECIPE_SIDE) return null; }
   const lines = Array.from({ length: RECIPE_SIDE }, (_, row) => Array.from({ length: RECIPE_SIDE }, (_none, column) => all[row * RECIPE_SIDE + column]?.item ?? null));
   // The game matches the smallest pattern anywhere on the bench, so empty edges are cut off.
   const rows = lines.map((line, row) => line.some(Boolean) ? row : -1).filter(row => row >= 0), columns = [0, 1, 2].filter(column => lines.some(line => line[column] !== null));
-  return { ...rest, recipeKind: 'shaped', pattern: lines.slice(rows[0], rows.at(-1)! + 1).map(line => line.slice(columns[0], columns.at(-1)! + 1)) } as RecipeContentDefinition;
+  return { ...rest, recipeKind: 'shaped', pattern: lines.slice(rows[0], rows.at(-1)! + 1).map(line => line.slice(columns[0], columns.at(-1)! + 1)) } as unknown as RecipeContentDefinition;
 }
 
 // ---------- plain words ----------
@@ -128,6 +131,6 @@ export const stationTagName = (tag: string): string => tag === BY_HAND ? 'By han
 export const stationName = (recipe: RecipeContentDefinition): string => stationTagName(recipe.stationRequirement?.objectTag ?? BY_HAND);
 /** An id for a new thing from its name, that nothing else has. */
 export function freshId(kind: 'item' | 'recipe', name: string, taken: { has(id: string): boolean }): string {
-  const stem = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/gu, '_').replace(/^_+|_+$/gu, '').slice(0, 48) || 'new', first = `${kind}:${/^[a-z]/u.test(stem) ? stem : `n_${stem}`}`; let id = first;
+  const stem = name.toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/gu, '_').replace(/^_+|_+$/gu, '').slice(0, 48) || 'new', first = `${kind}:${/^[a-z]/u.test(stem) ? stem : `n_${stem}`}`; let id = first;
   for (let more = 2; taken.has(id); more++) id = `${first}_${more}`; return id;
 }

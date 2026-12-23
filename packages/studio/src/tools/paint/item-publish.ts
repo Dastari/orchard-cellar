@@ -41,6 +41,9 @@ export class ItemsGoLive {
   }
 }
 
+/** Things that taking a change back would wipe out. Players may carry them, so that is refused: the world does not look for them. */
+export const wipedOut = (diffs: readonly DefinitionDiff[]): readonly string[] => diffs.flatMap(diff => diff.kind === 'delete' && diff.before?.kind === 'item' ? [diff.before.displayName] : []);
+
 const count = (many: number, one: string, more: string): string => `${many} ${many === 1 ? one : more}`;
 const row = (children: UiElement[]): UiElement => ui.flex({ direction: 'row', gap: 4, width: 'grow', align: 'center', shrink: 0 }, children);
 const bad = (error: string): UiElement => ui.studio.note({ id: 'item.publish.error', state: 'refused', width: WIDE, title: 'Not live', words: error });
@@ -69,10 +72,11 @@ export function itemsBeforeWindow(screen: ItemScreen, session: ItemSession): UiE
   const { goLive, app } = screen, { studio } = ui, history = session.model.history(), waiting = session.changes.length, small = app.root.viewport.height < 400, chosen = history.find(({ revision }) => revision === goLive.chosen) ?? null;
   const when = (at: string) => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const back = ((): readonly DefinitionDiff[] | null => { if (!chosen) return []; try { return session.model.previewRevision(chosen.revision, 'restore_inverse').diffs; } catch { return null; } })();
+  const gone = wipedOut(back ?? []);
   return ui.window({ id: 'item.before', title: 'Changes before', frame: 'notice', onClose: () => { goLive.chosen = null; screen.toggle('before'); }, layout: { width: uiFixed(WIDE), gap: 6 }, children: [
     history.length === 0 ? ui.text('Nothing has gone live before.') : ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(small ? 3 : 5, history.length) * 26) }, history.slice(0, 60).map(entry => studio.row({ id: `item.before.${entry.revision}`, label: entry.note || `Change ${entry.revision}`, words: `Change ${entry.revision}, ${when(entry.occurredAt)}`, picture: { icon: 'turn' }, chosen: chosen?.revision === entry.revision, onPress: () => { goLive.chosen = entry.revision; goLive.sure = false; app.refresh(); } }))),
-    ...(chosen === null ? [studio.quiet('Press one to see what taking it back would do.', { layout: wide })] : back === null ? [ui.text('This one cannot be read here any more.', { wrap: true, layout: wide })] : back.length === 0 ? [ui.text('Everything is already as it was before it.', { wrap: true, layout: wide })] : [ui.heading('Taking it back'), changeRows(screen, session, back, 'item.back', false, small ? 2 : 4)]),
+    ...(chosen === null ? [studio.quiet('Press one to see what taking it back would do.', { layout: wide })] : back === null ? [ui.text('This one cannot be read here any more.', { wrap: true, layout: wide })] : back.length === 0 ? [ui.text('Everything is already as it was before it.', { wrap: true, layout: wide })] : [ui.heading('Taking it back'), changeRows(screen, session, back, 'item.back', false, small ? 2 : 4), ...(gone.length > 0 ? [ui.text(`${gone.slice(0, 2).join(' and ')}${gone.length > 2 ? ` and ${gone.length - 2} more` : ''} would be gone, and players may carry ${gone.length === 1 ? 'it' : 'them'}. Take the recipe and the shops away instead.`, { wrap: true, layout: wide })] : [])]),
     ...(goLive.error ? [bad(goLive.error)] : []), ...(waiting > 0 ? [ui.text(`Your own ${count(waiting, 'change waits', 'changes wait')}. Go live with them or throw them away first.`, { wrap: true, layout: wide })] : []),
-    row([ui.button({ id: 'item.before.close', label: 'Close', size: 'lg', layout: wide, onPress: () => { goLive.chosen = null; screen.toggle('before'); } }),
-      ui.button({ id: 'item.before.back', label: goLive.sure ? 'Yes, take it back' : 'Take it back', icon: 'turn', size: 'lg', tone: 'success', layout: wide, disabled: !chosen || !back?.length || waiting > 0 || !screen.writable || goLive.sending, onPress: () => { if (!chosen) return; if (!goLive.sure) { goLive.sure = true; app.refresh(); return; } goLive.sure = false; void goLive.takeBack(session, chosen.revision, chosen.note || `Change ${chosen.revision}`); } })])] });
+    row([ui.button({ id: 'item.before.done', label: 'Close', size: 'lg', layout: wide, onPress: () => { goLive.chosen = null; screen.toggle('before'); } }),
+      ui.button({ id: 'item.before.back', label: goLive.sure ? 'Yes, take it back' : 'Take it back', icon: 'turn', size: 'lg', tone: 'success', layout: wide, disabled: !chosen || !back?.length || gone.length > 0 || waiting > 0 || !screen.writable || goLive.sending, onPress: () => { if (!chosen) return; if (!goLive.sure) { goLive.sure = true; app.refresh(); return; } goLive.sure = false; void goLive.takeBack(session, chosen.revision, chosen.note || `Change ${chosen.revision}`); } })])] });
 }

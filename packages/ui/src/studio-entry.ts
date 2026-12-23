@@ -28,7 +28,7 @@ export function loadUiLab() {
 
 // Content loaders for spatial viewports and sprite previews.
 export {
-  loadGeneratedAsset, loadGeneratedAssetCatalog,
+  loadGeneratedAsset, loadGeneratedAssetCatalog, loadGeneratedAssetRegistry,
   type LoadedAsset, type GeneratedAssetCatalog, type BuiltAssetRecord,
 } from './assets.js';
 export { selectAtlasFrame, type AtlasFrame } from './sprite.js';
