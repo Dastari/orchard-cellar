@@ -12,6 +12,7 @@ export const SQUARES = [
   { name: 'a town square', x0: 400, y0: 480, ground: (x, y) => n(x, y, 6, 3) > .55 ? 'lawn' : 'grass', path: (x, y) => pond(x, y, 409, 488, 6.4) ? 'green.cobble' : y === 488 || y === 489 ? 'green.cobble' : x === 409 ? 'green.dirt' : null },
   { name: 'a frozen lake', x0: 700, y0: 700, ground: (x, y) => pond(x, y, 709, 709, 4) ? 'darkice' : pond(x, y, 709, 709, 5.5) ? 'thinice' : pond(x, y, 708, 709, 8) ? 'ice' : 'snow', water: (x, y) => pond(x, y, 709, 709, 2.4) ? 'hole' : null, path: (x, y) => x === 702 ? 'snow.trodden' : null },
   { name: 'river, sea and something laid on top', x0: 300, y0: 380, ground: (x, y) => x > 310 ? 'beach' : 'grass', water: (x, y) => x > 312 + (y >> 2) % 2 ? 'sea' : y > 386 && y < 389 ? 'fresh' : null, quiet: (x, y) => x > 301 && x < 306 && y > 381 && y < 385 },
+  { name: 'lava runs into the sea', x0: 520, y0: 260, ground: (x, y) => x > 528 && x < 534 && y < 269 ? 'lavarock' : x > 530 ? 'snow' : 'blacksand', water: (x, y) => x > 529 && x < 533 && y < 268 ? 'lava' : y > 266 + (x >> 2) % 2 ? 'sea' : null },
 ];
 export const run = list => list.map(s => fnv(layerSquare(s, s.x0, s.y0)));
 if (typeof process !== 'undefined' && import.meta.main) { const fs = await import('node:fs'), file = new URL('./data/layer-golden.json', import.meta.url), h = run(SQUARES), now = Object.fromEntries(SQUARES.map((s, i) => [s.name, h[i]]));

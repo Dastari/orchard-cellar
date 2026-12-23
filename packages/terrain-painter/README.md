@@ -32,7 +32,8 @@ round the square and everything else five.
 things of each. `meetLands` turns a map that only says which land a tile is into ground, water and path for
 `paintLandSquare`. Between two lands lies a belt of 0 to 8 tiles in which each thins out into the other; `mix` gives the
 shares for trees and plants. Anyone who must agree with the ground asks `settledLand`: it is `tileLand`, except that no land
-lies alone on a single tile. Lava makes its own bank in every land. No pair is mentioned anywhere, so a new land is one more row. `meet-pairs.test.ts` tries every pair, `meet-triples.test.ts` every third group of three.
+lies alone on a single tile. Lava makes its own bank in every land, and where it
+meets other water it ends in black pillows, foam and steam. No pair is mentioned anywhere, so a new land is one more row. `meet-pairs.test.ts` tries every pair, `meet-triples.test.ts` every third group of three.
 A land marked `draft` waits for the owner's yes and does not belong on a map that players see.
 
 One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.

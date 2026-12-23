@@ -4,7 +4,7 @@
  * At each px the grounds of the nine cells round it are tried from the top down. Each takes its share of what those above it left, and the lowest takes the rest: so there is never a hole, whatever meets at a corner.
  */
 import { round, leash, square, T, share, dist, depth, line, noise2, wob, mix, hash, clamp } from './fields.mjs';
-import { GROUNDS, P, cell, TURF, FLAT } from './grounds.mjs'; import { WATERS } from './waters.mjs'; import { PATHS } from './paths.mjs'; import { SAND, DUNES } from './ramps.mjs';
+import { GROUNDS, P, cell, TURF, FLAT } from './grounds.mjs'; import { WATERS, steam } from './waters.mjs'; import { PATHS } from './paths.mjs'; import { SAND, DUNES } from './ramps.mjs';
 const NIGHT = [20, 10, 30], COLD = [48, 62, 116], tuftLen = (x, s, a, b) => a + (b - a) * clamp(line(x, 9, s) * 1.6 - .35, 0, 1) * (.4 + .6 * hash(x >> 1, 7, s));
 /**
  * move(x, y, d): how the edge waves, in px. far: no wave needed further than this from the edge.
@@ -48,9 +48,9 @@ export function land(O, V, { bare = false, mask = null } = {}) {
   const each = (c, s, f) => { for (let b = Math.floor(Y0 / c); b * c < Y0 + H; b++) for (let a = Math.floor(X0 / c); a * c < X0 + W; a++) { const x = Math.floor((a + hash(a, b, s)) * c), y = Math.floor((b + hash(a, b, s + 1)) * c); f(x - X0, y - Y0, x, y, hash(a, b, s + 2), Math.floor(hash(a, b, s + 3) * 1e6)); } };
   for (const k of new Set(L.map(e => e.k))) GROUNDS[k].life?.({ each, put: (i, j, c) => { const e = i < 0 || j < 0 || i >= W || j >= H ? 0 : E[j * W + i]; if (e && L[e - 1].k === k) put(i, j, c); }, room: (i, j, r) => { for (const [a, b] of [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r], [-r, -r], [r, r], [r, -r], [-r, r]]) { const e = at(i + a, j + b); if (!e || L[e - 1].k !== k || quiet(i + a, j + b)) return false; } return true; } }, GROUNDS[k]);
   // ---- water, with its banks
-  const met = new Set(); if (V.water) for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { const k = V.water(x, y); if (k) met.add(k === 'sea' ? 'fresh' : k); } met.delete('lava');
+  const met = new Set(); if (V.water) for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) { const k = V.water(x, y); if (k) met.add(k === 'sea' ? 'fresh' : k); } const hot = met.delete('lava') && met.size > 0, burns = (x, y) => V.water(x, y) === 'lava';
   const kin = met.size > 1 ? [...met].sort().map(k => [k, depth(w, h, (x, y) => { const a = V.water(x, y); return a === k || k === 'fresh' && a === 'sea'; }, 3)]) : [];
-  if (V.water) WATERS.paint({ ...ctx, id: idAt, each, clear: !!V.clear, river: FR, kin, flat: (i, j) => { const e = at(i, j); return e > 0 && FLAT.has(L[e - 1].k); } });
+  if (V.water) WATERS.paint({ ...ctx, id: idAt, each, clear: !!V.clear, river: FR, kin, fire: hot ? depth(w, h, burns, 3) : null, flat: (i, j) => { const e = at(i, j); return e > 0 && FLAT.has(L[e - 1].k); } });
   // ---- the edges: rim of the upper ground, blades over the lower one, shade on it. The same whatever lies below.
   const rise = (a, b) => z[a] > z[b] && !same(a, b);
   /** Blocks of 8 x 8 px with one ground as far as an edge reaches: nothing to do there. */
@@ -63,5 +63,6 @@ export function land(O, V, { bare = false, mask = null } = {}) {
     if (!k) for (let q = 1; q <= 3; q++) if (rise(at(i - q, j), e)) { const K = EDGE[L[at(i - q, j) - 1].G.edge]; if (K.cast && q <= K.cast[1]) put(i, j, K.cast[3], K.cast[2] * .85); break; } }
   // ---- paths lie on whatever ground is there
   if (V.path) PATHS.paint({ ...ctx, L, each, w, h, tone: (i, j) => { const e = at(i, j); return e ? L[e - 1] : null; } });
+  if (hot) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = x + x0, b = y + y0; if (!wet(x, y) || burns(x, y) || hash(a, b, 1306) < .42 || ![[0, -1], [1, 0], [0, 1], [-1, 0]].some(([p, q]) => burns(x + p, y + q))) continue; steam(O, a * T + 16, b * T + 12, Math.floor(hash(a, b, 1307) * 9999), X0, Y0, [KX, KY, KW, KH]); }
   return { E, D, L, W, H, at, put, dw, each };
 }
