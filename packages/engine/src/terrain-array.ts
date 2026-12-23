@@ -88,4 +88,6 @@ export interface TerrainArray {
   readonly raisedTerrainCollisionClassified?: true;
   readonly dirtCliffRoles: Uint8Array;
   readonly dirtTerraces: Uint8Array;
+  /** Hills that a painter has drawn as whole pictures. Where one is loaded it takes the place of the cliff tiles; collision never asks it. */
+  readonly paintedTerrain?: import('./painted-terrain.js').PaintedTerrain;
 }

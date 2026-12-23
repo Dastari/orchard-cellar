@@ -4,6 +4,8 @@ import type { AtlasFrame } from './sprite.js';
 
 export type AssetPresentation = 'original' | 'omit-baked-shadow';
 export interface AssetFrameSource {
+  /** Has half see-through pixels that lie on lit ground, such as the shade under a stone. */
+  readonly seeThrough?: true;
   readonly image: CanvasImageSource;
   readonly emissiveSpans?: readonly number[];
   readonly x: number;

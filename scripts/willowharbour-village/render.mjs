@@ -42,14 +42,14 @@ async function worker(browser, queue) {
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
   await openHarness(page, code, { width: PART * 32, height: PART * 32, assetsDir: resolveGeneratedAssetsDir(option('assets', undefined)),
-    mapPath: resolveDefaultLiveMapPath(option('map', undefined)), onError: (message) => errors.push(message) });
+    mapPath: resolveDefaultLiveMapPath(option('map', undefined)), paintedDir: option('painted', undefined), onError: (message) => errors.push(message) });
   let ready = null, last = Date.now();
   const lap = (what) => { if (process.argv.includes('--time')) console.log(what, Date.now() - last, 'ms'); last = Date.now(); };
   for (let job = queue.shift(); job; job = queue.shift()) {
     const { view, x, y, w, h, camX, camY } = job, scale = 2, day = view.day ?? 45.25, key = `${scale}:${day}`;
     if (ready !== key) {
       await page.evaluate((args) => window.setupIsland(args), { islandId: 'village', viewportWidth: PART * 16 * scale, viewportHeight: PART * 16 * scale,
-        zoom: scale, worldScale: scale === 2 ? '2x' : '1x', at: [camX + PART / 2, camY + PART / 2], noon: true, day, mapLamps: true, artBudget: view.old ? 1 : undefined });
+        zoom: scale, worldScale: scale === 2 ? '2x' : '1x', at: [camX + PART / 2, camY + PART / 2], noon: true, day, mapLamps: true, painted: option('painted', '') !== '', artBudget: view.old ? 1 : undefined });
       ready = key; lap('setup');
     }
     await page.evaluate((args) => window.lookAt(args), { x: camX + PART / 2, y: camY + PART / 2, 

@@ -26,6 +26,7 @@ export * from './overworld-art.js';
 export * from './particles.js';
 export * from './player-rig-assets.js';
 export * from './raised-terrain-depth.js';
+export * from './painted-terrain.js';
 export * from './render-benchmark-scenarios.js';
 export * from './render-benchmark.js';
 export * from './renderer.js';

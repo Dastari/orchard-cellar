@@ -51,6 +51,8 @@ import {
   type TerrainCutawayMask,
 } from './terrain-cutaway.js';
 
+import { enqueuePaintedTerrain, paintedSquareAt } from './painted-terrain.js';
+
 export interface RaisedTerrainDepthEntry {
   readonly tileX: number;
   readonly tileY: number;
@@ -968,6 +970,11 @@ export function enqueueRaisedTerrainDepth(
     drawWithTerrainCutaway(context, cutawayMask, draw);
   };
   let submitted = 0;
+  const painted = terrain.paintedTerrain;
+  if (painted !== undefined) submitted += enqueuePaintedTerrain(target, context, painted, cameraX, cameraY, scale,
+    { left: viewLeft, top: viewTop, right: viewRight, bottom: viewBottom }, circle, (receiver, { tileX, row, mapY, lightLevel, face }, paint) => drawTerrainReceiver(
+      receiver, cutawayFocus !== undefined && terrainCutawayOverlapsTile(cutawayFocus, tileX, row, 0),
+      () => lightReceiver(tileX * 16 + 8, mapY * 16 + 8, lightLevel, face, paint)));
   for (let chunkY = startChunkY; chunkY <= endChunkY; chunkY += 1) {
     for (let chunkX = startChunkX; chunkX <= endChunkX; chunkX += 1) {
       if (!cache.flat || cache.hasLedges) {
@@ -1056,6 +1063,7 @@ export function enqueueRaisedTerrainDepth(
           if (circle && outsideWorldCircle(circle, cachedEntry.minWorldX, cachedEntry.minWorldY,
             cachedEntry.maxWorldX, cachedEntry.maxWorldY)) continue;
           const { entry, layers, stairGround, visualOffset } = cachedEntry;
+          if (painted !== undefined && paintedSquareAt(painted, entry.tileX, entry.tileY - visualOffset / TILE_SIZE_PIXELS) !== undefined) continue;
           for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
             const layer = layers[layerIndex]!;
             const receiver = {

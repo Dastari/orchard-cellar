@@ -28,6 +28,7 @@ import { GroundChunkCache } from '../packages/engine/src/ground-cache.js';
 import { drawAnimatedTerrain } from '../packages/engine/src/animated-terrain.js';
 import { terrainArrayForMapDocument } from '../packages/engine/src/editor-terrain.js';
 import { enqueueRaisedTerrainDepth } from '../packages/engine/src/raised-terrain-depth.js';
+import { markCanvasDensity } from '../packages/ui/src/art-density.js';
 import {
   enqueueMapObjects,
   preloadMapObjectAssets,
@@ -254,6 +255,17 @@ async function loadNativeFixture(islandId) {
   return nativeCache.get(islandId);
 }
 
+/** Painted hills in place of cliff tiles: a folder with `painted.json` and its sheets, as the painter script writes them. */
+async function loadPaintedTerrain() {
+  const list = await (await fetch('/painted/painted.json')).json(), squares = new Map();
+  for (const { squareX, squareY, file, cells } of list) {
+    const image = await createImageBitmap(await (await fetch(`/painted/${file}`)).blob());
+    markCanvasDensity(image, 2);
+    squares.set(`${squareX},${squareY}`, { image, cells });
+  }
+  return { square: (x, y) => squares.get(`${x},${y}`) };
+}
+
 let activeFixture = null;
 let activeRunner = null;
 let gpuBackend = null;
@@ -310,6 +322,7 @@ window.setupIsland = async function ({
   day = noon ? 45.25 : 45.506,
   /** Map lamps draw and shine from the map itself, as in an offline preview. */
   mapLamps = false,
+  painted = false,
 }) {
   selectBackend(backend);
   setWorldArtBudget(artBudget);
@@ -322,6 +335,7 @@ window.setupIsland = async function ({
     : source === 'live-map' ? await loadLiveMapFixture(islandId) : await loadNativeFixture(islandId);
 
   if (at) activeFixture = { ...activeFixture, anchorX: at[0] * 16, anchorY: at[1] * 16 };
+  if (painted) activeFixture = { ...activeFixture, terrain: { ...activeFixture.terrain, paintedTerrain: await loadPaintedTerrain() } };
   const seasonal = lighting === 'dynamic';
   // The game takes baked shadows off the art when the light casts its own.
   if (seasonal && (!(await worldAtlasVariants.prepare()) || !worldAtlasVariants.commit())) {

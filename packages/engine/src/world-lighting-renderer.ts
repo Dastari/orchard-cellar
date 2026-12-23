@@ -303,6 +303,8 @@ export class WorldLightingRenderer {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
     copyArt(context, source, art, source.width, source.height, 0, 0, density);
+    // Where the art is half see-through, multiplying would let the bare colour of the light through: a shadow came out grey.
+    if (source.seeThrough) { context.globalCompositeOperation = 'destination-over'; context.fillStyle = '#000'; context.fillRect(0, 0, canvas.width, canvas.height); }
     context.globalCompositeOperation = 'multiply'; context.imageSmoothingEnabled = true;
     context.save();
     try {
