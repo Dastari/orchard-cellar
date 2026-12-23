@@ -15,7 +15,8 @@
  * It moves and deletes nothing of a player. It refuses when the content of the world is not the content of this checkout, when the
  * chunks do not belong to the map or to the art of this checkout, and when a dry run in <directory> saw another revision or content.
  * `--dry-run` does everything but the staging and the publication. `--undo` publishes the map from before, from the same <directory>,
- * and refuses once anybody published a newer map. Exit code: 0 done, 1 refused or failed, 2 things of players need a decision.
+ * and refuses once anybody published a newer map. The undo of the main island keeps the mended stairs (`way-back-map.json`): the world
+ * takes no stair beside the end of a cliff, not even one it had before. Exit code: 0 done, 1 refused or failed, 2 things of players need a decision.
  */
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -164,7 +165,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     // The two offline steps read these files. `contentHead` carries the hash of the parsed registry: that is what the world compares.
     const state = { mapRow: live.mapRow, contentHead: { ...live.contentHead, contentHash: seen.registryHash, rowsHash: live.contentHead?.contentHash }, contentRows: live.contentRows };
     await mkdir(work, { recursive: true, mode: 0o700 });
-    if (undo) { const before = await readJson<{ mapRow: LiveMapRowJson }>(at('live-state.json')); await save(join(work, 'candidate-map.json'), before.mapRow.documentJson); }
+    const wayBack = async (): Promise<string> => existsSync(at('way-back-map.json')) ? readFile(at('way-back-map.json'), 'utf8') : (await readJson<{ mapRow: LiveMapRowJson }>(at('live-state.json'))).mapRow.documentJson;
+    if (undo) await save(join(work, 'candidate-map.json'), await wayBack());
     await save(join(work, 'live-state.json'), state);
 
     const known = new Set(live.published.heads.map(head => head.contentHash)); let changed: string[] = [];
@@ -225,7 +227,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     await save(at(undo ? 'undone.json' : 'published.json'), result);
     if (!undo) { // The way back as a file too; `--undo` makes it again from the map that is live then.
       await mkdir(at('undo'), { recursive: true, mode: 0o700 }); const landmarks = activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID);
-      await save(at('undo', 'candidate-delta.json'), createMapDocumentDelta(parseMapDocumentV3(now().mapRow.documentJson, landmarks), parseMapDocumentV3(live.mapRow.documentJson, landmarks)));
+      await save(at('undo', 'candidate-delta.json'), createMapDocumentDelta(parseMapDocumentV3(now().mapRow.documentJson, landmarks), parseMapDocumentV3(await wayBack(), landmarks)));
     }
     say(`${undo ? 'undone' : 'published'}: map revision ${seen.revision} -> ${result.revision} (${result.contentHash}), read back`);
     const origin = options.database === PRODUCTION_DATABASE ? PRODUCTION_ORIGIN : '<client address>', tail = `--host ${options.host} --database ${options.database} --origin ${origin}`;

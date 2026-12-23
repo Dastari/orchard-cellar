@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, surveyMapDocument, type MapBiomeId, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
-import { changeMainIsland, type MainIslandChange, solidTiles } from './main-island/change.js';
+import { createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, type MapBiomeId, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
+import { changeMainIsland, type MainIslandChange, solidTiles, wayBack } from './main-island/change.js';
 import { MAIN_ISLAND } from './main-island/ground.js';
 import { ROCK_PREFABS } from './main-island/rocks.js';
 import { rowsUnderMapChange } from './map-change-rows.js';
@@ -71,6 +71,14 @@ describe('mending the main island', () => {
     const [{ from, to }] = change.moved as [MainIslandChange['moved'][number]];
     expect(from).toEqual([415, 474]); expect(solidTiles(change.document)(...to as [number, number])).toBe(false);
     expect(change.document.resourcePlacements).toEqual([{ id: '1', originTileX: 415, originTileY: 474, tileX: to[0], tileY: to[1] }]);
+  });
+
+  it('can be undone by a map the world accepts: all as it was but for the stairs', () => {
+    expect(terrainPlacementRefusal(change.document, before)).toMatchObject({ code: expect.stringContaining('transition_ramp') as string });
+    const back = wayBack(before, tables); expect(terrainPlacementRefusal(change.document, back)).toBeNull();
+    expect(new Set(surveyMapDocument(back, MAIN_ISLAND).map(({ kind }) => kind))).toEqual(new Set(surveyMapDocument(before, MAIN_ISLAND).map(({ kind }) => kind).filter(kind => kind !== 'stair_off_straight_cliff')));
+    expect(back.objects).toEqual(before.objects);
+    const cells = Object.keys(back.cells).filter(at => JSON.stringify(back.cells[at]) !== JSON.stringify(before.cells[at])); expect(cells.length).toBeGreaterThan(0); expect(cells.length).toBeLessThan(20);
   });
 
   it('is done once, and published by its own name', () => {

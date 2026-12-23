@@ -1,7 +1,7 @@
 /**
  * Mends the old terrain of the main island in the live map of the day. Offline: reads and writes files, talks to no server.
  *   npx tsx scripts/main-island/apply.ts <directory with live-state.json> --rows rows.json [--walkers-later]
- * Writes candidate-map.json, candidate-delta.json and moved-trees.json beside it, and prints the terrain survey before and after.
+ * Writes candidate-map.json, candidate-delta.json, moved-trees.json and way-back-map.json (what an undo publishes) beside it, and prints the terrain survey before and after.
  * `scripts/willowharbour-village/publish.ts --change main-island` runs this against a world, with a dry run and an undo.
  * Refuses when the ground rules refuse the map, when anything of a player or of the world would be buried or cut off (only wild
  * trees move, by the map itself), and when a place people walk to today can no longer be reached.
@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, lodestoneArrival, lodestoneNetwork, mapDocumentSemanticHash, parseMapDocumentV3, runtimeHearthFerryNetwork, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type TerrainFault } from '../../packages/sim/src/index.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
-import { changeMainIsland, FALL_ART, solidTiles } from './change.js';
+import { changeMainIsland, FALL_ART, solidTiles, wayBack } from './change.js';
 import { inMainIsland, MAIN_ISLAND } from './ground.js';
 
 const words = process.argv.slice(2), directory = resolve(words[0] ?? ''), rowsAt = words.indexOf('--rows');
@@ -29,6 +29,7 @@ if (stones.length === 0) throw new Error('the world has no travel stone on the m
 const start = lodestoneArrival(stones[0]!);
 const { document, plan, moved, rocks, faultsBefore, faultsAfter } = changeMainIsland(base, tables, { tiles, areas }, fall, art.revision), target = parseMapDocumentV3(JSON.stringify(document), landmarks);
 const refusal = terrainPlacementRefusal(base, target); if (refusal !== null && refusal !== undefined) throw new Error(`the ground rules refuse the map: ${JSON.stringify(refusal).slice(0, 300)}`);
+const back = parseMapDocumentV3(JSON.stringify(wayBack(base, tables)), landmarks), noWayBack = terrainPlacementRefusal(target, back); if (noWayBack !== null) throw new Error(`the ground rules would refuse the undo: ${JSON.stringify(noWayBack).slice(0, 300)}`);
 const every = Array.from({ length: (MAIN_ISLAND.maxX - MAIN_ISLAND.minX + 1) * (MAIN_ISLAND.maxY - MAIN_ISLAND.minY + 1) }, (_, i) => ({ id: `ground-${i}`, tileX: MAIN_ISLAND.minX + i % (MAIN_ISLAND.maxX - MAIN_ISLAND.minX + 1), tileY: MAIN_ISLAND.minY + Math.floor(i / (MAIN_ISLAND.maxX - MAIN_ISLAND.minX + 1)) }));
 const all = rowsUnderMapChange(base, target, { ...tables, world_chest: [...tables.world_chest ?? [], ...every] }, MAIN_ISLAND, [start.tileX, start.tileY]).rows, isGround = (row: { key: string }) => row.key.startsWith('ground-');
 // The ledges of a new cliff are for looking at; everything else that people reach today they reach afterwards,
@@ -37,6 +38,6 @@ const solid = solidTiles(target), cut = all.filter(row => isGround(row) && row.f
 const lost = all.filter(row => !isGround(row)).filter(row => row.fate !== 'stays' && !(words.includes('--walkers-later') && (row.table === 'player_position' || row.table === 'world_npc')));
 if (lost.length > 0) throw new Error(`${lost.length} rows of the world need a decision first. The first: ${lost.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parseMapDocumentV3(applyMapDocumentDelta(base, delta), landmarks)) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
-for (const [name, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['moved-trees.json', moved]] as const) writeFileSync(join(directory, name), JSON.stringify(value));
+for (const [name, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['moved-trees.json', moved], ['way-back-map.json', back]] as const) writeFileSync(join(directory, name), JSON.stringify(value));
 const count = (faults: readonly TerrainFault[]) => { const kinds = new Map<string, number>(); for (const { kind, source } of faults) kinds.set(`${kind} (${source})`, (kinds.get(`${kind} (${source})`) ?? 0) + 1); return [...kinds].map(([kind, n]) => `${n} ${kind}`).join(', ') || 'none'; };
 console.log(`revision ${state.mapRow.revision} (${state.mapRow.contentHash}) + mended main island -> ${mapDocumentSemanticHash(target)}\n${plan.changed().length} cells change, ${moved.length} wild trees move, ${rocks} rocks are placed; the trees move at most ${Math.max(0, ...moved.map(({ from, to }) => Math.ceil(Math.hypot(from[0] - to[0], from[1] - to[1]))))} tiles\nfaults before: ${count(faultsBefore)}\nfaults after: ${count(faultsAfter)}`);

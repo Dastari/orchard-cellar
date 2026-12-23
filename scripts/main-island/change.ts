@@ -3,7 +3,7 @@ import { collisionMapForCompiledMapDocument, compileMapDocument, normalizeMapDoc
 import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-map-runtime.js';
 import type { Row, RowTables } from '../map-change-rows.js';
 import { type Ground, GroundPlan, inMainIsland, key } from './ground.js';
-import { FALL, mendMainIsland } from './mend.js';
+import { FALL, mendHills, mendMainIsland } from './mend.js';
 import { placeRocks } from './rocks.js';
 
 export const FALL_ART = 'prop_cf_cliff_waterfall';
@@ -59,6 +59,18 @@ function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan
   return moved;
 }
 
+/** The map with this ground, with every moved tree at its new place and still known by its first one. */
+function withTrees(map: MapDocumentV3, ground: MapDocumentV3, moved: readonly MovedTree[]): MapDocumentV3 {
+  const earlier = new Map((map.resourcePlacements ?? []).map(placement => [placement.id, placement])), placements = new Map<string, MapResourcePlacement>(earlier);
+  for (const { id, from, to } of moved) { const first = earlier.get(id); placements.set(id, { id, originTileX: first?.originTileX ?? from[0], originTileY: first?.originTileY ?? from[1], tileX: to[0], tileY: to[1] }); }
+  return normalizeMapDocumentV3({ ...ground, ...(placements.size > 0 ? { resourcePlacements: [...placements.values()] } : {}) });
+}
+/** The way back: the map as it was, but for the stairs. The world still carries stairs beside the end of a cliff, yet takes no new ones, so the mended stairs stay. */
+export function wayBack(map: MapDocumentV3, tables: RowTables): MapDocumentV3 {
+  const plan = new GroundPlan(map); mendHills(plan); const ground = plan.document();
+  return withTrees(map, ground, moveTrees(map, ground, plan, tables));
+}
+
 /** `tables` are the rows of the world: whatever is not a wild tree keeps its tile dry, or wet, as it is. So does everything in `fixed`. */
 export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: Fixed, art: ArtEntry, assetRegistryRevision: string): MainIslandChange {
   if (map.objects.some(({ id }) => id === FALL_OBJECT)) throw new Error('the main island is already mended');
@@ -75,8 +87,6 @@ export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: F
   const wild = new Set([...keep, ...(tables.world_resource ?? []).filter(row => Number(row.spaceId ?? 0) === 0).map(row => key(Number(row.tileX), Number(row.tileY)))]);
   const built = new Set<string>(); for (const [x, y] of fixed.tiles) built.add(key(x, y));
   const rocks = placeRocks(plan, map, tables, wild, (x, y) => built.has(key(x, y)) || fixed.areas.some(area => x >= area.minX - 3 && x <= area.maxX + 3 && y >= area.minY - 3 && y <= area.maxY + 3));
-  const falls = withFall(plan.document(), art, assetRegistryRevision), ground = { ...falls, objects: [...falls.objects, ...rocks] }, moved = moveTrees(map, ground, plan, tables), earlier = new Map((map.resourcePlacements ?? []).map(placement => [placement.id, placement]));
-  const placements = new Map<string, MapResourcePlacement>(earlier);
-  for (const { id, from, to } of moved) { const first = earlier.get(id); placements.set(id, { id, originTileX: first?.originTileX ?? from[0], originTileY: first?.originTileY ?? from[1], tileX: to[0], tileY: to[1] }); }
-  return { document: normalizeMapDocumentV3({ ...ground, ...(placements.size > 0 ? { resourcePlacements: [...placements.values()] } : {}) }), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };
+  const falls = withFall(plan.document(), art, assetRegistryRevision), ground = { ...falls, objects: [...falls.objects, ...rocks] }, moved = moveTrees(map, ground, plan, tables);
+  return { document: withTrees(map, ground, moved), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };
 }
