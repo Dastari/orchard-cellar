@@ -3,7 +3,8 @@ import { proof, TRIPLES } from './ground/meet-proof.mjs';
 
 describe('three lands that meet', () => {
   const hoods = new Set<number>();
-  it.each(TRIPLES.map((names, seed) => [names.join(', '), names, seed] as const))('%s', (_, names, seed) => {
+  // Every third one, or this takes minutes; `meet-proof.mjs triples` in the workshop tries all of them.
+  it.each(TRIPLES.map((names, seed) => [names.join(', '), names, seed] as const).filter((_, i) => i % 3 === 0))('%s', (_, names, seed) => {
     const found = proof(names, seed);
     found.hoods.forEach(hood => hoods.add(hood));
     expect([found.holes, found.wrong]).toEqual([0, 0]);

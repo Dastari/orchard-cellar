@@ -10,6 +10,7 @@
  *   first    grounds that run ahead where the land thins out into another, thinnest first. Where nothing is said the main one does
  *   looks    whose paths a land without its own takes
  *   sets     houses, furniture and old buildings; page: the wiki page
+ *   draft    the owner has not said yes to this land yet: not for a map that players see
  * Every ground carries feet. Every water is closed. The order of the lands is the order of the brushes.
  */
 const wild = (land, L) => L.map(([n, name, often, where]) => [`wild:${land}:${n}`, name, often, ...(where ? [where] : [])]);
@@ -52,5 +53,16 @@ export const TABLE = {
     plants: wild('volcanic', [[0, 'Basalt columns', 1.2], [1, 'Glowing boulder', 1], [2, 'Black glass', .4], [3, 'Sulphur crystals', .5, 'round hot pools'], [4, 'Cinder bush', 1.4], [5, 'Charred log', .4]]),
     small: [['ash_ripple', 'Ash ripple', 3, 'ash'], ['cinder_bits', 'Cinder bits', 4, 'cinder'], ['ember_crack', 'Glowing crack', 1, 'cooled lava'], ['bone', 'Bone', .3, 'far from people'], ['moth_wing', 'Moth wing', .3, 'under ashwood'], ['rake_lines', 'Raked ash', 2, 'beside houses']], first: ['ash'], sets: { houses: 'cinder-town', furniture: 'cinder-town', old: 'cinder-hall' }, page: 'World/Biomes/Volcanic' },
   cave: { name: 'Cave', looks: 'green', grounds: [['cave', 'Cave floor', 1]], bank: {}, paths: [['green.track', 'Worn track', 'path'], ['green.dirt', 'Dirt path', 'road'], ['green.cobble', 'Cobbles', 'square']], waters: [['fresh', 'Cave water']], rocks: ['cave'], woods: [], trees: [], plants: [], small: [], first: [], page: 'Roadmap/Ground and Sunken Areas' },
+  ethereal: { name: 'Ethereal land', draft: true,
+    grounds: [['paleturf', 'Pale turf', .74], ['silvermoss', 'Silver moss', .14], ['strands', 'Violet strands', .12], ['deepturf', 'Dark turf', 0, 'under trees'], ['moonsand', 'Pale shore', 0, 'beside water']],
+    bank: { any: 'moonsand' }, paths: [['ethereal.track', 'Worn track', 'path'], ['ethereal.dirt', 'Moss path', 'road'], ['ethereal.paved', 'Pale slabs', 'square'], ['ethereal.cobble', 'Pale cobbles', 'special'], ['ethereal.brick', 'Pale setts', 'special']],
+    waters: [['clear', 'Clear water']], rocks: ['hither'], woods: ['ethereal'], trees: [],
+    plants: [['pair_bells', 'Pair bells', 1.6], ['lamp_reed', 'Lamp reed', 1.4, 'beside water'], ['silver_fern', 'Silver fern', 1.2, 'under trees'], ['tall_strands', 'Tall strands', 1, 'violet strands'], ['stepping_lily', 'Stepping lily', .6, 'on water']], small: [['pale_pebbles', 'Pale pebbles', 1, 'pale shore']], first: ['silvermoss'], sets: { houses: 'twain', furniture: 'twain', old: 'twain' }, page: 'World/Biomes/Ethereal Land' },
+  crystal: { name: 'Crystal place', draft: true, looks: 'ethereal', grounds: [['glass', 'Dark glass', 1], ['glassheart', 'Violet heart', 0, 'round the still pool']], bank: { any: 'glassheart' }, paths: [['ethereal.track', 'Worn track', 'path']], waters: [['still', 'Still pool']], rocks: ['clamour'], woods: [], trees: [], plants: [], small: [['needles', 'Crystal needles', 1]], first: [], sets: { old: 'clamour' }, page: 'World/Biomes/Crystal Land' },
+  desolate: { name: 'Desolate land', draft: true,
+    grounds: [['sedge', 'Dead sedge', .6], ['mire', 'Black mire', .28], ['hump', 'Dry hump', .12], ['deadfloor', 'Dead wood floor', 0, 'under trees']],
+    bank: { any: 'mire' }, paths: [['desolate.track', 'Worn track', 'path'], ['desolate.dirt', 'Dry path', 'road'], ['desolate.paved', 'Sunk slabs', 'square'], ['desolate.cobble', 'Dark cobbles', 'special'], ['desolate.brick', 'Dark setts', 'special']],
+    waters: [['boghole', 'Black water']], rocks: ['yonder'], woods: ['dead'], trees: [],
+    plants: [['graveroot', 'Graveroot', .5], ['tall_sedge', 'Tall sedge', 1.6], ['grey_bulrush', 'Grey bulrush', 1.2, 'beside water'], ['black_toadstools', 'Black toadstools', .6], ['white_flower', 'White flower', 0, 'one, where somebody is remembered']], small: [['dark_pebbles', 'Dark pebbles', 1, 'mire']], first: ['sedge'], sets: { houses: 'waste', old: 'twain' }, page: 'World/Biomes/Desolate Land' },
 };
 export const LAND_NAMES = Object.keys(TABLE);

@@ -5,8 +5,8 @@
 import { layerSquare, GROUND_NAMES as G, WATER_NAMES as WN, PATH_NAMES as PN } from './layer-square.mjs'; import { hash, noise2 } from './fields.mjs'; import { fnv } from './golden.mjs';
 const n = (x, y, z, s) => noise2(x * 32, y * 32, z * 32, s), pond = (x, y, a, b, r) => ((x - a) / r) ** 2 + ((y - b) / r) ** 2 < 1, m = (v, k) => ((v % k) + k) % k, patch = (L, k, r = 9) => (x, y) => L[m((x >> k) + (y >> k) * r, L.length)];
 export const SQUARES = [
-  { name: 'every ground', x0: 1000, y0: 2000, ground: patch(G, 1) },
-  { name: 'every ground, the usual order broken', x0: 1040, y0: 2000, ground: patch(G, 1), over: (x, y) => Math.floor(hash(x >> 1, y >> 1, 9) * 3) - 1 },
+  { name: 'every ground', x0: 1000, y0: 2000, ground: patch(G, 1, 8) },
+  { name: 'every ground, the usual order broken', x0: 1040, y0: 2000, ground: patch(G, 1, 8), over: (x, y) => Math.floor(hash(x >> 1, y >> 1, 9) * 3) - 1 },
   { name: 'every path', x0: 1000, y0: 2048, ground: (x, y) => ['grass', 'snow', 'lawn', 'desert', 'ice'][m(x >> 3, 5)], path: patch(PN, 1, 8) },
   { name: 'every water', x0: 1000, y0: 2096, ground: (x, y) => ['grass', 'beach', 'snow', 'darkice', 'ash', 'peat'][m((x >> 2) + (y >> 3), 6)], water: (x, y) => m(x, 5) < 4 && m(y, 5) < 4 && !(m(x, 5) === 3 && m(y, 5) === 0) ? WN[m(Math.floor(x / 5) + Math.floor(y / 5) * 4, WN.length)] : null },
   { name: 'a town square', x0: 400, y0: 480, ground: (x, y) => n(x, y, 6, 3) > .55 ? 'lawn' : 'grass', path: (x, y) => pond(x, y, 409, 488, 6.4) ? 'green.cobble' : y === 488 || y === 489 ? 'green.cobble' : x === 409 ? 'green.dirt' : null },

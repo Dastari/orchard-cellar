@@ -12,6 +12,10 @@ const kinds = {
   glow: { c: [P.GLOWPOOL[1], P.GLOWPOOL[4], P.GLOWPOOL[3], P.GLOWPOOL[2], mix(P.GLOWPOOL[2], P.GLOWPOOL[1], .65), P.GLOWPOOL[5]], face: P.SWOLLEN, foot: P.SWOLLEN, hf: 9, hv: 7, motes: 1 },
   oasis: { c: [P.TURQUOISE[4], mix(P.TURQUOISE[4], P.TURQUOISE[3], .5), P.TURQUOISE[3], mix(P.TURQUOISE[3], P.TURQUOISE[2], .55), P.TURQUOISE[2], P.TURQUOISE[4]], face: null, hf: 0, hv: 0 },
   hot: { c: [P.SULPHUR[4], P.HOTPOOL[4], P.HOTPOOL[3], P.HOTPOOL[2], P.HOTPOOL[1], P.HOTPOOL[4]], face: null, hf: 0, hv: 0 },
+  clear: { c: [P.CLEARWATER[4], mix(P.CLEARWATER[4], P.CLEARWATER[3], .55), P.CLEARWATER[3], P.CLEARWATER[2], mix(P.CLEARWATER[2], P.CLEARWATER[1], .75), P.CLEARWATER[5]], face: null, hf: 0, hv: 0 },
+  still: { c: [P.HEART[3], mix(P.HEART[2], P.HEART[1], .3), P.HEART[1], P.HEART[0], P.HEART[0], P.HEART[1]], face: null, hf: 0, hv: 0 },
+  /** Black, mirrors nothing; the pale rim says that it is closed. */
+  boghole: { c: [P.MIRE[5], P.BLACKWATER[3], P.BLACKWATER[2], P.BLACKWATER[1], P.BLACKWATER[0], P.BLACKWATER[5]], face: null, hf: 0, hv: 0 },
   lava: { c: [P.EMBER[0], P.EMBER[1], P.EMBER[2], P.EMBER[2], P.EMBER[3], P.EMBER[4]], face: P.BASALT, foot: P.BASALT, hf: 9, hv: 7, crust: 1 },
 };
 export const WATERS = { kinds, paint({ W, H, X0, Y0, E, dw, DE, at, put, up, bh, id, each, near, river = null, flat = () => false, clear = false, kin = [] }) {
