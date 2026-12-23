@@ -44,6 +44,7 @@
     "main-island-places.test.ts",
     "cinderwake/apply.ts",
     "cinderwake/cliff-art.ts",
-    "cinderwake-cliffs.test.ts"
+    "cinderwake-cliffs.test.ts",
+    "cinderwake-pieces.test.ts"
   ]
 }
