@@ -48,7 +48,7 @@ describe('the world before it takes a map', () => {
 
   it('leaves the trees of the wild and the animals to themselves, and no field under a path', () => {
     const lake = island([], { wet: [AT] });
-    expect(harm(lake, { world_resource: [whole], world_npc: [{ ...fine, kind: 'duck' }, { ...fine, kind: [...registry.creatures.values()][0]!.species }] })).toEqual([]);
+    expect(harm(lake, { world_resource: [whole], world_npc: [{ ...fine, kind: 'duck' }, { ...fine, kind: 'bee' }, { ...fine, kind: [...registry.creatures.values()][0]!.species }] })).toEqual([]);
     expect(harm(island([], { biome: [AT] }), { world_soil: [whole], world_chest: [whole] }).map(({ label, because }) => `${label}: ${because}`)).toEqual(['tilled soil: plains is now paving']);
   });
 

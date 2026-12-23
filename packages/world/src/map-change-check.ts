@@ -19,8 +19,9 @@ type Db = Pick<WorldReducerContext['db'], 'world_placeable' | 'world_chest' | 'c
 /** Every table of the rule. A new one there does not compile here until somebody reads it. */
 export type MapChangeThings = Readonly<Record<MapChangeTable, readonly MapChangeRow[]>>;
 
-/** Birds of the water are at home on it. */
+/** Birds of the water are at home on it, and whatever flies needs no ground (the hive of the bees is asked for itself). */
 const WATER_BIRDS: ReadonlySet<string> = new Set(['duck', 'goose', 'swan']);
+const needsNoGround = (kind: string, registry: ContentRegistry): boolean => WATER_BIRDS.has(kind) || runtimeWildlifeDefinition(registry, kind)?.locomotion === 'flutter';
 
 /** Everything on the island that somebody would miss, without a word about who owns it: places and names of things only. */
 export function thingsOnTheIsland(db: Db, registry: ContentRegistry): MapChangeThings {
@@ -46,7 +47,7 @@ export function thingsOnTheIsland(db: Db, registry: ContentRegistry): MapChangeT
     world_combat_target: here(db.world_combat_target.iter()).map(row => ({ id: String(row.id), what: '', x: row.x, y: row.y })),
     // Trees and rocks of the wild belong to nobody: a map may stand one in water, that only looks wrong. A tree that a player planted is theirs.
     world_resource: here(db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)).filter(row => isPlantedFruitTreeId(row.id)).map(row => tile(row, 'planted tree')),
-    world_npc: here(db.world_npc.by_chunk.filter(TOPSIDE_SPACE_ID)).filter(row => !WATER_BIRDS.has(row.kind)).map(row => ({ id: String(row.id), what: row.displayName || row.kind.replaceAll('_', ' '), x: row.x, y: row.y,
+    world_npc: here(db.world_npc.by_chunk.filter(TOPSIDE_SPACE_ID)).filter(row => !needsNoGround(row.kind, registry)).map(row => ({ id: String(row.id), what: row.displayName || row.kind.replaceAll('_', ' '), x: row.x, y: row.y,
       wild: row.rider === undefined && runtimeNpcMount(registry, row) === null && (runtimeWildlifeDefinition(registry, row.kind) !== null || db.world_wildlife_profile.npcId.find(row.id) !== null) })),
     player_position: here(db.player_position.iter()).map(row => ({ id: '', x: row.x, y: row.y })),
     player_spawn: here(db.player_spawn.iter()).map(row => ({ id: '', tileX: row.tileX, tileY: row.tileY })),
