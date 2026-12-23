@@ -33,13 +33,13 @@ function fixture() {
     hudViewportCss: () => ({ width: 800, height: 600 }), fittedUiScale: () => 2, desiredUiScale: 2,
     overworldUi: { setPwaUpdateStatus: vi.fn(), blockingUpdatePromptVisible: false }, pwaClient: { status: {} },
     canvas: { classList: { add: vi.fn() } }, dismissLoadingScreen: vi.fn(),
-    safeAreaInsets: { left: 0, top: 0, right: 0, bottom: 0 }, renderer: { compositeWorld: vi.fn() },
+    safeAreaInsets: { left: 0, top: 0, right: 0, bottom: 0 }, renderer: { compositeWorld: vi.fn(), beginUi: vi.fn(() => 'paper'), endUi: vi.fn(), cssWidth: 800, cssHeight: 600 },
     worldGapPresentation, worldGapStartedAt: null as number | null, lastFramePresentation: 'initial-loading',
     worldUpdateOverlay: { draw: vi.fn(), reset: vi.fn() }, worldGate: { loading: vi.fn(), recovery: vi.fn(), note: vi.fn(), close: vi.fn() },
     renderStarted: performance.now(), renderMetrics: { record: vi.fn(), recordRenderSubmit: vi.fn() },
     spawnReadiness: { status: () => ({ ready: true }) as { ready: boolean; reason?: string } }, WORLD_GAP_GRACE_MS, TOPSIDE_SPACE_ID: 0, TILE_SIZE_FIXED: 256,
     localAuthority: undefined as { spaceId: number; x: number; y: number } | undefined, worldSource: { setView: vi.fn(), advance: vi.fn(), window: vi.fn() },
-    snapshot: { content: { registry: {} } },
+    snapshot: { content: { registry: {} }, identityHex: 'me' }, travel: { crossing: vi.fn((): number | undefined => undefined) }, drawTravelVeil: vi.fn(),
   };
   return { deps, render: () => new Function(...Object.keys(deps), code)(...Object.values(deps)) };
 }
@@ -92,6 +92,11 @@ describe('loading, a lost connection, or the last picture of the world', () => {
     expect(deps.renderer.compositeWorld).toHaveBeenCalledOnce();
     deps.worldGapStartedAt = deps.renderStarted - 300; render(); expect(deps.worldGate.note).toHaveBeenCalledWith('terrain');
     deps.spawnReadiness = { status: () => ({ ready: false, reason: 'world_updating' }) }; render(); expect(deps.worldGate.note).toHaveBeenLastCalledWith('world-updating');
+  });
+  it('covers a journey that waits for the far land with its light instead of a note', () => {
+    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'ready'; deps.localAuthority = { spaceId: 0, x: 256, y: 256 };
+    deps.spawnReadiness = { status: () => ({ ready: false }) }; deps.travel.crossing.mockReturnValue(.8); deps.worldGapStartedAt = deps.renderStarted - 300; render();
+    expect(deps.drawTravelVeil).toHaveBeenCalledWith('paper', 800, 600, .8); expect(deps.worldGate.note).not.toHaveBeenCalled(); expect(deps.renderer.endUi).toHaveBeenCalledOnce();
   });
   it('does what the buttons say: load the page again, sign in, sign out or try again', () => {
     const run = new Function('location', 'network', 'rememberPlaying', `${transpile(declaration('activateConnectionRecovery').getText(source))}\nreturn activateConnectionRecovery;`);
