@@ -125,7 +125,7 @@ const pieceKey = ({ asset, animation, frame, role }: FarmPiece, detail: FarmDeta
 
 let scratch: CanvasRenderingContext2D | null | undefined;
 /** The pixels of one drawing: redrawn where the world is shown in detail, else native, so the farm looks like the farm. */
-function readPiece(asset: LoadedAsset, piece: FarmPiece, detail: FarmDetail, patient: boolean): MiniatureSource | 'pending' | null {
+export function readPiece(asset: LoadedAsset, piece: FarmPiece, detail: FarmDetail, patient: boolean): MiniatureSource | 'pending' | null {
   const { animations } = asset.metadata, pose = [piece.animation, piece.animation.replace(/_[a-z]+$/u, ''), 'base', 'idle', Object.keys(animations)[0] ?? 'base'];
   const name = pose.find(candidate => selectAtlasFrame(asset.metadata, candidate, piece.frame) !== null);
   const frame = name === undefined ? null : selectAtlasFrame(asset.metadata, name, piece.frame);

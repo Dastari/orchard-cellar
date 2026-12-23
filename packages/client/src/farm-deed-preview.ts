@@ -5,9 +5,10 @@ import { FARM_PLOT, farmPlotRefusal, type FarmPlotPlace, type IslandTile } from 
 import { FARM_LAND_TREE_CELL, paintFarmLand, type FarmLandTree } from '@orchard/engine/farm-land-picture';
 import { shrinkForMiniature, type MiniaturePicture, type MiniatureSource } from '@orchard/engine/farm-miniature-pixels';
 import { treeArtName } from '@orchard/engine/tree-art';
-import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
+import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
 import type { FarmDeedCardModel as UiFarmDeedModel, FarmDeedCardPicture as UiFarmDeedPicture } from '@orchard/ui';
 import { farmPlotWords, farmRefusalWords } from './farm-deed-words.js';
+import { readPiece } from './farm-miniature.js';
 
 /**
  * What the deed in the hand shows: whether a farm can lie under the pointer, and its land in small. Whether a place is allowed is
@@ -118,16 +119,10 @@ export function drawFarmPlot(context: CanvasRenderingContext2D, { plot, allowed 
   context.restore();
 }
 
-let scratch: CanvasRenderingContext2D | null = null;
 /** The full-grown pose of a tree, from its sheet. */
 function readTree(asset: LoadedAsset): MiniatureSource | null {
-  const { animations } = asset.metadata, frame = ['base', 'idle', Object.keys(animations)[0] ?? 'base'].map(name => selectAtlasFrame(asset.metadata, name, 0)).find(found => found !== null);
-  scratch ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  if (frame === undefined || scratch === null) return null;
-  const { width, height } = frame;
-  scratch.canvas.width = width; scratch.canvas.height = height;
-  scratch.drawImage(asset.image, frame.x, frame.y, width, height, 0, 0, width, height);
-  return { width, height, density: 1, anchorX: asset.anchor[0], anchorY: asset.anchor[1] + 1, rgba: scratch.getImageData(0, 0, width, height).data };
+  const pixels = readPiece(asset, { asset: asset.name, animation: 'base', frame: 0, role: 'tree', x: 0, y: 0 }, 1, false);
+  return pixels === 'pending' ? null : pixels;
 }
 /** Two picture pixels for each pixel of the interface. */
 function picture(rgba: Uint8ClampedArray, width: number, height: number): UiFarmDeedPicture | null {
