@@ -5,6 +5,7 @@ import {
   bootstrapContentRegistry,
   AUTHORITY_TICKS_PER_DAY,
   cropDefinition,
+  DAYS_PER_SEASON,
   TILE_SIZE_FIXED as T,
   SPELL_KINDS,
   spellBook,
@@ -15,7 +16,7 @@ import {
 import { SPELL_BEHAVIOURS } from './spell-kinds.js';
 import { interruptMagic, requestMagic, stepMagic } from './overworld-magic.js';
 import type { MagicServices, WorldReducerContext } from './index.js';
-import { enemyHeld, enemyPace, enemySteps, throughWard } from './spell-state.js';
+import { enemyHeld, enemyPace, enemySteps, moonlitCrop, throughWard } from './spell-state.js';
 import { readStrikes } from '@orchard/sim/pixel-magic';
 
 function fixture(ranks: Record<string, number> = {}, more: readonly SpellContentDefinition[] = []) {
@@ -60,7 +61,8 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const states = new Map<string, State>();
   const setState = (row: State) => { states.set(row.id, row); return row; };
   const fire = { placeableId: 9n, burningKind: undefined as string | undefined, burnTicksLeft: 0, fuelPermille: 1_000 };
-  const sky = { raining: false };
+  const sky = { raining: false, moon: true };
+  const chargeJars = vi.fn<MagicServices['chargeJars']>(() => ({ standing: 1, filled: [3] }));
   /** The delve run of the caster and that of the enemy. */
   const delve: { caster: { id: bigint } | null; enemy: { runId: bigint } | null } = { caster: null, enemy: null };
   const friend = { ...p, identity: { toHexString: () => 'ab'.repeat(32), isEqual: () => false }, x: T * 4.5 };
@@ -93,7 +95,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
       },
       world_campfire_state: { id: { find: () => null } },
       station_fire: { placeableId: { find: (id: bigint) => id === fire.placeableId ? fire : null, update: (row: object) => Object.assign(fire, row) } },
-      spell_state: { insert: setState, iter: () => states.values(), id: { find: (id: string) => states.get(id) ?? null, update: setState, delete: (id: string) => states.delete(id) } },
+      spell_state: { insert: setState, iter: () => states.values(), by_space: { filter: () => states.values() }, id: { find: (id: string) => states.get(id) ?? null, update: setState, delete: (id: string) => states.delete(id) } },
       player_stats: identity(stats),
       player_public: identity({ online: true }),
       player_survival: identity({ selectedSlot: 33 }),
@@ -161,6 +163,8 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     settleProcessorPlaceable: (_ctx: unknown, row: object) => row,
     isAuthoredLandmarkPlaceable: () => false,
     rainFallsIn: () => sky.raining,
+    moonIsUp: () => sky.moon,
+    chargeJars,
     resourcesNear: () => trees,
     haltEnemy: (_ctx: unknown, id: bigint) => !wardens.has(id),
     pushEnemy,
@@ -201,6 +205,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     damage,
     pushEnemy,
     shakeFruit,
+    chargeJars,
     wardens,
     db: ctx.db,
     /** Teaches a spell out of a book. */
@@ -744,6 +749,44 @@ it('lets an enemy step out from under a strike', () => {
   f.send('ember_storm');
   for (let tick = 11; tick < 200; tick += 1) { f.step(tick); if (readStrikes(f.casts.get(1n)?.subject ?? '').length === 1) f.npc.x = T * 11; }
   expect(f.damage).not.toHaveBeenCalled();
+});
+it('fills a storm jar with Charge, and says why it cannot', () => {
+  const f = fixture({ ...LATE, magic_storm_charge: 2 });
+  f.npc.x = T * 4.5;
+  f.chargeJars.mockReturnValue({ standing: 0, filled: [] });
+  expect(() => f.send('charge')).toThrow('Aim at a storm jar');
+  f.chargeJars.mockReturnValue({ standing: 1, filled: [] });
+  expect(() => f.send('charge')).toThrow('This jar is full');
+  f.chargeJars.mockReturnValue({ standing: 1, filled: [3] });
+  f.send('charge'); f.chargeJars.mockClear();
+  f.step(80);
+  const applied = f.chargeJars.mock.calls.filter(call => call[5]);
+  expect(applied).toHaveLength(1);
+  expect(applied[0]!.slice(2, 5)).toEqual([{ x: f.npc.x, y: f.npc.y }, 0, expect.objectContaining({ jars: 1, jarTicks: 1800 })]);
+});
+it('fills two jars where a Thunderhead gathers, once', () => {
+  const f = fixture(LATE); f.know('thunderhead');
+  f.send('thunderhead');
+  f.step(200);
+  expect(f.chargeJars).toHaveBeenCalledTimes(1);
+  expect(f.chargeJars.mock.calls[0]!.slice(4)).toEqual([expect.objectContaining({ jars: 2, jarTicks: 1200 }), true]);
+});
+it('lets a Harvest Moon shine once a season, by night, on the crops that stand there', () => {
+  const f = fixture({ ...LATE, magic_rain_harvest_moon: 1 }); f.stats.manaCenti = 9000;
+  f.sky.moon = false;
+  expect(() => f.send('harvest_moon')).toThrow('The moon is not up');
+  f.sky.moon = true;
+  f.crop.owner = { ...f.friend.identity, __identity__: 2n } as never;
+  expect(() => f.send('harvest_moon')).toThrow('No crops of yours grow here');
+  f.crop.owner = f.p.identity;
+  f.send('harvest_moon');
+  f.step(100);
+  const shines = (tileX: number, tileY: number, plantedAtTick = 0n, tick = 100n, mine = true) => moonlitCrop(f.db, { spaceId: TOPSIDE_SPACE_ID, tileX, tileY, plantedAtTick }, tick, () => mine);
+  expect([shines(5, 2), shines(7, 7), shines(8, 2), shines(5, 2, 95n), shines(5, 2, 0n, 100n, false), shines(5, 2, 0n, 200_000n)]).toEqual([true, true, false, false, false, false]);
+  f.step(800); f.stats.manaCenti = 9000;
+  expect(() => f.send('harvest_moon')).toThrow('once a season');
+  f.clock.authorityTick += BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
+  expect(() => f.send('harvest_moon')).not.toThrow();
 });
 it('harms only the undead with Daybreak', () => {
   const f = fixture(LATE); f.know('daybreak');

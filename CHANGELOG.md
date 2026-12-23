@@ -11,6 +11,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
   - **Chain Lightning** (Storm, level 22) runs through four enemies, farther if they are wet.
   - **Root Snare** (Rain, level 12) holds up to three enemies where they stand.
   - **Ward** (Light, level 8) takes the next blows for you or a friend, until it breaks.
+  - **Charge** (Storm, level 14) sends lightning into a storm jar.
+  - **Harvest Moon** (Rain, level 30) shines once a season, between nine in the evening and five in the morning: every crop of yours within five tiles gives one more if you harvest it within a season.
+- New for the workshop: the Storm Jar. Build it from glass, a copper plate and an iron bar. Full, it turns a mill, a press or a sawmill beside it for 60 seconds, without water or coal, and it uses its storm only while the machine works. Charge fills one jar, a Thunderhead two of those under it.
+- A click on a machine casts the spell you have ready, and no longer opens the machine.
 - Three spells are only in books, found on the island. The Standing Flame teaches **Flame Wall** and Of Black Clouds teaches **Thunderhead**; both lie in the hardest camps of Cinderwake. The First Light teaches **Daybreak**, which harms the undead all round you. It waits at the entrance for everyone who beats the Cellar Delve and does not know it yet.
 
 ## Root 0.99.0 / Game 0.71.0 / World 0.47.0 / Sim 0.49.0 — New Willowharbour, the Delve and a book of spells

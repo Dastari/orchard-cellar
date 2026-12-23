@@ -2,7 +2,7 @@ import { STROKES_AT_ONCE, createWorks, footprint, groundAt, machineCatalogue, ma
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
-  applyPlayerWorkshopCommand, automationUnlocked, caughtUp, loadWorkshop, stepWorkshops,
+  applyPlayerWorkshopCommand, automationUnlocked, caughtUp, fillJars, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
 } from './workshop.js';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
@@ -40,7 +40,7 @@ import {
 } from './character-spells.js';
 import { delve_essence, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travelReady } from './travel.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
-import { enemyHeld, enemyPace, enemySteps, spell_state, throughWard } from './spell-state.js';
+import { enemyHeld, enemyPace, enemySteps, moonlitCrop, spell_state, throughWard } from './spell-state.js';
 import {
   Railway,
   allowed as railAllowed,
@@ -319,6 +319,7 @@ import {
   PLAYER_JUMP_DURATION_TICKS,
   isMountWithinReach,
   runtimeStarterHorseDefinition,
+  authorityDayProgress, clockMinutesAtDayProgress,
   isWindDirectionMode,
   isWeatherMode,
   rainForWeatherMode,
@@ -26673,7 +26674,8 @@ export const harvestCropTile = spacetimedb.reducer(
     const reward = farmingHarvestReward(baseHarvestQuantity, skills,
       Number(existing.plantedAtTick & 0xffff_ffffn) ^ Math.imul(existing.tileX, 73_856_093)
         ^ Math.imul(existing.tileY, 19_349_663), firstHarvestOfDay(clock.authorityTick, previousHarvest));
-    const harvestQuantity = reward.quantity;
+    const moonlit = moonlitCrop(ctx.db, existing, clock.authorityTick, caster => cropHome !== null || sameAccount(caster, existing.owner));
+    const harvestQuantity = reward.quantity + Number(moonlit);
     const harvestRecipient = cropHome === null || sameAccount(cropHome.owner, ctx.sender)
       ? ctx.sender : playedCharacter(ctx.db, cropHome.owner);
     if (harvestRecipient.isEqual(ctx.sender)) {
@@ -28634,6 +28636,16 @@ const magicServices = {
   questDone: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], quest: string) => [...ctx.db.player_quest.by_identity.filter(identity)]
     .some(row => (row.questId === quest || `quest:${row.questId}` === quest) && (row.completedTick !== undefined || row.turnedInTick !== undefined)),
   settleProcessorPlaceable, isAuthoredLandmarkPlaceable, haltEnemy, pushEnemy, shakeFruit,
+  /** Fills storm jars round a point, as far as a workshop stands there. Whoever may put coal in a boiler may do this. */
+  chargeJars(ctx: WorldReducerContext, player: PlayerPositionRow, at: { readonly x: number; readonly y: number }, reach: number, { jars, jarTicks }: { readonly jars: number; readonly jarTicks: number }, apply: boolean) {
+    const store = serverRailway(ctx, player.spaceId, ctx.db.rail_network.spaceId.find(player.spaceId)?.stateJson)?.workshopStore(player);
+    return store ? fillJars(store, { tileX: Math.floor(at.x / TILE_SIZE_FIXED), tileY: Math.floor(at.y / TILE_SIZE_FIXED) }, { reach, jars, ticks: jarTicks, apply }) : { standing: 0, filled: [] };
+  },
+  /** From 21:00 to 5:00, dark in every season. */
+  moonIsUp(ctx: WorldReducerContext): boolean {
+    const hour = clockMinutesAtDayProgress(authorityDayProgress(cropCalendarTick(ctx))) / 60;
+    return hour >= 21 || hour < 5;
+  },
   /** Real rain, where no roof keeps it off. The environment's own calendarTick is a snapshot that stands still. */
   rainFallsIn(ctx: WorldReducerContext, spaceId: number): boolean {
     const environment = ctx.db.world_environment.id.find(0), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));

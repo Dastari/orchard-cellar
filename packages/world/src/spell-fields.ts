@@ -114,6 +114,7 @@ export const storm: SpellBehaviour = {
   tick(moment) {
     const { ctx, tick, cast, numbers, practise } = moment, since = Number(tick - cast.impact), now = Number(tick), aim = aimOf(moment);
     if (since < 0) return;
+    if (since === 0 && numbers.jars > 0) moment.s.chargeJars(ctx, moment.player, aim, numbers.reachPixels / 16, numbers, true);
     let strikes = readStrikes(cast.subject);
     const before = cast.subject, count = (npc: Enemy) => strikes.filter(strike => strike.npc === String(npc.id)).length, open = (npc: Enemy) => count(npc) < numbers.strikesPerTarget;
     strikes = strikes.map((strike): Strike => {

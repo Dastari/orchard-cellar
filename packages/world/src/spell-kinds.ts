@@ -31,6 +31,8 @@ export interface SpellMoment {
   readonly practise: (targets?: readonly string[]) => void;
   /** Whether this may still happen today, whoever casts; `mark` says that it happens now. */
   readonly onceToday: (name: string, mark: boolean) => boolean;
+  /** The same for a season, and for this caster. */
+  readonly onceASeason: (name: string, mark: boolean) => boolean;
 }
 export interface SpellRelease {
   /** How long the spell stays after its impact. */
@@ -272,7 +274,44 @@ const growth: SpellBehaviour = {
   },
 };
 
+const charge: SpellBehaviour = {
+  refuse(moment) {
+    const { standing, filled } = moment.s.chargeJars(moment.ctx, moment.player, aimOf(moment.cast), 0, moment.numbers, false);
+    return standing === 0 ? 'Aim at a storm jar' : filled.length === 0 ? 'This jar is full' : null;
+  },
+  release: () => ({ stayTicks: 2, flightTicks: 1 }),
+  tick(moment) {
+    const { ctx, s, tick, cast, player, numbers, practise } = moment;
+    if (tick === cast.impact) practise(s.chargeJars(ctx, player, aimOf(cast), 0, numbers, true).filled.map(id => `jar:${cast.spaceId}:${id}`));
+  },
+};
+
+/** The caster's own crops round them, or those of a farm they may work on. */
+function field({ ctx, s, player, cast, numbers }: SpellMoment): string[] {
+  const middleX = Math.floor(player.x / T), middleY = Math.floor(player.y / T), found: string[] = [];
+  for (let y = -numbers.radiusTiles; y <= numbers.radiusTiles; y += 1) for (let x = -numbers.radiusTiles; x <= numbers.radiusTiles; x += 1) {
+    const id = s.worldSoilId(cast.spaceId, middleX + x, middleY + y), crop = ctx.db.world_crop.id.find(id);
+    if (crop && s.mutableFarmTileAuthorized(ctx, player, middleX + x, middleY + y) && (cast.spaceId !== TOPSIDE_SPACE_ID || sameAccount(crop.owner, player.identity))) found.push(id);
+  }
+  return found;
+}
+const moon: SpellBehaviour = {
+  refuse(moment) {
+    if (!moment.s.moonIsUp(moment.ctx)) return 'The moon is not up. Cast it by night';
+    if (field(moment).length === 0) return 'No crops of yours grow here';
+    return moment.onceASeason('harvest_moon', false) ? null : 'Your Harvest Moon shines once a season';
+  },
+  release: moment => ({ flightTicks: 1, stayTicks: 160, cells: Math.min(65535, field(moment).length) }),
+  tick(moment) {
+    const { ctx, tick, cast, player, numbers, practise } = moment;
+    if (tick !== cast.impact || !moment.onceASeason('harvest_moon', true)) return;
+    setSpellState(ctx.db, { subject: `field:${cast.spaceId}:${Math.floor(player.x / T)}:${Math.floor(player.y / T)}`, kind: 'moonlit', spaceId: cast.spaceId, owner: cast.owner,
+      amount: numbers.radiusTiles, since: tick, until: tick + BigInt(numbers.durationTicks) });
+    practise();
+  },
+};
+
 /** One behaviour for each kind in `SPELL_KINDS`. */
 export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = {
-  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, blink, home,
+  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, charge, moon, blink, home,
 };

@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_TICKS_PER_DAY, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
+  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
@@ -146,6 +146,11 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
     ctx, s, tick, cast, player, row,
     get numbers() { return numbers ??= trainedSpellNumbers(registry, untrained ? {} : s.playerSkillRanks(ctx, cast.owner), row); },
     onceToday: (name, mark) => firstToday(ctx, name, tick, mark),
+    onceASeason(name, mark) {
+      // The row keeps the number of the season in place of the day.
+      const season = (tick + s.cropCalendarOffset(ctx)) / BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
+      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, season * BigInt(AUTHORITY_TICKS_PER_DAY), mark);
+    },
     practise(targets = ['']) {
       if (untrained || s.rogueRunForIdentity(ctx, cast.owner)) return;
       const fresh = targets.filter(target => firstToday(ctx, `${cast.owner.toHexString()}:${target ? `${cast.spell}:${target}` : cast.spell}`, tick));

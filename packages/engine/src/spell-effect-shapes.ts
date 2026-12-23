@@ -131,3 +131,20 @@ export function rootArt(id: string, tall: number, half: Half, tones: Tones, stat
     return tone;
   });
 }
+/** The moon: it fills from a sliver to a full disc, hangs with its seas, or thins again. */
+export function moonArt(id: string, reach: number, tones: Tones, state: 'wax' | 'hang' | 'wane', frames = 8): SpellArt {
+  const seas = [[-.35, -.3, .3], [.2, -.05, .24], [-.15, .42, .2], [.48, .38, .14], [.4, -.52, .12]] as const, side = Math.ceil(reach + 3) * 2;
+  return art(id, side, side, state === 'hang' ? 1 : frames, side / 2, (x, y, p) => {
+    const u = x / reach, v = y / reach, r = Math.hypot(u, v); if (r > 1) return -1;
+    const full = state === 'hang' ? 1 : state === 'wax' ? ease(p + 1 / frames) : 1 - p; if (u < Math.sqrt(Math.max(0, 1 - v * v)) * (1 - full * 2)) return -1;
+    for (const [cx, cy, size] of seas) if (Math.hypot(u - cx, v - cy) < size) return tones[1] - (Math.hypot(u - cx + .07, v - cy + .07) < size ? 2 : 1);
+    const lee = Math.hypot(u + .3, v + .3); return lee > 1.22 ? tones[1] - 2 : lee > 1.02 ? tones[1] - 1 : tones[1];
+  });
+}
+/** Moonlight on a square field: even in the middle, with a broken edge. */
+export function fieldArt(id: string, reach: number, state: 'open' | 'hold', frames = 6): SpellArt {
+  const side = Math.ceil(reach + 2) * 2;
+  return art(id, side, side, state === 'hold' ? 1 : frames, side / 2, (x, y, p) => {
+    const d = (Math.abs(x) ** 6 + Math.abs(y) ** 6) ** (1 / 6), edge = reach * (state === 'hold' ? 1 : ease(p + 1 / frames)); return d < edge - 7 || d < edge && spellNoise(x * .5, y * .5, 21) > (d - edge + 7) / 7 ? 0 : -1;
+  });
+}

@@ -1,13 +1,13 @@
 import { burstArt, cloudArt, flameArt, orbArt, puffArt, ringArt, scorchArt, starArt } from './spell-effect-art.js';
-import { dentArt, flameRing, meteorArt, rootArt, shadeArt, shellArt, sigilArt } from './spell-effect-shapes.js';
+import { dentArt, fieldArt, flameRing, meteorArt, moonArt, rootArt, shadeArt, shellArt, sigilArt } from './spell-effect-shapes.js';
 import { SPELL_RAMPS } from './spell-effect-ramps.js';
 import { BOLT_LIGHT, crackle, effect, FIRE_LIGHT, gather, glow, SOLES, state, struck } from './spell-effects-roads.js';
 
 /** The later spells of the roads Fire, Storm, Rain and Light: rings, lines and storms, and what they leave on someone. */
-const { fire: FIRE, ember: EMBER, smoke: SMOKE, bolt: BOLT, scar: SCAR, water: WATER, leaf: LEAF, ward: WARD, dawn: DAWN, root: ROOT, soil: SOIL, thunder: THUNDER, thunderLit: LIT } = SPELL_RAMPS;
-const FLASH_FIRE = [255, 206, 128] as const, FLASH_BOLT = [214, 228, 255] as const, WARD_LIGHT = [255, 210, 120] as const, DAWN_LIGHT = [255, 244, 206] as const, LEAF_LIGHT = [220, 240, 166] as const;
+const { fire: FIRE, ember: EMBER, smoke: SMOKE, bolt: BOLT, scar: SCAR, water: WATER, leaf: LEAF, ward: WARD, dawn: DAWN, root: ROOT, soil: SOIL, thunder: THUNDER, thunderLit: LIT, moon: MOON } = SPELL_RAMPS;
+const FLASH_FIRE = [255, 206, 128] as const, FLASH_BOLT = [214, 228, 255] as const, WARD_LIGHT = [255, 210, 120] as const, DAWN_LIGHT = [255, 244, 206] as const, LEAF_LIGHT = [220, 240, 166] as const, MOON_LIGHT = [190, 208, 255] as const;
 /** Clouds hang this high. */
-const SKY = -72;
+const SKY = -72, MOON_HIGH = -66;
 
 // ---- fire ----
 export const flameBurst = effect('flame_burst', FIRE, 130, [...gather('burst', [1, 7], 3.4),
@@ -96,7 +96,32 @@ export const thunderhead = effect('thunderhead', BOLT, 84, [...crackle('thunder'
 ], [glow(BOLT_LIGHT, 3), { phase: 'flight', at: 'head', colour: BOLT_LIGHT, tiles: 3.6, curve: [0, 1, 60, 1] },
   { phase: 'impact', at: 'ground', strikes: true, dy: -4, colour: FLASH_BOLT, tiles: 8, curve: [3, .8, 4, 1.9, 7, 1.2, 12, .5, 20, 0], flash: true }], { path: 'lob', lobLift: 72, aimLift: 0, aim: 'ring', strikes: true, stays: true });
 
+/** A bolt goes into the glass and climbs about in it. */
+export const charge = effect('charge', BOLT, 46, [...crackle('jar'),
+  { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('jar-release', 10, [1, 4], 4), to: 4 },
+  { kind: 'arc', phase: 'impact', at: 'origin', end: 'aim', depth: 'front', bend: 6, every: 2, width: 1, branches: 2, tone: [1, 4], to: 14 },
+  { kind: 'arc', phase: 'impact', at: 'aim', end: 'aim', dy: 8, endDy: -16, depth: 'front', bend: 7, every: 3, width: 1, branches: 1, tone: [2, 4], from: 2, to: 26 },
+  { kind: 'arc', phase: 'impact', at: 'aim', end: 'aim', dx: -5, dy: 4, endDx: 5, endDy: -12, depth: 'front', bend: 6, every: 4, width: 1, branches: 0, tone: [1, 3], from: 8, to: 36, decorative: true },
+  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: -14, art: starArt('jar-hit', 14, [1, 4], 5, .4), to: 5 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: ringArt('jar-ring', 22, [1, 4], 7, 1.5), from: 2, to: 10 },
+  { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', dy: -8, count: 22, life: 12, burst: true, radius: [3, 19], squash: .7, hop: 6, tone: [4, 1], size: [1.5, .5] },
+  { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', dy: -8, count: 8, life: 9, from: 12, to: 44, radius: [5, 11], squash: .8, rise: 5, tone: [4, 1], size: [1, .5], look: 'star', decorative: true },
+], [glow(BOLT_LIGHT, 3.2), { phase: 'impact', at: 'aim', dy: -8, colour: FLASH_BOLT, tiles: 6, curve: [0, 1.7, 4, 1.2, 14, .9, 28, .7, 46, 0], flash: true, flicker: .1 }], { path: 'none', aim: 'point', aimLift: 6 });
+
 // ---- rain ----
+/** The moon comes down low over the field. What stands there keeps its light until it is cut. */
+export const harvestMoon = effect('harvest_moon', MOON, 30, [...gather('moon', [1, 5], 3.2, .3),
+  { kind: 'motes', phase: 'charge', at: 'caster', depth: 'front', count: 14, life: 16, radius: [30, 24], squash: .55, rise: 26, tone: [2, 5], size: [1, 1], look: 'star', decorative: true },
+  { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('moon-release', 12, [1, 5], 5), to: 5 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', dy: SOLES, art: fieldArt('moon-field-open', 88, 'open'), ramp: ['#b9c8f4'], alpha: .2, to: 12 },
+  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', dy: SOLES, art: fieldArt('moon-field', 88, 'hold'), ramp: ['#b9c8f4'], alpha: .2, from: 12, to: 24, span: 'stays', fade: 24 },
+  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: MOON_HIGH, art: ringArt('moon-halo', 44, [1, 4], 10, 1.4, 1), from: 6, to: 24 },
+  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: MOON_HIGH, art: moonArt('moon-wax', 21, [0, 5], 'wax', 10), to: 14 },
+  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: MOON_HIGH, art: moonArt('moon-full', 21, [0, 5], 'hang'), from: 14, to: 0, span: 'stays' },
+  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: MOON_HIGH, art: moonArt('moon-wane', 21, [0, 5], 'wane', 8), to: 20, span: 'goes' },
+  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES - 40, count: 46, life: 40, from: 8, to: 10, span: 'stays', radius: [4, 84], squash: .9, rise: -40, sway: 2, tone: [5, 2], size: [1.5, 1] },
+  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, count: 26, life: 18, from: 20, to: 24, span: 'stays', radius: [10, 86], squash: 1, tone: [5, 3], size: [1.5, 1], look: 'star', decorative: true },
+], [glow(MOON_LIGHT, 3.2), { phase: 'impact', at: 'ground', dy: SOLES, colour: MOON_LIGHT, tiles: 8, curve: [0, .3, 14, 1.35, 30, 1.1], span: 'stays' }, { phase: 'impact', at: 'ground', dy: SOLES, colour: MOON_LIGHT, tiles: 8, curve: [0, 1.1, 26, 0], span: 'goes' }, { phase: 'impact', at: 'aim', dy: MOON_HIGH, colour: [206, 218, 255], tiles: 3.2, curve: [0, .5, 12, 1.5], span: 'stays' }, { phase: 'impact', at: 'aim', dy: MOON_HIGH, colour: [206, 218, 255], tiles: 3.2, curve: [0, 1.5, 17, 1, 24, 0], span: 'goes' }], { path: 'none', aim: 'ring', stays: true });
 /** Roots break through a ring of ground. Those who are caught show it themselves, see `held`. */
 export const rootSnare = effect('root_snare', LEAF, 70, [...gather('snare', [1, 5], 2.6, -.5),
   { kind: 'motes', phase: 'release', at: 'origin', depth: 'front', count: 10, life: 10, burst: true, radius: [2, 12], rise: 4, sway: 2, tone: [5, 2], size: [1.5, .5], lit: true },

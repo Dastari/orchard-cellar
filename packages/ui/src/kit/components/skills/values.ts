@@ -127,6 +127,7 @@ const TAUGHT_WORDS: Readonly<Partial<Record<TrainedSpellNumber, { readonly what:
   damageCenti: { what: 'damage', word: spell => number((spell.damageCenti + spell.damagePerIntCenti * STARTING_INTELLECT) / 100) },
   healCenti: { what: 'Health given back', word: spell => number(spell.healCenti / 100) },
   holdTicks: { what: 'held in place', word: spell => seconds(spell.holdTicks) },
+  jarTicks: { what: 'a machine runs', word: spell => seconds(spell.jarTicks) },
   pushTiles: { what: 'thrown back', word: spell => tiles(spell.pushTiles) },
   range: { what: 'as far as', word: spell => tiles(Math.floor(spell.range / 16)) },
   fuelTicks: { what: 'as fuel, each cast', word: spell => spell.fuelTicks >= WOOD_FUEL_TICKS ? 'a Wood' : 'a Plank' },
@@ -137,7 +138,11 @@ const SHARE_WORDS: Readonly<Partial<Record<TrainedSpellNumber, string>>> = { coo
 /** Values of the spells, with the ranks the player already has in their other skills. */
 function spellValue(node: SkillNodeDefinition, { ranks, nodes }: SkillValueContext): SkillValue | null {
   const [capability] = node.capabilities ?? [], trains = capability && spellTrainedBy(spellBook(bootstrapContentRegistry()), capability), words = trains && SPELL_WORDS[trains.number];
-  if (!trains) return null;
+  if (!trains) {
+    // A spell that no rank makes stronger: how far it reaches.
+    const lesson = capability && [...spellBook(bootstrapContentRegistry()).spells.values()].find(spell => spell.learn.skill === capability && spell.numbers.radiusTiles !== undefined);
+    return lesson ? { what: 'your crops within', at: rank => some(rank, () => tiles(lesson.numbers.radiusTiles!)) } : null;
+  }
   const { row, number: name, training } = trains, share = training.percent?.[name];
   if (share !== undefined) { const what = SHARE_WORDS[name]; return what === undefined ? null : { what, at: rank => percent(100 + share * rank) }; }
   if (training.above !== undefined) {

@@ -121,7 +121,7 @@ export class SpellStage {
   private slot(row: MagicCast, effect: SpellEffect, spell: SpellContentDefinition, scroll: boolean): Slot | undefined {
     // A row that is new to us but long over has nothing left to show.
     const over = row.expires && this.tick >= Number(row.expires), slot = this.claim(row.id, effect, !over); if (slot === undefined || slot.view.start >= 0) return slot;
-    slot.owner = row.owner.toHexString(); slot.focus = row.focus; slot.scroll = scroll; slot.sounds = spell.sounds; slot.space = row.spaceId; slot.view.charge = spell.castTicks || SPELL_CHARGE_TICKS; slot.view.reach = spell.numbers.reachPixels ?? 0; slot.view.id = Number(row.id % 65536n); slot.view.start = Number(row.start);
+    slot.owner = row.owner.toHexString(); slot.focus = row.focus; slot.scroll = scroll; slot.sounds = spell.sounds; slot.space = row.spaceId; slot.view.charge = spell.castTicks || SPELL_CHARGE_TICKS; slot.view.reach = spell.numbers.reachPixels ?? (spell.numbers.radiusTiles ?? 0) * 16 + 8; slot.view.id = Number(row.id % 65536n); slot.view.start = Number(row.start);
     return slot;
   }
   /** The slot of a row, or a fresh one whose view has not started. */
