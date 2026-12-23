@@ -1,5 +1,5 @@
 import {
-  combatSegmentObstructed, cropGrowthAt, CROP_STAGE_COUNT, CROP_WATERING_TICKS, FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
+  cropGrowthAt, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
   TREE_GROWTH_STAGE_BIG, TREE_GROWTH_STAGE_SMALL, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_PROGRESS_MAX,
   type SpellContentDefinition, type SpellKind, type SpellNumbers,
 } from '@orchard/sim';
@@ -109,7 +109,9 @@ const arc: SpellBehaviour = {
  * a change of rights during the flight is not overwritten. */
 function water({ ctx, s, cast, player, tick, practise }: SpellMoment, radius: number, apply: boolean): number {
   const aim = aimOf(cast), collision = s.collisionForSpace(ctx, player.spaceId), watered: string[] = [];
-  if (combatSegmentObstructed(cast, aim, collision)) return 0;
+  // The aim and the tiles lie on the ground; the caster is given by the anchor below their shoes.
+  const hidden = (at: Point) => firstProjectileBlock(groundContact(cast), at, collision) !== null;
+  if (hidden(aim)) return 0;
   let mask = 0;
   const width = radius * 2 + 1;
   for (let i = 0; i < width * width; i++) {
@@ -118,7 +120,7 @@ function water({ ctx, s, cast, player, tick, practise }: SpellMoment, radius: nu
     if (!crop || !soil || !s.mutableFarmTileAuthorized(ctx, player, tileX, tileY)
       || (player.spaceId === TOPSIDE_SPACE_ID && !sameAccount(crop.owner, player.identity))
       || s.cropAutomaticallyWatered(ctx, player.spaceId, tileX, tileY)
-      || combatSegmentObstructed(cast, { x: tileX * T + T / 2, y: tileY * T + T / 2 }, collision)) continue;
+      || hidden({ x: tileX * T + T / 2, y: tileY * T + T / 2 })) continue;
     const definition = s.cropDefinitionForHomestead(ctx, player.spaceId, crop.cropKind);
     if (!definition || (soil.watered && soil.wateredAtTick + (definition.wateringTicks ?? CROP_WATERING_TICKS) > tick)) continue;
     mask |= 1 << i;
