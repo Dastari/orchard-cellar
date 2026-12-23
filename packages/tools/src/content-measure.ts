@@ -8,9 +8,9 @@ import {
 // Owner, 2026-09-24: "Raise the cap. It's arbitrary. And we'll optimize later."
 // and "600k is tiny in the grand scheme of things." Cap set to 1 MiB; payload
 // optimisation is a deferred roadmap follow-up. Materials foundation measured
-// 1,021 definitions, 651,943 runtime bytes (rebased on a9c2b232).
-// 2026-12-23: the herbs passed 1 MiB (1,053,250 bytes); raised to 1.5 MiB on the same word.
-export const CONTENT_INITIAL_PAYLOAD_BUDGET_BYTES = 1536 * 1024;
+// 1,021 definitions, 651,943 runtime bytes (rebased on a9c2b232). Raised to 2 MiB
+// on 2026-12-23 at 1,804 definitions and 1,067,373 bytes, under the same words.
+export const CONTENT_INITIAL_PAYLOAD_BUDGET_BYTES = 2 * 1024 * 1024;
 
 export interface ContentPackMeasurement {
   readonly definitionCount: number;

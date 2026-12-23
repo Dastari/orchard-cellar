@@ -1,5 +1,4 @@
 import type { ArtStyle } from './art-styles.js';
-import type { ContentRegistry } from './content/registry.js';
 import { positionCollides } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type CollisionObstacle } from './state.js';
 
@@ -88,7 +87,8 @@ export interface RoomPlan {
   readonly lamps?: readonly RoomLamp[];
 }
 
-type Box = Rectangle;
+export type RoomBox = Rectangle;
+type Box = RoomBox;
 const TILE = 16;
 const isRound = (shape: RoomShape): shape is readonly [number, number, number] => shape.length === 3;
 /** Width of the posts of a way to the front; they stand in the way itself. */
@@ -181,7 +181,7 @@ function openInto(boxes: readonly Box[], shape: RoomShape): readonly Box[] {
   return boxes.flatMap(box => [...without(box, tiles), ...walls.flatMap(wall => { const part = overlap(box, wall); return part === null ? [] : [part]; })]);
 }
 /** Joins boxes that share a whole side, and drops those that lie inside another. */
-function joined(boxes: readonly Box[]): readonly Box[] {
+export function joinedBoxes(boxes: readonly Box[]): readonly Box[] {
   let list = [...boxes];
   for (const [side, from, to] of [[0, 1, 3], [1, 0, 2]] as const) {
     list.sort((a, b) => a[side] - b[side] || a[side + 2]! - b[side + 2]! || a[from] - b[from]);
@@ -229,7 +229,7 @@ export function roomPlanWallBoxes(plan: RoomPlan): readonly Box[] {
     const others: readonly RoomShape[] = [...plan.rooms.filter(other => other !== room).flatMap(other => other.shapes), ...plan.doors.map(opening)];
     return others.reduce<readonly Box[]>(openInto, room.solid ?? []);
   });
-  return joined([...walls, ...solid, ...plan.rooms.flatMap(room => (room.fittings ?? []).flatMap(fitting => roomFittingBoxes(room, fitting)))]);
+  return joinedBoxes([...walls, ...solid, ...plan.rooms.flatMap(room => (room.fittings ?? []).flatMap(fitting => roomFittingBoxes(room, fitting)))]);
 }
 export function roomPlanCollision(plan: RoomPlan, sizeTiles: number): CollisionMap {
   const blocked = new Uint8Array(sizeTiles * sizeTiles).fill(1);
@@ -281,37 +281,4 @@ export function roomPlanProblems(plan: RoomPlan, sizeTiles: number): readonly st
   for (const [name, tile] of [['arrival', plan.arrival], ['exit', plan.exit]] as const)
     if (positionCollides(middle(tile), collision)) problems.push(`${name}: stands in a wall`);
   return problems;
-}
-
-/** What the things of a plan keep out of the way. */
-export function roomThingObstacles(registry: ContentRegistry, plan: RoomPlan): readonly CollisionObstacle[] {
-  return (plan.things ?? []).flatMap(({ object, at: [x, y] }) => {
-    const components = registry.objects.get(object)?.components, [halfWidth, depth] = components?.furniture ?? [];
-    if (components?.collision?.blocksMovement !== true || typeof halfWidth !== 'number' || typeof depth !== 'number') return [];
-    return [{ left: Math.round((x - halfWidth) * FIXED_UNITS_PER_PIXEL), top: Math.round((y - depth) * FIXED_UNITS_PER_PIXEL),
-      right: Math.round((x + halfWidth) * FIXED_UNITS_PER_PIXEL) - 1, bottom: Math.round(y * FIXED_UNITS_PER_PIXEL) - 1 }];
-  });
-}
-
-const collisions = new WeakMap<RoomPlan, { readonly registry: ContentRegistry; readonly collision: CollisionMap }>();
-export function roomPlanForSpace(registry: ContentRegistry, spaceId: number): { readonly plan: RoomPlan; readonly sizeTiles: number } | null {
-  for (const space of registry.spaces.values()) if (space.spaceId === spaceId && space.retired !== true && space.roomPlan !== undefined)
-    return { plan: space.roomPlan, sizeTiles: space.sizeTiles };
-  return null;
-}
-export function roomPlanCollisionForSpace(registry: ContentRegistry, spaceId: number): CollisionMap | null {
-  const found = roomPlanForSpace(registry, spaceId);
-  if (found === null) return null;
-  const known = collisions.get(found.plan);
-  if (known?.registry === registry) return known.collision;
-  const walls = roomPlanCollision(found.plan, found.sizeTiles), collision = { ...walls, obstacles: [...walls.obstacles ?? [], ...roomThingObstacles(registry, found.plan)] };
-  collisions.set(found.plan, { registry, collision });
-  return collision;
-}
-/** Someone saved where a wall now stands gets the doormat; anyone standing clear gets null. */
-export function roomPlanRescueTile(registry: ContentRegistry, position: { readonly spaceId: number; readonly x: number; readonly y: number }): { readonly tileX: number; readonly tileY: number } | null {
-  const collision = roomPlanCollisionForSpace(registry, position.spaceId);
-  if (collision === null || !positionCollides(position, collision)) return null;
-  const [tileX, tileY] = roomPlanForSpace(registry, position.spaceId)!.plan.arrival;
-  return { tileX, tileY };
 }

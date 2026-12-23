@@ -1,5 +1,6 @@
 /** Draws a space of planned rooms with the renderer of the game, for a look beside its approved picture. No network, no player data.
- * Run: npx tsx packages/tools/src/render-room-study.ts <space id> <out.png> [--unlit] [--native] [--day] [--webgl] [--player=<tile x>,<tile y>]
+ * Run: npx tsx packages/tools/src/render-room-study.ts <space id> <out.png> [--unlit] [--native] [--day] [--webgl] [--player=<tile x>,<tile y>] [--check]
+ * `--check`: people at each side of every piece, above as in the game, below with the areas: BLOCKED red, BEHIND blue, ABOVE everybody green.
  * Needs `npm run assets:build` once, and Chrome.
  */
 import { spawn } from 'node:child_process';
@@ -7,11 +8,28 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { createServer } from 'vite';
+import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL } from '@orchard/sim';
+import { roomPlanCollisionForSpace } from '@orchard/sim/room-plan-space';
+import { SpritePixels } from './bounds/pixels.js';
+import { roomCheck, standingPlaces } from './bounds/room.js';
 
 const root = resolve(import.meta.dirname, '../../..'), [space, target] = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 if (space === undefined || target === undefined) throw new Error('usage: render-room-study.ts <space id> <out.png>');
 const flag = (name: string) => process.argv.find(arg => arg === `--${name}` || arg.startsWith(`--${name}=`));
-const settings = { space, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, webgl: flag('webgl') !== undefined, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null };
+/** For `--check`: where people stand, and the areas as boxes `[left, top, right, bottom, area]`. */
+function areas(spaceId: string) {
+  const registry = bootstrapContentRegistry(), check = roomCheck(registry, registry.spaces.get(spaceId)!.spaceId, new SpritePixels()), boxes: (readonly number[])[] = [], people: { x: number; y: number }[] = [];
+  check.front.forEach((foot, at) => { const x = at % check.size, y = Math.floor(at / check.size); if (foot > 0) boxes.push([x, y, x + 1, y + 1, 1]); });
+  for (const { x, foot, up, feet, outline: { width, anchor, solid } } of check.pieces) if (feet.length === 0) solid.forEach((filled, at) => {
+    const left = x + at % width - anchor[0], top = foot - up + Math.floor(at / width) - anchor[1];
+    if (filled === 1) boxes.push([left, top, left + 1, top + 1, 2]);
+  });
+  for (const { left, top, right, bottom } of roomPlanCollisionForSpace(registry, registry.spaces.get(spaceId)!.spaceId)!.obstacles ?? []) boxes.push([left, top, right + 1, bottom + 1].map(side => side / FIXED_UNITS_PER_PIXEL).concat(0));
+  const places = standingPlaces(check);
+  for (const wanted of ['north', 'south', 'west', 'east']) for (const { side, x, y } of places) if (side === wanted && !people.some(other => Math.abs(other.x - x) < 12 && Math.abs(other.y - y) < 14)) people.push({ x, y });
+  return { boxes, people, blocked: [...roomPlanCollisionForSpace(registry, registry.spaces.get(spaceId)!.spaceId)!.blocked] };
+}
+const settings = { check: flag('check') === undefined ? null : areas(space), space, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, webgl: flag('webgl') !== undefined, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null };
 
 const scene = `
 import {TileLightmap} from '/packages/engine/src/lighting.ts';
@@ -48,25 +66,42 @@ try{
    setWorldAssetPresentation(ctx,worldAtlasVariants,'omit-baked-shadow');
    setGroundLightSource(ctx,(source,x,y,level)=>lighting.groundSource(source,x,y,level));
  }
- let missing=0,painted=0;
- // The denser copies of the art arrive while the first frames are drawn.
- for(let frame=0;frame<80;frame++){
+ let missing=0,painted=0;const crowd=[...settings.check?.people??[],...settings.player?[{x:settings.player[0]*16,y:settings.player[1]*16}]:[]];
+ const paint=(fade)=>{
    missing=0;gpu?.begin({cssWidth:canvas.width,cssHeight:canvas.height,dpr:1,zoom:scale,deviceZoom:scale,integerScale:scale,worldScale:'smooth',width:canvas.width,height:canvas.height});if(!gpu)installCanvasDetail(ctx,scale,()=>{missing++;});
    if(settings.lit){lightmap.prepare(terrain,left,top,scale,canvas.width,canvas.height,space.ambient,lights,createLightOcclusionMap(terrain,[],[],[],art.cliff),'unified',true);lighting.begin(sky,[],[],lightmap,left,top,width,height);}
    ground.draw(ctx,art,terrain,left,top,scale,canvas.width,canvas.height);
    if(settings.lit){lighting.compositeGround(ctx,scale);lighting.compositeFlameGlows(ctx,lights,scale);}
    const {worldDepthItems,enqueueWorldDepth}=createGameplayPainter({terrain,context:ctx,scale,seasonalDynamic:settings.lit,
      projectionAt:(x,y)=>terrainProjectedDepthAtFoot(terrain,x,y),drawWorldReceiver:(x,y,draw,face='south')=>settings.lit?lighting.drawReceiver(ctx,x,y,0,face,draw):draw()});
-   enqueueRoomThings(registry,space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now:0,night:settings.night,visible,enqueue:enqueueWorldDepth});
-   if(settings.player){const x=settings.player[0]*16,y=settings.player[1]*16;enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'player',draw:()=>drawOverworldAvatar(ctx,art,x,y,'down',false,0,left,top,scale,null)});}
+   enqueueRoomThings(registry,space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now:0,night:settings.night,...(fade?{people:()=>crowd}:{}),visible,enqueue:enqueueWorldDepth});
+   crowd.forEach(({x,y},index)=>enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'player:'+index,draw:()=>drawOverworldAvatar(ctx,art,x,y,'down',false,0,left,top,scale,null)}));
    sortGameplayWorldDepthItems(worldDepthItems);for(const item of worldDepthItems)item.draw();
    if(settings.lit)shineLightFields(ctx,lights,left,top,scale);
    gpu?.composite(page,canvas.width,canvas.height);
    painted=worldDepthItems.length;
+ };
+ // The denser copies of the art arrive while the first frames are drawn.
+ for(let frame=0;frame<80;frame++){
+   paint(true);
    const {bands,ready}=worldArtDiagnostics();if(missing===0&&frame>3&&bands===ready)break;
    await new Promise(done=>setTimeout(done,100));
  }
- await post({png:canvas.toDataURL('image/png'),width:canvas.width,height:canvas.height,missing,painted});
+ let shown=canvas;
+ if(settings.check){
+   shown=document.createElement('canvas');shown.width=canvas.width;shown.height=canvas.height*2;const both=shown.getContext('2d');both.drawImage(canvas,0,0);paint(false);both.drawImage(canvas,0,canvas.height);
+   const inside=document.createElement('canvas');inside.width=width;inside.height=height;const areas=inside.getContext('2d');
+   for(const [l,t,r,b,area] of settings.check.boxes){areas.clearRect(l-left,t-top,r-l,b-t);areas.fillStyle=['#ff2020','#2060ff','#20d040'][area];areas.fillRect(l-left,t-top,r-l,b-t);}
+   // Straight walls stand on whole tiles. Outside, where nothing is drawn, no area is shown.
+   const walls=settings.check.blocked;areas.fillStyle='#ff2020';walls.forEach((filled,at)=>{const size=Math.sqrt(walls.length),x=at%size*16-left,y=Math.floor(at/size)*16-top;if(filled)areas.fillRect(x,y,16,16);});
+   const drawn=page.getImageData(0,0,canvas.width,canvas.height).data,mask=areas.getImageData(0,0,width,height);
+   for(let y=0;y<height;y++)for(let x=0;x<width;x++){const at=(y*scale*canvas.width+x*scale)*4;if([0,1,2].every(c=>drawn[at+c]-drawn[c]<14))mask.data[(y*width+x)*4+3]=0;}
+   areas.putImageData(mask,0,0);
+   both.imageSmoothingEnabled=false;both.globalAlpha=.45;both.drawImage(inside,0,canvas.height,canvas.width,canvas.height);both.globalAlpha=1;
+   // The foot box of everybody, as the game asks about it.
+   both.fillStyle='#ffffff';for(const {x,y} of crowd)both.fillRect((x-4-left)*scale,canvas.height+(y-12-top)*scale,8*scale,6*scale);
+ }
+ await post({png:shown.toDataURL('image/png'),width:shown.width,height:shown.height,missing,painted});
 }catch(error){await post({error:String(error?.stack??error)});}
 `;
 let finish!: (body: string) => void;

@@ -1,7 +1,7 @@
 import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, type RoomPlan, type RoomPlanDoor, type RoomPlanRoom, type RoomShape } from '@orchard/sim/room-plan';
 import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
 import { artStyleMap } from './art-styles.js';
-import { fittingPaint, FITTING_SHADOW } from './room-fittings.js';
+import { fittingPaint, FITTING_SHADOW } from './room-fitting-paint.js';
 import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, tone, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
 
 /**
