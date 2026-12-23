@@ -1056,6 +1056,9 @@ export class MapEditorRenderer {
     return null;
   }
 
+  /** The art the map is drawn with, once it is loaded: pictures of terrain are made of the same tiles. */
+  terrainArt(shellArt: StudioSpatialArt): OverworldArt | null { return this.detailedArt(shellArt); }
+
   private detailedArt(shellArt: StudioSpatialArt): OverworldArt | null {
     if (this.#disposed) return null;
     if (this.#art !== null || this.#artRequest !== null) return this.#art;

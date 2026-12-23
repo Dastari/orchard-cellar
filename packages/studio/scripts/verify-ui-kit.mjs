@@ -24,6 +24,7 @@ export const STUDIO_UI_KIT_POLICY = Object.freeze({
   rawDrawAllowlist: Object.freeze([
     'packages/studio/src/tools/map/editor-renderer.ts',
     'packages/studio/src/tools/map/active-overlays.ts',
+    'packages/studio/src/tools/map/paint-overlays.ts',
     'packages/studio/src/tools/map/workspace-overlays.ts',
     'packages/studio/src/tools/map/editor-terrain-patch.ts',
     'packages/studio/src/tools/map/editor-terrain-wire.ts',

@@ -1,0 +1,28 @@
+import type { MapDocumentV3, MapPrefabDocumentV2 } from '@orchard/sim';
+
+export const THING_KINDS = [
+  { id: 'trees', name: 'Trees and plants', test: /^(tree|nature|crop)_|flower|bush|sprout|grass|mushroom|sedge|blossom/u }, { id: 'walls', name: 'Walls and fences', test: /fence|hedge|picket|gate|wall/u },
+  { id: 'houses', name: 'Houses', test: /^(building|structure)_|house|barn|tower|cottage|roof|tent/u }, { id: 'lights', name: 'Lights', test: /lamp|lantern|torch|candle|brazier/u },
+  { id: 'harbour', name: 'Harbour', test: /quay|boat|crane|net|buoy|dock|pier|crate|barrel|cargo/u }, { id: 'ground', name: 'Ground details', test: /^tile_/u }, { id: 'other', name: 'Furniture and more', test: /^/u },
+] as const;
+export type ThingKind = typeof THING_KINDS[number]['id'];
+export interface Thing { readonly prefab: MapPrefabDocumentV2; readonly name: string; readonly kind: ThingKind; readonly count: number; /** Joins its neighbours by itself. */ readonly joins: boolean }
+
+/** A name a person would say. Most things on the map only carry the name of their picture file. */
+export function thingTitle(title: string, asset: string): string {
+  if (!/_/u.test(title)) return title;
+  const words = asset.replace(/^(tile|prop|tree|nature|building|structure|scenery|sign|vehicle|wildlife|crop)_/u, '').split('_').filter(word => !['cf', 'village', 'hearth', 'willow', 'join', 'mature', 'camp', 'idle', 'cinder', 'summit'].includes(word));
+  const name = (words.join(' ') || asset.replaceAll('_', ' ')).trim(); return `${name[0]?.toUpperCase() ?? ''}${name.slice(1)}`;
+}
+/** Every thing the map knows, one entry a name, the most used first. */
+export function mapThings(document: Pick<MapDocumentV3, 'prefabs' | 'objects'>): Thing[] {
+  const counts = new Map<string, number>(); for (const { prefabId } of document.objects) counts.set(prefabId, (counts.get(prefabId) ?? 0) + 1);
+  const byName = new Map<string, Thing>();
+  for (const prefab of document.prefabs) {
+    const asset = prefab.placements[0]?.assetName; if (!asset || asset.startsWith('tile_')) continue;
+    const joins = prefab.tags.includes('studio.smart-family'), name = joins ? prefab.title : thingTitle(prefab.title, asset), kind = joins ? 'walls' : THING_KINDS.find(entry => entry.test.test(asset))!.id, count = counts.get(prefab.id) ?? 0, known = byName.get(name);
+    if (known && (known.joins || !joins && known.count >= count)) { byName.set(name, { ...known, count: known.count + count }); continue; }
+    byName.set(name, { prefab, name, kind, count: count + (known?.count ?? 0), joins });
+  }
+  return [...byName.values()].sort((a, b) => Number(b.joins) - Number(a.joins) || b.count - a.count || a.name.localeCompare(b.name));
+}

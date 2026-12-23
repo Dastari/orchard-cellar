@@ -60,7 +60,8 @@ const SURVEY_ROOM = 2;
 const wetSurface = (cell: Cell): boolean => cell.surface === 'water' || cell.feature === 'river';
 /** Water itself, not the grass bank that is drawn with it. */
 const freshWater = (cell: Cell): boolean => wetSurface(cell) && (cell.biome === 'freshwater' || cell.biome === 'waterfall');
-const plainGrass = (cell: Cell): boolean => cell.surface === 'grass' && cell.feature === 'none' && pavingFamilyOf(cell.parts) === null
+/** Grass one can walk on. The generator writes the rock under its high ground, but what shows there is grass too. */
+const plainGrass = (cell: Cell): boolean => (cell.surface === 'grass' || cell.surface === 'stone' && (cell.biome === 'highland' || cell.biome === 'ridge')) && cell.feature === 'none' && pavingFamilyOf(cell.parts) === null
   && (GRASSES.has(cell.biome) || cell.biome === 'freshwater');
 
 /** Water with its bank, on a map that has them written. */
@@ -240,6 +241,8 @@ export class TerrainStroke {
   #river(tileX: number, tileY: number): boolean { const cell = this.#paintedAt(tileX, tileY); return freshWater(cell) || this.#bank(tileX, tileY, cell); }
   #falls(tileX: number, tileY: number, at: (x: number, y: number) => Cell, river: (x: number, y: number) => boolean): boolean {
     const { elevation } = at(tileX, tileY);
+    // The crest: the last tile of the river before it drops. The cliff under it is drawn as water from here down.
+    if (river(tileX, tileY + 1) && at(tileX, tileY + 1).elevation < elevation) return true;
     for (let up = 1; up <= FALL_ROWS * FALL_LEVELS; up += 1) {
       const above = at(tileX, tileY - up);
       if (above.elevation < elevation || !river(tileX, tileY - up)) return false;
@@ -260,7 +263,7 @@ export class TerrainStroke {
     if (wet) return cell;
     const sea = this.paint.kind === 'water' ? (x: number, y: number) => this.#isPainted(x, y) : this.paint.kind === 'ground' && this.#isPainted(tileX, tileY) ? () => true : null;
     if (sea !== null && this.#around(tileX, tileY, COAST, (other, x, y) => other.elevation === cell.elevation && other.biome === 'water' && wetSurface(other) && sea(x, y))) return { ...cell, biome: 'beach', surface: 'sand', surfaceFamily: undefined };
-    if (bank) return cell.biome === 'freshwater' ? cell : { ...cell, biome: 'freshwater' };
+    if (bank) return cell.biome === 'freshwater' ? cell : { ...cell, biome: 'freshwater', surface: 'grass' };
     // The river beside this bank is gone, so it is a meadow again, of the kind around it.
     return cell.biome === 'freshwater' && this.#hadWater(tileX, tileY) ? { ...cell, biome: this.#grassAround(tileX, tileY) } : cell;
   }

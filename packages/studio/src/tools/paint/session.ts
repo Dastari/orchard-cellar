@@ -1,0 +1,264 @@
+import {
+  mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
+  type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type TerrainPaint, type TerrainPaintFault,
+} from '@orchard/sim';
+import type { UiPoint } from '@orchard/ui/studio';
+import { terrainElevationAt, terrainProjectedDepthForElevation } from '@orchard/engine';
+import type { MapEditorController } from '../map/editor-controller.js';
+import type { MapEditorModel } from '../map/model.js';
+import type { MapEditorRenderer } from '../map/editor-renderer.js';
+import { mapEditorObjectOccupiedCells, mapEditorObjectPlacementConflict } from '../map/connected-object-footprint.js';
+import { planMapEditorTransition, type MapEditorTransitionPlan } from '../map/transition-authoring.js';
+import { isPaintJob, PAINT_SETS, paintSet, type MapJob, type PaintJob, type PaintSet, type PaintShape, type StairKind } from './sets.js';
+
+/** One step of work, by the name it is undone by. */
+export interface PaintStep { readonly from: MapDocumentV3; readonly to: MapDocumentV3; readonly name: string; readonly set?: string; readonly prefab?: string; readonly tiles: number; readonly at: MapPoint }
+export interface PaintFaultPlace { readonly kind: string; readonly words: string; readonly fresh: boolean; readonly tiles: readonly MapPoint[]; readonly at: MapPoint; readonly fixes: readonly PaintFix[] }
+export interface PaintFix { readonly name: string; readonly paint: TerrainPaint; readonly tiles: readonly MapPoint[]; /** Tiles the fix is tried around. */ readonly left: number }
+export interface PaintNews { readonly state: 'ready' | 'needs' | 'refused' | 'working'; readonly title: string; readonly words?: string }
+/** One stroke covers no more than this, so a fill that finds a hole does not run over the island. */
+export const PAINT_FILL_LIMIT = 6000;
+const FAR = 24;
+
+const plainWords = (words: string): string => words.replaceAll('cells', 'tiles').replaceAll('two tiles', 'two tiles').replace(/ \(([^)]*)\)$/u, '');
+const lineOf = (from: MapPoint, to: MapPoint): MapPoint[] => {
+  const steps = Math.max(Math.abs(to.tileX - from.tileX), Math.abs(to.tileY - from.tileY));
+  return Array.from({ length: steps + 1 }, (_, step) => ({ tileX: Math.round(from.tileX + (to.tileX - from.tileX) * (steps === 0 ? 0 : step / steps)), tileY: Math.round(from.tileY + (to.tileY - from.tileY) * (steps === 0 ? 0 : step / steps)) }));
+};
+const boxOf = (from: MapPoint, to: MapPoint): MapPoint[] => {
+  const left = Math.min(from.tileX, to.tileX), top = Math.min(from.tileY, to.tileY), width = Math.abs(from.tileX - to.tileX) + 1, height = Math.abs(from.tileY - to.tileY) + 1;
+  return Array.from({ length: width * height }, (_, index) => ({ tileX: left + index % width, tileY: top + Math.floor(index / width) }));
+};
+/** Tiles that touch belong to one place. */
+export function paintPlaces(tiles: readonly MapPoint[]): MapPoint[][] {
+  const left = new Map(tiles.map(tile => [mapCellKey(tile.tileX, tile.tileY), tile])), places: MapPoint[][] = [];
+  while (left.size > 0) {
+    const [first] = left.values(), place: MapPoint[] = [], next = [first!]; left.delete(mapCellKey(first!.tileX, first!.tileY));
+    while (next.length > 0) { const tile = next.pop()!; place.push(tile); for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) { const key = mapCellKey(tile.tileX + dx, tile.tileY + dy), other = left.get(key); if (other) { left.delete(key); next.push(other); } } }
+    places.push(place);
+  }
+  return places;
+}
+const middle = (tiles: readonly MapPoint[]): MapPoint => {
+  const x = tiles.reduce((sum, tile) => sum + tile.tileX, 0) / tiles.length, y = tiles.reduce((sum, tile) => sum + tile.tileY, 0) / tiles.length;
+  return tiles.reduce((best, tile) => Math.hypot(tile.tileX - x, tile.tileY - y) < Math.hypot(best.tileX - x, best.tileY - y) ? tile : best, tiles[0]!);
+};
+const grown = (tiles: readonly MapPoint[], by: number): MapPoint[] => [...new Map(tiles.flatMap(tile => terrainBrush(tile, by * 2 + 1, 'square')).map(tile => [mapCellKey(tile.tileX, tile.tileY), tile])).values()];
+
+/** The hand on the map: what it holds, what it is doing, what it did. Knows nothing of buttons. */
+export class MapPaintSession {
+  job: MapJob = 'ground';
+  readonly #chosen: Record<PaintJob, string> = { ground: 'meadow', water: 'river', path: 'setts', height: 'raise' };
+  size = 3; shape: PaintShape = 'brush'; stairKind: StairKind = 'stairs'; stairWidth: 2 | 3 | 4 = 2;
+  thing: MapPrefabDocumentV2 | null = null;
+  hover: MapPoint | null = null;
+  news: PaintNews | null = null;
+  places: readonly PaintFaultPlace[] = []; chosenPlace = -1;
+  /** All faults of the map, once the check has run. */
+  survey: readonly PaintFaultPlace[] | null = null;
+  readonly recent: string[] = ['setts', 'river', 'raise'];
+  readonly stepTimes: number[] = [];
+  #steps: PaintStep[] = []; #undone: PaintStep[] = [];
+  #stroke: TerrainStroke | null = null; #start: MapPoint | null = null; #last: MapPoint | null = null; #plane = 0;
+  #stairs: { readonly document: MapDocumentV3; readonly tiles: ReadonlySet<string> } | null = null;
+
+  constructor(readonly model: MapEditorModel, readonly controller: MapEditorController, readonly renderer: MapEditorRenderer, readonly invalidate: () => void) {}
+
+  // ---------- what the hand holds ----------
+  get set(): PaintSet | null { return isPaintJob(this.job) ? paintSet(this.#chosen[this.job]) : null; }
+  get stroke(): TerrainStroke | null { return this.#stroke; }
+  get steps(): readonly PaintStep[] { return this.#steps; }
+  get undoName(): string | null { return this.#steps.at(-1)?.name ?? (this.model.canUndo() ? 'last change' : null); }
+  get redoName(): string | null { return this.#undone.at(-1)?.name ?? null; }
+  chooseJob(job: MapJob): void { this.cancel(); this.job = job; this.news = null; if (!isPaintJob(job)) this.shape = 'brush'; this.invalidate(); }
+  chooseSet(id: string): void {
+    const set = PAINT_SETS.find(entry => entry.id === id); if (!set) return;
+    this.job = set.job; this.#chosen[set.job] = id; const at = this.recent.indexOf(id); if (at >= 0) this.recent.splice(at, 1); this.recent.unshift(id); this.recent.length = Math.min(this.recent.length, 6);
+    if (this.shape === 'pick') this.shape = 'brush'; this.invalidate();
+  }
+  changeSize(by: number): void { this.size = Math.max(1, Math.min(40, this.size + (this.size >= 10 ? by * 2 : by))); this.invalidate(); }
+
+  // ---------- where it is ----------
+  tileAt(point: UiPoint, plane?: number): MapPoint | null {
+    if (plane === undefined) return this.controller.tileAtPoint(point);
+    const { document } = this, terrain = this.renderer.inspectionTerrain(this.model.terrainIdentity()), world = this.controller.screenToWorld(point);
+    const tileX = Math.floor(world.x / 16), tileY = Math.floor((world.y + (terrain ? terrainProjectedDepthForElevation(terrain, plane) : 0)) / 16);
+    return tileX < 0 || tileY < 0 || tileX >= document.width || tileY >= document.height ? null : { tileX, tileY };
+  }
+  get document(): MapDocumentV3 { return this.model.document(); }
+  elevationAt(tile: MapPoint): number { const terrain = this.renderer.inspectionTerrain(this.model.terrainIdentity()); return terrain ? terrainElevationAt(terrain, tile.tileX, tile.tileY) : 0; }
+  /** The tiles the hand would cover now. */
+  meant(): readonly MapPoint[] {
+    if (this.hover === null || !isPaintJob(this.job) || this.shape === 'pick') return [];
+    return this.shape === 'fill' ? [this.hover] : terrainBrush(this.hover, this.size);
+  }
+
+  // ---------- a stroke ----------
+  press(point: UiPoint): boolean {
+    const set = this.set, tile = this.tileAt(point); if (set === null || tile === null) return false;
+    this.news = null; this.hover = tile;
+    if (this.shape === 'pick') { this.pick(tile); return true; }
+    this.#plane = this.elevationAt(tile);
+    if (this.shape === 'fill') { const tiles = this.#area(tile); if (tiles === null) { this.news = { state: 'refused', title: 'That is too much for one go', words: `Fill stops at ${PAINT_FILL_LIMIT} tiles. Close the edge with a line first, or use a box.` }; this.invalidate(); return true; } this.paint(set.paint(this.#plane), tiles, set.noun, set.id); return true; }
+    if (!this.renderer.beginTerrainStroke(this.document)) { this.news = { state: 'working', title: 'One moment', words: 'The map is still being drawn.' }; this.invalidate(); return true; }
+    this.#stroke = this.#newStroke(set.paint(this.#plane)); this.#start = this.#last = tile; this.places = []; this.#step(this.#stroke.add(terrainBrush(tile, this.size)).changed); return true;
+  }
+  drag(point: UiPoint): void {
+    const stroke = this.#stroke, last = this.#last; if (stroke === null || last === null) return;
+    const tile = this.tileAt(point, this.job === 'height' ? this.#plane : undefined); if (tile === null || tile.tileX === last.tileX && tile.tileY === last.tileY) return;
+    const began = performance.now(); this.#last = this.hover = tile;
+    if (this.shape === 'brush') this.#step(stroke.add(lineOf(last, tile).flatMap(at => terrainBrush(at, this.size))).changed);
+    else {
+      // A line or a box is a new shape at every move: what the old one changed and what the new one changes is redrawn.
+      const next = this.#newStroke(stroke.paint); next.add(this.shape === 'line' ? lineOf(this.#start!, tile).flatMap(at => terrainBrush(at, this.size)) : boxOf(this.#start!, tile));
+      const keys = new Set([...stroke.cells().keys(), ...next.cells().keys()]); this.#stroke = next; this.#step([...keys].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; }));
+    }
+    this.stepTimes.push(performance.now() - began); if (this.stepTimes.length > 2000) this.stepTimes.shift();
+  }
+  #newStroke(paint: TerrainPaint): TerrainStroke {
+    if (this.#stairs?.document !== this.document) this.#stairs = { document: this.document, tiles: stairSupportTiles(this.document) };
+    return new TerrainStroke(this.document, paint, this.#stairs!.tiles);
+  }
+  #step(changed: readonly MapPoint[]): void {
+    const stroke = this.#stroke; if (stroke === null) return;
+    this.renderer.stepTerrainStroke(changed, key => { const [x, y] = key.split(','); return stroke.override(Number(x), Number(y)); }); this.invalidate();
+  }
+  release(): void { const stroke = this.#stroke, set = this.set; if (stroke !== null && set !== null) this.#finish(stroke, set.noun, set.id); }
+  cancel(): void { if (this.#stroke === null) return; this.renderer.cancelTerrainStroke(); this.#stroke = null; this.#start = this.#last = null; this.places = []; this.invalidate(); }
+  /** One stroke at once: a fill, or a fix that was offered. */
+  paint(paint: TerrainPaint, tiles: readonly MapPoint[], name: string, set?: string): void {
+    if (!this.renderer.beginTerrainStroke(this.document)) return;
+    const stroke = this.#stroke = this.#newStroke(paint); this.#step(stroke.add(tiles).changed); this.#finish(stroke, name, set);
+  }
+  #finish(stroke: TerrainStroke, name: string, set?: string): void {
+    this.#stroke = null; this.#start = this.#last = null;
+    if (stroke.empty) { this.renderer.cancelTerrainStroke(); const held = stroke.held().length; this.news = held ? { state: 'needs', title: 'The stairs hold this ground', words: 'Take the stairs away first, then change its height.' } : null; this.invalidate(); return; }
+    const from = this.document, document = stroke.finish(), cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
+    this.accept(document, true); this.renderer.finishTerrainStroke(document, this.model.terrainIdentity());
+    this.#remember({ from, to: document, name, ...(set ? { set } : {}), tiles: stroke.size, at: middle(cells) });
+    const fresh = stroke.faults().filter(fault => !fault.before); this.places = this.#placesOf(fresh); this.chosenPlace = this.places.length > 0 ? 0 : -1;
+    const held = stroke.held().length, loose = stroke.unsettled();
+    this.news = held > 0 ? { state: 'ready', title: 'The stairs stayed as they were', words: `${held} tiles under and beside them kept their height and stay dry.` }
+      : loose.length > 0 ? { state: 'needs', title: loose.length === 1 ? 'One thing does not stand right now' : `${loose.length} things do not stand right now`, words: loose[0]!.reason === 'wet' ? 'The new water runs under them. Move them, or take the water back.' : 'One side of them is higher than the other.' } : null;
+    this.invalidate();
+  }
+  /** The model takes a whole map from this session only. */
+  accept(document: MapDocumentV3, terrain: boolean): void { this.model['acceptDocument'](document, terrain, terrain); this.survey = null; }
+  #remember(step: PaintStep): void { this.#steps.push(step); this.#undone = []; }
+
+  #area(start: MapPoint): MapPoint[] | null {
+    const { document } = this, cellsOf = document as unknown as MapDocumentV2;
+    const kind = (x: number, y: number) => { const cell = resolvedMapCellAt(cellsOf, x, y); return `${resolvedMapBiomeAt(document, x, y)}:${cell.elevation}:${pavingFamilyOf(cell.parts)?.id ?? ''}`; };
+    const same = kind(start.tileX, start.tileY), seen = new Set([mapCellKey(start.tileX, start.tileY)]), found = [start];
+    for (let at = 0; at < found.length; at += 1) {
+      const { tileX, tileY } = found[at]!;
+      for (const [x, y] of [[tileX + 1, tileY], [tileX - 1, tileY], [tileX, tileY + 1], [tileX, tileY - 1]] as const) {
+        const key = mapCellKey(x, y); if (x < 0 || y < 0 || x >= document.width || y >= document.height || seen.has(key)) continue; seen.add(key);
+        if (kind(x, y) === same) { found.push({ tileX: x, tileY: y }); if (found.length > PAINT_FILL_LIMIT) return null; }
+      }
+    }
+    return found;
+  }
+  pick(tile: MapPoint): void {
+    const { document } = this, cell = resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), family = pavingFamilyOf(cell.parts), biome = resolvedMapBiomeAt(document, tile.tileX, tile.tileY);
+    const found = family ? PAINT_SETS.find(set => { const paint = set.paint(0); return paint.kind === 'path' && paint.family === family.id; })?.id : PAINT_SETS.find(set => { const paint = set.paint(0); return (paint.kind === 'ground' || paint.kind === 'water') && paint.biome === biome; })?.id;
+    if (found) { this.chooseSet(found); this.news = { state: 'ready', title: `Picked ${paintSet(found).name}` }; } else this.news = { state: 'needs', title: 'Nothing to pick here', words: 'This ground is not on the shelf yet.' };
+    this.shape = 'brush'; this.invalidate();
+  }
+  /** What a tile is, in plain words. */
+  words(tile: MapPoint): readonly string[] {
+    const { document } = this, key = mapCellKey(tile.tileX, tile.tileY), live = this.#stroke?.cellAt(tile.tileX, tile.tileY), cell = live ?? { ...resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), biome: resolvedMapBiomeAt(document, tile.tileX, tile.tileY) };
+    const family = pavingFamilyOf(cell.parts), biome = cell.biome, bank = biome === 'freshwater' && cell.surface === 'grass';
+    const name = family?.label ?? (bank ? 'River bank' : PAINT_SETS.find(set => { const paint = set.paint(0); return (paint.kind === 'ground' || paint.kind === 'water') && paint.biome === biome; })?.name ?? biome.replaceAll('_', ' ').replace(/^./u, letter => letter.toUpperCase()));
+    return [name, `Height ${cell.elevation}`, `${tile.tileX}, ${tile.tileY}`, ...(document.cells[key]?.collision === 'force_block' ? ['Closed'] : [])];
+  }
+
+  // ---------- faults and what helps ----------
+  #placesOf(faults: readonly Omit<TerrainPaintFault, 'before'>[]): PaintFaultPlace[] {
+    const kinds = new Map<string, Omit<TerrainPaintFault, 'before'>[]>(); for (const fault of faults) { const key = `${fault.kind}|${fault.detail}`; kinds.set(key, [...(kinds.get(key) ?? []), fault]); }
+    return [...kinds.values()].flatMap(group => paintPlaces(group).map(tiles => ({ kind: group[0]!.kind, words: plainWords(terrainPaintFaultMessage(group[0]!)), fresh: true, tiles, at: middle(tiles), fixes: this.fixes(group[0]!, tiles) })));
+  }
+  /** Ways out that were tried and leave fewer faults than there are now, the best first. */
+  fixes(fault: Pick<TerrainPaintFault, 'kind' | 'detail'>, tiles: readonly MapPoint[]): PaintFix[] {
+    if (tiles.length > 400) return [];
+    const at = middle(tiles), { document } = this, biome = resolvedMapBiomeAt(document, at.tileX, at.tileY), elevation = resolvedMapCellAt(document as unknown as MapDocumentV2, at.tileX, at.tileY).elevation, wide = grown(tiles, 1), wider = grown(tiles, 2);
+    const grass: TerrainPaint = { kind: 'ground', biome: 'meadow', surface: 'grass' }, water: TerrainPaint = { kind: 'water', biome: 'freshwater' };
+    const ideas: { name: string; paint: TerrainPaint; tiles: readonly MapPoint[] }[] = [];
+    if (fault.kind === 'bank_without_ground') ideas.push({ name: 'Make it water', paint: water, tiles }, { name: 'Make it wider', paint: grass, tiles: wide });
+    else if (fault.kind === 'water_closed_by_banks' || fault.kind === 'water_pinched') ideas.push({ name: 'Make it wider', paint: water, tiles: wide }, { name: 'Fill it with grass', paint: grass, tiles: wide });
+    else if (fault.kind === 'cliff_too_thin') ideas.push({ name: 'Make it wider', paint: { kind: 'level', elevation }, tiles: wide }, { name: 'Take it down', paint: { kind: 'level', elevation: elevation - 1 }, tiles }, { name: 'Fill the gap', paint: { kind: 'level', elevation: elevation + 1 }, tiles });
+    else if (fault.kind === 'ground_too_thin') { const set = PAINT_SETS.find(entry => { const paint = entry.paint(0); return paint.kind === 'ground' && paint.biome === biome; }); if (set) ideas.push({ name: 'Make it wider', paint: set.paint(0), tiles: wide }); ideas.push({ name: 'Make it grass', paint: grass, tiles }); }
+    else if (fault.kind === 'ground_border_missing') ideas.push({ name: 'Put grass between', paint: grass, tiles: wide }, { name: 'More grass between', paint: grass, tiles: wider });
+    else if (fault.kind === 'water_drop_without_fall' || fault.kind === 'fall_off_river' || fault.kind === 'fall_without_cliff') ideas.push({ name: 'Make it a river', paint: water, tiles: wide });
+    const box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }; for (const { tileX, tileY } of tiles) { box.minX = Math.min(box.minX, tileX); box.minY = Math.min(box.minY, tileY); box.maxX = Math.max(box.maxX, tileX); box.maxY = Math.max(box.maxY, tileY); }
+    const around = { minX: Math.max(0, box.minX - 6), minY: Math.max(0, box.minY - 6), maxX: Math.min(document.width - 1, box.maxX + 6), maxY: Math.min(document.height - 1, box.maxY + 6) }, now = terrainPaintFaultsOf(document, around).length;
+    const tried = ideas.map(idea => { const stroke = this.#newStroke(idea.paint); stroke.add(idea.tiles); if (stroke.empty) return { ...idea, left: Infinity }; const cells = { ...Object.fromEntries(stroke.cells()) }, after = { ...document, cells: Object.assign(Object.create(document.cells) as MapDocumentV3['cells'], cells) }; return { ...idea, left: terrainPaintFaultsOf(after, around).length }; });
+    return tried.filter(({ left }) => left < now).sort((a, b) => a.left - b.left).slice(0, 3);
+  }
+  applyFix(place: PaintFaultPlace, fix: PaintFix): void { this.paint(fix.paint, fix.tiles, `${fix.name.toLowerCase()} at ${place.at.tileX}, ${place.at.tileY}`); if (this.places.length === 0) this.news = { state: 'ready', title: 'Mended' }; this.invalidate(); }
+  runCheck(): void {
+    const groups = surveyMapDocument(this.document);
+    this.survey = groups.map(fault => { const tiles = fault.tiles.map(([tileX, tileY]) => ({ tileX, tileY })); return { kind: fault.kind, words: plainWords(terrainFaultMessage(fault)), fresh: false, tiles, at: middle(tiles), fixes: [] }; });
+    this.invalidate();
+  }
+
+  // ---------- stairs ----------
+  /** The flight that fits nearest to the pointer, or what is in the way of one. */
+  stairsAt(tile: MapPoint): MapEditorTransitionPlan | null {
+    const terrain = this.renderer.inspectionTerrain(this.model.terrainIdentity()); if (terrain === null) return null;
+    let near: MapEditorTransitionPlan | null = null;
+    for (const [dy, dx] of [[0, 0], [1, 0], [-1, 0], [2, 0], [-2, 0], [0, -1], [0, 1], [3, 0], [-3, 0], [1, -1], [1, 1], [-1, -1], [-1, 1]] as const) {
+      const x = tile.tileX + dx, y = tile.tileY + dy, low = terrainElevationAt(terrain, x, y), high = terrainElevationAt(terrain, x, y - 1); if (high <= low) continue;
+      const plan = planMapEditorTransition(this.document, { tileX: x, tileY: y }, { tileX: x, tileY: y - (high - low) }, this.stairKind, this.stairWidth, terrain);
+      if (plan.error === null) return plan; near ??= plan;
+    }
+    return near;
+  }
+  placeStairs(plan: MapEditorTransitionPlan): void {
+    if (plan.command === null) return; const from = this.document, result = this.model.apply({ kind: 'terrain', command: plan.command }); if (result.document === from) return;
+    this.survey = null; this.#remember({ from, to: this.document, name: plan.kind === 'stairs' ? 'steps' : 'slope', tiles: plan.transitions.length, at: plan.from }); this.news = { state: 'ready', title: 'Steps are in place' }; this.invalidate();
+  }
+
+  // ---------- things ----------
+  thingAt(prefab: MapPrefabDocumentV2, tile: MapPoint, id: string): MapObjectInstance {
+    const known = this.document.objects.find(object => object.prefabId === prefab.id);
+    return { ...(known ?? { layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }), id, prefabId: prefab.id, prefabRevision: prefab.revision, tileX: tile.tileX, tileY: tile.tileY, elevation: this.elevationAt(tile), enabled: true } as MapObjectInstance;
+  }
+  footprint(object: MapObjectInstance): readonly MapPoint[] { return mapEditorObjectOccupiedCells(this.document, object); }
+  inTheWay(object: MapObjectInstance): string | null { return mapEditorObjectPlacementConflict(this.document, object); }
+  placeThings(prefab: MapPrefabDocumentV2, tiles: readonly MapPoint[], name: string): number {
+    const from = this.document; let next = from, placed = 0; const known = from.prefabs.some(({ id }) => id === prefab.id), stamp = Date.now().toString(36);
+    if (!known) next = { ...next, prefabs: [...next.prefabs, prefab] };
+    const objects = [...next.objects];
+    for (const tile of tiles) { const object = this.thingAt(prefab, tile, `studio-${stamp}-${placed}`); if (mapEditorObjectPlacementConflict({ ...next, objects }, object) !== null) continue; objects.push(object); placed += 1; }
+    if (placed === 0) return 0;
+    const to = { ...next, revision: from.revision + 1, objects }; this.accept(to, false); this.#remember({ from, to, name, prefab: prefab.id, tiles: placed, at: tiles[0]! }); this.invalidate(); return placed;
+  }
+  moveThing(id: string, tile: MapPoint): boolean {
+    const from = this.document, object = from.objects.find(entry => entry.id === id); if (!object || object.tileX === tile.tileX && object.tileY === tile.tileY) return false;
+    const moved = { ...object, tileX: tile.tileX, tileY: tile.tileY, elevation: this.elevationAt(tile) }; if (this.inTheWay(moved) !== null) { this.news = { state: 'refused', title: 'Something stands there already' }; this.invalidate(); return false; }
+    const to = { ...from, revision: from.revision + 1, objects: from.objects.map(entry => entry.id === id ? moved : entry) }; this.accept(to, false);
+    this.#remember({ from, to, name: `moving ${this.thingName(object.prefabId)}`, prefab: object.prefabId, tiles: 1, at: tile }); this.invalidate(); return true;
+  }
+  removeThing(id: string): void {
+    const from = this.document, object = from.objects.find(entry => entry.id === id); if (!object) return; const to = { ...from, revision: from.revision + 1, objects: from.objects.filter(entry => entry.id !== id) };
+    this.accept(to, false); this.#remember({ from, to, name: `taking away ${this.thingName(object.prefabId)}`, prefab: object.prefabId, tiles: 1, at: object }); this.invalidate();
+  }
+  mirrorThing(id: string): void {
+    const from = this.document, object = from.objects.find(entry => entry.id === id); if (!object) return; const to = { ...from, revision: from.revision + 1, objects: from.objects.map(entry => entry.id === id ? { ...entry, flipX: !entry.flipX } : entry) };
+    this.accept(to, false); this.#remember({ from, to, name: `mirroring ${this.thingName(object.prefabId)}`, prefab: object.prefabId, tiles: 1, at: object }); this.invalidate();
+  }
+  thingName(prefabId: string): string { return (this.document.prefabs.find(({ id }) => id === prefabId)?.title ?? 'thing').toLowerCase(); }
+  /** The thing whose own tiles hold this one, the nearest foot first. */
+  thingUnder(tile: MapPoint): MapObjectInstance | null {
+    let best: MapObjectInstance | null = null;
+    for (const object of this.document.objects) {
+      if (!object.enabled || object.layer === 'ground' || Math.abs(object.tileX - tile.tileX) > FAR || Math.abs(object.tileY - tile.tileY) > FAR) continue;
+      if (this.footprint(object).some(cell => cell.tileX === tile.tileX && cell.tileY === tile.tileY) && (best === null || object.tileY >= best.tileY)) best = object;
+    }
+    return best;
+  }
+
+  undo(): void { this.cancel(); const step = this.#steps.pop(); if (step) this.#undone.push(step); this.model.undo(); this.places = []; this.survey = null; this.news = step ? { state: 'ready', title: `Took back: ${step.name}` } : null; this.invalidate(); }
+  redo(): void { this.cancel(); const step = this.#undone.pop(); if (!step) return; this.#steps.push(step); this.model.redo(); this.places = []; this.survey = null; this.news = { state: 'ready', title: `Done again: ${step.name}` }; this.invalidate(); }
+}
