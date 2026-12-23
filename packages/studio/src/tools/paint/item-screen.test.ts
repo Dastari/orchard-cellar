@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';
 import type { StudioFrameApp } from './app.js';
-import { changeSubject, wipedOut } from './item-publish.js';
+import { changeSubject, wipedOut } from './content-publish.js';
 import { ItemScreen } from './item-screen.js';
 import { ItemSession } from './item-session.js';
 
@@ -42,6 +42,6 @@ describe('items from "I am done" to "everybody has it"', () => {
   });
   it('does not take back a change that made a thing, as players may carry it', () => {
     const { session } = table(), pick = session.item('item:iron_pickaxe')!; session.change('new item', [{ ...pick, id: 'item:moon_pick', displayName: 'Moon pick' }]); const [made] = session.changes;
-    expect(changeSubject(session, made!)).toEqual({ item: 'item:moon_pick', name: 'Moon pick' }); expect(wipedOut([{ ...made!, kind: 'delete', before: made!.after!, after: undefined as never }])).toEqual(['Moon pick']); expect(wipedOut(session.changes)).toEqual([]);
+    expect(changeSubject(session, made!)).toEqual({ id: 'item:moon_pick', kind: 'item', name: 'Moon pick' }); expect(wipedOut([{ ...made!, kind: 'delete', before: made!.after!, after: undefined as never }])).toEqual(['Moon pick']); expect(wipedOut(session.changes)).toEqual([]);
   });
 });

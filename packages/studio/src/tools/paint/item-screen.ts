@@ -4,9 +4,12 @@ import { studioLiveContentSnapshot } from '../../shell/live-content-readiness.js
 import { STUDIO_OLD_ITEMS_PATH } from '../../shell/studio-host.js';
 import { itemsHeadFromConnection, itemsHistoryFromConnection } from '../items/connection.js';
 import { studioItemsModel } from '../items/live-model.js';
+import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
-import { itemPublishWindow, itemsBeforeWindow, ItemsGoLive } from './item-publish.js';
-import { BY_HAND, definitionName, freshId, ItemSession, itemUses, plainName, recipeCells, recipeWith, stationTagName, without, type ItemUse, type RecipeCell } from './item-session.js';
+import { changeSubject, ContentGoLive, contentBeforeWindow, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { definitionName, plainName } from './content-session.js';
+import { DraftFields } from './draft-fields.js';
+import { BY_HAND, freshId, ItemSession, itemUses, recipeCells, recipeWith, stationTagName, without, type ItemUse, type RecipeCell } from './item-session.js';
 import { itemKindOf } from './pictures.js';
 
 const JOBS = [['picture', 'Picture', 'search'], ['facts', 'Facts', 'list'], ['recipe', 'Recipe', 'wrench'], ['found', 'Found at', 'collect'], ['used', 'Used in', 'swap'], ['check', 'Check', 'check']] as const;
@@ -34,13 +37,14 @@ const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ 
 interface Choosing { readonly title: string; readonly words?: string; readonly of: 'item' | 'picture'; readonly pick: (id: string) => void; readonly empty?: () => void; readonly chosen?: string }
 
 /** One thing, large, with what belongs to it beside it. The shelf holds its neighbours. */
-export class ItemScreen {
+export class ItemScreen implements ContentPage {
+  readonly name = 'item'; readonly about = 'the items';
   job: ItemJob = 'picture'; itemId = 'item:iron_pickaxe'; panel: 'publish' | 'before' | 'kinds' | null = null; news: { readonly title: string; readonly words: string; readonly state: 'ready' | 'needs' } | null = null;
-  readonly goLive: ItemsGoLive; readonly note: CanvasTextEditor;
-  #shelf = 'tools'; #choosing: Choosing | null = null; #making = false; #session: ItemSession | null = null; #search: CanvasTextEditor; readonly #name: CanvasTextEditor; readonly #fields = new Map<string, CanvasTextEditor>(); #art: readonly string[] | null = null;
+  readonly goLive: ContentGoLive; readonly note: CanvasTextEditor;
+  #shelf = 'tools'; #choosing: Choosing | null = null; #making = false; #session: ItemSession | null = null; #search: CanvasTextEditor; readonly #called: CanvasTextEditor; readonly #fields = new DraftFields(); #art: readonly string[] | null = null;
   #registry: { readonly from: ReadonlyMap<string, SupportedContentDefinition>; readonly live: ContentRegistry; readonly value: ContentRegistry } | null = null;
   constructor(readonly app: StudioFrameApp) {
-    this.goLive = new ItemsGoLive(this); this.note = new CanvasTextEditor({ maxLength: 120 }); this.#search = this.#field(''); this.#name = new CanvasTextEditor({ maxLength: 48, onChange: () => app.refresh() });
+    this.goLive = new ContentGoLive(this); this.note = new CanvasTextEditor({ maxLength: 120 }); this.#search = this.#field(''); this.#called = new CanvasTextEditor({ maxLength: 48, onChange: () => app.refresh() });
   }
   #field(value: string): CanvasTextEditor { return new CanvasTextEditor({ value, maxLength: 40, onChange: () => this.app.refresh() }); }
 
@@ -53,7 +57,8 @@ export class ItemScreen {
   }
   get writable(): boolean { return this.session?.model.snapshot().access === 'write'; }
   /** The world has moved on: the draft hears what is live now. */
-  live(): void { const { session } = this, view = this.app.controller.liveAdapter()?.view(); if (!session || !view) return; const head = itemsHeadFromConnection(view); if (head) session.model.receiveHead(head); session.model.receiveHistory(itemsHistoryFromConnection(view)); this.goLive.arrived(); }
+  live(): void { const { session } = this, view = this.app.controller.liveAdapter()?.view(); if (!session || !view) return; const head = itemsHeadFromConnection(view); if (head) session.model.receiveHead(head); session.model.receiveHistory(itemsHistoryFromConnection(view)); this.goLive.arrived(); session.follow(); }
+  opens(diff: DefinitionDiff): (() => void) | null { const { id, kind } = changeSubject(this.session!, diff); return kind === 'item' && this.session!.item(id) ? () => this.show(id, diff.definitionKind === 'recipe' ? 'recipe' : 'facts') : null; }
   /** What is live with the draft on top: the pictures show what one is making. */
   registry(): ContentRegistry | null {
     const live = this.app.registry, from = this.#session?.definitions; if (!live || !from || this.#session!.changes.length === 0) return live;
@@ -86,7 +91,7 @@ export class ItemScreen {
       ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.map!.backdrop(app.map!.places()[1]!.at, .7), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [
         ui.window({ id: 'item.thing', title: item.displayName, frame: 'crate', layout: { width: uiFixed(left - 50), height: uiFixed(body), gap: 6 }, children: [studio.picture({ id: 'item.large', label: item.displayName, picture: this.picture(item.id), well: true, layout: { width: 'grow', height: 'grow' } }),
           ui.fact({ name: 'Kind', value: plainName(item.tags.find(tag => tag.startsWith('item.') && tag !== 'item.crafted') ?? item.tags.find(tag => tag !== 'item.crafted') ?? 'x.thing') }), ui.fact({ name: 'Rarity', value: plainName(`x.${item.quality}`) }), ui.fact({ name: 'Ways to get it', value: String(ways.length), tone: ways.length > 0 ? 'good' : 'warn' }),
-          ...(this.writable ? [row([ui.button({ id: 'item.like', label: 'One like it', icon: 'plus', size: 'sm', layout: wide, onPress: () => { this.#name.setValue(''); this.#making = true; app.refresh(); } }), ...(made ? [ui.button({ id: 'item.away', label: 'Throw away', icon: 'cross', size: 'sm', layout: wide, onPress: () => this.#throwAway(session, item) })] : [])])] : [])] }),
+          ...(this.writable ? [row([ui.button({ id: 'item.like', label: 'One like it', icon: 'plus', size: 'sm', layout: wide, onPress: () => { this.#called.setValue(''); this.#making = true; app.refresh(); } }), ...(made ? [ui.button({ id: 'item.away', label: 'Throw away', icon: 'cross', size: 'sm', layout: wide, onPress: () => this.#throwAway(session, item) })] : [])])] : [])] }),
         ui.window({ id: 'item.page', title, frame, ...(choosing || this.#making ? { onClose: () => { this.#choosing = null; this.#making = false; app.refresh(); } } : {}), layout: { width: uiFixed(right - 50), height: uiFixed(body), gap: 6 }, children }) ]), ...this.#floats(session, room)]),
       this.#shelfBand(session, item, room)]),
     ]);
@@ -104,12 +109,7 @@ export class ItemScreen {
   #scroll(children: UiElement[]): UiElement { return ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, children); }
 
   // ---------- the pages ----------
-  #text(key: string, value: string, take: (value: string) => void, digits = false): CanvasTextEditor {
-    // A field keeps what is being typed in it; when nobody types it says what the draft says.
-    let made = this.#fields.get(key); if (!made) { let ready = false; made = new CanvasTextEditor({ value, maxLength: digits ? 9 : 48, onChange: ({ value: next, focused }) => { if (ready && focused) this.#takes.get(key)?.(next); } }); ready = true; this.#fields.set(key, made); }
-    if (!made.snapshot().focused && made.snapshot().value !== value) made.setValue(value); this.#takes.set(key, take); return made;
-  }
-  readonly #takes = new Map<string, (value: string) => void>();
+  #text(key: string, value: string, take: (value: string) => void, digits = false): CanvasTextEditor { return this.#fields.field(key, value, take, digits ? { most: 9 } : {}); }
   #number(session: ItemSession, item: ItemContentDefinition, fact: NumberFact): UiElement {
     const { path, name, step, scale = 1, least, none } = fact, now = read(item, path) as number | null, shown = now === null ? '' : String(now / scale), was = read(session.model.liveDefinition(item.id), path) as number | null | undefined, id = `item.fact.${path}`;
     const set = (next: number | null) => { if (next !== null && !Number.isFinite(next)) return; const value = next === null ? null : Math.max(least * scale, Math.round(next * scale)); if (value !== now) this.#change(session, name.toLowerCase(), [write(item, path, value)], { more: true }); };
@@ -192,9 +192,9 @@ export class ItemScreen {
       this.#scroll(shown.length === 0 ? [ui.text('Nothing has that name.')] : [...rows, ...(found.length > shown.length ? [studio.quiet(`${found.length - shown.length} more: type a part of the name`)] : [])])];
   }
   #newItem(session: ItemSession, like: ItemContentDefinition): UiElement[] {
-    const name = this.#name.snapshot().value.trim(), id = name ? freshId('item', name, session.definitions) : null;
+    const name = this.#called.snapshot().value.trim(), id = name ? freshId('item', name, session.definitions) : null;
     const make = (from: ItemContentDefinition | null) => { if (!id) return; const made = from ? { ...from, id, displayName: name } : { id, kind: 'item', schemaVersion: 1, displayName: name, icon: like.icon, quality: 'common', maxStack: 99, tags: like.tags.filter(tag => tag.startsWith('item.')), economy: { buy: null, sell: 1 }, onUse: [] }; if (this.#change(session, 'new item', [made])) this.show(id, 'picture'); };
-    return [ui.text('What is it called?'), ui.input({ id: 'item.new.name', label: 'Name', placeholder: 'Bronze ring', editor: this.#name, layout: wide }),
+    return [ui.text('What is it called?'), ui.input({ id: 'item.new.name', label: 'Name', placeholder: 'Bronze ring', editor: this.#called, layout: wide }),
       ui.studio.quiet(id ? `The game calls it ${itemKindOf(id)}. That name stays for good.` : 'The name can be changed later.', { layout: wide }),
       ui.studio.row({ id: 'item.new.like', label: `Like ${like.displayName}`, words: 'Takes over all its facts', picture: this.picture(like.id), disabled: !id, onPress: () => make(like) }), ui.studio.row({ id: 'item.new.plain', label: 'From nothing', words: 'Something to carry, and no more yet', picture: { icon: 'plus' }, disabled: !id, onPress: () => make(null) })];
   }
@@ -211,13 +211,13 @@ export class ItemScreen {
   #shelfBand(session: ItemSession, item: ItemContentDefinition, room: number): UiElement {
     const { studio } = ui, shelf = SHELVES.find(({ id }) => id === this.#shelf)!, all = this.#on(this.#shelf, session), fit = Math.max(3, Math.min(30, Math.floor((room - 100) / 58) - 1)), at = Math.max(0, Math.min(all.indexOf(item) - Math.floor(fit / 2), all.length - fit));
     return studio.band({ id: 'item.shelf', edge: 'bottom', layout: { width: 'grow', height: uiFixed(UI_STUDIO_SHELF), padding: { left: 6, right: 6, top: 4 }, gap: 2, overflow: 'clip', ...(room > 900 ? { justify: 'center' as const } : {}) }, children: [
-      ui.flex({ width: uiFixed(80), gap: 4, shrink: 0 }, [studio.word({ id: 'item.kind', label: shelf.name, bold: true, after: 'v', layout: wide, chosen: this.panel === 'kinds', onPress: () => this.toggle('kinds') }), studio.word({ id: 'item.new', label: 'New item', picture: { icon: 'plus' }, disabled: !this.writable, layout: wide, onPress: () => { this.#name.setValue(''); this.#making = true; this.app.refresh(); } })]), studio.gap(),
+      ui.flex({ width: uiFixed(80), gap: 4, shrink: 0 }, [studio.word({ id: 'item.kind', label: shelf.name, bold: true, after: 'v', layout: wide, chosen: this.panel === 'kinds', onPress: () => this.toggle('kinds') }), studio.word({ id: 'item.new', label: 'New item', picture: { icon: 'plus' }, disabled: !this.writable, layout: wide, onPress: () => { this.#called.setValue(''); this.#making = true; this.app.refresh(); } })]), studio.gap(),
       ...all.slice(at, at + fit).map(entry => studio.choice({ id: `item.choice.${entry.id}`, label: entry.displayName, picture: this.picture(entry.id), fit: 'contain', layout: { width: uiFixed(56) }, chosen: entry.id === item.id, onPress: () => this.show(entry.id) })),
       ...(all.length > fit ? [studio.choice({ id: 'item.all', label: `All ${session.items().length}`, picture: { icon: 'list' }, layout: { width: uiFixed(56) }, onPress: () => this.#choose({ title: 'All items', of: 'item', chosen: item.id, pick: id => this.show(id) }) })] : []), ...(all.length === 0 ? [ui.text('Nothing here yet.')] : [])] });
   }
   #floats(session: ItemSession, room: number): UiElement[] {
     const floats: UiElement[] = [], { studio } = ui;
-    if (this.panel === 'publish') floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [itemPublishWindow(this, session)])); if (this.panel === 'before') floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [itemsBeforeWindow(this, session)]));
+    if (this.panel === 'publish') floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [contentPublishWindow(this, session)])); if (this.panel === 'before') floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [contentBeforeWindow(this, session)]));
     if (this.panel === 'kinds') floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), bottom: uiFixed(4) } }, [ui.window({ id: 'item.kinds', title: 'What kind?', frame: 'crate', onClose: () => this.toggle('kinds'), layout: { gap: 4 }, children: [0, 5].map(from => ui.flex({ direction: 'row', gap: 2, shrink: 0 }, SHELVES.slice(from, from + 5).map(shelf => { const all = this.#on(shelf.id, session), sample = all[Math.floor(all.length / 2)]; return studio.choice({ id: `item.kinds.${shelf.id}`, label: shelf.name, chosen: shelf.id === this.#shelf, fit: 'contain', picture: sample ? this.picture(sample.id) : { icon: 'list' }, layout: { width: uiFixed(68) }, onPress: () => { this.#shelf = shelf.id; this.panel = null; this.app.refresh(); } }); }))) })]));
     const news = session.error ? { state: 'needs' as const, title: 'That cannot be', words: session.error } : this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [studio.note({ id: 'item.news', width: 260, ...news })]));
     return floats;
