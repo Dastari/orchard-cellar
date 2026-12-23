@@ -1,6 +1,7 @@
 import { loadStudioSpatialArt, loadUiKitArt, ui, UiRoot, type StudioSpatialArt, type UiElement, type UiScale } from '@orchard/ui/studio';
 import type { StudioShellController } from '../../shell/controller.js';
 import { studioConnectionStatus } from '../../shell/connection-status.js';
+import { consumeStudioDefinition } from '../../shell/content-navigation.js';
 import { STUDIO_OLD_MAP_PATH } from '../../shell/studio-host.js';
 import { studioLiveMapReadiness } from '../map/verified-live-map.js';
 import { verifiedStudioLiveContent } from '../map/live-content-registry.js';
@@ -21,9 +22,7 @@ import { TalkScreen } from './talk-screen.js';
 import { studioTopBand } from './top-band.js';
 
 /** The Studio frame. Every tool stands in it the same way: a strip on top, the jobs on the left, a shelf at the foot, and all the
- * room that is left for the thing being made. The map stands in it for everybody; '1' under this name in the storage of this computer
- * also shows the trial page for talk, which publishes nothing. */
-export const STUDIO_FRAME_FLAG = 'orchard:studio:new-frame';
+ * room that is left for the thing being made. */
 export type StudioScreen = 'start' | 'map' | 'items' | 'talk';
 const PATHS = { start: '/', map: '/build/map', items: '/author/items', talk: '/author/dialogue' } as const;
 
@@ -33,22 +32,26 @@ export class StudioFrameApp {
   map: MapScreen | null = null; readonly items: ItemScreen; readonly talk: TalkScreen; readonly finder: StudioFinder;
   /** Whether the last frame was drawn with everything it wanted: pictures for the owner wait for this. */
   get settled(): boolean { return this.#awake && this.#mounted !== null && !this.#stale && this.pictures.pending === 0 && this.map !== null && liveMapObjectAssetsReady(this.map.session.document); }
-  /** Whether talk opens as a page of this frame. */
-  readonly trial: boolean;
   readonly #gone = new AbortController(); #bound = new AbortController(); #awake = false; #pressing = false; #clock: ReturnType<typeof setTimeout> | null = null;
   #contentKey = ''; #shownKey = ''; #mounted: UiElement | null = null; #stale = false; #disposed = false; #unbind: (() => void) | null = null; #registrySource: unknown = null;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController, /** Goes to a page of Studio, in this frame or in the old one. */ readonly open: (path: string) => void, scale?: UiScale) {
-    this.trial = localStorage.getItem(STUDIO_FRAME_FLAG) === '1';
     this.root = new UiRoot({ scale: scale ?? (window.innerHeight >= 1500 ? 3 : 2), label: 'Cellar Studio' });
     this.pictures = new StudioPictures(() => this.refresh(), () => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.items.registry());
     this.items = new ItemScreen(this); this.talk = new TalkScreen(this); this.finder = new StudioFinder(this);
     void Promise.all([loadUiKitArt(), loadStudioSpatialArt()]).then(([art, spatial]) => { if (this.#disposed) return; this.root.art = art; this.art = spatial; this.#bind(); });
     this.controller.notifications.subscribe(() => this.root.invalidate(), this.#gone.signal);
   }
+  /** The page of content that is open. */
+  get content(): ItemScreen | TalkScreen | null { return this.screen === 'items' ? this.items : this.screen === 'talk' ? this.talk : null; }
+  /** A tool of the old frame asked for one thing: show it when its draft is there. */
+  #asked(): void {
+    if (!this.content?.session) return; const id = consumeStudioDefinition(this.controller, kind => this.screen === 'items' ? kind === 'item' || kind === 'recipe' : kind === 'dialogue'); if (id === null) return;
+    if (this.screen === 'talk') { this.talk.showTalk(id); return; } const found = this.items.session?.definitions.get(id); if (found?.kind === 'recipe') this.items.show(found.output.item, 'recipe'); else this.items.show(id);
+  }
   /** Takes the canvas and shows the page of this address. */
   wake(path: string): void {
-    const screen = path === PATHS.start ? 'start' : path === PATHS.items ? 'items' : 'map'; if (this.screen !== screen) { this.map?.session.cancel(); this.screen = screen; }
+    const screen = (Object.keys(PATHS) as StudioScreen[]).find(name => PATHS[name] === path) ?? 'map'; if (this.screen !== screen) { this.map?.session.cancel(); this.screen = screen; }
     if (this.#awake) { this.refresh(); return; }
     this.#awake = true; this.#shownKey = ''; this.#bind(); this.render();
   }
@@ -72,7 +75,7 @@ export class StudioFrameApp {
     if (!this.#awake) return;
     const view = this.controller.liveAdapter()?.view();
     if (view && this.#registrySource !== view.contentDefinitions) { this.#registrySource = view.contentDefinitions; const verified = verifiedStudioLiveContent(view); if (verified && verified.key !== this.#contentKey) { this.#contentKey = verified.key; this.registry = verified.registry; this.map?.session.renderer.setLiveContent(verified.key, verified.registry); } }
-    this.map?.live(); this.items.live();
+    this.map?.live(); this.items.live(); this.talk.live(); this.#asked();
     // The world moves all the time; the page is only built anew when something it says has changed.
     const session = this.controller.session.snapshot(), key = [session.phase, studioLiveMapReadiness(view?.mapDocument) ?? '', this.#contentKey, view?.contentHead?.revision ?? '', view?.contentRevisions?.length ?? '', this.map?.session.model.publishedDocument()?.revision ?? '', this.map?.session.document.revision ?? '', this.map?.goLive.overtaken ?? '',
       this.map ? view?.mapPublishProgress?.phase ?? '' : `${view?.mapLoadProgress?.verifiedChunks ?? ''} ${view?.mapError ?? ''}`].join('|');
@@ -80,7 +83,6 @@ export class StudioFrameApp {
   }
   go(screen: StudioScreen): void {
     this.map?.session.cancel(); this.finder.close();
-    if (screen === 'talk' && this.trial) { this.screen = screen; this.refresh(); return; }
     this.goTo(PATHS[screen]);
   }
   /** Opens a page by its address. The map editor of before works on the same draft, so it waits until a map that is on its way has arrived. */
@@ -128,6 +130,6 @@ export class StudioFrameApp {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); event.stopPropagation(); this.finder.toggle(); return; }
     if (this.finder.open) { if (this.finder.key(event.key)) { event.preventDefault(); event.stopPropagation(); } return; }
     if (event.target instanceof HTMLTextAreaElement && this.root.focus.current?.props['editor']) return;
-    if (this.screen === 'map' ? this.map?.key(event) : this.screen === 'items' && this.items.key(event)) { event.preventDefault(); event.stopPropagation(); }
+    if (this.screen === 'map' ? this.map?.key(event) : this.content?.key(event)) { event.preventDefault(); event.stopPropagation(); }
   };
 }

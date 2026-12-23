@@ -21,17 +21,20 @@ export interface UiInputOptions {
 }
 export interface UiTextAreaOptions extends UiInputOptions { readonly rows?: number; readonly lineCount?: boolean; readonly resizable?: boolean }
 interface UiTextLine { readonly text: string; readonly start: number }
-/** Keeps UTF-16 editor offsets while wrapping by letter widths, including surrogate pairs. */
+/** Lines of whole words by letter widths. Every line knows where it starts in the text, in UTF-16 units. */
 export function uiEditLines(value: string, width: number, multiline: boolean): UiTextLine[] {
   if (!multiline) return [{ text: value, start: 0 }];
   const lines: UiTextLine[] = []; let paragraphStart = 0;
   for (const paragraph of value.split('\n')) {
-    const pens = pixelTextPens(paragraph); let text = '', start = paragraphStart, offset = paragraphStart, first = 0;
-    Array.from(paragraph).forEach((char, index) => {
-      if (text !== '' && pens[index + 1]! - pens[first]! > width) { lines.push({ text, start }); start = offset; text = ''; first = index; }
-      text += char; offset += char.length;
+    const pens = pixelTextPens(paragraph), chars = Array.from(paragraph); let start = paragraphStart, first = 0, word = 0;
+    const cut = (to: number) => { const text = chars.slice(first, to).join(''); lines.push({ text, start }); start += text.length; first = to; };
+    chars.forEach((char, index) => {
+      // A space at the end of a line may stand over its edge; the next word begins the next line.
+      if (char === ' ') { word = index + 1; return; }
+      // Only a word that is longer than the line is cut.
+      while (index > first && pens[index + 1]! - pens[first]! > width) cut(word > first ? word : index);
     });
-    lines.push({ text, start }); paragraphStart += paragraph.length + 1;
+    cut(chars.length); paragraphStart += paragraph.length + 1;
   }
   return lines;
 }

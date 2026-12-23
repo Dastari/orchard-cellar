@@ -5,11 +5,12 @@ import type { StudioFrameApp } from './app.js';
 /** A tool that still stands in the old frame, by the name of what one does there. */
 export interface StudioToolEntry { readonly path: string; readonly name: string; readonly words: string; readonly picture: (app: StudioFrameApp) => UiStudioPictureSource }
 const frame = (asset: string) => (app: StudioFrameApp): UiStudioPictureSource => () => app.pictures.frame(asset);
+const person = (asset: string) => (app: StudioFrameApp): UiStudioPictureSource => () => app.pictures.person(asset);
 const icon = (name: 'list' | 'box' | 'bag' | 'search' | 'load' | 'gear' | 'wrench' | 'play' | 'tools' | 'lock' | 'info') => (): UiStudioPictureSource => ({ icon: name });
 export const STUDIO_TOOLS: readonly StudioToolEntry[] = [
   { path: '/author/items', name: 'Items', words: 'Things to carry, and how they are made', picture: frame('icon_tool_iron_pickaxe') },
-  { path: '/author/dialogue', name: 'Talk', words: 'What people say', picture: frame('npc_cf_farmer_bob') },
-  { path: '/author/npcs', name: 'People', words: 'Who lives here, how they look, what they sell', picture: frame('npc_cf_chef_chloe') },
+  { path: '/author/dialogue', name: 'Talk', words: 'What people say', picture: person('npc_cf_farmer_bob') },
+  { path: '/author/npcs', name: 'People', words: 'Who lives here, how they look, what they sell', picture: person('npc_cf_chef_chloe') },
   { path: '/author/quests', name: 'Quests', words: 'Who asks, for what, for what reward', picture: frame('icon_cf_quest_offer') },
   { path: '/author/world-tables', name: 'Creatures and rules', words: 'Animals, enemies, crops, loot, the numbers of the world', picture: frame('wildlife_cf_chicken_01') },
   { path: '/author/living-world', name: 'Town life', words: 'Where people work, sleep and walk', picture: icon('list') },

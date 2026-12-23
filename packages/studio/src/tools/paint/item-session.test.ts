@@ -2,8 +2,9 @@ import { bootstrapContentDefinitions, type ItemContentDefinition, type RecipeCon
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord, ItemsPublishAdapter } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';
-import { itemRefusal } from './item-publish.js';
-import { changeWords, freshId, ItemSession, itemUses, recipeCells, recipeWith } from './item-session.js';
+import { contentRefusal } from './content-publish.js';
+import { changeWords } from './content-session.js';
+import { freshId, ItemSession, itemUses, recipeCells, recipeWith } from './item-session.js';
 
 const DEFINITIONS = bootstrapContentDefinitions(), HEAD = createItemsContentHeadSnapshot(DEFINITIONS, 4n);
 const recipe = (id: string): RecipeContentDefinition => { const found = DEFINITIONS.find(entry => entry.kind === 'recipe' && entry.output.item === id); if (found?.kind !== 'recipe') throw new Error(id); return found; };
@@ -66,5 +67,6 @@ describe('a recipe on its grid', () => {
 });
 
 it('says in words why the world did not take it', () => {
-  expect(itemRefusal(new Error('content_revision_conflict'))).toMatch(/^Somebody else/u); expect(itemRefusal(new Error('content_validation_failed:missing_reference'))).toMatch(/^The world would not/u); expect(itemRefusal('Something new')).toBe('Something new');
+  expect(contentRefusal(new Error('content_revision_conflict'))).toMatch(/^Somebody else/u); expect(contentRefusal(new Error('content_validation_failed:missing_reference'))).toMatch(/^The world would not/u); expect(contentRefusal('Something new')).toBe('Something new');
+  expect(contentRefusal(new Error('content_in_use: Try apple (9 carried, 7 in storage)'))).toBe('Players still have it. Try apple (9 carried, 7 in storage).');
 });
