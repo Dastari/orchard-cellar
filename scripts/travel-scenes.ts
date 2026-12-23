@@ -113,4 +113,24 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     await leo.key('KeyE'); const steps = [120, 300, 500, 700, 900, 1200, 1800, 2600]; await Promise.all([leo.film(`portal-${name}-guest`, steps), mia.film(`portal-${name}-guest-out`, steps)]); console.log(JSON.stringify(await leo.status()), JSON.stringify(leo.at()));
     await kim.shot(`portal-${name}-stands`); await kim.until('the warning', 'window.__orchardOverworld.travelStatus().doors.every(door => door.closes - 110 < window.__orchardOverworld.travelStatus().tick)', 60_000); await kim.film(`portal-${name}-shut`, [0, 1500, 3000, 4000, 5000]); await kim.until('the end', 'window.__orchardOverworld.travelStatus().doors.every(door => door.closes - 12 < window.__orchardOverworld.travelStatus().tick)', 60_000); await kim.film(`portal-${name}-gone`, [0, 150, 300, 450, 600, 750, 900, 1100, 1300, 1600, 2000, 2600]); console.log(JSON.stringify(kim.at()));
   },
+  /** A memory stone from one end to the other: Mark at the sand stone, Recall from the middle, refusals, fill and wipe at a lodestone.
+   * `TRAVEL_MEMORY=hour,screen`. */
+  async memory(stage) {
+    const [hour = '12', screen = 'desktop'] = (process.env['TRAVEL_MEMORY'] || '12').split(',') as [string?, ('desktop' | 'phone')?], sand = stage.stones.get('half_buried')!, middle = stage.stones.get('middle')!;
+    const [nia, oli] = await Promise.all([stage.join(`Nia${tag}`, screen), stage.join(`Oli${tag}`)]); await Promise.all([nia, oli].map(one => one.look(3)));
+    await nia.lever('bag', 'staff_orb', 1, 4); await nia.lever('bag', 'arcane_essence', 9, 5); await nia.lever('spell', 'magic_ways_mark|recall', 1, 7); await nia.lever('spell', 'magic_ways_mark|mark', 1, 8); for (const id of ['middle', 'half_buried']) await nia.lever('woken', id);
+    const name = `memory-${hour}${screen === 'phone' ? '-phone' : ''}`, own = async (): Promise<string> => JSON.stringify(await nia.page.evaluate('window.__orchardOverworld.travelStatus()'));
+    await nia.to(sand.tileX + 6, sand.tileY + 4); await oli.to(sand.tileX + 9, sand.tileY + 5); await Promise.all([nia, oli].map(one => one.light(Number(hour)))); await Promise.all([nia, oli].map(one => one.settled()));
+    await nia.key('Digit9'); await stage.sleep(700); await nia.shot(`${name}-none`); await nia.key('Escape'); await nia.lever('bag', 'memory_stone', 1, 6); await stage.sleep(400);
+    await nia.key('Digit9'); await stage.sleep(700); await nia.shot(`${name}-mark-window`); await nia.key('Tab'); await nia.key('Enter');
+    const moments = [400, 1200, 2000, 2700, 3000, 3300, 3700, 4400]; await Promise.all([nia.film(`${name}-mark`, moments), oli.film(`${name}-mark-seen`, moments)]); console.log('marked', await own());
+    await oli.to(middle.tileX + 8, middle.tileY + 8); await nia.to(middle.tileX + 5, middle.tileY + 7); await Promise.all([nia, oli].map(one => one.settled())); await stage.sleep(500);
+    await nia.key('Digit8'); await stage.sleep(700); await nia.shot(`${name}-recall-window`); await nia.key('Tab'); await nia.key('Enter');
+    const long = [500, 1500, 2500, 3500, 4500, 5400, 5900, 6200, 6500, 6900, 7400, 8200, 9200]; await Promise.all([nia.film(`${name}-recall`, long), oli.film(`${name}-recall-seen`, long)]); console.log('back', JSON.stringify(nia.at()), await own());
+    await nia.key('Digit8'); await stage.sleep(700); await nia.shot(`${name}-rest`); if (await nia.page.evaluate(`document.querySelector('.machine-overlay:not([hidden])') !== null`)) await nia.key('Escape');
+    await nia.lever('bag', 'arcane_essence', 9, 5); await beside(stage, nia, 'half_buried'); await stage.sleep(300); await nia.key('KeyE'); await stage.sleep(800); await nia.shot(`${name}-lodestone`);
+    // Fill, then Wipe, which asks once more: the buttons of the stone come after those of the journeys.
+    const cells = async (): Promise<string> => JSON.stringify(await nia.page.evaluate('window.__orchardOverworld.travelStatus().word')); for (let at = 0; at < Number(process.env['TRAVEL_TABS'] ?? 1); at += 1) await nia.key('Tab');
+    await nia.key('Enter'); await stage.sleep(700); await nia.shot(`${name}-filled`); await nia.key('Tab'); await nia.key('Enter'); await stage.sleep(400); await nia.shot(`${name}-sure`); await nia.key('Enter'); await stage.sleep(700); await nia.shot(`${name}-wiped`); console.log(await cells());
+  },
 };
