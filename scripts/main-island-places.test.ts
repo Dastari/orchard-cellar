@@ -65,6 +65,14 @@ describe.each(PLACES)('$label', facts => {
     expect(rowsUnderMapChange(before, change.document, { world_chest: ground }, box, [minX - 6, maxY + 6]).rows.filter(({ fate }) => fate !== 'stays').map(({ tileX, tileY }) => key(tileX, tileY))).toEqual([]);
   }, 60_000);
 
+  it('lets a brook run on under its planks: water in every row beside them, and no bank across it', () => {
+    for (const [y, from, to] of facts.planks) for (let x = from; x <= to; x += 1) {
+      expect([y - 1, y, y + 1].map(row => resolvedMapBiomeAt(change.document, x, row)), `${x},${y}`).toEqual(['freshwater', 'paving', 'freshwater']);
+      expect(solidTiles(change.document)(x, y)).toBe(false);
+      for (const row of [y - 1, y, y + 1]) expect(change.document.cells[key(x, row)]?.parts, `${x},${row}`).toEqual([{ slot: 'water', exact: { frame: x === from ? 3 : x === to ? 5 : 4 } }]);
+    }
+  });
+
   it('stands every thing on ground that carries it, and says where people are stopped', () => {
     for (const { art: name, at: [x, y], ground = false, open = false } of facts.things) {
       expect(ground || open || objectBounds(name) !== null, name).toBe(true);
