@@ -687,7 +687,21 @@ export class AudioBus implements GameAudio {
     if (!this.context || !this.mixer) return;
     this.pausedMusic = null;
     const generation = ++this.musicTransitionGeneration;
-    const cue = await this.relatedCue(song, tonic).catch((error: unknown) => {
+    let compiled: CompiledSong;
+    let pickup: CompiledSong | null = null;
+    try {
+      const cue = await this.relatedCue(song, tonic);
+      if (generation !== this.musicTransitionGeneration || !this.context || !this.mixer) return;
+      compiled = rule && rule !== 'title' ? withTension(cue) : cue;
+      const previous = this.activePlayback;
+      // The bridge's notes depend on the two keys, not the exit time. Decode
+      // first, then choose the actual downbeat from the running audio clock.
+      if (previous && (rule !== null || this.lament)) {
+        pickup = bridge(planJoin(previous.deck.song, compiled, 0, rule === 'combat' ? 'combat' : markers(compiled).exit), compiled);
+      }
+      if (compiled !== cue) await this.mixer.samples.prepare(this.context, compiled);
+      if (pickup) await this.mixer.samples.prepare(this.context, pickup);
+    } catch (error) {
       // A failed zone must release its director slot, even on a looping rule.
       // Ignore stale requests so they cannot end a newer successful transition.
       if (rule && generation === this.musicTransitionGeneration) {
@@ -696,8 +710,7 @@ export class AudioBus implements GameAudio {
         this.activePlayback = null;
       }
       throw error;
-    });
-    const compiled = rule && rule !== 'title' ? withTension(cue) : cue;
+    }
     if (generation !== this.musicTransitionGeneration || !this.context || !this.mixer) return;
     const previous = this.activePlayback;
     const playback = new SongPlayback(this.context, this.mixer, song, compiled, loop, rule);
@@ -711,7 +724,6 @@ export class AudioBus implements GameAudio {
       if (previous.rule && markers(from).exit === 'calm') {
         this.bookmarks.set(previous.song, join.exit >= from.lengthSteps ? 0 : join.exit);
       }
-      const pickup = bridge(join, compiled);
       if (pickup) {
         const link = new SongPlayback(this.context, this.mixer, pickup.source.name, pickup, false, null);
         this.retiringPlaybacks.add(link);
