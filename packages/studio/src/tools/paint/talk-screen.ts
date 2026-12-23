@@ -68,7 +68,7 @@ export class TalkScreen implements ContentPage {
     if (!session || !person || !talk) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The people are on their way.')]);
     this.personId = person.id; const letter = letterOf(talk, this.#letter) ?? letterOf(talk, talk.initialNodeId) ?? talk.nodes[0]!; this.#letter = letter.id; if (!letter.choices.some(({ id }) => id === this.#answer)) this.#answer = null;
     const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), trying = this.job === 'try', left = trying ? Math.min(260, all - 378) : Math.round(all * .48), right = all - left - 8, body = Math.min(deep - 64, 380), quests = session.questsOf(person, talk), faults = this.#faults(session, person, talk, quests);
-    const face: UiStudioPictureSource = () => app.pictures.person(person.actorAsset), page = this.#page(session, person, talk, letter, quests, faults);
+    const face: UiStudioPictureSource = () => app.pictures.somebody(person), page = this.#page(session, person, talk, letter, quests, faults);
     const windows = trying ? this.#trying(person, talk, quests, face, left - 50, body) : [this.#letterWindow(person, talk, letter, face, left - 50, body),
       ui.window({ id: 'talk.page', title: page.title, frame: this.job === 'talk' || page.close ? 'letter' : this.job === 'shop' ? 'crate' : 'window', ...(page.close ? { onClose: page.close } : {}), layout: { width: uiFixed(right - 50), height: uiFixed(body), gap: 4 }, children: page.children })];
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
@@ -77,7 +77,7 @@ export class TalkScreen implements ContentPage {
     ]);
   }
   #scroll(children: UiElement[]): UiElement { return ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, children); }
-  #face(person: NpcContentDefinition): UiStudioPictureSource { return () => this.app.pictures.person(person.actorAsset); }
+  #face(person: NpcContentDefinition): UiStudioPictureSource { return () => this.app.pictures.somebody(person); }
 
   // ---------- the letter ----------
   #letterWindow(person: NpcContentDefinition, talk: Talk, letter: Letter, face: UiStudioPictureSource, width: number, body: number): UiElement {

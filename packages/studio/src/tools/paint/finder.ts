@@ -33,7 +33,7 @@ export class StudioFinder {
       ...this.#open(),
       ...map.places().map((place): Found => ({ name: place.name, words: 'Go there', kind: 'Place', picture: { icon: 'dot' }, go: open(() => map.goTo(place.at, 2)) })),
       ...map.things().slice(0, 500).map((entry): Found => ({ name: entry.name, words: `${entry.count} on this map`, kind: 'Thing', picture: () => pictures.prefab(entry.prefab), go: open(() => map.chooseThing(entry.prefab)) })),
-      ...(studioTools(app).some(({ path }) => path === '/author/dialogue') ? app.talk.session?.people() ?? [] : []).map((person): Found => ({ name: person.displayName, words: 'What they say', kind: 'Talk', picture: () => pictures.person(person.actorAsset), go: () => { app.talk.show(person.id); app.go('talk'); } })),
+      ...(studioTools(app).some(({ path }) => path === '/author/dialogue') ? app.talk.session?.people() ?? [] : []).map((person): Found => ({ name: person.displayName, words: 'What they say', kind: 'Talk', picture: () => pictures.somebody(person), go: () => { app.talk.show(person.id); app.go('talk'); } })),
       ...[...(app.registry?.items.values() ?? [])].map((item): Found => ({ name: item.displayName, words: 'Item', kind: 'Item', picture: pictures.item(item.id), go: () => { app.items.show(item.id); app.go('items'); } })).filter(() => studioTools(app).some(({ path }) => path === '/author/items')),
     ];
   }

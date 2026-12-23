@@ -69,7 +69,7 @@ export class StudioFrameApp {
     for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, up, { capture: true, signal });
     this.#unbind = this.root.bindCanvas(this.canvas); this.canvas.style.outline = 'none'; this.refresh();
   }
-  dispose(): void { this.#disposed = true; this.#awake = false; this.#gone.abort(); this.#bound.abort(); if (this.#clock) clearTimeout(this.#clock); this.map?.dispose(); this.#unbind?.(); this.root.dispose(); }
+  dispose(): void { this.#disposed = true; this.#awake = false; this.#gone.abort(); this.#bound.abort(); if (this.#clock) clearTimeout(this.#clock); this.map?.dispose(); this.pictures.dispose(); this.#unbind?.(); this.root.dispose(); }
   /** The shell says that something of the connection changed. */
   render(): void {
     if (!this.#awake) return;
