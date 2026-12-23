@@ -183,7 +183,7 @@ import {
 } from './fullscreen.js';
 import { titleMusic } from './title-music.js';
 import { isProtectedPlace } from '@orchard/sim';
-import { spellAccent } from '@orchard/engine/audio/sound-palette';
+import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
 import { GameAudioEvents } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
 import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
@@ -5639,11 +5639,7 @@ function renderFrame(alpha = 1): void {
       const at = display === undefined ? npc : interpolateFixedPosition(previousNpcDisplay.get(id) ?? display, display, alpha);
       return { x: at.x / FIXED_UNITS_PER_PIXEL, y: at.y / FIXED_UNITS_PER_PIXEL };
     } });
-  worldSounds.spells(spellStage.views(), activeSpaceDefinition.spaceId, (x, y) => {
-    const ground = terrainBiomeAt(terrain, Math.floor(x / 16), Math.floor(y / 16));
-    return /water/u.test(ground) ? 'water' : /paving|ridge|volcan/u.test(ground) ? 'stone'
-      : activeSpaceDefinition.environment === 'indoor' ? 'wood' : 'soil';
-  });
+  worldSounds.spells(spellStage.views(), activeSpaceDefinition.spaceId, (x, y) => impactGround(terrainBiomeAt(terrain, Math.floor(x / 16), Math.floor(y / 16)), activeSpaceDefinition.environment === 'indoor'));
   spellStage.pushLights(pointLights);
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   const journeys = travelView(snapshot, renderTickClock.renderTick);

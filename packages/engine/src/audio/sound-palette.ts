@@ -55,3 +55,10 @@ export const toolVoices: readonly (readonly [RegExp, Recording])[] = [
 export function toolVoice(id: string): Recording | undefined {
   return toolVoices.find(([test]) => test.test(id))?.[1];
 }
+
+/** What a spell's landing sounds like on this ground. */
+export function impactGround(biome: string, indoors: boolean): string {
+  if (/water/u.test(biome)) return 'water';
+  if (/paving|ridge|volcan/u.test(biome)) return 'stone';
+  return indoors ? 'wood' : 'soil';
+}
