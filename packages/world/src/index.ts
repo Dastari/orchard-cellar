@@ -65,6 +65,7 @@ import { objectEnvironmentIntervals, type ObjectEnvironmentEpoch, effectsResult,
 import {
   ChunkBlobReadLimiter, planChunkStage, shadowPublicationRefusalCode, validateShadowBlob, validateShadowPublication, ShadowChunkCollisionCache,
 } from './content/chunk-shadow-runtime.js';
+import { publishedTerrainPictures, readPublishedTerrainPicture, stageTerrainPictures as keepTerrainPictures } from './terrain-pictures.js';
 import { ChunkAuthorityDispatcher, TickMapHead, type ChunkAuthoritySource } from './content/chunk-authority-dispatch.js';
 import { chunkAuthorityAuditClock, chunkAuthoritySnapshotContext, runChunkAuthorityAudit, snapshotChunkAuthorityTables } from './content/chunk-authority-audit.js';
 import { LIVE_ISLAND_OUTSIDE_MAP_BIOME, type LiveIslandCollisionRuntime, type LiveIslandStaticView } from './content/chunk-authority-runtime.js';
@@ -2029,6 +2030,15 @@ const world_chunk_blob_stage = table(
   { name: 'world_chunk_blob_stage', indexes: [{ accessor: 'by_staged_by', algorithm: 'btree', columns: ['stagedBy'] }] },
   { contentHash: t.string().primaryKey(), stagedBy: t.identity(), stagedAt: t.timestamp(), byteLength: t.u32() },
 );
+/** Painted terrain: which pictures there are, and apart from them their bytes, so that checking a publication does not read the pictures. */
+const terrain_picture = table(
+  { name: 'terrain_picture', indexes: [{ accessor: 'by_staged_by', algorithm: 'btree', columns: ['stagedBy'] }] },
+  { contentHash: t.string().primaryKey(), byteLength: t.u32(), stagedBy: t.identity(), stagedAt: t.timestamp(), published: t.bool() },
+);
+const terrain_picture_blob = table(
+  { name: 'terrain_picture_blob' },
+  { contentHash: t.string().primaryKey(), bytes: t.array(t.u8()) },
+);
 const live_map_document = table(
   // S7c option C: one private server delta/planning base; clients read chunks only.
   { name: 'live_map_document' },
@@ -3506,7 +3516,7 @@ const spacetimedb = schema({
   space_admin_flag,
   admin_world_validation_report,
   live_map_document,
-  world_chunk_head, world_chunk_shadow, world_chunk_blob, world_chunk_blob_stage,
+  world_chunk_head, world_chunk_shadow, world_chunk_blob, world_chunk_blob_stage, terrain_picture, terrain_picture_blob,
   live_map_revision,
   live_map_chunk_revision, live_map_words,
   chat_channel,
@@ -28419,6 +28429,13 @@ export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) 
   ctx.db.world_chunk_blob.insert({ contentHash: chunk.contentHash, bytes });
   ctx.db.world_chunk_blob_stage.insert({ contentHash: chunk.contentHash, stagedBy: ctx.sender, stagedAt: ctx.timestamp, byteLength: bytes.length });
 }));
+/** Pictures of painted terrain, handed in before the publication whose chunks name them. */
+export const stageTerrainPictures = spacetimedb.reducer({ pictures: t.array(t.array(t.u8())) }, accountOnly((ctx, { pictures }) => {
+  const mapGrant = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:map`);
+  if (mapGrant !== null && mapGrant.revokedAt === undefined) requireLiveMapPublisher(ctx);
+  else requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  keepTerrainPictures(ctx, pictures);
+}));
 export const publishWorldChunkShadow = spacetimedb.reducer({ manifestJson: t.string(), mapId: t.string(), contentHash: t.string(), expectedRevision: t.u32() }, accountOnly((ctx, input) => {
   requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   commitWorldChunkShadow(ctx, input);
@@ -28434,8 +28451,9 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
   if (!Number.isSafeInteger(raw?.spaceId) || raw?.spaceId !== TOPSIDE_SPACE_ID || input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
   const spaceId = BigInt(raw.spaceId);
   const previous = ctx.db.world_chunk_shadow.spaceId.find(spaceId);
+  const pictures = publishedTerrainPictures(ctx.db);
   const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: map.revision, mapHash: map.contentHash,
-    contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, input.blobs ?? historyBlobReader(ctx)));
+    contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, input.blobs ?? historyBlobReader(ctx), pictures.look));
   if (input.expectedRevision === 0xffffffff) throw new SenderError('chunk_shadow_revision_exhausted');
   const revision = input.expectedRevision + 1;
   for (const row of ctx.db.world_chunk_head.by_space.filter(spaceId)) ctx.db.world_chunk_head.id.delete(row.id);
@@ -28446,6 +28464,7 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
   }
   const row = { spaceId, revision, mapId: input.mapId, contentHash: input.contentHash, manifestJson: input.manifestJson };
   if (previous === null) ctx.db.world_chunk_shadow.insert(row); else ctx.db.world_chunk_shadow.spaceId.update(row);
+  pictures.commit();
 }
 
 /**
@@ -28536,6 +28555,14 @@ export const readWorldChunkBlob = spacetimedb.procedure(
     return blob.bytes;
   }),
 );
+
+/** A picture of painted terrain, for members, while the origin's `/world/` directory does not have it yet. */
+const terrainPictureReadLimiter = new ChunkBlobReadLimiter(1_200);
+export const readTerrainPicture = spacetimedb.procedure({ contentHash: t.string() }, t.array(t.u8()), (ctx, { contentHash }) => ctx.withTx(tx => {
+  requireAuthorizedSender(tx.senderAuth.jwt, tx.db.membership.identity.find(tx.sender));
+  if (!terrainPictureReadLimiter.take(tx.sender.toHexString(), tx.timestamp.microsSinceUnixEpoch)) throw new SenderError('chunk_blob_read_rate_limited');
+  return readPublishedTerrainPicture(tx.db, contentHash);
+}));
 
 export const inspectWorldChunkShadow = spacetimedb.procedure(
   { spaceId: t.u64(), x: t.i32(), y: t.i32() }, t.string(),

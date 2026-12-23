@@ -2057,6 +2057,21 @@ export const SupportGrant = __t.object("SupportGrant", {
 });
 export type SupportGrant = __Infer<typeof SupportGrant>;
 
+export const TerrainPicture = __t.object("TerrainPicture", {
+  contentHash: __t.string(),
+  byteLength: __t.u32(),
+  stagedBy: __t.identity(),
+  stagedAt: __t.timestamp(),
+  published: __t.bool(),
+});
+export type TerrainPicture = __Infer<typeof TerrainPicture>;
+
+export const TerrainPictureBlob = __t.object("TerrainPictureBlob", {
+  contentHash: __t.string(),
+  bytes: __t.byteArray(),
+});
+export type TerrainPictureBlob = __Infer<typeof TerrainPictureBlob>;
+
 export const TownPayroll = __t.object("TownPayroll", {
   town: __t.string(),
   state: __t.string(),
