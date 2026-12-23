@@ -45,6 +45,15 @@ tests read, write or byte-check (see `docs/README.md`).
   check with `--check`, and commit the result. Other generated wiki pages are listed
   on `Operations/Wiki Publishing Jobs`.
 
+## Art follows the Art Bible
+
+The [Art Bible](https://wiki.orchard.dastari.net/Art/Art%20Bible) is the one source for how the game looks: ten rules,
+colours, materials, themes and a check list. Read it before you draw, change or review anything the game shows, and show
+new designs to the owner before they go into the game. Colours as data: `packages/assets/art-bible/ramps.json`. Check:
+`npm run assets:bible` (also in CI); its list of old offenders may only get shorter. The verdict on every asset and the
+order of the redraw are on [Audit](https://wiki.orchard.dastari.net/Art/Art%20Bible/Audit) and
+[The Pass](https://wiki.orchard.dastari.net/Art/Art%20Bible/The%20Pass).
+
 ## Dedicated agent account
 
 Use the owner-authorized development account documented in

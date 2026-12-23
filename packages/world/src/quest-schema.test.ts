@@ -27,17 +27,11 @@ describe('per-player quest authority', () => {
     expect(source).toContain("name: 'own_quest_world_items', public: true");
   });
 
-  it('captures accept-time counters and re-derives completion before rewards', () => {
-    const accept = sourceBetween('function acceptQuest(', 'function grantQuestRewards(');
-    expect(accept).toContain('questAcceptBaselines(definition, source)');
-    expect(accept).toContain('pinned: true');
-    expect(accept.indexOf('player_quest.insert')).toBeLessThan(accept.indexOf('player_quest_baseline.insert'));
-    const turnIn = sourceBetween('function turnInQuest(', 'function refreshPlayerQuestLocations(');
-    expect(turnIn).toContain('refreshPlayerQuests(ctx, ctx.sender, authorityTick)');
-    expect(turnIn).toContain('questIsComplete(');
-    expect(turnIn.indexOf('questIsComplete(')).toBeLessThan(turnIn.indexOf('grantQuestRewards('));
-    expect(turnIn).toContain('removePlayerCarriedItem(');
-    expect(turnIn).toContain("state: 'turned_in'");
+  it('keeps stages private too, and hands each player only their own', () => {
+    const runs = readFileSync(new URL('./quest-runs.ts', import.meta.url), 'utf8'), schema = runs.slice(runs.indexOf('export const player_quest_run = table('), runs.indexOf('type Identity ='));
+    expect(schema).toContain("name: 'player_quest_run'");
+    expect(schema).not.toContain('public: true');
+    expect(sourceBetween('export const ownPlayerQuestRuns =', 'function villageOrderVintageRank(')).toContain('player_quest_run.by_identity.filter(ctx.sender)');
   });
 
   it('allows the quest owner to track and untrack an active quest', () => {
@@ -73,12 +67,7 @@ describe('per-player quest authority', () => {
   it('lets a player abandon only their own active quest and cleans quest-owned state', () => {
     const reducer = sourceBetween('export const abandonQuest =', 'export const setDisplayName =');
     expect(reducer).toContain('requireAuthorizedSender(');
-    expect(reducer).toContain("row.state !== 'active' && row.state !== 'complete'");
-    expect(reducer).toContain('definition.abandonRemovesItems ?? []');
-    expect(reducer).toContain('player_quest_baseline.by_identity.filter(ctx.sender)');
-    expect(reducer).toContain('quest_world_item.by_identity.filter(ctx.sender)');
-    expect(reducer).toContain('player_quest_reach_presence.by_identity.filter(ctx.sender)');
-    expect(reducer).toContain('player_quest.id.delete(row.id)');
-    expect(reducer).toContain("'quests_abandoned'");
+    // What goes and what stays is played in `quest-runs.test.ts`.
+    expect(reducer).toContain('abandonOwnQuest(ctx, questServices, questId, ');
   });
 });

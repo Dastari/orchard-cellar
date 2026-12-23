@@ -15,22 +15,17 @@ export function cinderwakeSeaSize(asset: string, frame: number): number {
 const minX = 608, minY = 48, width = 192 * 2;
 const fields = new WeakMap<MapObjectConnectionRecords, Uint8Array>();
 
-// Each shore cell contributes an opaque core and a smooth falloff. Near
-// the old square boundary shorten the radius so even isolated reefs taper
-// to zero before the stamps end. Reuse the small kernels across windows.
-const kernels = new Map<number, Uint8Array>();
-function shelfKernel(radius: number): Uint8Array {
-  const cached = kernels.get(radius);
-  if (cached) return cached;
-  const side = radius * 2;
-  const kernel = Uint8Array.from({ length: side * side }, (_, i) => {
-    const distance = Math.hypot(i % side + 0.5 - radius, Math.floor(i / side) + 0.5 - radius);
-    const t = Math.min(1, Math.max(0, (radius - distance) / (radius - 4)));
-    return Math.round(255 * t * t * (3 - 2 * t));
-  });
-  kernels.set(radius, kernel);
-  return kernel;
-}
+const shade = (part: number): number => { const t = Math.min(1, Math.max(0, part)); return Math.round(255 * t * t * (3 - 2 * t)); };
+/** A dark round patch that is full inside `core` and gone at `radius`, in half tiles. */
+const patch = (core: number, radius: number): Uint8Array => Uint8Array.from({ length: (radius * 2) ** 2 }, (_, i) =>
+  shade((radius - Math.hypot(i % (radius * 2) + 0.5 - radius, Math.floor(i / (radius * 2)) + 0.5 - radius)) / (radius - core)));
+// Every shore cell darkens a wide shelf of water around it. The outermost reefs stand three tiles from the border, on water as deep as their foam is drawn on.
+const SHELF = 24, BORDER = 6;
+const shelves = new Map<number, Uint8Array>();
+/** The stamps end at the border of the island's square. A shore near it gets a smaller patch, which stays round;
+ * what still reaches the border fades out before it, so no straight line shows. */
+const reach = (cx: number, cy: number): number => Math.min(SHELF, Math.min(cx, cy, width - cx, width - cy) + 1);
+const border = (x: number, y: number): number => shade(Math.min(x, y, width - 1 - x, width - 1 - y) / BORDER);
 
 /** Grow deep water from the authored shoreline, including the small rock
  * islands. Cache per document/window, never per camera or animation tick. */
@@ -44,15 +39,14 @@ export function cinderwakeSeaField(records: MapObjectConnectionRecords): Uint8Ar
   for (const object of records.objects) {
     if (!object.enabled || !coast.has(object.prefabId) || !object.id.startsWith('summit-')) continue;
     const cx = (object.tileX - minX) * 2 + 1, cy = (object.tileY - minY) * 2 + 1;
-    const radius = Math.min(24, cx - 1, cy - 1, width - cx - 1, width - cy - 1);
-    if (radius <= 4) continue;
-    const kernel = shelfKernel(radius);
+    const radius = reach(cx, cy);
+    let kernel = shelves.get(radius);
+    if (!kernel) shelves.set(radius, kernel = patch(Math.max(0, Math.min(4, radius - 8)), radius));
     let i = 0;
-    for (let y = cy - radius; y < cy + radius; y++) {
-      for (let x = cx - radius; x < cx + radius; x++) {
-        const index = y * width + x;
-        field[index] = Math.max(field[index]!, kernel[i++]!);
-      }
+    for (let y = cy - radius; y < cy + radius; y++) for (let x = cx - radius; x < cx + radius; x++, i++) {
+      if (x < 0 || y < 0 || x >= width || y >= width) continue;
+      const index = y * width + x;
+      field[index] = Math.max(field[index]!, Math.min(kernel[i]!, border(x, y)));
     }
   }
   fields.set(records, field);

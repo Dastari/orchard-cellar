@@ -38,6 +38,9 @@
     "cinderwake-summit.test.ts",
     "native-island-publication.ts",
     "main-island/apply.ts",
-    "main-island.test.ts"
+    "main-island.test.ts",
+    "cinderwake/apply.ts",
+    "cinderwake/cliff-art.ts",
+    "cinderwake-cliffs.test.ts"
   ]
 }

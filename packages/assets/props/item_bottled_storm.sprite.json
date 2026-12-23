@@ -1,0 +1,71 @@
+{
+  "name": "item_bottled_storm",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......77.......",
+        "......7gf7......",
+        "......7dd7......",
+        ".....9e44b9.....",
+        ".....9eccb9.....",
+        "....04444440....",
+        "...0662222510...",
+        "...0223222210...",
+        "..0633332831a0..",
+        "..066333833160..",
+        "..025558811160..",
+        "...0555881110...",
+        "...0455111140...",
+        "....0a5616a0....",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#304a9c",
+    "2": "#ffffff",
+    "3": "#a8ccec",
+    "4": "#1c4458",
+    "5": "#5278cc",
+    "6": "#8cb4ee",
+    "7": "#140f36",
+    "8": "#fff9b4",
+    "9": "#3a1018",
+    "a": "#86ccc8",
+    "b": "#d9690c",
+    "c": "#ffcb3a",
+    "d": "#1c1a52",
+    "e": "#fffbe0",
+    "f": "#3fc0ff",
+    "g": "#f0fdff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_bottled_storm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_bottled_storm.hd2.png"
+}

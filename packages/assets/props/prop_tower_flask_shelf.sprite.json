@@ -1,0 +1,85 @@
+{
+  "name": "prop_tower_flask_shelf",
+  "category": "props",
+  "size": [
+    26,
+    19
+  ],
+  "anchor": [
+    13,
+    18
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........................",
+        "..........................",
+        "..........................",
+        "...........333............",
+        "..33...33..3c3..33...33...",
+        ".3cc3.3c3.2dii2.3c3..3c3..",
+        ".3cc3.3jja2d44277l7.bkk3..",
+        ".2ii2ah88a2d4427g997b666b.",
+        ".2442ah88a2d4427g997b666b.",
+        ".2442ah88a2d4427g997b666b.",
+        ".2442ah88a2d4427g997b666b.",
+        ".2442ah88a2d4427g997b666b.",
+        ".24420h8880d4427g990m6660.",
+        "01551155511555115551155510",
+        "01155111111111111111155110",
+        "000ff0000000000000000ff000",
+        "...fe................fe...",
+        "...ee................ee...",
+        ".........................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "furniture",
+    "tower"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#7e4030",
+    "2": "#0a2c46",
+    "3": "#2f1219",
+    "4": "#5ee6e4",
+    "5": "#1c0d18",
+    "6": "#fbb01e",
+    "7": "#26071f",
+    "8": "#a8cf2c",
+    "9": "#db3540",
+    "a": "#18260c",
+    "b": "#3a1610",
+    "c": "#f2b273",
+    "d": "#ffffff",
+    "e": "#28120f",
+    "f": "#d49c36",
+    "g": "#ffb39a",
+    "h": "#faffbe",
+    "i": "#0b3a58",
+    "j": "#24380c",
+    "k": "#5c2410",
+    "l": "#3a0b2e",
+    "m": "#fff2a0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_tower_flask_shelf.hd2.png",
+  "sourcePath": "packages/assets/detail/tower/prop_tower_flask_shelf.hd2.png"
+}

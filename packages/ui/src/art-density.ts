@@ -83,11 +83,12 @@ function request({ band }: ArtLevel): Promise<CanvasImageSource> {
 export interface ArtRect { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
 /** Copies a rectangle, in the given image's own pixels, to an image of its own. */
 export type ArtCrop = (image: CanvasImageSource, rect: ArtRect) => CanvasImageSource;
-interface DerivedArt { readonly page: CanvasImageSource; readonly rect: ArtRect; readonly crop: ArtCrop }
+interface DerivedArt { readonly page: CanvasImageSource; readonly rect: ArtRect; readonly crop: ArtCrop; readonly size: { readonly width: number; readonly height: number } }
 const derived = new WeakMap<object, DerivedArt>();
-/** Marks `image` as a copy of `rect` on `page`, so it draws with that page's detail, cut out the same way. */
-export function deriveArtDetail(image: CanvasImageSource, page: CanvasImageSource, rect: ArtRect, crop: ArtCrop): void {
-  derived.set(image as object, { page, rect, crop });
+/** Marks `image` as a copy of `rect` on `page`, so it draws with that page's detail, cut out the same way. A copy that
+ * was given another shape says its own native `size`. */
+export function deriveArtDetail(image: CanvasImageSource, page: CanvasImageSource, rect: ArtRect, crop: ArtCrop, size: DerivedArt['size'] = rect): void {
+  derived.set(image as object, { page, rect, crop, size });
 }
 function levelsOf(image: CanvasImageSource): readonly ArtLevel[] | undefined {
   const own = details.get(image as object);
@@ -96,10 +97,10 @@ function levelsOf(image: CanvasImageSource): readonly ArtLevel[] | undefined {
   // The page's detail list can arrive after the copy was made, so this looks again until it is there.
   const page = origin === undefined ? undefined : details.get(origin.page as object);
   if (origin === undefined || page === undefined) return undefined;
-  const { rect, crop } = origin;
+  const { rect, crop, size } = origin;
   const levels = page.filter(level => rect.y >= level.y && rect.y + rect.height <= level.y + level.height)
-    .map(level => new ArtLevel(level.density, 0, rect.height, bandArt({ y: 0, height: rect.height,
-      bytes: rect.width * rect.height * level.density * level.density * 4,
+    .map(level => new ArtLevel(level.density, 0, size.height, bandArt({ y: 0, height: size.height,
+      bytes: size.width * size.height * level.density * level.density * 4,
       load: async () => crop(await request(level), { x: rect.x * level.density, y: (rect.y - level.y) * level.density,
         width: rect.width * level.density, height: rect.height * level.density }) })));
   details.set(image as object, levels);

@@ -1,0 +1,68 @@
+{
+  "name": "item_fire_salt",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".......333......",
+        "......3763......",
+        ".....33b533.....",
+        "....37c05073....",
+        "....36007563....",
+        "...3300770503...",
+        "..17c077550661..",
+        ".12000060505621.",
+        "192b0000000002d1",
+        "1222266505522221",
+        ".19222222222281.",
+        "..1944444aaa81..",
+        "..194444488881..",
+        "...1114448111...",
+        "......1111......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#4a0a1c",
+    "1": "#32141e",
+    "2": "#4a1f24",
+    "3": "#2e0818",
+    "4": "#dc9059",
+    "5": "#8c1620",
+    "6": "#cc3018",
+    "7": "#ffe48c",
+    "8": "#83402f",
+    "9": "#ffe0b8",
+    "a": "#b7653e",
+    "b": "#f4701c",
+    "c": "#ffb03c",
+    "d": "#f3ba83"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fire_salt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fire_salt.hd2.png"
+}

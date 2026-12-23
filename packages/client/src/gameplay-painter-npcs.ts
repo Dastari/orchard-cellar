@@ -126,7 +126,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
       };
       // A villager is put together from native clothes and hair; its few whole sheets then stay native too.
-      const drawMerchant = look === undefined ? drawFigure : () => withNativeArt(context, drawFigure);
+      // An outfit from the wardrobe has art at 2x, like the players.
+      const drawMerchant = look === undefined || 'figure' in look ? drawFigure : () => withNativeArt(context, drawFigure);
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `merchant:${npc.id}`,

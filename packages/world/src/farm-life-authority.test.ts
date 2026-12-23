@@ -52,6 +52,21 @@ function farm(ranks: Record<string, number>, species: readonly string[] = ['shee
     followed: () => [...run.followedAnimals(context(), [position], clock.authorityTick).keys()] };
 }
 
+describe('a crystal bed', () => {
+  it('gives its crystals to anyone who may work the farm, without experience', () => {
+    const f = farm({}); f.placed.rows.set(7n, { id: 7n, kind: 'crystal_bed', definitionId: 'object:crystal_bed', spaceId: 0, tileX: 5, tileY: 6, processStartTick: 1_000n });
+    expect(() => f.comb(true, 7n)).toThrow('crystals_not_ready');
+    f.clock.authorityTick += 5_000n;
+    f.state.allowed = false; expect(() => f.comb(true, 7n)).toThrow('homestead_owner_required');
+    f.state.allowed = true; f.comb(true, 7n);
+    expect(f.payouts).toEqual([{ itemKind: 'crystal_shard', quantity: 2 }]);
+    expect(f.placed.rows.get(7n)!.processStartTick).toBe(4_600n);
+    f.clock.authorityTick += 900_000n; f.comb(true, 7n);
+    expect(f.payouts[1]).toEqual({ itemKind: 'crystal_shard', quantity: 20 });
+    expect(f.xp).toEqual([]);
+  });
+});
+
 describe('hives', () => {
   it('gives nothing without Beekeeping', () => {
     const f = farm({ hive_keeper: 3 });

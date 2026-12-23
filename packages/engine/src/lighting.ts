@@ -1,5 +1,7 @@
+import { mergeLightField, type LightField } from './light-field.js';
 import { markCanvasRevision } from './webgl/hooks.js';
 import { authorityDayProgress, dayProgressAtClockTime, lunarIlluminationAtAuthorityTick } from '@orchard/sim/time';
+import { TERRAIN_LEVEL_COUNT } from '@orchard/sim/terrain-elevation';
 import {
   LIGHT_BANDS,
   QuantizedLightFlood,
@@ -37,6 +39,8 @@ export interface PointLight {
   /** Hangs in the air before whatever stands there and glows by itself, so nothing shades it: a door of light in front
    * of a cliff, whose lamp would otherwise sit inside the rock. */
   readonly open?: boolean;
+  /** Light worked out beforehand. It takes the place of colour and falloff; radius and position only say where it can be seen. */
+  readonly field?: LightField;
 }
 /** The layer without anything in it, for lights that are `open`. */
 const OPEN_LAYER = -32_768;
@@ -124,6 +128,7 @@ function quantizeLight(light: PointLight): QuantizedLight {
   hash = mixLightHash(hash, facing);
   hash = mixLightHash(hash, profile);
   hash = mixLightHash(hash, elevation);
+  hash = mixLightHash(hash, light.field?.id ?? 0);
   return { hash, wx, wy, rdy, radius, strength, intensity, r, g, b, facing, profile, elevation, source: light };
 }
 
@@ -131,7 +136,7 @@ function quantizedLightEquals(a: QuantizedLight, b: QuantizedLight): boolean {
   return a.hash === b.hash && a.wx === b.wx && a.wy === b.wy && a.rdy === b.rdy
     && a.radius === b.radius && a.strength === b.strength && a.intensity === b.intensity
     && a.r === b.r && a.g === b.g && a.b === b.b && a.facing === b.facing
-    && a.profile === b.profile && a.elevation === b.elevation;
+    && a.profile === b.profile && a.elevation === b.elevation && a.source.field === b.source.field;
 }
 
 function quantizedLightListEquals(a: readonly QuantizedLight[], b: readonly QuantizedLight[]): boolean {
@@ -185,7 +190,8 @@ export const LIGHT_TEXELS_PER_TILE = 4;
 /** Align prepared lightmap windows with the 64-pixel receiver plane snap so
  * walking reuses cached occlusion layers and steady light fields across 4 tiles. */
 const LIGHT_WINDOW_SNAP_TILES = 4;
-const MAX_RECEIVER_LIGHT_LEVELS = 8;
+/** Lamps may stand on every step of a mountain in one view. */
+const MAX_RECEIVER_LIGHT_LEVELS = TERRAIN_LEVEL_COUNT;
 export const LIGHTMAP_TEXELS_PER_TILE = LIGHT_TEXELS_PER_TILE;
 export const LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL = 4;
 
@@ -528,6 +534,7 @@ export class TileLightmap {
       hash = mixLightHash(hash, light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0);
       hash = mixLightHash(hash, (light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0) + (light.open ? 4 : 0));
       hash = mixLightHash(hash, light.elevationLayer ?? 0);
+      hash = mixLightHash(hash, light.field?.id ?? 0);
     }
     return hash;
   }
@@ -678,6 +685,10 @@ export class TileLightmap {
         southFacePixels: Uint8Array | null,
         receiverFaceRgb: Uint8ClampedArray | null,
       ) => {
+        if (light.field !== undefined) {
+          mergeLightField(light.field, minTileX * LIGHT_TEXELS_PER_TILE, minTileY * LIGHT_TEXELS_PER_TILE, width, height, receiverPixels, southFacePixels, receiverFaceRgb);
+          return;
+        }
         const layer = light.open ? this.occlusionLayer(width, height, minTileX, minTileY, null, OPEN_LAYER) : ground;
         this.flood.apply(
           receiverPixels,

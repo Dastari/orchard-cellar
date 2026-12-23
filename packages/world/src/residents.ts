@@ -20,7 +20,7 @@ import {
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
-import { residentFurniture, crossing, delveWaypoint, islandDoors, rentalFerry } from './resident-housing.js';
+import { residentFurniture, crossing, delveWaypoint, islandDoors, rentalFerry, roomDoors } from './resident-housing.js';
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
 import { villageHousing, villageHomes, rentedHomes, kitchenHours } from '../../sim/src/living/harbour.js';
@@ -59,21 +59,24 @@ function buildRoster(registry: ContentRegistry) {
   const ferry = rentalFerry(registry);
   const seen = new Set<bigint>();
   const housing = villageHousing(registry);
-  return villageHomes.flatMap(([definition]) => {
+  const homes = [...housing.assignments, ...housing.others];
+  return [...villageHomes.map(([id]) => id as string), ...housing.others.map((h) => h.actor.id)].flatMap((definition) => {
     const actor = registry.npcs.get(definition);
     if (!actor || actor.retired || actor.mount) return [];
     // Keep movement ownership across a partial content edit. Handing Fin
     // back to the legacy fishing loop mid-journey would snap him to spawn.
-    const assignment = housing.assignments.find((a) => a.actor.id === definition);
+    const assignment = homes.find((a) => a.actor.id === definition);
     const id = BigInt(actor.runtimeId);
     if (actor.spawnPolicy === 'dynamic' || seen.has(id)) return [];
     seen.add(id);
     const role = actor.id.replace(/^npc:(willow_)?/, '');
     const rental = rentedHomes.some(([definition]) => definition === actor.id);
-    const doors = assignment && islandDoors(registry, assignment.interior.spaceId);
     const fire = runtimeLandmarkCampfirePlans(registry).find((f) => f.automation?.actor === actor.id);
+    const shift = fire ? undefined : actor.day?.hours;
     const [start, end]: readonly [number, number] = fire
       ? [6, 19]
+      : shift
+        ? [shift.from, shift.to]
       : role === 'cook'
         ? kitchenHours
         : role === 'innkeeper'
@@ -82,12 +85,17 @@ function buildRoster(registry: ContentRegistry) {
     const post = fire
       ? site(fire.spaceId, fire.tileX, fire.tileY + 1)
       : site(actor.home.spaceId, actor.home.tileX, actor.home.tileY);
+    const street = assignment && islandDoors(registry, assignment.interior.spaceId);
+    // A room without a door to the island can be a home too, for somebody who works in the same room.
+    const within = !!assignment && !street && post.spaceId === assignment.interior.spaceId;
+    const doors = street ?? (within ? roomDoors(registry, post.spaceId) : null);
     const home =
       doors && assignment
         ? {
             position: site(assignment.interior.spaceId, assignment.bed.tileX, assignment.bed.tileY + 1),
             id: assignment.interior.spaceId + '/' + assignment.bed.id,
             ...doors,
+            ...(within ? { within } : {}),
             ...(rental ? { ferry } : {}),
             ...(post.spaceId && post.spaceId !== assignment.interior.spaceId
               ? { duty: islandDoors(registry, post.spaceId) }
@@ -107,7 +115,7 @@ function buildRoster(registry: ContentRegistry) {
         facing: actor.facing,
         start: at(start),
         end: at(end),
-        pause: fire ? at(9) : at(Math.floor((start + end) / 2)),
+        pause: fire ? at(9) : at(shift?.rest ?? Math.floor((start + end) / 2)),
       },
     ];
   });
@@ -338,10 +346,17 @@ export function residentStep(
     npc.spaceId !== home?.position.spaceId &&
     npc.spaceId !== plan.post.spaceId &&
     homesteadDoor(npc.spaceId, false, lookup) !== null;
+  const stranded =
+    !paused &&
+    !!home &&
+    !!npc.health &&
+    npc.spaceId !== home.position.spaceId &&
+    (npc.spaceId === 0 ? !!home.within : npc.spaceId !== plan.post.spaceId && !inHomestead);
   const invalid =
     !home ||
     !npc.health ||
-    (npc.spaceId !== 0 &&
+    (!stranded &&
+      npc.spaceId !== 0 &&
       npc.spaceId !== plan.post.spaceId &&
       npc.spaceId !== home.position.spaceId &&
       !inHomestead);
@@ -434,6 +449,17 @@ export function residentStep(
     time >= enterprise.departTick &&
     time < enterprise.endTick &&
     homesteadDoor(enterprise.spaceId, true, lookup) !== null;
+  if (stranded) {
+    // Their place or their bed was moved to another house while they were indoors.
+    p.current = null;
+    coverage(false);
+    delete a.trip;
+    delete a.decision;
+    state.path = [];
+    state.goal = '';
+    const { exit } = home;
+    return { ...stop('walking'), ...(home.within ? home.position : site(0, exit.toTileX, exit.toTileY)) };
+  }
   let goal: Site;
   if (enterpriseActive) {
     delete a.trip;

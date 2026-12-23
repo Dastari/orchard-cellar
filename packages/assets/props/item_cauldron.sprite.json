@@ -1,0 +1,82 @@
+{
+  "name": "item_cauldron",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......1551......",
+        "......1rmo1h....",
+        "...ee13gg317h...",
+        "..ejj05335322...",
+        "...20551kk532...",
+        "..20000077d002..",
+        ".2i0bdb7ddq70i2.",
+        ".2000b777bb0002.",
+        ".23000000000062.",
+        ".23333334446662.",
+        "..143334444661..",
+        "..154444466651..",
+        ".181299999928l1.",
+        ".181.a2aaaa.181.",
+        ".1n1.cfccfc.181.",
+        ".p1..........81."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#17162a",
+    "1": "#160916",
+    "2": "#120f1f",
+    "3": "#bfc4cb",
+    "4": "#62677f",
+    "5": "#1e0d1c",
+    "6": "#44475f",
+    "7": "#e8a8ff",
+    "8": "#763f38",
+    "9": "#dd7a42",
+    "a": "#7c0916",
+    "b": "#2a0f5e",
+    "c": "#ffa214",
+    "d": "#c06cff",
+    "e": "#3f8cc4",
+    "f": "#ed7614",
+    "g": "#3d1c1e",
+    "h": "#1c0a42",
+    "i": "#eef0ee",
+    "j": "#dcf5fb",
+    "k": "#ffe8ff",
+    "l": "#381a28",
+    "m": "#6f3d28",
+    "n": "#552a30",
+    "o": "#cf9450",
+    "p": "#bd7d58",
+    "q": "#5420a8",
+    "r": "#fde3b0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_cauldron.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_cauldron.hd2.png"
+}

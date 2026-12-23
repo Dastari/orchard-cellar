@@ -9,6 +9,25 @@ const MIN_Y = 48;
 const WIDTH = 192;
 const HEIGHT = 192;
 
+/** The sheet of the island's cliffs also holds its ash and its stairs (drawn by scripts/cinderwake/cliff-art.ts). */
+export const CINDERWAKE_SHEET = 'tile_cf_cinder_escarpment';
+const STAIR_FRAMES = 22;
+const ASH_FRAMES = 31;
+
+/** The tile of the ash floor that belongs at this place, or null outside the island. The ash is ground like any other, so rims and walls lie on top of it. */
+export function cinderwakeGroundFrame(biome: string, tileX: number, tileY: number): number | null {
+  return (biome === 'volcanic_ash' || biome === 'lava') && inside(tileX, tileY)
+    ? ASH_FRAMES + (tileX & 7) + 8 * (tileY & 7) : null;
+}
+
+/** The stairs of the volcanic tile set, by its nine frames, in the stone that the roads of the island are paved with. */
+export const cinderwakeStairFrame = (frame: number): number => STAIR_FRAMES + frame;
+
+/** Where several levels fall at once the tile set begins every one of them with a crown, but the wall of the island has one crown, on its rim. Over the
+ * sea (`goesOn`) a wall has no foot either: the wall of the coast goes on below it. */
+export const cinderwakeFaceFrame = (frame: number, goesOn = false): number =>
+  frame >= 6 && frame <= 8 ? frame + 3 : goesOn && frame >= 12 && frame <= 14 ? frame - 3 : frame;
+
 const BRIDGE_NONE = 0;
 const BRIDGE_SPAN = 1;
 const BRIDGE_NORTH_RAIL = 2;
@@ -84,6 +103,8 @@ export function cinderwakeTerrainTopology(
 export interface CinderwakeLavaMask {
   /** 8-bit canonical non-lava mask: N(1) E(2) S(4) W(8) NE(16) SE(32) SW(64) NW(128). */
   readonly bankMask: number;
+  /** The same eight neighbours, every dry one of them, whatever lies beside it. The curve of the bank follows these. */
+  readonly dry: number;
   readonly bridgeNorth: boolean;
   readonly bridgeSouth: boolean;
 }
@@ -125,7 +146,12 @@ export function cinderwakeLavaMaskAt(
   const bankMask = (+n) | (+e << 1) | (+s << 2) | (+w << 3)
     | (+ne << 4) | (+se << 5) | (+sw << 6) | (+nw << 7);
 
-  return { bankMask, bridgeNorth, bridgeSouth };
+  // Under a bridge the river goes straight on: the tiles beside its channel count as the row they belong to.
+  const beside = (dx: number, dy: number): boolean => !isFlow(tileX + dx, tileY + dy) && !((dy < 0 ? bridgeNorth : bridgeSouth) && hasLava(tileX + dx, tileY));
+  const dry = (+n) | (+e << 1) | (+s << 2) | (+w << 3)
+    | (+beside(1, -1) << 4) | (+beside(1, 1) << 5) | (+beside(-1, 1) << 6) | (+beside(-1, -1) << 7);
+
+  return { bankMask, dry, bridgeNorth, bridgeSouth };
 }
 
 // Native palettes from art/custom/cinderwake.palette.json,
@@ -157,10 +183,9 @@ function heatedAshFrameIndex(tileX: number, tileY: number): number {
   return phase < 8 ? 59 + phase : 325 + phase - 8;
 }
 
-function lavaFlowFrameIndex(tileX: number, tileY: number): number {
-  return tileY <= 85 || tileX < 659
-    ? 141 + (tileX & 15) + 16 * (tileY & 7)
-    : 67 + (tileX & 7) + 8 * (tileY & 7);
+/** One pattern for all the lava of the island: two of them would meet in a straight line. */
+export function cinderwakeLavaFrame(tileX: number, tileY: number): number {
+  return 141 + (tileX & 15) + 16 * (tileY & 7);
 }
 
 const atlasPixelCache = new WeakMap<CanvasImageSource, Uint8ClampedArray>();
@@ -246,6 +271,18 @@ function makeCanvasSource(
   };
 }
 
+/** How much of a spot belongs to the row before, to its own and to the row after: a soft brush three tiles wide. */
+const brush = (at: number): readonly [number, number, number] => [(1 - at) ** 2 / 2, 1 - (1 - at) ** 2 / 2 - at ** 2 / 2, at ** 2 / 2];
+/** The share of lava around a spot below which it is bank: a straight bank lies less than two pixels inside its tile. */
+const BANK_SHARE = 0.6;
+/** Pixels from the bank. The shore is one smooth line over all tiles, so a slanting river has slanting banks and no scallops. */
+export function bankDistance(dry: number, px: number, py: number): number {
+  if (dry === 0) return 40;
+  const [west, middle, east] = brush((px + 0.5) / 16), [north, row, south] = brush((py + 0.5) / 16), at = (bit: number) => (dry & bit ? 0 : 1);
+  const share = north * (west * at(128) + middle * at(1) + east * at(16)) + row * (west * at(8) + middle + east * at(2)) + south * (west * at(64) + middle * at(4) + east * at(32));
+  return (Math.sqrt(2 * (1 - BANK_SHARE)) - Math.sqrt(2 * Math.max(0, 1 - share))) * 16;
+}
+
 const lavaTileCache = new WeakMap<LoadedAsset, Map<string, AssetFrameSource>>();
 const MAX_LAVA_CACHE_ENTRIES = 512;
 
@@ -271,9 +308,9 @@ export function cinderwakeLavaFrameSource(
     lavaTileCache.set(geology, cache);
   }
 
-  const flowFrameIdx = lavaFlowFrameIndex(tileX, tileY);
+  const flowFrameIdx = cinderwakeLavaFrame(tileX, tileY);
   const ashFrameIdx = heatedAshFrameIndex(tileX, tileY);
-  const cacheKey = `${mask.bankMask}:${+mask.bridgeNorth}${+mask.bridgeSouth}:${flowFrameIdx}:${ashFrameIdx}:${rockOverlay?.frameIndex ?? -1}`;
+  const cacheKey = `${mask.bankMask}:${mask.dry}:${+mask.bridgeNorth}${+mask.bridgeSouth}:${flowFrameIdx}:${ashFrameIdx}:${rockOverlay?.frameIndex ?? -1}`;
   const cached = cache.get(cacheKey);
   if (cached !== undefined) return cached;
 
@@ -289,18 +326,9 @@ export function cinderwakeLavaFrameSource(
   const emissive = new Uint8Array(16 * 16);
 
   const bankMask = mask.bankMask;
-  const hasN = (bankMask & 1) !== 0;
   const hasE = (bankMask & 2) !== 0;
-  const hasS = (bankMask & 4) !== 0;
   const hasW = (bankMask & 8) !== 0;
-  const hasNE = (bankMask & 16) !== 0;
-  const hasSE = (bankMask & 32) !== 0;
-  const hasSW = (bankMask & 64) !== 0;
-  const hasNW = (bankMask & 128) !== 0;
 
-  // Generous 13.5px outer rounding turns jagged 90-degree square lava bends
-  // into sweeping curved banks while staying C0-continuous with straight edges.
-  const R = 13.5;
   const angle = Math.PI / 64;
   // Use the toroidal 8x8 tile phase for world-continuous wave alignment.
   const baseWx = (tileX & 7) * 16;
@@ -319,39 +347,7 @@ export function cinderwakeLavaFrameSource(
         + Math.sin(wx * angle * 3 + wy * angle);
       const wobble = 0.55 * wave + (pixelHash(wx, wy) - 0.5) * 0.65;
 
-      let edgeDist = 40;
-      // Convex outer rounded corners (two adjacent cardinal sides are bank)
-      if (hasN && hasW && px < R && py < R) {
-        edgeDist = Math.min(edgeDist, R - Math.hypot(R - px, R - py));
-      }
-      if (hasN && hasE && px > 15 - R && py < R) {
-        edgeDist = Math.min(edgeDist, R - Math.hypot(px - (15 - R), R - py));
-      }
-      if (hasS && hasE && px > 15 - R && py > 15 - R) {
-        edgeDist = Math.min(edgeDist, R - Math.hypot(px - (15 - R), py - (15 - R)));
-      }
-      if (hasS && hasW && px < R && py > 15 - R) {
-        edgeDist = Math.min(edgeDist, R - Math.hypot(R - px, py - (15 - R)));
-      }
-      // Straight cardinal banks (clamped smoothly outside outer corner arcs)
-      if (hasN && !(hasW && px < R && py < R) && !(hasE && px > 15 - R && py < R)) {
-        edgeDist = Math.min(edgeDist, py);
-      }
-      if (hasE && !(hasN && px > 15 - R && py < R) && !(hasS && px > 15 - R && py > 15 - R)) {
-        edgeDist = Math.min(edgeDist, 15 - px);
-      }
-      if (hasS && !(hasW && px < R && py > 15 - R) && !(hasE && px > 15 - R && py > 15 - R)) {
-        edgeDist = Math.min(edgeDist, 15 - py);
-      }
-      if (hasW && !(hasN && px < R && py < R) && !(hasS && px < R && py > 15 - R)) {
-        edgeDist = Math.min(edgeDist, px);
-      }
-      // Concave inner corners (diagonal neighbor is bank while adjacent cardinals are lava).
-      // Pull the rock fillet gently inward so diagonal bends curve organically.
-      if (hasNE) edgeDist = Math.min(edgeDist, Math.hypot(15 - px, py) * 0.78);
-      if (hasSE) edgeDist = Math.min(edgeDist, Math.hypot(15 - px, 15 - py) * 0.78);
-      if (hasSW) edgeDist = Math.min(edgeDist, Math.hypot(px, 15 - py) * 0.78);
-      if (hasNW) edgeDist = Math.min(edgeDist, Math.hypot(px, py) * 0.78);
+      const edgeDist = bankDistance(mask.dry, px, py);
 
       let r: number;
       let g: number;

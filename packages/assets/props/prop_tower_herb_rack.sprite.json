@@ -1,0 +1,103 @@
+{
+  "name": "prop_tower_herb_rack",
+  "category": "props",
+  "size": [
+    44,
+    27
+  ],
+  "anchor": [
+    22,
+    26
+  ],
+  "frames": {
+    "base": [
+      [
+        "............................................",
+        ".000000000000000000000000000000000000000000.",
+        "0lllllllssssseeeeeeeeeeeddddddddddggggggggg0",
+        "0lllloolsssssooeeeeeeooedddddoodddgggoogggg0",
+        ".000044000000440000004400000044000000440000.",
+        ".....4p......4p......4p......4p......4p.....",
+        ".....4p......4p......4p......4p......4p.....",
+        ".....43......43......43......43......43.....",
+        "....3rr3....3rr3....3rr3....3rr3....3rr3....",
+        "....3qq3....3qq3....3qq3....3qq3....3qq3....",
+        "....8tt8....2tt2....7tt7....1tt1....9tt9....",
+        "...8kmmh8...2ic2...7aauu7...1561...9jjbb9...",
+        "...8kkhh8..2ffcf2..7aann7..155661..9vjbb9...",
+        "...8kmmh8..2iicc2..7aauu7..155661..9jjbb9...",
+        "...8kkhh8..2ffcf2..7aann7..155661..9vjbb9...",
+        "..8mkmmhh8.2iicc2.7aaauun7.155661.9jjjbbb9..",
+        "..8kkkhhh8.2ffcf2.7aaannn7.155661.9vvjbbb9..",
+        "..8mkmmhh82iiiccc27aaauun7155566619jjjbbb9..",
+        "...8kkhh8.2iffcff2.7aann7.155566w1.9vjbb9...",
+        "....8mm8..2iiiccc2..7au7..15556661..9jb9....",
+        ".....88...2iffcff2...77...155566w1...99.....",
+        "...........2iicc2..........1w5661...........",
+        "............2fc2............1561............",
+        ".............22..............11.............",
+        "............................................",
+        "............................................",
+        "............................................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "furniture",
+    "tower"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#3a1610",
+    "2": "#1a0a34",
+    "3": "#26071f",
+    "4": "#f0d093",
+    "5": "#fff2a0",
+    "6": "#ffd84f",
+    "7": "#0b2532",
+    "8": "#392a38",
+    "9": "#10163a",
+    "a": "#86d64c",
+    "b": "#4a9fe2",
+    "c": "#9b4bc8",
+    "d": "#5a2a26",
+    "e": "#7e4030",
+    "f": "#6e2ba0",
+    "g": "#38191f",
+    "h": "#e2cdb0",
+    "i": "#c983e6",
+    "j": "#8fd2fa",
+    "k": "#f8ebd0",
+    "l": "#a65c40",
+    "m": "#bfa28e",
+    "n": "#42b045",
+    "o": "#1c0d18",
+    "p": "#34191f",
+    "q": "#1f3a3c",
+    "r": "#ff6a58",
+    "s": "#d08a5c",
+    "t": "#80b07e",
+    "u": "#1f8449",
+    "v": "#2b70bf",
+    "w": "#d97d0a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_tower_herb_rack.hd2.png",
+  "sourcePath": "packages/assets/detail/tower/prop_tower_herb_rack.hd2.png"
+}

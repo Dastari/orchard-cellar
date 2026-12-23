@@ -38,7 +38,7 @@ describe('authored fishing lifecycle authority', () => {
       'function authorityBowChargeMs(',
     );
     for (const mechanic of [
-      'activePersonalQuestResource(ctx, ctx.sender, poolId)',
+      'ownQuestResource(ctx, questServices, ctx.sender, poolId)',
       "poolId === 0n ? null",
       'spendToolVigour(',
       'cancelFishingCastFor(',

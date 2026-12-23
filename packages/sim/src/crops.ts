@@ -13,30 +13,34 @@ export const EMPTY_TOPSIDE_SOIL_DECAY_TICKS = BigInt(
 export type CropKind = string;
 export type CropSeedKind = string;
 
+export type CropLight = 'night' | 'dark';
+
 export interface CropDefinition {
   readonly kind: string;
   readonly displayName: string;
   readonly seedItemKind: string;
   readonly harvestItemKind: string;
   readonly assetKey: string;
-  readonly signAssetKey: string;
+  readonly signAssetKey?: string;
   readonly growthTicks: bigint;
   readonly harvestQuantity: number;
   readonly seedBuyPriceBronze: number;
   readonly harvestSellPriceBronze: number;
   /** Quest crops may explicitly ignore the ordinary winter dormancy window. */
   readonly seasonless?: boolean;
+  /** `night`: grows only while the moon is up. `dark`: planted only in a cellar. */
+  readonly grows?: CropLight;
   readonly wateringTicks?: bigint;
   readonly tags?: readonly string[];
 }
 
 /** The compiled projection preserves authored source-sheet order. Definitions
- * tagged as quest-only remain available to runtime lookup without entering the
- * standard merchant/art compatibility catalogue. */
+ * tagged as quest-only, and the herbs for spells, remain available to runtime lookup
+ * without entering the standard merchant/art compatibility catalogue. */
 const BOOTSTRAP_CROPS = BOOTSTRAP_COMPILED_CONTENT.crops;
 export const AUTHORED_CROP_DEFINITIONS: readonly CropDefinition[] = BOOTSTRAP_CROPS;
 export const CROP_DEFINITIONS: readonly CropDefinition[] = Object.freeze(
-  BOOTSTRAP_CROPS.filter((definition) => !definition.tags?.includes('crop.quest')),
+  BOOTSTRAP_CROPS.filter((definition) => !definition.tags?.some((tag) => tag === 'crop.quest' || tag === 'crop.herb')),
 );
 /** Bootstrap-only compatibility projection. Live authority must resolve crops
  * from its active ContentRegistry via runtimeCropDefinition*. */
@@ -86,6 +90,8 @@ export interface CropGrowthSnapshot {
   readonly watered: boolean;
   readonly wateredUntilTick: bigint;
   readonly inSeason: boolean;
+  /** A night crop by day: it keeps what it has and waits. */
+  readonly asleep: boolean;
 }
 
 const CROP_ACTIVE_SEASON_TICKS = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON * 3);
@@ -99,16 +105,52 @@ function activeSeasonTicksBefore(tick: bigint): bigint {
     + (withinYear < CROP_ACTIVE_SEASON_TICKS ? withinYear : CROP_ACTIVE_SEASON_TICKS);
 }
 
+/** The moon is up from 21:00 to 5:00, in every season. A game day begins at 6:00. */
+const MOON_RISES = BigInt(AUTHORITY_TICKS_PER_DAY * 15 / 24), MOON_SETS = BigInt(AUTHORITY_TICKS_PER_DAY * 23 / 24);
+const DAY_TICKS = BigInt(AUTHORITY_TICKS_PER_DAY);
+/** The part of a game day in which a night crop grows. */
+export const MOONLIT_TICKS_PER_DAY = MOON_SETS - MOON_RISES;
+
+export function moonIsUpAt(calendarTick: bigint): boolean {
+  const within = (calendarTick > 0n ? calendarTick : 0n) % DAY_TICKS;
+  return within >= MOON_RISES && within < MOON_SETS;
+}
+
+function moonlitTicksBefore(calendarTick: bigint): bigint {
+  const safe = calendarTick > 0n ? calendarTick : 0n, within = safe % DAY_TICKS;
+  return safe / DAY_TICKS * MOONLIT_TICKS_PER_DAY
+    + (within <= MOON_RISES ? 0n : (within < MOON_SETS ? within : MOON_SETS) - MOON_RISES);
+}
+
+/** How long it takes from a calendar tick until so much moonlight has passed. */
+export function ticksUntilMoonlit(calendarTick: bigint, moonlitTicks: bigint): bigint {
+  if (moonlitTicks <= 0n) return 0n;
+  const from = calendarTick > 0n ? calendarTick : 0n, target = moonlitTicksBefore(from) + moonlitTicks;
+  const nights = (target - 1n) / MOONLIT_TICKS_PER_DAY;
+  return nights * DAY_TICKS + MOON_RISES + target - nights * MOONLIT_TICKS_PER_DAY - from;
+}
+
+/** Why a seed cannot go into the ground here; null when it can. A fruit tree has no crop definition. */
+export function cropPlantingRefusal(definition: Pick<CropDefinition, 'grows'> | null, underground: boolean): 'crop_needs_daylight' | 'crop_needs_darkness' | null {
+  const dark = definition?.grows === 'dark';
+  return dark === underground ? null : dark ? 'crop_needs_darkness' : 'crop_needs_daylight';
+}
+
 /** Spring through autumn are the broad outdoor growing window. This prefix
  * calculation remains O(1) even when a reconnect spans many game years. */
 export function cropSeasonalGrowthBetween(
   fromCalendarTick: bigint,
   toCalendarTick: bigint,
   greenhouseProtected = false,
+  nightOnly = false,
 ): bigint {
   if (toCalendarTick <= fromCalendarTick) return 0n;
-  if (greenhouseProtected) return toCalendarTick - fromCalendarTick;
-  return activeSeasonTicksBefore(toCalendarTick) - activeSeasonTicksBefore(fromCalendarTick);
+  // The growing seasons are whole days, so the nights in them keep their place.
+  const grown = (tick: bigint) => {
+    const active = greenhouseProtected ? tick : activeSeasonTicksBefore(tick);
+    return nightOnly ? moonlitTicksBefore(active) : active;
+  };
+  return grown(toCalendarTick) - grown(fromCalendarTick);
 }
 
 /** Adds only the overlap between an observation interval and the current
@@ -150,6 +192,7 @@ export function cropGrowthAt(
       growthStart + calendarOffsetTicks,
       growthEnd + calendarOffsetTicks,
       seasonProtected,
+      definition.grows === 'night',
     )
     : 0n;
   const accumulated = storedGrowthTicks + intervalGrowth;
@@ -172,6 +215,7 @@ export function cropGrowthAt(
     inSeason: seasonProtected
       || (((currentTick + calendarOffsetTicks) > 0n ? currentTick + calendarOffsetTicks : 0n)
         % CROP_YEAR_TICKS) < CROP_ACTIVE_SEASON_TICKS,
+    asleep: definition.grows === 'night' && !moonIsUpAt(currentTick + calendarOffsetTicks),
   };
 }
 

@@ -1,0 +1,7 @@
+/**
+ * Styles of the mage tower's set (wiki: Roadmap/Mage Tower). A style is a property of the drawing: one colour map in
+ * `engine/art-styles.ts`, no second picture. `tower` is the set as drawn; `grave` has green light, `frost` blue.
+ */
+export const ART_STYLES = ['tower', 'grave', 'frost'] as const;
+export type ArtStyle = typeof ART_STYLES[number];
+export const isArtStyle = (value: unknown): value is ArtStyle => (ART_STYLES as readonly unknown[]).includes(value);

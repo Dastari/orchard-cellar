@@ -16,6 +16,9 @@ export interface UiDialogueChoice {
     readonly tone?: UiTone;
     readonly marker?: LoadedAsset;
     readonly tooltip?: string | null;
+    /** Stands at its right end: why it cannot be given yet, or that it cannot be changed later. */
+    readonly note?: string;
+    readonly disabled?: boolean;
 }
 export interface UiDialogueModel {
     readonly id: string;
@@ -62,7 +65,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     ]);
     const frame = uiWindow({ id: 'game.dialogue', title: model.speaker, frame: 'letter', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [body] });
     const scroll = frame.children[0]!;
-    const choose = (id: string) => { if (model.choices.some(choice => choice.id === id))
+    const choose = (id: string) => { if (model.choices.some(choice => choice.id === id && !choice.disabled))
         options.choose(id); };
     const finishSpeech = () => {
         if (visible >= glyphCount) return false;
@@ -96,7 +99,7 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             }
         }
         const typing = visible < glyphCount;
-        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip])]);
+        const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip, choice.note, choice.disabled])]);
         if (nextKey === choiceKey)
             return;
         choiceKey = nextKey;
@@ -112,19 +115,21 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
             return;
         }
         for (const [index, choice] of next.choices.entries()) {
-            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker ? 24 : 8, label: choice.label, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap, layout: rowLayout });
-            button.label = choice.label;
+            // A choice with a note may need a second line for it.
+            const tall = wrap || choice.note !== undefined, layout: UiStyle = tall ? { width: 'grow', shrink: 0, minHeight: height } : rowLayout;
+            const button = uiChoiceButton({ id: `dialogue:${choice.id}`, index: index + 1, trailingSpace: choice.marker ? 24 : 8, label: choice.label, disabled: choice.disabled, tone: CHOICE_TONES[choice.tone ?? 'primary'] ?? 'primary', onPress: () => choose(choice.id), wrap: tall, layout, ...(choice.note === undefined ? {} : { note: choice.note }) });
+            if (choice.note === undefined) button.label = choice.label;
             // A quest marker stands at the choice's right end.
             const marker = choice.marker ? uiSprite(choice.marker, { label: 'Quest marker', animation: Object.keys(choice.marker.metadata.animations)[0] ?? 'base', playing: true,
                 layout: { position: 'absolute', inset: { right: 4, top: options.touch ? 8 : 2 }, width: uiFixed(16), height: uiFixed(16) } }) : null;
-            const row = marker ? uiStack(rowLayout, [button, marker]) : button;
+            const row = marker ? uiStack(layout, [button, marker]) : button;
             if (options.touch) {
                 choices.append(row);
                 if (choice.tooltip)
                     choices.append(uiText(choice.tooltip, { wrap: true, layout: { width: 'grow', shrink: 0 } }));
                 continue;
             }
-            choices.append(uiTooltip([choice.label, choice.tooltip].filter(Boolean).join('\n'), row, rowLayout));
+            choices.append(uiTooltip([choice.label, choice.tooltip].filter(Boolean).join('\n'), row, layout));
         }
     };
     const handleDialogueKey = (code: string) => {

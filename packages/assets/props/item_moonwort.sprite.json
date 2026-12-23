@@ -1,0 +1,65 @@
+{
+  "name": "item_moonwort",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......0........",
+        ".....000........",
+        "....040.........",
+        "...0440..000....",
+        "..0a440..0460...",
+        "..04440...00....",
+        "..044660........",
+        "...0666300000...",
+        "...0663333351...",
+        "....033333591...",
+        "..1110035591111.",
+        ".12877118957721.",
+        "..122777588221..",
+        "...1222852221...",
+        "....11115111....",
+        ".......111......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#141c40",
+    "1": "#0c2230",
+    "2": "#3c8078",
+    "3": "#6c94c8",
+    "4": "#dcf0fc",
+    "5": "#123044",
+    "6": "#a8ccec",
+    "7": "#70b098",
+    "8": "#dcf4dc",
+    "9": "#1e5460",
+    "a": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_moonwort.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_moonwort.hd2.png"
+}

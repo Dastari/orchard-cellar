@@ -1,6 +1,8 @@
 import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
+import { ART_STYLES } from '../art-styles.js';
+import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
 import type { ObjectDefinitionId } from './object-definition.js';
@@ -109,7 +111,7 @@ interface SkillNodeDefinition extends SkillGearMetadata {
 }
 
 type SpaceGenerator = 'island' | 'mine' | 'homestead' | 'residence' | 'marlow_tent'
-  | 'cellar' | 'delve_lobby' | 'village_interior' | 'roguelike' | 'debug_flat';
+  | 'cellar' | 'delve_lobby' | 'village_interior' | 'room_plan' | 'roguelike' | 'debug_flat';
 type SpaceEnvironment = 'outdoor' | 'indoor' | 'underground';
 type SpaceAmbient = 'clock' | { readonly r: number; readonly g: number; readonly b: number };
 type SpaceAudioBed = 'estate' | 'cave' | 'homestead' | 'debug';
@@ -160,12 +162,14 @@ export interface CropContentDefinition extends WorldDefinitionBase<'crop', CropD
   readonly seedItem: `item:${string}`;
   readonly harvestItem: `item:${string}`;
   readonly asset: string;
-  readonly signAsset: string;
+  readonly signAsset?: string;
   readonly growthTicks: string;
   readonly harvestQuantity: number;
   readonly seedBuyPriceBronze: number;
   readonly harvestSellPriceBronze: number;
   readonly seasonless?: boolean;
+  /** `night`: grows only while the moon is up. `dark`: planted only in a cellar. */
+  readonly grows?: 'night' | 'dark';
   readonly tags?: readonly string[];
 }
 
@@ -467,6 +471,7 @@ export interface SpaceContentDefinition extends WorldDefinitionBase<'space', Spa
   readonly hearthInterior?: HearthInteriorContentDefinition;
   readonly hearthInteriorFloors?: readonly HearthInteriorFloorRegion[];
   readonly hearthInteriorWindows?: readonly (readonly [number,number])[];
+  readonly roomPlan?: RoomPlan;
   readonly runEntrances?: readonly SpaceRunEntrance[];
   readonly surfaces?: readonly SpaceSurfaceContentDefinition[];
   readonly decorationCollision?: readonly SpaceDecorationCollisionProfile[];
@@ -647,7 +652,8 @@ export function parseCropDefinition(value: string | unknown): CropContentDefinit
   const source = sourceFor(value, 'crop');
   const ticks = string(source.growthTicks, '$.growthTicks');
   if (!/^\d+$/u.test(ticks)) throw new ContentParseError('invalid_type', '$.growthTicks', 'expected unsigned integer text');
-  return Object.freeze({ ...base(source, 'crop'), ...(source.sourceSheetOrder === undefined ? {} : { sourceSheetOrder: integer(source.sourceSheetOrder, '$.sourceSheetOrder') }), displayName: string(source.displayName, '$.displayName'), seedItem: item(source.seedItem, '$.seedItem'), harvestItem: item(source.harvestItem, '$.harvestItem'), asset: string(source.asset, '$.asset'), signAsset: string(source.signAsset, '$.signAsset'), growthTicks: ticks, harvestQuantity: integer(source.harvestQuantity, '$.harvestQuantity', 1), seedBuyPriceBronze: integer(source.seedBuyPriceBronze, '$.seedBuyPriceBronze'), harvestSellPriceBronze: integer(source.harvestSellPriceBronze, '$.harvestSellPriceBronze'), ...(source.seasonless === undefined ? {} : { seasonless: boolean(source.seasonless, '$.seasonless') }), ...(source.tags === undefined ? {} : { tags: Object.freeze(array(source.tags, '$.tags').map((tag, index) => string(tag, `$.tags[${index}]`))) }) });
+  if (source.grows !== undefined && source.grows !== 'night' && source.grows !== 'dark') throw new ContentParseError('invalid_type', '$.grows', 'expected night or dark');
+  return Object.freeze({ ...base(source, 'crop'), ...(source.sourceSheetOrder === undefined ? {} : { sourceSheetOrder: integer(source.sourceSheetOrder, '$.sourceSheetOrder') }), displayName: string(source.displayName, '$.displayName'), seedItem: item(source.seedItem, '$.seedItem'), harvestItem: item(source.harvestItem, '$.harvestItem'), asset: string(source.asset, '$.asset'), ...(source.signAsset === undefined ? {} : { signAsset: string(source.signAsset, '$.signAsset') }), growthTicks: ticks, harvestQuantity: integer(source.harvestQuantity, '$.harvestQuantity', 1), seedBuyPriceBronze: integer(source.seedBuyPriceBronze, '$.seedBuyPriceBronze'), harvestSellPriceBronze: integer(source.harvestSellPriceBronze, '$.harvestSellPriceBronze'), ...(source.seasonless === undefined ? {} : { seasonless: boolean(source.seasonless, '$.seasonless') }), ...(source.grows === undefined ? {} : { grows: source.grows as 'night' | 'dark' }), ...(source.tags === undefined ? {} : { tags: Object.freeze(array(source.tags, '$.tags').map((tag, index) => string(tag, `$.tags[${index}]`))) }) });
 }
 
 function creaturePresentation(
@@ -1113,6 +1119,62 @@ function parseHearthInterior(value: unknown): HearthInteriorContentDefinition {
   return service === undefined ? [kind, rooms, furniture] : [kind, rooms, furniture, service];
 }
 
+function parseRoomPlan(value: unknown): RoomPlan {
+  const plan = object(value, '$.roomPlan');
+  const numbers = (entry: unknown, path: string, lengths: readonly number[]) =>
+    compactTuple(entry, path, lengths).map((number, index) => integer(number, `${path}[${index}]`, 0));
+  const oneOf = <Name extends string>(entry: unknown, path: string, names: readonly Name[]): Name => {
+    const name = string(entry, path);
+    if (!(names as readonly string[]).includes(name)) throw new ContentParseError('invalid_type', path, `expected one of ${names.join(', ')}`);
+    return name as Name;
+  };
+  const shapes = (entry: unknown, path: string) => array(entry, path).map((shape, at) => numbers(shape, `${path}[${at}]`, [3, 4]) as unknown as RoomShape);
+  const style = (entry: unknown, path: string) => entry === undefined ? {} : { style: oneOf(entry, path, ART_STYLES) };
+  const inlays = (entry: unknown, path: string) => entry === undefined ? {} : {
+    inlays: array(entry, path).map((item, index): RoomInlay => {
+      const inlay = object(item, `${path}[${index}]`);
+      return { look: oneOf(inlay.look, `${path}[${index}].look`, [...ROOM_ROUND_INLAYS, ...ROOM_LONG_INLAYS]),
+        shape: numbers(inlay.shape, `${path}[${index}].shape`, [3, 4]) as unknown as RoomShape };
+    }),
+  };
+  return Object.freeze({
+    arrival: numbers(plan.arrival, '$.roomPlan.arrival', [2]) as unknown as RoomPlan['arrival'],
+    exit: numbers(plan.exit, '$.roomPlan.exit', [2]) as unknown as RoomPlan['exit'],
+    rooms: array(plan.rooms, '$.roomPlan.rooms').map((entry, index) => {
+      const path = `$.roomPlan.rooms[${index}]`, room = object(entry, path);
+      return { id: string(room.id, `${path}.id`), shapes: shapes(room.shapes, `${path}.shapes`),
+        ...(room.solid === undefined ? {} : { solid: array(room.solid, `${path}.solid`).map((box, at) => numbers(box, `${path}.solid[${at}]`, [4]) as unknown as RoomPlan['doors'][number]['bounds']) }),
+        height: integer(room.height, `${path}.height`, 1), wall: oneOf(room.wall, `${path}.wall`, ROOM_WALLS),
+        floor: oneOf(room.floor, `${path}.floor`, ROOM_FLOORS), ...style(room.style, `${path}.style`),
+        ...(room.patches === undefined ? {} : { patches: array(room.patches, `${path}.patches`).map((item, at) => {
+          const patch = object(item, `${path}.patches[${at}]`);
+          return { floor: oneOf(patch.floor, `${path}.patches[${at}].floor`, ROOM_FLOORS), shapes: shapes(patch.shapes, `${path}.patches[${at}].shapes`) };
+        }) }), ...inlays(room.inlays, `${path}.inlays`),
+        ...(room.fittings === undefined ? {} : { fittings: array(room.fittings, `${path}.fittings`).map((item, at) => {
+          const where = `${path}.fittings[${at}]`, fitting = object(item, where);
+          return { look: oneOf(fitting.look, `${where}.look`, ROOM_FITTINGS), from: integer(fitting.from, `${where}.from`, -180), to: integer(fitting.to, `${where}.to`, -180),
+            seed: integer(fitting.seed, `${where}.seed`, 0), ...(fitting.height === undefined ? {} : { height: integer(fitting.height, `${where}.height`, 4) }) };
+        }) }) };
+    }),
+    doors: array(plan.doors, '$.roomPlan.doors').map((entry, index) => {
+      const path = `$.roomPlan.doors[${index}]`, door = object(entry, path);
+      return { bounds: numbers(door.bounds, `${path}.bounds`, [4]) as unknown as RoomPlan['doors'][number]['bounds'],
+        floor: oneOf(door.floor, `${path}.floor`, ROOM_FLOORS),
+        ...(door.posts === undefined ? {} : { posts: oneOf(door.posts, `${path}.posts`, ROOM_POSTS) }), ...style(door.style, `${path}.style`), ...inlays(door.inlays, `${path}.inlays`) };
+    }),
+    ...(plan.things === undefined ? {} : { things: array(plan.things, '$.roomPlan.things').map((entry, index) => {
+      const path = `$.roomPlan.things[${index}]`, thing = object(entry, path);
+      return { object: reference(thing.object, 'object', `${path}.object`), at: numbers(thing.at, `${path}.at`, [2]) as unknown as readonly [number, number],
+        ...(thing.up === undefined ? {} : { up: integer(thing.up, `${path}.up`, 0) }), ...style(thing.style, `${path}.style`) };
+    }) }),
+    ...(plan.lamps === undefined ? {} : { lamps: array(plan.lamps, '$.roomPlan.lamps').map((entry, index) => {
+      const path = `$.roomPlan.lamps[${index}]`, lamp = object(entry, path);
+      return { at: numbers(lamp.at, `${path}.at`, [2]) as unknown as readonly [number, number], radius: integer(lamp.radius, `${path}.radius`, 8), light: oneOf(lamp.light, `${path}.light`, ROOM_LIGHTS),
+        ...(lamp.strength === undefined ? {} : { strength: integer(lamp.strength, `${path}.strength`, 1) }), ...style(lamp.style, `${path}.style`) };
+    }) }),
+  });
+}
+
 function parseFerryDestinations(value: unknown): readonly SpaceFerryDestinationDefinition[] {
   const ids = new Set<string>();
   let homes = 0;
@@ -1170,7 +1232,7 @@ function parseSupplyCache(value: unknown): SpaceSupplyCacheDefinition {
 export function parseSpaceContentDefinition(value: string | unknown): SpaceContentDefinition {
   const source = sourceFor(value, 'space');
   const ambient = source.ambient === 'clock' ? 'clock' : (() => { const color = object(source.ambient, '$.ambient'); return { r: integer(color.r, '$.ambient.r'), g: integer(color.g, '$.ambient.g'), b: integer(color.b, '$.ambient.b') }; })();
-  return Object.freeze({ ...base(source, 'space'), spaceId: integer(source.spaceId, '$.spaceId'), name: string(source.name, '$.name'), sizeTiles: integer(source.sizeTiles, '$.sizeTiles', 1), generator: string(source.generator, '$.generator') as SpaceContentDefinition['generator'], environment: string(source.environment, '$.environment') as SpaceContentDefinition['environment'], ambient, weather: boolean(source.weather, '$.weather'), audioBed: string(source.audioBed, '$.audioBed') as SpaceContentDefinition['audioBed'], ...(source.ownerOnly === undefined ? {} : { ownerOnly: boolean(source.ownerOnly, '$.ownerOnly') }), ...(source.hearthLobby === undefined ? {} : { hearthLobby: parseHearthLobby(source.hearthLobby) }), ...(source.hearthInteriorCatalog === undefined ? {} : { hearthInteriorCatalog: parseHearthInteriorCatalog(source.hearthInteriorCatalog) }), ...(source.hearthInterior === undefined ? {} : { hearthInterior: parseHearthInterior(source.hearthInterior) }), ...(source.hearthInteriorFloors === undefined ? {} : { hearthInteriorFloors: parseHearthInteriorFloors(source.hearthInteriorFloors) }), ...(source.hearthInteriorWindows === undefined ? {} : {hearthInteriorWindows: array(source.hearthInteriorWindows,'$.hearthInteriorWindows').map((entry,index)=>compactTuple(entry,`$.hearthInteriorWindows[${index}]`,[2]).map((n)=>integer(n,'$.hearthInteriorWindows',0)) as [number,number])}), ...(source.runEntrances === undefined ? {} : { runEntrances: parseRunEntrances(source.runEntrances) }), ...(source.surfaces === undefined ? {} : { surfaces: array(source.surfaces, '$.surfaces').map((entry, index) => { const surface = object(entry, `$.surfaces[${index}]`); return { id: string(surface.id, `$.surfaces[${index}].id`), kind: string(surface.kind, `$.surfaces[${index}].kind`), tileX: integer(surface.tileX, `$.surfaces[${index}].tileX`, Number.MIN_SAFE_INTEGER), tileY: integer(surface.tileY, `$.surfaces[${index}].tileY`, Number.MIN_SAFE_INTEGER), capacity: integer(surface.capacity, `$.surfaces[${index}].capacity`, 1), footprint: surfaceFootprint(surface.footprint, `$.surfaces[${index}].footprint`) }; }) }), ...(source.decorationCollision === undefined ? {} : { decorationCollision: array(source.decorationCollision, '$.decorationCollision').map((entry, index) => decorationCollisionProfile(entry, `$.decorationCollision[${index}]`)) }), ...(source.decorationGenerator === undefined ? {} : { decorationGenerator: decorationGenerator(source.decorationGenerator, '$.decorationGenerator') }), ...(source.ferry === undefined ? {} : { ferry: parseFerryDestinations(source.ferry) }), ...(source.lodestones === undefined ? {} : { lodestones: parseLodestones(source.lodestones) }), ...(source.supplyCache === undefined ? {} : { supplyCache: parseSupplyCache(source.supplyCache) }), ...(source.landmarks === undefined ? {} : { landmarks: array(source.landmarks, '$.landmarks').map((entry, index) => { const landmark = object(entry, `$.landmarks[${index}]`); return { id: string(landmark.id, `$.landmarks[${index}].id`), label: string(landmark.label, `$.landmarks[${index}].label`), runtimeIdBase: string(landmark.runtimeIdBase, `$.landmarks[${index}].runtimeIdBase`), bounds: tileRectangle(landmark.bounds, `$.landmarks[${index}].bounds`), decorations: array(landmark.decorations, `$.landmarks[${index}].decorations`).map((rule, ruleIndex) => decorationRule(rule, `$.landmarks[${index}].decorations[${ruleIndex}]`)), ...(landmark.pathAreas === undefined ? {} : { pathAreas: array(landmark.pathAreas, `$.landmarks[${index}].pathAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].pathAreas[${areaIndex}]`)) }), ...(landmark.groundWalkableAreas === undefined ? {} : { groundWalkableAreas: array(landmark.groundWalkableAreas, `$.landmarks[${index}].groundWalkableAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].groundWalkableAreas[${areaIndex}]`)) }) }; }) }), ...(source.portals === undefined ? {} : { portals: array(source.portals, '$.portals').map((entry, index) => { const portal = object(entry, `$.portals[${index}]`); return { runtimeId: string(portal.runtimeId, `$.portals[${index}].runtimeId`), portalKind: string(portal.portalKind, `$.portals[${index}].portalKind`), fromSpace: reference(portal.fromSpace, 'space', `$.portals[${index}].fromSpace`), fromTileX: integer(portal.fromTileX, `$.portals[${index}].fromTileX`, Number.MIN_SAFE_INTEGER), fromTileY: integer(portal.fromTileY, `$.portals[${index}].fromTileY`, Number.MIN_SAFE_INTEGER), toSpace: reference(portal.toSpace, 'space', `$.portals[${index}].toSpace`), toTileX: integer(portal.toTileX, `$.portals[${index}].toTileX`, Number.MIN_SAFE_INTEGER), toTileY: integer(portal.toTileY, `$.portals[${index}].toTileY`, Number.MIN_SAFE_INTEGER) }; }) }) });
+  return Object.freeze({ ...base(source, 'space'), spaceId: integer(source.spaceId, '$.spaceId'), name: string(source.name, '$.name'), sizeTiles: integer(source.sizeTiles, '$.sizeTiles', 1), generator: string(source.generator, '$.generator') as SpaceContentDefinition['generator'], environment: string(source.environment, '$.environment') as SpaceContentDefinition['environment'], ambient, weather: boolean(source.weather, '$.weather'), audioBed: string(source.audioBed, '$.audioBed') as SpaceContentDefinition['audioBed'], ...(source.ownerOnly === undefined ? {} : { ownerOnly: boolean(source.ownerOnly, '$.ownerOnly') }), ...(source.hearthLobby === undefined ? {} : { hearthLobby: parseHearthLobby(source.hearthLobby) }), ...(source.hearthInteriorCatalog === undefined ? {} : { hearthInteriorCatalog: parseHearthInteriorCatalog(source.hearthInteriorCatalog) }), ...(source.hearthInterior === undefined ? {} : { hearthInterior: parseHearthInterior(source.hearthInterior) }), ...(source.hearthInteriorFloors === undefined ? {} : { hearthInteriorFloors: parseHearthInteriorFloors(source.hearthInteriorFloors) }), ...(source.hearthInteriorWindows === undefined ? {} : {hearthInteriorWindows: array(source.hearthInteriorWindows,'$.hearthInteriorWindows').map((entry,index)=>compactTuple(entry,`$.hearthInteriorWindows[${index}]`,[2]).map((n)=>integer(n,'$.hearthInteriorWindows',0)) as [number,number])}), ...(source.roomPlan === undefined ? {} : { roomPlan: parseRoomPlan(source.roomPlan) }), ...(source.runEntrances === undefined ? {} : { runEntrances: parseRunEntrances(source.runEntrances) }), ...(source.surfaces === undefined ? {} : { surfaces: array(source.surfaces, '$.surfaces').map((entry, index) => { const surface = object(entry, `$.surfaces[${index}]`); return { id: string(surface.id, `$.surfaces[${index}].id`), kind: string(surface.kind, `$.surfaces[${index}].kind`), tileX: integer(surface.tileX, `$.surfaces[${index}].tileX`, Number.MIN_SAFE_INTEGER), tileY: integer(surface.tileY, `$.surfaces[${index}].tileY`, Number.MIN_SAFE_INTEGER), capacity: integer(surface.capacity, `$.surfaces[${index}].capacity`, 1), footprint: surfaceFootprint(surface.footprint, `$.surfaces[${index}].footprint`) }; }) }), ...(source.decorationCollision === undefined ? {} : { decorationCollision: array(source.decorationCollision, '$.decorationCollision').map((entry, index) => decorationCollisionProfile(entry, `$.decorationCollision[${index}]`)) }), ...(source.decorationGenerator === undefined ? {} : { decorationGenerator: decorationGenerator(source.decorationGenerator, '$.decorationGenerator') }), ...(source.ferry === undefined ? {} : { ferry: parseFerryDestinations(source.ferry) }), ...(source.lodestones === undefined ? {} : { lodestones: parseLodestones(source.lodestones) }), ...(source.supplyCache === undefined ? {} : { supplyCache: parseSupplyCache(source.supplyCache) }), ...(source.landmarks === undefined ? {} : { landmarks: array(source.landmarks, '$.landmarks').map((entry, index) => { const landmark = object(entry, `$.landmarks[${index}]`); return { id: string(landmark.id, `$.landmarks[${index}].id`), label: string(landmark.label, `$.landmarks[${index}].label`), runtimeIdBase: string(landmark.runtimeIdBase, `$.landmarks[${index}].runtimeIdBase`), bounds: tileRectangle(landmark.bounds, `$.landmarks[${index}].bounds`), decorations: array(landmark.decorations, `$.landmarks[${index}].decorations`).map((rule, ruleIndex) => decorationRule(rule, `$.landmarks[${index}].decorations[${ruleIndex}]`)), ...(landmark.pathAreas === undefined ? {} : { pathAreas: array(landmark.pathAreas, `$.landmarks[${index}].pathAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].pathAreas[${areaIndex}]`)) }), ...(landmark.groundWalkableAreas === undefined ? {} : { groundWalkableAreas: array(landmark.groundWalkableAreas, `$.landmarks[${index}].groundWalkableAreas`).map((area, areaIndex) => tileRectangle(area, `$.landmarks[${index}].groundWalkableAreas[${areaIndex}]`)) }) }; }) }), ...(source.portals === undefined ? {} : { portals: array(source.portals, '$.portals').map((entry, index) => { const portal = object(entry, `$.portals[${index}]`); return { runtimeId: string(portal.runtimeId, `$.portals[${index}].runtimeId`), portalKind: string(portal.portalKind, `$.portals[${index}].portalKind`), fromSpace: reference(portal.fromSpace, 'space', `$.portals[${index}].fromSpace`), fromTileX: integer(portal.fromTileX, `$.portals[${index}].fromTileX`, Number.MIN_SAFE_INTEGER), fromTileY: integer(portal.fromTileY, `$.portals[${index}].fromTileY`, Number.MIN_SAFE_INTEGER), toSpace: reference(portal.toSpace, 'space', `$.portals[${index}].toSpace`), toTileX: integer(portal.toTileX, `$.portals[${index}].toTileX`, Number.MIN_SAFE_INTEGER), toTileY: integer(portal.toTileY, `$.portals[${index}].toTileY`, Number.MIN_SAFE_INTEGER) }; }) }) });
 }
 
 function parseSkillPassives(value: unknown, path: string): SkillNodePassives {
@@ -1343,7 +1405,7 @@ export function parseBalanceGroupDefinition(value: string | unknown): BalanceGro
 }
 
 export function compiledCropProjection(definition: CropContentDefinition) {
-  return { kind: definition.id.slice('crop:'.length), displayName: definition.displayName, seedItemKind: definition.seedItem.slice('item:'.length), harvestItemKind: definition.harvestItem.slice('item:'.length), assetKey: definition.asset, signAssetKey: definition.signAsset, growthTicks: BigInt(definition.growthTicks), harvestQuantity: definition.harvestQuantity, seedBuyPriceBronze: definition.seedBuyPriceBronze, harvestSellPriceBronze: definition.harvestSellPriceBronze, ...(definition.seasonless === undefined ? {} : { seasonless: definition.seasonless }), ...(definition.tags === undefined ? {} : { tags: definition.tags }) };
+  return { kind: definition.id.slice('crop:'.length), displayName: definition.displayName, seedItemKind: definition.seedItem.slice('item:'.length), harvestItemKind: definition.harvestItem.slice('item:'.length), assetKey: definition.asset, ...(definition.signAsset === undefined ? {} : { signAssetKey: definition.signAsset }), growthTicks: BigInt(definition.growthTicks), harvestQuantity: definition.harvestQuantity, seedBuyPriceBronze: definition.seedBuyPriceBronze, harvestSellPriceBronze: definition.harvestSellPriceBronze, ...(definition.seasonless === undefined ? {} : { seasonless: definition.seasonless }), ...(definition.grows === undefined ? {} : { grows: definition.grows }), ...(definition.tags === undefined ? {} : { tags: definition.tags }) };
 }
 
 export function compiledStatisticProjection(definition: StatisticContentDefinition) {

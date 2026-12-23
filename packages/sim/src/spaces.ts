@@ -10,7 +10,7 @@ export interface RgbColor {
   readonly b: number;
 }
 
-export type SpaceGenerator = 'island' | 'mine' | 'homestead' | 'residence' | 'marlow_tent' | 'cellar' | 'delve_lobby' | 'village_interior' | 'roguelike' | 'debug_flat';
+export type SpaceGenerator = 'island' | 'mine' | 'homestead' | 'residence' | 'marlow_tent' | 'cellar' | 'delve_lobby' | 'village_interior' | 'room_plan' | 'roguelike' | 'debug_flat';
 export type SpaceEnvironment = 'outdoor' | 'indoor' | 'underground';
 
 export interface SpaceRunEntrance {
