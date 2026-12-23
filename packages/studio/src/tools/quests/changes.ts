@@ -1,7 +1,7 @@
 import type { SupportedContentDefinition } from '@orchard/sim';
 import type { DefinitionDiff } from '../items/contracts.js';
 
-const PARTS: readonly (readonly [RegExp, string])[] = [[/[.]goals/u, 'goals'], [/reward|chooseOne/u, 'rewards'], [/[.]lines/u, 'ways on'], [/onStart|onEnter|onAbandon|effects|moments/u, 'what happens'], [/^title|summary|[.]title|[.]text/u, 'words'], [/^giver|prerequisites|offerWhen/u, 'who asks, and when']];
+const PARTS: readonly (readonly [RegExp, string])[] = [[/[.]talks|^offer(?!When)/u, 'what people say'], [/[.]goals/u, 'goals'], [/reward|chooseOne/u, 'rewards'], [/[.]lines/u, 'ways on'], [/onStart|onEnter|onAbandon|effects|moments/u, 'what happens'], [/^title|summary|[.]title|[.]text/u, 'words'], [/^giver|prerequisites|offerWhen/u, 'who asks, and when']];
 /** What a change does to a quest, in a line: "2 stages, was 1" or "Goals, rewards". */
 export function questChangeWords(diff: DefinitionDiff): string {
   const { before: was, after: now } = diff; if (was?.kind === 'quest' && now?.kind === 'quest' && was.stages.length !== now.stages.length) return `${now.stages.length} ${now.stages.length === 1 ? 'stage' : 'stages'}, was ${was.stages.length}`;

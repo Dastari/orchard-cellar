@@ -1,7 +1,8 @@
 import { validateQuestObjective } from '../quest-objective-rules.js';
 import {
-  MAX_QUEST_EFFECTS_PER_STEP, MAX_QUEST_GOALS_PER_STAGE, MAX_QUEST_LINES_PER_STAGE, MAX_QUEST_STAGES,
-  type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage,
+  MAX_QUEST_ANSWERS_PER_PAGE, MAX_QUEST_EFFECTS_PER_STEP, MAX_QUEST_GOALS_PER_STAGE, MAX_QUEST_LINES_PER_STAGE, MAX_QUEST_PAGES_PER_TALK, MAX_QUEST_STAGES, MAX_QUEST_TALKS_PER_STAGE,
+  QUEST_TALK_MENU,
+  type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage, type QuestTalk, type QuestTalkAnswer,
 } from './model.js';
 
 export type QuestIssueCode =
@@ -17,6 +18,8 @@ export interface QuestIssue {
   readonly at?: string;
   readonly line?: string;
   readonly goal?: string;
+  /** The talk it is in. */
+  readonly talk?: string;
   readonly message: string;
 }
 
@@ -32,14 +35,14 @@ export interface QuestCheckWorld {
   readonly guildRank?: (guildId: string, rank: string) => boolean;
   /** Whether a quest has this ending. */
   readonly questEnding?: (questId: string, endingId: string) => boolean;
-  /** Every answer some talk offers for this quest. */
+  /** Answers that something beside the quest's own talk offers. Absent: nobody knows, and nothing is said about missing ones. */
   readonly offeredChoices?: ReadonlySet<string>;
   /** Every memory some quest, talk or object writes. */
   readonly writtenMemories?: ReadonlySet<string>;
 }
 
 type Add = (issue: Omit<QuestIssue, 'severity'> & { readonly severity?: QuestIssue['severity'] }) => void;
-type Where = Pick<QuestIssue, 'at' | 'line' | 'goal'>;
+type Where = Pick<QuestIssue, 'at' | 'line' | 'goal' | 'talk'>;
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** Two lines of which one always fits, such as "has the key" and "has not the key". */
@@ -130,6 +133,36 @@ function reach(from: Iterable<string>, next: (id: string) => Iterable<string>): 
   return seen;
 }
 
+const pullOf = ({ pulls }: QuestTalkAnswer): string | undefined => pulls === undefined ? undefined : pulls.kind === 'choice' ? `choice ${pulls.choiceId}` : pulls.kind;
+const answersOf = (talk: QuestTalk): readonly QuestTalkAnswer[] => talk.pages.flatMap(({ answers }) => answers);
+/** One talk: every page is there and can be reached, and every answer does something that can be done where it stands. */
+function checkTalk(talk: QuestTalk, stage: QuestStage | undefined, world: QuestCheckWorld, add: Add): void {
+  const where = { ...(stage === undefined ? {} : { at: stage.id }), talk: talk.id }, pages = new Map(talk.pages.map((page) => [page.id, page])), [first] = talk.pages;
+  if (world.has?.('npc', talk.npcId.toString()) === false) add({ code: 'missing_reference', ...where, message: `is said by person ${talk.npcId}, who is not there` });
+  if (first === undefined) { add({ code: 'dead_end', ...where, message: `the talk ${talk.id} has no page` }); return; }
+  if (pages.size !== talk.pages.length || talk.pages.some(({ answers }) => new Set(answers.map(({ id }) => id)).size !== answers.length)) add({ code: 'duplicate_id', ...where, message: `the talk ${talk.id} uses a name twice` });
+  if (talk.pages.length > MAX_QUEST_PAGES_PER_TALK) add({ code: 'too_many', ...where, message: `the talk ${talk.id} has ${talk.pages.length} pages; ${MAX_QUEST_PAGES_PER_TALK} are allowed` });
+  talk.conditions?.forEach((condition) => checkCondition(condition, world, add, where));
+  const next = (answers: readonly QuestTalkAnswer[]) => answers.flatMap(({ to }) => to === undefined || to === QUEST_TALK_MENU ? [] : [to]), answers = (id: string) => pages.get(id)?.answers ?? [];
+  // After an answer that moves the quest, the talk goes on, but nothing in it counts any more.
+  const seen = reach([first.id], (id) => next(answers(id))), counts = reach([first.id], (id) => next(answers(id).filter(({ pulls }) => pulls === undefined)));
+  for (const page of talk.pages) {
+    if (!seen.has(page.id)) add({ code: 'unreachable', ...where, severity: 'warning', message: `no answer leads to the page ${page.id}` });
+    if (page.answers.length > MAX_QUEST_ANSWERS_PER_PAGE) add({ code: 'too_many', ...where, message: `the page ${page.id} has ${page.answers.length} answers; ${MAX_QUEST_ANSWERS_PER_PAGE} are allowed` });
+    page.variants?.forEach(({ conditions }) => conditions.forEach((condition) => checkCondition(condition, world, add, where)));
+    for (const answer of page.answers) {
+      const { pulls, effects = [], to } = answer;
+      answer.conditions?.forEach((condition) => checkCondition(condition, world, add, where));
+      checkEffects(effects, world, add, where);
+      if (to !== undefined && to !== QUEST_TALK_MENU && !pages.has(to)) add({ code: 'missing_target', ...where, message: `the answer ${answer.id} leads to ${to}, which is not there` });
+      if (effects.length > MAX_QUEST_EFFECTS_PER_STEP) add({ code: 'too_many', ...where, message: `the answer ${answer.id} does ${effects.length} things at once; ${MAX_QUEST_EFFECTS_PER_STEP} are allowed` });
+      const fits = stage === undefined ? effects.length === 0 && (pulls === undefined || pulls.kind === 'accept') : pulls === undefined || stage.lines.some(({ trigger }) => pulls.kind === 'choice' ? trigger.kind === 'choice' && trigger.choiceId === pulls.choiceId : trigger.kind === pulls.kind);
+      if (!fits) add({ code: 'choice_unknown', ...where, message: stage === undefined ? `the answer ${answer.id} can only take the quest or lead on, because the quest has not begun` : `the answer ${answer.id} pulls a line that this stage does not have` });
+      if ((pulls !== undefined || effects.length > 0) && seen.has(page.id) && !counts.has(page.id)) add({ code: 'never_tried', ...where, severity: 'error', message: `the answer ${answer.id} comes after the quest has moved on, so nobody sees it` });
+    }
+  }
+}
+
 /** Everything that would leave a player stuck, or never be seen. Studio shows it, and publishing refuses the errors. */
 export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}): readonly QuestIssue[] {
   const issues: QuestIssue[] = [], add: Add = (issue) => { issues.push({ ...issue, severity: issue.severity ?? 'error' }); };
@@ -142,12 +175,18 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
   graph.offerWhen?.forEach((condition) => checkCondition(condition, world, add, {}));
   checkEffects([...graph.onStart ?? [], ...graph.onAbandon ?? []], world, add, {});
 
+  const talks = [...graph.offer === undefined ? [] : [{ talk: graph.offer, stage: undefined }], ...graph.stages.flatMap((stage) => (stage.talks ?? []).map((talk) => ({ talk, stage })))];
+  for (const { talk, stage } of talks) checkTalk(talk, stage, world, add);
+  for (const id of new Set(talks.map(({ talk }) => talk.id).filter((id, index, all) => all.indexOf(id) !== index))) add({ code: 'duplicate_id', talk: id, message: `two talks have the name ${id}` });
+  if (graph.offer !== undefined && !answersOf(graph.offer).some(({ pulls }) => pulls?.kind === 'accept')) add({ code: 'choice_not_offered', talk: graph.offer.id, message: 'the offer has no answer that takes the quest' });
+
   const lineIds = new Set<string>(), usedChoices = new Set<string>();
   for (const stage of graph.stages) {
     const at = stage.id, required = stage.goals.filter((goal) => goal.optional !== true);
     if (stage.goals.length > MAX_QUEST_GOALS_PER_STAGE) add({ code: 'too_many', at, message: `has ${stage.goals.length} goals; ${MAX_QUEST_GOALS_PER_STAGE} are allowed` });
     if (stage.lines.length > MAX_QUEST_LINES_PER_STAGE) add({ code: 'too_many', at, message: `has ${stage.lines.length} lines; ${MAX_QUEST_LINES_PER_STAGE} are allowed` });
     if (new Set(stage.goals.map(({ id }) => id)).size !== stage.goals.length) add({ code: 'duplicate_id', at, message: 'has two goals with the same name' });
+    if ((stage.talks?.length ?? 0) > MAX_QUEST_TALKS_PER_STAGE) add({ code: 'too_many', at, message: `has ${stage.talks?.length} talks; ${MAX_QUEST_TALKS_PER_STAGE} are allowed` });
     if (stage.need !== undefined && (!Number.isInteger(stage.need) || stage.need < 0 || stage.need > required.length)) add({ code: 'impossible_goal', at, message: `needs ${stage.need} of ${required.length} goals` });
     stage.goals.forEach((goal) => checkGoal(goal, world, add, { at, goal: goal.id }));
     checkEffects([...stage.onEnter ?? [], ...(stage.moments ?? []).flatMap((moment) => moment.effects)], world, add, { at });
@@ -179,7 +218,8 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
       }
       if (line.trigger.kind === 'choice') {
         usedChoices.add(line.trigger.choiceId);
-        if (world.offeredChoices?.has(line.trigger.choiceId) === false) add({ code: 'choice_not_offered', ...where, message: `waits for the answer ${line.trigger.choiceId}, which no talk offers` });
+        const pull = `choice ${line.trigger.choiceId}`;
+        if (world.offeredChoices?.has(line.trigger.choiceId) === false && !(stage.talks ?? []).flatMap(answersOf).some((answer) => pullOf(answer) === pull)) add({ code: 'choice_not_offered', ...where, message: `waits for the answer ${line.trigger.choiceId}, which no talk offers` });
       }
     }
   }

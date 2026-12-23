@@ -2,7 +2,7 @@ import { checkQuestGraph, type QuestCheckWorld } from '../quest-engine/check.js'
 import { questGraphFromContent } from '../quest-engine/content.js';
 import { QUEST_COUNTERS_ASLEEP, questBeyondToday } from '../quest-engine/playable.js';
 import type { SupportedContentDefinition } from './definitions.js';
-import { questContentEffects, questContentGoals, type QuestContentDefinition } from './quest-definition.js';
+import { questContentEffects, questContentGoals, questContentTalks, type QuestContentDefinition } from './quest-definition.js';
 import type { ContentValidationIssue } from './validate.js';
 
 type Content = ReadonlyMap<string, SupportedContentDefinition>;
@@ -20,6 +20,8 @@ export function questCheckWorld(byId: Content): QuestCheckWorld {
       return byId.has(kind === 'item' || kind === 'quest' ? `${kind}:${id}` : id);
     },
     countable: ({ statisticKind, subjectKind }) => statisticKind === 'quest_actions' ? actions.has(subjectKind) : !QUEST_COUNTERS_ASLEEP.has(statisticKind) && byId.get(`statistic:${statisticKind}`)?.kind === 'statistic',
+    // What a person says to everybody can take a quest and hand it in, and knows no other answer.
+    offeredChoices: new Set(),
     questEnding: (questId, endingId) => { const quest = byId.get(`quest:${questId}`); return quest?.kind === 'quest' && quest.endings.some(({ id }) => id === endingId); },
   };
 }
@@ -35,12 +37,18 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
 
   const goals = questContentGoals(quest);
   for (const { goal, path } of goals) if (goal.kind === 'talk') goal.npcs.forEach((npc, index) => unresolved(npc, 'npc', `${path}.npcs[${index}]`));
+  for (const { talk, path } of questContentTalks(quest)) {
+    unresolved(talk.npc, 'npc', `${path}.npc`);
+    const npc = byId.get(talk.npc), own = npc?.kind === 'npc' ? byId.get(npc.dialogue ?? '') : undefined, first = own?.kind === 'dialogue' ? own.nodes.find(({ id }) => id === own.initialNodeId) : undefined;
+    if (npc?.kind === 'npc' && first?.mode !== 'dialogue') add('invalid_quest', `${npc.displayName} has no menu to put a talk into`, `${path}.npc`);
+  }
   // A person who is missing was named above, with the words of the content.
   const graph = questGraphFromContent(quest, (id) => { const npc = byId.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }), world = questCheckWorld(byId);
   for (const found of checkQuestGraph(graph, { ...world, has: (kind, id) => kind === 'npc' || world.has!(kind, id) })) {
     const s = quest.stages.findIndex(({ id }) => id === found.at), stage = quest.stages[s];
-    const path = stage === undefined ? found.at === undefined ? 'stages' : `endings[${quest.endings.findIndex(({ id }) => id === found.at)}]`
+    const path = stage === undefined ? found.at === undefined ? found.talk === undefined ? 'stages' : 'offer' : `endings[${quest.endings.findIndex(({ id }) => id === found.at)}]`
       : found.goal !== undefined ? `stages[${s}].goals[${stage.goals.findIndex(({ id }) => id === found.goal)}]`
+        : found.talk !== undefined ? `stages[${s}].talks[${(stage.talks ?? []).findIndex(({ id }) => id === found.talk)}]`
         : found.line !== undefined ? `stages[${s}].lines[${stage.lines.findIndex(({ id }) => id === found.line)}]` : `stages[${s}]`;
     if (found.message.startsWith('objective ') && found.message.includes('.npcIds must contain')) continue;
     add(found.code === 'missing_reference' ? 'unresolved_reference' : 'invalid_quest', `${found.at ?? quest.title}: ${found.message}`, path, found.severity);

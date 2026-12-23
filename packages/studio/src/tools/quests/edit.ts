@@ -11,7 +11,7 @@ const KEEP_EMPTY = ['goals', 'lines', 'items', 'experience'] as const;
 const clean = <T extends object>(value: T): T => ({ ...tidy(value), ...Object.fromEntries(KEEP_EMPTY.filter(key => Array.isArray((value as Record<string, unknown>)[key])).map(key => [key, (value as Record<string, unknown>)[key]])) });
 
 /** Every name in use: goals, lines, stages and endings share one book, so nothing can be mistaken for another. */
-function names(quest: Quest): Set<string> { return new Set([...quest.stages.flatMap(stage => [stage.id, ...stage.goals.map(({ id }) => id), ...stage.lines.map(({ id }) => id), ...(stage.moments ?? []).map(({ id }) => id)]), ...quest.endings.map(({ id }) => id)]); }
+function names(quest: Quest): Set<string> { return new Set([...quest.stages.flatMap(stage => [stage.id, ...stage.goals.map(({ id }) => id), ...stage.lines.map(({ id }) => id), ...(stage.moments ?? []).map(({ id }) => id), ...(stage.talks ?? []).map(({ id }) => id)]), ...quest.endings.map(({ id }) => id), ...(quest.offer ? [quest.offer.id] : [])]); }
 export function freeName(quest: Quest, wish: string): string { const used = names(quest), base = wish.toLowerCase().replace(/[^a-z0-9]+/gu, '_').replace(/^[^a-z]+|_+$/gu, '') || 'part'; if (!used.has(base)) return base; for (let next = 2; ; next += 1) if (!used.has(`${base}_${next}`)) return `${base}_${next}`; }
 
 export const changeQuest = (quest: Quest, part: Partial<Pick<Quest, 'title' | 'summary' | 'giver' | 'prerequisites' | 'onStart' | 'onAbandon' | 'offerWhen'>>): Quest => clean({ ...quest, ...part });

@@ -48,18 +48,20 @@ export function uiFolderTabs(options: { readonly id?: string; readonly tabs: rea
   }));
 }
 
-/** A dialogue or menu choice: the peach button face, a number key badge and left-set wording. */
-export function uiChoiceButton(options: { readonly id?: string; readonly icon?: UiKitIconName; readonly index?: number; readonly trailingSpace?: number; readonly wrap?: boolean; readonly label: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
+/** A dialogue or menu choice: the peach button face, a number key badge and left-set wording. A note stands at its right end, or below the words where there is no room; it needs `wrap`. */
+export function uiChoiceButton(options: { readonly id?: string; readonly icon?: UiKitIconName; readonly index?: number; readonly trailingSpace?: number; readonly wrap?: boolean; readonly label: string; readonly note?: string; readonly tone?: 'primary' | 'success' | 'danger'; readonly disabled?: boolean; readonly onPress: () => void; readonly layout?: UiStyle }): UiElement {
   const leading = options.index !== undefined ? 24 : options.icon ? 21 : 8;
   const trailing = options.trailingSpace ?? 8;
   const { lineHeight } = UI_TEXT_METRICS.body;
   const wrappedLines = (label: string, width: number) => uiTextLines(label, width - leading - trailing, 'body');
+  const { note } = options, wide = (text: string): number => measurePixelText(text, 1, UI_TEXT_METRICS.body.font);
+  const beside = (label: string, width: number): boolean => note === undefined || leading + wide(label) + 16 + wide(note) + trailing <= width;
+  const wordLines = (label: string, width: number): number => beside(label, width) ? wrappedLines(label, width).length : wrappedLines(label, width).length + wrappedLines(note!, width).length;
   const hooks = pressHooks(options.onPress, () => node.disabled !== true);
-  const node: UiElement = new UiElement({ id: options.id, kind: 'button', label: options.index !== undefined ? `${options.index}. ${options.label}` : options.label, focusable: true, disabled: options.disabled, pointerMode: 'capture',
+  const node: UiElement = new UiElement({ id: options.id, kind: 'button', label: [options.index !== undefined ? `${options.index}. ${options.label}` : options.label, note].filter(Boolean).join(' - '), focusable: true, disabled: options.disabled, pointerMode: 'capture',
     props: { tone: options.tone ?? 'primary', buttonSurface: true, label: options.label }, style: { height: options.wrap ? 'fit' : uiFixed(18), alignSelf: 'stretch', shrink: 0, ...options.layout }, ...hooks,
     measure: options.wrap ? (element, available) => {
-      const lines = wrappedLines(String(element.props['label'] ?? options.label), available.width);
-      const height = lines.length * lineHeight + 10;
+      const height = wordLines(String(element.props['label'] ?? options.label), available.width) * lineHeight + 10;
       return { min: { width: 0, height }, preferred: { width: available.width, height } };
     } : undefined,
     paint(element, { context, art, hovered, focused }) {
@@ -67,18 +69,21 @@ export function uiChoiceButton(options: { readonly id?: string; readonly icon?: 
       // Label and tone are live props so hosts can relabel a retained button.
       const tone = (element.props['tone'] as 'primary' | 'success' | 'danger' | undefined) ?? 'primary', label = String(element.props['label'] ?? options.label);
       // A tall row for a finger still shows a compact button, in its middle.
-      const words = options.wrap ? wrappedLines(label, element.rect.width).length : 1, tall = Math.min(Math.max(24, words * lineHeight + 10), element.rect.height), r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - tall) / 2), height: tall };
+      const words = options.wrap ? wordLines(label, element.rect.width) : 1, tall = Math.min(Math.max(24, words * lineHeight + 10), element.rect.height), r = { ...element.rect, y: element.rect.y + Math.floor((element.rect.height - tall) / 2), height: tall };
       const state = element.disabled ? 'disabled' : hooks.pressed() ? 'pressed' : 'idle', drop = hooks.pressed() ? 1 : 0;
       paintUiSkin(context, art.skin.button, `${element.disabled ? 'muted' : tone}.md.chamfered.${state}`, r);
       const ink = tone === 'primary' && !element.disabled ? INK : '#fff6e0';
       const text = label;
-      const lines = options.wrap ? wrappedLines(text, r.width)
+      const inside = beside(label, r.width), below = note === undefined || inside ? [] : wrappedLines(note, r.width);
+      const lines = options.wrap ? [...wrappedLines(text, r.width), ...below]
         : [fitPixelText(text, r.width - leading - trailing, 1, art.pixel.font)];
       const labelY = r.y + Math.floor((r.height - 8 - (lines.length - 1) * lineHeight) / 2) + drop;
       let x = r.x + 8;
       if (options.index !== undefined) { drawPixelText(context, art.pixel, `${options.index}.`, x, labelY, { font: 'bold', color: tone === 'primary' && !element.disabled ? '#7a2c1c' : ink }); x += 16; }
       else if (options.icon) { paintUiKitIcon(context, art, options.icon, x, labelY - 1, tone === 'primary' && !element.disabled ? '#7a2c1c' : ink); x += 13; }
-      for (const [i, line] of lines.entries()) drawPixelText(context, art.pixel, line, x, labelY + i * lineHeight, { color: ink });
+      const soft = tone === 'primary' && !element.disabled ? '#7a2c1c' : ink;
+      for (const [i, line] of lines.entries()) drawPixelText(context, art.pixel, line, x, labelY + i * lineHeight, { color: i < lines.length - below.length ? ink : soft });
+      if (note !== undefined && inside) drawPixelText(context, art.pixel, note, r.x + r.width - trailing - wide(note), labelY, { color: soft });
       if ((hovered || focused) && !element.disabled) paintUiSkin(context, art.skin.button, `outline.md.chamfered.${state}.${focused ? 'white' : 'gold'}`, r);
     } });
   return node;

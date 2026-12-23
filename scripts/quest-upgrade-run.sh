@@ -112,7 +112,8 @@ run() {
 (cd "$root" && node node_modules/tsx/dist/cli.mjs scripts/quest-upgrade-island.ts "$work/island.json")
 publish "$baseline"
 run before
-snapshot before ''
+# The runs themselves, when the world of before already keeps them.
+if git -C "$root" grep -q player_quest_run "$baseline" -- packages/world/src; then snapshot before player_quest_run; else snapshot before ''; fi
 publish "$candidate"
 snapshot after player_quest_run
 run updated

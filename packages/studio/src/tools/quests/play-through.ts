@@ -1,16 +1,17 @@
 import type { ContentRegistry, SupportedContentDefinition } from '@orchard/sim';
 import { supplyGraph } from '@orchard/sim/living/supply';
 import {
-  checkQuestGraph, chooseInQuest, handInQuest, openQuestChoices, playQuestRoad, questBeyondToday, questCheckWorld, questDefinitionIssues, questGoalViews, questGraphFromContent, questRoads, questStage, QuestPlayer, refreshQuest, settleQuest, startQuest,
+  answerInQuestTalk, checkQuestGraph, chooseInQuest, handInQuest, openQuestChoices, openQuestTalks, questTalkPage, playQuestRoad, questBeyondToday, questCheckWorld, questDefinitionIssues, questGoalViews, questGraphFromContent, questRoads, questStage, QuestPlayer, refreshQuest, settleQuest, startQuest,
   type QuestAnswer, type QuestContentDefinition, type QuestGraph, type QuestIssue, type QuestIssueCode, type QuestRun, type QuestStep,
 } from '@orchard/sim/quest-engine';
 import { ASKED } from './board.js';
+import { answersOf } from './own-talk.js';
 import { talkGaps } from './talk.js';
 import { plain, stageTitle, type QuestWords } from './words.js';
 
 type Content = ReadonlyMap<string, SupportedContentDefinition>;
 /** Something to mend: `at` is the card it is on, `mark` the word on that card. */
-export interface QuestFault { readonly at?: string; readonly line?: string; readonly mark: string; readonly title: string; readonly words: string; /** Without it the quest cannot go live. */ readonly stops: boolean; readonly mend?: 'talk' }
+export interface QuestFault { readonly at?: string; readonly line?: string; /** The talk of the quest it is in. */ readonly talk?: string; readonly mark: string; readonly title: string; readonly words: string; /** Without it the quest cannot go live. */ readonly stops: boolean; readonly mend?: 'talk' }
 export interface QuestRoadPlayed { readonly lines: readonly string[]; readonly name: string; readonly ends: string; readonly pays: string; readonly good: boolean }
 export interface QuestPlayedThrough { readonly faults: readonly QuestFault[]; readonly roads: readonly QuestRoadPlayed[]; /** False when there are more roads than were walked. */ readonly complete: boolean; readonly endings: number }
 
@@ -29,7 +30,17 @@ const MARKS: Readonly<Record<QuestIssueCode, string>> = {
 /** What an issue means for the person who writes the quest, and what to do about it. */
 function said(issue: QuestIssue, quest: QuestContentDefinition, words: QuestWords): string {
   const stage = quest.stages.find(({ id }) => id === issue.at), goal = stage?.goals.find(({ id }) => id === issue.goal);
+  if (issue.talk !== undefined) switch (issue.code) {
+    case 'choice_not_offered': return 'No answer of the offer takes the quest, so nobody can say yes.';
+    case 'choice_unknown': return stage ? 'An answer takes a way that this stage does not have.' : 'An answer does something before the quest has begun. It can only take the quest or lead on.';
+    case 'never_tried': return 'An answer does something after the quest has moved on, so nobody sees it. Let it happen on the way, or before.';
+    case 'unreachable': return 'No answer leads to one of the letters.';
+    case 'missing_target': return 'An answer leads to a letter that is gone.';
+    case 'too_many': return 'There is too much in one talk. Make two of it.';
+    default: break;
+  }
   switch (issue.code) {
+    case 'choice_not_offered': return 'One way waits for an answer that nobody can give. Choose this way for an answer in the talk of this stage.';
     case 'dead_end': return 'No line leads on from here. Pull a line from it to the next stage, or to an ending.';
     case 'unreachable': return 'No line leads here, so no player ever sees it. Pull a line to it.';
     case 'no_way_out': return 'From here no ending can be reached. Join it to one.';
@@ -48,7 +59,7 @@ function said(issue: QuestIssue, quest: QuestContentDefinition, words: QuestWord
   }
 }
 const GONE = /surface item must|slot exceeds|resource (?:id|tile)/u;
-const gone = (message: string): string => message.includes('surface item must') ? 'What lies on the table is not what the goal asks for.' : message.includes('slot exceeds') ? 'The table has no such place for it.' : GONE.test(message) ? 'What only this player can see lies outside its place.' : `It names something that is not in the game: ${plain(message.split(': ').at(-1)!)}.`;
+const gone = (message: string): string => message.includes('has no menu') ? `${message}. Choose somebody one can speak with.` : message.includes('surface item must') ? 'What lies on the table is not what the goal asks for.' : message.includes('slot exceeds') ? 'The table has no such place for it.' : GONE.test(message) ? 'What only this player can see lies outside its place.' : `It names something that is not in the game: ${plain(message.split(': ').at(-1)!)}.`;
 /** Everything wrong with a quest as it is now, the worst first. */
 export function questFaults(quest: QuestContentDefinition, content: Content, live: ContentRegistry, words: QuestWords): readonly QuestFault[] {
   const graph = graphOf(quest, content), got = supplies(live), given = new Set([...graph.onStart ?? [], ...graph.stages.flatMap(stage => [...stage.onEnter ?? [], ...stage.lines.flatMap(line => line.effects ?? [])])].flatMap(effect => effect.kind === 'giveItems' ? effect.items.map(({ itemKind }) => itemKind) : effect.kind === 'placeSurfaceItem' ? [effect.itemKind] : []));
@@ -56,9 +67,9 @@ export function questFaults(quest: QuestContentDefinition, content: Content, liv
   const people = [...content.values()].filter(entry => entry.kind === 'npc'), talk = [...content.values()].filter(entry => entry.kind === 'dialogue');
   const gaps = talkGaps({ npcs: new Map(people.map(entry => [entry.id, entry])), dialogues: new Map(talk.map(entry => [entry.id, entry])) }, quest), giver = words.person(quest.giver);
   // The drawing is checked above; this is what the rest of the content says of it.
-  const rest = questDefinitionIssues(quest, content).filter(({ code, path = '' }) => code === 'invalid_world_definition' || /^(?:giver|prerequisites)|npcs\[|surfaceId|[.]slot$|ownResource|moments/u.test(path));
+  const rest = questDefinitionIssues(quest, content).filter(({ code, path = '' }) => code === 'invalid_world_definition' || /^(?:giver|prerequisites)|npcs\[|[.]npc$|surfaceId|[.]slot$|ownResource|moments/u.test(path));
   const faults: QuestFault[] = [
-    ...issues.map((issue): QuestFault => ({ ...(issue.at === undefined ? {} : { at: issue.at }), ...(issue.line === undefined ? {} : { line: issue.line }), mark: MARKS[issue.code], title: `${MARKS[issue.code]}: ${issue.at === undefined ? quest.title : stageTitle(quest, issue.at)}`, words: said(issue, quest, words), stops: issue.severity === 'error' })),
+    ...issues.map((issue): QuestFault => ({ ...(issue.at === undefined ? issue.talk === undefined ? {} : { at: ASKED } : { at: issue.at }), ...(issue.talk === undefined ? {} : { talk: issue.talk }), ...(issue.line === undefined ? {} : { line: issue.line }), ...(issue.code === 'choice_not_offered' && issue.talk === undefined ? { mend: 'talk' as const } : {}), mark: MARKS[issue.code], title: `${MARKS[issue.code]}: ${issue.at === undefined ? quest.title : stageTitle(quest, issue.at)}`, words: said(issue, quest, words), stops: issue.severity === 'error' })),
     ...questBeyondToday(graph).map((what): QuestFault => ({ mark: 'Not yet', title: 'The game cannot play this yet', words: `It uses ${what.replaceAll('"', '')}.`, stops: true })),
     ...rest.map((issue): QuestFault => { const at = /^stages\[(\d+)\]/u.exec(issue.path ?? '')?.[1], stage = at === undefined ? undefined : quest.stages[Number(at)]; return { at: stage?.id ?? ASKED, mark: 'Not there', title: `${GONE.exec(issue.message) ? 'Does not fit' : 'Not there'}: ${stage ? stageTitle(quest, stage.id) : quest.title}`, words: gone(issue.message), stops: issue.severity === 'error' }; }),
     ...(gaps.length === 0 ? [] : [{ at: ASKED, mark: 'No talk', title: `Not in the talk: ${quest.title}`, words: gaps.length === 2 ? `${giver} does not speak of this quest yet, so nobody can take it.` : gaps[0] === 'accept' ? 'No answer in a talk takes this quest.' : 'No answer in a talk hands this quest in.', stops: true, mend: 'talk' as const }]),
@@ -71,14 +82,14 @@ export function playThrough(quest: QuestContentDefinition, content: Content, liv
   const graph = graphOf(quest, content), { roads, complete } = questRoads(graph), forks = new Map(quest.stages.map(stage => [stage.id, stage.lines.length > 1]));
   const played = roads.map((road): QuestRoadPlayed => {
     const ending = quest.endings.find(({ id }) => id === road.ending), option = ending?.chooseOne?.[0]?.id, { run, stuckAt } = playQuestRoad(graph, road, option), good = stuckAt === undefined && road.ending !== undefined && run.ending === road.ending;
-    const turns = road.lines.flatMap(id => { const stage = quest.stages.find(({ lines }) => lines.some(line => line.id === id)), line = stage?.lines.find(entry => entry.id === id); return stage && line && forks.get(stage.id) ? [words.way(line) ?? `On to ${stageTitle(quest, line.to)}`] : []; });
+    const turns = road.lines.flatMap(id => { const stage = quest.stages.find(({ lines }) => lines.some(line => line.id === id)), line = stage?.lines.find(entry => entry.id === id); return stage && line && forks.get(stage.id) ? [words.way(line, quest) ?? `On to ${stageTitle(quest, line.to)}`] : []; });
     return { lines: road.lines, name: turns.length ? turns.join(', then ') : 'The way through', good, ends: good ? stageTitle(quest, road.ending!) : `Stops at ${stageTitle(quest, road.stages.at(-1) ?? quest.start)}`, pays: ending?.reward ? words.reward(ending.reward).map(({ text }) => text).join(', ') : '' };
   });
   return { faults: questFaults(quest, content, live, words), roads: played, complete, endings: new Set(roads.flatMap(({ ending }) => ending ?? [])).size };
 }
 
 /** What one can do next when walking a quest oneself. */
-export interface QuestWalkAct { readonly id: string; readonly label: string; readonly words: string; readonly kind: 'goal' | 'handIn' | 'choice' | 'condition' }
+export interface QuestWalkAct { readonly id: string; readonly label: string; readonly words: string; readonly kind: 'goal' | 'handIn' | 'choice' | 'condition' | 'say' }
 /** A pretended player who does one thing at a time, with the engine the world uses. */
 export class QuestWalk {
   readonly player = new QuestPlayer(); readonly graph: QuestGraph; #run: QuestRun | null = null; #tick = 1n;
@@ -97,19 +108,29 @@ export class QuestWalk {
     const before = this.#run?.stage; this.#run = settleQuest(this.graph, this.#run, step, () => this.player.facts, this.#tick, ({ effects, run }) => { this.#run = run; effects.forEach(effect => this.player.carryOut(effect)); });
     if (before !== undefined && this.over) this.told.push(`Ends: ${stageTitle(this.quest, this.run.ending!)}.`); else if (before !== undefined && before !== this.run.stage) this.told.push(`Now: ${stageTitle(this.quest, this.run.stage)}.`);
   }
+  #place() { return { graph: this.graph, run: this.run, offered: false }; }
+  /** Everything one can say now that does something. */
+  #sayings(): readonly QuestWalkAct[] {
+    return openQuestTalks(this.#place(), this.player.facts).flatMap(({ talk }) => talk.pages.flatMap(page => {
+      const shown = new Set(questTalkPage(this.#place(), talk.id, page.id, this.player.facts)?.answers.flatMap(({ id, lacks }) => lacks === undefined ? [id] : [])), npc = this.quest.stages.flatMap(({ talks = [] }) => talks).find(({ id }) => id === talk.id)!.npc;
+      return page.answers.filter(answer => shown.has(answer.id) && (answer.pulls !== undefined || answer.effects !== undefined)).map((answer): QuestWalkAct => ({ id: `say.${talk.id}.${page.id}.${answer.id}`, label: answer.label, words: `Say this to ${this.words.person(npc)}`, kind: 'say' }));
+    }));
+  }
   acts(): readonly QuestWalkAct[] {
     if (this.over) return []; const stage = this.quest.stages.find(({ id }) => id === this.run.stage), done = new Set(this.#views().flatMap(({ goal, state }) => state === 'done' ? [goal.id] : [])); if (!stage) return [];
-    const open = stage.goals.filter(goal => !done.has(goal.id)), ready = open.every(goal => goal.optional === true), offered = new Set(openQuestChoices(this.graph, this.run, this.player.facts));
+    const open = stage.goals.filter(goal => !done.has(goal.id)), ready = open.every(goal => goal.optional === true), offered = new Set(openQuestChoices(this.graph, this.run, this.player.facts)), says = this.#sayings(), spoken = new Set((stage.talks ?? []).flatMap(answersOf).flatMap(({ pulls }) => pulls === undefined ? [] : [pulls.kind === 'choice' ? pulls.choice : pulls.kind]));
     return [
       ...open.map((goal): QuestWalkAct => ({ id: `goal.${goal.id}`, label: this.words.goal(goal).text, words: 'Do it', kind: 'goal' })),
       ...stage.lines.flatMap((line): QuestWalkAct[] => (line.conditions ?? []).map((part, index) => ({ id: `condition.${line.id}.${index}`, label: this.words.condition(part), words: `Make it so. Then: ${stageTitle(this.quest, line.to)}`, kind: 'condition' }))),
-      ...(ready && stage.lines.some(({ trigger }) => trigger.kind === 'handIn') ? [{ id: 'handIn', label: 'Hand it in', words: `Talk to ${this.words.person(this.quest.giver)}`, kind: 'handIn' } as const] : []),
-      ...stage.lines.flatMap(({ trigger }): QuestWalkAct[] => trigger.kind === 'choice' && offered.has(trigger.choice) ? [{ id: `choice.${trigger.choice}`, label: plain(trigger.choice), words: 'Say this', kind: 'choice' }] : []),
+      ...says,
+      ...(ready && !spoken.has('handIn') && stage.lines.some(({ trigger }) => trigger.kind === 'handIn') ? [{ id: 'handIn', label: 'Hand it in', words: `Talk to ${this.words.person(this.quest.giver)}`, kind: 'handIn' } as const] : []),
+      ...stage.lines.flatMap(({ trigger }): QuestWalkAct[] => trigger.kind === 'choice' && !spoken.has(trigger.choice) && offered.has(trigger.choice) ? [{ id: `choice.${trigger.choice}`, label: plain(trigger.choice), words: 'Say this', kind: 'choice' }] : []),
     ];
   }
   act(id: string): boolean {
     if (this.over) return false; const [kind, ...rest] = id.split('.'), stage = questStage(this.graph, this.run.stage)!; this.#tick += 1n;
     const answer = (given: QuestAnswer): boolean => { if (!given.ok) { this.told.push('That does not work yet.'); return false; } this.#take(given.step); return true; }, option = this.graph.endings.find(({ chooseOne }) => chooseOne)?.chooseOne?.[0]?.id;
+    if (kind === 'say') { const said = answerInQuestTalk(this.#place(), rest[0]!, rest[1]!, rest[2]!, this.player.facts, this.#tick); if (!said.ok) { this.told.push('That does not work yet.'); return false; } if (said.step) this.#take(said.step); return true; }
     if (kind === 'handIn') return answer(handInQuest(this.graph, this.run, this.player.facts, this.#tick, option));
     if (kind === 'choice') return answer(chooseInQuest(this.graph, this.run, rest.join('.'), this.player.facts, this.#tick, option));
     if (kind === 'goal') { const goal = stage.goals.find(entry => entry.id === rest[0]); if (!goal) return false; this.player.work(this.graph, goal); this.told.push(`Done: ${goal.label}.`); }

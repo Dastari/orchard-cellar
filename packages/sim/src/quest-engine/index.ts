@@ -1,6 +1,7 @@
 export * from './model.js';
 export * from './conditions.js';
 export * from './engine.js';
+export * from './talk.js';
 export * from './flat.js';
 export * from './check.js';
 export * from './content.js';
@@ -9,3 +10,4 @@ export * from './playable.js';
 export * from './record.js';
 export { questCheckWorld, questDefinitionIssues } from '../content/quest-check.js';
 export type * from '../content/quest-definition.js';
+export { questContentTalks } from '../content/quest-definition.js';

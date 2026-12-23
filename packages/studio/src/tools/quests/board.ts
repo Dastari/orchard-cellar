@@ -1,5 +1,6 @@
 import type { QuestContentDefinition, QuestStageContent } from '@orchard/sim/quest-engine';
 import type { UiStudioBoardCard, UiStudioBoardInk, UiStudioBoardLine } from '@orchard/ui/studio';
+import { answersOf } from './own-talk.js';
 import { stageTitle, type QuestWords, type Said } from './words.js';
 
 /** The card of the person who asks: it is not a stage, but the quest begins there. */
@@ -39,7 +40,9 @@ function stageRows(stage: QuestStageContent, words: QuestWords): readonly Said[]
   return [
     ...(stage.ordered ? [{ icon: 'list', text: 'One after the other' } as const] : stage.need !== undefined ? [{ icon: 'list', text: `Any ${stage.need} of these` } as const] : []),
     ...stage.goals.map(goal => { const said = words.goal(goal); return goal.optional ? { ...said, text: `If you like: ${said.text}` } : said; }),
+    ...(stage.talks ?? []).map(({ npc, pages, goals }): Said => ({ icon: 'info', text: `${words.person(npc)} ${goals === 'open' ? 'reminds' : goals === 'done' ? 'waits' : 'speaks'}, ${pages.length} ${pages.length === 1 ? 'letter' : 'letters'}` })),
     ...(stage.onEnter ?? []).map(effect => words.effect(effect)), ...stage.lines.flatMap(line => (line.effects ?? []).map(effect => words.effect(effect))), ...(stage.moments ?? []).flatMap(moment => moment.effects.map(effect => words.effect(effect))),
+    ...(stage.talks ?? []).flatMap(talk => answersOf(talk).flatMap(({ effects = [] }) => effects.map(effect => words.effect(effect)))),
   ];
 }
 /** The drawing of a quest: who asks, every stage, every ending, and the lines between them. */
@@ -54,7 +57,7 @@ export function questBoard(quest: QuestContentDefinition, words: QuestWords, lig
   for (const stage of quest.stages) {
     const ways = [...new Set(stage.lines.map(({ to }) => to))];
     for (const line of stage.lines) {
-      const bad = line.trigger.kind === 'timeout' || quest.endings.some(ending => ending.id === line.to && ending.outcome !== 'success'), ink: UiStudioBoardInk = light.walked ? light.walked.has(line.id) ? 'walked' : bad ? 'bad' : 'on' : bad ? 'bad' : ways.length < 2 ? 'on' : (['one', 'two', 'three'] as const)[ways.indexOf(line.to) % 3]!, label = words.way(line);
+      const bad = line.trigger.kind === 'timeout' || quest.endings.some(ending => ending.id === line.to && ending.outcome !== 'success'), ink: UiStudioBoardInk = light.walked ? light.walked.has(line.id) ? 'walked' : bad ? 'bad' : 'on' : bad ? 'bad' : ways.length < 2 ? 'on' : (['one', 'two', 'three'] as const)[ways.indexOf(line.to) % 3]!, label = words.way(line, quest);
       lines.push({ id: line.id, from: stage.id, to: line.to, ink, chosen: light.chosen === line.id, ...(label ? { label: short(label) } : {}) });
     }
   }

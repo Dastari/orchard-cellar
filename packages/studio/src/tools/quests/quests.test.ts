@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { ASKED, questBoard, questLanes } from './board.js';
 import { addEnding, addGoal, changeEffects, changeQuest, effectsAt, insertStage, joinStages, newQuest, removeEnding, removeGoal, removeLine, removeStage } from './edit.js';
 import { playThrough, questFaults, QuestWalk } from './play-through.js';
-import { changeLetter, questLetters, removeTalk, talkGaps, writeTalk } from './talk.js';
+import { addAnswer, addPage, answersOf, changeGiver, changeTalk, changeWhen, joinByWord, ownTalk, ownTalks, pullLine, removeAnswer, removePage, silentLines, writeOwnTalk } from './own-talk.js';
+import { questLetters, talkGaps } from './talk.js';
 import { QuestWords, stageTitle } from './words.js';
 
 const live = bootstrapContentRegistry(), content: ReadonlyMap<string, SupportedContentDefinition> = live.definitions, words = new QuestWords(live), quests = [...live.quests.values()], ids = quests.map(({ id }) => id);
@@ -65,11 +66,36 @@ describe('what Play through finds', () => {
 describe('a new quest', () => {
   it('is missing only its talk, which can be written for it, and then goes in', () => {
     const quest = read(newQuest('quest:a_loaf_for_marlow', 'A Loaf for Marlow', 'npc:marlow', 'Marlow')); expect(questFaults(quest, content, live, words).map(({ mark, mend }) => [mark, mend])).toEqual([['No talk', 'talk']]);
-    const { dialogue, npc } = writeTalk(live, quest)!, all = new Map(content); for (const entry of [quest, dialogue, npc]) { expect(parseContentDefinition(entry.kind, entry)).toEqual(entry); all.set(entry.id, entry); }
-    expect(questFaults(quest, all, live, words)).toEqual([]); expect(validateContentDefinitions([...all.values()], { authoredIds: 'all' }).errors).toEqual([]);
-    const now = { npcs: new Map([...live.npcs, [npc.id, npc]]), dialogues: new Map([...live.dialogues, [dialogue.id, dialogue]]) }, letters = questLetters(now, quest.id); expect(letters.map(({ moment }) => moment)).toEqual(['asks', 'accepted', 'reminds', 'thanks']);
-    expect(removeTalk(dialogue, quest.id)).toEqual(live.dialogues.get(dialogue.id)); expect(writeTalk(now, quest)!.dialogue).toEqual(dialogue); expect(changeLetter(dialogue, letters[0]!.node.id, 'Bread!').nodes.find(({ id }) => id === letters[0]!.node.id)!.body).toBe('Bread!');
+    const made = read(writeOwnTalk(quest, { offer: true, handIn: true })), all = new Map(content).set(made.id, made); expect(talkGaps(live, made)).toEqual([]);
+    expect(questFaults(made, all, live, words)).toEqual([]); expect(validateContentDefinitions([...all.values()], { authoredIds: 'all' }).errors).toEqual([]);
+    expect(ownTalks(made).map(({ talk, stage }) => [stage, talk.npc, talk.goals])).toEqual([[undefined, 'npc:marlow', undefined], ['first', 'npc:marlow', 'open'], ['first', 'npc:marlow', 'done']]);
+    expect(writeOwnTalk(made, { offer: false, handIn: false })).toEqual(made); expect(questLetters(live, made.id)).toEqual([]);
+    const walk = new QuestWalk(made, all, words); expect(walk.acts().map(({ kind }) => kind)).toEqual(['goal']); walk.act(walk.acts()[0]!.id); expect(walk.acts().map(({ kind, label }) => [kind, label])).toEqual([['say', 'Yes, it is done.']]); walk.act(walk.acts()[0]!.id); expect(walk.over).toBe(true);
   });
+});
+
+describe('talk that belongs to a stage', () => {
+  const plainQuest = writeOwnTalk(newQuest('quest:two_words', 'Two Words', 'npc:marlow', 'Marlow'), { offer: true, handIn: true }), { quest: start, id: other } = addEnding(plainQuest, 'Kept secret', 'success');
+  const asked = insertStage(start, 'first', 'What now?'), forked = joinByWord({ ...asked.quest, stages: asked.quest.stages.map(stage => ({ ...stage, lines: stage.lines.map(line => line.to === 'done' ? { ...line, trigger: { kind: 'done' as const } } : line) })) }, asked.id, other)!;
+  it('lets the player choose a way by an answer, and the way that was open waits too', () => {
+    const quest = read(forked.quest), stage = quest.stages.find(({ id }) => id === asked.id)!, { talk } = ownTalk(quest, forked.talk!)!; expect(stage.lines.map(({ trigger }) => trigger.kind)).toEqual(['choice', 'choice']); expect(silentLines(stage)).toEqual([]);
+    expect(answersOf(talk).map(({ label }) => label)).toEqual(['Kept secret.', 'Done.']); const played = playThrough(quest, content, live, words); expect(played.faults.filter(({ at }) => at === asked.id)).toEqual([]); expect(played.roads.map(({ name }) => name)).toEqual(['"Kept secret."', '"Done."']);
+    const card = questBoard(quest, words).cards.find(({ id }) => id === asked.id)!; expect(card.tone).toBe('choice'); expect(card.rows.map(({ text }) => text)).toEqual(['Marlow speaks, 2 letters']);
+  });
+  it('says when nobody can give the answer, and mends it', () => {
+    const silent = changeTalk(forked.quest, forked.talk!, null), fault = questFaults(silent, content, live, words).find(({ at }) => at === asked.id)!; expect(fault).toMatchObject({ mend: 'talk', stops: true }); expect(fault.words).not.toMatch(CODE);
+    expect(questFaults(writeOwnTalk(silent, { offer: false, handIn: false }), content, live, words).filter(({ at }) => at === asked.id)).toEqual([]);
+  });
+  it('changes what a way waits for, and the answer goes with it', () => {
+    const line = forked.line, pulls = (quest: QuestContentDefinition) => answersOf(ownTalk(quest, forked.talk!)!.talk)[0]!.pulls;
+    const handed = read(changeWhen(forked.quest, line, 'handIn')); expect(pulls(handed)).toEqual({ kind: 'handIn' }); expect(pulls(read(changeWhen(handed, line, 'choice')))).toEqual({ kind: 'choice', choice: line }); expect(pulls(read(changeWhen(forked.quest, line, 'done')))).toBeUndefined();
+  });
+  it('adds a letter after an answer, and takes it away again', () => {
+    const { talk } = ownTalk(forked.quest, forked.talk!)!, first = talk.pages[0]!.id, more = addAnswer(forked.quest, talk.id, first, 'Why?'), place = { talk: talk.id, page: first, answer: more.id }, { quest, id } = addPage(more.quest, place); read(quest);
+    expect(ownTalk(quest, talk.id)!.talk.pages.map(page => page.id)).toEqual([first, 'thanks', id]); const less = read(removePage(quest, talk.id, id)); expect(answersOf(ownTalk(less, talk.id)!.talk).at(-1)).toEqual({ id: more.id, label: 'Why?' }); expect(removeAnswer(less, place)).toEqual(forked.quest);
+    expect(removePage(quest, talk.id, first)).toEqual(quest); const chosen = pullLine(more.quest, place, forked.line); expect(answersOf(ownTalk(read(chosen), talk.id)!.talk).at(-1)!.pulls).toEqual({ kind: 'choice', choice: forked.line }); expect(pullLine(chosen, place, null)).toEqual(more.quest);
+  });
+  it('gives the offer to whoever asks now', () => { const quest = changeGiver(plainQuest, 'npc:runa'); expect(quest.offer!.npc).toBe('npc:runa'); });
 });
 
 it('calls every card by a name', () => { for (const quest of quests) for (const { id } of [...quest.stages, ...quest.endings]) expect(stageTitle(quest, id)).not.toMatch(CODE); });
