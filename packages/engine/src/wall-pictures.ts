@@ -13,9 +13,9 @@ import { denseCanvas, worldDetailScale } from './world-detail.js';
 const WALL_PAINTER = 'wall';
 export const isWallPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => painter === WALL_PAINTER;
 
-/** What a strip is, from below to above within one row: ground at the foot of a wall, the rim of the high ground, rock, steps, and what stands on the edge. */
-type WallLayer = 'foot' | 'cap' | 'face' | 'stair' | 'stand';
-const ORDER: Readonly<Record<WallLayer, number>> = { foot: 0, cap: 1, face: 2, stair: 3, stand: 4 };
+/** What a strip is, from below to above within one row: ground at the foot of a wall, the rim of the high ground, rock, falling water, steps, and what stands on the edge. */
+type WallLayer = 'foot' | 'cap' | 'face' | 'fall' | 'stair' | 'stand';
+const ORDER: Readonly<Record<WallLayer, number>> = { foot: 0, cap: 1, face: 2, fall: 3, stair: 4, stand: 5 };
 const isWallLayer = (layer: string): layer is WallLayer => Object.hasOwn(ORDER, layer);
 
 /** A part of the picture that takes one place in the painter order. Pixels are native ones of the world. */
@@ -24,6 +24,8 @@ export interface WallStrip {
   /** The wall between this height and the one below it. */
   readonly level: number;
   readonly image: number;
+  /** Moments of moving water, side by side in the picture. */
+  readonly frames: number;
   readonly sourceX: number; readonly sourceY: number;
   /** Place on the screen grid: ground on level l lies l rows further north than on the map. */
   readonly left: number; readonly top: number; readonly width: number; readonly height: number;
@@ -31,8 +33,8 @@ export interface WallStrip {
   readonly elevationLayer: number;
   readonly depthPhase: NonNullable<WorldDepthItem['depthPhase']>;
   readonly footY: number;
-  /** Breaks ties within one row of one height. */
-  readonly rank: number;
+  /** Breaks ties within one row: a whole number is a height, a part of one a layer over it. */
+  readonly order: number;
 }
 
 const tileKey = (level: number, x: number, y: number): number => (level + 128) * 256 + y * TERRAIN_PICTURE_SQUARE + x;
@@ -46,26 +48,37 @@ export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' |
   for (const { layer, level, x, y, w, h } of picture.pieces) {
     if (layer === 'stair') for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) stairs.add(tileKey(level, i, j));
   }
+  // Water falls over everything in its tile: over the rim of the high ground at the top, over the rock below it.
+  const over = new Map<number, { level: number; rim: boolean }>();
+  for (const { layer, level, x, y, w, h } of picture.pieces) {
+    if (layer !== 'cap' && layer !== 'face' && layer !== 'foot') continue;
+    const rim = layer === 'cap', own = rim ? level : level - 1;
+    for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) {
+      const at = tileKey(0, i, j), before = over.get(at);
+      if (before === undefined || own > before.level || (own === before.level && rim)) over.set(at, { level: own, rim });
+    }
+  }
   const strips: WallStrip[] = [];
   const add = ({ piece, layer, x, y, underStair }: Tile, w: number, h: number): void => {
-    const { level } = piece, high = (layer === 'cap' && !underStair) || layer === 'stand', bottom = (top + y + h) * size;
-    strips.push({ layer, level, image: piece.image ?? 0, sourceX: (piece.sheetX + x - piece.x) * size, sourceY: (piece.sheetY + y - piece.y) * size,
+    const { level } = piece, water = layer === 'fall' ? over.get(tileKey(0, x, y)) : undefined, onRim = water?.rim === true && water.level >= level, high = (layer === 'cap' && !underStair) || layer === 'stand', bottom = (top + y + h) * size;
+    const elevationLayer = high ? level : Math.max(level - 1, water?.level ?? level - 1);
+    strips.push({ layer, level, image: piece.image ?? 0, frames: piece.frames ?? 1, sourceX: (piece.sheetX + x - piece.x) * size, sourceY: (piece.sheetY + y - piece.y) * size,
       left: (left + x) * size, top: (top + y) * size, width: w * size, height: h * size,
-      elevationLayer: high ? level : level - 1,
-      depthPhase: layer === 'stand' ? 'entity' : layer === 'face' && !underStair ? 'boundary' : 'surface',
+      elevationLayer,
+      depthPhase: layer === 'stand' ? 'entity' : (layer === 'face' && !underStair) || (layer === 'fall' && !onRim) ? 'boundary' : 'surface',
       footY: layer === 'stand' && piece.foot !== undefined ? top * size + piece.foot * size / picture.density : bottom,
-      // The rim of a hill lies below the foot of the next wall on it. Rock leaves the place above itself to falling water.
-      rank: high || (layer === 'face' && !underStair) ? 0 : 1 + ORDER[layer] });
+      // The rim of a hill lies below the foot of the next wall on it.
+      order: high || onRim ? elevationLayer + (onRim ? .5 : 0) : elevationLayer + 1 + (layer === 'face' && !underStair ? 0 : (1 + ORDER[layer]) / 16) });
   };
   for (const piece of picture.pieces) {
     const { layer, x, y, w, h, level } = piece;
     if (!isWallLayer(layer)) continue;
     if (layer === 'stand') { add({ piece, layer, x, y, underStair: false }, w, h); continue; }
     for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w;) {
-      const underStair = layer !== 'stair' && stairs.has(tileKey(level, i, j));
+      const underStair = layer !== 'stair' && layer !== 'fall' && stairs.has(tileKey(level, i, j));
       let end = i + 1;
-      // Rock takes one light for each tile; everything else lies flat and may be one long strip.
-      if (layer !== 'face') while (end < x + w && (layer !== 'stair' && stairs.has(tileKey(level, end, j))) === underStair) end += 1;
+      // Rock and falling water take one light for each tile; everything else lies flat and may be one long strip.
+      if (layer !== 'face' && layer !== 'fall') while (end < x + w && (layer !== 'stair' && stairs.has(tileKey(level, end, j))) === underStair) end += 1;
       add({ piece, layer, x: i, y: j, underStair }, end - i, 1);
       i = end;
     }

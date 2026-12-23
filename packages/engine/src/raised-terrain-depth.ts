@@ -554,8 +554,6 @@ function drawEntryStratum(
   cameraX: number,
   cameraY: number,
   scale: number,
-  /** The wall behind the falling water is painted already. */
-  onlyWater = false,
 ): void {
   const tileSet = raisedCliffTileSetFor(terrain, entry.tileX, entry.tileY);
   const island = HEARTH_ISLANDS.cinderwake;
@@ -570,14 +568,8 @@ function drawEntryStratum(
   // Over the stone cliff the water is cut free: the wall goes on behind it, so no edge of grass stands between them.
   const fallAsset = tileSet.waterfallAssetId === 'tile_cf_waterfall' ? art.terrainAssets.tile_cf_cliff_waterfall : undefined;
   const drawFall = (asset: LoadedAsset, frame: number): void => drawTerrainAsset(context, asset, frame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
-  const drawWater = (): void => {
-    if (waterfallFrame === null || fallAsset === undefined) return;
-    const { metadata } = fallAsset, moments = Math.floor((metadata.animations['base']?.length ?? 0) / WATERFALL_FRAMES);
-    drawFall(fallAsset, waterfallFrame + WATERFALL_FRAMES * loopingAnimationFrame(performance.now(), WATERFALL_FPS, moments));
-  };
   context.save();
   context.translate(0, -raisedTerrainVisualOffset(entry) * scale);
-  if (onlyWater && fallAsset !== undefined) { drawWater(); context.restore(); return; }
   if (waterfallFrame !== null && fallAsset === undefined) {
     drawFall(art.terrainAssets[tileSet.waterfallAssetId ?? ''] ?? art.waterfall, waterfallFrame);
     context.restore();
@@ -679,14 +671,17 @@ function drawEntryStratum(
       scale,
     );
   }
-  drawWater();
+  if (waterfallFrame !== null && fallAsset !== undefined) {
+    const { metadata } = fallAsset, moments = Math.floor((metadata.animations['base']?.length ?? 0) / WATERFALL_FRAMES);
+    drawFall(fallAsset, waterfallFrame + WATERFALL_FRAMES * loopingAnimationFrame(performance.now(), WATERFALL_FPS, moments));
+  }
   context.restore();
 }
 
-/** One strip of a painted wall, with the light that lies on it now. Pixels of the picture that nobody sees through stay as painted. */
+/** One strip of a painted wall, with the light that lies on it now. */
 function drawWallStrip(context: CanvasRenderingContext2D, square: PaintedWallSquare, strip: WallStrip, level: number, cameraX: number, cameraY: number, scale: number): void {
-  const { left, top, width, height } = strip;
-  const source = groundSpriteSource(context, receiverFrameSource(context, { image: square.sheet(context, strip.image), x: strip.sourceX, y: strip.sourceY, width, height }),
+  const { left, top, width, height, frames } = strip, moment = frames === 1 ? 0 : loopingAnimationFrame(performance.now(), square.picture.fps ?? WATERFALL_FPS, frames);
+  const source = groundSpriteSource(context, receiverFrameSource(context, { image: square.sheet(context, strip.image), x: strip.sourceX + moment * width, y: strip.sourceY, width, height }),
     left, top + level * TILE_SIZE_PIXELS);
   const destination = snapRectForContext(context, { x: (left - cameraX) * scale, y: (top - cameraY) * scale, width: width * scale, height: height * scale });
   context.drawImage(source.image, source.x, source.y, source.width, source.height, destination.x, destination.y, destination.width, destination.height);
@@ -701,8 +696,6 @@ function raisedChunkKey(chunkX: number, chunkY: number): number {
 interface CachedRaisedEntry {
   readonly entry: RaisedTerrainDepthEntry;
   readonly layers: readonly RaisedTerrainDepthLayer[];
-  /** A painted wall is behind it: only its falling water is drawn. */
-  readonly onlyWater: boolean;
   /** Painter place of a whole flight of stairs; only on the entry that draws it. */
   readonly stairGround: { readonly footY: number; readonly elevationLayer: number } | null;
   readonly visualOffset: number;
@@ -867,8 +860,8 @@ function raisedTerrainChunkData(
   const entries: CachedRaisedEntry[] = [];
   for (const entry of rawEntries) {
     const visualOffset = raisedTerrainVisualOffset(entry);
-    const onlyWater = paintedAt?.(entry.tileX, entry.tileY - visualOffset / TILE_SIZE_PIXELS) !== undefined;
-    const layers = raisedTerrainDepthLayers(entry).filter(({ stratum }) => !onlyWater || raisedTerrainWaterfallFrameIndex(terrain, entry, stratum) !== null);
+    if (paintedAt?.(entry.tileX, entry.tileY - visualOffset / TILE_SIZE_PIXELS) !== undefined) continue;
+    const layers = raisedTerrainDepthLayers(entry);
     if (layers.length === 0) continue;
     let stairGround: CachedRaisedEntry['stairGround'] = null;
     let minWorldY = entry.tileY * TILE_SIZE_PIXELS - visualOffset - TILE_SIZE_PIXELS;
@@ -888,7 +881,6 @@ function raisedTerrainChunkData(
     entries.push({
       entry,
       layers,
-      onlyWater,
       stairGround,
       visualOffset,
       minWorldX: (entry.tileX - 1) * TILE_SIZE_PIXELS,
@@ -1014,13 +1006,13 @@ export function enqueueRaisedTerrainDepth(
         if (circle && outsideWorldCircle(circle, stripLeft, stripTop, stripRight, stripBottom)) continue;
         const receiver = {
           footY: strip.footY,
-          depthOffset: terrainProjectedSortOffset(level + strip.rank / 16, true),
+          depthOffset: terrainProjectedSortOffset(strip.order, true),
           elevationLayer: strip.elevationLayer,
           depthPhase: strip.depthPhase,
           tie: `0-painted:${level}:${layer}:${stripTop}:${stripLeft}`,
         };
         // Lying things take the light of the ground they lie on; rock and stones that of the place they stand on, as one colour.
-        const lying = layer === 'foot' || layer === 'cap' || layer === 'stair', litLevel = layer === 'cap' || layer === 'stand' ? level : level - 1;
+        const lying = layer === 'foot' || layer === 'cap' || layer === 'stair', litLevel = layer === 'cap' ? level : strip.elevationLayer;
         const lightY = layer === 'stand' ? strip.footY + level * TILE_SIZE_PIXELS : stripTop + level * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
         target.push({
           ...receiver,
@@ -1122,15 +1114,14 @@ export function enqueueRaisedTerrainDepth(
             || cachedEntry.maxWorldY <= viewTop || cachedEntry.minWorldY >= viewBottom) continue;
           if (circle && outsideWorldCircle(circle, cachedEntry.minWorldX, cachedEntry.minWorldY,
             cachedEntry.maxWorldX, cachedEntry.maxWorldY)) continue;
-          const { entry, layers, onlyWater, stairGround, visualOffset } = cachedEntry;
+          const { entry, layers, stairGround, visualOffset } = cachedEntry;
           for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
             const layer = layers[layerIndex]!;
             const receiver = {
               footY: stairGround?.footY ?? entry.footY,
               depthOffset: stairGround === null ? entry.depthOffset : 0,
               elevationLayer: stairGround?.elevationLayer ?? layer.elevationLayer,
-              // Water lies on the painted rock, also where it meets the ground.
-              depthPhase: onlyWater && layer.stratum === 'face_foot' ? 'boundary' as const : layer.depthPhase,
+              depthPhase: layer.depthPhase,
               tie: `0-terrain:${entry.contourLevel}:${layer.stratum}:${entry.tileY}:${entry.tileX}`,
             };
             target.push({
@@ -1153,7 +1144,6 @@ export function enqueueRaisedTerrainDepth(
                   cameraX,
                   cameraY,
                   scale,
-                  onlyWater,
                 )),
               ),
             });

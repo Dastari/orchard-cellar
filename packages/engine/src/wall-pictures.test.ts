@@ -54,8 +54,19 @@ describe('the painter order of a painted wall', () => {
       ['cap', 0, 0, 16, 1, 'surface'], ['cap', 16, 0, 32, 0, 'surface'], ['cap', 48, 0, 16, 1, 'surface'],
       ['face', 16, 16, 16, 0, 'surface'], ['face', 48, 16, 16, 0, 'boundary'],
       ['stair', 16, 0, 32, 0, 'surface'], ['stair', 16, 16, 32, 0, 'surface']]);
-    const crossing = strips.filter(({ left, top }) => left === 16 && top === 16), at = (layer: string) => crossing.find(strip => strip.layer === layer)!.rank;
+    const crossing = strips.filter(({ left, top }) => left === 16 && top === 16), at = (layer: string) => crossing.find(strip => strip.layer === layer)!.order;
     expect(at('face')).toBeLessThan(at('stair'));
+  });
+});
+
+describe('falling water', () => {
+  it('falls over the rim at the top and over the rock below, in front of nobody who stands before it', () => {
+    // From height 2 to the pool at 0: rim, two rows of rock, foam on the water.
+    const strips = wallStrips(pictureOf([piece('cap', 3, 0, 1, 1, { level: 2 }), piece('face', 3, 1, 1, 1, { level: 2 }), piece('face', 3, 2), piece('fall', 3, 0, 1, 4, { frames: 8, sheetX: 0 })]));
+    expect(strips.map(({ layer, top, frames, elevationLayer, depthPhase }) => [layer, top, frames, elevationLayer, depthPhase])).toEqual([
+      ['cap', 0, 1, 2, 'surface'], ['face', 16, 1, 1, 'boundary'], ['face', 32, 1, 0, 'boundary'],
+      ['fall', 0, 8, 2, 'surface'], ['fall', 16, 8, 1, 'boundary'], ['fall', 32, 8, 0, 'boundary'], ['fall', 48, 8, 0, 'boundary']]);
+    for (const wall of strips.filter(({ layer }) => layer !== 'fall')) expect(strips.find(({ layer, top }) => layer === 'fall' && top === wall.top)!.order).toBeGreaterThan(wall.order);
   });
 });
 
