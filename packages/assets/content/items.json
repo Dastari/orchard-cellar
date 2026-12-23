@@ -598,8 +598,7 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.wood",
-      "material.pending_source"
+      "material.wood"
     ],
     "economy": {
       "buy": null,
@@ -3575,8 +3574,7 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.stone",
-      "material.pending_source"
+      "material.stone"
     ],
     "economy": {
       "buy": null,
@@ -10235,6 +10233,25 @@
     "economy": {
       "buy": null,
       "sell": 4
+    }
+  },
+  {
+    "id": "item:glass_tube",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Glass Tube",
+    "icon": {
+      "asset": "item_glass_tube"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.glass"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
     }
   },
   {
@@ -19564,6 +19581,25 @@
     "economy": {
       "buy": null,
       "sell": 10
+    }
+  },
+  {
+    "id": "item:sawbench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sawbench",
+    "icon": {
+      "asset": "item_sawbench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.saw"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
     }
   },
   {

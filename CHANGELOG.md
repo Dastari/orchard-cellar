@@ -2,6 +2,11 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
+- The furnace draws a glass pane into two glass tubes.
+
 ## Root 0.102.1 / Game 0.74.1 / UI 0.67.1 — After the fifteen spells
 
 - A second click on **Put away** or **Quench** at the anvil no longer reaches **Make all**, which stood under the pointer the moment the list came back and used up all the metal in the bag.

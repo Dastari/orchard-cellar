@@ -120,8 +120,8 @@ for (const name of names) {
   const machine = first(join(art, 'out/supply/new', name), join(art, 'out/trades', name)), icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/trades', `icon_${name}`));
   const found = [machine, icon].map((path) => existsSync(`${path}.hd2.png`));
   if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);
-  // A station of a trade is placed by its left tile, a machine of a workshop by the middle of its ground.
-  const placed = machine.includes('/trades/');
+  // A station worked by hand is placed by its left tile, a machine of a workshop by the middle of its ground.
+  const placed = machine.includes('/trades/') || ['sawbench', 'cauldron'].includes(name);
   if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint, anchor: [x, y] }) => ({
     ...(placed ? { anchor: [x - ((footprint?.[0] ?? 1) - 1) * 8, y] } : {}),
     placement: { ...placement, footprint, blocksMovement: true },
