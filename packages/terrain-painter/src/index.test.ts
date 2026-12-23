@@ -26,7 +26,7 @@ describe('wall painter', () => {
       if (seen.has(file)) continue;
       seen.add(file);
       const text = readFileSync(new URL(file), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-      expect(text.match(/Math\.(?!abs|floor|ceil|round|min|max|sqrt|imul|sign|trunc)\w+|\*\*|Date\b|performance|localeCompare/g), file).toBeNull();
+      expect(text.match(/Math\.(?!abs|floor|ceil|round|min|max|sqrt|imul|sign|trunc|PI)\w+|\*\*|Date\b|performance|localeCompare/g), file).toBeNull();
       for (const [, next] of text.matchAll(/from '([^']+)'/g)) open.push(new URL(next!, file).href);
     }
     expect(seen.size).toBeGreaterThan(5);

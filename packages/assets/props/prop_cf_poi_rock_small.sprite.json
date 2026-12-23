@@ -1,34 +1,31 @@
 {
   "name": "prop_cf_poi_rock_small",
-  "bakedShadowColor": "#00000064",
   "category": "props",
   "size": [
-    16,
-    16
+    17,
+    14
   ],
   "anchor": [
     8,
-    15
+    13
   ],
   "frames": {
     "base": [
       [
-        "................",
-        "................",
-        "................",
-        "................",
-        "......11111.....",
-        "....116656511...",
-        "...16555555551..",
-        "..165555555551..",
-        "..4655555555510.",
-        ".33465555555200.",
-        "..334465652330..",
-        "....004222330...",
-        "......00000.....",
-        "................",
-        "................",
-        "................"
+        ".................",
+        ".......22........",
+        ".....2217222.....",
+        "....215551742....",
+        "..227555744442...",
+        ".2111551004412...",
+        ".2711111000442...",
+        ".2111117000042...",
+        ".2115110000603S..",
+        ".2118000006663SS.",
+        "..210080006663SSS",
+        "..S3300000033SSSS",
+        "...SS333333SSSSS.",
+        ".....SSSSSSSSS..."
       ]
     ]
   },
@@ -36,28 +33,21 @@
     "base": "state"
   },
   "sourcePalette": {
-    "0": "#00000064",
-    "1": "#262b44",
-    "2": "#3c4258",
-    "3": "#50af5d",
-    "4": "#6c7c9d",
-    "5": "#8e9ab4",
-    "6": "#c7cfdd"
+    "0": "#9c8779",
+    "1": "#48843f",
+    "2": "#081a26",
+    "3": "#1c121e",
+    "4": "#2c6a40",
+    "5": "#c1ae95",
+    "6": "#4d3a42",
+    "7": "#74a34b",
+    "8": "#75605d",
+    "S": "#00000064"
   },
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Outdoor_Decor.png",
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Outdoor decoration/Outdoor_Decor.png",
-  "sourceRegions": {
-    "base": [
-      [
-        96,
-        112,
-        16,
-        16
-      ]
-    ]
-  },
+  "importedFrom": "prop_cf_poi_rock_small.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/prop_cf_poi_rock_small.hd2.png",
   "tags": [
     "world.poi",
     "decor.rock",
@@ -67,5 +57,6 @@
     "layer": "object",
     "blocksMovement": false,
     "builderAvailable": false
-  }
+  },
+  "bakedShadowColor": "#00000064"
 }

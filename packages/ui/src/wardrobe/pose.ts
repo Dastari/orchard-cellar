@@ -30,6 +30,25 @@ export function carriedInFront(look: WardrobeLook, wardrobe: Wardrobe | undefine
   const design = look.held && wardrobe?.held[look.held.design], groups = design && wardrobe?.sheets.get(design.sheet)?.groups;
   return groups !== undefined && !groups.has('idle_down') && groups.has('hold_idle_down');
 }
+/** After a shot the front hand still holds the weapon and the other arm hangs down: that is how it is carried, seen from the side. */
+const CARRIED_SHOT = { group: 'ranged_weapon_right', index: 5 } as const;
+/** The upper body in each frame of a jump, against that pose: down for the leap, up in the air. */
+const JUMP_BOB = [1, 2, -6, -6, -4, -2] as const;
+/**
+ * The carrying and jumping poses hold out the back arm, as for a torch. A bow, a crossbow or a sling is in the front hand and
+ * points the way they look, so seen from the side the upper body takes another pose. Undefined = the ordinary pose is right.
+ */
+export function sideShotPose(look: WardrobeLook, legs: 'idle' | 'walk' | 'jump', index: number, wardrobe: Wardrobe | undefined): FigurePose | undefined {
+  const design = look.held && wardrobe?.held[look.held.design];
+  if (!design || !wardrobe.sheets.get(design.sheet)?.groups.has(CARRIED_SHOT.group)) return undefined;
+  if (legs === 'idle') return CARRIED_SHOT;
+  if (legs === 'walk') return { ...CARRIED_SHOT, stride: shotStride('right', index) };
+  const step = index % 6, bob = JUMP_BOB[step]!; return { ...CARRIED_SHOT, stride: { group: 'jump_right', index: step, bob, from: STRIDE_ROW + bob } };
+}
+/** Walking legs under an upper body that shoots. A walker stands two pixels higher than a shooter, so the upper body comes up to the waist of the legs. */
+export function shotStride(face: string, frame: number): NonNullable<FigurePose['stride']> {
+  const bob = strideBob(frame) - 2; return { group: `walk_${face}`, index: frame % 6, bob, from: STRIDE_ROW + bob };
+}
 /** The upper body sinks by this much in each step of a walk. */
 export function strideBob(frame: number): number { return ((Math.floor(frame) % 6 + 6) % 6) % 3; }
 
@@ -37,7 +56,8 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
   const face = characterSheetFacing(motion.facing), { action, moving } = motion, frame = Math.max(0, Math.floor(motion.frame));
   if (motion.cast) return castPose(motion.cast, face, moving, frame);
   if (action) return { group: `${action.kind}_${face}`, index: action.frame,
-    ...(moving && action.kind === 'ranged_weapon' ? { stride: { group: `walk_${face}`, index: frame % 6, bob: strideBob(frame) } } : {}) };
+    ...(moving && action.kind === 'ranged_weapon' ? { stride: shotStride(face, frame) } : {}) };
+  const shot = face === 'right' ? sideShotPose(look, moving ? 'walk' : 'idle', frame, wardrobe) : undefined; if (shot) return shot;
   if (carriedInFront(look, wardrobe)) return moving ? { group: `hold_walk_${face}`, index: frame % 5 } : { group: `hold_idle_${face}`, index: Math.max(0, Math.floor(motion.flame ?? frame)) % 6 };
   return { group: `${moving ? 'walk' : 'idle'}_${face}`, index: frame % 6 };
 }

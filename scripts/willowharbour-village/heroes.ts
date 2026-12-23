@@ -62,7 +62,8 @@ export function buildHero(map: MapDocumentV3, facts: HeroFacts, art: readonly He
   const drawn = new Map(map.prefabs.map(prefab => [prefab.id, prefab.placements[0]?.assetName ?? ''])), pieces = heroPieces(facts);
   if (facts.swaps.some(({ art: name, at, to = at }) => map.objects.some(object => object.tileX === to[0] && object.tileY === to[1] && drawn.get(object.prefabId) === name))) refuse('is already built');
   const mark = groundMark(map, facts); if (mark !== facts.ground) refuse(`the ground is not the one it was drawn on (${mark}, expected ${facts.ground})`);
-  for (const tile of [...facts.swaps, ...facts.gone, ...facts.moved, ...facts.things].flatMap(entry => [entry.at, ...('to' in entry && entry.to !== undefined ? [entry.to] : [])])) if (!inside(tile)) refuse(`${tile.join(',')} lies outside its window`);
+  const entries: readonly { readonly at: Tile; readonly to?: Tile }[] = [...facts.swaps, ...facts.gone, ...facts.moved, ...facts.things];
+  for (const tile of entries.flatMap(({ at, to }) => to === undefined ? [at] : [at, to])) if (!inside(tile)) refuse(`${tile.join(',')} lies outside its window`);
 
   const cells = { ...map.cells }, changed = new Set<string>(), level = (x: number, y: number) => cells[key(x, y)]?.elevation ?? 0;
   const write = (x: number, y: number, height: number, family: string | null) => {
