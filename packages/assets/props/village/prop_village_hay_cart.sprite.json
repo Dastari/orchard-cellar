@@ -1,1 +1,123 @@
-{"name":"prop_village_hay_cart","category":"props","size":[64,48],"anchor":[40,47],"frameKinds":{"base":"state"},"approved":true,"tags":["village"],"placement":{"layer":"object","footprint":[4,2],"blocksMovement":true,"builderAvailable":false},"importedFrom":"prop_village_hay_cart.hd2.png","sourcePath":"packages/assets/detail/village/prop_village_hay_cart.hd2.png","sourcePaletteMode":"exact","sourcePalette":{"0":"#100f20","1":"#15162b","2":"#240e1c","3":"#241022","4":"#2f1220","5":"#30162a","6":"#3c1e14","7":"#3c4366","8":"#54222a","9":"#55272f","a":"#5a3012","b":"#7c372c","c":"#7d3e34","d":"#8493b0","e":"#96601c","f":"#a65c3e","g":"#a95838","h":"#cc9428","i":"#cf8450","j":"#d17f49","k":"#eab077","l":"#f0ac68","m":"#f0c446","n":"#ffe67e","o":"#fff8c4","p":"#00000064"},"bakedShadowColor":"#00000064","frames":{"base":[["................................................................","....................................00000.......................","....................................d0d0d0......................","...................................0d0d0d.......................","...................................0d0d0d.......................",".......................6...........0d0dd0.......................",".................6666o6oo6o66666....11d0........................","..............66noooooooooooooonnm624d0.........................","............6ooonnnnnoooooonnmmmmnmn42..........................","..........66oooonnnooonnnnmnnoonnmmnhh6.........................",".........ooooooooooonnnnnnnnnmonnnmmmhh66.......................","........oooooooooonnnnmmmnnnnoonnhhhhhmmm6......................","......66ooooooooonnnnnmmmmmmnnnmmmmmmmmhhm6.....................","......6oooooooonnnnnnnnnnnnnnnnnnnnnnnnnmmh.....................",".....6nnnnnnmmmmmmmmmmmnnnnmmmmmmmmmmmhhehh66...................",".....6ooooonnnnnnnooonnnnmnmmmmmmnmmmmmhhhhhh...................","....6oooonnnmmmmmmmnnmhhmmhnnnnmmmhmmmmhhhhhh6..................","....6oonnonnnnnnnnmmhmmmmmmmnnnmmheehhhmmmhhhh6.................","...nmmnnnmmmmmmmnnmhhmmmmmmmmmmmmeemhhhhhhhhhh6.................","..6onnmmmmmmmmmnnnmmmmmmmmmmmhmhmmmhhhhmmhhhhee6................","..6mnnnnnmmmmmnnmmmmmmmmmmhhmmhhhhheeeeeehhheeee................",".mmmmmmmnnnnnnmmmhhhhhmmmmmmhhhhhhhhhhmhhheeeaaa6...............","6nnnnammnnnnmhhhhmmmnmmmmmeeeeehhhhhhhhheeeeeeeee6..............","mmmmif9mnnnnnnnmmmhhhhhaif9hheehhmmmhhaaaaaaaif9ee..............","nnnaif9nmmmmmnnnnmmhhheaif9eeeehhmhhaaaaaaeeaif9aa6.............","oonaif9mmmmmmmmmmmmmmahaif9ahhhhhhhhhhheeeeaaif9aaa.............","nnnjif9jjjjjjjjjjjjjjjj4ic9jjjjjjjjjjjjjjjjj4if9aaa.............","nnajic9gggggggbbggggggggic9ggggggggggggggggggif9aee.............","nnajic9gggggggggggggggggic9bbbbbgggggggggggggif9aa6.............","6hhjic988888888888888884if9888888888888888884if9ee..............","..6jif9gbbbggggggggbbbggif9ggggggggggggggggggif9................","..2jif9bbb4444bbggggggggif9ggggggggg4444gggggif9................","..28if984ll44ll488888888if988888884ll44ll4888if92...............","..2jif9llll4gllggjjjjjj4if9jjjjjjllll4gllggj4if9b2222...........","..2jif54g4g4gg4g4gbbbbb4if9ggggg44g4g4gg4g4g4if9bjjjj22.........",".33455llgg4gg4ggbb44444455k44444llgg4gg4ggbb455k44jjjjb2........",".3iff5l55gg55gg55bbiiiiiiiiiiii5l55gg55gg55bbiiii322jjbjj2......",".3f9cll5c54dd45f5bbffffffffffffll5c54dd45f5bbffff3...2jjjj2.....",".3333lgggg4d77gggg4333333333333lgggg4d77gggg43333......jjjj2....",".....24222g77g2224b............24222g77g2224b...........2jjj2...",".....2l2.gg2ggg.2bb............2l2.gg2ggg.2bb............2jjb2..",".....2lggg.2gpggbb2pppppppppppp2lgggp2gpggbb2.............2jbj2.","......24g2p2gp2g42pppppppppppppp24g2p2gp2g42ppppp..........2bjj2","..pppppgbb2gg2bbbppppppppppppppppgbb2gg2bbbppppppppppp......2jj2",".ppppppp2bb44bb2pppppppppppppppppp2bb44bb2ppppppppppppp......22.","..pppppppp2222pppppppppppppppppppppp2222pppppppppppppp..........","......pppppppppppppppppppppppppppppppppppppppppppp..............","..............pppppppppppppppppppppppppppp......................"]]}}
+{
+  "name": "prop_village_hay_cart",
+  "category": "props",
+  "size": [
+    66,
+    56
+  ],
+  "anchor": [
+    40,
+    51
+  ],
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "village"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      4,
+      2
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "importedFrom": "prop_village_hay_cart.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_village_hay_cart.hd2.png",
+  "sourcePaletteMode": "exact",
+  "sourcePalette": {
+    "0": "#a37b38",
+    "1": "#c8a154",
+    "2": "#2a1a1c",
+    "3": "#7a5628",
+    "4": "#150a14",
+    "5": "#a05e3e",
+    "6": "#1e1216",
+    "7": "#50361f",
+    "8": "#1c0d18",
+    "9": "#58291f",
+    "a": "#e4c67c",
+    "b": "#7a3f2c",
+    "c": "#535968",
+    "d": "#0c0c18",
+    "e": "#f8e6ae",
+    "f": "#c98a5a",
+    "g": "#171019",
+    "h": "#7a8290",
+    "i": "#ecbc88",
+    "j": "#a9b0b6",
+    "k": "#ead6b6",
+    "l": "#38191f",
+    "m": "#a78a72",
+    "n": "#dfe2de",
+    "o": "#cbb092",
+    "p": "#5e4745",
+    "S": "#00000064"
+  },
+  "frames": {
+    "base": [
+      [
+        "...............................................kg.................",
+        "..............................................gog.................",
+        "..........................6.6................gkg..................",
+        ".........................636166..............gmg..................",
+        "......................666a330336............gog...................",
+        "....................66e11103003766..........gpg...................",
+        ".................666a2001100003212666......gmg....................",
+        "...............663310200000031172e22066....kg.....................",
+        "............66603010010101101aa0a23307066.gog.....................",
+        "...........6110030a131e11a101110103307707gkg......................",
+        "..........6131220001a11100a1a3333030377072mg......................",
+        ".........6a102ea0aa1003300011013333037302o6.......................",
+        ".........6a1000110aee13011a3310000003300kp2666....................",
+        "........61a11aa1aa0700301001000000000302m2221e6...................",
+        ".......601e1111e10031aa0111100001000007km32206....................",
+        ".......6011e113330031701ea0a00a1300307702273706...................",
+        "......600133a01aa10031e00033ae730030037723727336..................",
+        "......6001a33a003300e310133113a000073771273777006.................",
+        "...666100301001003117aa000003300070100723133777376666.............",
+        "...6ee20101011000131e3311100031031371110737310002eae16............",
+        "...62221111e1a00037003a07121333a103333723331000072266.............",
+        "...631111000e3a001011371137e01123013000e011a330077226.............",
+        "...6111111007070007373a3e12200110317700711773301002736............",
+        "...6a1111101a373333011701313a131ea131013310111a1721736............",
+        "..63a0111aa3317011333000aa13113e311331aa0001307320e736............",
+        "..6002211033133331722330a1a10007122aa10101101072221236............",
+        "..60252a33a03130173252770a1111ee025201ea00000172523336............",
+        "..62fb922227i3ii222fb922222222222fb922222222222fb92316............",
+        "..62fb89999999999998b9bbbbbbbbb598b9bbb59995bbb8b92326............",
+        "..612b9222222222222fb922222222229fb922222222222fb93026............",
+        "..612b97132702711702b97300e0111aafb2013772772272b20776............",
+        "..63259307722222220fb273133330003010133137720332b23376............",
+        ".671337272jhhcchhh2fb013a33003733000313707377072b22776............",
+        ".67323a2nccc5599ccchb010a1000000037a0a2273012a22b97276............",
+        ".60372anc5552285555cha822e210003711222ee8887221282466.............",
+        "..6372jc552b222b8255cc8a2e223720378822jhhh82a822138b4.............",
+        "..6722c5528b22f282255c82222283123788ncc59cch88a02789944...........",
+        "..4222c5b288b8f28ib25cc222898088288hc555955ch880844999944.........",
+        "..488c555588b8b8ib8785c8289l81ll88h55b5888555c8888b44999944.......",
+        "..4b8558885ff8fib88285c8888888888jc588b88b885cc88894S449999444....",
+        "..44jcl44445if5b8555b5cc44444444dc5844fb444485cd4444S..44999984...",
+        "....dcb44558ff59444445cdSSSSSSSSdc5b55fif4f595cdSSSSS....4499994..",
+        "....dcb544448jj8844S499dSSSSSSSSd94445if5b54445dSSSSS......4b994..",
+        "....d554SS454884455445cdSSSSSSSSd54S44fnj944S45dSSSSS......4594...",
+        "....dj54S4544949444585cdSSSSSSSSd5b4558n88b5499dSSSSS.......44....",
+        ".....d55454S494f4SS455dSSSSSSSSSdc5b4448844455cdSSSSS.............",
+        ".....dj554SSf4S4b4455cdSSSSSSSSSdj5544b44944i5cdSSSS6.............",
+        "......dc55445444fb55cdSSSSSSSSSSSdc5b4l44b455cdSSSS606e6..........",
+        ".....SSdc555f8fi555cdSSSSSSSSSSS66d55589ffb55dSSSS666666..........",
+        "....eee6dcc559555ccdSSS6666SSS6616ddc559555cdSSSSe1066............",
+        "...6666..dddccccddd....66116..666...ddccccdd......66..............",
+        "............dddd.........66...........dddd........................",
+        "..................................................................",
+        "..................................................................",
+        "..................................................................",
+        ".................................................................."
+      ]
+    ]
+  },
+  "bakedShadowColor": "#00000064"
+}
