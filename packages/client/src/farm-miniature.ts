@@ -57,17 +57,15 @@ export class FarmMiniatures {
     const started = this.now(), done = () => this.now() - started >= budget;
     if (this.#job !== null && this.#job.key !== this.#job.entry.wanted) this.#job = null;
     this.#job ??= this.#next();
-    while (this.#job !== null && !done()) {
+    // What has not arrived yet goes to the back of the line, so that everything is asked for at once.
+    for (let waiting = 0; this.#job !== null && !done();) {
       const job = this.#job, piece = job.missing.at(-1);
-      if (piece !== undefined) {
-        const made = this.#shrink(piece, job);
-        if (made === 'pending') break;
-        job.missing.pop();
-        continue;
-      }
-      this.#finish(job);
-      this.#job = null;
-      break;
+      if (piece === undefined) { this.#finish(job); this.#job = null; break; }
+      job.missing.pop();
+      if (this.#shrink(piece, job) !== 'pending') { waiting = 0; continue; }
+      job.missing.unshift(piece);
+      waiting += 1;
+      if (waiting >= job.missing.length) break;
     }
     this.#longest = Math.max(this.#longest, this.now() - started);
   }

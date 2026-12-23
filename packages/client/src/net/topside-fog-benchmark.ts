@@ -12,6 +12,7 @@ import {
   TOPSIDE_SIGHT_RADIUS_TILES,
   TOPSIDE_STATIC_DEADBAND_TILES,
   TOPSIDE_STATIC_RETENTION_MAX_MS,
+  TOPSIDE_STATIC_AUXILIARY_QUERIES,
   TOPSIDE_STATIC_TOTAL_QUERIES,
   TopsideStaticRetentionTracker,
   buildTopsideDynamicQueries,
@@ -28,6 +29,7 @@ import {
 const LEGACY_MAX_VIEW_RADIUS = 9;
 /** Regional tables of the moving core when the two ways were first compared. */
 const PRE_FOG_DYNAMIC_CORE_QUERIES = 10;
+const PRE_FOG_STATIC_AUXILIARY_QUERIES = 3;
 const LEGACY_CHUNK_COUNT = Math.ceil(SURVIVAL_WORLD_SIZE / SURVIVAL_CHUNK_TILES);
 const LEGACY_CHUNK_PIXELS = SURVIVAL_CHUNK_TILES * TILE_SIZE_PIXELS;
 
@@ -178,9 +180,9 @@ export function runTopsideFogBenchmark(): TopsideFogBenchmarkReport {
   // Pre-fog globals = 10 + 2 (time) = 12 (included activeFishingCasts, willowCart, ownShipment);
   // Pre-fog topside regional = 20 (included rogueEnemyProfile, unbounded spacePortal).
   // A regional table added since then costs one query either way, so it counts on both sides.
-  const legacyGlobalAndRegionalQueries = 12 + 20 + (TOPSIDE_DYNAMIC_CORE_BASE_QUERIES - PRE_FOG_DYNAMIC_CORE_QUERIES);
+  const legacyGlobalAndRegionalQueries = 12 + 20 + (TOPSIDE_DYNAMIC_CORE_BASE_QUERIES - PRE_FOG_DYNAMIC_CORE_QUERIES) + (TOPSIDE_STATIC_AUXILIARY_QUERIES - PRE_FOG_STATIC_AUXILIARY_QUERIES);
   // Post-fog globals = 7 + 2 (time) = 9 (activeFishingCasts/willowCart scoped, ownShipment moved to self);
-  // Post-fog topside regional = dynamicBuilt.queryCount + staticBuilt.queryCount (23 outside Willowharbour, 24 inside).
+  // Post-fog topside regional = dynamicBuilt.queryCount + staticBuilt.queryCount (25 outside Willowharbour, 26 inside).
   const fogGlobalAndRegionalQueries = 9 + dynamicBuilt.queryCount + staticBuilt.queryCount;
 
   const fogMovingRows = population.movingActors.filter((actor) =>

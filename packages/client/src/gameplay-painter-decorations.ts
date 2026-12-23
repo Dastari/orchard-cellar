@@ -8,6 +8,7 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
 import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, authorityDayProgress, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
 import { drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
+import { homesteadMarkerPlacementTiles } from '@orchard/sim/spaces';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { lunarNightWeightAtProgress, unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
@@ -262,6 +263,12 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
         contactY));
     }
   }
+  const markers = debugEntitiesHidden ? [] : homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)
+    .filter(({ tileX, tileY }) => worldPointVisible(tileX * 16 + 8, (tileY + 1) * 16, visible))
+    .map(target => ({ ...target, farm: target.interior ? null : farmMiniature(target.spaceId) }));
+  // The grass and flowers of the island would stand as giants in a small farm, whose ground is the island's own.
+  const farmGround = new Set<string>();
+  for (const { farm, tileX, tileY } of markers) if (farm !== null) for (const tile of homesteadMarkerPlacementTiles(tileX, tileY)) farmGround.add(`${tile.tileX}:${tile.tileY}`);
   if (!debugEntitiesHidden && (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
     || activeSpaceDefinition.generator === 'homestead')) {
     const authoredMapDocument = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords : null;
@@ -278,6 +285,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     if (generatedSuppressions.has(String(decoration.id))
       || generatedSuppressions.has(`decoration-${decoration.id}`)
       || generatedSuppressions.has(`decoration:${decoration.id}`)) continue;
+    if (farmGround.size > 0 && decoration.landmark === undefined && farmGround.has(`${decoration.tileX}:${decoration.tileY}`)) continue;
     const campfirePlan = landmarkCampfires.get(BigInt(decoration.id));
     if (campfirePlan !== undefined && campfirePlan.tileX === decoration.tileX
       && campfirePlan.tileY === decoration.tileY) continue;
@@ -340,12 +348,10 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
     }
   }
   if (!debugEntitiesHidden) {
-    for (const target of homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)) {
-      const { tileX, tileY, interior } = target;
+    for (const target of markers) {
+      const { tileX, tileY, interior, farm } = target;
       const x = tileX * 16 + 8;
       const y = (tileY + 1) * 16;
-      if (!worldPointVisible(x, y, visible)) continue;
-      const farm = interior ? null : farmMiniature(target.spaceId);
       if (farm !== null) {
         enqueueWorldDepth(x, y, {
           footY: overworldPoiDecorationDepthY('homestead_tent_marker', y),

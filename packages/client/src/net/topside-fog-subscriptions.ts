@@ -36,8 +36,8 @@ export const TOPSIDE_DYNAMIC_CORE_BASE_QUERIES = 14;
 export const TOPSIDE_DYNAMIC_AUXILIARY_QUERIES = 1;
 /** Core topside static tables: worldResource, worldSoil, worldCrop, worldPlaceable, worldHive, worldSurface. */
 export const TOPSIDE_STATIC_CORE_QUERIES = 6;
-/** Auxiliary topside static tables: spacePortal, worldCampfireState, homestead. */
-export const TOPSIDE_STATIC_AUXILIARY_QUERIES = 3;
+/** Auxiliary topside static tables: spacePortal, worldCampfireState, homestead, homesteadLayout. */
+export const TOPSIDE_STATIC_AUXILIARY_QUERIES = 4;
 export const TOPSIDE_STATIC_TOTAL_QUERIES = TOPSIDE_STATIC_CORE_QUERIES + TOPSIDE_STATIC_AUXILIARY_QUERIES;
 
 export interface TileBounds {

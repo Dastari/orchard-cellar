@@ -17,6 +17,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Two more stations from the workbench turn herbs and crystal into ingredients for spells. The **Ore Mortar** grinds 25 raw goods into 5 refined ones. The **Cauldron** boils them into fine and perfect ones, together with Essence, glass and cut gems.
 - **Quartz** hides in the walls of your cellar, far from the ladder. The mortar breaks one piece into 8 crystal shards.
 - Quests can now branch: they have stages, choices, talk that belongs to a stage, and more than one ending. The ten quests of today play as before and your progress is kept.
+- **Your farm on the island is your farm.** Where a tent stood for every homestead there is now a small picture of the real one: your buildings, fields, trees, fences and machines, each in its place, on the grass, sand or snow it was founded on. It is drawn again when the last person leaves the farm, every five minutes while somebody is there, and each new day. It shows no people or animals and says nothing about what your chests hold. A farm with nothing built on it keeps its tent.
 - On hills your feet stop at the foot of the wall at every step, not only at the lowest.
 - Cinderwake: cliffs, coasts and lava rivers join without gaps.
 - The world refuses to take away the definition of anything a player still carries, stores or has built, and of a quest somebody is in the middle of. It says what is in use and how many.

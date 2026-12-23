@@ -8709,6 +8709,7 @@ Object.assign(window, {
       return renderBenchmarkScenario(id);
     },
     renderMetrics: () => renderMetricsSnapshot(),
+    farmMiniatures: () => farmMiniatures.diagnostics(),
     diagnostics: () => gameplayDiagnostics({ atlasPresentation, lightingModel, lightingEffectsDisabled,
       lightingQuality, lightmap, celestialPass, renderer, worldZoom, currentUiScale,
       activeSpaceDefinition, latestLightCount, rain, groundCache,
