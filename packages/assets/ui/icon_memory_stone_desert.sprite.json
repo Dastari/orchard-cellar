@@ -1,0 +1,75 @@
+{
+  "name": "icon_memory_stone_desert",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "....00000.......",
+        "...fffffff0.....",
+        "..ffcccc9999....",
+        ".0fc2c0aa9g69...",
+        ".0fcc0aaaa0699..",
+        ".0f297ee486b310.",
+        ".0f99ddddg03310.",
+        "..f990bbg0g3311.",
+        "..9956603333311.",
+        "..0555g33355510.",
+        "...05333335110..",
+        ".....01111110...",
+        "........00......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0f0f1f",
+    "1": "#1e2242",
+    "2": "#2f3558",
+    "3": "#454e76",
+    "4": "#2f7a48",
+    "5": "#5d6a90",
+    "6": "#7c8aae",
+    "7": "#c47a48",
+    "8": "#3fb3a8",
+    "9": "#a2b0ca",
+    "a": "#f0a860",
+    "b": "#7ff0d8",
+    "c": "#c6d2e2",
+    "d": "#f0cc88",
+    "e": "#f8d890",
+    "f": "#e6eef4",
+    "g": "#c9fff0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "memory-stones.png",
+  "sourcePath": "art/custom/memory-stones/memory-stones.png",
+  "sourceRegion": [
+    32,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_magic_ways_recall",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "00666667766f6f00",
+        "0008888aaaaf6f60",
+        "0088810d05aa2f60",
+        "020bb1d4d55a2470",
+        "222000d440555472",
+        "2255110119c45422",
+        "225c91111094c452",
+        "235c99111d94c433",
+        "235c911111943333",
+        "234bb111110eee33",
+        "20b33011114eee43",
+        "2b33311111dee343",
+        "283331111d03e442",
+        "288488ddd0844402",
+        "7234448444444a27",
+        "77aa35005503aa77"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#04121c",
+    "1": "#3a5284",
+    "2": "#0b2031",
+    "3": "#0e3544",
+    "4": "#a4f6e2",
+    "5": "#1a4c6a",
+    "6": "#0e1738",
+    "7": "#112b47",
+    "8": "#f2fffa",
+    "9": "#237187",
+    "a": "#193b5f",
+    "b": "#1f9a9c",
+    "c": "#1c6278",
+    "d": "#24345c",
+    "e": "#1c7440",
+    "f": "#182a54"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    16,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_ways_recall",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
