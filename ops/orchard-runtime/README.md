@@ -565,6 +565,13 @@ WORLD_CHUNKS_TOKEN_FILE=/private/rejoin-tokens.json WORLD_CHUNKS_TOKEN_LABEL=own
 #   --ground-pictures none
 ```
 
+**Painted cliffs** travel the same way. `--cliffs` makes `paint.ts` paint walls, rims, stairs and
+falls too; once a map shows them, the option is no longer needed. High ground gets a colour of its
+own only on such a map, because the rims of today's cliffs are green. So the first time, paint the
+whole map with `--cliffs`, not one place of it. A change of the map within 12 tiles of a cliff
+takes its picture away until it is painted again; `--list` names those as `cliffs in square`.
+Squares near Cinderwake and round caves keep today's cliffs.
+
 Pictures go into the chunk directory as `0/<hash>.bin` (one file, no siblings), are checked
 over the origin, and are handed to the world with `stageTerrainPictures` before the heads.
 The report says how many squares show a picture (`pictures.squares`), how many show tiles

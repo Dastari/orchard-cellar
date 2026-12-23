@@ -9,7 +9,7 @@ import {
 import type { LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { decodeWorldChunk, worldChunkHash, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { materializeWorldChunksFromRows } from '../packages/studio/src/world-chunks/materialize.js';
-import { groundPicturesIn } from '../packages/studio/src/world-chunks/ground-pictures.js';
+import { mapPicturesIn } from '../packages/studio/src/world-chunks/map-pictures.js';
 
 /** The materializer is browser-safe and lives with Studio (static world S7b); this is its Node CLI. */
 export * from '../packages/studio/src/world-chunks/materialize.js';
@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     return { mapId: LIVE_ISLAND_MAP_ID, revision: document.revision, documentJson, contentHash: worldChunkHash(new TextEncoder().encode(documentJson)) };
   })();
   const { result, manifestJson, registryContentHash, assetRevision, atlasPacksResolved } = materializeWorldChunksFromRows({
-    row, contentRows, atlasIndexSource, groundPictures: groundPicturesIn(pictureChunks), audit: args.includes('--audit'), authoredDocument: args.includes('--authored-document'), ...(assetRevisionFlag === undefined ? {} : { assetRevision: assetRevisionFlag }) });
+    row, contentRows, atlasIndexSource, groundPictures: mapPicturesIn(pictureChunks), audit: args.includes('--audit'), authoredDocument: args.includes('--authored-document'), ...(assetRevisionFlag === undefined ? {} : { assetRevision: assetRevisionFlag }) });
   await mkdir(output, { recursive: true });
   const sizes: { cx: number; cy: number; raw: number; gzip: number; brotli: number }[] = [];
   for (let index = 0; index < result.blobs.length; index++) {

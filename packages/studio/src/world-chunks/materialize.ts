@@ -31,7 +31,7 @@ import { authorityObstacleKey, composeAuthorityObstacles } from '@orchard/sim/ch
 import { WORLD_CHUNK_DOCUMENT_LIST_RECORDS, WORLD_CHUNK_DOCUMENT_METADATA_KEYS, manifestCarriesAuthoredDocument, rebuildWorldChunkDocument, worldChunkAuthoredDocument, worldChunkDocumentCellsByChunk } from '@orchard/sim/world-chunk-document';
 import { cellFlags } from '@orchard/sim/cell-flags';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { withGroundPictures, type GroundPictureFit } from './ground-pictures.js';
+import { withMapPictures, type MapPictureFit } from './map-pictures.js';
 import { chunkTerrainAssetIds, chunkDecorationAssetIds, chunkResourceAssetIds } from './assets.js';
 import { serverLiveIslandReference, type ServerLiveIslandReference } from './server-reference.js';
 import { CHUNK_RESOURCE_GENERATOR, chunkResourceGeneratorMismatch } from '../../../world/src/content/chunk-authority-runtime.js';
@@ -491,7 +491,7 @@ export interface MaterializedLiveRows {
   readonly registryContentHash: string;
   readonly assetRevision: string;
   readonly atlasPacksResolved: boolean;
-  readonly groundPictures: GroundPictureFit;
+  readonly groundPictures: MapPictureFit;
 }
 export interface MaterializeLiveRowsInput {
   readonly row: LiveMapDocumentRow;
@@ -537,7 +537,7 @@ export function materializeWorldChunksFromRows(input: MaterializeLiveRowsInput):
     return pack;
   });
   const assetRevision = input.assetRevision ?? (atlasIndexSource ? worldChunkHash(new TextEncoder().encode(atlasIndexSource)) : registry.contentHash);
-  const { snapshot, fit: groundPictures } = withGroundPictures(captureWorldChunkSnapshot(input.row, registry), input.groundPictures ?? []);
+  const { snapshot, fit: groundPictures } = withMapPictures(captureWorldChunkSnapshot(input.row, registry), input.groundPictures ?? []);
   const includeAuthoredDocument = input.authoredDocument === true;
   const audit = materializeWorldChunks(snapshot, input.row, registry, { atlasPackIdsForAssets: packIds, assetRevision, includeServerOracle: true, includeAuthoredDocument });
   verifyWorldChunkParity(snapshot, audit);
