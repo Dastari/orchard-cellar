@@ -29,7 +29,7 @@ export function studioTopBand(app: StudioFrameApp): UiElement {
     ui.spacer(),
     studio.find({ id: 'studio.find', label: 'Find or do anything', keys: 'Ctrl K', onPress: () => app.finder.show(''), layout: { width: uiFixed(width < 700 ? 124 : width < 1000 ? 150 : 220) } }), ui.spacer(),
     ...(app.screen === 'start' ? [] : [
-      studio.word({ id: 'studio.undo', label: undo === null ? 'Undo' : `Undo ${undo}`, picture: { glyph: 'undo' }, disabled: undo === null, onPress: work.undo, layout: { width: uiFixed(undo === null ? 42 : width < 700 ? 96 : 150) } }),
+      studio.word({ id: 'studio.undo', label: undo === null ? 'Undo' : `Undo ${undo}`, picture: { glyph: 'undo' }, disabled: undo === null, onPress: work.undo, layout: { width: uiFixed(undo === null ? 48 : width < 700 ? 96 : 150) } }),
       studio.word({ id: 'studio.redo', label: 'Redo', picture: { glyph: 'redo' }, disabled: work.redoName === null, onPress: work.redo })]),
     ...(wrong > 0 ? [studio.word({ id: 'studio.faults', label: wrong === 1 ? '1 to mend' : `${wrong} to mend`, picture: { icon: 'warn' }, bold: true, onPress: work.showWrong })] : []), publish,
   ] });

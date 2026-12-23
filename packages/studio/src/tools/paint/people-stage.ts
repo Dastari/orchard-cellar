@@ -6,6 +6,8 @@ import type { StudioFrameApp } from './app.js';
 import type { Person } from './people-session.js';
 import { drawPersonStanding, FEET, type PersonStanding, type RoomCamera } from './room-picture.js';
 
+/** What the board on the right of the page covers. */
+const BOARD = 212;
 interface Look { at: MapPoint; zoom: number }
 /** The place where somebody stands, as large as the page allows: the main island as it is, or the room as it is in the game. Pressing puts the
  * person there, holding them carries them, holding anything else moves the view, and the wheel goes nearer. */
@@ -18,7 +20,10 @@ export class PeopleStage {
   #terrain() { const session = this.app.map!.session; return session.renderer.inspectionTerrain(session.model.terrainIdentity()); }
   #look(person: Person, bounds: UiRect): Look {
     const { home } = person, key = `${person.id} ${home.spaceId}`, known = this.#looks.get(key); if (known) return known;
-    const whole = home.spaceId === 0 ? null : this.app.rooms.whole(home.spaceId, bounds, 6), made = whole ? { zoom: whole.zoom, at: { tileX: (whole.x + bounds.width / 2 / whole.zoom) / TILE_SIZE_PIXELS, tileY: (whole.y + bounds.height / 2 / whole.zoom) / TILE_SIZE_PIXELS } } : { at: { tileX: home.tileX + .5, tileY: home.tileY + .5 }, zoom: 3 };
+    const board = BOARD * this.app.root.scale, { rooms } = this.app, whole = home.spaceId === 0 ? null : rooms.whole(home.spaceId, { ...bounds, width: Math.max(1, bounds.width - board) }, 6), size = rooms.bounds(home.spaceId), step = (whole?.zoom ?? 1) * TILE_SIZE_PIXELS;
+    // The room stands in the middle, and moves aside only as far as the board would cover it.
+    const aside = size ? Math.max(0, Math.min(board / 2, (size.right - size.left) / 2 * step - (bounds.width / 2 - board))) / step : 0;
+    const made = whole ? { zoom: whole.zoom, at: { tileX: (whole.x + Math.max(1, bounds.width - board) / 2 / whole.zoom) / TILE_SIZE_PIXELS + aside, tileY: (whole.y + bounds.height / 2 / whole.zoom) / TILE_SIZE_PIXELS } } : { at: { tileX: home.tileX + .5, tileY: home.tileY + .5 }, zoom: 3 };
     // A room whose content is still on its way is looked at again.
     if (whole || home.spaceId === 0) this.#looks.set(key, made); return made;
   }

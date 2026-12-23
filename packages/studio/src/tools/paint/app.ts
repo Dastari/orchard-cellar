@@ -39,7 +39,7 @@ export class StudioFrameApp {
 
   constructor(readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController, /** Goes to a page of Studio, in this frame or in the old one. */ readonly open: (path: string) => void, scale?: UiScale) {
     this.root = new UiRoot({ scale: scale ?? (window.innerHeight >= 1500 ? 3 : 2), label: 'Cellar Studio' });
-    this.pictures = new StudioPictures(() => this.refresh(), () => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.items.registry());
+    this.pictures = new StudioPictures(() => this.refresh(), () => this.root.invalidate(), () => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.items.registry());
     this.rooms = new RoomPictures(() => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.registry, name => this.pictures.asset(name));
     this.items = new ItemScreen(this); this.talk = new TalkScreen(this); this.people = new PeopleScreen(this); this.finder = new StudioFinder(this);
     void Promise.all([loadUiKitArt(), loadStudioSpatialArt()]).then(([art, spatial]) => { if (this.#disposed) return; this.root.art = art; this.art = spatial; this.#bind(); });

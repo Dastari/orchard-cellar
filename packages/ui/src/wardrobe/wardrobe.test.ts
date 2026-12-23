@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
 import { drawArt } from '../art-density.js';
 import { actorPose, carriedInFront, composeFigure, figureAnchors, FigureCache, figureFace, figureLayers, heldTip, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, sheetCell,
-  tintPalette, WardrobeArt, type FigurePart, type Wardrobe, type WardrobeLook, type WornSlot } from './index.js';
+  figureCrop, tintPalette, WardrobeArt, type FigurePart, type Wardrobe, type WardrobeLook, type WornSlot } from './index.js';
 import { localWardrobe, repositoryWardrobe } from './testing.js';
 
 let art: WardrobeArt, wardrobe: Wardrobe;
@@ -272,4 +272,17 @@ it('turns the six old hair kinds into six styles, and gives rows without a skin 
   expect(personLook(stored)).toEqual({ skin: 'light', hair: { style: 'flicked_bob', colour: 'ginger' }, beard: null, shirt: 'farmer_red', pants: 'farmer_blue', shoes: 'black' });
   expect(personLook({ ...stored, skin: 'deep', eyes: 'hazel', beard: 'goatee' })).toMatchObject({ skin: 'deep', eyes: 'hazel', beard: { style: 'goatee', colour: 'ginger' } });
   for (let kind = 1; kind <= 6; kind += 1) expect(wardrobe.hair).toContain(personLook({ ...stored, hairKind: ['hair_1_brown', 'hair_2_black', 'hair_3_blonde', 'hair_4_ginger', 'hair_5_grey', 'hair_6_brown'][kind - 1]! }).hair!.style);
+});
+
+it('shows a person in lists by the part that matters, with high hats and staffs in view', () => {
+  const canvas = (rows: readonly (readonly [number, number])[]) => ({ getContext: () => ({ getImageData: () => { const data = new Uint8ClampedArray(64 * 64 * 4); for (const [x, y] of rows) data[(y * 64 + x) * 4 + 3] = 255; return { data }; } }) }) as unknown as HTMLCanvasElement;
+  const plain = canvas([[32, 25], [32, 39]]);
+  expect(figureCrop({ image: plain, revision: 1 }, 'whole')).toEqual({ x: 23, y: 23, width: 18, height: 18 });
+  expect(figureCrop({ image: plain, revision: 1 }, 'face')).toEqual({ x: 23, y: 22, width: 18, height: 18 });
+  expect(figureCrop({ image: plain, revision: 1 }, 'clothes')).toEqual({ x: 24, y: 27, width: 16, height: 14 });
+  const wizard = canvas([[32, 10], [18, 20], [18, 42]]);
+  expect(figureCrop({ image: wizard, revision: 1 }, 'whole')).toEqual({ x: 18, y: 9, width: 28, height: 35 });
+  // The same canvas, painted again for somebody else.
+  const reused = Object.assign(plain, { getContext: wizard.getContext });
+  expect(figureCrop({ image: reused, revision: 2 }, 'whole').y).toBe(9);
 });

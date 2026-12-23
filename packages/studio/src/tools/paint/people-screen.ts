@@ -1,14 +1,13 @@
 import { AUTHORITY_HZ, NPC_DAY_HOURS, parseContentDefinition, type ContentRegistry, type MapPoint, type NpcFishingCycleContentDefinition, type SupportedContentDefinition } from '@orchard/sim';
 import { islandDoors, workHours } from '@orchard/sim/living/harbour';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
-import { wardrobeArt } from '@orchard/ui/wardrobe';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
 import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
 import { without } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
 import { PeopleStage } from './people-stage.js';
-import { bedOf, bedsOf, besides, clock, colourRows, dressed, everybody, FAR_WALK, hasVillageBed, HELD_GROUPS, heldKind, homeless, LOOK_PARTS, lookChoices, newPerson, personFaults, placeName, placesToStand, plainOutfit, READY_OUTFITS, renamed, roomBlocked, spaceOf, standsThere, wayToWork, withBed, withHours, withPeople, type HeldKind, type LookPart, type Person, type PersonFault, type WayStep } from './people-session.js';
+import { bareheaded, bedOf, bedsOf, besides, clock, colourRows, dressed, everybody, FAR_WALK, hasVillageBed, HELD_GROUPS, heldKind, homeless, LOOK_PARTS, lookChoices, newPerson, personFaults, placeName, placesToStand, plainOutfit, READY_OUTFITS, renamed, roomBlocked, spaceOf, standsThere, wayToWork, withBed, withHours, withPeople, type HeldKind, type LookPart, type Person, type PersonFault, type WayStep } from './people-session.js';
 import type { PersonStanding } from './room-picture.js';
 import type { TalkSession } from './talk-session.js';
 
@@ -68,7 +67,7 @@ export class PeopleScreen implements ContentPage {
   page(): UiElement {
     const { app, session, person, next } = this, { studio } = ui, { width, height } = app.root.viewport;
     if (!session || !person || !next) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The people are on their way.')]);
-    this.#who = person.id; const people = everybody(session), room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), body = Math.min(deep - 64, 380), faults = personFaults(next, person, wardrobeArt.wardrobe);
+    this.#who = person.id; const people = everybody(session), room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), body = Math.min(deep - 64, 380), faults = personFaults(next, person, app.pictures.wardrobe);
     const face: UiStudioPictureSource = () => app.pictures.somebody(person), placing = this.job === 'place';
     const jobs = studio.band({ id: 'people.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, name, icon]) => studio.job({ id: `people.job.${id}`, label: name, picture: id === 'looks' ? face : { icon }, chosen: this.job === id, ...(id === 'check' && faults.length > 0 ? { mark: { text: String(faults.length), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) });
     const beside = this.#asking ? this.#askWindow(session, people, person, next, Math.min(300, all - 60), body) : null, center = ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, beside ? [beside] : placing ? [] : this.#windows(session, person, next, faults, all, Math.min(body, this.job === 'looks' ? 380 : this.job === 'day' ? 320 : 280)));
@@ -85,7 +84,7 @@ export class PeopleScreen implements ContentPage {
     switch (this.job) {
       case 'day': return [this.#dayWindow(person, next, left, body), this.#bedWindow(person, next, right, body)];
       case 'walk': return [this.#wayWindow(person, next, left, body), this.#workWindow(person, right, body)];
-      case 'check': return [this.#window('check', 'Check', 'notice', Math.min(all, 420), body, [this.#scroll([...(faults.length === 0 ? [ui.fact({ icon: 'check', name: 'Nothing to stumble over', value: 'Good', tone: 'good' })] : faults.map(({ job, words }, index) => ui.studio.row({ id: `people.fault.${index}`, label: words, picture: { icon: 'warn' }, after: 'Show', onPress: () => this.#open(job) }))),
+      case 'check': return [this.#window('check', 'Check', 'notice', Math.min(all, 420), Math.min(body, 104 + faults.length * 34), [this.#scroll([...(faults.length === 0 ? [ui.fact({ icon: 'check', name: 'Nothing to stumble over', value: 'Good', tone: 'good' })] : faults.map(({ job, words }, index) => ui.studio.row({ id: `people.fault.${index}`, label: words, picture: { icon: 'warn' }, after: 'Show', onPress: () => this.#open(job) }))),
         ...homeless(next, person.id).map(other => ui.studio.row({ id: `people.homeless.${other.id}`, label: `${other.displayName} has no home`, words: 'Their bed or their cupboard is not theirs', picture: () => this.app.pictures.somebody(other), after: 'Show', onPress: () => this.show(other.id, 'day') })),
         ...session.model.snapshot().validation.errors.filter(({ definitionId }) => definitionId === person.id).map(({ message }) => text(message)), ui.fact({ icon: 'info', name: 'Works', value: `${clock(workHours(next, person).from)} to ${clock(workHours(next, person).to)}` }), ui.fact({ icon: 'info', name: 'Stands in', value: placeName(next, person.home.spaceId) }), ui.fact({ icon: 'info', name: 'Sleeps in', value: bedOf(next, person.id)?.house ?? 'No bed' })])])];
       default: return [this.#personWindow(session, person, left, body), this.#looksWindow(person, right, body)];
@@ -94,7 +93,7 @@ export class PeopleScreen implements ContentPage {
 
   // ---------- looks ----------
   #personWindow(session: TalkSession, person: Person, width: number, body: number): UiElement {
-    const { app } = this, { pictures } = app, locked = !this.writable, talk = session.talk(person.dialogue), small = body < 260, { wardrobe } = wardrobeArt, turned = (by: 1 | 3) => { this.turn = TURN[(TURN.indexOf(this.turn) + by) % 4]!; app.refresh(); };
+    const { app } = this, { pictures } = app, locked = !this.writable, talk = session.talk(person.dialogue), small = body < 260, { wardrobe } = pictures, turned = (by: 1 | 3) => { this.turn = TURN[(TURN.indexOf(this.turn) + by) % 4]!; app.refresh(); };
     const name = this.#fields.field(`${person.id}.name`, person.displayName, value => { const now = this.session?.person(person.id), next = value.trim(); if (now && next !== '' && next !== now.displayName) this.#change('name', renamed(now, this.session!.talk(now.dialogue), next), true); }, { most: 32 });
     const chosen = person.outfit === undefined ? 'drawing' : 'wardrobe';
     return this.#window('person', person.displayName, 'letter', width, body, [
@@ -102,11 +101,12 @@ export class PeopleScreen implements ContentPage {
       row([ui.button({ id: 'people.turn.left', label: '', ariaLabel: 'Turn to the left', icon: 'left', size: 'sm', onPress: () => turned(3) }), ui.text(FACINGS.find(([facing]) => facing === this.turn)![1], { align: 'center', layout: wide }), ui.button({ id: 'people.turn.right', label: '', ariaLabel: 'Turn to the right', icon: 'right', size: 'sm', onPress: () => turned(1) })]),
       said('Name', ui.input({ id: 'people.name', label: 'Name', editor: name, readOnly: locked, size: 'sm', layout: wide }), 36),
       said('Looks', ui.select({ id: 'people.kind', label: 'Looks', value: chosen, disabled: locked || !wardrobe, options: [{ value: 'drawing', label: 'One drawing' }, { value: 'wardrobe', label: 'From the wardrobe' }], layout: wide, onChange: value => { if (value === chosen || !wardrobe) return; this.#change('looks', [value === 'drawing' ? without(person, 'outfit') as unknown as Person : { ...person, outfit: plainOutfit(wardrobe) }]); } }), 36),
-      row([...(talk ? [ui.button({ id: 'people.talk', label: 'What they say', icon: 'list', size: 'sm', onPress: () => { app.talk.show(person.id, 'talk'); app.go('talk'); } })] : []), ui.flex({ width: 'grow' }), ...(locked ? [] : [ui.button({ id: 'people.away', label: this.#sure ? 'Yes, take away' : 'Take away', icon: 'cross', size: 'sm', tone: this.#sure ? 'danger' : 'neutral', onPress: () => this.#takeAway(session, person) })])]),
+      row([...(talk ? [ui.button({ id: 'people.talk', label: small ? 'Talk' : 'What they say', icon: 'list', size: 'sm', onPress: () => { app.talk.show(person.id, 'talk'); app.go('talk'); } })] : []), ui.flex({ width: 'grow' }), ...(locked ? [] : [ui.button({ id: 'people.away', label: this.#sure ? 'Yes, take away' : 'Take away', icon: 'cross', size: 'sm', tone: this.#sure ? 'danger' : 'neutral', onPress: () => this.#takeAway(session, person) })])]),
     ]);
   }
   #looksWindow(person: Person, width: number, body: number): UiElement {
-    const { pictures } = this.app, locked = !this.writable, { outfit } = person, { wardrobe } = wardrobeArt, tile = { width: uiFixed(TILE), height: uiFixed(outfit ? 68 : TILE) }, grid = (children: UiElement[]) => this.#scroll([ui.flex({ direction: 'row', wrap: true, gap: 2, width: 'grow', shrink: 0 }, children)]);
+    const view = this.part === 'holds' ? 'whole' as const : ['skin', 'eyes', 'hair', 'beard', 'head'].includes(this.part) ? 'face' as const : 'clothes' as const;
+    const { pictures } = this.app, locked = !this.writable, { outfit } = person, { wardrobe } = pictures, tile = { width: uiFixed(TILE), height: uiFixed(outfit ? 68 : TILE) }, grid = (children: UiElement[]) => this.#scroll([ui.flex({ direction: 'row', wrap: true, gap: 2, width: 'grow', shrink: 0 }, children)]);
     if (!outfit) return this.#window('looks', 'One drawing', 'crate', width, body, [grid(DRAWINGS.map(({ asset, name }) => ui.studio.choice({ id: `people.drawing.${asset}`, label: name, fit: 'contain', picture: () => pictures.person(asset), chosen: person.actorAsset === asset, disabled: locked, layout: tile, onPress: () => { this.#change('drawing', [{ ...person, actorAsset: asset }]); } }))), ui.studio.quiet('To choose clothes and colours, set Looks to "From the wardrobe".', { layout: wide })]);
     if (!wardrobe) return this.#window('looks', 'The wardrobe', 'crate', width, body, [ui.text('The clothes are on their way.')]);
     const choices = lookChoices(outfit, this.part, wardrobe, this.#held), rows = colourRows(outfit, this.part, wardrobe), at = Math.min(this.#colour, Math.max(0, rows.length - 1)), colours = rows[at];
@@ -115,7 +115,7 @@ export class PeopleScreen implements ContentPage {
       ui.flex({ width: 'grow', height: 'grow', gap: 4 }, [
         ...(this.part === 'holds' ? [ui.select({ id: 'people.held', label: 'What kind of thing', value: this.#held, options: HELD_GROUPS.map(({ id, name }) => ({ value: id, label: name })), layout: wide, onChange: value => { this.#held = value as HeldKind; this.app.refresh(); } })]
           : [ui.select({ id: 'people.ready', label: 'Clothes that go together', value: 'own', disabled: locked, options: [{ value: 'own', label: 'Clothes that go together' }, ...READY_OUTFITS.map(({ name }) => ({ value: name, label: name }))], layout: wide, onChange: value => { const ready = READY_OUTFITS.find(({ name }) => name === value); if (ready) this.#change(`clothes: ${ready.name.toLowerCase()}`, [{ ...person, outfit: dressed(outfit, ready) }]); } })]),
-        grid(choices.map(({ id, name, outfit: made, chosen }) => ui.studio.choice({ id: `people.look.${id}`, label: name, fit: 'contain', picture: () => pictures.somebody({ actorAsset: person.actorAsset, outfit: made }, ['skin', 'eyes', 'hair', 'beard', 'head'].includes(this.part) ? 'face' : 'whole'), chosen, disabled: locked, layout: tile, onPress: () => { this.#change(LOOK_PARTS.find(part => part.id === this.part)!.name.toLowerCase(), [{ ...person, outfit: made }]); } }))),
+        grid(choices.map(({ id, name, outfit: made, chosen }) => ui.studio.choice({ id: `people.look.${id}`, label: name, fit: 'contain', picture: () => pictures.somebody({ actorAsset: person.actorAsset, outfit: view === 'clothes' ? bareheaded(made) : made }, view), chosen, disabled: locked, layout: tile, onPress: () => { this.#change(LOOK_PARTS.find(part => part.id === this.part)!.name.toLowerCase(), [{ ...person, outfit: made }]); } }))),
         ...(colours ? [...(rows.length > 1 ? [row(rows.map(({ name }, index) => ui.studio.word({ id: `people.colour.${index}`, label: name, chosen: index === at, onPress: () => { this.#colour = index; this.app.refresh(); } })), 2)] : []),
           ui.flex({ direction: 'row', wrap: true, width: 'grow', shrink: 0 }, colours.choices.map(({ id, name, inks, chosen, outfit: made }) => ui.studio.swatch({ id: `people.ink.${id}`, label: name, inks, chosen, disabled: locked, onPress: () => { this.#change('colour', [{ ...person, outfit: made }]); } }))), ui.studio.quiet(colours.choices.find(({ chosen }) => chosen)?.name ?? 'Its own colour', { layout: wide })] : []),
       ])])]);
@@ -163,7 +163,7 @@ export class PeopleScreen implements ContentPage {
       render: (context, bounds) => { app.rooms.draw(context, bounds, now.spaceId, app.rooms.around(bounds, app.rooms.middle(now.spaceId, now), Math.max(2, Math.floor(bounds.height / 80))), [{ person, facing: 'down', at: { tileX: now.tileX, tileY: now.tileY + 2 }, key: person.id }]); } }) : null;
     return this.#window('bed', now ? `Sleeps in ${now.house}` : 'No bed', 'window', width, body, [...(room ? [room] : [text('Without a bed they stand at their place day and night.')]), this.#scroll(order.map(bed => { const mine = bed.sleeper?.id === person.id;
       return ui.studio.row({ id: `people.bed.${bed.spaceId}.${bed.tileX}.${bed.tileY}`, label: bed.house, words: mine ? 'Their bed' : bed.sleeper ? `${bed.sleeper.displayName} sleeps here` : bed.cupboard ? 'Free, with a cupboard' : 'Free, no cupboard left', picture: bed.sleeper ? () => app.pictures.somebody(bed.sleeper!) : { icon: 'plus' }, chosen: mine, disabled: locked || mine || bed.sleeper !== null || (hasVillageBed(person) && !bed.cupboard), onPress: () => { this.#change('bed', [withBed(person, bed)]); } }); })),
-      ...(own ? [ui.button({ id: 'people.bed.usual', label: hasVillageBed(person) ? 'The bed of before' : 'No bed', icon: 'turn', size: 'sm', disabled: locked, layout: wide, onPress: () => { this.#change('bed', [withBed(person, null)]); } })] : [])]);
+      ...(own ? [ui.button({ id: 'people.bed.usual', label: hasVillageBed(person) ? 'Their old bed' : 'No bed', icon: 'turn', size: 'sm', disabled: locked, layout: wide, onPress: () => { this.#change('bed', [withBed(person, null)]); } })] : [])]);
   }
 
   // ---------- the walk and the work ----------
@@ -195,7 +195,7 @@ export class PeopleScreen implements ContentPage {
   }
   #ask(what: 'person' | 'new'): void { this.settle(); this.#search = this.#empty(); this.#asking = what; this.app.refresh(); setTimeout(() => { this.app.root.arrange(); const field = this.app.root.entries().find(({ element }) => element.props['editor'] === this.#search)?.element; if (field) this.app.root.focus.set(field, 'pointer'); }, 0); }
   #shelf(people: readonly Person[], person: Person, room: number): UiElement {
-    const { studio } = ui, extra = this.writable ? 1 : 0, places = Math.floor((room - 16) / SHELF_CHOICE) - extra, fit = Math.max(2, places - (people.length > places ? 1 : 0)), at = Math.max(0, Math.min(people.indexOf(person) - Math.floor(fit / 2), people.length - fit)), layout = { width: uiFixed(56) };
+    const { studio } = ui, extra = this.writable ? 1 : 0, tile = room > 1200 ? 72 : 56, places = Math.floor((room - 16) / (SHELF_CHOICE - 56 + tile)) - extra, fit = Math.max(2, places - (people.length > places ? 1 : 0)), at = Math.max(0, Math.min(people.indexOf(person) - Math.floor(fit / 2), people.length - fit)), layout = { width: uiFixed(tile) };
     return studio.band({ id: 'people.shelf', edge: 'bottom', layout: { width: 'grow', height: uiFixed(UI_STUDIO_SHELF), padding: { left: 6, right: 6, top: 4 }, gap: 2, overflow: 'clip', ...(room > 900 ? { justify: 'center' as const } : {}) }, children: [
       ...people.slice(at, at + fit).map(entry => studio.choice({ id: `people.person.${entry.id}`, label: entry.displayName, picture: () => this.app.pictures.somebody(entry), fit: 'contain', layout, chosen: entry.id === person.id, onPress: () => this.show(entry.id) })),
       ...(people.length > fit ? [studio.choice({ id: 'people.who', label: `All ${people.length}`, picture: { icon: 'list' }, layout, chosen: this.#asking === 'person', onPress: () => this.#ask('person') })] : []),

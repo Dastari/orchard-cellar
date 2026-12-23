@@ -73,7 +73,7 @@ describe('the looks', () => {
     const shirt = lookChoices(red, 'body', wardrobe)[0]!.outfit; expect(shirt.wears).toBeUndefined(); expect(shirt.looks.pantsKind).toBe(outfit.looks.pantsKind);
   });
   it('says a piece like a person does, and leaves the armour of players to them', () => {
-    expect([pieceName('body_long_robe'), pieceName('head_chefs_hat'), pieceName('farmer_white_brown'), pieceName('staff_orb')]).toEqual(['Long robe', "Cook's hat", 'White', 'Staff orb']); expect([heldKind('wand_star'), heldKind('ladle'), heldKind('rapier')]).toEqual(['magic', 'work', 'weapons']);
+    expect([pieceName('body_long_robe'), pieceName('head_chefs_hat'), pieceName('farmer_white_brown'), pieceName('staff_orb')]).toEqual(['Long robe', "Cook's hat", 'White', 'Orb staff']); expect([heldKind('wand_star'), heldKind('ladle'), heldKind('rapier')]).toEqual(['magic', 'work', 'weapons']);
     expect(LOOK_PARTS.flatMap(({ id }) => lookChoices(plainOutfit(wardrobe), id, wardrobe, 'weapons')).some(({ id }) => /hearth|sword_iron/u.test(id))).toBe(false);
   });
 });

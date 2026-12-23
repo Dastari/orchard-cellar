@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';
 import type { StudioFrameApp } from './app.js';
+import { StudioPictures } from './pictures.js';
 import { PeopleScreen } from './people-screen.js';
 import { everybody } from './people-session.js';
 import { TalkSession } from './talk-session.js';
@@ -17,7 +18,7 @@ beforeAll(async () => { vi.stubGlobal('fetch', await wardrobeFetch()); await war
 function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height); const controller = { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } };
   const model = createItemsTool({ access, kinds: ['npc', 'dialogue'], head: HEAD, history: [] as ContentRevisionRecord[], createPublishAdapter: () => ({ publishContentChangeSet: vi.fn(async () => undefined), restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
-  const app = { root, registry, controller, refresh: vi.fn(), go: vi.fn(), goTo: vi.fn(), talk: { session, show: vi.fn() }, rooms: { draw: vi.fn(), whole: () => null, around: () => ({ x: 0, y: 0, zoom: 1 }) }, pictures: { somebody: () => undefined, person: () => undefined, asset: () => undefined, item: () => undefined }, map: { backdrop: () => ui.flex({}), session: { model: { terrainIdentity: () => ({}) }, renderer: { inspectionTerrain: () => null }, thingUnder: () => null } } };
+  const app = { root, registry, controller, refresh: vi.fn(), go: vi.fn(), goTo: vi.fn(), talk: { session, show: vi.fn() }, rooms: { draw: vi.fn(), whole: () => null, around: () => ({ x: 0, y: 0, zoom: 1 }) }, pictures: { somebody: () => undefined, person: () => undefined, asset: () => undefined, item: () => undefined, get wardrobe() { return wardrobeArt.wardrobe; } }, map: { backdrop: () => ui.flex({}), session: { model: { terrainIdentity: () => ({}) }, renderer: { inspectionTerrain: () => null }, thingUnder: () => null } } };
   const screen = new PeopleScreen(app as unknown as StudioFrameApp); let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
   const press = (id: string) => { const found = show().find(element => element.id === id); expect(found, id).toBeDefined(); expect(found!.disabled, id).toBe(false); root.focus.set(found!); expect(root.key({ key: 'Enter' }), id).toBe(true); };
   const choose = (id: string, ...keys: string[]) => { root.focus.set(show().find(element => element.id === id)!); for (const key of ['Enter', ...keys, 'Enter']) expect(root.key({ key }), key).toBe(true); };
@@ -52,4 +53,15 @@ describe('the page for people', () => {
     press('people.away'); expect(session.person('npc:tobit')).not.toBeNull(); press('people.away'); expect(session.person('npc:tobit')).toBeNull(); expect(session.changes).toHaveLength(0);
   });
   it('does not take changes from somebody who may only look', () => { const { screen, show } = table(960, 540, 'read_only'); screen.show(SMITH, 'looks'); expect(show().some(({ id }) => id === 'people.away' || id === 'people.add')).toBe(false); screen.show(SMITH, 'day'); expect(show().find(({ id }) => id === 'people.from')!.disabled).toBe(true); });
+});
+
+describe('the wardrobe behind the pictures', () => {
+  it('is fetched by the first look, builds the page once when it is here, and then only paints again', () => {
+    const real = wardrobeArt.wardrobe, now = vi.spyOn(wardrobeArt, 'wardrobe', 'get').mockReturnValue(undefined), load = vi.spyOn(wardrobeArt, 'load').mockReturnValue(new Promise(() => undefined)); let news = () => undefined as void;
+    const hear = vi.spyOn(wardrobeArt, 'onChange').mockImplementation(listener => { news = listener; return () => undefined; }), changed = vi.fn(), repaint = vi.fn(), pictures = new StudioPictures(changed, repaint, () => null, () => null);
+    expect([pictures.wardrobe, pictures.wardrobe]).toEqual([undefined, undefined]); expect(load).toHaveBeenCalledTimes(1); expect(pictures.pending).toBe(1);
+    now.mockReturnValue(real); news(); expect(pictures.wardrobe).toBe(real); expect(pictures.pending).toBe(0); expect([changed.mock.calls.length, repaint.mock.calls.length]).toEqual([1, 0]);
+    news(); expect([changed.mock.calls.length, repaint.mock.calls.length]).toEqual([1, 1]);
+    for (const spy of [now, load, hear]) spy.mockRestore();
+  });
 });

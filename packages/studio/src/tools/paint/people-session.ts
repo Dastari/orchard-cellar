@@ -85,9 +85,9 @@ export function personFaults(next: ContentRegistry, person: Person, wardrobe: Wa
 }
 
 // ---------- the looks ----------
-const NAMES: Readonly<Record<string, string>> = { head_chefs_hat: "Cook's hat", head_cooks_headscarf: 'Headscarf', head_miners_helmet: "Miner's helmet", book_quill: 'Book and quill', farmer_white_brown: 'White', body_flannel_braces: 'Braces', body_sleeveless_vest: 'Vest', body_chef_jacket: "Cook's coat", body_smith_apron: "Smith's apron", body_cook_apron: "Cook's apron", body_leather_jerkin: 'Jerkin', body_scale_hauberk: 'Scale coat', body_full_cuirass: 'Cuirass', bald: 'None', none: 'None' };
-/** `body_long_robe` as a person says it. */
-export const pieceName = (piece: string): string => NAMES[piece] ?? plainName(`x.${piece.replace(/^(head|body|cloak|legs|feet|hands|farmer)_/u, '')}`);
+const NAMES: Readonly<Record<string, string>> = { head_chefs_hat: "Cook's hat", head_cooks_headscarf: 'Headscarf', head_miners_helmet: "Miner's cap", head_flower_garland: 'Garland', book_quill: 'Quill book', staff_crystal_claw: 'Claw staff', pail_wood: 'Wooden pail', farmer_white_brown: 'White', body_flannel_braces: 'Braces', body_sleeveless_vest: 'Vest', body_chef_jacket: "Cook's coat", body_smith_apron: "Smith's apron", body_cook_apron: "Cook's apron", body_leather_jerkin: 'Jerkin', body_scale_hauberk: 'Scale coat', body_full_cuirass: 'Cuirass', bald: 'None', none: 'None' };
+/** `body_long_robe` and `staff_orb` as a person says them: "Long robe", "Orb staff". */
+export const pieceName = (piece: string): string => NAMES[piece] ?? plainName(`x.${piece.replace(/^(head|body|cloak|legs|feet|hands|farmer)_/u, '').replace(/^(axe|basket|bow|bucket|can|crossbow|hoe|lantern|pail|pick|rod|shovel|spade|staff|torch|wand)_(.+)$/u, '$2_$1')}`);
 export type LookPart = 'skin' | 'eyes' | 'hair' | 'beard' | NpcOutfitPlace | 'holds';
 export const LOOK_PARTS: readonly { readonly id: LookPart; readonly name: string }[] = [{ id: 'skin', name: 'Skin' }, { id: 'eyes', name: 'Eyes' }, { id: 'hair', name: 'Hair' }, { id: 'beard', name: 'Beard' }, { id: 'head', name: 'Hat' }, { id: 'body', name: 'Top' }, { id: 'cloak', name: 'Cloak' }, { id: 'legs', name: 'Legs' }, { id: 'feet', name: 'Shoes' }, { id: 'hands', name: 'Gloves' }, { id: 'holds', name: 'In hand' }];
 /** What stands under the clothes at these places: a plain shirt, trousers and shoes. */
@@ -119,6 +119,8 @@ export function lookChoices(outfit: Outfit, part: LookPart, wardrobe: Wardrobe, 
   }
 }
 
+/** The same person without hat and staff, which would stand in front of the clothes. */
+export const bareheaded = (outfit: Outfit): Outfit => wear(hold(outfit, undefined), 'head', undefined);
 export const WAY_PARTS = ['Main', 'Edge', 'Detail', 'Inside'] as const;
 /** Stuffs that can stand for each other: cloth and leather, metals, wood and bone, stones. */
 const STUFFS: readonly (readonly string[])[] = [['cloth', 'leather'], ['metal'], ['wood', 'bone'], ['gem']];
