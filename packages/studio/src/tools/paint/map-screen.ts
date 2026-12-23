@@ -1,4 +1,4 @@
-import type { MapDocumentV3, MapObjectInstance, MapPoint, MapPrefabDocumentV2 } from '@orchard/sim';
+import { mapArrivals, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2 } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { TerrainArray } from '@orchard/engine/terrain';
 import type { MapEditorController } from '../map/editor-controller.js';
@@ -290,10 +290,10 @@ export class MapScreen {
   /** Asks the world what stands on the changed ground. Nothing goes live before this has been answered for the map as it is now. */
   #ask(): void {
     const { session, app } = this, { document } = session, published = session.model.publishedDocument(), live = app.controller.liveAdapter(); if (this.#gate?.document === document && this.#gate.state !== 'failed') return;
-    const gate: Gate = { document, state: published && live?.readRowsOnMap ? 'asking' : 'failed' }; this.#gate = gate; if (gate.state === 'failed') return;
+    const gate: Gate = { document, state: published && app.registry && live?.thingsOnTheIsland ? 'asking' : 'failed' }; this.#gate = gate; if (gate.state === 'failed') return;
     const say = (next: Gate) => { if (this.#gate !== gate) return; this.#gate = next; app.refresh(); };
     // The window opens first, the question follows.
-    setTimeout(() => { void belongingsUnder(published!, document, bounds => live!.readRowsOnMap!(bounds)).then(found => say({ document, state: 'known', found }), () => say({ document, state: 'failed' })); }, 60);
+    setTimeout(() => { void belongingsUnder(published!, document, mapArrivals(app.registry!, 0), () => live!.thingsOnTheIsland!()).then(found => say({ document, state: 'known', found }), () => say({ document, state: 'failed' })); }, 60);
   }
   #gateWords(): { readonly open: boolean; readonly name: string; readonly value: string; readonly tone: 'good' | 'warn' | 'bad'; readonly words: string } {
     const gate = this.#gate, count = gate?.state === 'known' ? gate.found.harmed.length : 0;

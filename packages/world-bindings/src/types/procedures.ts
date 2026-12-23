@@ -31,6 +31,8 @@ import * as InspectWorldChunkShadowProcedure from "../inspect_world_chunk_shadow
 import * as ListLiveMapChunkHistoryProcedure from "../list_live_map_chunk_history_procedure";
 import * as LiveMapChunkHistoryCopyStatusProcedure from "../live_map_chunk_history_copy_status_procedure";
 import * as PreviewStudioScopeProcedure from "../preview_studio_scope_procedure";
+import * as PreviousLiveMapDocumentProcedure from "../previous_live_map_document_procedure";
+import * as PreviousLiveMapsProcedure from "../previous_live_maps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "../read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "../read_live_map_publication_base_procedure";
 import * as ReadStagedTownProcedure from "../read_staged_town_procedure";
@@ -38,6 +40,7 @@ import * as ReadTownActivationProcedure from "../read_town_activation_procedure"
 import * as ReadWorldChunkBlobProcedure from "../read_world_chunk_blob_procedure";
 import * as StudioScopeReceiptProcedure from "../studio_scope_receipt_procedure";
 import * as StudioScriptReviewProcedure from "../studio_script_review_procedure";
+import * as ThingsOnTheIslandProcedure from "../things_on_the_island_procedure";
 import * as VerifyLiveMapChunkHistoryProcedure from "../verify_live_map_chunk_history_procedure";
 
 export type AdminAuditPageArgs = __Infer<typeof AdminAuditPageProcedure.params>;
@@ -90,6 +93,10 @@ export type LiveMapChunkHistoryCopyStatusArgs = __Infer<typeof LiveMapChunkHisto
 export type LiveMapChunkHistoryCopyStatusResult = __Infer<typeof LiveMapChunkHistoryCopyStatusProcedure.returnType>;
 export type PreviewStudioScopeArgs = __Infer<typeof PreviewStudioScopeProcedure.params>;
 export type PreviewStudioScopeResult = __Infer<typeof PreviewStudioScopeProcedure.returnType>;
+export type PreviousLiveMapDocumentArgs = __Infer<typeof PreviousLiveMapDocumentProcedure.params>;
+export type PreviousLiveMapDocumentResult = __Infer<typeof PreviousLiveMapDocumentProcedure.returnType>;
+export type PreviousLiveMapsArgs = __Infer<typeof PreviousLiveMapsProcedure.params>;
+export type PreviousLiveMapsResult = __Infer<typeof PreviousLiveMapsProcedure.returnType>;
 export type ReadLiveMapChunkHistoryArgs = __Infer<typeof ReadLiveMapChunkHistoryProcedure.params>;
 export type ReadLiveMapChunkHistoryResult = __Infer<typeof ReadLiveMapChunkHistoryProcedure.returnType>;
 export type ReadLiveMapPublicationBaseArgs = __Infer<typeof ReadLiveMapPublicationBaseProcedure.params>;
@@ -104,6 +111,8 @@ export type StudioScopeReceiptArgs = __Infer<typeof StudioScopeReceiptProcedure.
 export type StudioScopeReceiptResult = __Infer<typeof StudioScopeReceiptProcedure.returnType>;
 export type StudioScriptReviewArgs = __Infer<typeof StudioScriptReviewProcedure.params>;
 export type StudioScriptReviewResult = __Infer<typeof StudioScriptReviewProcedure.returnType>;
+export type ThingsOnTheIslandArgs = __Infer<typeof ThingsOnTheIslandProcedure.params>;
+export type ThingsOnTheIslandResult = __Infer<typeof ThingsOnTheIslandProcedure.returnType>;
 export type VerifyLiveMapChunkHistoryArgs = __Infer<typeof VerifyLiveMapChunkHistoryProcedure.params>;
 export type VerifyLiveMapChunkHistoryResult = __Infer<typeof VerifyLiveMapChunkHistoryProcedure.returnType>;
 
