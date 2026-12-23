@@ -1848,7 +1848,8 @@ export class OverworldConnection {
     const activeRegionKey = `${this.subscribedSpaceId}:${this.region[0]},${this.region[1]},${this.subscribedRadius.x},${this.subscribedRadius.y}:${this.subscribedSpaceDefinitionKey}`;
     this.subscribeCellarExcavations(connection, spaceId, definition?.generator === 'cellar');
     if (this.pendingRegion !== null || (activeRegionKey === regionKey && this.regionSubscription !== null)) return;
-    if (!force && this.regionSubscription !== null
+    // On another floor of the same house the numbers of the tiles may be nearly the same.
+    if (!force && this.regionSubscription !== null && this.subscribedSpaceId === spaceId
       && !outsideRegionCenterDeadband(this.subscribedCenterTiles, centerTiles[0], centerTiles[1])) return;
     this.pendingRegion = regionKey;
     const bounds = subscriptionChunkBounds(chunkX, chunkY, radius, definition?.sizeTiles ?? SURVIVAL_WORLD_SIZE);

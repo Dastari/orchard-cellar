@@ -1147,6 +1147,974 @@
     ]
   },
   {
+    "id": "space:mage_tower_cellar",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65514,
+    "name": "Mage Tower, Cellar",
+    "sizeTiles": 32,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 102,
+      "g": 97,
+      "b": 143
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "ownerOnly": true,
+    "roomPlan": {
+      "arrival": [
+        25,
+        8
+      ],
+      "exit": [
+        25,
+        8
+      ],
+      "rooms": [
+        {
+          "id": "passage",
+          "shapes": [
+            [
+              208,
+              160,
+              288,
+              192
+            ]
+          ],
+          "height": 40,
+          "wall": "vault",
+          "floor": "cellar_stone"
+        },
+        {
+          "id": "vault",
+          "shapes": [
+            [
+              144,
+              168,
+              80
+            ]
+          ],
+          "height": 44,
+          "wall": "vault",
+          "floor": "cellar_stone",
+          "inlays": [
+            {
+              "look": "hex_ward",
+              "shape": [
+                144,
+                171,
+                44
+              ]
+            }
+          ],
+          "fittings": [
+            {
+              "look": "bookcase",
+              "from": -84,
+              "to": -34,
+              "seed": 51,
+              "height": 34
+            },
+            {
+              "look": "bottle_case",
+              "from": 34,
+              "to": 60,
+              "seed": 53,
+              "height": 34
+            }
+          ]
+        },
+        {
+          "id": "work_room",
+          "shapes": [
+            [
+              272,
+              112,
+              432,
+              224
+            ]
+          ],
+          "height": 44,
+          "wall": "vault",
+          "floor": "cellar_stone"
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            214,
+            160,
+            278,
+            192
+          ],
+          "floor": "cellar_stone",
+          "posts": "side"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_tower_sealed_door",
+          "at": [
+            144,
+            168
+          ]
+        },
+        {
+          "object": "object:furniture_tower_stair_up",
+          "at": [
+            412,
+            120
+          ]
+        },
+        {
+          "object": "object:furniture_tower_star_chart",
+          "at": [
+            339,
+            120
+          ],
+          "up": 19
+        },
+        {
+          "object": "object:furniture_tower_chained_book",
+          "at": [
+            144,
+            195
+          ]
+        },
+        {
+          "object": "object:furniture_tower_skull_candles",
+          "at": [
+            94,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_tower_skull_candles",
+          "at": [
+            194,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_cluster",
+          "at": [
+            144,
+            242
+          ]
+        },
+        {
+          "object": "object:furniture_tower_bookcase",
+          "at": [
+            302,
+            118
+          ]
+        },
+        {
+          "object": "object:furniture_tower_specimen_jars",
+          "at": [
+            371,
+            125
+          ]
+        },
+        {
+          "object": "object:furniture_tower_reading_table",
+          "at": [
+            346,
+            189
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            346,
+            206
+          ]
+        },
+        {
+          "object": "object:furniture_tower_skull_candles",
+          "at": [
+            419,
+            216
+          ]
+        },
+        {
+          "object": "object:furniture_tower_cauldron",
+          "at": [
+            405,
+            182
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            288,
+            216
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_cluster",
+          "at": [
+            374,
+            216
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            144,
+            170
+          ],
+          "radius": 90,
+          "light": "hex"
+        },
+        {
+          "at": [
+            144,
+            86
+          ],
+          "radius": 54,
+          "light": "rune",
+          "strength": 800
+        },
+        {
+          "at": [
+            94,
+            208
+          ],
+          "radius": 45,
+          "light": "warm"
+        },
+        {
+          "at": [
+            194,
+            208
+          ],
+          "radius": 45,
+          "light": "warm"
+        },
+        {
+          "at": [
+            291,
+            195
+          ],
+          "radius": 64,
+          "light": "warm"
+        },
+        {
+          "at": [
+            336,
+            173
+          ],
+          "radius": 58,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            405,
+            160
+          ],
+          "radius": 64,
+          "light": "toxin"
+        },
+        {
+          "at": [
+            419,
+            208
+          ],
+          "radius": 48,
+          "light": "warm"
+        },
+        {
+          "at": [
+            374,
+            208
+          ],
+          "radius": 42,
+          "light": "hex"
+        },
+        {
+          "at": [
+            384,
+            96
+          ],
+          "radius": 58,
+          "light": "toxin",
+          "strength": 600
+        },
+        {
+          "at": [
+            413,
+            80
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 500
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966702",
+        "portalKind": "mage_tower_cellar_up",
+        "fromSpace": "space:mage_tower_cellar",
+        "fromTileX": 25,
+        "fromTileY": 7,
+        "toSpace": "space:mage_tower_ground",
+        "toTileX": 17,
+        "toTileY": 7
+      }
+    ]
+  },
+  {
+    "id": "space:mage_tower_first",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65517,
+    "name": "Mage Tower, First Floor",
+    "sizeTiles": 48,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 153,
+      "g": 145,
+      "b": 184
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "ownerOnly": true,
+    "roomPlan": {
+      "arrival": [
+        20,
+        8
+      ],
+      "exit": [
+        20,
+        8
+      ],
+      "rooms": [
+        {
+          "id": "passages",
+          "shapes": [
+            [
+              256,
+              166,
+              320,
+              198
+            ],
+            [
+              384,
+              166,
+              464,
+              198
+            ]
+          ],
+          "height": 44,
+          "wall": "study",
+          "floor": "flagstones"
+        },
+        {
+          "id": "scriptorium",
+          "shapes": [
+            [
+              120,
+              96,
+              264,
+              256
+            ],
+            [
+              120,
+              176,
+              80
+            ]
+          ],
+          "height": 48,
+          "wall": "study",
+          "floor": "boards",
+          "inlays": [
+            {
+              "look": "brass_bow",
+              "shape": [
+                52,
+                108,
+                246,
+                244
+              ]
+            }
+          ],
+          "fittings": [
+            {
+              "look": "bookcase",
+              "from": -80,
+              "to": -30,
+              "seed": 21
+            },
+            {
+              "look": "low_case",
+              "from": -165,
+              "to": -115,
+              "seed": 5,
+              "height": 12
+            }
+          ]
+        },
+        {
+          "id": "landing",
+          "shapes": [
+            [
+              304,
+              112,
+              400,
+              240
+            ]
+          ],
+          "height": 48,
+          "wall": "study",
+          "floor": "flagstones",
+          "inlays": [
+            {
+              "look": "teal_runner",
+              "shape": [
+                338,
+                0,
+                366,
+                208
+              ]
+            }
+          ]
+        },
+        {
+          "id": "enchanting_room",
+          "shapes": [
+            [
+              536,
+              176,
+              88
+            ]
+          ],
+          "height": 48,
+          "wall": "violet_cloth",
+          "floor": "slate",
+          "inlays": [
+            {
+              "look": "rune_ward",
+              "shape": [
+                536,
+                180,
+                46
+              ]
+            }
+          ],
+          "fittings": [
+            {
+              "look": "bookcase",
+              "from": 36,
+              "to": 72,
+              "seed": 31,
+              "height": 32
+            },
+            {
+              "look": "bottle_case",
+              "from": -72,
+              "to": -36,
+              "seed": 33,
+              "height": 32
+            },
+            {
+              "look": "low_case",
+              "from": 160,
+              "to": 200,
+              "seed": 9,
+              "height": 12
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            256,
+            166,
+            310,
+            198
+          ],
+          "floor": "flagstones",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            394,
+            166,
+            461,
+            198
+          ],
+          "floor": "flagstones",
+          "posts": "side"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_tower_window",
+          "at": [
+            217,
+            104
+          ],
+          "up": 18
+        },
+        {
+          "object": "object:furniture_tower_window",
+          "at": [
+            136,
+            104
+          ],
+          "up": 18
+        },
+        {
+          "object": "object:furniture_tower_parchment_line",
+          "at": [
+            177,
+            104
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_tower_star_chart",
+          "at": [
+            67,
+            176
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:furniture_tower_stair_down_arch",
+          "at": [
+            324,
+            120
+          ]
+        },
+        {
+          "object": "object:furniture_tower_stair_up",
+          "at": [
+            380,
+            120
+          ]
+        },
+        {
+          "object": "object:furniture_tower_banner",
+          "at": [
+            352,
+            120
+          ],
+          "up": 14
+        },
+        {
+          "object": "object:furniture_tower_window",
+          "at": [
+            536,
+            176
+          ],
+          "up": 18
+        },
+        {
+          "object": "object:furniture_tower_rune_lamp",
+          "at": [
+            482,
+            176
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:furniture_tower_rune_lamp",
+          "at": [
+            590,
+            176
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:furniture_tower_scroll_rack",
+          "at": [
+            242,
+            106
+          ]
+        },
+        {
+          "object": "object:furniture_tower_scroll_rack",
+          "at": [
+            146,
+            106
+          ]
+        },
+        {
+          "object": "object:furniture_tower_ladder",
+          "at": [
+            102,
+            134
+          ]
+        },
+        {
+          "object": "object:furniture_tower_scribe_desk",
+          "at": [
+            118,
+            166
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            118,
+            181
+          ]
+        },
+        {
+          "object": "object:furniture_tower_scribe_desk",
+          "at": [
+            166,
+            166
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            166,
+            181
+          ]
+        },
+        {
+          "object": "object:furniture_tower_scribe_desk",
+          "at": [
+            214,
+            166
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            214,
+            181
+          ]
+        },
+        {
+          "object": "object:furniture_tower_scribe_desk",
+          "at": [
+            118,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            118,
+            238
+          ]
+        },
+        {
+          "object": "object:furniture_tower_scribe_desk",
+          "at": [
+            166,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            166,
+            238
+          ]
+        },
+        {
+          "object": "object:furniture_tower_scribe_desk",
+          "at": [
+            214,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            214,
+            238
+          ]
+        },
+        {
+          "object": "object:furniture_tower_lectern",
+          "at": [
+            69,
+            198
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            83,
+            150
+          ]
+        },
+        {
+          "object": "object:furniture_tower_globe",
+          "at": [
+            77,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            253,
+            250
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            253,
+            150
+          ]
+        },
+        {
+          "object": "object:furniture_tower_floating_books",
+          "at": [
+            186,
+            192
+          ],
+          "up": 34
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            315,
+            144
+          ]
+        },
+        {
+          "object": "object:furniture_tower_armillary",
+          "at": [
+            389,
+            147
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            317,
+            235
+          ]
+        },
+        {
+          "object": "object:furniture_tower_owl",
+          "at": [
+            387,
+            235
+          ]
+        },
+        {
+          "object": "object:furniture_tower_enchant_table",
+          "at": [
+            536,
+            198
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_stand",
+          "at": [
+            577,
+            157
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_stand",
+          "at": [
+            577,
+            217
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_stand",
+          "at": [
+            495,
+            217
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_stand",
+          "at": [
+            495,
+            157
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_cluster",
+          "at": [
+            477,
+            230
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_cluster",
+          "at": [
+            598,
+            229
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            536,
+            128
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            83,
+            122
+          ],
+          "radius": 67,
+          "light": "warm"
+        },
+        {
+          "at": [
+            253,
+            122
+          ],
+          "radius": 64,
+          "light": "warm"
+        },
+        {
+          "at": [
+            144,
+            150
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 600
+        },
+        {
+          "at": [
+            192,
+            208
+          ],
+          "radius": 96,
+          "light": "warm",
+          "strength": 600
+        },
+        {
+          "at": [
+            166,
+            70
+          ],
+          "radius": 64,
+          "light": "rune",
+          "strength": 450
+        },
+        {
+          "at": [
+            96,
+            218
+          ],
+          "radius": 64,
+          "light": "warm",
+          "strength": 500
+        },
+        {
+          "at": [
+            352,
+            144
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            317,
+            208
+          ],
+          "radius": 58,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            536,
+            176
+          ],
+          "radius": 90,
+          "light": "rune"
+        },
+        {
+          "at": [
+            477,
+            221
+          ],
+          "radius": 48,
+          "light": "hex"
+        },
+        {
+          "at": [
+            598,
+            219
+          ],
+          "radius": 48,
+          "light": "hex"
+        },
+        {
+          "at": [
+            536,
+            109
+          ],
+          "radius": 58,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            480,
+            102
+          ],
+          "radius": 48,
+          "light": "rune",
+          "strength": 600
+        },
+        {
+          "at": [
+            592,
+            102
+          ],
+          "radius": 48,
+          "light": "rune",
+          "strength": 600
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966705",
+        "portalKind": "mage_tower_first_down",
+        "fromSpace": "space:mage_tower_first",
+        "fromTileX": 20,
+        "fromTileY": 7,
+        "toSpace": "space:mage_tower_ground",
+        "toTileX": 27,
+        "toTileY": 7
+      },
+      {
+        "runtimeId": "4294966706",
+        "portalKind": "mage_tower_first_up",
+        "fromSpace": "space:mage_tower_first",
+        "fromTileX": 23,
+        "fromTileY": 7,
+        "toSpace": "space:mage_tower_second",
+        "toTileX": 14,
+        "toTileY": 8
+      }
+    ]
+  },
+  {
     "id": "space:mage_tower_ground",
     "kind": "space",
     "schemaVersion": 1,
@@ -1891,6 +2859,767 @@
         "fromTileY": 17,
         "toSpace": "space:debug_flat",
         "toTileX": 20,
+        "toTileY": 13
+      },
+      {
+        "runtimeId": "4294966703",
+        "portalKind": "mage_tower_ground_down",
+        "fromSpace": "space:mage_tower_ground",
+        "fromTileX": 17,
+        "fromTileY": 6,
+        "toSpace": "space:mage_tower_cellar",
+        "toTileX": 25,
+        "toTileY": 8
+      },
+      {
+        "runtimeId": "4294966704",
+        "portalKind": "mage_tower_ground_up",
+        "fromSpace": "space:mage_tower_ground",
+        "fromTileX": 27,
+        "fromTileY": 6,
+        "toSpace": "space:mage_tower_first",
+        "toTileX": 20,
+        "toTileY": 8
+      }
+    ]
+  },
+  {
+    "id": "space:mage_tower_observatory",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65515,
+    "name": "Mage Tower, Observatory",
+    "sizeTiles": 24,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 128,
+      "g": 128,
+      "b": 179
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "ownerOnly": true,
+    "roomPlan": {
+      "arrival": [
+        7,
+        13
+      ],
+      "exit": [
+        7,
+        13
+      ],
+      "rooms": [
+        {
+          "id": "observatory",
+          "shapes": [
+            [
+              192,
+              224,
+              120
+            ]
+          ],
+          "height": 60,
+          "wall": "dome",
+          "floor": "wide_slate",
+          "inlays": [
+            {
+              "look": "moon_circle",
+              "shape": [
+                192,
+                232,
+                58
+              ]
+            },
+            {
+              "look": "brass_ring",
+              "shape": [
+                192,
+                224,
+                99
+              ]
+            }
+          ],
+          "fittings": [
+            {
+              "look": "bookcase",
+              "from": 24,
+              "to": 72,
+              "seed": 41,
+              "height": 26
+            },
+            {
+              "look": "bookcase",
+              "from": -72,
+              "to": -24,
+              "seed": 45,
+              "height": 26
+            },
+            {
+              "look": "low_case",
+              "from": 118,
+              "to": 156,
+              "seed": 13,
+              "height": 12
+            },
+            {
+              "look": "violet_seat",
+              "from": 160,
+              "to": 200,
+              "seed": 1
+            },
+            {
+              "look": "low_case",
+              "from": -156,
+              "to": -118,
+              "seed": 17,
+              "height": 12
+            }
+          ]
+        }
+      ],
+      "doors": [],
+      "things": [
+        {
+          "object": "object:furniture_tower_tapestry",
+          "at": [
+            283,
+            224
+          ],
+          "up": 27
+        },
+        {
+          "object": "object:furniture_tower_star_chart",
+          "at": [
+            101,
+            224
+          ],
+          "up": 32
+        },
+        {
+          "object": "object:furniture_tower_stair_down",
+          "at": [
+            115,
+            197
+          ]
+        },
+        {
+          "object": "object:furniture_tower_telescope",
+          "at": [
+            192,
+            170
+          ]
+        },
+        {
+          "object": "object:furniture_tower_arch_desk",
+          "at": [
+            254,
+            234
+          ]
+        },
+        {
+          "object": "object:furniture_tower_throne",
+          "at": [
+            254,
+            202
+          ]
+        },
+        {
+          "object": "object:furniture_tower_armillary",
+          "at": [
+            85,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_tower_globe",
+          "at": [
+            85,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_tower_orrery",
+          "at": [
+            147,
+            272
+          ]
+        },
+        {
+          "object": "object:furniture_tower_owl",
+          "at": [
+            298,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_cluster",
+          "at": [
+            288,
+            266
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            227,
+            163
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            126,
+            286
+          ]
+        },
+        {
+          "object": "object:furniture_tower_lectern",
+          "at": [
+            154,
+            170
+          ]
+        },
+        {
+          "object": "object:furniture_tower_floating_books",
+          "at": [
+            272,
+            176
+          ],
+          "up": 36
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            80,
+            240
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            192,
+            112
+          ],
+          "radius": 112,
+          "light": "rune",
+          "strength": 700
+        },
+        {
+          "at": [
+            147,
+            246
+          ],
+          "radius": 74,
+          "light": "rune",
+          "strength": 900
+        },
+        {
+          "at": [
+            254,
+            208
+          ],
+          "radius": 74,
+          "light": "warm"
+        },
+        {
+          "at": [
+            227,
+            134
+          ],
+          "radius": 58,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            126,
+            262
+          ],
+          "radius": 64,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            285,
+            272
+          ],
+          "radius": 48,
+          "light": "hex"
+        },
+        {
+          "at": [
+            288,
+            144
+          ],
+          "radius": 64,
+          "light": "warm",
+          "strength": 500
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966709",
+        "portalKind": "mage_tower_top_down",
+        "fromSpace": "space:mage_tower_observatory",
+        "fromTileX": 7,
+        "fromTileY": 12,
+        "toSpace": "space:mage_tower_second",
+        "toTileX": 18,
+        "toTileY": 8
+      }
+    ]
+  },
+  {
+    "id": "space:mage_tower_second",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65516,
+    "name": "Mage Tower, Second Floor",
+    "sizeTiles": 36,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 153,
+      "g": 145,
+      "b": 184
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "ownerOnly": true,
+    "roomPlan": {
+      "arrival": [
+        14,
+        8
+      ],
+      "exit": [
+        14,
+        8
+      ],
+      "rooms": [
+        {
+          "id": "passages",
+          "shapes": [
+            [
+              128,
+              154,
+              224,
+              182
+            ],
+            [
+              304,
+              154,
+              400,
+              182
+            ]
+          ],
+          "height": 42,
+          "wall": "study",
+          "floor": "flagstones",
+          "inlays": [
+            {
+              "look": "teal_runner",
+              "shape": [
+                100,
+                156,
+                420,
+                180
+              ]
+            }
+          ]
+        },
+        {
+          "id": "red_study",
+          "shapes": [
+            [
+              88,
+              160,
+              56
+            ]
+          ],
+          "height": 46,
+          "wall": "crimson_cloth",
+          "floor": "boards",
+          "inlays": [
+            {
+              "look": "crimson_rug",
+              "shape": [
+                88,
+                164,
+                32
+              ]
+            }
+          ],
+          "fittings": [
+            {
+              "look": "low_case",
+              "from": 100,
+              "to": 150,
+              "seed": 3,
+              "height": 12
+            }
+          ]
+        },
+        {
+          "id": "landing",
+          "shapes": [
+            [
+              216,
+              106,
+              312,
+              214
+            ]
+          ],
+          "height": 46,
+          "wall": "study",
+          "floor": "flagstones",
+          "inlays": [
+            {
+              "look": "moon_circle",
+              "shape": [
+                264,
+                174,
+                30
+              ]
+            }
+          ]
+        },
+        {
+          "id": "violet_study",
+          "shapes": [
+            [
+              440,
+              160,
+              56
+            ]
+          ],
+          "height": 46,
+          "wall": "violet_cloth",
+          "floor": "boards",
+          "inlays": [
+            {
+              "look": "violet_rug",
+              "shape": [
+                440,
+                164,
+                32
+              ]
+            }
+          ],
+          "fittings": [
+            {
+              "look": "bottle_case",
+              "from": 40,
+              "to": 72,
+              "seed": 61,
+              "height": 30
+            },
+            {
+              "look": "low_case",
+              "from": -160,
+              "to": -110,
+              "seed": 23,
+              "height": 12
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            134,
+            154,
+            218,
+            182
+          ],
+          "floor": "flagstones",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "teal_runner",
+              "shape": [
+                100,
+                156,
+                420,
+                180
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            310,
+            154,
+            394,
+            182
+          ],
+          "floor": "flagstones",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "teal_runner",
+              "shape": [
+                100,
+                156,
+                420,
+                180
+              ]
+            }
+          ]
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_tower_window_small",
+          "at": [
+            94,
+            160
+          ],
+          "up": 18
+        },
+        {
+          "object": "object:furniture_tower_star_chart_small",
+          "at": [
+            122,
+            160
+          ],
+          "up": 24
+        },
+        {
+          "object": "object:furniture_tower_sconce",
+          "at": [
+            59,
+            160
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_tower_stair_down_arch",
+          "at": [
+            236,
+            114
+          ],
+          "up": 1
+        },
+        {
+          "object": "object:furniture_tower_banner",
+          "at": [
+            264,
+            114
+          ],
+          "up": 13
+        },
+        {
+          "object": "object:furniture_tower_stair_up",
+          "at": [
+            292,
+            114
+          ],
+          "up": 1
+        },
+        {
+          "object": "object:furniture_tower_window_small",
+          "at": [
+            434,
+            160
+          ],
+          "up": 18
+        },
+        {
+          "object": "object:furniture_tower_portrait_blue",
+          "at": [
+            406,
+            160
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_tower_rune_lamp",
+          "at": [
+            465,
+            160
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:furniture_townhouse_red_bed",
+          "at": [
+            59,
+            162
+          ]
+        },
+        {
+          "object": "object:furniture_townhouse_wardrobe",
+          "at": [
+            120,
+            135
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            85,
+            130
+          ]
+        },
+        {
+          "object": "object:furniture_tower_armillary",
+          "at": [
+            48,
+            192
+          ]
+        },
+        {
+          "object": "object:furniture_townhouse_red_armchair",
+          "at": [
+            86,
+            200
+          ]
+        },
+        {
+          "object": "object:furniture_townhouse_bed",
+          "at": [
+            410,
+            162
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            440,
+            130
+          ]
+        },
+        {
+          "object": "object:furniture_tower_crystal_cluster",
+          "at": [
+            474,
+            189
+          ]
+        },
+        {
+          "object": "object:furniture_tower_lectern",
+          "at": [
+            461,
+            150
+          ]
+        },
+        {
+          "object": "object:furniture_townhouse_green_armchair",
+          "at": [
+            438,
+            200
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            227,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_tower_owl",
+          "at": [
+            301,
+            208
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            85,
+            112
+          ],
+          "radius": 74,
+          "light": "warm"
+        },
+        {
+          "at": [
+            48,
+            176
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 500
+        },
+        {
+          "at": [
+            264,
+            150
+          ],
+          "radius": 74,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            264,
+            80
+          ],
+          "radius": 64,
+          "light": "rune",
+          "strength": 600
+        },
+        {
+          "at": [
+            440,
+            112
+          ],
+          "radius": 74,
+          "light": "warm"
+        },
+        {
+          "at": [
+            474,
+            179
+          ],
+          "radius": 48,
+          "light": "hex"
+        },
+        {
+          "at": [
+            176,
+            150
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 500
+        },
+        {
+          "at": [
+            352,
+            150
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 500
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966707",
+        "portalKind": "mage_tower_second_down",
+        "fromSpace": "space:mage_tower_second",
+        "fromTileX": 14,
+        "fromTileY": 7,
+        "toSpace": "space:mage_tower_first",
+        "toTileX": 23,
+        "toTileY": 8
+      },
+      {
+        "runtimeId": "4294966708",
+        "portalKind": "mage_tower_second_up",
+        "fromSpace": "space:mage_tower_second",
+        "fromTileX": 18,
+        "fromTileY": 7,
+        "toSpace": "space:mage_tower_observatory",
+        "toTileX": 7,
         "toTileY": 13
       }
     ]
