@@ -87,8 +87,10 @@ describe('the goods a container takes', () => {
   });
   it('are written on the item, and only on a container', () => {
     const row = (more: object) => ({ ...registry.items.get('item:quiver_hunter'), ...more });
-    expect(parseItemDefinition(row({})).holds).toEqual({ places: 6, takes: ['ammo.arrow', 'ammo.bolt'] });
+    expect(parseItemDefinition(row({})).holds).toEqual({ places: 6, columns: 3, words: 'Arrows, bolts', takes: ['ammo.arrow', 'ammo.bolt'] });
     expect(() => parseItemDefinition(row({ holds: { places: 6, takes: [] } }))).toThrow('holds.takes');
+    for (const [field, value] of [['columns', 0], ['columns', 11], ['rows', 13], ['words', '']] as const)
+      expect(() => parseItemDefinition(row({ holds: { places: 6, takes: ['ammo.arrow'], [field]: value } })), field).toThrow(`holds.${field}`);
     expect(() => parseItemDefinition({ ...registry.items.get('item:wood'), holds: { takes: ['ammo.arrow'] } })).toThrow('only a container');
     // A chest for certain goods names them too, and even pouches; its places belong to the object that stands there.
     const large = { ...registry.items.get('item:chest'), holds: { takes: ['item.document', 'container.capsa'], refuses: ['item.letter'] } };
