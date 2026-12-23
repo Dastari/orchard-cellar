@@ -119,6 +119,8 @@ export class LiveObjectPresentationCache {
   readonly #onAssetReady: () => void;
   #revisionKey = '';
   #presentations = new Map<string, ObjectPresentation>();
+  /** The hearth this character's own metal is in. Hot work belongs to one player, so no row says that it burns. */
+  litHearth: bigint | null = null;
 
   constructor(onAssetReady: () => void = () => undefined, loadAsset: AssetLoader = loadGeneratedAsset) {
     this.#onAssetReady = onAssetReady;
@@ -126,13 +128,14 @@ export class LiveObjectPresentationCache {
   }
 
   resolve(content: LiveContentState, row: ObjectPresentationRow): ObjectPresentation {
+    const mine = this.litHearth !== null && row.id === this.litHearth && row.definitionId === 'object:forge_hearth';
     const working = 'smeltStartTick' in row ? row.smeltStartTick !== undefined : undefined;
     const nextRevisionKey = contentKey(content);
     if (nextRevisionKey !== this.#revisionKey) {
       this.#revisionKey = nextRevisionKey;
       this.#presentations = new Map();
     }
-    const key = `${row.id}:${row.kind}:${row.open}:${row.lit}:${row.definitionId ?? ''}:${row.stateJson ?? ''}:${working ?? ''}`;
+    const key = `${row.id}:${row.kind}:${row.open}:${row.lit}:${row.definitionId ?? ''}:${row.stateJson ?? ''}:${working ?? ''}:${mine}`;
     const cached = this.#presentations.get(key);
     if (cached !== undefined) return cached;
     const storedId = row.definitionId?.trim() ?? '';
@@ -160,7 +163,7 @@ export class LiveObjectPresentationCache {
       this.#presentations.set(key, fallback);
       return fallback;
     }
-    const state = working !== undefined && objectSmelts(definition)
+    const state = mine ? Object.freeze({ ...resolved.state, lit: true }) : working !== undefined && objectSmelts(definition)
       ? Object.freeze({ ...resolved.state, lit: working }) : resolved.state;
     const appearance = resolveObjectDefinitionAppearance(definition, state);
     const spriteDefinition = appearance.sprite;

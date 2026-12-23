@@ -143,7 +143,8 @@ describe('selected-item lifecycle capability audit', () => {
         'item:boat',
         'item:homestead_deed',
       ]],
-      ['durability-repair', liveItems.filter(({ durability }) => durability !== undefined).map(({ id }) => id)],
+      // A memory stone counts journeys, not wear. A lodestone fills it, no anvil.
+      ['durability-repair', liveItems.filter(({ durability, tags }) => durability !== undefined && !tags.includes('magic.memory_stone')).map(({ id }) => id)],
     ]);
     for (const rule of manifest.derivedCapabilityRules) {
       const expected = expectedByRule.get(rule.id);

@@ -42,6 +42,7 @@ export const MAP_CHANGE_TABLES = {
   world_npc: [{ x: 'x', y: 'y', fixed: true, label: 'person, animal or boat' }],
   player_position: [{ x: 'x', y: 'y', fixed: true, label: 'player' }],
   player_spawn: [{ x: 'tileX', y: 'tileY', label: 'place a player wakes up' }],
+  memory_mark: [{ x: 'tileX', y: 'tileY', label: 'place in a memory stone' }],
   rogue_run_member: [{ x: 'returnX', y: 'returnY', fixed: true, space: 'returnSpaceId', label: 'place a player comes back to' }],
   homestead: [{ x: 'overworldTileX', y: 'overworldTileY', space: null, label: 'homestead entrance' }],
   space_portal: [{ x: 'fromTileX', y: 'fromTileY', space: 'fromSpace', label: 'door' }, { x: 'toTileX', y: 'toTileY', space: 'toSpace', label: 'place in front of a door' }],

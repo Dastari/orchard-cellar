@@ -15,7 +15,7 @@ import type { WorldReducerContext } from './index.js';
 
 type Db = Pick<WorldReducerContext['db'], 'world_placeable' | 'world_chest' | 'chest_migration_mapping' | 'world_item' | 'world_crop' | 'world_soil' | 'crop_patch' | 'farm_parcel' | 'world_tree'
   | 'world_hive' | 'world_campfire_state' | 'world_surface' | 'world_combat_target' | 'world_resource' | 'world_npc' | 'world_wildlife_profile' | 'player_position' | 'player_spawn'
-  | 'rogue_run_member' | 'homestead' | 'space_portal'>;
+  | 'memory_mark' | 'rogue_run_member' | 'homestead' | 'space_portal'>;
 /** Every table of the rule. A new one there does not compile here until somebody reads it. */
 export type MapChangeThings = Readonly<Record<MapChangeTable, readonly MapChangeRow[]>>;
 
@@ -51,6 +51,7 @@ export function thingsOnTheIsland(db: Db, registry: ContentRegistry): MapChangeT
       wild: row.rider === undefined && runtimeNpcMount(registry, row) === null && (runtimeWildlifeDefinition(registry, row.kind) !== null || db.world_wildlife_profile.npcId.find(row.id) !== null) })),
     player_position: here(db.player_position.iter()).map(row => ({ id: '', x: row.x, y: row.y })),
     player_spawn: here(db.player_spawn.iter()).map(row => ({ id: '', tileX: row.tileX, tileY: row.tileY })),
+    memory_mark: here(db.memory_mark.iter()).map(row => ({ id: '', tileX: row.tileX, tileY: row.tileY })),
     rogue_run_member: [...db.rogue_run_member.iter()].map(row => ({ id: '', returnSpaceId: row.returnSpaceId, returnX: row.returnX, returnY: row.returnY })),
     homestead: [...db.homestead.iter()].map(row => ({ id: String(row.spaceId), overworldTileX: row.overworldTileX, overworldTileY: row.overworldTileY, tiles: covers(homesteadMarkerPlacementTiles(row.overworldTileX, row.overworldTileY)) })),
     space_portal: [...db.space_portal.iter()].map(row => ({ id: String(row.id), what: '', fromSpace: row.fromSpace, fromTileX: row.fromTileX, fromTileY: row.fromTileY, toSpace: row.toSpace, toTileX: row.toTileX, toTileY: row.toTileY })),

@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_magic_wisp_ward",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0001111111111111",
+        "0006622266011111",
+        "00622bb522600111",
+        "0623bbc55526001f",
+        "623335c5599299fa",
+        "62b33545aa244991",
+        "72b33444c9444401",
+        "62533444aa994970",
+        "e255334aa8827770",
+        "e25533ca8882d770",
+        "7e2a33c8882de700",
+        "7762a3c8826d7000",
+        "07e2a33382d00000",
+        "100d22322d000000",
+        "1110022200000001",
+        "1111011100000001"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#18204c",
+    "1": "#0c0e2c",
+    "2": "#f0b840",
+    "3": "#e8fff0",
+    "4": "#ffffff",
+    "5": "#8ce0d4",
+    "6": "#3a1c3c",
+    "7": "#2a3a74",
+    "8": "#2c6c94",
+    "9": "#6a2c18",
+    "a": "#48a8b8",
+    "b": "#d4fce8",
+    "c": "#ffe07a",
+    "d": "#383951",
+    "e": "#484f73",
+    "f": "#e2eff6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    32,
+    32,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_wisp_ward",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -48,10 +48,10 @@ export class Traveller {
   at(): { spaceId: number; tileX: number; tileY: number } | null { return this.world.owner.position(this.identity); }
   async to(tileX: number, tileY: number): Promise<void> {
     const refused = await this.world.owner.teleport(this.identity, tileX, tileY); if (refused !== null) throw new Error(`${this.name} to ${tileX},${tileY}: ${refused}`);
-    await sleep(250); await this.until('arrived', `window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`); await sleep(500);
+    await sleep(250); await this.until('arrived', `window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`, 60_000); await sleep(500);
   }
   /** A lever of scripts/travel-world-levers.txt, which only the disposable module has. */
-  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'spell' | 'home', kind = '', count = 0, slot = 0): Promise<void> {
+  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home' | 'woken', kind = '', count = 0, slot = 0): Promise<void> {
     const answer = await fetch(`${host}/v1/database/${database}/call/lever`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify([this.identity, what, kind, count, slot]) });
     if (!answer.ok) throw new Error(`lever ${what}: ${await answer.text()}`);
   }
@@ -61,6 +61,10 @@ export class Traveller {
   }
   async look(zoom: number): Promise<void> { await this.page.evaluate(`window.__orchardOverworld.setWorldZoom(${zoom})`); await sleep(120); }
   async key(code: string, ms = 60): Promise<void> { await this.page.keyboard.down(code); await sleep(ms); await this.page.keyboard.up(code); }
+  /** Until nothing covers the game, also when others have moved since. */
+  async settled(): Promise<void> {
+    await this.until('settled', `(() => { const o = window.__orchardOverworld, now = performance.now(), good = o.diagnostics().chunks.readiness?.ready === true && o.connectionStatus().presentation === 'playing'; if (!good) window.__good = undefined; else window.__good ??= now; return good && now - window.__good > 700; })()`, 60_000);
+  }
   /** Points at a tile, counted from the one this traveller stands on, and clicks. */
   async point(tilesX: number, tilesY: number): Promise<void> {
     const { width, height } = this.page.viewportSize(), zoom: number = await this.page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 3');

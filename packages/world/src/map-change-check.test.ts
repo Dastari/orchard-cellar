@@ -25,7 +25,7 @@ const [x, y] = AT, whole = { id: 1n, spaceId: 0, tileX: x, tileY: y, kind: 'ches
 const ROWS: Record<MapChangeTable, object> = {
   world_placeable: whole, world_chest: whole, world_crop: whole, world_soil: whole, crop_patch: whole, world_hive: whole, world_campfire_state: whole, world_surface: whole, player_spawn: whole,
   world_resource: { ...whole, id: plantedFruitTreeId(0, x, y) }, farm_parcel: { id: 1n, originX: x, originY: y }, world_item: fine, world_tree: fine, world_combat_target: fine, world_npc: fine, player_position: fine,
-  rogue_run_member: { returnSpaceId: 0, returnX: fine.x, returnY: fine.y }, homestead: { spaceId: 5, overworldTileX: x, overworldTileY: y },
+  memory_mark: { number: 7, spaceId: 0, tileX: x, tileY: y }, rogue_run_member: { returnSpaceId: 0, returnX: fine.x, returnY: fine.y }, homestead: { spaceId: 5, overworldTileX: x, overworldTileY: y },
   space_portal: { id: 3, fromSpace: 0, fromTileX: x, fromTileY: y, toSpace: 5, toTileX: 1, toTileY: 1 },
 };
 const harm = (after: Island, rows: Partial<Record<MapChangeTable, readonly object[]>>, before = GRASS) => harmOfNewIsland(before, after, () => thingsOnTheIsland(world(rows), registry), registry);
@@ -76,7 +76,7 @@ describe('the world before it takes a map', () => {
 
 describe('the tables of the world', () => {
   /** Places that are gone in a moment, or that are never on the island. */
-  const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage',
+  const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal',
     'player_seat', // the player who sits there is in player_position
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {

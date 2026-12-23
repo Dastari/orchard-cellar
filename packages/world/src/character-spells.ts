@@ -107,7 +107,7 @@ export function learnSpells(db: BarDb, identity: Identity, taught: readonly Spel
 }
 
 /** The first primer. `spell_book.learned` says that a character read it, also before spells had rows. */
-const FIRST_PRIMER = 'aether_primer';
+export const FIRST_PRIMER = 'aether_primer';
 
 /** Brings the known spells in line with what the character read and trained. A spell learned by a skill is known for as
  * long as the player has a rank in it; one from a primer stays. */

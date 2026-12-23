@@ -1,5 +1,6 @@
 import {
   byHand,
+  chargeJar,
   command,
   countOf,
   createWorks,
@@ -338,6 +339,25 @@ export function caughtUp(store: WorkshopStore): { readonly works: Works; readonl
   if (steps < 2) return { works: works.tick < from ? { ...works, tick: from } : works, made: [] };
   const result = run({ ...works, tick: from }, workshopSite(store), steps, WORKSHOP_BUDGET);
   return { works: result.steps < steps ? { ...result.works, tick: now } : result.works, made: result.made };
+}
+
+/** Fills the storm jars nearest to a tile, as a spell does. `standing` counts the jars there are, `filled` names those that
+ * took a charge; with `apply` they have it. A full jar takes none. */
+export function fillJars(store: WorkshopStore, at: { readonly tileX: number; readonly tileY: number }, { reach, jars, ticks, apply }: {
+  readonly reach: number; readonly jars: number; readonly ticks: number; readonly apply: boolean;
+}): { readonly standing: number; readonly filled: readonly number[] } {
+  if (!store.row || !store.site.loaded(store.spaceId)) return { standing: 0, filled: [] };
+  const { works, made } = caughtUp(store), away = (m: Machine) => Math.hypot(m.tileX - at.tileX, m.tileY - at.tileY);
+  const near = works.machines.filter((m) => store.machines.machines.get(m.kind)?.engine.type === 'jar' && away(m) <= reach).sort((a, b) => away(a) - away(b));
+  let next = works;
+  const filled: number[] = [];
+  for (const { id } of near) {
+    const charged = filled.length < jars ? chargeJar(next, id, ticks, store.machines) : null;
+    if (charged) { next = charged; filled.push(id); }
+  }
+  // Writing the row wakes a workshop that stood still.
+  if (apply && filled.length > 0) store.commit(workshopRow(next, store.row.receipt), next, undefined, { made });
+  return { standing: near.length, filled };
 }
 
 /** Machine updates one beat (100 ms) spends on workshops, about 7 ms. What is left over follows with the next beats. */
