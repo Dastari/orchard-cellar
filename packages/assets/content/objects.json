@@ -4411,7 +4411,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -4429,9 +4431,79 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_arch_desk",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         28,
         16
+      ],
+      "light": {
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              150,
+              240,
+              110
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              110,
+              180,
+              255
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        }
       ]
     }
   },
@@ -4444,6 +4516,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -4458,6 +4531,31 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_armillary",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
       },
       "furniture": [
         7,
@@ -4474,13 +4572,52 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_banner"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_banner",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        17
+      ]
     }
   },
   {
@@ -4492,7 +4629,10 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "container",
+          "interface.chest"
         ]
       },
       "sprite": {
@@ -4509,10 +4649,62 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_bookcase",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         24,
         9
-      ]
+      ],
+      "container": {
+        "slotCount": 24,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
     }
   },
   {
@@ -4524,7 +4716,10 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "container",
+          "interface.chest"
         ]
       },
       "sprite": {
@@ -4540,10 +4735,61 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_bookcase_narrow",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         16,
         9
-      ]
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
     }
   },
   {
@@ -4555,7 +4801,10 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "container",
+          "interface.chest"
         ]
       },
       "sprite": {
@@ -4571,10 +4820,61 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_bottle_case",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         16,
         9
-      ]
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
     }
   },
   {
@@ -4586,11 +4886,17 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
-        "asset": "prop_tower_candelabrum"
+        "asset": "prop_tower_candelabrum",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
       },
       "collision": {
         "footprint": [
@@ -4601,9 +4907,99 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_candelabrum",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         5,
         7
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "overrides": [
+        {
+          "when": {
+            "style": "grave",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              150,
+              240,
+              110
+            ],
+            "radiusTiles": 4,
+            "profile": "steady",
+            "offsetY": -32
+          }
+        },
+        {
+          "when": {
+            "style": "frost",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              110,
+              180,
+              255
+            ],
+            "radiusTiles": 4,
+            "profile": "steady",
+            "offsetY": -32
+          }
+        }
       ]
     }
   },
@@ -4616,7 +5012,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -4638,9 +5036,83 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_cauldron",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         18,
         18
+      ],
+      "light": {
+        "color": [
+          120,
+          230,
+          120
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              130,
+              240,
+              90
+            ],
+            "radiusTiles": 4,
+            "profile": "steady",
+            "offsetY": -24
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              80,
+              230,
+              250
+            ],
+            "radiusTiles": 4,
+            "profile": "steady",
+            "offsetY": -24
+          }
+        }
       ]
     }
   },
@@ -4684,6 +5156,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -4699,9 +5172,35 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_chair_down",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         6,
-        8
+        8,
+        12
       ]
     }
   },
@@ -4714,6 +5213,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -4728,6 +5228,31 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_chair_up",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
       },
       "furniture": [
         6,
@@ -4744,7 +5269,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -4760,9 +5287,77 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_crystal_cluster",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         11,
         10
+      ],
+      "light": {
+        "color": [
+          190,
+          120,
+          255
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              180,
+              110,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -12
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              150,
+              145,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -12
+          }
+        }
       ]
     }
   },
@@ -4775,7 +5370,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -4790,9 +5387,76 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_crystal_stand",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         7,
         8
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -24
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -24
+          }
+        }
       ]
     }
   },
@@ -4805,11 +5469,17 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
-        "asset": "prop_tower_desk_lamp"
+        "asset": "prop_tower_desk_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
       },
       "collision": {
         "footprint": [
@@ -4817,12 +5487,101 @@
             15
           ]
         ],
-        "blocksMovement": true,
+        "blocksMovement": false,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_desk_lamp",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
-        4,
-        7
+        "t"
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "overrides": [
+        {
+          "when": {
+            "style": "grave",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              150,
+              240,
+              110
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -12
+          }
+        },
+        {
+          "when": {
+            "style": "frost",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              110,
+              180,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -12
+          }
+        }
       ]
     }
   },
@@ -4835,7 +5594,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -4852,9 +5613,78 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_enchant_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         20,
         16
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 4,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 4,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        }
       ]
     }
   },
@@ -4867,13 +5697,54 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_flask_shelf"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_flask_shelf",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        20
+      ]
     }
   },
   {
@@ -4885,12 +5756,50 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
       "sprite": {
         "asset": "prop_tower_floating_books"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_floating_books",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "t"
+      ]
     }
   },
   {
@@ -4902,6 +5811,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -4916,6 +5826,31 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_globe",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
       },
       "furniture": [
         7,
@@ -4932,7 +5867,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -4952,9 +5889,81 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_guild_desk",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         45,
         16
+      ],
+      "light": {
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              150,
+              240,
+              110
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              110,
+              180,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        }
       ]
     }
   },
@@ -4967,13 +5976,54 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_herb_rack"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_herb_rack",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        20
+      ]
     }
   },
   {
@@ -4985,13 +6035,54 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_ivy"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_ivy",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        12
+      ]
     }
   },
   {
@@ -5003,13 +6094,52 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_ivy_small"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_ivy_small",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        16
+      ]
     }
   },
   {
@@ -5021,6 +6151,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5035,6 +6166,31 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_ladder",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
       },
       "furniture": [
         7,
@@ -5051,6 +6207,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5065,6 +6222,31 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_lectern",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
       },
       "furniture": [
         7,
@@ -5081,6 +6263,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5098,6 +6281,33 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_notice_board",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         17,
         7
@@ -5113,7 +6323,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -5129,9 +6341,77 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_orrery",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         14,
         12
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -40
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 4,
+            "profile": "steady",
+            "offsetY": -40
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 4,
+            "profile": "steady",
+            "offsetY": -40
+          }
+        }
       ]
     }
   },
@@ -5144,6 +6424,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5158,6 +6439,31 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_owl",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
       },
       "furniture": [
         6,
@@ -5174,13 +6480,56 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_parchment_line"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_parchment_line",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        18
+      ]
     }
   },
   {
@@ -5192,7 +6541,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -5208,9 +6559,77 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_planter_glow",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         15,
         10
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -14
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -14
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -14
+          }
+        }
       ]
     }
   },
@@ -5223,6 +6642,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5239,6 +6659,32 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_planter_lavender",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         15,
         10
@@ -5254,6 +6700,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5270,6 +6717,32 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_planter_red",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         15,
         10
@@ -5285,6 +6758,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5301,6 +6775,32 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_planter_white",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         15,
         10
@@ -5316,13 +6816,52 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_portrait_blue"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_portrait_blue",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        20
+      ]
     }
   },
   {
@@ -5334,13 +6873,52 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_portrait_red"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_portrait_red",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        20
+      ]
     }
   },
   {
@@ -5352,6 +6930,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5376,6 +6955,40 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_potion_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         30,
         18
@@ -5391,6 +7004,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5405,6 +7019,31 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_potted_fern",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
       },
       "furniture": [
         5,
@@ -5421,7 +7060,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -5445,9 +7086,85 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_reading_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         27,
         20
+      ],
+      "light": {
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              150,
+              240,
+              110
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              110,
+              180,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        }
       ]
     }
   },
@@ -5460,13 +7177,122 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
-          "wall_mounted"
+          "wall_mounted",
+          "emits.light"
         ]
       },
       "sprite": {
-        "asset": "prop_tower_rune_lamp"
-      }
+        "asset": "prop_tower_rune_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_rune_lamp",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        22
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "overrides": [
+        {
+          "when": {
+            "style": "grave",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        },
+        {
+          "when": {
+            "style": "frost",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        }
+      ]
     }
   },
   {
@@ -5478,13 +7304,122 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
-          "wall_mounted"
+          "wall_mounted",
+          "emits.light"
         ]
       },
       "sprite": {
-        "asset": "prop_tower_sconce"
-      }
+        "asset": "prop_tower_sconce",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_sconce",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        24
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "overrides": [
+        {
+          "when": {
+            "style": "grave",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              150,
+              240,
+              110
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        },
+        {
+          "when": {
+            "style": "frost",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              110,
+              180,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        }
+      ]
     }
   },
   {
@@ -5496,6 +7431,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5512,6 +7448,32 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_scribe_desk",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         15,
         12
@@ -5527,7 +7489,10 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "container",
+          "interface.chest"
         ]
       },
       "sprite": {
@@ -5544,10 +7509,62 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_scroll_rack",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         20,
         9
-      ]
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
     }
   },
   {
@@ -5577,11 +7594,17 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
-        "asset": "prop_tower_skull_candles"
+        "asset": "prop_tower_skull_candles",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
       },
       "collision": {
         "footprint": [
@@ -5593,9 +7616,100 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_skull_candles",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         9,
         8
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -14
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "overrides": [
+        {
+          "when": {
+            "style": "grave",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              150,
+              240,
+              110
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -14
+          }
+        },
+        {
+          "when": {
+            "style": "frost",
+            "lit": true
+          },
+          "light": {
+            "color": [
+              110,
+              180,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -14
+          }
+        }
       ]
     }
   },
@@ -5608,7 +7722,10 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "container",
+          "interface.chest"
         ]
       },
       "sprite": {
@@ -5625,10 +7742,62 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_specimen_jars",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         17,
         8
-      ]
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
     }
   },
   {
@@ -5713,13 +7882,54 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_star_chart"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_star_chart",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        22
+      ]
     }
   },
   {
@@ -5731,13 +7941,52 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_star_chart_small"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_star_chart_small",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        24
+      ]
     }
   },
   {
@@ -5767,7 +8016,9 @@
       "identity": {
         "tags": [
           "furniture",
-          "tower"
+          "item.placeable",
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -5784,9 +8035,78 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_still",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         20,
         14
+      ],
+      "light": {
+        "color": [
+          255,
+          150,
+          70
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -8
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              140,
+              250,
+              100
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -8
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              105,
+              185,
+              255
+            ],
+            "radiusTiles": 3,
+            "profile": "steady",
+            "offsetY": -8
+          }
+        }
       ]
     }
   },
@@ -5799,13 +8119,54 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_tapestry"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_tapestry",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        16
+      ]
     }
   },
   {
@@ -5817,6 +8178,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5833,6 +8195,32 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_telescope",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         13,
         14
@@ -5848,6 +8236,7 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower"
         ]
       },
@@ -5864,9 +8253,36 @@
         "blocksMovement": true,
         "occludesLight": false
       },
+      "placement": {
+        "item": "item:furniture_tower_throne",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
       "furniture": [
         10,
-        10
+        10,
+        12
       ]
     }
   },
@@ -5879,13 +8295,52 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_window"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_window",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        17
+      ]
     }
   },
   {
@@ -5897,13 +8352,52 @@
       "identity": {
         "tags": [
           "furniture",
+          "item.placeable",
           "tower",
           "wall_mounted"
         ]
       },
       "sprite": {
         "asset": "prop_tower_window_small"
-      }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_window_small",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        20
+      ]
     }
   },
   {

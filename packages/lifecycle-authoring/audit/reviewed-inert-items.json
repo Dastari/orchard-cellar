@@ -1,13 +1,13 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 693,
+    "bootstrapItemCount": 749,
     "lifecycleRevision": 26,
     "lifecycleBundleSha256": "267808db9bb483075abc7b94901eaf4f28ec39da098dc467b6a58440d9c2d50b",
     "authoredCallbackCount": 227,
-    "inertItemCount": 214,
-    "dataGraphItemCount": 138,
-    "transactionItemCount": 104
+    "inertItemCount": 211,
+    "dataGraphItemCount": 147,
+    "transactionItemCount": 164
   },
   "reattestation": {
     "date": "2026-12-23",
@@ -65,7 +65,6 @@
         "item:cut_sapphire",
         "item:cut_topaz",
         "item:emberglass",
-        "item:emerald_dust",
         "item:fiber",
         "item:glass_pane",
         "item:gold_filigree",
@@ -81,7 +80,6 @@
         "item:rope",
         "item:ruby_dust",
         "item:sand",
-        "item:sapphire_dust",
         "item:silk_thread",
         "item:silver_filigree",
         "item:steel_bar",
@@ -92,7 +90,6 @@
         "item:timber_frame",
         "item:tin_bar",
         "item:tin_ore",
-        "item:topaz_dust",
         "item:wood",
         "item:wool",
         "item:wool_cloth",

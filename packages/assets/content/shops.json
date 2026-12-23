@@ -684,6 +684,24 @@
       },
       {
         "item": "item:furniture_townhouse_red_round_rug_plan"
+      },
+      {
+        "item": "item:tower_study_plans"
+      },
+      {
+        "item": "item:tower_lamp_plans"
+      },
+      {
+        "item": "item:tower_potion_plans"
+      },
+      {
+        "item": "item:tower_star_plans"
+      },
+      {
+        "item": "item:tower_enchanting_plans"
+      },
+      {
+        "item": "item:tower_wall_plans"
       }
     ],
     "currency": {
