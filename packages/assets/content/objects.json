@@ -12111,7 +12111,14 @@
       "sprite": {
         "asset": "prop_isle_stone_door_top",
         "animationByState": {
-          "default": "base"
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
         }
       },
       "lighting": {

@@ -39,7 +39,7 @@
   [356, 321, 322]
  ],
  "things": [
-  { "art": "prop_isle_old_oak", "at": [329, 350] },
+  { "art": "prop_isle_old_oak", "at": [329, 349] },
   { "art": "prop_isle_planks", "at": [342, 347], "ground": true },
   { "art": "prop_cf_camp_bench", "at": [337, 349] },
   { "art": "prop_isle_stone_door", "at": [332, 352] },
