@@ -1,4 +1,5 @@
 {
+ "markers": {"tonic": 7, "minor": false, "entryBar": 0, "phraseBars": 2, "exit": "door"},
  "name": "piece_hearth",
  "kind": "piece",
  "bpm": 88,

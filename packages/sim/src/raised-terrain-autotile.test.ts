@@ -415,4 +415,16 @@ describe('shared raised terrain autotile utility', () => {
       'Unknown raised-terrain face profile: missing',
     );
   });
+
+  it('runs the wall straight up to a stair, without an end cap beside the steps', () => {
+    const stairs = new Map<string, RaisedTerrainRampRole>([['2,1', 'ramp_top_left'], ['3,1', 'ramp_top_right'], ['2,2', 'ramp_bottom_left'], ['3,2', 'ramp_bottom_right']]);
+    const rows = ['######', '######', '......', '......', '......'];
+    const joins = (grid: RaisedTerrainGrid) => [0, 1, 4, 5].map((x) => resolveRaisedTerrainTile(grid, TILE_SET, 'tall', x, 2).faceLayers.map(({ join }) => join));
+    const wall = (join: string) => [join];
+    expect(joins(gridFrom(rows, stairs))).toEqual([wall('left'), wall('middle'), wall('middle'), wall('right')]);
+    // To the wall the steps are more of the same wall.
+    expect(joins(gridFrom(rows))).toEqual([wall('left'), wall('middle'), wall('middle'), wall('right')]);
+    const own = resolveRaisedTerrainTile(gridFrom(rows, stairs), TILE_SET, 'tall', 2, 1);
+    expect(own.faceLayers).toEqual([]);
+  });
 });

@@ -113,7 +113,29 @@ export interface InstrumentOverrides {
 }
 
 /** `[step, note, lengthInSteps, velocity?]`; velocity is 0–1 and defaults to 0.8. */
-export type SongNote = readonly [step: number, note: string, length: number, velocity?: number];
+export interface RowEffects {
+  /** Deliberate pickup or rolled chord that may brush a neighbouring row. */
+  readonly grace?: 1;
+  /** Fractions of one step, then number of evenly spaced attacks. */
+  readonly delay?: number;
+  readonly retrigger?: number;
+  /** Start below/above the target, reach it over the first part of the note. */
+  readonly bendCents?: number;
+  readonly vibratoDelay?: number;
+  /** Skip the pick transient when the left hand carries the phrase. */
+  readonly legatoMs?: number;
+  readonly slideCents?: number;
+  readonly vibratoCents?: number;
+  /** Gain multiplier at note off. */
+  readonly endVolume?: number;
+}
+
+export type SampleName = 'upright' | 'cello' | 'spiccato' | 'timpani'
+  | 'riff' | 'mute' | 'picked' | 'lead' | 'harmonic' | 'distant'
+  | 'lowtom' | 'hightom' | 'snare' | 'kick' | 'hat' | 'crash' | 'floor'
+  | 'knell' | 'keyOff' | 'grand' | 'violins' | 'violas' | 'cellos' | 'basses' | 'shortViolins' | 'shortViolas'
+  | 'shortBasses' | 'flute' | 'harp' | 'horn' | 'drum';
+export type SongNote = readonly [step: number, note: string, length: number, velocity?: number, effects?: RowEffects];
 
 export interface SongPattern {
   readonly steps: number;
@@ -121,6 +143,14 @@ export interface SongPattern {
 }
 
 export interface SongChannel {
+  /** One-shot and staccato recordings should decay even when a pattern leaves a long gate. */
+  readonly articulation?: 'short' | 'oneShot';
+  readonly chokeGroup?: number;
+  /** Second microphone, doubled guitar, ornamental parts, etc. */
+  readonly optional?: boolean;
+  readonly sample?: SampleName;
+  /** Minimum intensity for this layer. Zero is always on. */
+  readonly layer?: number;
   readonly patch: PatchName;
   readonly vol: number;
   readonly patterns: readonly string[];
@@ -143,6 +173,21 @@ export interface SongFx {
 }
 
 export interface SongSource {
+  /** Notes sharing a row share one timing gesture. Piano hands also share a seat and sends. */
+  readonly sharedPulse?: boolean;
+  readonly kind?: 'theme' | 'piece' | 'combat' | 'sting';
+  /** Repedal at each event even if the depth repeats. Default is one pedal per quiet bar. */
+  readonly pedal?: readonly (readonly [step: number, depth: 'down' | 'half' | 'up'])[];
+  readonly articulation?: 'flowing' | 'tight';
+  readonly markers?: import('./transitions.js').CueMarkers;
+  readonly fragment?: { readonly zone: string; readonly affinity: string; readonly reply?: number };
+  readonly character?: 'dark' | 'boss' | 'combat';
+  /** Optional 'linear' interpolates BPM in score space from the previous point. */
+  readonly tempo?: readonly (readonly [step: number, bpm: number, curve?: 'linear'])[];
+  /** Zero-based bar, numerator and denominator. BPM always counts quarters. */
+  readonly meter?: readonly (readonly [bar: number, beats: number, unit: number])[];
+  /** Optional conductor track for auditions. Live games can drive the same deck gains. */
+  readonly intensity?: readonly (readonly [step: number, level: number])[];
   readonly name: string;
   readonly bpm: number;
   readonly swing: number;

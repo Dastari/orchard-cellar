@@ -141,7 +141,7 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export const DEVELOPER_TABS = ['world', 'player', 'quests', 'render'] as const;
 export type DeveloperTab = (typeof DEVELOPER_TABS)[number];
 
-type AudioVolumeBus = 'master' | 'music' | 'sfx';
+type AudioVolumeBus = 'master' | 'music' | 'sfx' | 'ambience' | 'interface';
 
 /** A stack in one cell of an open chest, station or stash, by that container's own index. */
 export interface OverworldUiContainerSlot {
@@ -330,7 +330,7 @@ export interface OverworldUiModel {
   readonly barrelSealed?: boolean;
   readonly hasBackpack: boolean;
   readonly backpackSlotCapacity?: number;
-  readonly audioVolumes: { readonly master: number; readonly music: number; readonly sfx: number };
+  readonly audioVolumes: { readonly master: number; readonly music: number; readonly sfx: number; readonly ambience?: number; readonly interface?: number };
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
   readonly nameplatesVisible?: boolean;
   readonly canAdministerWorld: boolean;
@@ -419,7 +419,7 @@ export interface OverworldUiCallbacks {
   readonly purchaseSkillNode?: (nodeId: string) => void | Promise<void>;
   readonly resetSkillTree?: (track: SkillTrack) => void;
   readonly dismissSkillPointNotice?: () => void;
-  readonly setAudioVolume: (bus: 'master' | 'music' | 'sfx', value: number) => void;
+  readonly setAudioVolume: (bus: AudioVolumeBus, value: number) => void;
   readonly setAudioBackground: (bus: 'music' | 'sounds', enabled: boolean) => void;
   readonly setNameplatesVisible?: (visible: boolean) => void;
   readonly setTouchControlPreferences?: (preferences: TouchControlPreferences) => void;
@@ -557,6 +557,8 @@ export interface OverworldUiLayout {
   readonly masterSlider: UiRect;
   readonly musicSlider: UiRect;
   readonly sfxSlider: UiRect;
+  readonly ambienceSlider: UiRect;
+  readonly interfaceSlider: UiRect;
   readonly audioMuteButtons: Readonly<Record<AudioVolumeBus, UiRect>>;
   readonly musicBackgroundToggle: UiRect;
   readonly soundsBackgroundToggle: UiRect;
@@ -909,7 +911,7 @@ export function overworldUiLayout(width: number, height: number, options: Overwo
   const presentationCapButton = { ...worldScaleButton, y: worldScaleButton.y + videoRowHeight };
   const experimentalWebGLButton = { ...presentationCapButton, x: settingsContent.x + settingsContent.width - 60,
     width: 50, y: presentationCapButton.y + videoRowHeight };
-  const settingsRowStep = Math.max(18, Math.min(30, Math.floor((settingsContent.height - 28) / 5)));
+  const settingsRowStep = Math.max(18, Math.min(30, Math.floor((settingsContent.height - 28) / 7)));
   const settingsRowY = (row: number): number => settingsContent.y + 18 + row * settingsRowStep;
   const settingsSliderLabelSpace = Math.min(72, Math.max(70, Math.floor(settingsContent.width * 0.25)));
   const settingsSliderRightSpace = Math.min(112, Math.max(96, Math.floor(settingsContent.width * 0.4)));
@@ -1172,16 +1174,20 @@ export function overworldUiLayout(width: number, height: number, options: Overwo
     masterSlider: settingsSlider(0),
     musicSlider: settingsSlider(1),
     sfxSlider: settingsSlider(2),
+    ambienceSlider: settingsSlider(3),
+    interfaceSlider: settingsSlider(4),
     audioMuteButtons: {
       master: { x: settingsContent.x + 4, y: settingsRowY(0) - 2, width: 20, height: 20 },
       music: { x: settingsContent.x + 4, y: settingsRowY(1) - 2, width: 20, height: 20 },
       sfx: { x: settingsContent.x + 4, y: settingsRowY(2) - 2, width: 20, height: 20 },
+      ambience: { x: settingsContent.x + 4, y: settingsRowY(3) - 2, width: 20, height: 20 },
+      interface: { x: settingsContent.x + 4, y: settingsRowY(4) - 2, width: 20, height: 20 },
     },
     musicBackgroundToggle: {
-      x: settingsContent.x + settingsContent.width - 42, y: settingsRowY(3) - 1, width: 40, height: 18,
+      x: settingsContent.x + settingsContent.width - 42, y: settingsRowY(5) - 1, width: 40, height: 18,
     },
     soundsBackgroundToggle: {
-      x: settingsContent.x + settingsContent.width - 42, y: settingsRowY(4) - 1, width: 40, height: 18,
+      x: settingsContent.x + settingsContent.width - 42, y: settingsRowY(6) - 1, width: 40, height: 18,
     },
     touchSwapToggle: { x: settingsContent.x + settingsContent.width - 42, y: settingsContent.y + 18, width: 40, height: 18 },
     touchBottomOffsetSlider: { x: settingsContent.x + 10, y: settingsContent.y + 58, width: Math.max(36, settingsContent.width - 58), height: 18 },
@@ -1753,6 +1759,8 @@ export class OverworldUi {
   private readonly masterSlider: Slider;
   private readonly musicSlider: Slider;
   private readonly sfxSlider: Slider;
+  private readonly ambienceSlider: Slider;
+  private readonly interfaceSlider: Slider;
   private readonly audioMuteNodes: Readonly<Record<AudioVolumeBus, WidgetNode>>;
   private readonly musicBackgroundToggle: Toggle;
   private readonly soundsBackgroundToggle: Toggle;
@@ -1867,6 +1875,8 @@ export class OverworldUi {
     master: 0.8,
     music: 0.7,
     sfx: 0.35,
+    ambience: 0.2,
+    interface: 0.28,
   };
 
   constructor(
@@ -2262,7 +2272,15 @@ export class OverworldUi {
       id: 'window.settings.sfx', skin, tone: 'peach',
       onChange: (value) => this.callbacks.setAudioVolume('sfx', value),
     });
-    this.audioMuteNodes = Object.fromEntries((['master', 'music', 'sfx'] as const).map((bus) => [bus, widget(
+    this.ambienceSlider = new Slider({
+      id: 'window.settings.ambience', skin, tone: 'peach',
+      onChange: (value) => this.callbacks.setAudioVolume('ambience', value),
+    });
+    this.interfaceSlider = new Slider({
+      id: 'window.settings.interface', skin, tone: 'peach',
+      onChange: (value) => this.callbacks.setAudioVolume('interface', value),
+    });
+    this.audioMuteNodes = Object.fromEntries((['master', 'music', 'sfx', 'ambience', 'interface'] as const).map((bus) => [bus, widget(
       'button', `window.settings.${bus}.mute`, {
         onPointer: (event) => {
           if (event.kind !== 'pointer_down' || event.button !== 0) return false;
@@ -2329,7 +2347,9 @@ export class OverworldUi {
       this.masterSlider.node,
       this.musicSlider.node,
       this.sfxSlider.node,
-      ...(['master', 'music', 'sfx'] as const).map((bus) => this.audioMuteNodes[bus]),
+      this.ambienceSlider.node,
+      this.interfaceSlider.node,
+      ...(['master', 'music', 'sfx', 'ambience', 'interface'] as const).map((bus) => this.audioMuteNodes[bus]),
       this.musicBackgroundToggle.node,
       this.soundsBackgroundToggle.node,
       this.nameplatesToggle.node,
@@ -2400,7 +2420,7 @@ export class OverworldUi {
   }
 
   private toggleAudioMute(bus: AudioVolumeBus): void {
-    const current = this.model.audioVolumes[bus];
+    const current = this.model.audioVolumes[bus] ?? this.audioRestoreVolume[bus];
     if (current > 0.001) {
       this.audioRestoreVolume[bus] = current;
       this.callbacks.setAudioVolume(bus, 0);
@@ -2560,9 +2580,12 @@ export class OverworldUi {
     this.masterSlider.setBounds(this.layout.masterSlider);
     this.musicSlider.setBounds(this.layout.musicSlider);
     this.sfxSlider.setBounds(this.layout.sfxSlider);
-    for (const bus of ['master', 'music', 'sfx'] as const) {
+    this.ambienceSlider.setBounds(this.layout.ambienceSlider);
+    this.interfaceSlider.setBounds(this.layout.interfaceSlider);
+    for (const bus of ['master', 'music', 'sfx', 'ambience', 'interface'] as const) {
       this.audioMuteNodes[bus].setBounds(this.layout.audioMuteButtons[bus]);
-      if (model.audioVolumes[bus] > 0.001) this.audioRestoreVolume[bus] = model.audioVolumes[bus];
+      const value = model.audioVolumes[bus];
+      if (value !== undefined && value > 0.001) this.audioRestoreVolume[bus] = value;
     }
     this.musicBackgroundToggle.setBounds(this.layout.musicBackgroundToggle);
     this.soundsBackgroundToggle.setBounds(this.layout.soundsBackgroundToggle);
@@ -2574,6 +2597,8 @@ export class OverworldUi {
     this.masterSlider.value = model.audioVolumes.master;
     this.musicSlider.value = model.audioVolumes.music;
     this.sfxSlider.value = model.audioVolumes.sfx;
+    this.ambienceSlider.value = model.audioVolumes.ambience ?? 0.2;
+    this.interfaceSlider.value = model.audioVolumes.interface ?? 0.28;
     this.musicBackgroundToggle.value = model.audioBackground?.music ?? false;
     this.soundsBackgroundToggle.value = model.audioBackground?.sounds ?? false;
     this.nameplatesToggle.value = model.nameplatesVisible ?? true;
@@ -2829,6 +2854,8 @@ export class OverworldUi {
     this.masterSlider.pointerMove(point);
     this.musicSlider.pointerMove(point);
     this.sfxSlider.pointerMove(point);
+    this.ambienceSlider.pointerMove(point);
+    this.interfaceSlider.pointerMove(point);
   }
 
   pointerDown(point: UiPoint, button: number, modifiers: {
@@ -2985,6 +3012,8 @@ export class OverworldUi {
       || this.masterSlider.pointerUp(point)
       || this.musicSlider.pointerUp(point)
       || this.sfxSlider.pointerUp(point)
+      || this.ambienceSlider.pointerUp(point)
+      || this.interfaceSlider.pointerUp(point)
       || consumed;
   }
 
@@ -2998,6 +3027,8 @@ export class OverworldUi {
     this.masterSlider.pointerLeave();
     this.musicSlider.pointerLeave();
     this.sfxSlider.pointerLeave();
+    this.ambienceSlider.pointerLeave();
+    this.interfaceSlider.pointerLeave();
     this.outdoorRewards.pointerLeave();
     this.inventoryScrollBar.pointerLeave();
     this.craftingRecipeScrollBar.pointerLeave();
@@ -3481,11 +3512,11 @@ export class OverworldUi {
     this.orePreviewToggle.enabled = developerRenderVisible;
     const settingsAudioVisible = settingsVisible && this.settingsTab === 'audio';
     const settingsGameplayVisible = settingsVisible && this.settingsTab === 'gameplay';
-    for (const slider of [this.masterSlider, this.musicSlider, this.sfxSlider]) {
+    for (const slider of [this.masterSlider, this.musicSlider, this.sfxSlider, this.ambienceSlider, this.interfaceSlider]) {
       slider.node.visible = settingsAudioVisible;
       slider.enabled = settingsAudioVisible;
     }
-    for (const bus of ['master', 'music', 'sfx'] as const) {
+    for (const bus of ['master', 'music', 'sfx', 'ambience', 'interface'] as const) {
       this.audioMuteNodes[bus].visible = settingsAudioVisible;
       this.audioMuteNodes[bus].enabled = settingsAudioVisible;
     }
@@ -4219,6 +4250,8 @@ export class OverworldUi {
         ['Master', 'master', 'sound', this.masterSlider, this.model.audioVolumes.master],
         ['Music', 'music', 'music', this.musicSlider, this.model.audioVolumes.music],
         ['Effects', 'sfx', 'sound', this.sfxSlider, this.model.audioVolumes.sfx],
+        ['Ambience', 'ambience', 'sound', this.ambienceSlider, this.model.audioVolumes.ambience ?? 0.2],
+        ['Interface', 'interface', 'sound', this.interfaceSlider, this.model.audioVolumes.interface ?? 0.28],
       ] as const;
       for (const [label, bus, icon, slider, value] of rows) {
         const mute = this.layout.audioMuteButtons[bus];

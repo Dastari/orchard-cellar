@@ -1,0 +1,235 @@
+{
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "closingStep": 40,
+  "exit": "death"
+ },
+ "name": "draft_empty",
+ "bpm": 60,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 3,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -3,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.33,
+ "channels": [
+  {
+   "sample": "drum",
+   "articulation": "oneShot",
+   "patch": "pluck",
+   "vol": 1,
+   "pan": 0,
+   "patterns": [
+    "fall1",
+    "fall2",
+    "fall2"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.1,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "timpani",
+   "articulation": "oneShot",
+   "patch": "pluck",
+   "vol": 0.85,
+   "pan": -0.06,
+   "patterns": [
+    "wall1",
+    "wall2",
+    "wall2"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.1,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.94,
+   "pan": 0,
+   "patterns": [
+    "break1",
+    "break2",
+    "break2"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.1,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "shortViolas",
+   "articulation": "short",
+   "patch": "pluck",
+   "vol": 0.58,
+   "pan": 0.09,
+   "patterns": [
+    "shut1",
+    "shut2",
+    "shut2"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.1,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.93,
+   "pan": 0.035,
+   "patterns": [
+    "empty1",
+    "empty2",
+    "empty3"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.16,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "fall1": {
+   "steps": 16,
+   "notes": [
+    [0, "D2", 2, 0.99]
+   ]
+  },
+  "fall2": {
+   "steps": 16,
+   "notes": []
+  },
+  "wall1": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 1, 0.94]
+   ]
+  },
+  "wall2": {
+   "steps": 16,
+   "notes": []
+  },
+  "break1": {
+   "steps": 16,
+   "notes": [
+    [0, "D2", 1, 0.96, {
+      "endVolume": 0.09
+     }],
+    [0, "D3", 1, 0.87, {
+      "endVolume": 0.09
+     }]
+   ]
+  },
+  "break2": {
+   "steps": 16,
+   "notes": []
+  },
+  "shut1": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 1, 0.86, {
+      "endVolume": 0.09
+     }],
+    [0, "Eb4", 1, 0.72, {
+      "endVolume": 0.09
+     }],
+    [0, "A3", 1, 0.76, {
+      "endVolume": 0.09
+     }]
+   ]
+  },
+  "shut2": {
+   "steps": 16,
+   "notes": []
+  },
+  "empty1": {
+   "steps": 16,
+   "notes": [
+    [9, "D5", 4, 0.43],
+    [14, "F5", 2, 0.37]
+   ]
+  },
+  "empty2": {
+   "steps": 16,
+   "notes": [
+    [4, "D4", 5, 0.47],
+    [5, "A4", 6, 0.43, {
+      "delay": 0.14
+     }],
+    [6, "D5", 6, 0.39, {
+      "delay": 0.5
+     }],
+    [8, "F5", 6, 0.36, {
+      "delay": 0.21
+     }],
+    [10, "A5", 6, 0.32]
+   ]
+  },
+  "empty3": {
+   "steps": 16,
+   "notes": [
+    [2, "C6", 6, 0.35],
+    [8, "D2", 7, 0.61]
+   ]
+  }
+ },
+ "character": "dark",
+ "tempo": [
+  [
+   10,
+   60
+  ],
+  [
+   29,
+   52,
+   "linear"
+  ],
+  [
+   46,
+   46,
+   "linear"
+  ]
+ ],
+ "pedal": [
+  [
+   0,
+   "up"
+  ],
+  [
+   9,
+   "half"
+  ],
+  [
+   15,
+   "up"
+  ],
+  [
+   20,
+   "down"
+  ],
+  [
+   33,
+   "up"
+  ]
+ ]
+}

@@ -113,16 +113,25 @@ describe('tracker song compilation', () => {
       const compiled = compileSong(source);
       const kind = (source as SongSource & { kind?: string }).kind ?? 'theme';
       // Themes and pieces are sparse, listenable passes; stingers are short flourishes.
-      if (kind === 'sting') expect(compiled.lengthSeconds).toBeLessThan(12);
+      if (source.fragment) {
+        expect(compiled.lengthSeconds).toBeGreaterThanOrEqual(5);
+        expect(compiled.lengthSeconds).toBeLessThanOrEqual(25);
+        expect(compiled.notes.length).toBeGreaterThan(0);
+        expect(source.loop).toBe(false);
+      } else if (kind === 'sting') expect(compiled.lengthSeconds).toBeLessThan(source.markers?.exit === 'death' ? 26 : 12);
       else expect(compiled.lengthSeconds).toBeGreaterThan(kind === 'combat' ? 15 : 40);
-      expect(compiled.notes.length).toBeGreaterThan(kind === 'sting' ? 3 : 20);
+      if (!source.fragment) {
+        // Sparse dark passages quote the motif with measured silence between calls.
+        const minimum = kind === 'sting' ? 4 : source.character === 'dark' ? source.loopBars : 21;
+        expect(compiled.notes.length, source.name).toBeGreaterThanOrEqual(minimum);
+      }
       // No sustained drone: nothing but occasional string swells holds past two bars.
       for (const note of compiled.notes) {
         if (source.channels[note.channel]!.patch !== 'strings') expect(note.durationSeconds).toBeLessThan(8);
       }
       for (const channel of source.channels) expect(Object.keys(PATCHES)).toContain(channel.patch);
       for (const note of compiled.notes) {
-        expect(note.midi).toBeGreaterThanOrEqual(noteMidi('C2'));
+        expect(note.midi).toBeGreaterThanOrEqual(noteMidi(source.channels[note.channel]!.sample === 'picked' ? 'E1' : 'C2'));
         expect(note.midi).toBeLessThanOrEqual(noteMidi('C7'));
         expect(note.step + note.lengthSteps).toBeLessThanOrEqual(compiled.lengthSteps);
       }

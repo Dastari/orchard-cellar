@@ -7,7 +7,10 @@ import {
   type MusicContext,
 } from './music-director.js';
 import { MusicMixer, type MusicDeck } from './music-synth.js';
-import { compileSong, Sequencer, type CompiledSong } from './sequencer.js';
+import { arrangeForDevice, compileSong, Sequencer, type CompiledSong } from './sequencer.js';
+import { guardianPeak, StemDeck, type GuardianManifest } from './music-stems.js';
+import { bridge, inKey, markers, planJoin, RecoveryMusic, withTension } from './transitions.js';
+import { RecordedSounds, takes, type Recording, type WorldSound } from './recorded.js';
 import { playSynthSfx } from './sfx.js';
 import type { AmbienceTime, SfxSource, SongSource } from './types.js';
 
@@ -83,6 +86,8 @@ function loadMusicPlayback(): PersistedMusicPlayback | null {
 class SongPlayback {
   readonly deck: MusicDeck;
   readonly sequencer: Sequencer;
+  private liveLevel: number | null = null;
+  private startAt = 0;
 
   constructor(
     private readonly context: AudioContext,
@@ -95,21 +100,36 @@ class SongPlayback {
     this.deck = mixer.createDeck(compiled);
     this.sequencer = new Sequencer({
       currentTime: () => context.currentTime,
+      setIntensity: (level, at, beat) => this.deck.setIntensity(this.liveLevel ?? level, at, beat),
       playVoice: (voice) => this.deck.playVoice(voice),
       setInterval: (callback, milliseconds) => window.setInterval(callback, milliseconds),
       clearInterval: (handle) => window.clearInterval(handle as number),
     });
   }
 
-  start(fromStep: number, fadeSeconds: number, onEnded: () => void): void {
-    const at = this.context.currentTime + MUSIC_START_LATENCY_SECONDS;
+  start(fromStep: number, fadeSeconds: number, onEnded: () => void, at = this.context.currentTime + MUSIC_START_LATENCY_SECONDS): void {
+    this.startAt = at;
     this.deck.fadeTo(1, fadeSeconds, at, 0);
     this.sequencer.start(this.deck.song, { at, fromStep, loop: this.loop, onEnded });
   }
 
   positionSteps(): number { return this.sequencer.positionSteps(); }
 
-  fadeOut(seconds: number): void { this.deck.fadeTo(0, seconds); }
+  live(level: number): void {
+    if (level === this.liveLevel) return;
+    this.liveLevel = level;
+    const song = this.deck.song;
+    const now = this.context.currentTime;
+    const step = this.positionSteps();
+    const next = planJoin(song, song, step, 'combat');
+    const at = now <= this.startAt ? this.startAt : now + next.wait;
+    const beat = song.secondsAt(next.exit) - song.secondsAt(next.exit - song.beatAt(step));
+    this.deck.setIntensity(level, at, beat, true);
+  }
+
+  fadeOut(seconds: number, at = this.context.currentTime): void {
+    this.deck.fadeTo(0, seconds, at, at > this.startAt ? 1 : 0);
+  }
 
   dispose(): void {
     this.sequencer.stop();
@@ -155,13 +175,15 @@ export interface GameAudio {
   setBackgroundPlayback(bus: AudioBackgroundBus, enabled: boolean): void;
 }
 
-export type AudioVolumeBus = 'master' | 'music' | 'sfx';
+export type AudioVolumeBus = 'master' | 'music' | 'sfx' | 'ambience' | 'interface';
 export type AudioBackgroundBus = 'music' | 'sounds';
 
 export interface AudioSettings {
   readonly master: number;
   readonly music: number;
   readonly sfx: number;
+  readonly ambience: number;
+  readonly interface: number;
   readonly musicInBackground: boolean;
   readonly soundsInBackground: boolean;
 }
@@ -170,17 +192,26 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   master: 0.8,
   music: 0.7,
   sfx: 0.35,
+  ambience: 0.2,
+  interface: 0.28,
   musicInBackground: false,
   soundsInBackground: false,
 };
 
-function loadSettings(): AudioSettings {
+/** One slider used to rule every sound. Settings saved then keep that loudness for surroundings and menus, so
+ * whoever had turned sounds off stays undisturbed. */
+export function readAudioSettings(saved: string | null): AudioSettings {
   try {
-    const parsed = JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY) ?? '') as Partial<AudioSettings>;
+    const parsed = JSON.parse(saved ?? '') as Partial<AudioSettings>;
+    const before = typeof parsed.sfx === 'number' ? parsed.sfx / DEFAULT_AUDIO_SETTINGS.sfx : 1;
+    const split = (bus: 'ambience' | 'interface'): number => typeof parsed[bus] === 'number' ? parsed[bus]
+      : Math.min(1, DEFAULT_AUDIO_SETTINGS[bus] * before);
     return {
       master: typeof parsed.master === 'number' ? parsed.master : DEFAULT_AUDIO_SETTINGS.master,
       music: typeof parsed.music === 'number' ? parsed.music : DEFAULT_AUDIO_SETTINGS.music,
       sfx: typeof parsed.sfx === 'number' ? parsed.sfx : DEFAULT_AUDIO_SETTINGS.sfx,
+      ambience: split('ambience'),
+      interface: split('interface'),
       musicInBackground: typeof parsed.musicInBackground === 'boolean'
         ? parsed.musicInBackground : DEFAULT_AUDIO_SETTINGS.musicInBackground,
       soundsInBackground: typeof parsed.soundsInBackground === 'boolean'
@@ -191,8 +222,12 @@ function loadSettings(): AudioSettings {
   }
 }
 
+function loadSettings(): AudioSettings {
+  try { return readAudioSettings(localStorage.getItem(AUDIO_SETTINGS_KEY)); } catch { return DEFAULT_AUDIO_SETTINGS; }
+}
+
 async function loadJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error(`Unable to load audio source ${url}: ${response.status}`);
   return await response.json() as T;
 }
@@ -237,12 +272,19 @@ export class AudioBus implements GameAudio {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
   private music: GainNode | null = null;
+  private recorded: RecordedSounds | null = null;
+  private ui: GainNode | null = null;
   private sfx: GainNode | null = null;
   private ambience: GainNode | null = null;
   private reverb: ConvolverNode | null = null;
   private analyser: AnalyserNode | null = null;
   private mixer: MusicMixer | null = null;
   private activePlayback: SongPlayback | null = null;
+  private readonly recovery = new RecoveryMusic();
+  private lament = false;
+  private liveLevel = 0;
+  private peak: { theme: string; controller: AbortController; playback: SongPlayback; deck?: StemDeck } | null = null;
+  private readonly bookmarks = new Map<string, number>();
   private readonly retiringPlaybacks = new Set<SongPlayback>();
   private readonly songCache = new Map<string, Promise<CompiledSong>>();
   private assignment: Promise<AudioAssignment> | null = null;
@@ -307,9 +349,90 @@ export class AudioBus implements GameAudio {
     this.runDirector();
   }
 
+  /** Keep the live clock running beneath the print. A slow or cancelled download
+   * leaves the chamber arrangement playing, and a completed peak plays only once. */
+  private followGuardian(level: number, theme: string | null): void {
+    const playback = this.activePlayback;
+    const target = guardianPeak(level, theme, playback?.rule ?? null);
+    if (this.peak?.theme === target && this.peak.playback === playback) return;
+    this.stopPeak();
+    if (!target || !playback || !this.context || !this.music) return;
+    const controller = new AbortController();
+    this.peak = { theme: target, controller, playback };
+    void this.playPeak(target, controller, playback, this.context, this.music).catch(() => {
+      if (!controller.signal.aborted) playback.deck.fadeTo(1, 0.4);
+    });
+  }
+
+  private async playPeak(theme: string, controller: AbortController, playback: SongPlayback, context: AudioContext, destination: GainNode) {
+    const root = '/generated/music/guardians/' + theme + '/';
+    const read = async (file: string) => {
+      const response = await fetch(root + file, { signal: controller.signal });
+      if (!response.ok) throw new Error('Guardian audio unavailable');
+      return response;
+    };
+    const manifest = await (await read('manifest.json')).json() as GuardianManifest;
+    const { pickup, peak, rest } = manifest.sections;
+    if (pickup + 1 !== peak || rest <= peak || rest >= manifest.score.loopBars) throw new Error('Invalid guardian entry');
+    const deck = await StemDeck.prepare(context, destination, manifest, async file => (await read(file)).arrayBuffer(), pickup);
+    if (controller.signal.aborted || !this.peak || this.activePlayback !== playback) { deck.stop(); return; }
+    this.peak.deck = deck;
+    const song = playback.deck.song;
+    const step = playback.positionSteps();
+    const next = song.barSteps.find(s => song.secondsAt(s) > song.secondsAt(step) + 0.12);
+    const at = context.currentTime + (next === undefined ? song.lengthSeconds - song.secondsAt(step) + song.secondsAt(song.barSteps[1]!)
+      : song.secondsAt(next) - song.secondsAt(step));
+    deck.start(at, () => {
+      if (!controller.signal.aborted && this.activePlayback === playback) playback.deck.fadeTo(1, 0.8);
+    }, { drums: 0.52, band: 0.52, lead: 0.52, orchestra: 0.52 });
+    deck.mixAtBar(rest, { drums: 0, band: 0, orchestra: 0.6, lead: 0.42 });
+    playback.deck.fadeTo(0, 0.22, at);
+  }
+
+  private stopPeak(): void {
+    if (!this.peak) return;
+    const { controller, playback, deck } = this.peak;
+    this.peak = null;
+    controller.abort();
+    deck?.stop();
+    if (deck && this.activePlayback === playback) playback.deck.fadeTo(1, 0.45);
+  }
+
+  observeEncounter(frame: {
+    defeated: boolean; interrupt: boolean; moving: boolean; intensity: number; level: number; guardian: string | null;
+  }): void {
+    if (!this.context || !this.mixer || this.manualSong) return;
+    this.liveLevel = frame.intensity;
+    this.followGuardian(frame.defeated || this.lament ? 0 : frame.level, frame.guardian);
+    if (frame.defeated) {
+      const now = this.musicNow();
+      this.lament = true;
+      this.director?.recover(now);
+      const tone = this.activePlayback ? markers(this.activePlayback.deck.song).tonic : 2;
+      void this.transitionToSong(this.recovery.choose(now), 0, 0.005, false, null, tone).catch(() => {
+        this.lament = false;
+        this.runDirector();
+      });
+    } else if (this.lament && this.recovery.interrupt(this.musicNow(), frame.moving, frame.interrupt)) {
+      this.endLament();
+    } else if (!this.lament && this.activePlayback?.rule) {
+      this.activePlayback.live(this.liveLevel);
+    }
+  }
+
+  private endLament(): void {
+    this.lament = false;
+    this.musicTransitionGeneration++;
+    if (this.activePlayback) this.retirePlayback(this.activePlayback, 0.32);
+    this.activePlayback = null;
+    this.runDirector();
+  }
+
   async playSong(name: string): Promise<void> {
     songUrl(name);
+    if (this.lament) this.endLament();
     if (this.manualSong === name && this.activePlayback?.song === name) return;
+    this.stopPeak();
     this.manualSong = name;
     if (!this.context || !this.mixer) return;
     const compiled = await this.loadSong(name);
@@ -317,9 +440,19 @@ export class AudioBus implements GameAudio {
     await this.transitionToSong(name, 0, this.activePlayback === null ? MUSIC_FIRST_FADE_SECONDS : 2, compiled.source.loop !== false, null);
   }
 
+  emit(event: WorldSound): void {
+    if (!this.recorded || (document.hidden && !this.settings.soundsInBackground)) return;
+    void this.recorded.play(event).catch(() => undefined);
+  }
+
   async playSfx(name: string, gain = 1): Promise<void> {
     if (document.hidden && !this.settings.soundsInBackground) return;
     if (!this.context || !this.sfx || !this.reverb || this.context.state !== 'running') return;
+    const take = /^recording:([a-z_]+)_(\d+)$/u.exec(name);
+    if (take && Object.hasOwn(takes, take[1]!)) {
+      await this.recorded?.play({ action: 'detail', recording: take[1] as Recording, take: Number(take[2]), gain });
+      return;
+    }
     const source = await this.loadSfx(name);
     if (document.hidden && !this.settings.soundsInBackground) return;
     const output = source.bus === 'ambience' && this.ambience ? this.ambience : this.sfx;
@@ -327,7 +460,7 @@ export class AudioBus implements GameAudio {
   }
 
   async playFootstep(surface: 'grass' | 'path' | 'cellar'): Promise<void> {
-    await this.playSfx(`footstep_${surface}`);
+    this.emit({ action: 'step', kind: surface });
   }
 
   async fadeOutForNavigation(): Promise<void> {
@@ -339,6 +472,10 @@ export class AudioBus implements GameAudio {
   }
 
   stop(): void {
+    this.lament = false;
+    this.stopPeak();
+    this.bookmarks.clear();
+    this.recorded?.stop();
     this.musicTransitionGeneration += 1;
     this.persistedPlayback = null;
     this.pausedMusic = null;
@@ -378,10 +515,7 @@ export class AudioBus implements GameAudio {
     try { localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(this.settings)); } catch { /* Storage can be disabled. */ }
     if (bus === 'master' && this.master) this.master.gain.value = next;
     if (bus === 'music' && this.music) this.music.gain.value = next;
-    if (bus === 'sfx') {
-      if (this.sfx) this.sfx.gain.value = next;
-      if (this.ambience) this.ambience.gain.value = next * 0.42;
-    }
+    if (bus !== 'master' && bus !== 'music') this.setSoundBusGains(!document.hidden || this.settings.soundsInBackground);
   }
 
   setBackgroundPlayback(bus: AudioBackgroundBus, enabled: boolean): void {
@@ -397,6 +531,8 @@ export class AudioBus implements GameAudio {
     const master = context.createGain();
     const music = context.createGain();
     const sfx = context.createGain();
+    const ui = context.createGain();
+    const duck = context.createGain();
     const ambience = context.createGain();
     const reverb = context.createConvolver();
     const reverbGain = context.createGain();
@@ -405,7 +541,8 @@ export class AudioBus implements GameAudio {
     master.gain.value = this.settings.master;
     music.gain.value = this.settings.music;
     sfx.gain.value = this.settings.sfx;
-    ambience.gain.value = this.settings.sfx * 0.42;
+    ambience.gain.value = this.settings.ambience;
+    ui.gain.value = this.settings.interface;
     reverb.buffer = createImpulse(context);
     reverbGain.gain.value = 0.28;
     limiter.threshold.value = -6;
@@ -413,7 +550,8 @@ export class AudioBus implements GameAudio {
     limiter.ratio.value = 10;
     limiter.attack.value = 0.004;
     limiter.release.value = 0.18;
-    music.connect(master);
+    music.connect(duck).connect(master);
+    ui.connect(master);
     sfx.connect(master);
     ambience.connect(master);
     reverb.connect(reverbGain).connect(master);
@@ -422,6 +560,8 @@ export class AudioBus implements GameAudio {
     this.master = master;
     this.music = music;
     this.sfx = sfx;
+    this.ui = ui;
+    this.recorded = new RecordedSounds(context, { sfx, ambience, interface: ui }, duck);
     this.ambience = ambience;
     this.reverb = reverb;
     this.analyser = analyser;
@@ -438,7 +578,13 @@ export class AudioBus implements GameAudio {
   private loadSong(name: string): Promise<CompiledSong> {
     let promise = this.songCache.get(name);
     if (!promise) {
-      promise = loadJson<SongSource>(songUrl(name)).then(compileSong);
+      promise = loadJson<SongSource>(songUrl(name)).then(source => compileSong(arrangeForDevice(
+        source, navigator.hardwareConcurrency, (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      ))).then(async song => {
+        if (!this.context || !this.mixer) throw new Error('Audio context unavailable');
+        await this.mixer.samples.prepare(this.context, song);
+        return song;
+      });
       promise.catch(() => this.songCache.delete(name));
       this.songCache.set(name, promise);
     }
@@ -496,7 +642,11 @@ export class AudioBus implements GameAudio {
   }
 
   private runDirector(): void {
-    if (this.director === null || this.manualSong !== null || this.pausedAtMs !== null || !this.context) return;
+    if (this.lament || this.director === null || this.manualSong !== null || this.pausedAtMs !== null || !this.context) return;
+    // The Crossing already contains the whole skirmish arrangement. Leave its
+    // transport running while the player moves between calm and ordinary combat.
+    if (this.activePlayback?.song === 'audition_crossing' && this.activePlayback.rule !== 'combat'
+      && this.musicContext.combat && !this.musicContext.tags.some(tag => tag.startsWith('fight:'))) return;
     this.execute(this.director.update(this.musicContext, this.musicNow()));
   }
 
@@ -515,41 +665,84 @@ export class AudioBus implements GameAudio {
     if (commands.length > 0) this.saveMusicPlayback();
   }
 
+  private async relatedCue(song: string, tonic?: number): Promise<CompiledSong> {
+    const original = await this.loadSong(song);
+    if (tonic === undefined || tonic === markers(original).tonic || !this.context || !this.mixer) return original;
+    const cue = compileSong(inKey(original.source, tonic));
+    await this.mixer.samples.prepare(this.context, cue);
+    return cue;
+  }
+
   private async playSting(song: string): Promise<void> {
     if (!this.context || !this.mixer) return;
-    const compiled = await this.loadSong(song);
-    if (!this.context || !this.mixer) return;
+    const current = this.activePlayback?.deck.song;
+    const compiled = await this.relatedCue(song, current && markers(current).tonic);
+    if (this.lament || !this.context || !this.mixer) return;
     const sting = new SongPlayback(this.context, this.mixer, song, compiled, false, null);
     sting.start(0, 0.02, () => this.retirePlayback(sting, MUSIC_TAIL_SECONDS));
     this.retiringPlaybacks.add(sting);
   }
 
-  private async transitionToSong(song: string, positionSteps: number, fadeSeconds: number, loop: boolean, rule: string | null): Promise<void> {
+  private async transitionToSong(song: string, positionSteps: number, fadeSeconds: number, loop: boolean, rule: string | null, tonic?: number): Promise<void> {
     if (!this.context || !this.mixer) return;
     this.pausedMusic = null;
     const generation = ++this.musicTransitionGeneration;
-    const compiled = await this.loadSong(song);
+    const cue = await this.relatedCue(song, tonic).catch((error: unknown) => {
+      // A failed zone must release its director slot, even on a looping rule.
+      // Ignore stale requests so they cannot end a newer successful transition.
+      if (rule && generation === this.musicTransitionGeneration) {
+        this.director?.pieceEnded(this.musicNow());
+        if (this.activePlayback) this.retirePlayback(this.activePlayback, 0.6);
+        this.activePlayback = null;
+      }
+      throw error;
+    });
+    const compiled = rule && rule !== 'title' ? withTension(cue) : cue;
     if (generation !== this.musicTransitionGeneration || !this.context || !this.mixer) return;
     const previous = this.activePlayback;
     const playback = new SongPlayback(this.context, this.mixer, song, compiled, loop, rule);
+    const now = this.context.currentTime;
+    let start = now + MUSIC_START_LATENCY_SECONDS;
+    let entry = positionSteps;
+    if (previous && (rule !== null || this.lament)) {
+      const from = previous.deck.song;
+      const join = planJoin(from, compiled, previous.positionSteps(), rule === 'combat' ? 'combat' : markers(compiled).exit);
+      const exit = now + join.wait;
+      if (previous.rule && markers(from).exit === 'calm') {
+        this.bookmarks.set(previous.song, join.exit >= from.lengthSteps ? 0 : join.exit);
+      }
+      const pickup = bridge(join, compiled);
+      if (pickup) {
+        const link = new SongPlayback(this.context, this.mixer, pickup.source.name, pickup, false, null);
+        this.retiringPlaybacks.add(link);
+        link.start(0, 0.01, () => this.retirePlayback(link, 0.5), exit);
+      }
+      this.retirePlayback(previous, this.lament ? 0.034 : 0.24, exit);
+      start = exit + join.lead;
+      entry = positionSteps || (rule !== 'combat' ? this.bookmarks.get(song) : undefined) || join.entry;
+      fadeSeconds = Math.min(0.085, fadeSeconds);
+    } else if (previous) this.retirePlayback(previous, fadeSeconds);
     this.activePlayback = playback;
-    if (previous !== null) this.retirePlayback(previous, fadeSeconds);
-    playback.start(positionSteps, fadeSeconds, () => this.onMusicEnded(playback));
+    playback.start(entry, fadeSeconds, () => this.onMusicEnded(playback), start);
+    if (rule) playback.live(this.liveLevel);
     this.saveMusicPlayback();
   }
 
-  /** Fade a deck out and release its voices once silent. */
-  private retirePlayback(playback: SongPlayback, fadeSeconds: number): void {
-    playback.fadeOut(fadeSeconds);
+  private retirePlayback(playback: SongPlayback, fadeSeconds: number, at = this.context?.currentTime ?? 0): void {
+    if (this.peak?.playback === playback) this.stopPeak();
+    playback.fadeOut(fadeSeconds, at);
     this.retiringPlaybacks.add(playback);
+    const delay = Math.max(0, at - (this.context?.currentTime ?? 0));
     window.setTimeout(() => {
       this.retiringPlaybacks.delete(playback);
       playback.dispose();
-    }, fadeSeconds * 1000 + 100);
+    }, (delay + fadeSeconds) * 1000 + 100);
   }
 
   private onMusicEnded(playback: SongPlayback): void {
     if (this.activePlayback !== playback) return;
+    if (markers(playback.deck.song).exit === 'death') this.lament = false;
+    this.bookmarks.delete(playback.song);
     this.activePlayback = null;
     // Let the last notes and reverb ring out naturally.
     this.retirePlayback(playback, MUSIC_TAIL_SECONDS);
@@ -579,6 +772,7 @@ export class AudioBus implements GameAudio {
     let promise = this.sfxCache.get(name);
     if (!promise) {
       promise = loadJson<SfxSource>(`/generated/sfx/${name}.sfx.json`);
+      promise.catch(() => this.sfxCache.delete(name));
       this.sfxCache.set(name, promise);
     }
     return promise;
@@ -612,7 +806,7 @@ export class AudioBus implements GameAudio {
   private applyBackgroundPlaybackPolicy(): void {
     if (!this.context) return;
     if (!this.settings.musicInBackground) this.pauseMusicForBackground();
-    if (!this.settings.soundsInBackground) this.setSoundBusGains(0);
+    if (!this.settings.soundsInBackground) this.setSoundBusGains(false);
     if (!this.settings.musicInBackground && !this.settings.soundsInBackground
       && this.context.state === 'running') {
       this.contextSuspendedForBackground = true;
@@ -621,6 +815,7 @@ export class AudioBus implements GameAudio {
   }
 
   private pauseMusicForBackground(): void {
+    this.stopPeak();
     if (this.pausedAtMs !== null) return;
     this.pausedAtMs = performance.now();
     const active = this.activePlayback;
@@ -643,7 +838,7 @@ export class AudioBus implements GameAudio {
     this.backgroundSuspendPromise = null;
     if (this.contextSuspendedForBackground && this.context.state !== 'running') await this.context.resume();
     this.contextSuspendedForBackground = false;
-    this.setSoundBusGains(this.settings.sfx);
+    this.setSoundBusGains(true);
     if (shouldFadeMaster && this.master) {
       const now = this.context.currentTime;
       this.master.gain.cancelScheduledValues(now);
@@ -662,9 +857,10 @@ export class AudioBus implements GameAudio {
     this.runDirector();
   }
 
-  private setSoundBusGains(sfxGain: number): void {
-    if (this.sfx) this.sfx.gain.value = sfxGain;
-    if (this.ambience) this.ambience.gain.value = sfxGain * 0.42;
+  private setSoundBusGains(enabled: boolean): void {
+    if (this.sfx) this.sfx.gain.value = enabled ? this.settings.sfx : 0;
+    if (this.ambience) this.ambience.gain.value = enabled ? this.settings.ambience : 0;
+    if (this.ui) this.ui.gain.value = enabled ? this.settings.interface : 0;
   }
 
   private readonly onPageHide = (): void => { this.saveMusicPlayback(); };

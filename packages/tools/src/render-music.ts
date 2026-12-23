@@ -21,10 +21,11 @@ const musicRoot = resolve(root, 'packages/assets/music');
 const outputRoot = resolve(root, 'output/music-renders');
 const passes = Math.max(1, Number(process.argv.find((arg) => arg.startsWith('--passes='))?.split('=')[1] ?? 1));
 const stems = process.argv.includes('--stems');
+const light = process.argv.includes('--light');
 const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const available = (await readdir(musicRoot)).filter((name) => name.endsWith('.song.json')).map((name) => name.replace(/\.song\.json$/u, '')).sort();
 const songs = requested.length > 0 ? requested : available;
-for (const song of songs) if (!available.includes(song)) throw new Error(`Unknown song ${song}; available: ${available.join(', ')}`);
+for (const song of songs) if (!available.includes(song) && !/^journey_[a-z_]+$/u.test(song)) throw new Error(`Unknown song ${song}; available: ${available.join(', ')}`);
 interface RenderJob { readonly key: string; readonly song: string; readonly solo: number | null }
 const jobs: RenderJob[] = [];
 for (const song of songs) {
@@ -57,9 +58,10 @@ const page = `<!doctype html><html><body><script type="module">
 import '/packages/tools/src/render-music-entry.ts';
 for (const job of ${JSON.stringify(jobs)}) {
   try {
-    const song = await (await fetch('/packages/assets/music/' + job.song + '.song.json')).json();
+    const suffix = job.song.startsWith('journey_') ? '.json' : '.song.json';
+    const song = await (await fetch('/packages/assets/music/' + job.song + suffix)).json();
     const rendered = job.solo === null ? song : { ...song, name: job.key, channels: [song.channels[job.solo]] };
-    await window.renderSong(rendered, ${SAMPLE_RATE}, ${passes}, '/__music-result/' + encodeURIComponent(job.key));
+    await window.renderSong(rendered, ${SAMPLE_RATE}, ${passes}, '/__music-result/' + encodeURIComponent(job.key), ${light});
   } catch (error) {
     await fetch('/__music-result/' + encodeURIComponent(job.key) + '?stats=' + encodeURIComponent(JSON.stringify({ error: String(error?.stack ?? error) })), { method: 'POST' });
   }
@@ -103,16 +105,23 @@ try {
   const summary: Record<string, unknown>[] = [];
   for (const [index, { key: name }] of jobs.entries()) {
     const result = await Promise.race([results[index]!, new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => reject(new Error(`Offline render of ${name} timed out`)), 300_000);
+      timer = setTimeout(() => reject(new Error(`Offline render of ${name} timed out`)), 600_000);
     })]);
     clearTimeout(timer);
     if ('error' in result.stats) throw new Error(`${name}: ${String(result.stats['error'])}`);
-    const path = resolve(outputRoot, `${name}.wav`);
+    const path = resolve(outputRoot, `${name}${light ? '~light' : ''}.wav`);
     await writeFile(path, wav(result.pcm, SAMPLE_RATE));
     summary.push({ ...result.stats, wav: relative(root, path) });
   }
   console.table(summary);
   const failures = summary.filter((entry) => Number(entry['clippedSamples']) > 0 || Number(entry['peakDbfs']) > -0.5);
+  if (process.argv.includes('--check-tails')) {
+    const cuts = summary.filter(entry => Number(entry['drops']) > 0);
+    if (cuts.length) {
+      console.error('Check abrupt drops (first position in ms)', cuts.map(row => [row['song'], row['firstDrop']]));
+      process.exitCode = 1;
+    }
+  }
   if (failures.length > 0) {
     console.error(`Clipping or near-full-scale peaks in: ${failures.map((entry) => String(entry['song'])).join(', ')}`);
     process.exitCode = 1;

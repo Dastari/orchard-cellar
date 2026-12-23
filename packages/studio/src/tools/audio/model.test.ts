@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameAudio } from '@orchard/engine/audio/audio-bus';
 import { AUDIO_PREVIEW_SFX, AUDIO_PREVIEW_SONGS, AudioPreviewModel, audioCueNames } from './model.js';
@@ -8,7 +9,7 @@ function fakeAudio() {
     stop: vi.fn(), getStatus: vi.fn(() => ({ unlocked: true, state: 'running' as const, song: null, rule: null, meter: 0,
       ambience: { season: 'spring' as const, time: 'day' as const, location: 'estate' as const } })),
     setSeason: vi.fn(async () => undefined), setAmbienceContext: vi.fn(), setMusicContext: vi.fn(), playFootstep: vi.fn(async () => undefined),
-    fadeOutForNavigation: vi.fn(async () => undefined), getSettings: vi.fn(() => ({ master: 1, music: 1, sfx: 1, musicInBackground: false, soundsInBackground: false })),
+    fadeOutForNavigation: vi.fn(async () => undefined), getSettings: vi.fn(() => ({ master: 1, music: 1, sfx: 1, ambience: 1, interface: 1, musicInBackground: false, soundsInBackground: false })),
     setVolume: vi.fn(), setBackgroundPlayback: vi.fn(),
   } satisfies GameAudio;
 }
@@ -26,6 +27,9 @@ describe('Audio Preview model', () => {
     expect(AUDIO_PREVIEW_SONGS).toEqual(expect.arrayContaining(['theme_night', 'theme_spring', 'piece_dew', 'combat_skirmish', 'sting_combat_start']));
     expect(AUDIO_PREVIEW_SFX).toContain('footstep_cellar'); expect(AUDIO_PREVIEW_SFX).toContain('wind_gust');
     expect(AUDIO_PREVIEW_SFX).toContain('tool_swing');
+    for (const file of readdirSync(new URL('../../../../assets/sfx/recordings/', import.meta.url))) {
+      if (file.endsWith('.mp3')) expect(AUDIO_PREVIEW_SFX).toContain('recording:' + file.slice(0, -4));
+    }
     expect(audioCueNames(['/a/music/theme_b.song.json', '/a/music/theme_a.song.json', '/a/music/readme.md'], '.song.json'))
       .toEqual(['theme_a', 'theme_b']);
   });

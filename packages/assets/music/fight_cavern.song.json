@@ -1,0 +1,1309 @@
+{
+ "name": "fight_cavern",
+ "kind": "piece",
+ "character": "combat",
+ "loop": false,
+ "bpm": 61,
+ "swing": 0,
+ "humanize": 0.48,
+ "sharedPulse": true,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "loopBars": 20,
+ "quotesMotif": "orchard_home",
+ "masterGainDb": -5,
+ "markers": {
+  "tonic": 0,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "combat"
+ },
+ "intensity": [
+  [
+   0,
+   0
+  ],
+  [
+   32,
+   1
+  ],
+  [
+   96,
+   2
+  ],
+  [
+   192,
+   3
+  ],
+  [
+   224,
+   1
+  ],
+  [
+   256,
+   0
+  ]
+ ],
+ "patterns": {
+  "air0": {
+   "steps": 16,
+   "notes": [
+    [0, "C4", 8, 0.51],
+    [8, "Eb4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air1": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 4, 0.51],
+    [4, "Eb4", 4, 0.57],
+    [8, "C4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air2": {
+   "steps": 16,
+   "notes": []
+  },
+  "air4": {
+   "steps": 16,
+   "notes": [
+    [0, "C4", 4, 0.51],
+    [4, "Eb4", 4, 0.57],
+    [8, "G4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air5": {
+   "steps": 16,
+   "notes": [
+    [0, "F4", 4, 0.51],
+    [4, "Ab4", 4, 0.57],
+    [8, "C4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air6": {
+   "steps": 16,
+   "notes": [
+    [2, "G4", 4, 0.51],
+    [6, "Eb4", 6, 0.57],
+    [12, "Bb4", 3, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air10": {
+   "steps": 16,
+   "notes": [
+    [2, "C4", 4, 0.51],
+    [6, "Ab4", 6, 0.57],
+    [12, "F4", 3, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air11": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 8, 0.51],
+    [8, "G4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air12": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab4", 4, 0.51],
+    [4, "C4", 4, 0.57],
+    [8, "Eb4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air14": {
+   "steps": 16,
+   "notes": [
+    [2, "G4", 4, 0.51],
+    [6, "Eb4", 6, 0.57],
+    [12, "C4", 3, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air15": {
+   "steps": 16,
+   "notes": [
+    [0, "B4", 8, 0.51],
+    [8, "G4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air16": {
+   "steps": 16,
+   "notes": [
+    [0, "C4", 4, 0.449],
+    [4, "Eb4", 4, 0.502],
+    [8, "G4", 7, 0.598, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air17": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 4, 0.449],
+    [4, "Eb4", 4, 0.502],
+    [8, "C4", 7, 0.598, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "air19": {
+   "steps": 16,
+   "notes": [
+    [0, "C4", 15, 0.598, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "left0": {
+   "steps": 16,
+   "notes": [
+    [0, "C2", 10, 0.48],
+    [4, "G2", 5, 0.37]
+   ]
+  },
+  "left1": {
+   "steps": 16,
+   "notes": [
+    [0, "C2", 10, 0.48]
+   ]
+  },
+  "left2": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab2", 10, 0.48],
+    [4, "Eb3", 5, 0.37]
+   ]
+  },
+  "left3": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 10, 0.48]
+   ]
+  },
+  "left5": {
+   "steps": 16,
+   "notes": [
+    [0, "F2", 10, 0.48]
+   ]
+  },
+  "left6": {
+   "steps": 16,
+   "notes": [
+    [0, "Eb2", 10, 0.48],
+    [4, "Bb2", 5, 0.37]
+   ]
+  },
+  "left9": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb2", 10, 0.48]
+   ]
+  },
+  "left10": {
+   "steps": 16,
+   "notes": [
+    [0, "F2", 10, 0.48],
+    [4, "C3", 5, 0.37]
+   ]
+  },
+  "left18": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 10, 0.48],
+    [4, "D3", 5, 0.37]
+   ]
+  },
+  "breath0": {
+   "steps": 16,
+   "notes": []
+  },
+  "breath2": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab4", 15, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "breath3": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 8, 0.51],
+    [8, "D4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "breath7": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 8, 0.51],
+    [8, "G4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "breath9": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb4", 4, 0.51],
+    [4, "D4", 4, 0.57],
+    [8, "F4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "breath13": {
+   "steps": 16,
+   "notes": [
+    [0, "F4", 4, 0.51],
+    [4, "Ab4", 4, 0.57],
+    [8, "C4", 7, 0.68, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "breath18": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 8, 0.449],
+    [8, "D4", 7, 0.598, {
+      "endVolume": 0.54
+     }]
+   ]
+  },
+  "bow0": {
+   "steps": 16,
+   "notes": []
+  },
+  "bow1": {
+   "steps": 16,
+   "notes": [
+    [2, "C3", 14, 0.45, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "bow2": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab3", 14, 0.45, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "bow5": {
+   "steps": 16,
+   "notes": [
+    [2, "F3", 14, 0.45, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "bow6": {
+   "steps": 16,
+   "notes": [
+    [0, "Eb3", 14, 0.45, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "bow9": {
+   "steps": 16,
+   "notes": [
+    [2, "Bb3", 14, 0.45, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "bow10": {
+   "steps": 16,
+   "notes": [
+    [0, "F3", 14, 0.45, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "bow14": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 14, 0.45, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "bow18": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 14, 0.45, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "bass0": {
+   "steps": 16,
+   "notes": [
+    [0, "C2", 15, 0.54, {
+      "endVolume": 0.67
+     }]
+   ]
+  },
+  "bass2": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab2", 15, 0.54, {
+      "endVolume": 0.67
+     }]
+   ]
+  },
+  "bass3": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 15, 0.54, {
+      "endVolume": 0.67
+     }]
+   ]
+  },
+  "bass5": {
+   "steps": 16,
+   "notes": [
+    [0, "F2", 15, 0.54, {
+      "endVolume": 0.67
+     }]
+   ]
+  },
+  "bass6": {
+   "steps": 16,
+   "notes": [
+    [0, "Eb2", 15, 0.54, {
+      "endVolume": 0.67
+     }]
+   ]
+  },
+  "bass9": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb2", 15, 0.54, {
+      "endVolume": 0.67
+     }]
+   ]
+  },
+  "murmur0": {
+   "steps": 16,
+   "notes": [
+    [0, "C2", 3, 0.5],
+    [8, "G2", 3, 0.5]
+   ]
+  },
+  "murmur1": {
+   "steps": 16,
+   "notes": []
+  },
+  "murmur2": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab2", 3, 0.5],
+    [8, "Eb3", 3, 0.5]
+   ]
+  },
+  "murmur6": {
+   "steps": 16,
+   "notes": [
+    [0, "Eb2", 3, 0.5],
+    [8, "Bb2", 3, 0.5]
+   ]
+  },
+  "murmur7": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 3, 0.5],
+    [8, "D3", 3, 0.5]
+   ]
+  },
+  "murmur9": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb2", 3, 0.5],
+    [8, "F3", 3, 0.5]
+   ]
+  },
+  "murmur10": {
+   "steps": 16,
+   "notes": [
+    [0, "F2", 3, 0.5],
+    [8, "C3", 3, 0.5]
+   ]
+  },
+  "sky0": {
+   "steps": 16,
+   "notes": [
+    [2, "G4", 5, 0.44, {
+      "endVolume": 0.64
+     }],
+    [10, "Eb4", 5, 0.44, {
+      "endVolume": 0.64
+     }]
+   ]
+  },
+  "sky1": {
+   "steps": 16,
+   "notes": [
+    [4, "C4", 10, 0.43, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "sky2": {
+   "steps": 16,
+   "notes": [
+    [2, "Eb5", 5, 0.44, {
+      "endVolume": 0.64
+     }],
+    [10, "C5", 5, 0.44, {
+      "endVolume": 0.64
+     }]
+   ]
+  },
+  "sky3": {
+   "steps": 16,
+   "notes": [
+    [4, "B4", 10, 0.43, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "sky5": {
+   "steps": 16,
+   "notes": [
+    [4, "Ab4", 10, 0.43, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "sky6": {
+   "steps": 16,
+   "notes": [
+    [2, "Bb4", 5, 0.44, {
+      "endVolume": 0.64
+     }],
+    [10, "G4", 5, 0.44, {
+      "endVolume": 0.64
+     }]
+   ]
+  },
+  "sky9": {
+   "steps": 16,
+   "notes": [
+    [4, "D5", 10, 0.43, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "sky10": {
+   "steps": 16,
+   "notes": [
+    [2, "C5", 5, 0.44, {
+      "endVolume": 0.64
+     }],
+    [10, "Ab4", 5, 0.44, {
+      "endVolume": 0.64
+     }]
+   ]
+  },
+  "sky18": {
+   "steps": 16,
+   "notes": [
+    [2, "D5", 5, 0.44, {
+      "endVolume": 0.64
+     }],
+    [10, "B4", 5, 0.44, {
+      "endVolume": 0.64
+     }]
+   ]
+  },
+  "sky19": {
+   "steps": 16,
+   "notes": [
+    [4, "Eb4", 10, 0.43, {
+      "endVolume": 0.59
+     }]
+   ]
+  },
+  "drive0": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 2, 0.59],
+    [4, "G3", 2, 0.41],
+    [8, "Eb3", 2, 0.59],
+    [12, "G3", 2, 0.41]
+   ]
+  },
+  "drive1": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 2, 0.59],
+    [4, "G3", 2, 0.41],
+    [8, "C3", 2, 0.59],
+    [12, "G3", 2, 0.41]
+   ]
+  },
+  "drive2": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab3", 2, 0.59],
+    [4, "Eb4", 2, 0.41],
+    [8, "C4", 2, 0.59],
+    [12, "Eb4", 2, 0.41]
+   ]
+  },
+  "drive3": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 2, 0.59],
+    [4, "D4", 2, 0.41],
+    [8, "B3", 2, 0.59],
+    [12, "D4", 2, 0.41]
+   ]
+  },
+  "drive5": {
+   "steps": 16,
+   "notes": [
+    [0, "F3", 2, 0.59],
+    [4, "C4", 2, 0.41],
+    [8, "Ab3", 2, 0.59],
+    [12, "C4", 2, 0.41]
+   ]
+  },
+  "drive6": {
+   "steps": 16,
+   "notes": [
+    [0, "Eb3", 2, 0.59],
+    [4, "Bb3", 2, 0.41],
+    [8, "G3", 2, 0.59],
+    [12, "Bb3", 2, 0.41]
+   ]
+  },
+  "drive9": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb3", 2, 0.59],
+    [4, "F4", 2, 0.41],
+    [8, "D4", 2, 0.59],
+    [12, "F4", 2, 0.41]
+   ]
+  },
+  "pulse0": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 3, 0.57],
+    [8, "E2", 3, 0.4]
+   ]
+  },
+  "pulse3": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 3, 0.57],
+    [8, "E2", 3, 0.4],
+    [12, "E2", 3, 0.4]
+   ]
+  },
+  "run0": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 2, 0.53],
+    [2, "Eb4", 2, 0.32],
+    [4, "C4", 2, 0.53],
+    [6, "Eb4", 2, 0.32],
+    [8, "G4", 2, 0.53],
+    [10, "C5", 2, 0.32],
+    [12, "G4", 2, 0.53],
+    [14, "Eb4", 2, 0.32]
+   ]
+  },
+  "run1": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 2, 0.53],
+    [2, "C4", 2, 0.32],
+    [4, "C4", 2, 0.53],
+    [6, "C4", 2, 0.32],
+    [8, "G4", 2, 0.53],
+    [10, "C5", 2, 0.32],
+    [12, "G4", 2, 0.53],
+    [14, "C4", 2, 0.32]
+   ]
+  },
+  "run2": {
+   "steps": 16,
+   "notes": [
+    [0, "Eb5", 2, 0.53],
+    [2, "C5", 2, 0.32],
+    [4, "Ab4", 2, 0.53],
+    [6, "C5", 2, 0.32],
+    [8, "Eb5", 2, 0.53],
+    [10, "Ab5", 2, 0.32],
+    [12, "Eb5", 2, 0.53],
+    [14, "C5", 2, 0.32]
+   ]
+  },
+  "run3": {
+   "steps": 16,
+   "notes": [
+    [0, "D5", 2, 0.53],
+    [2, "B4", 2, 0.32],
+    [4, "G4", 2, 0.53],
+    [6, "B4", 2, 0.32],
+    [8, "D5", 2, 0.53],
+    [10, "G5", 2, 0.32],
+    [12, "D5", 2, 0.53],
+    [14, "B4", 2, 0.32]
+   ]
+  },
+  "run5": {
+   "steps": 16,
+   "notes": [
+    [0, "C5", 2, 0.53],
+    [2, "Ab4", 2, 0.32],
+    [4, "F4", 2, 0.53],
+    [6, "Ab4", 2, 0.32],
+    [8, "C5", 2, 0.53],
+    [10, "F5", 2, 0.32],
+    [12, "C5", 2, 0.53],
+    [14, "Ab4", 2, 0.32]
+   ]
+  },
+  "run6": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb4", 2, 0.53],
+    [2, "G4", 2, 0.32],
+    [4, "Eb4", 2, 0.53],
+    [6, "G4", 2, 0.32],
+    [8, "Bb4", 2, 0.53],
+    [10, "Eb5", 2, 0.32],
+    [12, "Bb4", 2, 0.53],
+    [14, "G4", 2, 0.32]
+   ]
+  },
+  "run9": {
+   "steps": 16,
+   "notes": [
+    [0, "F5", 2, 0.53],
+    [2, "D5", 2, 0.32],
+    [4, "Bb4", 2, 0.53],
+    [6, "D5", 2, 0.32],
+    [8, "F5", 2, 0.53],
+    [10, "Bb5", 2, 0.32],
+    [12, "F5", 2, 0.53],
+    [14, "D5", 2, 0.32]
+   ]
+  },
+  "timp0": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 3, 0.66],
+    [8, "C3", 3, 0.45]
+   ]
+  },
+  "timp2": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab3", 3, 0.66],
+    [8, "Ab3", 3, 0.45]
+   ]
+  },
+  "timp3": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 3, 0.66],
+    [8, "G3", 3, 0.45],
+    [12, "G3", 3, 0.45],
+    [14, "G3", 2, 0.45]
+   ]
+  },
+  "timp5": {
+   "steps": 16,
+   "notes": [
+    [0, "F3", 3, 0.66],
+    [8, "F3", 3, 0.45]
+   ]
+  },
+  "timp6": {
+   "steps": 16,
+   "notes": [
+    [0, "Eb3", 3, 0.66],
+    [8, "Eb3", 3, 0.45]
+   ]
+  },
+  "timp9": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb3", 3, 0.66],
+    [8, "Bb3", 3, 0.45]
+   ]
+  },
+  "timp18": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 3, 0.66],
+    [8, "G3", 3, 0.45]
+   ]
+  },
+  "timp19": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 3, 0.66],
+    [8, "C3", 3, 0.45],
+    [12, "C3", 3, 0.45],
+    [14, "C3", 2, 0.45]
+   ]
+  },
+  "fall0": {
+   "steps": 16,
+   "notes": []
+  },
+  "fall3": {
+   "steps": 16,
+   "notes": [
+    [10, "A2", 2, 0.46],
+    [12, "E2", 2, 0.55],
+    [14, "A2", 2, 0.64]
+   ]
+  },
+  "high0": {
+   "steps": 16,
+   "notes": [
+    [0, "C4", 14, 0.41, {
+      "endVolume": 0.5
+     }]
+   ]
+  },
+  "high2": {
+   "steps": 16,
+   "notes": [
+    [0, "Ab4", 14, 0.41, {
+      "endVolume": 0.5
+     }]
+   ]
+  },
+  "high3": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 14, 0.41, {
+      "endVolume": 0.5
+     }]
+   ]
+  },
+  "high5": {
+   "steps": 16,
+   "notes": [
+    [0, "F4", 14, 0.41, {
+      "endVolume": 0.5
+     }]
+   ]
+  },
+  "high6": {
+   "steps": 16,
+   "notes": [
+    [0, "Eb4", 14, 0.41, {
+      "endVolume": 0.5
+     }]
+   ]
+  },
+  "high9": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb4", 14, 0.41, {
+      "endVolume": 0.5
+     }]
+   ]
+  }
+ },
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.97,
+   "pan": 0,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.29,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "air0",
+    "air1",
+    "air2",
+    "air2",
+    "air4",
+    "air5",
+    "air6",
+    "air2",
+    "air4",
+    "air2",
+    "air10",
+    "air11",
+    "air12",
+    "air2",
+    "air14",
+    "air15",
+    "air16",
+    "air17",
+    "air2",
+    "air19"
+   ]
+  },
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.52,
+   "pan": 0,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.29,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "left0",
+    "left1",
+    "left2",
+    "left3",
+    "left0",
+    "left5",
+    "left6",
+    "left3",
+    "left0",
+    "left9",
+    "left10",
+    "left3",
+    "left2",
+    "left5",
+    "left0",
+    "left3",
+    "left0",
+    "left1",
+    "left18",
+    "left1"
+   ]
+  },
+  {
+   "sample": "flute",
+   "patch": "flute",
+   "vol": 0.59,
+   "pan": 0.21,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.29,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "breath0",
+    "breath0",
+    "breath2",
+    "breath3",
+    "breath0",
+    "breath0",
+    "breath0",
+    "breath7",
+    "breath0",
+    "breath9",
+    "breath0",
+    "breath0",
+    "breath0",
+    "breath13",
+    "breath0",
+    "breath0",
+    "breath0",
+    "breath0",
+    "breath18",
+    "breath0"
+   ]
+  },
+  {
+   "sample": "cellos",
+   "patch": "strings",
+   "vol": 0.54,
+   "pan": -0.23,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.29,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "bow0",
+    "bow1",
+    "bow2",
+    "bow0",
+    "bow0",
+    "bow5",
+    "bow6",
+    "bow0",
+    "bow0",
+    "bow9",
+    "bow10",
+    "bow0",
+    "bow0",
+    "bow5",
+    "bow14",
+    "bow0",
+    "bow0",
+    "bow1",
+    "bow18",
+    "bow0"
+   ]
+  },
+  {
+   "sample": "basses",
+   "patch": "strings",
+   "vol": 0.54,
+   "pan": -0.08,
+   "layer": 1,
+   "sends": {
+    "reverb": 0.29,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "bass0",
+    "bass0",
+    "bass2",
+    "bass3",
+    "bass0",
+    "bass5",
+    "bass6",
+    "bass3",
+    "bass0",
+    "bass9",
+    "bass5",
+    "bass3",
+    "bass2",
+    "bass5",
+    "bass0",
+    "bass3",
+    "bass0",
+    "bass0",
+    "bass3",
+    "bass0"
+   ]
+  },
+  {
+   "sample": "shortBasses",
+   "patch": "pluck",
+   "vol": 0.53,
+   "pan": -0.19,
+   "layer": 1,
+   "sends": {
+    "reverb": 0.29,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "murmur0",
+    "murmur1",
+    "murmur2",
+    "murmur1",
+    "murmur0",
+    "murmur1",
+    "murmur6",
+    "murmur7",
+    "murmur0",
+    "murmur9",
+    "murmur10",
+    "murmur7",
+    "murmur2",
+    "murmur10",
+    "murmur0",
+    "murmur7",
+    "murmur0",
+    "murmur0",
+    "murmur7",
+    "murmur0"
+   ],
+   "articulation": "short"
+  },
+  {
+   "sample": "violins",
+   "patch": "strings",
+   "vol": 0.56,
+   "pan": 0.28,
+   "layer": 2,
+   "sends": {
+    "reverb": 0.14,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "sky0",
+    "sky1",
+    "sky2",
+    "sky3",
+    "sky0",
+    "sky5",
+    "sky6",
+    "sky3",
+    "sky0",
+    "sky9",
+    "sky10",
+    "sky3",
+    "sky2",
+    "sky5",
+    "sky0",
+    "sky3",
+    "sky0",
+    "sky1",
+    "sky18",
+    "sky19"
+   ]
+  },
+  {
+   "sample": "shortViolas",
+   "patch": "pluck",
+   "vol": 0.59,
+   "pan": -0.36,
+   "layer": 2,
+   "sends": {
+    "reverb": 0.14,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "drive0",
+    "drive1",
+    "drive2",
+    "drive3",
+    "drive0",
+    "drive5",
+    "drive6",
+    "drive3",
+    "drive0",
+    "drive9",
+    "drive5",
+    "drive3",
+    "drive2",
+    "drive5",
+    "drive0",
+    "drive3",
+    "drive0",
+    "drive1",
+    "drive3",
+    "drive0"
+   ],
+   "articulation": "short"
+  },
+  {
+   "sample": "drum",
+   "patch": "pluck",
+   "vol": 0.54,
+   "pan": 0,
+   "layer": 2,
+   "sends": {
+    "reverb": 0.14,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "pulse0",
+    "pulse0",
+    "pulse0",
+    "pulse3",
+    "pulse0",
+    "pulse0",
+    "pulse0",
+    "pulse3",
+    "pulse0",
+    "pulse0",
+    "pulse0",
+    "pulse3",
+    "pulse0",
+    "pulse0",
+    "pulse0",
+    "pulse3",
+    "pulse0",
+    "pulse0",
+    "pulse0",
+    "pulse3"
+   ],
+   "articulation": "oneShot"
+  },
+  {
+   "sample": "shortViolins",
+   "patch": "pluck",
+   "vol": 0.59,
+   "pan": 0.3,
+   "layer": 3,
+   "sends": {
+    "reverb": 0.14,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "run0",
+    "run1",
+    "run2",
+    "run3",
+    "run0",
+    "run5",
+    "run6",
+    "run3",
+    "run0",
+    "run9",
+    "run5",
+    "run3",
+    "run2",
+    "run5",
+    "run0",
+    "run3",
+    "run0",
+    "run1",
+    "run3",
+    "run0"
+   ],
+   "articulation": "short"
+  },
+  {
+   "sample": "timpani",
+   "patch": "pluck",
+   "vol": 0.79,
+   "pan": 0.03,
+   "layer": 3,
+   "sends": {
+    "reverb": 0.14,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "timp0",
+    "timp0",
+    "timp2",
+    "timp3",
+    "timp0",
+    "timp5",
+    "timp6",
+    "timp3",
+    "timp0",
+    "timp9",
+    "timp5",
+    "timp3",
+    "timp2",
+    "timp5",
+    "timp0",
+    "timp3",
+    "timp0",
+    "timp0",
+    "timp18",
+    "timp19"
+   ],
+   "articulation": "oneShot"
+  },
+  {
+   "sample": "floor",
+   "patch": "pluck",
+   "vol": 0.55,
+   "pan": -0.18,
+   "layer": 3,
+   "sends": {
+    "reverb": 0.14,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "fall0",
+    "fall0",
+    "fall0",
+    "fall3",
+    "fall0",
+    "fall0",
+    "fall0",
+    "fall3",
+    "fall0",
+    "fall0",
+    "fall0",
+    "fall3",
+    "fall0",
+    "fall0",
+    "fall0",
+    "fall3",
+    "fall0",
+    "fall0",
+    "fall0",
+    "fall3"
+   ],
+   "articulation": "oneShot"
+  },
+  {
+   "sample": "violas",
+   "patch": "strings",
+   "vol": 0.53,
+   "pan": -0.14,
+   "layer": 3,
+   "sends": {
+    "reverb": 0.14,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "high0",
+    "high0",
+    "high2",
+    "high3",
+    "high0",
+    "high5",
+    "high6",
+    "high3",
+    "high0",
+    "high9",
+    "high5",
+    "high3",
+    "high2",
+    "high5",
+    "high0",
+    "high3",
+    "high0",
+    "high0",
+    "high3",
+    "high0"
+   ]
+  }
+ ],
+ "tempo": [
+  [
+   256,
+   61
+  ],
+  [
+   304,
+   59,
+   "linear"
+  ],
+  [
+   319,
+   61,
+   "linear"
+  ]
+ ]
+}

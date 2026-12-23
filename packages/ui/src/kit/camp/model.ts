@@ -54,7 +54,7 @@ export const CAMP_TURNS: readonly Direction[] = ['down', 'right', 'up', 'left'];
 export const turned = (facing: Direction, steps: number): Direction => CAMP_TURNS[(((CAMP_TURNS.indexOf(facing) + steps) % 4) + 4) % 4]!;
 
 /** Which of the three layouts a window gets. A lying phone and every low or narrow window share one. */
-export const campShape = (width: number, height: number): CampShape => width >= 1000 && height >= 638 ? 'desk' : width > height ? 'flat' : 'upright';
+export const campShape = (width: number, height: number): CampShape => width >= 1000 && height >= (width >= 1280 ? 620 : 638) ? 'desk' : width > height ? 'flat' : 'upright';
 /** Room kept free at the lower edge of an upright phone, and at the side of a lying one. */
 export const footRoom = (c: Pick<CampUi, 'height'>): number => c.height >= 780 ? 42 : 14;
 export const sideRoom = (c: Pick<CampUi, 'width' | 'touch'>): number => c.touch ? 47 : 16;

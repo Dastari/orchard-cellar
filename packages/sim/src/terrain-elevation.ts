@@ -444,3 +444,79 @@ function terrainTransitionLaneStepAllowed(
     fromEndpoints,
   ));
 }
+
+const STAIR_TILE_PIXELS = 16;
+/** Grass at the top of every stair drawing, above its first step. */
+export const STAIR_CREST_PIXELS = 6;
+
+/** One lane of a stair or slope from the ground to the top, as it is drawn: the steps cover the whole bottom tile, every tile
+ * between and the top tile up to its strip of grass. Pixels along the way up, measured from the outer edge of the bottom tile. */
+export interface TerrainStairFlight {
+  readonly direction: TerrainTransitionDirection;
+  readonly bottomLevel: number;
+  readonly topLevel: number;
+  readonly runPixels: number;
+  /** World pixel of the first step on the axis of the stair. */
+  readonly startPixel: number;
+}
+
+/** Whole tiles of any map or window, also just outside it. */
+const stairKey = (tileX: number, tileY: number): number => (tileY + 0x8000) * 0x1_0000 + tileX + 0x8000;
+const stairFlightCaches = new WeakMap<readonly TerrainTransition[], ReadonlyMap<number, TerrainStairFlight>>();
+
+/** The flight on every tile of a stair. Kept per list of transitions; a changed map brings a new list. */
+export function terrainStairFlights(transitions: readonly TerrainTransition[]): ReadonlyMap<number, TerrainStairFlight> {
+  const cached = stairFlightCaches.get(transitions);
+  if (cached !== undefined) return cached;
+  const key = (t: TerrainTransition, level: number, x: number, y: number) => `${level}:${t.kind}:${t.direction}:${x}:${y}`;
+  const walkable = transitions.filter((t) => (t.kind === 'slope' || t.kind === 'stairs') && terrainTransitionValid(t));
+  const byLower = new Map(walkable.map((t) => [key(t, t.contourLevel, t.lowerTileX, t.lowerTileY), t]));
+  const tops = new Set(walkable.map((t) => key(t, t.contourLevel, t.upperTileX, t.upperTileY)));
+  const flights = new Map<number, TerrainStairFlight>();
+  for (const bottom of walkable) {
+    if (tops.has(key(bottom, bottom.contourLevel - 1, bottom.lowerTileX, bottom.lowerTileY))) continue;
+    const tiles = [stairKey(bottom.lowerTileX, bottom.lowerTileY)];
+    let top = bottom;
+    for (let next: TerrainTransition | undefined = bottom; next !== undefined;
+      next = byLower.get(key(top, top.contourLevel + 1, top.upperTileX, top.upperTileY))) {
+      top = next;
+      tiles.push(stairKey(top.upperTileX, top.upperTileY));
+    }
+    const { direction } = bottom;
+    const first = direction === 'up' || direction === 'down' ? bottom.lowerTileY : bottom.lowerTileX;
+    const flight: TerrainStairFlight = {
+      direction,
+      bottomLevel: bottom.contourLevel - 1,
+      topLevel: top.contourLevel,
+      runPixels: tiles.length * STAIR_TILE_PIXELS - STAIR_CREST_PIXELS,
+      startPixel: (direction === 'up' || direction === 'left' ? first + 1 : first) * STAIR_TILE_PIXELS,
+    };
+    for (const tile of tiles) if (!flights.has(tile)) flights.set(tile, flight);
+  }
+  stairFlightCaches.set(transitions, flights);
+  return flights;
+}
+
+export function terrainStairFlightAt(flights: ReadonlyMap<number, TerrainStairFlight>, tileX: number, tileY: number): TerrainStairFlight | null {
+  return flights.size === 0 ? null : flights.get(stairKey(tileX, tileY)) ?? null;
+}
+
+/** The flight whose drawn steps lie under a foot, and how far up it stands (0 to 1). Null off the steps, also on the grass above. */
+export function terrainStairAt(
+  flights: ReadonlyMap<number, TerrainStairFlight>, footX: number, footY: number, tileX: number, tileY: number,
+): { readonly flight: TerrainStairFlight; readonly progress: number } | null {
+  const flight = terrainStairFlightAt(flights, tileX, tileY);
+  if (flight === null) return null;
+  const [deltaX, deltaY] = TRANSITION_DIRECTION_DELTA[flight.direction];
+  const along = deltaY === 0 ? (footX - flight.startPixel) * deltaX : (footY - flight.startPixel) * deltaY;
+  const progress = along / flight.runPixels;
+  return progress > 1 ? null : { flight, progress: Math.max(0, progress) };
+}
+
+/** Pace up and down the steps in thousandths. A level lifts the picture by one tile, so a stair is longer on the screen than on
+ * the map; without this a figure would race over the steps. Sideways, and on stairs that are not drawn up the screen, nothing changes. */
+export function terrainStairPacePermille(flight: TerrainStairFlight): number {
+  if (flight.direction !== 'up') return 1_000;
+  const lift = (flight.topLevel - flight.bottomLevel) * STAIR_TILE_PIXELS;
+  return Math.round(1_000 * flight.runPixels / (flight.runPixels + lift));
+}

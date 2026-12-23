@@ -1,0 +1,82 @@
+{
+ "markers": {
+  "tonic": 0,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "name": "draft_delve_cavern_air_3",
+ "bpm": 54,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 4,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -7,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.45,
+ "channels": [
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "vol": 0.34,
+   "pan": -0.1,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.28,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "breath2"
+   ]
+  }
+ ],
+ "patterns": {
+  "breath2": {
+   "steps": 64,
+   "notes": [
+    [
+     6,
+     "G4",
+     12,
+     0.47,
+     {
+      "endVolume": 0.39
+     }
+    ],
+    [
+     16,
+     "Eb4",
+     11,
+     0.36,
+     {
+      "endVolume": 0.39
+     }
+    ],
+    [
+     36,
+     "D4",
+     17,
+     0.4,
+     {
+      "endVolume": 0.39
+     }
+    ]
+   ]
+  }
+ },
+ "character": "dark",
+ "pedal": [
+  [
+   0,
+   "half"
+  ]
+ ],
+ "fragment": {
+  "zone": "delve_cavern",
+  "affinity": "dark"
+ }
+}

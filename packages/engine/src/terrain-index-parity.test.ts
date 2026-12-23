@@ -285,9 +285,9 @@ describe('terrain index parity (static world S4b)', () => {
       {
         "dungeonDraw": "11493:04baebaa6f6d366ce4a137e483c7e9c0",
         "dungeonResolvers": "886c317c205539fef23da4c675d55d28",
-        "stoneDraw": "4889:a55aac729ca1ec06fecd5db68b39ac3c",
+        "stoneDraw": "4889:d7c324c7608984af6b5a89d794d84efe",
         "stoneLight": "c6ae488f008d52074b85aee07b163098",
-        "stoneResolvers": "9c6fb681096d311ec48a3aacd0809a39",
+        "stoneResolvers": "6d1f0b161129d4c0a8dced0f195a2b87",
       }
     `);
   });
