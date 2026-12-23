@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, surveyMapDocument, type MapBiomeId, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { changeOases } from './main-island/change.js';
 import { MAIN_ISLAND } from './main-island/ground.js';
+import { boatsUnderMapChange } from './map-change-room.js';
+import { rowsUnderMapChange } from './map-change-rows.js';
 import { parseOptions } from './willowharbour-village/publish.js';
 
 /** Two green ponds, as the mended island has them: one in dry grass with a corner of desert beside it, one in a meadow. */
@@ -37,6 +39,14 @@ describe('the shores of the oases', () => {
     const [px, py] = moved[1]!.to; expect(Math.hypot(px - 505, py - 490)).toBeLessThan(4);
     for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) expect(plan.biome(px + dx, py + dy)).not.toBe('oasis_water');
   });
+
+  it('leaves a boat on the pool afloat with its landing, and whoever is away on the bank on dry ground', () => {
+    const at = (x: number, y: number) => ({ x: x * 256 + 128, y: y * 256 + 128, spaceId: 0 }), boat = { ...at(503, 490), id: 100, kind: 'boat', facing: 'right' };
+    const rows = { world_npc: [boat], player_position: [{ ...at(505, 491), identity: 'away' }], player_spawn: [{ tileX: 506, tileY: 489 }], memory_mark: [{ tileX: 344, tileY: 482 }] };
+    const change = changeOases(before, { ...tables, ...rows }, NOTHING); expect(change.faultsAfter).toEqual([]);
+    expect(boatsUnderMapChange(before, change.document)(rows)).toEqual([]);
+    expect(rowsUnderMapChange(before, change.document, rows, MAIN_ISLAND, [380, 400]).rows.map(({ fate }) => fate)).toEqual(['stays', 'stays', 'stays', 'stays']);
+  }, 60_000);
 
   it('leaves the ground of a camp alone, is done once, and has its own name for publishing', () => {
     const camp = { minX: 512, minY: 484, maxX: 516, maxY: 496 }, near = changeOases(before, tables, { tiles: [], areas: [camp] });
