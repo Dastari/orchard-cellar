@@ -7,6 +7,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
 - The furnace draws a glass pane into two glass tubes.
 
+## Root 0.102.2 / Game 0.74.2 / UI 0.67.2 — The redrawn world for everyone
+
+- **World scale** in the video settings now starts at 2x. At 1x the redrawn world art was hidden and the old coarse tiles showed. Who picked 1x keeps it.
+
 ## Root 0.102.1 / Game 0.74.1 / UI 0.67.1 — After the fifteen spells
 
 - A second click on **Put away** or **Quench** at the anvil no longer reaches **Make all**, which stood under the pointer the moment the list came back and used up all the metal in the bag.
