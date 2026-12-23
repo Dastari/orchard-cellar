@@ -71,8 +71,8 @@ export function chargingSpell(casts: Iterable<MagicCast>, ownerHex: string | nul
 export function magicItemRequest(itemKind: string, book: SpellBook): 'learn' | 'scroll' | null {
   return itemKind === SPELL_POUCH_ITEM || book.primers.has(itemKind) ? 'learn' : book.scrolls.has(itemKind) ? 'scroll' : null;
 }
-export function magicItemPrompt(itemKind: string, book: SpellBook, name = 'scroll'): string | null {
-  return itemKind === SPELL_POUCH_ITEM ? `[F] Put on ${name}` : magicItemRequest(itemKind, book) === null ? null : `[F] Read ${name}`;
+export function magicItemPrompt(itemKind: string, book: SpellBook, name = 'scroll', wearsPouch = false): string | null {
+  return itemKind === SPELL_POUCH_ITEM ? wearsPouch ? null : `[F] Put on ${name}` : magicItemRequest(itemKind, book) === null ? null : `[F] Read ${name}`;
 }
 export function spellTargetPrompt({ name, target }: SpellContentDefinition, touch: boolean): string {
   return `${name}: ${touch ? 'tap' : 'click'} ${target.prompt ?? ''}`;

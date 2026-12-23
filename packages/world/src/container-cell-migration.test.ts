@@ -7,6 +7,7 @@ import { requireOwnerOrAdminRead } from './admin/procedures.js';
 import { OIDC_ISSUER, authenticationRejection, canAdministerWorld, membershipRejection } from './auth-policy.js';
 import { checkManifest } from './player-freight.js';
 import * as cells from './container-cells.js';
+import * as spellPouch from './spell-pouch.js';
 vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
 
 /**
@@ -333,7 +334,7 @@ describe('open-menu moves on container cells', () => {
       'playerDebugBackpackSlots', 'withSenderErrors', 'requirePlayerContainerCells', 'sameStoredStack', 'activeItemContainerContent',
       'playerInventoryCursor', 'writePlayerInventoryCursor', 'storedStack', 'storedDurability', 'storedLit',
     ], {
-      ...sim, ...cells, SenderError: Error, contentRegistry: () => content,
+      ...sim, ...cells, ...spellPouch, SenderError: Error, contentRegistry: () => content,
       spellSlotRestrictions: () => undefined, settleSpellSlots: () => {},
       requireAuthorizedSender: () => ({ role: 'player' }),
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,

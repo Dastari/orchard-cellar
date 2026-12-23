@@ -9,6 +9,7 @@ import {
   playerContainerCellKey,
 } from '@orchard/sim';
 import * as containerCells from './container-cells.js';
+import * as spellPouch from './spell-pouch.js';
 
 /**
  * Test fixtures for the sparse container-cell tables (Uncapped Storage step 4b). Many authority tests describe a
@@ -49,7 +50,7 @@ export const PLAYER_CELL_HELPER_NAMES = Object.freeze([
 /** Module functions and constants the extracted index.ts helpers call: pass them with `...sim`. These characters know
  * no spells; hotbar cells that show one are covered by character-spells.test.ts. */
 export const playerCellDependencies = Object.freeze({
-  ...containerCells, riddenShipHold: () => null,
+  ...containerCells, ...spellPouch, riddenShipHold: () => null,
   spellSlotRestrictions: () => undefined, settleSpellSlots: () => {}, ensureLearnedSpells: () => {}, spellBook: () => [], playerSkillRanks: () => ({}),
 });
 

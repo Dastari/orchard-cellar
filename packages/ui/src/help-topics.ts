@@ -147,7 +147,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
     'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
   ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
-  { title: 'Spell Pouch', entries: [
+  { title: 'Spell Pouch', touchEntries: [
+    "Build a Saddler's Bench at a workbench. There you sew a Spell Pouch from leather and string.",
+    'Select the pouch and tap F to put it on. It stays with you and takes no place in your bag.',
+    'Its twelve slots lie over the hotbar in your inventory, one for each spell ingredient, for up to 99.',
+    'In Move mode, tap an ingredient to put it there.',
+    'Spells take from the pouch first, then from your bag. Benches take only from your bag.',
+  ], entries: [
     "Build a Saddler's Bench at a workbench: a plank between two sticks, three planks below and a stone under the middle. There you sew a Spell Pouch from leather and string.",
     'Select the pouch and press F to put it on. It then stays with you and takes no place in your bag or among your gear.',
     'Its twelve slots lie over the hotbar in your inventory, one for each spell ingredient, for up to 99. Hold Shift and click an ingredient to put it there.',
