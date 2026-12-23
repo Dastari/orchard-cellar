@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 27,
-  "bundleSha256": "c5ee08d54f67b9237a9d450ba13f88f751d10a7ca327c9d9c5119a4e29ed3d6b",
+  "revision": 28,
+  "bundleSha256": "1c92d31b3fc68242e4409f215acbdcbb0e7527c03f51a10192fab6c3163dd4c4",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -545,6 +545,15 @@
       ]
     },
     {
+      "itemId": "item:crystal_bed",
+      "event": "onUse",
+      "id": "item:crystal_bed.place",
+      "prompt": "PLACE CRYSTAL BED",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:cucumber",
       "event": "onUse",
       "id": "item:cucumber.on_use",
@@ -605,6 +614,15 @@
       "event": "onUse",
       "id": "item:fermentation_cask.place",
       "prompt": "PLACE FERMENTATION CASK",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:fireleaf_seeds",
+      "event": "onUse",
+      "id": "item.fireleaf-seeds.on-use",
+      "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
       ]
@@ -778,6 +796,15 @@
       "itemId": "item:grape_seeds",
       "event": "onUse",
       "id": "item.grape-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:graveroot_seeds",
+      "event": "onUse",
+      "id": "item.graveroot-seeds.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
@@ -1164,6 +1191,15 @@
       "prompt": "READ",
       "triggers": [
         "secondary"
+      ]
+    },
+    {
+      "itemId": "item:moonwort_seeds",
+      "event": "onUse",
+      "id": "item.moonwort-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
       ]
     },
     {

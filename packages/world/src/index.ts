@@ -41,6 +41,7 @@ import {
 } from './character-spells.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { stepWildPlants } from './wild-herbs.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
@@ -184,6 +185,8 @@ import {
   craftingStationWithinReach,
   cropStoredKindForSeed,
   cropGrowthAt,
+  cropPlantingRefusal,
+  moonIsUpAt,
   emptySoilDecayAtTick,
   emptySoilDecayDue,
   runtimeConsumeCraftingRecipe,
@@ -271,6 +274,8 @@ import {
   animalProduceQuantity,
   anglerCatchModifiers,
   beehiveHoneycombs,
+  crystalBedPieces,
+  resourceIsOpen,
   foresterDoublesWood,
   foresterStumpProgress,
   graftedFruitQuantity,
@@ -324,7 +329,6 @@ import {
   PLAYER_JUMP_DURATION_TICKS,
   isMountWithinReach,
   runtimeStarterHorseDefinition,
-  authorityDayProgress, clockMinutesAtDayProgress,
   isWindDirectionMode,
   isWeatherMode,
   rainForWeatherMode,
@@ -5246,14 +5250,11 @@ function mutableFarmTileAuthorized(
     return !activeWildlifeFeedReservedAt(ctx, tileX, tileY);
   }
   const home = homesteadForSpace(ctx, position.spaceId);
-  return home !== null
-    && home.spaceId === position.spaceId
-    && homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')
-    && homesteadPlayableTile(
-      tileX,
-      tileY,
-      activeSpaceDefinition(ctx, position.spaceId, home)?.sizeTiles,
-    );
+  if (home === null || !homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')) return false;
+  const space = activeSpaceDefinition(ctx, position.spaceId, home);
+  // In the cellar the walls decide; only the foot of the ladder stays clear.
+  return home.spaceId === position.spaceId ? homesteadPlayableTile(tileX, tileY, space?.sizeTiles)
+    : space?.generator === 'cellar' && (tileX !== CELLAR_ENTRY_TILE.tileX || tileY !== CELLAR_ENTRY_TILE.tileY);
 }
 
 /** Fires stand on the farm and in its house, where there is no soil to ask for. */
@@ -12353,10 +12354,11 @@ function worldBehaviourEffectWriter(
       const tree = fruitTreeForSeed(contentRegistry(ctx), selected.itemKind);
       if (tree === null && ctx.db.world_soil.id.find(id) === null) throw new SenderError('not_tilled');
       if (ctx.db.world_crop.id.find(id) !== null) throw new SenderError('crop_occupies_tile');
+      const crop = runtimeCropDefinitionForSeed(contentRegistry(ctx), selected.itemKind);
+      if (tree === null && crop === null) throw new SenderError('select_seed_packet');
+      const refusal = cropPlantingRefusal(crop, activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId))?.generator === 'cellar');
+      if (refusal !== null) throw new SenderError(refusal);
       if (tree !== null) validateFruitSeedPlacement(ctx, position, tileX, tileY);
-      if (tree === null && runtimeCropDefinitionForSeed(contentRegistry(ctx), selected.itemKind) === null) {
-        throw new SenderError('select_seed_packet');
-      }
       if (ctx.db.world_clock.id.find(0) === null) throw new SenderError('player_not_ready');
       plannedSeedPlant = {
         seedItemKind: selected.itemKind,
@@ -20884,6 +20886,11 @@ function removePlayerBuildItem(
   return row;
 }
 
+/** Its process tick tells since when it has been filling, not that work is under way. */
+function fillsByItself(definition: ReturnType<typeof authoredPlaceableDefinition>): boolean {
+  return definition?.components.farming?.beehive !== undefined || definition?.components.farming?.crystalBed !== undefined;
+}
+
 function insertWorldPlaceable(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
@@ -20896,6 +20903,9 @@ function insertWorldPlaceable(
     || definition.components.placement === undefined) {
     throw new SenderError('placeable_definition_unavailable');
   }
+  const farming = definition.components.farming;
+  if (farming?.crystalBed !== undefined
+    && activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId))?.generator !== 'cellar') throw new SenderError('cellar_only');
   const runtimeKind = definition.id.slice('object:'.length);
   const initialState = Object.fromEntries(Object.entries(definition.components.states ?? {})
     .map(([name, state]) => [name, state.default]));
@@ -20918,8 +20928,8 @@ function insertWorldPlaceable(
     cookStartTick: undefined,
     cookStartedBy: undefined,
     cookInputKind: undefined,
-    // A beehive has no processor: this is the tick its combs have been filling since.
-    processStartTick: definition.components.farming?.beehive === undefined
+    // A beehive or a crystal bed has no processor: this is the tick it has been filling since.
+    processStartTick: farming?.beehive === undefined && farming?.crystalBed === undefined
       ? undefined : ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
     processStartedBy: undefined,
     processInputKind: undefined,
@@ -21675,8 +21685,7 @@ export const removeHomesteadBuildable = spacetimedb.reducer(
       || placeable.smeltStartTick !== undefined
       || placeable.barrelSealedTick !== undefined
       || placeable.cookStartTick !== undefined
-      || (placeable.processStartTick !== undefined
-        && authoredPlaceableDefinition(ctx, placeable)?.components.farming?.beehive === undefined)) {
+      || (placeable.processStartTick !== undefined && !fillsByItself(authoredPlaceableDefinition(ctx, placeable)))) {
       throw new SenderError('placeable_not_empty');
     }
     const record = ctx.db.world_placeable_build.placeableId.find(placeable.id);
@@ -23630,7 +23639,7 @@ function requireFarmHands(ctx: WorldReducerContext): { readonly position: Player
 /** Hands over what a farm action gathered, with its experience and statistic. */
 function giveFarmProduce(
   ctx: WorldReducerContext, position: PlayerPositionRow, authorityTick: bigint,
-  itemKind: string, quantity: number, activity: 'gather_honeycomb' | 'animal_produce',
+  itemKind: string, quantity: number, activity: 'gather_honeycomb' | 'animal_produce' | null,
 ): void {
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   applyLootDropsBehaviour(ctx, [{ itemKind, quantity }], {
@@ -23640,7 +23649,7 @@ function giveFarmProduce(
     recordItemsObtained: true,
   }, lootAuthorityDependencies);
   recordPlayerStatistic(ctx, ctx.sender, 'resources_gathered', BigInt(quantity), authorityTick, itemKind);
-  grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), activity, quantity));
+  if (activity !== null) grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), activity, quantity));
 }
 
 function reachFarmTarget(ctx: WorldReducerContext, position: PlayerPositionRow, x: number, y: number): void {
@@ -23650,14 +23659,26 @@ function reachFarmTarget(ctx: WorldReducerContext, position: PlayerPositionRow, 
     actionStartedTick: nextActionStartedTick(position.actionStartedTick, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) });
 }
 
-/** Beekeeping: takes the filled combs from a wild hive, or from a beehive on a farm. */
+/** Beekeeping: takes the filled combs from a wild hive, or from a beehive on a farm. A crystal bed is emptied the same way, and by anyone. */
 export const gatherHoneycomb = spacetimedb.reducer(
   { kept: t.bool(), id: t.u64() },
   (ctx, { kept, id }) => {
     const { position, authorityTick } = requireFarmHands(ctx);
+    const centre = (tile: number) => tile * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
+    const bedRow = kept ? ctx.db.world_placeable.id.find(id) : null;
+    const bed = bedRow === null ? undefined : authoredPlaceableDefinition(ctx, bedRow)?.components.farming?.crystalBed;
+    if (bedRow !== null && bed !== undefined) {
+      if (bedRow.carriedBy !== undefined || bedRow.spaceId !== position.spaceId) throw new SenderError('target_not_ready');
+      requireWorldModificationAuthorized(ctx, position);
+      reachFarmTarget(ctx, position, centre(bedRow.tileX), centre(bedRow.tileY));
+      const grown = crystalBedPieces(bed, bedRow.processStartTick ?? authorityTick, authorityTick);
+      if (grown.pieces === 0) throw new SenderError('crystals_not_ready');
+      ctx.db.world_placeable.id.update({ ...bedRow, processStartTick: grown.fillingSinceTick });
+      giveFarmProduce(ctx, position, authorityTick, bed.produce.slice('item:'.length), grown.pieces, null);
+      return;
+    }
     const skills = farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender));
     if (!skills.beekeeping) throw new SenderError('beekeeping_required');
-    const centre = (tile: number) => tile * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
     let combs: number, itemKind = 'honeycomb';
     if (kept) {
       const placed = ctx.db.world_placeable.id.find(id);
@@ -23753,6 +23774,7 @@ export const gatherWorldResource = spacetimedb.reducer(
     if (result !== 'ok') throw new SenderError(result);
     const definition = runtimeResourceDefinition(registry, resource);
     if (definition?.interaction.mode !== 'gather') throw new SenderError('not_gatherable');
+    if (!resourceIsOpen(registry, resource, cropCalendarTick(ctx))) throw new SenderError('resource_closed');
     const target: BehaviourObjectSnapshot = {
       entityType: 'object',
       id: resource.id.toString(),
@@ -23812,7 +23834,8 @@ export const gatherWorldResource = spacetimedb.reducer(
       actionKind: 'pickup',
       actionStartedTick: nextActionStartedTick(position.actionStartedTick, clock.authorityTick),
     });
-    ctx.db.world_resource.id.update({ ...resource, health: 0, depleted: true });
+    ctx.db.world_resource.id.update({ ...resource, health: 0, depleted: true,
+      ...(definition.wild === undefined ? {} : { respawnAtTick: clock.authorityTick + BigInt(definition.wild.regrowTicks) }) });
     recordPlayerStatistic(ctx, ctx.sender, 'resources_gathered', 1n, clock.authorityTick, resource.kind);
     recordPlayerStatistic(ctx, ctx.sender, 'resources_depleted', 1n, clock.authorityTick, resource.kind);
     recordPlayerStatistic(
@@ -26568,7 +26591,9 @@ function applyFarmToolUse(
     if (uprootingCrop && cropRow !== null && !sameAccount(cropRow.owner, ctx.sender)) {
       throw new SenderError('owner_only_crop_uproot');
     }
-    const tillDropsOutput = farmMode === 'cultivate' && !uprootingCrop && fiberDropsFromTilling(
+    // Nothing with fibre grows on the floor of a cellar.
+    const underground = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId))?.generator === 'cellar';
+    const tillDropsOutput = farmMode === 'cultivate' && !uprootingCrop && !underground && fiberDropsFromTilling(
       seed.seed, position.spaceId, tileX, tileY, clock.authorityTick,
       activeWorldPolicyBalance(ctx).fiberTillDropPercent,
     );
@@ -27185,6 +27210,7 @@ export const stepWorld = spacetimedb.reducer(
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     recordTickRowTouch(updateCounters);
     respawnMiningResources(ctx, authorityTick);
+    stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
     if (authorityTick % BigInt(TREE_REGROWTH_SWEEP_TICKS) === 0n) {
       const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto';
       const raining = rainForWeatherMode(weatherMode, calendarTick);
@@ -28828,10 +28854,7 @@ const magicServices = {
   },
   iceTiles, swimAshore,
   /** From 21:00 to 5:00, dark in every season. */
-  moonIsUp(ctx: WorldReducerContext): boolean {
-    const hour = clockMinutesAtDayProgress(authorityDayProgress(cropCalendarTick(ctx))) / 60;
-    return hour >= 21 || hour < 5;
-  },
+  moonIsUp: (ctx: WorldReducerContext): boolean => moonIsUpAt(cropCalendarTick(ctx)),
   /** Real rain, where no roof keeps it off. The environment's own calendarTick is a snapshot that stands still. */
   rainFallsIn(ctx: WorldReducerContext, spaceId: number): boolean {
     const environment = ctx.db.world_environment.id.find(0), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));

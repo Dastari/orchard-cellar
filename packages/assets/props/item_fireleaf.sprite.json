@@ -1,0 +1,63 @@
+{
+  "name": "item_fireleaf",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........0.......",
+        ".......010......",
+        "......0210......",
+        "..00..02110000..",
+        ".0020002113410..",
+        "..012362113610..",
+        "..01123213110...",
+        "...0113613100...",
+        "....0113300000..",
+        ".00060057024420.",
+        ".0444407244110..",
+        ".0111663111100..",
+        "..0010175000....",
+        "....0.585.......",
+        "......585.......",
+        "......55........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2e0818",
+    "1": "#cc3018",
+    "2": "#ffb03c",
+    "3": "#4a0a1c",
+    "4": "#f4701c",
+    "5": "#260a16",
+    "6": "#ffe48c",
+    "7": "#3a0c1c",
+    "8": "#a43c28"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fireleaf.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fireleaf.hd2.png"
+}

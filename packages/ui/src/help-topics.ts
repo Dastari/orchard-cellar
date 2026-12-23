@@ -129,6 +129,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Build a Sawbench at a workbench: three planks in the top row, wood, a plank and wood below, and three stones at the bottom.',
     'Press E at it to saw two wood into a beam, or two stones into a cut stone. The goods come straight from your bag.',
   ], illustrations: [{ itemKind: 'sawbench', caption: 'Sawbench: beams and cut stone for other stations.' }] },
+  { title: 'Herbs for spells', entries: [
+    'Three herbs give their force to spells. They grow wild on the island, and farmers sell the seeds. One seed gives four herbs.',
+    'Fireleaf grows by day and night. Wild Fireleaf stands in the calm places of Cinderwake.',
+    'Moonwort grows only at night, from nine in the evening to five in the morning. One whole night is enough. Wild Moonwort stands in the forest in the south.',
+    'Graveroot grows only without light. Till and water the floor of your cellar and plant it there. Wild Graveroot stands in the desert in the south-west.',
+    'Wild Moonwort and Graveroot open only at night. By day you cannot pick them. A picked herb grows back in a day.',
+  ], illustrations: [{ itemKind: 'fireleaf', caption: 'Fireleaf: any field.' }, { itemKind: 'moonwort', caption: 'Moonwort: only at night.' }, { itemKind: 'graveroot', caption: 'Graveroot: only in the cellar.' }] },
+  { title: 'Crystal Bed', entries: [
+    'Build a Crystal Bed at a workbench: a ruby piece in the middle of the top row, clay, a glass pane and clay below, and clay in the two lower corners.',
+    'It grows only in your cellar. A new crystal comes every minute and a half, up to twenty. Press E to gather them.',
+  ], illustrations: [{ itemKind: 'crystal_bed', caption: 'Crystal Bed: grows crystal shards in the dark.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',

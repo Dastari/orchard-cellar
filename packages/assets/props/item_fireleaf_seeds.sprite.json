@@ -1,0 +1,69 @@
+{
+  "name": "item_fireleaf_seeds",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...3333333333...",
+        "..366666666663..",
+        "..374474747473..",
+        "..374474747473..",
+        "..399999999993..",
+        "..0baa5115aa20..",
+        "..0ba581185a20..",
+        "..0b5111411520..",
+        "..0b814c441820..",
+        "..05811c111850..",
+        "..0b166de74820..",
+        "..0b511d111520..",
+        "..0ba881188a20..",
+        "..0b2251552220..",
+        "..002222222200..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#5a4550",
+    "2": "#d2a26c",
+    "3": "#2e0818",
+    "4": "#cc3018",
+    "5": "#bfa28e",
+    "6": "#ffe48c",
+    "7": "#f4701c",
+    "8": "#fffaee",
+    "9": "#8c1620",
+    "a": "#f8e2b8",
+    "b": "#fff4da",
+    "c": "#4a0a1c",
+    "d": "#3a0c1c",
+    "e": "#ffb03c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fireleaf_seeds.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fireleaf_seeds.hd2.png"
+}

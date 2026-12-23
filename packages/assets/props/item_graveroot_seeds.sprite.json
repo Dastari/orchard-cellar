@@ -1,0 +1,72 @@
+{
+  "name": "item_graveroot_seeds",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...3333333333...",
+        "..366666666663..",
+        "..385585858583..",
+        "..385585858583..",
+        "..377777777773..",
+        "..0baa1111aa20..",
+        "..0ba911651a20..",
+        "..0b941dd14920..",
+        "..0b441gh14420..",
+        "..09411cfc1490..",
+        "..0b4g1fcc1420..",
+        "..0b111c11e120..",
+        "..0ba4111e4a20..",
+        "..0b2299992220..",
+        "..002222222200..",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#45242a",
+    "1": "#5a4550",
+    "2": "#d2a26c",
+    "3": "#120a22",
+    "4": "#fffaee",
+    "5": "#5c3c8c",
+    "6": "#e4d4f8",
+    "7": "#38205c",
+    "8": "#8864b8",
+    "9": "#bfa28e",
+    "a": "#f8e2b8",
+    "b": "#fff4da",
+    "c": "#2a1a30",
+    "d": "#1c1030",
+    "e": "#4c3448",
+    "f": "#ac8c84",
+    "g": "#f4e8cc",
+    "h": "#d4bca4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_graveroot_seeds.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_graveroot_seeds.hd2.png"
+}

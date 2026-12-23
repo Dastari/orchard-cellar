@@ -121,6 +121,7 @@
     "./hearth-furniture-placement": "./src/hearth-furniture-placement.ts",
     "./hearth-resource-geometry": "./src/hearth-resource-geometry.ts",
     "./hearth-resource-sites": "./src/hearth-resource-sites.ts",
+    "./wild-plants": "./src/wild-plants.ts",
     "./actions": "./src/actions.ts",
     "./orchard-harvest": "./src/orchard-harvest.ts",
     "./hearth-encounters": "./src/hearth-encounters.ts"

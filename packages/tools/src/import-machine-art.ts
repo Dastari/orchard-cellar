@@ -78,7 +78,7 @@ interface SpellbookDrawing { readonly width: number; readonly height: number; re
 const half = (read: SpellbookDrawing): Drawing => ({ size: [read.width / 2, read.height / 2], anchor: [read.anchor[0] / 2, read.anchor[1] / 2], frames: read.frames,
   fps: Object.fromEntries(Object.entries(read.ms).map(([animation, ms]) => [animation, Math.round(1000 / ms)])) });
 
-async function add(asset: string, source: string, detail: string, settings: (drawing: Drawing) => Record<string, unknown>): Promise<void> {
+async function add(asset: string, source: string, detail: string, settings: (drawing: Drawing) => Record<string, unknown>, folder = 'props'): Promise<void> {
   // An icon of the trades has no notes beside it: all icons have one size.
   const read = existsSync(`${source}.json`) ? JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing | SpellbookDrawing : ICON, drawing = 'size' in read ? read : half(read);
   const cells = await frames(`${source}.hd2.png`, drawing), { named, sourcePalette } = palette(Object.values(cells).flat()), [width] = drawing.size;
@@ -96,7 +96,7 @@ async function add(asset: string, source: string, detail: string, settings: (dra
     lintAllow: ['sparkle'], tags: ['automation'], ...settings(drawing),
     sourcePalette, sourcePaletteMode: 'exact', approved: true, importedFrom: file, sourcePath: `packages/assets/detail/${detail}/${file}`,
   };
-  await writeFile(fileURLToPath(new URL(`props/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify(sprite, null, 2)}\n`);
+  await writeFile(fileURLToPath(new URL(`${folder}/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify(sprite, null, 2)}\n`);
   for (const density of [2, 4]) if (existsSync(`${source}.hd${density}.png`)) {
     await copyFile(`${source}.hd${density}.png`, fileURLToPath(new URL(`detail/${detail}/${asset}.hd${density}.png`, assetsRoot)));
   }
@@ -105,6 +105,14 @@ async function add(asset: string, source: string, detail: string, settings: (dra
 
 const placement = { layer: 'object', builderAvailable: false };
 for (const name of names) {
+  // The four stages of a herb, one drawing each like every other crop.
+  if (name.startsWith('crop_')) {
+    const herb = name.slice('crop_'.length);
+    await add(`crop_cf_${herb}`, join(art, 'out/supply/new', name), 'nature', () => ({
+      category: 'crops', frameKinds: { base: 'variant' }, fps: undefined, tags: ['crop.growing', `crop.${herb}`, 'growth.four_stage'], placement: { ...placement, blocksMovement: false },
+    }), 'crops');
+    continue;
+  }
   if (name.startsWith('lodestone')) {
     await add(`prop_${name}`, join(art, 'out/spellbook', name), 'structures', () => ({ tags: ['magic'], placement: { ...placement, footprint: [3, 1], blocksMovement: true } }));
     continue;

@@ -63,7 +63,7 @@ describe('bootstrap authored object behaviour parity', () => {
     expect(objects.filter((definition) => !scenery.includes(definition)).map(({ id }) => id)).toEqual([
       'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive',
       'object:camp_cooking_fire', 'object:campfire',
-      'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:farmer_jane_memorial',
+      'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:crystal_bed', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
       'object:fermentation_cask', 'object:forge_hearth', 'object:fruit_press', 'object:furnace', 'object:greenhouse',
       'object:lantern', 'object:quench_trough', 'object:sawbench', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',

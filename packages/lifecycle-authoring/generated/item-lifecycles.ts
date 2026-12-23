@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "c5ee08d54f67b9237a9d450ba13f88f751d10a7ca327c9d9c5119a4e29ed3d6b" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "1c92d31b3fc68242e4409f215acbdcbb0e7527c03f51a10192fab6c3163dd4c4" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -1334,6 +1334,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       }
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:crystal_bed",
+    id: "item:crystal_bed.place",
+    prompt: "PLACE CRYSTAL BED",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:crystal_bed', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
   defineItemOnUse({
     itemId: "item:cucumber",
     id: "item:cucumber.on_use",
@@ -1470,6 +1487,18 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           context.item.consume();
         }
       }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:fireleaf_seeds",
+    id: "item.fireleaf-seeds.on-use",
+    prompt: "PLANT SEEDS",
+    triggers: ["place"] as const,
+    run(context) {
+      const targetTile = context.tile;
+      if (targetTile === undefined) context.block('farm_tile_required');
+      else context.emit({ plantSeed: targetTile });
+      context.item.consume();
     },
   }),
   defineItemOnUse({
@@ -1895,6 +1924,18 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
   ...defineItemOnUseHandlers({
     itemId: "item:grape_seeds",
     id: "item.grape-seeds.on-use",
+    prompt: "PLANT SEEDS",
+    triggers: ["place"] as const,
+    run(context) {
+      const targetTile = context.tile;
+      if (targetTile === undefined) context.block('farm_tile_required');
+      else context.emit({ plantSeed: targetTile });
+      context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:graveroot_seeds",
+    id: "item.graveroot-seeds.on-use",
     prompt: "PLANT SEEDS",
     triggers: ["place"] as const,
     run(context) {
@@ -2904,6 +2945,18 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       for (const recipe of recipes) {
         if (!context.player.findRecipe(recipe)) context.player.giveRecipe(recipe);
       }
+      context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:moonwort_seeds",
+    id: "item.moonwort-seeds.on-use",
+    prompt: "PLANT SEEDS",
+    triggers: ["place"] as const,
+    run(context) {
+      const targetTile = context.tile;
+      if (targetTile === undefined) context.block('farm_tile_required');
+      else context.emit({ plantSeed: targetTile });
       context.item.consume();
     },
   }),
@@ -5217,6 +5270,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:crossbow_heavy","event":"onUse","id":"item:crossbow_heavy.on_use","prompt":"USE HEAVY CROSSBOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:crossbow_light","event":"onUse","id":"item:crossbow_light.on_use","prompt":"USE LIGHT CROSSBOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:crucible","event":"onUse","id":"item:crucible.place","prompt":"PLACE CRUCIBLE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:crystal_bed","event":"onUse","id":"item:crystal_bed.place","prompt":"PLACE CRYSTAL BED","triggers":["place"]}),
   Object.freeze({"itemId":"item:cucumber","event":"onUse","id":"item:cucumber.on_use","prompt":"EAT CUCUMBER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:cucumber_seeds","event":"onUse","id":"item.cucumber-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:dirk","event":"onUse","id":"item:dirk.on_use","prompt":"USE BRONZE DIRK","triggers":["secondary","useWith"]}),
@@ -5224,6 +5278,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:fence","event":"onUse","id":"item:fence.place","prompt":"PLACE FENCE","triggers":["place"]}),
   Object.freeze({"itemId":"item:fence_gate","event":"onUse","id":"item:fence_gate.place","prompt":"PLACE FENCE GATE","triggers":["place"]}),
   Object.freeze({"itemId":"item:fermentation_cask","event":"onUse","id":"item:fermentation_cask.place","prompt":"PLACE FERMENTATION CASK","triggers":["place"]}),
+  Object.freeze({"itemId":"item:fireleaf_seeds","event":"onUse","id":"item.fireleaf-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:fishing_handbook","event":"onUse","id":"item:fishing_handbook.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:fishing_rod","event":"onUse","id":"item:fishing_rod.on_use","prompt":"FISH","triggers":["useWith","useAt"]}),
   Object.freeze({"itemId":"item:flamberge","event":"onUse","id":"item:flamberge.on_use","prompt":"USE FLAMBERGE","triggers":["secondary","useWith"]}),
@@ -5242,6 +5297,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:gold_sword","event":"onUse","id":"item:gold_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:grape","event":"onUse","id":"item:grape.on_use","prompt":"EAT GRAPES","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:grape_seeds","event":"onUse","id":"item.grape-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:graveroot_seeds","event":"onUse","id":"item.graveroot-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:green_pepper","event":"onUse","id":"item:green_pepper.on_use","prompt":"EAT GREEN PEPPER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:green_pepper_seeds","event":"onUse","id":"item.green-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:greenhouse","event":"onUse","id":"item:greenhouse.place","prompt":"PLACE GREENHOUSE","triggers":["place"]}),
@@ -5281,6 +5337,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:leek","event":"onUse","id":"item:leek.on_use","prompt":"EAT LEEK","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:leek_seeds","event":"onUse","id":"item.leek-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:marlow_book","event":"onUse","id":"item:marlow_book.on_use","prompt":"READ","triggers":["secondary"]}),
+  Object.freeze({"itemId":"item:moonwort_seeds","event":"onUse","id":"item.moonwort-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:morning_star","event":"onUse","id":"item:morning_star.on_use","prompt":"USE MORNING STAR","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:onion","event":"onUse","id":"item:onion.on_use","prompt":"EAT ONION","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:onion_seeds","event":"onUse","id":"item.onion-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),

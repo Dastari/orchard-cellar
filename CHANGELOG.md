@@ -6,6 +6,12 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
 - The furnace draws a glass pane into two glass tubes.
+- Three herbs for spells. Farmers sell their seeds, and each has its own way to grow:
+  - **Fireleaf** grows on any field.
+  - **Moonwort** grows only at night, from nine in the evening to five in the morning.
+  - **Graveroot** grows only without light. You can now till, water and plant the floor of your cellar for it.
+- All three also grow wild: Fireleaf in the calm places of Cinderwake, Moonwort in the southern forest and Graveroot in the south-western desert. The last two open only at night. A picked herb is back after a day.
+- New to build at the workbench: the **Crystal Bed**. In your cellar it grows a crystal shard every minute and a half, up to twenty.
 
 ## Root 0.102.1 / Game 0.74.1 / UI 0.67.1 — After the fifteen spells
 

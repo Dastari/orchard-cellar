@@ -486,6 +486,11 @@ function validateResourceDefinition(
   if (definition.fixedSites !== undefined && definition.interaction.tool?.baselineItem === undefined) {
     invalid('fixed-site resources require an authored baseline tool', 'interaction.tool.baselineItem');
   }
+  if (definition.retired !== true) definition.wild?.sites.forEach(([runtimeId], index) => {
+    const owner = fixedSiteIds.get(runtimeId);
+    if (owner !== undefined) invalid(`wild site ${runtimeId} is already owned by ${owner}`, `wild.sites[${index}][0]`);
+    else fixedSiteIds.set(runtimeId, definition.id);
+  });
   if (definition.retired !== true) definition.fixedSites?.forEach((site, index) => {
     const [runtimeId, , , , encounterId] = site;
     const owner = fixedSiteIds.get(runtimeId);
@@ -989,6 +994,13 @@ function validateObjectDefinition(
     errors.push(issue(
       'error', 'unresolved_reference', `beehive produce does not resolve to a live item: ${honeycomb}`,
       definition.id, 'components.farming.beehive.produce',
+    ));
+  }
+  const crystals = components.farming?.crystalBed?.produce;
+  if (crystals !== undefined && (byId.get(crystals)?.kind !== 'item' || byId.get(crystals)?.retired === true)) {
+    errors.push(issue(
+      'error', 'unresolved_reference', `crystal bed produce does not resolve to a live item: ${crystals}`,
+      definition.id, 'components.farming.crystalBed.produce',
     ));
   }
   if (components.damageable?.salvageRecipe !== undefined) {

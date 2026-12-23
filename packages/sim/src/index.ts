@@ -200,6 +200,7 @@ export * from './village-order-milestones.js';
 
 export * from './hearth-seal-exchange.js';
 export * from './hearth-resource-sites.js';
+export * from './wild-plants.js';
 
 export * from './hearth-resource-respawn.js';
 

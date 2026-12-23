@@ -2057,6 +2057,36 @@
     ]
   },
   {
+    "id": "recipe:crystal_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:crystal_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:ruby_piece",
+        null
+      ],
+      [
+        "item:clay",
+        "item:glass_pane",
+        "item:clay"
+      ],
+      [
+        "item:clay",
+        null,
+        "item:clay"
+      ]
+    ]
+  },
+  {
     "id": "recipe:cut_amethyst",
     "kind": "recipe",
     "schemaVersion": 1,
