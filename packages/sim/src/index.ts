@@ -73,6 +73,7 @@ export * from './crops.js';
 export * from './abilities.js';
 export * from './terrain-elevation.js';
 export * from './terrain-survey.js';
+export * from './terrain-paint.js';
 export * from './terrain-placement.js';
 export * from './map-document.js';
 export * from './map-document-v3.js';
