@@ -75,6 +75,7 @@ import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
+import { requireContentUnused } from './content/content-in-use.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
 import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
@@ -11114,6 +11115,8 @@ function commitContentPublication(
       ...plan.deletes.map(id => ctx.db.content_definition.id.find(id)?.kind ?? id.split(':')[0]!),
     ]);
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'studio_scope_required'); }
+  // A definition stays as long as somebody has the thing (BUG-161), for a change and for taking one back.
+  requireContentUnused(ctx.db, contentRegistry(ctx), plan.registry, message => new SenderError(message));
   for (const id of plan.deletes) {
     if (ctx.db.content_definition.id.find(id) !== null) ctx.db.content_definition.id.delete(id);
   }
