@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,it,expect,vi} from 'vitest';
 import * as sim from '@orchard/sim';
-import {runtimeQuestGraph} from '@orchard/sim/quest-engine';
+import {readQuestTalkNode,runtimeQuestGraph} from '@orchard/sim/quest-engine';
 import {acceptQuest,creditQuestSpeaker,questRefusal,questRowId} from './quest-runs.js';
 import {QuestWorld} from './quest-runs.fixture.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
@@ -41,7 +41,7 @@ function dialogueFixture(){
   const ctx=Object.assign(f.w.ctx,{senderAuth:{jwt:null}});
   Object.assign(ctx.db,{membership:{identity:{find:()=>null}},world_clock:{id:{find:()=>({authorityTick:f.w.tick})}},active_dialogue:{identity:{update,delete:vi.fn()}}});
   const admission=vi.fn(()=>({active})),rememberInteraction=vi.fn();
-  const dependencies={...sim,contentRegistry:()=>registry,runtimeQuestGraph,questRefusal,questRowId,questServices:f.w.services,refreshPlayerQuests:()=>undefined,
+  const dependencies={...sim,contentRegistry:()=>registry,readQuestTalkNode,runtimeQuestGraph,questRefusal,questRowId,questServices:f.w.services,refreshPlayerQuests:()=>undefined,
     recordPlayerStatistic:f.w.services.record,SenderError:Error,requireAuthorizedSender:vi.fn(),
     rememberInteraction,cropCalendarTick:()=>99n,activeMerchantSession:admission,raiseDialogueChoiceEvent:effect,creditQuestSpeaker:credit};
   const statement=source.statements.find(node=>ts.isVariableStatement(node)&&

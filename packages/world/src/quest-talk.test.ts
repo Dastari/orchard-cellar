@@ -1,0 +1,104 @@
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
+import { describe, expect, it, vi } from 'vitest';
+import { parseContentDefinition, type ContentRegistry } from '@orchard/sim';
+import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
+import { readQuestTalkNode } from '@orchard/sim/quest-engine';
+import { sealedLetter } from '../../sim/src/quest-engine/talk.fixture.js';
+import { refreshQuests } from './quest-runs.js';
+import { QuestWorld } from './quest-runs.fixture.js';
+import { chooseInQuestTalk, questTalkShown } from './quest-talk.js';
+
+const base = bootstrapContentRegistry();
+/** The letter goes between two people of the game, and asks for wood instead of roses. */
+const [ada, bram] = [...base.npcs.values()].filter(({ dialogue }) => dialogue !== undefined);
+const written = JSON.stringify(sealedLetter).replaceAll('npc:ada', ada!.id).replaceAll('npc:bram', bram!.id).replaceAll('item:rose', 'item:wood').replaceAll('item:coin', 'item:stone');
+const letter = parseContentDefinition('quest', JSON.parse(written));
+const registry: ContentRegistry = { ...base, quests: new Map([...base.quests, [letter.id, letter]]) } as ContentRegistry;
+
+/** Speaks with somebody the way the reducers do. */
+class Speaker {
+  readonly world = new QuestWorld(registry); npcId = 0n; nodeId = '';
+  constructor() { this.world.onCount = (kind, subject) => refreshQuests(this.world.ctx, this.world.services, this.world.identity, this.world.tick, { kind, subject }); }
+  to(npc: typeof ada): this { this.npcId = BigInt(npc!.runtimeId); this.nodeId = 'hello'; this.world.count('quest_npc_talks', this.npcId.toString()); return this; }
+  get shown() { return questTalkShown(this.world.ctx, this.world.services, this, this.nodeId === 'hello', () => { throw new Error('nothing here waits for the clock'); }); }
+  get menu() { return this.shown.menu.map(({ label, sign }) => sign === undefined ? label : `${label} (${sign})`); }
+  get answers() { return this.shown.page?.answers.map(({ id }) => id); }
+  say(choice: string): string | null {
+    return this.world.attempt(() => { this.world.tick += 1n; const { nodeId } = chooseInQuestTalk(this.world.ctx, this.world.services, this, 'hello', choice, this.world.tick); this.nodeId = nodeId ?? 'over'; });
+  }
+  pick(label: string): string | null { return this.say(this.shown.menu.find((entry) => entry.label === label)?.id ?? 'quest/letter/ask'); }
+}
+const asked = (): Speaker => { const speaker = new Speaker().to(ada); speaker.pick('The Letter'); speaker.say('yes'); return speaker; };
+
+describe('quest talk in the world', () => {
+  it('stands in the menu of the person who has something to say, and nowhere else', () => {
+    const speaker = new Speaker().to(ada);
+    expect(speaker.menu).toEqual(['The Letter (offer)']);
+    expect(speaker.to(bram).menu).toEqual([]);
+    expect(speaker.pick('The Letter')).toBe('dialogue_choice_unavailable');
+  });
+
+  it('takes the quest with an answer and goes on on the next page', () => {
+    const speaker = new Speaker().to(ada);
+    expect(speaker.pick('The Letter')).toBeNull();
+    expect(readQuestTalkNode(speaker.nodeId)).toEqual({ questId: 'letter', talkId: 'ask', pageId: 'request' });
+    expect(speaker.shown.page).toMatchObject({ speaker: ada!.displayName, body: 'Would you take this to Bram?', answers: [{ id: 'yes', tone: 'accept', final: false }, { id: 'no' }] });
+    expect(speaker.shown.menu).toEqual([]);
+    expect(speaker.say('yes')).toBeNull();
+    expect(speaker.shown.page).toMatchObject({ body: 'Do not read it.', answers: [] });
+    expect(speaker.world.quest('letter')).toMatchObject({ state: 'active' });
+    expect(speaker.world.run('letter')).toMatchObject({ stage: 'bring', said: [] });
+    expect(speaker.to(bram).menu).toEqual(['I have a letter (complete)']);
+  });
+
+  it('gives once, keeps that through a new talk, and refuses it when there is no room', () => {
+    const speaker = asked().to(bram);
+    speaker.pick('I have a letter');
+    speaker.world.room = 2;
+    expect(speaker.say('coins')).toBe('quest_reward_inventory_full');
+    expect(speaker.answers).toEqual(['coins', 'sealed', 'open']);
+    speaker.world.room = Infinity;
+    expect(speaker.say('coins')).toBeNull();
+    expect(speaker.world.bag.get('stone')).toBe(3);
+    expect(speaker.world.run('letter')).toMatchObject({ said: ['at_bram/first/coins'] });
+    speaker.to(bram).pick('I have a letter');
+    expect(speaker.answers).toEqual(['sealed', 'open']);
+    expect(speaker.say('coins')).toBe('dialogue_choice_unavailable');
+    expect(speaker.world.bag.get('stone')).toBe(3);
+  });
+
+  it('moves the quest, asks for things, and pays when they are handed over', () => {
+    const speaker = asked().to(bram);
+    speaker.pick('I have a letter');
+    expect(speaker.shown.page?.answers.find(({ id }) => id === 'sealed')).toMatchObject({ final: true });
+    expect(speaker.shown.page?.answers.find(({ id }) => id === 'open')).toMatchObject({ lacks: 'You cannot read' });
+    speaker.say('sealed');
+    expect(speaker.shown.page).toMatchObject({ speaker: 'Bram, quietly' });
+    expect(speaker.world.run('letter')).toMatchObject({ stage: 'flowers', said: [] });
+    expect(speaker.to(bram).menu).toEqual(['The Letter']);
+    speaker.world.put('wood', 3); speaker.world.count('items_obtained', 'wood', 3n);
+    expect(speaker.menu).toEqual(['The Letter (complete)']);
+    speaker.pick('The Letter');
+    expect(speaker.say('give')).toBeNull();
+    expect(speaker.world.quest('letter')).toMatchObject({ state: 'turned_in' });
+    expect(speaker.world.bronze).toBe(50n);
+    expect(speaker.world.bag.get('wood')).toBe(0);
+    expect(speaker.shown.page).toMatchObject({ body: 'Thank you.' });
+    expect(speaker.say('give')).toBe('dialogue_choice_unavailable');
+    expect(speaker.to(bram).menu).toEqual([]);
+    expect(speaker.to(ada).menu).toEqual([]);
+  });
+
+  it('leads back to the menu of the person', () => {
+    const speaker = new Speaker().to(ada);
+    speaker.pick('The Letter'); speaker.say('no');
+    expect(speaker.nodeId).toBe('hello');
+    expect(speaker.menu).toEqual(['The Letter (offer)']);
+  });
+
+  it('can always be left when the quest was changed in the middle of a talk', () => {
+    const speaker = asked();
+    speaker.nodeId = 'quest/letter/ask/gone';
+    expect(speaker.shown.page).toMatchObject({ body: 'There is nothing more to say about this.', answers: [] });
+  });
+});

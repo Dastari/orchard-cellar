@@ -40,7 +40,8 @@ import {
   character_spell, ensureLearnedSpells, learnSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
-import { runtimeQuestGraph } from '@orchard/sim/quest-engine';
+import { chooseInQuestTalk, questTalkRow, questTalkShown } from './quest-talk.js';
+import { readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
@@ -8599,6 +8600,17 @@ export const ownPlayerQuests = spacetimedb.view(
   { name: 'own_player_quests', public: true },
   t.array(player_quest.rowType),
   (ctx) => [...ctx.db.player_quest.by_identity.filter(ctx.sender)],
+);
+
+/** What the person a player speaks with has to say for a quest. One row while they speak, and nothing of what may follow. */
+export const ownQuestTalk = spacetimedb.view(
+  { name: 'own_quest_talk', public: true }, t.array(questTalkRow),
+  (view) => {
+    const active = view.db.active_dialogue.identity.find(view.sender), ctx = view as unknown as WorldReducerContext;
+    if (active === null) return [];
+    const inMenu = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId)?.initialNodeId === active.nodeId;
+    return [questTalkShown(ctx, questServices, active, inMenu, () => ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n)];
+  },
 );
 
 /** In which stage each quest is, and the road there. */
@@ -21681,6 +21693,16 @@ export const chooseDialogueOption = spacetimedb.reducer(
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     refreshPlayerQuests(ctx, ctx.sender, authorityTick);
+    if (readQuestTalkNode(active.nodeId) !== null || readQuestTalkNode(choiceId) !== null) {
+      const { nodeId, questAction } = chooseInQuestTalk(ctx, questServices, active, definition.initialNodeId, choiceId, authorityTick);
+      rememberInteraction(ctx, cropCalendarTick(ctx), {
+        kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId, nodeId: active.nodeId, choiceId, ...(questAction && { questAction }),
+      });
+      if (nodeId === null) ctx.db.active_dialogue.identity.delete(ctx.sender);
+      else ctx.db.active_dialogue.identity.update({ ...active, nodeId, socialGreeting: '' });
+      recordPlayerStatistic(ctx, ctx.sender, 'dialogue_choices', 1n, authorityTick);
+      return;
+    }
     const choice = dialogueChoice(definition, active.nodeId, choiceId);
     if (choice === null) throw new SenderError('dialogue_choice_not_found');
     // The lifecycle snapshot currently represents absent quests as available.

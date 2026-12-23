@@ -1124,6 +1124,9 @@ export type OwnPlayerStatistics = __Infer<typeof OwnPlayerStatistics>;
 export const OwnPlayerThought = __t.object("OwnPlayerThought", {});
 export type OwnPlayerThought = __Infer<typeof OwnPlayerThought>;
 
+export const OwnQuestTalk = __t.object("OwnQuestTalk", {});
+export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
+
 export const OwnQuestWorldItems = __t.object("OwnQuestWorldItems", {});
 export type OwnQuestWorldItems = __Infer<typeof OwnQuestWorldItems>;
 
@@ -1493,6 +1496,7 @@ export const PlayerQuestRun = __t.object("PlayerQuestRun", {
   ending: __t.option(__t.string()),
   endedTick: __t.option(__t.u64()),
   endedDay: __t.option(__t.u32()),
+  said: __t.array(__t.string()),
 });
 export type PlayerQuestRun = __Infer<typeof PlayerQuestRun>;
 
@@ -1707,6 +1711,43 @@ export const QuestRunWatch = __t.object("QuestRunWatch", {
   value: __t.u64(),
 });
 export type QuestRunWatch = __Infer<typeof QuestRunWatch>;
+
+export const QuestTalkAnswerShown = __t.object("QuestTalkAnswerShown", {
+  id: __t.string(),
+  label: __t.string(),
+  tone: __t.option(__t.string()),
+  lacks: __t.option(__t.string()),
+  final: __t.bool(),
+});
+export type QuestTalkAnswerShown = __Infer<typeof QuestTalkAnswerShown>;
+
+export const QuestTalkMenuEntry = __t.object("QuestTalkMenuEntry", {
+  id: __t.string(),
+  label: __t.string(),
+  sign: __t.option(__t.string()),
+});
+export type QuestTalkMenuEntry = __Infer<typeof QuestTalkMenuEntry>;
+
+export const QuestTalkPageShown = __t.object("QuestTalkPageShown", {
+  speaker: __t.string(),
+  body: __t.string(),
+  get answers() {
+    return __t.array(QuestTalkAnswerShown);
+  },
+});
+export type QuestTalkPageShown = __Infer<typeof QuestTalkPageShown>;
+
+export const QuestTalkShown = __t.object("QuestTalkShown", {
+  npcId: __t.u64(),
+  nodeId: __t.string(),
+  get menu() {
+    return __t.array(QuestTalkMenuEntry);
+  },
+  get page() {
+    return __t.option(QuestTalkPageShown);
+  },
+});
+export type QuestTalkShown = __Infer<typeof QuestTalkShown>;
 
 export const QuestWorldItem = __t.object("QuestWorldItem", {
   id: __t.string(),

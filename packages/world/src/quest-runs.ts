@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import { calendarAtTick, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
-  abandonQuestEffects, creditQuestTalk, handInQuest, openQuestGoals, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questStage, questTopics,
+  abandonQuestEffects, creditQuestTalk, handInQuest, openQuestGoals, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
   type QuestEffect, type QuestFacts, type QuestGoal, type QuestGraph, type QuestOwnResource, type QuestRecord, type QuestRun, type QuestStep,
 } from '@orchard/sim/quest-engine';
@@ -34,6 +34,8 @@ export const player_quest_run = table(
     watch: t.array(t.object('QuestRunWatch', { lineId: t.string(), value: t.u64() })),
     road: t.array(t.string()),
     ending: t.option(t.string()), endedTick: t.option(t.u64()), endedDay: t.option(t.u32()),
+    /** Answers of this stage that did something and are gone now. */
+    said: t.array(t.string()).default([]),
   },
 );
 
@@ -72,16 +74,6 @@ export interface QuestServices {
 export const questRowId = (identity: Identity, questId: string): string => JSON.stringify([identity.toHexString(), questId]);
 export const questGoalRowId = (identity: Identity, questId: string, goalId: string): string => JSON.stringify([identity.toHexString(), questId, goalId]);
 
-const runFromRow = (row: RunRow): QuestRun => ({
-  questId: row.questId, run: row.run, startedTick: row.startedTick, stage: row.stage, enteredTick: row.enteredTick,
-  ...(row.readyTick === undefined ? {} : { readyTick: row.readyTick }),
-  ...(row.clockDueTick !== undefined ? { clock: { dueTick: row.clockDueTick } } : row.clockRemainingTicks !== undefined ? { clock: { remainingTicks: row.clockRemainingTicks } } : {}),
-  goals: Object.fromEntries(row.goals.map(({ goalId, baseline, doneTick, days }) => [goalId, {
-    baseline, ...(doneTick === undefined ? {} : { doneTick }), ...(days === undefined ? {} : { days }),
-  }])),
-  watch: Object.fromEntries(row.watch.map(({ lineId, value }) => [lineId, value])), road: row.road,
-  ...(row.ending === undefined ? {} : { ending: row.ending }), ...(row.endedTick === undefined ? {} : { endedTick: row.endedTick }),
-});
 const rowFromRun = (identity: Identity, run: QuestRun): RunRow => ({
   id: questRowId(identity, run.questId), identity, questId: run.questId, run: run.run, startedTick: run.startedTick,
   stage: run.stage, enteredTick: run.enteredTick, readyTick: run.readyTick,
@@ -89,7 +81,7 @@ const rowFromRun = (identity: Identity, run: QuestRun): RunRow => ({
   clockRemainingTicks: run.clock !== undefined && 'remainingTicks' in run.clock ? run.clock.remainingTicks : undefined,
   goals: Object.entries(run.goals).map(([goalId, { baseline, doneTick, days }]) => ({ goalId, baseline, doneTick, days: days === undefined ? undefined : { ...days } })),
   watch: Object.entries(run.watch).map(([lineId, value]) => ({ lineId, value })), road: [...run.road],
-  ending: run.ending, endedTick: run.endedTick, endedDay: undefined,
+  ending: run.ending, endedTick: run.endedTick, endedDay: undefined, said: [...run.said ?? []],
 });
 
 const recordOf = (row: QuestRow): QuestRecord => ({
@@ -99,7 +91,7 @@ const recordOf = (row: QuestRow): QuestRecord => ({
 
 /** Where a character stands in a quest now, or stood when it ended. */
 export function questRunOf(ctx: Pick<Context, 'db'>, identity: Identity, graph: QuestGraph): QuestRun | null {
-  const id = questRowId(identity, graph.id), old = ctx.db.player_quest.id.find(id), stored = ctx.db.player_quest_run.id.find(id), run = stored && runFromRow(stored);
+  const id = questRowId(identity, graph.id), old = ctx.db.player_quest.id.find(id), stored = ctx.db.player_quest_run.id.find(id), run = stored && questRunFromRow(stored);
   if (old === null) return run?.ending === undefined ? null : run;
   const record = recordOf(old);
   if (run !== null && questRunAgrees(graph, run, record)) return run;
@@ -131,7 +123,10 @@ function store(ctx: Context, identity: Identity, graph: QuestGraph, run: QuestRu
 
 /** What the world can tell about a character. Everything is looked up when it is asked for. */
 export function questFacts(ctx: Context, s: QuestServices, identity: Identity): QuestFacts {
-  const counts = s.counts(ctx, identity), calendar = calendarAtTick(Number(s.calendarTick(ctx)));
+  const counts = s.counts(ctx, identity);
+  // A talk that lies open is worked out again whenever something it read has changed, and the clock changes all the time.
+  let read: ReturnType<typeof calendarAtTick> | undefined;
+  const calendar = () => read ??= calendarAtTick(Number(s.calendarTick(ctx)));
   const stateOf = (questId: string) => {
     const state = ctx.db.player_quest.id.find(questRowId(identity, questId))?.state;
     return state === 'active' || state === 'complete' || state === 'turned_in' ? state : 'available';
@@ -142,7 +137,7 @@ export function questFacts(ctx: Context, s: QuestServices, identity: Identity): 
     questState: stateOf, questEnding: (questId) => ctx.db.player_quest_run.id.find(questRowId(identity, questId))?.ending,
     ...(bronze === undefined ? {} : { bronze }),
     skillRank: (skill) => s.skillRank(ctx, identity, skill), knowsSpell: (spell) => s.knowsSpell(ctx, identity, spell), knowsRecipe: (recipe) => s.knowsRecipe(ctx, identity, recipe),
-    minuteOfDay: calendar.hour * 60 + calendar.minute, season: calendar.season,
+    get minuteOfDay() { return calendar().hour * 60 + calendar().minute; }, get season() { return calendar().season; },
   };
 }
 
@@ -223,7 +218,7 @@ function move(ctx: Context, s: QuestServices, doing: Doing, before: QuestRun | n
 }
 
 /** The quests of a character that are running, with the live drawing of each. `wanted` spares reading those that cannot matter. */
-function* running(ctx: Context, s: QuestServices, identity: Identity, wanted?: (graph: QuestGraph) => boolean): Generator<{ readonly graph: QuestGraph; readonly run: QuestRun }> {
+export function* running(ctx: Context, s: QuestServices, identity: Identity, wanted?: (graph: QuestGraph) => boolean): Generator<{ readonly graph: QuestGraph; readonly run: QuestRun }> {
   for (const { questId, state } of [...ctx.db.player_quest.by_identity.filter(identity)]) {
     if (state !== 'active' && state !== 'complete') continue;
     const graph = runtimeQuestGraph(s.registry(ctx), questId);
@@ -286,6 +281,11 @@ export function turnInQuest(ctx: Context, s: QuestServices, questId: string, tic
   const run = questRunOf(ctx, identity, graph), answer = run && handInQuest(graph, run, questFacts(ctx, s, identity), tick);
   if (answer?.ok !== true) throw new SenderError('quest_objectives_incomplete');
   move(ctx, s, { identity, graph, tick, asked: 'hand_in' }, null, answer.step);
+}
+
+/** Carries out what an answer in the quest's own talk did. */
+export function moveQuest(ctx: Context, s: QuestServices, graph: QuestGraph, step: QuestStep, tick: bigint): void {
+  move(ctx, s, { identity: ctx.sender, graph, tick, asked: 'hand_in' }, null, step);
 }
 
 /** Things of the quest go back; what was gathered stays. Without its rows the quest can be taken again from the start. */

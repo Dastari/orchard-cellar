@@ -36,4 +36,5 @@ export default __t.row({
   ending: __t.option(__t.string()),
   endedTick: __t.option(__t.u64()).name("ended_tick"),
   endedDay: __t.option(__t.u32()).name("ended_day"),
+  said: __t.array(__t.string()),
 });
