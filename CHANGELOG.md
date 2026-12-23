@@ -2,12 +2,14 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
-## Root 0.100.0 / Game 0.72.0 / Engine 0.41.0 / Assets 0.39.0 / UI 0.65.0 / Studio 0.26.0 — Music and sound
+## Root 0.100.0 / Game 0.72.0 / World 0.48.0 / Sim 0.50.0 / Engine 0.41.0 / Assets 0.39.0 / UI 0.65.0 / Studio 0.26.0 — Music, sound and steady stairs
 
 - The camp piano carries into the world. Short, quiet phrases leave room for the wind, village bells and the sounds of work.
 - Nearby danger draws in strings, piano and flute. Each Delve guardian has its own final movement for electric guitars and drums. A lost fight ends with one of three laments.
 - Ground, tools, weapons, spells, creatures, machines, travel and menus now draw from a shared collection of recorded sounds. Distance and walls soften them.
 - Adjust music, effects, ambience and interface volume separately in Audio settings. The credits are there too. Studio can audition the recordings alongside the songs.
+- Walking on stairs feels like walking on level ground. You climb with your feet, at your usual pace, and no longer vanish behind the steps or shoot up at the edge.
+- On an ultrawide window the camp shows all of its scene. Whoever stands in front no longer fills the height of the window.
 
 ## Root 0.99.0 / Game 0.71.0 / World 0.47.0 / Sim 0.49.0 — New Willowharbour, the Delve and a book of spells
 
