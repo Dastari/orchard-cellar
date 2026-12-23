@@ -10,7 +10,7 @@ import { compiledMapElevationAt } from './terrain-plane-collision.js';
  */
 export const TERRAIN_FAULT_KINDS = [
   'stair_off_straight_cliff', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
-  'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing',
+  'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing', 'unseen_wall',
 ] as const;
 export type TerrainFaultKind = typeof TERRAIN_FAULT_KINDS[number];
 
@@ -35,6 +35,8 @@ export interface TerrainSurveyInput {
   readonly biomeAt: (tileX: number, tileY: number) => string;
   readonly elevationAt: (tileX: number, tileY: number) => number;
   readonly transitions: readonly TerrainTransition[];
+  /** Ground the map closes to walkers by itself, whatever stands on it. */
+  readonly blockedAt?: (tileX: number, tileY: number) => boolean;
   /** A waterfall placed as an object, by the tiles of its crest. */
   readonly fallObjectAt?: (tileX: number, tileY: number) => boolean;
 }
@@ -50,6 +52,7 @@ const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSo
   cliff_too_thin: { source: 'map', message: 'High ground, and a gap in it, is at least two tiles wide' },
   ground_too_thin: { source: 'map', message: 'A patch of ground less than two tiles wide has no edge pieces' },
   ground_border_missing: { source: 'map', message: 'No tile joins these two grounds; keep two tiles of grass between them' },
+  unseen_wall: { source: 'map', message: 'Open ground that nobody can walk on, with nothing to show for it' },
 };
 export const terrainFaultMessage = (fault: Pick<TerrainFault, 'kind' | 'detail'>): string =>
   `${fault.detail === MISSING_ART ? 'No tile joins these two sands' : FACTS[fault.kind].message} (${fault.detail.replaceAll('_', ' ')})`;
@@ -131,6 +134,9 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
       else if (ground(x, y + 1) === 'fresh_water' && biome(x, y + 1) !== 'waterfall' && level(x, y + 1) < high && input.fallObjectAt?.(x, y) !== true) mark('water_drop_without_fall', `level_${high}_to_${level(x, y + 1)}`, x, y);
       else if (ground(x + 1, y) === 'fresh_water' && level(x + 1, y) !== high) mark('water_drop_without_fall', 'sideways', x, y);
     } else if (EDGED.has(own) && !inSquare(x, y, (i, j) => ground(i, j) === own)) mark('ground_too_thin', own, x, y);
+    // The old generator closed the highest desert as a ridge, and it is drawn as plain sand.
+    if (EDGED.has(own) && own !== 'sea' && own !== 'oasis_water' && input.blockedAt?.(x, y) === true
+      && [[0, -1], [-1, 0], [1, 0], [0, 1]].every(([dx, dy]) => level(x + dx!, y + dy!) === high)) mark('unseen_wall', own, x, y);
     for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
       const other = ground(x + dx, y + dy), pair = [own, other].sort().join('|');
       if (own !== other && BORDERLESS.has(pair)) mark('ground_border_missing', pair.replace('|', '_and_'), x, y);
@@ -166,6 +172,7 @@ export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBo
     width: document.width, height: document.height, transitions: compiled.transitions,
     biomeAt: (x, y) => resolvedMapBiomeAt(document, x, y),
     elevationAt: (x, y) => compiledMapElevationAt(compiled, x, y),
+    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1,
     fallObjectAt: (x, y) => crests.has(`${x},${y}`),
   }, box);
 }

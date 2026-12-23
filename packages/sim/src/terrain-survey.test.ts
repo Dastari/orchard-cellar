@@ -6,9 +6,10 @@ import { surveyMapDocument, surveyTerrain, terrainFaultIssues, terrainFaultMessa
 
 const BIOME: Readonly<Record<string, string>> = { '.': 'plains', '1': 'plains', '2': 'plains', '~': 'freshwater', '=': 'freshwater', 'F': 'waterfall', 'w': 'water', 's': 'beach', 'd': 'desert', 'v': 'savanna' };
 /** One sign per tile: digits are the level of grass, `=` is water one level up. */
-const survey = (rows: readonly string[], more: { transitions?: readonly TerrainTransition[]; fallObjectAt?: (x: number, y: number) => boolean } = {}): TerrainFault[] => surveyTerrain({
+const survey = (rows: readonly string[], more: { transitions?: readonly TerrainTransition[]; fallObjectAt?: (x: number, y: number) => boolean; blockedAt?: (x: number, y: number) => boolean } = {}): TerrainFault[] => surveyTerrain({
   width: rows[0]!.length, height: rows.length, transitions: more.transitions ?? [],
   biomeAt: (x, y) => BIOME[rows[y]![x]!]!, elevationAt: (x, y) => { const sign = rows[y]?.[x] ?? '.'; return sign === '=' ? 1 : Number(sign) || 0; },
+  ...(more.blockedAt === undefined ? {} : { blockedAt: more.blockedAt }),
   ...(more.fallObjectAt === undefined ? {} : { fallObjectAt: more.fallObjectAt }),
 });
 const short = (faults: readonly TerrainFault[]) => faults.map(({ kind, detail, tileX, tileY, tiles }) => `${kind} ${detail} ${tileX},${tileY} ${tiles.length}`);
@@ -24,6 +25,13 @@ describe('terrain survey', () => {
     expect(short(survey(['..........', '.~~~......', '.~~~......', '...~~~....', '...~~~....', '..........']))).toEqual(['water_pinched one tile overlaps 3,2 1']);
     expect(short(survey(['..........', '.~~~......', '.~~~......', '....~~~...', '....~~~...', '..........']))).toEqual([]);
     expect(short(survey(['.....', '.~~~.', '.....']))).toEqual(['water_closed_by_banks one tile wide 1,1 3']);
+  });
+
+  it('finds open ground that is closed without a sign, and leaves water and cliffs alone', () => {
+    const blockedAt = (x: number) => x === 2;
+    expect(short(survey(['dddd', 'dddd', 'dddd'], { blockedAt }))).toEqual(['unseen_wall desert 2,0 3']);
+    expect(survey(['wwww', 'wwww', 'wwww'], { blockedAt })).toEqual([]);
+    expect(survey(['1111', '1111', '....', '....'], { blockedAt: (x, y) => y === 1 || y === 2 })).toEqual([]);
   });
 
   it('wants a drop under a waterfall, and its river above and below (BUG-152)', () => {
