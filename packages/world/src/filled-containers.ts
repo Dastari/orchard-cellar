@@ -200,8 +200,9 @@ export function settlePouches(
     applyPlaceableContainerWrites(db, number, writes);
     if (!filled) endContainer(db, number);
     const slots = [...holder.slots];
-    const { contents: _contents, ...plain } = now;
-    slots[place.index] = filled ? { ...plain, contents: number } : plain;
+    const holding: ItemStack = { ...now, contents: number };
+    if (!filled) delete (holding as { contents?: bigint }).contents;
+    slots[place.index] = holding;
     next = { ...next, [place.container]: { ...holder, slots } };
   }
   return next;

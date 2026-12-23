@@ -82,7 +82,6 @@ it.each([[0, 16], [1, 18], [3, 22]])('Stowage rank %i gives a sloop %i slots, an
 it('loses no cargo when the skill is unlearned: filled slots stay until they are emptied', () => {
   const { db } = fixture();
   ensureShipHold(db, boat.id, 'boat', owner, 3);
-  const hold = pilotHold(db, owner, boat)!;
   const apples = { index: 11, itemKind: 'apple', quantity: 3, durability: 0, lit: false };
   store(db, [apples]);
   ensureShipHold(db, boat.id, 'boat', owner);

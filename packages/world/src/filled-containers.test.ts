@@ -173,7 +173,7 @@ describe('a ship', () => {
     const w = storageWorld({ ship: true, aboard: false }); armful(w); w.call(alice, 'stowCarriedContainer', { boatId: BOAT });
     w.db.ship_hold.id.update({ ...hold(w), cells: [] });
     // The older version knows only the list. It puts wood where the chest stands, and something beside it.
-    const list = [{ index: 0, ...row(wood(30)) }, { index: 4, ...row(arrows(8)) }].map(({ contents: _, ...cell }) => cell);
+    const list = [[0, 'wood', 30], [4, 'arrow', 8]].map(([index, itemKind, quantity]) => ({ index, itemKind, quantity, durability: 0, lit: false }));
     w.db.ship_hold.id.update({ ...hold(w), cells: list });
     w.launch();
     expect(inside(w, hold(w).container)).toEqual(['0:woodx30', '4:arrowx8']);

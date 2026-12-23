@@ -260,8 +260,7 @@ function normalizedRows(accessor: string, rows: readonly unknown[]): readonly un
   });
   // Coming back aboard a ship gives its hold a number, and nothing else changes: its goods are still in the row.
   const withoutHoldNumber = accessor !== 'ownShipHolds' ? withoutPresenceFields : withoutPresenceFields.map((row) => {
-    const { container: _container, ...hold } = record(row) ?? {};
-    return hold;
+    return Object.fromEntries(Object.entries(record(row) ?? {}).filter(([key]) => key !== 'container'));
   });
   // A legacy database has no content head until the transitional module's
   // first authenticated connection. The isolated restore and production seed
