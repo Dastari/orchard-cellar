@@ -664,9 +664,9 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:pumpkin_seeds | callback | place | economy.buy=42; economy.sell=10; maxStack=99; schemaVersion=1 |
 | item:quartz | inert: crafting_material | — | economy.sell=25; maxStack=99; schemaVersion=1 |
 | item:quench_trough | callback | place | economy.sell=10; maxStack=1; schemaVersion=1 |
-| item:quiver_basket | inert: wardrobe_equipment_passives | — | economy.sell=32; equip.itemLevel=4; holds.places=4; maxStack=1; modifiers.0.value=90; schemaVersion=1 |
-| item:quiver_bolts | inert: wardrobe_equipment_passives | — | economy.sell=372; equip.itemLevel=22; holds.places=8; maxStack=1; modifiers.0.value=270; modifiers.1.value=3; schemaVersion=1 |
-| item:quiver_hunter | inert: wardrobe_equipment_passives | — | economy.sell=195; equip.itemLevel=14; holds.places=6; maxStack=1; modifiers.0.value=190; schemaVersion=1 |
+| item:quiver_basket | inert: wardrobe_equipment_passives | — | economy.sell=32; equip.itemLevel=4; holds.columns=2; holds.places=4; maxStack=1; modifiers.0.value=90; schemaVersion=1 |
+| item:quiver_bolts | inert: wardrobe_equipment_passives | — | economy.sell=372; equip.itemLevel=22; holds.columns=4; holds.places=8; maxStack=1; modifiers.0.value=270; modifiers.1.value=3; schemaVersion=1 |
+| item:quiver_hunter | inert: wardrobe_equipment_passives | — | economy.sell=195; equip.itemLevel=14; holds.columns=3; holds.places=6; maxStack=1; modifiers.0.value=190; schemaVersion=1 |
 | item:ragged_mantle | inert: wardrobe_equipment_passives | — | economy.sell=107; equip.itemLevel=6; maxStack=1; modifiers.0.value=5; schemaVersion=1 |
 | item:rapier | callback | secondary, useWith | combat.baseDamageCenti=1720; durability.max=356; durability.repairCost=5; economy.sell=351; equip.itemLevel=18; maxStack=1; modifiers.0.value=180; schemaVersion=1; tool.reachTiles=1; tool.swing.arcDegrees=45; tool.swing.rangeFixed=512; tool.swingTicks=7; tool.tier=0; vigour.costCenti=3600; vigour.minimumSwingTicks=7 |
 | item:raw_beef | inert: raw_food_without_consumption_semantics | — | economy.sell=22; maxStack=32; schemaVersion=1 |
