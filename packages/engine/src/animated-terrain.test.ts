@@ -147,5 +147,14 @@ describe('animated terrain', () => {
     drawAnimatedTerrain(context, art, terrain, 144, 207, 2, 96, 96, 0, 0.8, 1);
     expect(biomeReads).toBeGreaterThan(0);
     expect(drawSpy).toHaveBeenCalled();
+
+    // The ground of a farm that shows its small picture has no tufts of grass; everything else stays.
+    const names = (bare?: ReadonlySet<string>) => {
+      drawn.length = 0; drawAnimatedTerrain(context, art, terrain, 0, 0, 1, 400, 400, 0, 0, 1, bare);
+      return drawn.map(({ name }) => name);
+    };
+    const all = names(), farm = new Set(Array.from({ length: 40 * 40 }, (_, n) => `${n % 40}:${Math.floor(n / 40)}`));
+    expect(all).toContain('grass');
+    expect(names(farm)).toEqual(all.filter(name => name !== 'grass'));
   });
 });

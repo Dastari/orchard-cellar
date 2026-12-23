@@ -7,6 +7,7 @@ import { playerCellDependencies } from './player-cells.fixture.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const registry = sim.bootstrapContentRegistry();
+const HALF_DAY = BigInt(sim.AUTHORITY_TICKS_PER_DAY) / 2n;
 function load(names: string[], dependencies: Record<string, unknown>) {
   const declarations = names.map(name => source.statements.find(node =>
     (ts.isFunctionDeclaration(node) && node.name?.text === name)
@@ -24,7 +25,7 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
     spaceId: position.spaceId, tileX: 5, tileY: 5, health: 3, depleted: false,
     growthStage: 3, regrowthProgress: 24, activationOrdinal: 0, fruitReadyAtTick: 0n };
   const switches = { authorized: true, modify: true, access: true, suppressed: false, hands: false, mounted: false, alive: true, inventoryLocked: false, protocolValid: true };
-  const clock = { authorityTick: 100n };
+  const clock = { authorityTick: 100n }, walls = new Uint8Array(32 * 32);
   const payouts: { drops: sim.LootDrop[]; options: Record<string, unknown> }[] = [];
   const xp: bigint[] = [];
   const ctx = { sender: identity, senderAuth: { jwt: {} }, db: {
@@ -36,7 +37,7 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
     player_container_cell: { id: { find: () => ({ id: 'owner:hotbar:0', container: 'hotbar', index: 0, itemKind: 'axe', quantity: 1 }) } },
     world_resource: { id: { find: () => resource, update: (row: typeof resource) => Object.assign(resource, row) } },
   } };
-  const actions = load(['MINING_DROP_RESERVATION_TICKS', 'pickOrchardFruit', 'gatherWorldResource', 'applyHarvestResourceLifecycle', 'selectedInventorySlot'], {
+  const actions = load(['MINING_DROP_RESERVATION_TICKS', 'pickOrchardFruit', 'dropHangingFruit', 'shakeFruit', 'gatherWorldResource', 'applyHarvestResourceLifecycle', 'selectedInventorySlot'], {
     ...sim, ...playerCellDependencies, SenderError: Error, nextActionStartedTick, contentRegistry: () => registry,
     t: { u64: noop }, spacetimedb: { reducer: (_schema: unknown, reducer: unknown) => reducer },
     requireAuthorizedSender: () => { if (!switches.authorized) throw new Error('unauthorized'); },
@@ -45,6 +46,8 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
       if (!switches.protocolValid) throw new Error('inventory_client_update_required');
       if (switches.inventoryLocked) throw new Error('descent_inventory_locked');
     },
+    collisionForSpace: () => ({ width: 32, height: 32, blocked: walls, obstacles: [] }),
+    homesteadForSpace: () => planted ? {} : null, mutableFarmTileAuthorized: () => switches.modify, isAuthoredHearthResourceSiteId: () => false,
     advancePlayerStats: () => ({ healthCenti: switches.alive ? 10000 : 0 }),
     requireHearthResourceHarvestAccess: () => { if (!switches.access) throw new Error('target_not_ready'); },
     liveMapGeneratedResourceSuppressed: () => switches.suppressed,
@@ -59,40 +62,47 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
     lootAuthorityDependencies: {},
     applyLootDropsBehaviour: (_ctx: unknown, drops: sim.LootDrop[], options: Record<string, unknown>) => payouts.push({ drops, options }),
   });
-  return { resource, position, switches, clock, payouts, xp,
+  return { resource, position, switches, clock, payouts, xp, walls,
+    drops: () => payouts.flatMap(({ drops }) => drops),
+    shake: () => actions.shakeFruit(ctx, { ...position, identity }, resource, clock.authorityTick) as boolean,
     pick: () => actions.gatherWorldResource(ctx, { resourceId: resource.id }),
     fell: () => { for (let i = 0; i < 3; i++) actions.applyHarvestResourceLifecycle(ctx, resource.id); } };
 }
 
 describe('renewable orchard authority', () => {
-  it('picks all four generated and planted species without damage, then waits exactly one game day', () => {
+  it('picks one fruit a press from all four generated and planted species without damage, and one more ripens every half day', () => {
     for (const fruit of ['apple', 'pear', 'peach', 'cherry']) for (const planted of [false, true]) {
-      const f = fixture(fruit, planted); f.pick();
-      expect(f.payouts[0]!.drops[0]).toEqual({ itemKind: fruit, quantity: 2 });
-      expect(f.resource).toMatchObject({ health: 3, depleted: false, growthStage: 3, regrowthProgress: 24,
-        activationOrdinal: 1, fruitReadyAtTick: 100n + BigInt(sim.AUTHORITY_TICKS_PER_DAY) });
-      expect(f.xp).toEqual([4n]);
+      const f = fixture(fruit, planted);
+      for (let press = 1; press <= 6; press++) {
+        f.pick();
+        expect(f.payouts).toHaveLength(press);
+        expect(f.payouts[press - 1]!.drops[0]).toEqual({ itemKind: fruit, quantity: 1 });
+        expect(f.resource).toMatchObject({ health: 3, depleted: false, growthStage: 3, regrowthProgress: 24,
+          activationOrdinal: press, fruitReadyAtTick: 100n + BigInt(press) * HALF_DAY });
+      }
+      expect(f.xp).toEqual([2n, 2n, 2n, 2n, 2n, 2n]);
       expect(f.payouts[0]!.options).toMatchObject({ inventoryFirst: true, recordItemsObtained: true,
         spaceId: f.resource.spaceId, reservedUntilTick: 100n + 10n * BigInt(sim.AUTHORITY_HZ) });
       expect(() => f.pick()).toThrow('fruit_ripening');
-      f.clock.authorityTick = f.resource.fruitReadyAtTick - 1n;
+      f.clock.authorityTick = 100n + HALF_DAY - 1n;
       expect(() => f.pick()).toThrow('fruit_ripening');
       f.clock.authorityTick++;
-      f.pick(); expect(f.payouts).toHaveLength(2); expect(f.resource.activationOrdinal).toBe(2);
+      f.pick(); expect(f.payouts).toHaveLength(7);
+      expect(() => f.pick()).toThrow('fruit_ripening');
     }
   });
-  it('gives one more fruit with Grafting, picked or felled', () => {
-    const picked = fixture('pear', false, { grafting: 1 }); picked.pick();
-    expect(picked.payouts[0]!.drops[0]).toEqual({ itemKind: 'pear', quantity: 3 });
+  it('gives one more for every second fruit with Grafting, picked or felled', () => {
+    const picked = fixture('pear', false, { grafting: 1 }); picked.pick(); picked.pick();
+    expect(picked.payouts.map(({ drops }) => drops[0]!.quantity)).toEqual([1, 2]);
     const felled = fixture('pear', false, { grafting: 1 }); felled.fell();
-    expect(felled.payouts[0]!.drops).toContainEqual({ itemKind: 'pear', quantity: 3 });
+    expect(felled.drops().filter(({ itemKind }) => itemKind === 'pear').map(({ quantity }) => quantity)).toEqual([1, 2, 1, 2, 1, 2]);
   });
   it.each([[0, 0], [1, 0.15], [3, 0.45]] as const)('doubles felled wood and starts the stump ahead at Master Forester rank %i', (rank, chance) => {
     let doubled = 0;
     for (let tick = 0; tick < 200; tick++) {
       const f = fixture('apple', false, { master_forester: rank });
       f.clock.authorityTick = BigInt(1_000 + tick); f.fell();
-      const wood = f.payouts[0]!.drops.find(({ itemKind }) => itemKind === 'wood')!.quantity;
+      const wood = f.drops().find(({ itemKind }) => itemKind === 'wood')!.quantity;
       expect([3, 6]).toContain(wood); doubled += Number(wood === 6);
       expect(f.resource).toMatchObject({ depleted: true, regrowthProgress: rank });
     }
@@ -135,59 +145,56 @@ describe('renewable orchard authority', () => {
       f.switches[key]=!blocked;
       f.pick();
       const after={...f.resource};
-      expect(f.payouts).toHaveLength(1);expect(f.xp).toEqual([4n]);
-      expect(()=>f.pick()).toThrow('fruit_ripening');
-      expect(f.resource).toEqual(after);expect(f.payouts).toHaveLength(1);expect(f.xp).toEqual([4n]);
+      expect(f.payouts).toHaveLength(1);expect(f.xp).toEqual([2n]);
+      expect(after).toMatchObject({activationOrdinal:1,fruitReadyAtTick:100n+HALF_DAY});
     }
   });
-  it('rolls seeds once per successful picking ordinal and rejects retries without consuming that ordinal', () => {
-    const f = fixture(); let seeds = 0;
-    for (let ordinal = 0; ordinal < 100; ordinal++) {
-      const expected = sim.fruitSeedDrop(registry, f.resource, [{ itemKind: 'apple', quantity: 2 }], 3,
-        [42, f.resource.id, ordinal]);
+  it('rolls a seed for each picked fruit, with half the chance of a day, and a refused press costs no roll', () => {
+    const f = fixture(), harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!; let seeds = 0;
+    for (let ordinal = 0; ordinal < 200; ordinal++) {
+      const expected = sim.fruitYield(registry, f.resource, harvest, 1, { grafting: false, orchardSeedSaver: 3 }, 42).seed;
       f.pick();
-      expect(f.payouts[ordinal]!.drops).toEqual([{ itemKind: 'apple', quantity: 2 }, ...(expected ? [expected] : [])]);
+      expect(f.payouts[ordinal]!.drops).toEqual([{ itemKind: 'apple', quantity: 1 }, ...(expected ? [expected] : [])]);
       if (expected) seeds++;
-      expect(() => f.pick()).toThrow('fruit_ripening');
       expect(f.resource.activationOrdinal).toBe(ordinal + 1);
-      f.clock.authorityTick = f.resource.fruitReadyAtTick;
+      if (ordinal % 6 === 5) { expect(() => f.pick()).toThrow('fruit_ripening'); f.clock.authorityTick = f.resource.fruitReadyAtTick; }
     }
-    expect(seeds).toBeGreaterThan(0); expect(seeds).toBeLessThan(100);
+    expect(seeds / 200).toBeGreaterThan(0.08); expect(seeds / 200).toBeLessThan(0.28);
   });
-  it('pays ripe fruit and one seed roll when a planted homestead tree is felled', () => {
+  it('lays the fruit that still hangs there on the ground when a tree is felled, each in its own place', () => {
     for (const fruit of ['apple', 'pear', 'peach', 'cherry']) {
-      const f = fixture(fruit, true);
-      const expectedSeed = sim.fruitSeedDrop(registry, f.resource, [{ itemKind: fruit, quantity: 2 }], 3,
-        [42, f.resource.id, 0]);
+      const f = fixture(fruit, true); f.pick(); f.pick(); f.payouts.length = 0; f.xp.length = 0;
       f.fell();
-      expect(f.payouts).toHaveLength(1);
-      expect(f.payouts[0]!.drops).toEqual([
-        { itemKind: 'wood', quantity: 3 },
-        { itemKind: fruit, quantity: 2 },
-        ...(expectedSeed ? [expectedSeed] : []),
-      ]);
-      expect(f.xp).toEqual([4n]);
-      expect(f.resource).toMatchObject({
-        health: 0, depleted: true, activationOrdinal: 1,
-        fruitReadyAtTick: 100n + BigInt(sim.AUTHORITY_TICKS_PER_DAY),
-      });
+      const fallen = f.payouts.filter(({ drops }) => drops[0]!.itemKind === fruit);
+      expect(fallen.map(({ drops }) => drops)).toEqual(Array.from({ length: 4 }, () => [{ itemKind: fruit, quantity: 1 }]));
+      fallen.forEach(({ options }, index) => expect(options).toMatchObject(sim.fallenFruitPlace(5, 5, index)));
+      expect(f.drops()).toContainEqual({ itemKind: 'wood', quantity: 3 });
+      expect(f.xp).toEqual([8n]);
+      expect(f.resource).toMatchObject({ health: 0, depleted: true, activationOrdinal: 6, fruitReadyAtTick: 100n + 6n * HALF_DAY });
+      // Grown again before anything ripened, it has nothing to drop.
       Object.assign(f.resource, { depleted: false, health: 3, growthStage: 3, regrowthProgress: 24 });
-      f.fell();
-      expect(f.payouts[1]!.drops).toEqual([{ itemKind: 'wood', quantity: 3 }]);
-      expect(f.xp).toEqual([4n]);
-      expect(f.resource.fruitReadyAtTick).toBe(100n + BigInt(sim.AUTHORITY_TICKS_PER_DAY));
-      expect(f.resource.activationOrdinal).toBe(2);
+      f.payouts.length = 0; f.fell();
+      expect(f.drops()).toEqual([{ itemKind: 'wood', quantity: 3 }]);
+      expect(f.resource).toMatchObject({ activationOrdinal: 7, fruitReadyAtTick: 100n + 6n * HALF_DAY });
     }
   });
-  it('does not duplicate fruit or seed by picking then felling, and preserves the deadline through regrowth', () => {
-    const f = fixture(); f.pick(); const deadline = f.resource.fruitReadyAtTick;
-    f.fell(); expect(f.payouts[1]!.drops).toEqual([{ itemKind: 'wood', quantity: 3 }]);
-    expect(f.resource.fruitReadyAtTick).toBe(deadline);
-    expect(() => f.pick()).toThrow('depleted');
-    Object.assign(f.resource, { depleted: false, health: 3, growthStage: 3, regrowthProgress: 24 });
-    expect(() => f.pick()).toThrow('fruit_ripening');
-    f.clock.authorityTick = deadline; f.pick();
-    expect(f.resource.activationOrdinal).toBe(3); expect(f.payouts).toHaveLength(3);
+  it('lets fruit roll to the foot of the tree where nobody could stand', () => {
+    const f = fixture(); f.walls[6 * 32 + 6] = 1; f.fell();
+    const places = f.payouts.filter(({ drops }) => drops[0]!.itemKind === 'apple').map(({ options }) => options);
+    const foot = { x: 5.5 * sim.TILE_SIZE_FIXED, y: 6 * sim.TILE_SIZE_FIXED + 2 * sim.FIXED_UNITS_PER_PIXEL };
+    expect(places[1]).toMatchObject(foot); expect(places[2]).toMatchObject(foot);
+    expect(places[0]).toMatchObject(sim.fallenFruitPlace(5, 5, 0)); expect(places).toHaveLength(6);
+  });
+  it('shakes all fruit down with Thunderclap, kept for the caster first, and none from an empty tree', () => {
+    const f = fixture();
+    expect(f.shake()).toBe(true);
+    expect(f.drops().filter(({ itemKind }) => itemKind === 'apple')).toHaveLength(6);
+    expect(f.payouts[0]!.options).toMatchObject({ reservedUntilTick: 100n + 10n * BigInt(sim.AUTHORITY_HZ), ...sim.fallenFruitPlace(5, 5, 0) });
+    expect(f.resource).toMatchObject({ health: 3, depleted: false, fruitReadyAtTick: 100n + 6n * HALF_DAY });
+    const count = f.payouts.length;
+    expect(f.shake()).toBe(false); expect(f.payouts).toHaveLength(count);
+    const locked = fixture('apple', true); locked.switches.modify = false;
+    expect(locked.shake()).toBe(false); expect(locked.payouts).toEqual([]);
   });
   it('preserves readiness and ordinal when relocating generated trees or reloading planted trees', () => {
     const generated = { ...fixture().resource, chunkX: 0, chunkY: 0,

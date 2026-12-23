@@ -578,6 +578,22 @@ export const HomesteadGuest = __t.object("HomesteadGuest", {
 });
 export type HomesteadGuest = __Infer<typeof HomesteadGuest>;
 
+export const HomesteadLayout = __t.object("HomesteadLayout", {
+  spaceId: __t.u16(),
+  overworldTileX: __t.u16(),
+  overworldTileY: __t.u16(),
+  revision: __t.u32(),
+  layout: __t.string(),
+});
+export type HomesteadLayout = __Infer<typeof HomesteadLayout>;
+
+export const HomesteadLayoutDue = __t.object("HomesteadLayoutDue", {
+  spaceId: __t.u16(),
+  dueTick: __t.u64(),
+  visited: __t.bool(),
+});
+export type HomesteadLayoutDue = __Infer<typeof HomesteadLayoutDue>;
+
 export const HomesteadUpgrade = __t.object("HomesteadUpgrade", {
   id: __t.string(),
   spaceId: __t.u16(),

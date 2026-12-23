@@ -35,13 +35,13 @@ import { projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
 import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
-import { placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { placeableReach, placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
 import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
-import { orchardHarvestPrompt } from './orchard-presentation.js';
+import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
-import { orchardFruitStatus, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
+import { ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
@@ -249,6 +249,7 @@ import {
   selectedFarmToolAction,
   type SelectedFarmToolMode,
   selectedFishingToolAction,
+  selectedChangeAction,
   selectedItemLifecycleAction,
   selectedItemLifecyclePrompt,
   selectedItemUseAction,
@@ -256,6 +257,8 @@ import {
   swingKeyIntent,
   selectedWoodcuttingUseWithAction,
 } from './selected-item-use.js';
+import { worldDetailScale } from '@orchard/engine/world-detail';
+import { FarmMiniatures } from './farm-miniature.js';
 import { homesteadPreviewBlocked, homesteadTentPresentationTargets } from './homestead-presentation.js';
 
 import {
@@ -522,6 +525,9 @@ const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pi
 const spawnReadiness = new SpawnReadinessGate();
 const furnitureMoves = new FurnitureMoveController((...args) => network.moveHearthFurniture(...args));
 const objectPresentations = new LiveObjectPresentationCache(() => { networkDirty = true; });
+const farmMiniatures = new FarmMiniatures();
+/** The ground under farms that show their picture, as the painter found it last. */
+let farmGround: ReadonlySet<string> = new Set();
 const authoredActionArt = new AuthoredActionArt(() => { networkDirty = true; });
 const GENERAL_CHAT_CHANNEL_ID = 1n;
 const chatOverlay = new ChatOverlay(
@@ -4001,6 +4007,16 @@ function targetPlaceable(snapshot: OverworldView): WorldPlaceable | null {
   );
 }
 
+/** The placed thing that the held item would change, such as furniture that gem dust tints: what lies on a table before the table. */
+function targetToChange(snapshot: OverworldView, definition: ReturnType<typeof liveItemContentDefinition>): WorldPlaceable | null {
+  if (predicted === null || selectedItemLifecycleAction(definition, 'secondary') === null) return null;
+  const actor = { x: predicted.position.x, y: predicted.position.y, facing: predicted.facing }, { registry } = snapshot.content;
+  const reached = [...snapshot.placeables].filter(row => row.carriedBy === undefined && row.spaceId === activeSpaceDefinition.spaceId
+    && placeableReach(registry, row, actor) !== null
+    && selectedChangeAction(definition, placeableObjectDefinition(registry, row), objectPresentations.resolve(snapshot.content, row).state) !== null);
+  return reached.find(row => objectPresentations.resolve(snapshot.content, row).collision?.blocksMovement !== true) ?? reached[0] ?? null;
+}
+
 /** A damaged tool faced at an anvil is repaired by F rather than swung. The
  * authority re-checks the facing tile, durability and repair material. */
 function targetAnvilRepairReady(
@@ -4726,7 +4742,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     }
     case 'orchard':
-      if (orchardFruitStatus(target.resource, snapshot.clock?.authorityTick ?? 0n) !== 'ok') return;
+      if (!orchardHasFruit(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n)) return;
       showResult(network.gatherWorldResource(target.resource.id), 'Fruit picked', startPredictedAction('pickup'));
       return;
     case 'gatherable':
@@ -5522,6 +5538,7 @@ function renderFrame(alpha = 1): void {
           weatherVisualTick * AUTHORITY_TICK_MS,
           renderWeather.wind,
           renderWeather.windDirectionX,
+          farmGround,
         );
         renderItems += drawInsetGround(
           context,
@@ -5599,6 +5616,10 @@ function renderFrame(alpha = 1): void {
     lightingPreview, renderWeatherTick, renderWeather, alpha,
     // Every lighting mode lights its sources: Basic draws them as hard-edged pools (BUG-061).
     collectLights: true,
+    farmMiniature: (spaceId: number) => {
+      const layout = snapshot.homesteadLayouts.get(spaceId);
+      return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
+    },
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: topsideMapRecords(snapshot), visualTickClock,
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
@@ -5619,8 +5640,9 @@ function renderFrame(alpha = 1): void {
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;
   const painterContext = { ...painterInput, ...painter, horseAnimationFrame: 0 };
-  enqueueGameplayDecorations(painterContext);
-  enqueueGameplayResources(painterContext);
+  ({ farmGround } = enqueueGameplayDecorations(painterContext));
+  farmMiniatures.work();
+  enqueueGameplayResources({ ...painterContext, farmGround });
   enqueueGameplayProjectiles(painterContext);
   const painterPlaceables = enqueueGameplayPlaceables(painterContext);
   animatedOpenChestId = painterPlaceables.animatedOpenChestId;
@@ -6139,7 +6161,10 @@ function renderFrame(alpha = 1): void {
       : `[F] ${nearbyCampfire.lit ? 'Extinguish' : 'Light'} campfire`;
   const actionPrompt = promptBase === null ? campfirePrompt
     : campfirePrompt === null ? promptBase : `${promptBase}  ${campfirePrompt}`;
-  const targetPrompt = lightPrompt === null
+  const changePrompt = debugEntitiesHidden || targetToChange(snapshot, selectedContentDefinition) === null ? null
+    : selectedItemLifecyclePrompt(selectedContentDefinition, 'secondary');
+  const targetPrompt = changePrompt !== null ? [actionPrompt, changePrompt].filter(Boolean).join('  ')
+    : lightPrompt === null
     || (interaction?.payload?.kind === 'world_item'
       && selectedItemLifecycleAction(
         liveItemContentDefinition(snapshot, interaction.payload.item.itemKind),
@@ -7695,6 +7720,12 @@ window.addEventListener('keydown', (event) => {
       event.preventDefault();
       return;
     }
+    const changed = targetToChange(snapshot, selectedUseDefinition);
+    if (changed !== null) {
+      showResult(network.useSelected('secondary', { targetKind: 'placeable', entityId: changed.id }), `${liveItemLabel(snapshot, changed.kind)} tinted`);
+      event.preventDefault();
+      return;
+    }
     const hotbarLight = selectedItemRow(snapshot);
     const equipLight = selectedLightEquipRequest(selectedUseDefinition, hotbarLight);
     if (equipLight !== null && hotbarLight !== undefined) {
@@ -8708,6 +8739,7 @@ Object.assign(window, {
       return renderBenchmarkScenario(id);
     },
     renderMetrics: () => renderMetricsSnapshot(),
+    farmMiniatures: () => farmMiniatures.diagnostics(),
     diagnostics: () => gameplayDiagnostics({ atlasPresentation, lightingModel, lightingEffectsDisabled,
       lightingQuality, lightmap, celestialPass, renderer, worldZoom, currentUiScale,
       activeSpaceDefinition, latestLightCount, rain, groundCache,

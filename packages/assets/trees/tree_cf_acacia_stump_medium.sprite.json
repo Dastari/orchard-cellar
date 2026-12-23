@@ -1,0 +1,71 @@
+{
+  "name": "tree_cf_acacia_stump_medium",
+  "category": "trees",
+  "size": [
+    16,
+    20
+  ],
+  "anchor": [
+    8,
+    19
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "......0000......",
+        ".....044440.....",
+        ".....044460.....",
+        "....03535170....",
+        "....03515120....",
+        "...0331231230...",
+        "...01312152220..",
+        "..000020001000..",
+        ".....00SS.0.....",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "vegetation.tree",
+    "vegetation.tree.acacia",
+    "resource.choppable.stump"
+  ],
+  "placement": {
+    "layer": "canopy",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#281a24",
+    "1": "#8a6450",
+    "2": "#60403c",
+    "3": "#d8b890",
+    "4": "#d0a06c",
+    "5": "#b48c6c",
+    "6": "#5a2f28",
+    "7": "#3a2430",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "tree_cf_acacia_stump_medium.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/tree_cf_acacia_stump_medium.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

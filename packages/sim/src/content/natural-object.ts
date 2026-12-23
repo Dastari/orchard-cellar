@@ -31,7 +31,7 @@ export function resourceObjectDefinition(resource: ResourceContentDefinition): O
   // This legacy compatibility is authored into the projection once, not inferred
   // by the painter. Newly authored objects declare their own fruitless state.
   if (resource.visual.kind === 'tree' && ['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry'].includes(resource.visual.asset)) {
-    overrides.push({ when: { stage: 'fruitless' }, sprite: { asset: 'tree_cf_fruit_mature' } });
+    overrides.push({ when: { stage: 'fruitless' }, sprite: { asset: `tree_cf_${resource.visual.asset.slice('tree_'.length)}_mature` } });
   }
   return compatibilityObject({ id: naturalObjectId(resource.id), kind: 'object', schemaVersion: 1,
     displayName: resource.displayName, ...(resource.retired === undefined ? {} : { retired: resource.retired }),
