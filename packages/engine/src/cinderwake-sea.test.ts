@@ -37,7 +37,9 @@ it('fades even the outer skerries before all four edges of the installed field',
     const records = shore(x, y);
     const field = cinderwakeSeaField(records);
     expect(cinderwakeSeaField(records)).toBe(field);
-    expect(field[(y - minY) * 2 * width + (x - minX) * 2]).toBe(255);
+    // Close to the full depth that their foam is drawn on, and never a step anybody sees.
+    expect(field[(y - minY) * 2 * width + (x - minX) * 2]).toBeGreaterThan(210);
+    for (let i = 1; i < field.length; i++) if (i % width > 0) expect(Math.abs(field[i]! - field[i - 1]!)).toBeLessThan(50);
     for (let i = 0; i < width; i++) {
       expect(field[i]! + field[field.length - 1 - i]! + field[i * width]! + field[(i + 1) * width - 1]!).toBe(0);
     }

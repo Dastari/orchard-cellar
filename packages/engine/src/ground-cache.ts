@@ -27,6 +27,7 @@ import {
   type SurvivalBiome,
 } from "@orchard/sim";
 import type { OverworldArt } from "./overworld-art.js";
+import { CINDERWAKE_SHEET, cinderwakeGroundFrame } from './cinderwake-terrain.js';
 import { pavingLayersAt } from './paving-ground.js';
 import type { LoadedAsset } from '@orchard/ui';
 import { selectAtlasFrame, snapRectForContext, worldArt, worldArtVersion, drawArt } from '@orchard/ui';
@@ -509,6 +510,7 @@ export function groundAssetForTile(
   biome: SurvivalBiome,
 ): LoadedAsset {
   const index = terrainIndexAt(terrain, tileX, tileY);
+  if (cinderwakeGroundFrame(biome, tileX, tileY) !== null && art.terrainAssets[CINDERWAKE_SHEET]) return art.terrainAssets[CINDERWAKE_SHEET]!;
   const native=authoredCliffGroundLayerAt(terrain,tileX,tileY);
   if(native&&art.terrainAssets[native.assetId])return art.terrainAssets[native.assetId]!;
   if (terrain.authoredSurfaces?.[index] === 'cave_floor') {
@@ -1141,7 +1143,8 @@ export class GroundChunkCache {
         const base = groundAssetForTile(art, terrain, tileX, tileY, biome);
         const interiorFloor = terrain.authoredSurfaces?.[index] === 'cave_floor';
         const nativeGround=authoredCliffGroundLayerAt(terrain,tileX,tileY);
-        const nativeFrame=nativeGround&&art.terrainAssets[nativeGround.assetId]===base?nativeGround.frame:null;
+        const cinderwake = base === art.terrainAssets[CINDERWAKE_SHEET] ? cinderwakeGroundFrame(biome, tileX, tileY) : null;
+        const nativeFrame=cinderwake!==null?cinderwake:nativeGround&&art.terrainAssets[nativeGround.assetId]===base?nativeGround.frame:null;
         const baseFrame = nativeFrame ?? (
           interiorFloor ? (base === art.caveFloorMiddle ? 0 : (tileY % 3)*3+tileX%3) : biome === 'paving'
             ? terrain.dirtTerraces[index]?46:(tileY % 2) * 2 + tileX % 2
