@@ -5434,7 +5434,10 @@ function renderFrame(alpha = 1): void {
   renderMetrics.recordStage('painterBuild', performance.now() - painterBuildStartedAt);
   if (!lightingEffectsDisabled) {
     const records=topsideMapRecords(snapshot);
-    const timeMs=weatherVisualTick*AUTHORITY_TICK_MS;
+    const frameTimeMs=weatherVisualTick*AUTHORITY_TICK_MS;
+    // A new frame of a waterwheel or a steam engine is a new map of what blocks light, and every lamp in view is solved again.
+    // Dynamic needs each frame for its sun shadows. In Classic only lamps cast these shadows, and once a second is enough.
+    const timeMs=seasonalDynamic?frameTimeMs:frameTimeMs-frameTimeMs%1000;
     const key=`${collisionKey}:${mapObjectLightFrameKey(records,snapshot.content.registry,timeMs)}`;
     if(baseLightOcclusion&&key!==authoredLightFrameKey){
       const authored=mapObjectLightOccluders(records,terrain,TERRAIN_ARRAY_MAP_OBJECT_SAMPLER,snapshot.content.registry,timeMs);
