@@ -1,6 +1,7 @@
 import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints, hangPlaces, type HangPoint } from './hanging-fruit.js';
 import { hangingFruit } from '@orchard/sim/orchard-harvest';
 import { spriteCover } from '@orchard/engine/player-cover';
+import type { LoadedAsset } from '@orchard/ui';
 import { resourceVisualState } from './resource-visual-state.js';
 import { MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -203,10 +204,11 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       weatherVisualTick,
       Math.imul(resource.tileX, 73_856_093) ^ Math.imul(resource.tileY, 19_349_663),
     );
+    const shapeOf = (tree: LoadedAsset): string => definition.visual.kind === 'tree' ? treeVariantFrame(tree, resource.tileX, resource.tileY) : 'base';
     const harvest = (resource as RenderWorldResource).ambientOnly === true ? undefined : definition.fruitHarvest;
     // Asked for only when something is drawn or covers somebody, not for each tree in each frame.
     const treeArt = () => definition.visual.kind === 'tree' ? authoredResourceVisual(art, resolvedVisual)?.asset : undefined;
-    const treeShape = (tree = treeArt()): string => tree === undefined ? 'base' : treeVariantFrame(tree, resource.tileX, resource.tileY);
+    const treeShape = (tree = treeArt()): string => tree === undefined ? 'base' : shapeOf(tree);
     const places = (tree = treeArt()): readonly HangPoint[] => hangPlaces(resource.kind, treeShape(tree));
     if (harvest !== undefined) fruitTrees.push({ tree: resource, places: () => places() });
     const drawFruit = (shiftX: number): void => {
@@ -220,10 +222,10 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     enqueueWorldDepth(resourceX, resourceY, {
       footY: resourceY,
       tie: `resource:${resource.id}`,
-      // The same picture as `draw` below. A tree with several shapes gives the frame of its shape instead of 'base'.
+      // The same picture as `draw` below.
       ...(definition.visual.kind !== 'fish' && { cover: () => {
         const drawn = authoredResourceVisual(art, resolvedVisual, 'mature', miningClassFromWire(resource.miningClass, resource.spaceId), resource.richness);
-        return drawn === null ? undefined : spriteCover(drawn.asset, treeShape(), 0, resourceX, resourceY, visualScale);
+        return drawn === null ? undefined : spriteCover(drawn.asset, shapeOf(drawn.asset), 0, resourceX, resourceY, visualScale);
       } }),
       draw: () => {
         if (object !== undefined && snapshot.content.registry.definitions.has(objectId)) {
