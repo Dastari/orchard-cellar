@@ -1,3 +1,4 @@
+import { takes } from '@orchard/engine/audio/recorded';
 import type { AudioStatus, GameAudio } from '@orchard/engine/audio/audio-bus';
 
 /**
@@ -15,9 +16,11 @@ export function audioCueNames(paths: readonly string[], suffix: '.song.json' | '
 export const AUDIO_PREVIEW_SONGS: readonly string[] = audioCueNames(
   Object.keys(import.meta.glob('../../../../assets/music/*.song.json', { eager: true, import: 'name' })), '.song.json',
 ).toSorted((left, right) => Number(right === 'theme_title') - Number(left === 'theme_title'));
-export const AUDIO_PREVIEW_SFX: readonly string[] = audioCueNames(
+const recordings = Object.entries(takes).flatMap(([name, count]) =>
+  Array.from({ length: count }, (_, i) => 'recording:' + name + '_' + (i + 1)));
+export const AUDIO_PREVIEW_SFX: readonly string[] = [...audioCueNames(
   Object.keys(import.meta.glob('../../../../assets/sfx/*.sfx.json', { eager: true, import: 'name' })), '.sfx.json',
-);
+), ...recordings];
 
 export const AUDIO_TOOL_REGISTRATION = Object.freeze({
   id: 'audio', label: 'Audio Preview', mode: 'author' as const, icon: 'editor.audio',

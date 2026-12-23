@@ -61,6 +61,8 @@ describe('planTerrain', () => {
 describe('planTerrain golden draw lists (static world S4b)', () => {
   // Recorded on origin/main c2e85788 before terrain-array indexing moved behind
   // terrainIndexAt(); any drift in these digests is a rendering change.
+  // Renewed for BUG-149/BUG-150: stairs sort as ordinary ground, and the six wall
+  // pieces touching the steps join them. No other draw and no cell's order moved.
   const golden = (input: TerrainPlanInput) => {
     const draws = planTerrain(input);
     return `${draws.length}:${createHash('sha256').update(JSON.stringify(draws)).digest('hex').slice(0, 32)}`;
@@ -81,11 +83,11 @@ describe('planTerrain golden draw lists (static world S4b)', () => {
       }),
     }).toMatchInlineSnapshot(`
       {
-        "basic": "170:3210ae5902e1d249bbc60b6ee490405f",
+        "basic": "170:99e3fb6061b35b27197cbfa8e4096be8",
         "cave": "346:6ae775435300e36deb4e9e6144bad3c9",
         "dungeon": "399:88c69b7c73d07aedb8cd65e8157b29dd",
-        "mixed": "197:7925a59679129e205c10beb89c035eaf",
-        "stone": "194:7f2903f81521f5935bd01ffa2c5abfb5",
+        "mixed": "197:cf5797edb5b3cbb82b6c56b4694a2a3c",
+        "stone": "194:ca7606d72db2dfb93962a12f78d1a595",
       }
     `);
   });

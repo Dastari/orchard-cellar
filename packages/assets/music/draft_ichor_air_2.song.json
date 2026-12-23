@@ -1,0 +1,81 @@
+{
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "name": "draft_ichor_air_2",
+ "bpm": 48,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 4,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -7,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.63,
+ "channels": [
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "vol": 0.31,
+   "pan": 0.42,
+   "patterns": [
+    "glass3",
+    "glass1",
+    "glass5",
+    "glass1"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.72,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "glass3": {
+   "steps": 16,
+   "notes": [
+    [
+     10,
+     "E5",
+     4,
+     0.31,
+     {
+      "slideCents": 17,
+      "endVolume": 0.42
+     }
+    ]
+   ]
+  },
+  "glass1": {
+   "steps": 16,
+   "notes": []
+  },
+  "glass5": {
+   "steps": 16,
+   "notes": [
+    [
+     6,
+     "F5",
+     3,
+     0.31,
+     {
+      "slideCents": 17,
+      "endVolume": 0.42
+     }
+    ]
+   ]
+  }
+ },
+ "character": "dark",
+ "fragment": {
+  "zone": "ichor",
+  "affinity": "dark"
+ }
+}

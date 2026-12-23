@@ -1,0 +1,73 @@
+{
+ "markers": {
+  "tonic": 4,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "name": "draft_cinderwake_air_4",
+ "bpm": 63,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 4,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -7,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.45,
+ "channels": [
+  {
+   "sample": "flute",
+   "patch": "flute",
+   "vol": 0.19,
+   "pan": 0.18,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.28,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "breath3"
+   ]
+  }
+ ],
+ "patterns": {
+  "breath3": {
+   "steps": 64,
+   "notes": [
+    [
+     32,
+     "G4",
+     9,
+     0.42,
+     {
+      "endVolume": 0.39
+     }
+    ],
+    [
+     42,
+     "F#4",
+     14,
+     0.36,
+     {
+      "endVolume": 0.39
+     }
+    ]
+   ]
+  }
+ },
+ "character": "dark",
+ "pedal": [
+  [
+   0,
+   "half"
+  ]
+ ],
+ "fragment": {
+  "zone": "cinderwake",
+  "affinity": "dark"
+ }
+}

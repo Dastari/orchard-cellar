@@ -1,0 +1,14 @@
+{
+  "name": "journey_bell",
+  "journey": [
+    {
+      "song": "draft_crypt",
+      "step": 440,
+      "until": 512
+    },
+    {
+      "song": "draft_bell",
+      "kind": "death"
+    }
+  ]
+}

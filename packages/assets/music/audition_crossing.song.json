@@ -1,0 +1,858 @@
+{
+ "markers": {"tonic": 2, "minor": true, "entryBar": 0, "phraseBars": 2, "exit": "calm"},
+ "name": "audition_crossing",
+ "kind": "piece",
+ "loop": false,
+ "quotesMotif": "orchard_home",
+ "bpm": 84,
+ "swing": 0,
+ "stepsPerBeat": 4,
+ "beatsPerBar": 4,
+ "loopBars": 24,
+ "masterGainDb": -2,
+ "humanize": 0.65,
+ "patterns": {
+  "song1": {
+   "steps": 16,
+   "notes": [
+    [3, "D4", 7, 0.55],
+    [12, "F4", 3, 0.48]
+   ]
+  },
+  "song2": {
+   "steps": 16,
+   "notes": [
+    [0, "A4", 7, 0.62],
+    [10, "F4", 4, 0.5]
+   ]
+  },
+  "song3": {
+   "steps": 16,
+   "notes": [
+    [1, "E4", 4, 0.54],
+    [7, "F4", 4, 0.58],
+    [12, "D4", 4, 0.47]
+   ]
+  },
+  "song4": {
+   "steps": 16,
+   "notes": [
+    [4, "E4", 8, 0.51]
+   ]
+  },
+  "song5": {
+   "steps": 16,
+   "notes": [
+    [0, "F4", 6, 0.62],
+    [8, "A4", 4, 0.58]
+   ]
+  },
+  "song6": {
+   "steps": 16,
+   "notes": [
+    [1, "C5", 7, 0.67],
+    [10, "A4", 5, 0.54]
+   ]
+  },
+  "song7": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 6, 0.66],
+    [8, "Bb4", 5, 0.62]
+   ]
+  },
+  "song8": {
+   "steps": 16,
+   "notes": [
+    [0, "A4", 8, 0.65],
+    [12, "E5", 3, 0.64]
+   ]
+  },
+  "song9": {
+   "steps": 16,
+   "notes": [
+    [0, "D5", 6, 0.77],
+    [6, "A4", 3, 0.63],
+    [10, "F5", 5, 0.81]
+   ]
+  },
+  "song10": {
+   "steps": 16,
+   "notes": [
+    [0, "E5", 5, 0.76],
+    [8, "G5", 5, 0.78]
+   ]
+  },
+  "song11": {
+   "steps": 16,
+   "notes": [
+    [0, "F5", 7, 0.76],
+    [10, "D5", 4, 0.69]
+   ]
+  },
+  "song12": {
+   "steps": 16,
+   "notes": [
+    [2, "C#5", 6, 0.73],
+    [10, "E5", 5, 0.74]
+   ]
+  },
+  "song13": {
+   "steps": 16,
+   "notes": [
+    [0, "A5", 7, 0.82],
+    [8, "F5", 3, 0.75],
+    [12, "D5", 3, 0.72]
+   ]
+  },
+  "song14": {
+   "steps": 16,
+   "notes": [
+    [0, "G5", 6, 0.82],
+    [7, "D5", 4, 0.72],
+    [12, "Bb4", 4, 0.68]
+   ]
+  },
+  "song15": {
+   "steps": 16,
+   "notes": [
+    [1, "F5", 8, 0.79],
+    [11, "D5", 4, 0.72]
+   ]
+  },
+  "song16": {
+   "steps": 16,
+   "notes": [
+    [0, "E5", 7, 0.75],
+    [10, "C#5", 5, 0.69]
+   ]
+  },
+  "song17": {
+   "steps": 16,
+   "notes": [
+    [1, "D5", 7, 0.68],
+    [10, "Bb4", 5, 0.57]
+   ]
+  },
+  "song18": {
+   "steps": 16,
+   "notes": [
+    [0, "A4", 7, 0.61],
+    [9, "E4", 4, 0.49]
+   ]
+  },
+  "song19": {
+   "steps": 16,
+   "notes": [
+    [0, "F4", 8, 0.53]
+   ]
+  },
+  "song20": {
+   "steps": 16,
+   "notes": [
+    [4, "D4", 6, 0.49],
+    [12, "F4", 4, 0.46]
+   ]
+  },
+  "song21": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 5, 0.56],
+    [8, "Bb4", 4, 0.51]
+   ]
+  },
+  "song22": {
+   "steps": 16,
+   "notes": [
+    [2, "A4", 8, 0.54]
+   ]
+  },
+  "song23": {
+   "steps": 16,
+   "notes": [
+    [0, "E4", 6, 0.49],
+    [9, "F4", 4, 0.45]
+   ]
+  },
+  "song24": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 12, 0.43]
+   ]
+  },
+  "hand1": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 9, 0.53],
+    [5, "A3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "F4", 4, 0.39]
+   ]
+  },
+  "hand2": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb2", 9, 0.53],
+    [5, "F3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "D4", 4, 0.39],
+    [13, "A3", 3, 0.32]
+   ]
+  },
+  "hand3": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 9, 0.53],
+    [5, "D3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "Bb3", 4, 0.39],
+    [13, "G3", 3, 0.32]
+   ]
+  },
+  "hand4": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 9, 0.53],
+    [5, "E3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "C#4", 4, 0.39]
+   ]
+  },
+  "hand6": {
+   "steps": 16,
+   "notes": [
+    [0, "F3", 9, 0.53],
+    [5, "C4", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "A4", 4, 0.39],
+    [13, "F4", 3, 0.32]
+   ]
+  },
+  "hand10": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 9, 0.53],
+    [5, "G3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "E4", 4, 0.39],
+    [13, "G3", 3, 0.32]
+   ]
+  },
+  "hand17": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 9, 0.53],
+    [5, "D3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "Bb3", 4, 0.39]
+   ]
+  },
+  "hand18": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 9, 0.53],
+    [5, "E3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "C#4", 4, 0.39],
+    [13, "A3", 3, 0.32]
+   ]
+  },
+  "hand19": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 9, 0.53],
+    [5, "A3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "F4", 4, 0.39],
+    [13, "C4", 3, 0.32]
+   ]
+  },
+  "hand20": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb2", 9, 0.53],
+    [5, "F3", 5, 0.42, {
+      "delay": 0.09
+     }],
+    [10, "D4", 4, 0.39]
+   ]
+  },
+  "hand24": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 9, 0.53],
+    [2, "A3", 12, 0.38],
+    [5, "F4", 10, 0.3]
+   ]
+  },
+  "answer1": {
+   "steps": 16,
+   "notes": []
+  },
+  "answer2": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 11, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer3": {
+   "steps": 16,
+   "notes": [
+    [3, "G3", 10, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer4": {
+   "steps": 16,
+   "notes": [
+    [0, "A3", 9, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer5": {
+   "steps": 16,
+   "notes": [
+    [2, "D3", 12, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer6": {
+   "steps": 16,
+   "notes": [
+    [2, "C4", 10, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer7": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 10, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer8": {
+   "steps": 16,
+   "notes": [
+    [4, "E3", 9, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer9": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 12, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer10": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 11, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer11": {
+   "steps": 16,
+   "notes": [
+    [3, "F3", 11, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer12": {
+   "steps": 16,
+   "notes": [
+    [0, "E3", 9, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer13": {
+   "steps": 16,
+   "notes": [
+    [0, "F3", 12, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer14": {
+   "steps": 16,
+   "notes": [
+    [2, "G3", 10, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer16": {
+   "steps": 16,
+   "notes": [
+    [0, "A3", 10, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer17": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 9, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer18": {
+   "steps": 16,
+   "notes": [
+    [0, "C#4", 10, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer19": {
+   "steps": 16,
+   "notes": [
+    [1, "A3", 11, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer20": {
+   "steps": 16,
+   "notes": [
+    [0, "F3", 10, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer21": {
+   "steps": 16,
+   "notes": [
+    [4, "D3", 10, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "answer22": {
+   "steps": 16,
+   "notes": [
+    [0, "E3", 12, 0.54, {
+      "endVolume": 0.62
+     }]
+   ]
+  },
+  "stride1": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 2, 0.88],
+    [3, "A3", 2, 0.55],
+    [6, "D3", 2, 0.76],
+    [8, "D3", 2, 0.66],
+    [10, "A3", 2, 0.52],
+    [14, "A3", 2, 0.61]
+   ]
+  },
+  "stride2": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb2", 2, 0.88],
+    [3, "F3", 2, 0.55],
+    [6, "Bb2", 2, 0.76],
+    [8, "Bb2", 2, 0.66],
+    [10, "F3", 2, 0.52],
+    [14, "F3", 2, 0.61]
+   ]
+  },
+  "stride3": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 2, 0.88],
+    [3, "D3", 2, 0.55],
+    [6, "G2", 2, 0.76],
+    [8, "G2", 2, 0.66],
+    [10, "D3", 2, 0.52],
+    [14, "D3", 2, 0.61]
+   ]
+  },
+  "stride4": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 2, 0.88],
+    [3, "E3", 2, 0.55],
+    [6, "A2", 2, 0.76],
+    [8, "A2", 2, 0.66],
+    [10, "E3", 2, 0.52],
+    [14, "E3", 2, 0.61]
+   ]
+  },
+  "stride6": {
+   "steps": 16,
+   "notes": [
+    [0, "F3", 2, 0.88],
+    [3, "C4", 2, 0.55],
+    [6, "F3", 2, 0.76],
+    [8, "F3", 2, 0.66],
+    [10, "C4", 2, 0.52],
+    [14, "C4", 2, 0.61]
+   ]
+  },
+  "stride10": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 2, 0.88],
+    [3, "G3", 2, 0.55],
+    [6, "C3", 2, 0.76],
+    [8, "C3", 2, 0.66],
+    [10, "G3", 2, 0.52],
+    [14, "G3", 2, 0.61]
+   ]
+  },
+  "skin1": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 6, 0.76],
+    [8, "D3", 4, 0.52]
+   ]
+  },
+  "skin2": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 6, 0.76],
+    [8, "D3", 4, 0.52],
+    [13, "D3", 3, 0.46, {
+      "retrigger": 2
+     }]
+   ]
+  },
+  "call1": {
+   "steps": 16,
+   "notes": [
+    [0, "F4", 6, 0.72, {
+      "vibratoCents": 6
+     }],
+    [8, "A3", 7, 0.58]
+   ]
+  },
+  "call2": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 6, 0.72, {
+      "vibratoCents": 6
+     }],
+    [8, "F3", 7, 0.58]
+   ]
+  },
+  "call3": {
+   "steps": 16,
+   "notes": [
+    [0, "Bb3", 6, 0.72, {
+      "vibratoCents": 6
+     }],
+    [8, "D3", 7, 0.58]
+   ]
+  },
+  "call4": {
+   "steps": 16,
+   "notes": [
+    [0, "C#4", 6, 0.72, {
+      "vibratoCents": 6
+     }],
+    [8, "E3", 7, 0.58]
+   ]
+  },
+  "call6": {
+   "steps": 16,
+   "notes": [
+    [0, "A4", 6, 0.72, {
+      "vibratoCents": 6
+     }],
+    [8, "C4", 7, 0.58]
+   ]
+  },
+  "call10": {
+   "steps": 16,
+   "notes": [
+    [0, "E4", 6, 0.72, {
+      "vibratoCents": 6
+     }],
+    [8, "G3", 7, 0.58]
+   ]
+  }
+ },
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 1,
+   "pan": 0.09,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.32,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "song1",
+    "song2",
+    "song3",
+    "song4",
+    "song5",
+    "song6",
+    "song7",
+    "song8",
+    "song9",
+    "song10",
+    "song11",
+    "song12",
+    "song13",
+    "song14",
+    "song15",
+    "song16",
+    "song17",
+    "song18",
+    "song19",
+    "song20",
+    "song21",
+    "song22",
+    "song23",
+    "song24"
+   ]
+  },
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.52,
+   "pan": -0.18,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.32,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "hand1",
+    "hand2",
+    "hand3",
+    "hand4",
+    "hand1",
+    "hand6",
+    "hand3",
+    "hand4",
+    "hand1",
+    "hand10",
+    "hand2",
+    "hand4",
+    "hand1",
+    "hand3",
+    "hand2",
+    "hand4",
+    "hand17",
+    "hand18",
+    "hand19",
+    "hand20",
+    "hand17",
+    "hand18",
+    "hand19",
+    "hand24"
+   ]
+  },
+  {
+   "sample": "cellos",
+   "patch": "strings",
+   "vol": 0.46,
+   "pan": 0.25,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.32,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "answer1",
+    "answer2",
+    "answer3",
+    "answer4",
+    "answer5",
+    "answer6",
+    "answer7",
+    "answer8",
+    "answer9",
+    "answer10",
+    "answer11",
+    "answer12",
+    "answer13",
+    "answer14",
+    "answer9",
+    "answer16",
+    "answer17",
+    "answer18",
+    "answer19",
+    "answer20",
+    "answer21",
+    "answer22",
+    "answer16",
+    "answer9"
+   ]
+  },
+  {
+   "sample": "shortBasses",
+   "articulation": "short",
+   "patch": "pluck",
+   "vol": 0.75,
+   "pan": -0.22,
+   "layer": 1,
+   "sends": {
+    "reverb": 0.32,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "stride1",
+    "stride2",
+    "stride3",
+    "stride4",
+    "stride1",
+    "stride6",
+    "stride3",
+    "stride4",
+    "stride1",
+    "stride10",
+    "stride2",
+    "stride4",
+    "stride1",
+    "stride3",
+    "stride2",
+    "stride4",
+    "stride3",
+    "stride4",
+    "stride1",
+    "stride2",
+    "stride3",
+    "stride4",
+    "stride1",
+    "stride1"
+   ]
+  },
+  {
+   "sample": "timpani",
+   "articulation": "oneShot",
+   "patch": "pluck",
+   "vol": 0.72,
+   "pan": 0.02,
+   "layer": 2,
+   "sends": {
+    "reverb": 0.18,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2",
+    "skin1",
+    "skin2"
+   ]
+  },
+  {
+   "sample": "violins",
+   "patch": "strings",
+   "vol": 0.52,
+   "pan": 0.35,
+   "layer": 3,
+   "sends": {
+    "reverb": 0.32,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "call1",
+    "call2",
+    "call3",
+    "call4",
+    "call1",
+    "call6",
+    "call3",
+    "call4",
+    "call1",
+    "call10",
+    "call2",
+    "call4",
+    "call1",
+    "call3",
+    "call2",
+    "call4",
+    "call3",
+    "call4",
+    "call1",
+    "call2",
+    "call3",
+    "call4",
+    "call1",
+    "call1"
+   ]
+  }
+ ],
+ "tempo": [],
+ "intensity": [
+  [
+   0,
+   0
+  ],
+  [
+   96,
+   1
+  ],
+  [
+   128,
+   2
+  ],
+  [
+   192,
+   3
+  ],
+  [
+   256,
+   1
+  ],
+  [
+   288,
+   0
+  ]
+ ]
+}

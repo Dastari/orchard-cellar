@@ -1,0 +1,97 @@
+{
+ "sampleRate": 44100,
+ "score": {
+  "name": "13c-crypt",
+  "bpm": 112,
+  "beatsPerBar": 4,
+  "stepsPerBeat": 4,
+  "swing": 0,
+  "loopBars": 28,
+  "channels": [],
+  "patterns": {},
+  "masterGainDb": 0,
+  "loop": false,
+  "tempo": [],
+  "markers": {
+   "tonic": 2,
+   "minor": true,
+   "entryBar": 0,
+   "phraseBars": 4,
+   "exit": "combat"
+  }
+ },
+ "chunks": [
+  {
+   "startBar": 0,
+   "endBar": 4,
+   "files": {
+    "drums": "drums_44.mp3",
+    "band": "band_44.mp3",
+    "lead": "lead_44.mp3",
+    "orchestra": "orchestra_44.mp3"
+   }
+  },
+  {
+   "startBar": 4,
+   "endBar": 8,
+   "files": {
+    "drums": "drums_48.mp3",
+    "band": "band_48.mp3",
+    "lead": "lead_48.mp3",
+    "orchestra": "orchestra_48.mp3"
+   }
+  },
+  {
+   "startBar": 8,
+   "endBar": 12,
+   "files": {
+    "drums": "drums_52.mp3",
+    "band": "band_52.mp3",
+    "lead": "lead_52.mp3",
+    "orchestra": "orchestra_52.mp3"
+   }
+  },
+  {
+   "startBar": 12,
+   "endBar": 16,
+   "files": {
+    "drums": "drums_56.mp3",
+    "band": "band_56.mp3",
+    "lead": "lead_56.mp3",
+    "orchestra": "orchestra_56.mp3"
+   }
+  },
+  {
+   "startBar": 16,
+   "endBar": 20,
+   "files": {
+    "drums": "drums_60.mp3",
+    "band": "band_60.mp3",
+    "lead": "lead_60.mp3",
+    "orchestra": "orchestra_60.mp3"
+   }
+  },
+  {
+   "startBar": 20,
+   "endBar": 24,
+   "files": {
+    "drums": "drums_64.mp3",
+    "band": "band_64.mp3",
+    "lead": "lead_64.mp3",
+    "orchestra": "orchestra_64.mp3"
+   }
+  },
+  {
+   "startBar": 24,
+   "endBar": 28,
+   "files": {
+    "orchestra": "orchestra_68.mp3"
+   }
+  }
+ ],
+ "sections": {
+  "pickup": 3,
+  "peak": 4,
+  "rest": 20
+ }
+}

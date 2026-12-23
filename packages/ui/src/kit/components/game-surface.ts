@@ -7,7 +7,7 @@ import { uiCharacterName, type UiCharacterNameModel } from './character-name.js'
 import { uiGateway, type UiGatewayModel } from './gateway.js';
 import { uiLoadingGateway, type UiLoadingGatewayModel } from './loading-gateway.js';
 import { uiDeveloper, type UiDeveloperModel, type UiDeveloperTab } from './developer.js';
-import { uiSettings, type UiSettingsModel, type UiSettingsTab } from './settings.js';
+import { uiSettings, type UiAudioBus, type UiSettingsModel, type UiSettingsTab } from './settings.js';
 import { uiGameMenu, type UiGameMenuModel } from './game-menu.js';
 import { uiTrade, type UiTradeOptions } from './trade.js';
 import { uiDialogue, type UiDialogueOptions } from './dialogue.js';
@@ -190,9 +190,9 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
     case 'game-menu': return uiGameMenu({model:options.gameMenu??{},onAction:action=>invoke(action),layout:options.layout}).setProps({migrationSurface:options.id});
     case 'settings': {
       let model=options.gameSettings??{audioVolumes:{master:.8,music:.7,sfx:.35},nameplatesVisible:true,lightingModel:'classic'};
-      const restore={...model.audioVolumes};const refresh=()=>settings.updateSettings(model);
-      const volume=(bus:'master'|'music'|'sfx',value:number)=>{if(value>.001)restore[bus]=value;model={...model,audioVolumes:{...model.audioVolumes,[bus]:value}};refresh();invoke('volume',{bus,value});};
-      const settings=uiSettings({model,tab:options.settingsTab,layout:options.layout,onTab:tab=>invoke('tab',tab),onVolume:volume,onMute:bus=>volume(bus,model.audioVolumes[bus]>.001?0:Math.max(.05,restore[bus])),
+      const restore={ambience:.2,interface:.28,...model.audioVolumes};const refresh=()=>settings.updateSettings(model);
+      const volume=(bus:UiAudioBus,value:number)=>{if(value>.001)restore[bus]=value;model={...model,audioVolumes:{...model.audioVolumes,[bus]:value}};refresh();invoke('volume',{bus,value});};
+      const settings=uiSettings({model,tab:options.settingsTab,layout:options.layout,onTab:tab=>invoke('tab',tab),onVolume:volume,onMute:bus=>volume(bus,(model.audioVolumes[bus]??restore[bus])>.001?0:Math.max(.05,restore[bus])),
         onBackground:(bus,value)=>{model={...model,audioBackground:{music:model.audioBackground?.music??false,sounds:model.audioBackground?.sounds??false,[bus]:value}};refresh();invoke('background',{bus,value});},
         onNameplates:value=>{model={...model,nameplatesVisible:value};refresh();invoke('nameplates',value);},onLighting:value=>{model={...model,lightingModel:value};refresh();invoke('lighting',value);},onBack:()=>invoke('back')});
       return settings.setProps({migrationSurface:options.id});

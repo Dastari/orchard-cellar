@@ -71,5 +71,5 @@ it('dispatches the anvil use_with branch after the swing intent yields', () => {
   const anvil = handler.indexOf("objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')");
   expect(swing).toBeGreaterThan(-1);
   expect(anvil).toBeGreaterThan(swing);
-  expect(handler.slice(anvil)).toContain("network.useSelected('use_with', { targetKind: 'placeable', entityId: actionPlaceable.id }), 'Tool repaired'");
+  expect(handler.slice(anvil)).toContain("network.useSelected('use_with', { targetKind: 'placeable', entityId: actionPlaceable.id }).then(() => worldSounds.action('repair')), 'Tool repaired'");
 });

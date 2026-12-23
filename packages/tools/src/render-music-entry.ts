@@ -6,12 +6,14 @@
  */
 import { DEFAULT_AUDIO_SETTINGS } from '@orchard/engine/audio/audio-bus';
 import { MusicMixer } from '@orchard/engine/audio/music-synth';
-import { compileSong, Sequencer } from '@orchard/engine/audio/sequencer';
+import { arrangeForDevice, compileSong, Sequencer } from '@orchard/engine/audio/sequencer';
+import { planJoin, bridge, inKey, markers, type ExitKind } from '@orchard/engine/audio/transitions';
+import type { CompiledSong } from '@orchard/engine/audio/sequencer';
 import type { SongSource } from '@orchard/engine/audio/types';
 
 declare global {
   interface Window {
-    renderSong(song: SongSource, sampleRate: number, passes: number, report: string): Promise<void>;
+    renderSong(song: SongSource, sampleRate: number, passes: number, report: string, light: boolean): Promise<void>;
   }
 }
 
@@ -21,6 +23,14 @@ function levelStats(left: Float32Array, right: Float32Array, sampleRate: number)
   let clipped = 0;
   const window = Math.floor(sampleRate * 0.4);
   let loudestWindow = 0;
+  // Compare successive 30 ms RMS windows, once per 5 ms. A sample peak at
+  // a zero crossing is not a useful way to detect an audible discontinuity.
+  const hop = Math.round(sampleRate * 0.005);
+  let block = 0;
+  const sums = [0];
+  let drops = 0;
+  let lastDrop = -Infinity;
+  let firstDrop = -1;
   let windowSum = 0;
   for (let index = 0; index < left.length; index += 1) {
     const l = left[index] ?? 0;
@@ -28,6 +38,20 @@ function levelStats(left: Float32Array, right: Float32Array, sampleRate: number)
     const square = (l * l + r * r) / 2;
     peak = Math.max(peak, Math.abs(l), Math.abs(r));
     if (Math.abs(l) >= 0.999 || Math.abs(r) >= 0.999) clipped += 1;
+    block += square;
+    if ((index + 1) % hop === 0) {
+      const n = sums.length;
+      sums.push(sums[n - 1]! + block);
+      block = 0;
+      if (n >= 12) {
+        const before = (sums[n - 6]! - sums[n - 12]!) / (hop * 6);
+        const after = (sums[n]! - sums[n - 6]!) / (hop * 6);
+        if (before > 1e-5 && after < before / 100 && n > lastDrop + 12) {
+          if (drops++ === 0) firstDrop = Math.round(1000 * (n - 6) * hop / sampleRate);
+          lastDrop = n;
+        }
+      }
+    }
     sum += square;
     windowSum += square;
     if (index >= window) {
@@ -41,14 +65,42 @@ function levelStats(left: Float32Array, right: Float32Array, sampleRate: number)
     peakDbfs: Math.round(20 * Math.log10(Math.max(1e-9, peak)) * 10) / 10,
     rmsDbfs: db(sum / left.length),
     loudest400msDbfs: db(loudestWindow),
-    clippedSamples: clipped,
+    clippedSamples: clipped, drops, firstDrop,
   };
 }
 
-window.renderSong = async (song, sampleRate, passes, report) => {
-  const compiled = compileSong(song);
-  const tail = 4;
-  const seconds = compiled.lengthSeconds * passes + tail;
+window.renderSong = async (song, sampleRate, passes, report, light) => {
+  // Listening walks use exactly the same tempo map, joins and decks as gameplay.
+  const walk = (song as SongSource & { journey?: { song: string; step?: number; until?: number; kind?: ExitKind }[] }).journey;
+  const parts: { cue: CompiledSong; at: number; step: number; stop: number; fade: boolean }[] = [];
+  let end = 0;
+  if (walk) {
+    const cues = await Promise.all(walk.map(async item => {
+      if (!/^[a-z0-9_]+$/u.test(item.song)) throw new Error('Invalid walk cue');
+      return (await fetch('/packages/assets/music/' + item.song + '.song.json')).json() as Promise<SongSource>;
+    }));
+    for (const [i, item] of walk.entries()) {
+      const previous = parts.at(-1);
+      const cue = compileSong(previous && item.kind === 'death' ? inKey(cues[i]!, markers(previous.cue).tonic) : cues[i]!);
+      let step = item.step ?? 0;
+      if (previous) {
+        const join = planJoin(previous.cue, cue, walk[i - 1]!.until ?? previous.cue.lengthSteps, item.kind);
+        previous.stop = previous.at + previous.cue.secondsAt(join.exit) - previous.cue.secondsAt(previous.step);
+        previous.fade = join.strategy !== 'silence';
+        const link = bridge(join, cue);
+        if (link) parts.push({ cue: link, at: previous.stop, step: 0, stop: previous.stop + link.lengthSeconds, fade: false });
+        end = previous.stop + join.lead;
+        step = item.step ?? join.entry;
+      }
+      parts.push({ cue, at: end, step, stop: end + cue.lengthSeconds - cue.secondsAt(step), fade: false });
+      end = parts.at(-1)!.stop;
+    }
+  } else {
+    const cue = compileSong(light ? arrangeForDevice(song, 4) : song);
+    end = cue.lengthSeconds * passes;
+    parts.push({ cue, at: 0, step: 0, stop: end, fade: false });
+  }
+  const seconds = end + 4;
   const context = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
   // Mirror the game bus: music volume → master volume → soft limiter.
   const music = context.createGain();
@@ -63,20 +115,39 @@ window.renderSong = async (song, sampleRate, passes, report) => {
   limiter.release.value = 0.18;
   music.connect(master).connect(limiter).connect(context.destination);
   const mixer = new MusicMixer(context, music);
-  const deck = mixer.createDeck(compiled);
-  deck.fadeTo(1, 0.001, 0, 1);
   let voices = 0;
-  const sequencer = new Sequencer({
-    currentTime: () => 0,
-    playVoice: (voice) => { voices += 1; deck.playVoice(voice); },
-    setInterval: () => null,
-    clearInterval: () => undefined,
-  });
-  sequencer.start(compiled, { at: 0, loop: passes > 1 });
-  sequencer.tick(compiled.lengthSeconds * passes);
-  sequencer.stop();
+  const timelines: { sequencer: Sequencer; stop: number }[] = [];
+  for (const { cue, at, step, stop, fade } of parts) {
+    await mixer.samples.prepare(context, cue, '/packages/assets/music/');
+    const deck = mixer.createDeck(cue);
+    deck.fadeTo(1, 0.001, at, 1);
+    if (fade) deck.fadeTo(0, 0.12, stop, 1);
+    const sequencer = new Sequencer({
+      currentTime: () => 0,
+      setIntensity: (level, time, beat) => deck.setIntensity(level, time, beat),
+      playVoice: (voice) => { voices += 1; deck.playVoice(voice); },
+      setInterval: () => null,
+      clearInterval: () => undefined,
+    }, 0);
+    sequencer.start(cue, { at, fromStep: step, loop: !walk && passes > 1 });
+    timelines.push({ sequencer, stop });
+  }
+  // Bound scheduled nodes even for dense orchestrations. Suspend on the audio
+  // clock, never wall time. Keep a full second in hand for negative humanisation.
+  const schedule = (horizon: number) => {
+    for (const { sequencer, stop } of timelines) sequencer.tick(Math.min(horizon, stop));
+  };
   const started = performance.now();
-  const buffer = await context.startRendering();
+  schedule(5);
+  const pauses: Promise<void>[] = [];
+  for (let at = 4; at + 1 < seconds; at += 4) {
+    pauses.push(context.suspend(at).then(async () => {
+      schedule(at + 5);
+      await context.resume();
+    }));
+  }
+  const [buffer] = await Promise.all([context.startRendering(), ...pauses]);
+  for (const { sequencer } of timelines) sequencer.stop();
   const renderMs = performance.now() - started;
   const left = buffer.getChannelData(0);
   const right = buffer.getChannelData(1);
@@ -89,6 +160,10 @@ window.renderSong = async (song, sampleRate, passes, report) => {
     song: song.name,
     seconds: Math.round(seconds * 10) / 10,
     voices,
+    peakVoices: mixer.samples.peakVoices,
+    steals: mixer.samples.steals,
+    dropped: mixer.samples.dropped,
+    decodedBytes: mixer.samples.decodedBytes,
     renderSpeed: Math.round(seconds * 1000 / renderMs * 10) / 10,
     ...levelStats(left, right, sampleRate),
   };

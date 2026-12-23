@@ -16,10 +16,11 @@ import { uiPageScroll } from './quest-log.js';
 
 export const UI_SETTINGS_TABS = ['gameplay', 'controls', 'video', 'audio', 'interface', 'accessibility'] as const;
 export type UiSettingsTab = (typeof UI_SETTINGS_TABS)[number];
-export type UiAudioBus = 'master' | 'music' | 'sfx';
+const audioLabels = { master: 'Master', music: 'Music', sfx: 'Effects', ambience: 'Ambience', interface: 'Interface' } as const;
+export type UiAudioBus = keyof typeof audioLabels;
 export interface UiSettingsModel {
   readonly touchControls?: boolean;
-  readonly audioVolumes: Readonly<Record<UiAudioBus, number>>;
+  readonly audioVolumes: Readonly<Record<'master' | 'music' | 'sfx', number> & Partial<Record<'ambience' | 'interface', number>>>;
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
   readonly nameplatesVisible?: boolean;
   readonly reducedFlashes?: boolean;
@@ -76,12 +77,12 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const toggle = (id: string | undefined, label: string, onChange?: (value: boolean) => void, disabled = false) =>
     uiSwitch({ id, label, bare: true, coloured: true, disabled, onChange, layout: touchMode ? { height: uiFixed(32), shrink: 0 } : undefined });
   const volumes = new Map<UiAudioBus, { slider: UiElement; mute: UiElement; value: UiElement }>();
-  const audio = (['master', 'music', 'sfx'] as const).map(bus => {
-    const label = bus === 'sfx' ? 'Effects' : bus === 'master' ? 'Master' : 'Music';
+  const audio = (Object.keys(audioLabels) as UiAudioBus[]).map(bus => {
+    const label = audioLabels[bus];
     const slider = uiSlider({ id: `settings.volume.${bus}`, label: `${label} volume`, min: 0, max: 1, step: .01,
       onChange: value => options.onVolume(bus, value), layout: { grow: 1, basis: uiFixed(64), height: uiFixed(touchMode ? 36 : 26) } });
     const value = uiText('', { align: 'right', layout: { width: uiFixed(26) } });
-    const mute = uiMuteButton({ id: `settings.mute.${bus}`, label, kind: bus === 'music' ? 'music' : 'sound', muted: () => currentModel.audioVolumes[bus] <= .001, onToggle: () => options.onMute(bus) });
+    const mute = uiMuteButton({ id: `settings.mute.${bus}`, label, kind: bus === 'music' ? 'music' : 'sound', muted: () => (currentModel.audioVolumes[bus] ?? .35) <= .001, onToggle: () => options.onMute(bus) });
     volumes.set(bus, { slider, mute, value });
     const title = uiText(label, { layout: { width: uiFixed(52) } }).setProps({ ink: UI_SETTINGS_INKS.label });
     if (touchMode) {
@@ -131,7 +132,10 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     controls: page([touch, ...reserved([['Move', 'WASD / stick'], ['Interact', 'E / south'], ['Inventory', 'I / west'], ['Nameplates', 'N'], ['Chat', 'Enter'], ['Pause', 'Esc / start']])]),
     video: page([display, uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, [selectRow('Lighting model', lighting)]), rendering,
       ...reserved([['Pixel scaling', 'Integer'], ['World zoom', 'Auto'], ['UI scale', 'Auto'], ['Weather detail', 'High']])]),
-    audio: page([...audio, row('Music in background', music), row('Sounds in background', sounds)]),
+    audio: page([...audio, row('Music in background', music), row('Sounds in background', sounds),
+      caption('Guardian music · CC BY 4.0 · creativecommons.org/licenses/by/4.0/'),
+      caption('MuldjordKit by Lars Muldjord / DrumGizmo, SFZ by kinwie. Kick trimmed, tuned and mixed. drumgizmo.org'),
+      caption('Metal 4×12 by Darwin’s Cat. Cabinet responses trimmed and applied to guitars. darwinscat.com/audio-tools/guitar-cab-builder')]),
     interface: page([...reserved([['HUD visibility', 'Full'], ['Minimap', 'Expanded'], ['Chat timestamps', 'Off'], ['Tooltip delay', 'Short'], ['Item labels', 'On'], ['UI safe area', 'Auto']]), later()]),
     accessibility: page([row('Reduced flashes', flashes, touchMode ? undefined : 'Spells and hits glow instead of flashing'), ...reserved([['Reduced motion', 'As on your device'], ['High contrast', 'Off'], ['Chat text size', 'Normal'], ['Colour filter', 'None'], ['Hold assist', 'Off']]), later()]),
   };
@@ -215,7 +219,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     cap.setProps({ value: model.presentationCap === '30hz' }, false);
     webgl.setProps({ value: model.experimentalWebGL === true }, false);
     fallback.setProps({ text: model.lightingFallbackReason ?? '' }).setStyle({ visible: Boolean(model.lightingFallbackReason) });
-    for(const [bus,control] of volumes){const value=model.audioVolumes[bus];control.slider.setProps({value},false);control.value.setProps({text:`${Math.round(value*100)}%`});control.mute.setProps({label:value<=.001?'Unmute':'Mute',tone:value<=.001?'danger':'success'});control.mute.label=`${value<=.001?'Unmute':'Mute'} ${bus==='sfx'?'Effects':bus==='master'?'Master':'Music'}`;control.mute.invalidate();}
+    for(const [bus,control] of volumes){const value=model.audioVolumes[bus] ?? .35;control.slider.setProps({value},false);control.value.setProps({text:`${Math.round(value*100)}%`});control.mute.setProps({label:value<=.001?'Unmute':'Mute',tone:value<=.001?'danger':'success'});control.mute.label=`${value<=.001?'Unmute':'Mute'} ${audioLabels[bus]}`;control.mute.invalidate();}
     music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);flashes.setProps({value:model.reducedFlashes??false},false);
     display.setProps({text:`Display mode: ${model.fullscreen?'fullscreen':'windowed'}`, ink: UI_SETTINGS_INKS.label});
     const value=model.lightingModel??'classic';lighting.children[0]!.setProps({value,label:value==='classic'?'Classic':'Unified V2'});

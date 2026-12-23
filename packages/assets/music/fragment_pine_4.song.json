@@ -1,0 +1,54 @@
+{
+ "character": "dark",
+ "markers": {"tonic": 4, "minor": true, "entryBar": 0, "phraseBars": 2, "exit": "calm"},
+ "name": "fragment_pine_4",
+ "bpm": 54,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 2,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -12,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.63,
+ "channels": [
+  {
+   "sample": "violins",
+   "patch": "strings",
+   "vol": 0.37,
+   "pan": 0.14,
+   "patterns": [
+    "echo1",
+    "echo2"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.53,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "echo1": {
+   "steps": 16,
+   "notes": [
+    [0, "B4", 8, 0.26],
+    [11, "A4", 4, 0.18]
+   ]
+  },
+  "echo2": {
+   "steps": 16,
+   "notes": [
+    [6, "E5", 4, 0.22],
+    [13, "F#5", 2, 0.19]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "pine",
+  "affinity": "water",
+  "reply": 7
+ }
+}

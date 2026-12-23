@@ -62,11 +62,15 @@ export interface CampSpot {
   readonly person: number | null;
 }
 
-/** How large a picture pixel is drawn: whole screen pixels, and always enough to fill the window. */
+/** Picture rows a wide window shows at least about: with fewer, whoever stands in front no longer fits under the title. */
+const DESK_ROWS = 340;
+/** How large a picture pixel is drawn: whole screen pixels, and always enough to fill the window's height. A window
+ * wider than the picture does not make it larger; the scene goes on at both sides instead (`widen`). */
 export function campZoom(shape: CampShape, view: Pick<CampView, 'width' | 'height' | 'density'>): number {
   const { width, height } = SHEETS[`${shape}-night`]!, d = view.density;
   // on a phone held upright the dock covers the lower part, so only the width counts there
-  return Math.max(2 * d, Math.ceil(view.width * d / width - .001), shape === 'upright' ? 0 : Math.ceil(view.height * d / height - .001)) / d;
+  const least = Math.max(2 * d, shape === 'upright' ? 0 : Math.ceil(view.height * d / height - .001)), across = Math.ceil(view.width * d / width - .001);
+  return Math.max(least, shape === 'desk' ? Math.min(across, Math.round(view.height * d / DESK_ROWS)) : across) / d;
 }
 export const campPicturesFor = (shape: CampShape, hour: CampHour, extra: { readonly low?: boolean; readonly nobodyYet?: boolean } = {}): readonly CampPictureName[] => [
   `${shape}-${hour}`, 'moving', ...(extra.low === true ? [`${shape}-low` as const] : []), ...(extra.nobodyYet === true && shape === 'desk' ? ['hello-night' as const] : []),
@@ -92,8 +96,8 @@ export class CampScene {
   /** Draws the camp over the whole window. `frame` counts eight a second; the motion repeats after 48. */
   draw(brush: CampBrush, state: CampSceneState, view: CampView, frame: number, version = 0): void {
     const sheet = SHEETS[`${state.shape}-${state.hour}`]!, zoom = campZoom(state.shape, view), sole = view.sole(zoom);
-    const wide = Math.min(sheet.width, Math.ceil(view.width / zoom)), high = Math.ceil(view.height / zoom), home = sheet.places[0]!;
-    const left = Math.max(0, Math.min(sheet.width - wide, Math.round(home.x - sole.x / zoom)));
+    const wide = Math.ceil(view.width / zoom), spare = sheet.width - wide, high = Math.ceil(view.height / zoom), home = sheet.places[0]!;
+    const left = Math.max(Math.min(0, spare), Math.min(Math.max(0, spare), Math.round(home.x - sole.x / zoom)));
     const top = Math.max(0, Math.min(state.shape === 'upright' ? sheet.height : Math.max(0, sheet.height - high), Math.round(home.y - sole.y / zoom)));
     const key = JSON.stringify([state, wide, high, left, top, frame, version, artDetailVersion()]);
     if (this.still === null || this.still.canvas.width !== wide || this.still.canvas.height !== high) { this.still = campCanvas(wide, high); this.drawn = ''; }
@@ -176,6 +180,7 @@ export class CampScene {
       const q = frame + phase * 6;
       cell('firefly', 8, (q >> 1) % 8, x + Math.round(5 * Math.sin((q + n * 9) / 48 * TAU)) - 4, y + Math.round(4 * Math.cos((q * 2 + n * 5) / 48 * TAU)) - 4);
     });
+    widen(context, sheet, window);
     // plants close to us belong to the window's corners, however large the window is
     const [frameX, frameY, frameWidth, frameHeight] = FRAMES[shape], swing = (frame >> 1) % 4;
     for (const side of ['left', 'right'] as const) {
@@ -220,6 +225,21 @@ export class CampScene {
       this.ground.set(key, ground = made.canvas);
     }
     context.drawImage(ground, x, y);
+  }
+}
+
+/** How much of the picture's edge is only dark trees. The firelight begins after that. */
+const WOOD = 84;
+/** A window wider than the picture: the wood goes on at both sides, each piece the one before it turned over. */
+function widen(context: CanvasRenderingContext2D, sheet: Sheet, window: { readonly left: number; readonly top: number; readonly wide: number; readonly high: number }): void {
+  const { left, top, high } = window, right = left + window.wide;
+  for (const [edge, more] of [[0, -left], [sheet.width, right - sheet.width]] as const) {
+    for (let done = 0; done < more; done += WOOD) {
+      const seam = edge === 0 ? -done : edge + done, from = edge === 0 ? seam : seam - WOOD;
+      context.save(); context.translate(seam * 2, 0); context.scale(-1, 1);
+      context.drawImage(context.canvas, from - left, 0, WOOD, high, from, top, WOOD, high);
+      context.restore();
+    }
   }
 }
 

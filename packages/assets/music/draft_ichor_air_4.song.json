@@ -1,0 +1,81 @@
+{
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "name": "draft_ichor_air_4",
+ "bpm": 48,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 4,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -7,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.63,
+ "channels": [
+  {
+   "sample": "basses",
+   "patch": "strings",
+   "vol": 0.34,
+   "pan": -0.28,
+   "patterns": [
+    "earth2",
+    "earth1",
+    "earth1",
+    "earth5"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.48,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "earth2": {
+   "steps": 16,
+   "notes": [
+    [
+     2,
+     "D2",
+     11,
+     0.39,
+     {
+      "endVolume": 0.17,
+      "slideCents": 23
+     }
+    ]
+   ]
+  },
+  "earth1": {
+   "steps": 16,
+   "notes": []
+  },
+  "earth5": {
+   "steps": 16,
+   "notes": [
+    [
+     2,
+     "F2",
+     11,
+     0.39,
+     {
+      "endVolume": 0.17,
+      "slideCents": 23
+     }
+    ]
+   ]
+  }
+ },
+ "character": "dark",
+ "fragment": {
+  "zone": "ichor",
+  "affinity": "dark"
+ }
+}

@@ -659,6 +659,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   return {
     sync,
     machinesOnGround,
+    get audibleMachines() { return current?.works.machines; },
     label,
     clear,
     draw,

@@ -1,0 +1,26 @@
+{
+  "name": "journey_return",
+  "journey": [
+    {
+      "song": "draft_willowharbour",
+      "until": 111
+    },
+    {
+      "song": "draft_pine",
+      "until": 90
+    },
+    {
+      "song": "draft_pursuit",
+      "kind": "combat",
+      "step": 124,
+      "until": 298
+    },
+    {
+      "song": "draft_repeat",
+      "kind": "death"
+    },
+    {
+      "song": "audition_camp"
+    }
+  ]
+}

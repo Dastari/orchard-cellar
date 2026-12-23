@@ -1,0 +1,25 @@
+import { expect, it, vi } from 'vitest';
+import { keepCampUntilWorld, worldTookOver } from './camp-session.js';
+import { titleMusic } from './title-music.js';
+
+const buses = vi.hoisted(() => [] as unknown[]);
+vi.mock('@orchard/engine/audio/audio-bus', () => ({
+  AudioBus: class {
+    constructor() { buses.push(this); }
+    setMusicContext = vi.fn();
+    unlock = vi.fn(async () => undefined);
+  },
+}));
+
+it('claims the already unlocked camp context once during same-page loading', () => {
+  const dispose = vi.fn(), proceed = vi.fn();
+  titleMusic.wake();
+  keepCampUntilWorld(dispose);
+  titleMusic.leave(proceed);
+  expect(proceed).toHaveBeenCalledOnce();
+  expect(titleMusic.claim()).toBe(buses[0]);
+  expect(dispose).not.toHaveBeenCalled();
+  worldTookOver();
+  expect(dispose).toHaveBeenCalledOnce();
+  expect(titleMusic.claim()).not.toBe(buses[0]);
+});

@@ -206,3 +206,70 @@ describe('music director scheduling', () => {
     expect(fight.loops('title')).toBe(true);
   });
 });
+
+it('keeps a guardian through brief lulls, then lets recovery override the hold', () => {
+  const director = new MusicDirector(shipped, seededRandom(100));
+  const entry = world({ combat: true, tags: ['fight:guardian', 'delve:volcanic'] });
+  expect(director.update(entry, 0)).toContainEqual(expect.objectContaining({ song: 'draft_caldera' }));
+  expect(director.update(world(), 1)).toEqual([]);
+  expect(director.state(1).song).toBe('draft_caldera');
+  director.recover(1.5);
+  expect(director.state(1.5).song).toBeNull();
+  expect(director.update(world(), 2)).toEqual([]);
+  expect(director.state(2).phase).toBe('gap');
+});
+
+it('routes normal, hard and guardian battles to distinct playable scores', () => {
+  for (const [tags, cue] of [
+    [[], 'fight_crossing'], [['fight:pressure'], 'draft_pursuit'],
+    [['fight:guardian', 'delve:dungeon'], 'draft_crypt'], [['fight:guardian', 'delve:cave'], 'draft_cavern'],
+  ] as const) {
+    const director = new MusicDirector(shipped);
+    expect(director.update(world({ combat: true, tags }), 0)).toContainEqual(expect.objectContaining({ song: cue }));
+  }
+});
+
+it('continues through the camp handoff and waits for a stable change of place', () => {
+  const director = new MusicDirector(shipped, seededRandom(88));
+  const rain = world({ weather: 'rain' });
+  expect(director.update(world({ scene: 'title' }), 0)).toContainEqual(expect.objectContaining({ song: 'audition_camp' }));
+  expect(director.update(world(), 1)).toContainEqual(expect.objectContaining({ type: 'play', rule: 'day' }));
+  expect(director.update(rain, 2)).toEqual([]);
+  expect(director.update(world(), 3)).toEqual([]);
+  expect(director.update(rain, 3.5)).toEqual([]);
+  expect(director.update(rain, 5)).toEqual([]);
+  expect(director.update(rain, 5.6)).toContainEqual(expect.objectContaining({ type: 'stop' }));
+});
+
+it('never assigns a metal part to an ordinary or hard fight, even across the Delve', () => {
+  const metal = new Set(['riff', 'mute', 'picked', 'lead', 'harmonic', 'distant', 'snare', 'kick', 'hat', 'crash', 'hightom', 'lowtom']);
+  for (const rule of shipped.rules) {
+    if (rule.when.tags?.includes('fight:guardian')) continue;
+    for (const song of ruleSongs(rule)) {
+      const cue = JSON.parse(readFileSync(new URL(song + '.song.json', musicRoot), 'utf8'));
+      for (const part of cue.channels) expect(metal.has(part.sample), song).toBe(false);
+    }
+  }
+  for (const tags of [[], ['fight:pressure']]) {
+    for (const [biome, place] of [['forest', 'pines'], ['oasis', 'desert'], ['lava', 'cinderwake']] as const) {
+      expect(selectMusicRule(shipped, world({ combat: true, biome, tags }))?.id).toBe('fight_' + place);
+    }
+    for (const [theme, place] of [['cave', 'cavern'], ['volcanic', 'caldera'], ['dungeon', 'crypt']]) {
+      const rule = selectMusicRule(shipped, world({ combat: true, zone: 'delve', tags: [...tags, 'delve:' + theme] }));
+      expect(rule?.id).toBe('fight_' + place);
+    }
+  }
+});
+
+it('returns to sparse local music on leaving danger and avoids recent fragments', () => {
+  const d = new MusicDirector(shipped, seededRandom(48));
+  const heard = new Set<string>();
+  for (let t = 0; t < 100; t += 20) {
+    d.update(world({ biome: 'forest', combat: true }), t);
+    const reply = d.update(world({ biome: 'forest' }), t + 10);
+    const song = reply.find(cmd => cmd.type === 'play')?.song;
+    expect(song).toMatch(/^fragment_pine_/u);
+    heard.add(song!);
+  }
+  expect(heard.size).toBe(5);
+});
