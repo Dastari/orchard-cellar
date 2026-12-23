@@ -83,7 +83,7 @@ function fixture(options: {
     requireUsableTool: () => { if (!state.usable) throw new Error('tool_broken'); },
     handsOccupiedFor: () => state.occupied,
     mountedNpcFor: () => state.mounted ? {} : null,
-    activePersonalQuestResource: () => options.personal ? {resourceKind: 'fish_pool', tileX: 3, tileY: 4, remaining: 3, spaceId: 0, itemKind: 'raw_fish', statisticKind: 'fish_caught', subjectKind: 'raw_fish'} : null,
+    questServices: {}, ownQuestResource: () => options.personal ? {resourceKind: 'fish_pool', tileX: 3, tileY: 4, remaining: 3, spaceId: 0, itemKind: 'raw_fish', statisticKind: 'fish_caught', subjectKind: 'raw_fish'} : null,
     insertPlayerCarriedItem: () => { fish += 1; writes.push('loot'); return true; },
     liveMapGeneratedResourceSuppressed: () => false,
     resourceHarvestResult: () => 'ok',

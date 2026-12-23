@@ -7,7 +7,7 @@ describe('quest log live content authority', () => {
   it('resolves subscribed quest rows through the active registry', () => {
     const body = source.slice(source.indexOf('function questLogEntries('),
       source.indexOf('function questMarkerForNpc('));
-    expect(body).toContain('runtimeQuestDefinition(snapshot.content.registry, row.questId)');
+    expect(body).toContain('runtimeQuestDefinition(snapshot.content.registry, row.questId, questStageOf(snapshot, row.questId))');
     expect(body).not.toContain('questDefinition(row.questId)');
   });
 });

@@ -5,3 +5,5 @@ export * from './flat.js';
 export * from './check.js';
 export * from './content.js';
 export * from './play.js';
+export * from './playable.js';
+export * from './record.js';

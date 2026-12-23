@@ -1689,6 +1689,12 @@ import.meta.hot?.dispose(() => {
   npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
 });
 
+/** The stage a quest is in. Absent for one that was taken before there were stages: it is in its first. */
+function questStageOf(snapshot: OverworldView, questId: string): string | undefined {
+  for (const run of snapshot.questRuns) if (run.questId === questId) return run.stage;
+  return undefined;
+}
+
 function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
   const statistics = new Map([...snapshot.playerStatistics].map((row) => [
     `${row.statisticKind}:${row.subjectKind}`,
@@ -1711,7 +1717,7 @@ function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
     itemCount: (itemKind: string) => itemCounts.get(itemKind) ?? 0,
   };
   return [...snapshot.quests].filter((row) => row.state !== 'turned_in').flatMap((row) => {
-    const definition = runtimeQuestDefinition(snapshot.content.registry, row.questId);
+    const definition = runtimeQuestDefinition(snapshot.content.registry, row.questId, questStageOf(snapshot, row.questId));
     if (definition === null) return [];
     const baselines = Object.fromEntries([...snapshot.questBaselines]
       .filter((baseline) => baseline.questId === row.questId)
@@ -1778,9 +1784,8 @@ function questTrackerEntries(entries: readonly QuestLogEntry[]): QuestTrackerEnt
 function personalQuestResource(snapshot: OverworldView): WorldResource | null {
   for (const quest of snapshot.quests) {
     if (quest.state !== 'active') continue;
-    const content = snapshot.content.registry.quests.get(`quest:${quest.questId}`);
-    if (content === undefined || content.retired === true) continue;
-    const definition = questDefinitionFromContent(snapshot.content.registry, content);
+    const definition = runtimeQuestDefinition(snapshot.content.registry, quest.questId, questStageOf(snapshot, quest.questId));
+    if (definition === null) continue;
     const authored = definition.world?.personalResource;
     if (authored === undefined) continue;
     const objective = definition.objectives.find(({ id }) => id === authored.objectiveId);
