@@ -349,6 +349,7 @@ import OwnPlayerContainerCellsRow from "./own_player_container_cells_table";
 import OwnPlayerIndustryRow from "./own_player_industry_table";
 import OwnPlayerPredictionRow from "./own_player_prediction_table";
 import OwnPlayerQuestBaselinesRow from "./own_player_quest_baselines_table";
+import OwnPlayerQuestRunsRow from "./own_player_quest_runs_table";
 import OwnPlayerQuestsRow from "./own_player_quests_table";
 import OwnPlayerSkillNodesRow from "./own_player_skill_nodes_table";
 import OwnPlayerSkillTracksRow from "./own_player_skill_tracks_table";
@@ -1520,6 +1521,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerQuestBaselinesRow),
+  ownPlayerQuestRuns: __table({
+    name: 'own_player_quest_runs',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPlayerQuestRunsRow),
   ownPlayerQuests: __table({
     name: 'own_player_quests',
     indexes: [

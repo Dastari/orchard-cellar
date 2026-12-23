@@ -197,10 +197,12 @@ export function questDefinition(questId: string): QuestDefinition | null {
 export function runtimeQuestDefinition(
   registry: ContentRegistry,
   questId: string,
+  /** The stage the player is in. Absent: the first one. */
+  stageId?: string,
 ): QuestDefinition | null {
   const definition = registry.quests.get(`quest:${questId}`);
   return definition === undefined || definition.retired === true
-    ? null : questDefinitionFromContent(registry, definition);
+    ? null : questDefinitionFromGraph(questGraph(registry, definition), stageId);
 }
 
 /** Resolves the owning quest for a protected artifact. A future destroy flow

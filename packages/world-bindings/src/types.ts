@@ -1094,6 +1094,9 @@ export type OwnPlayerPrediction = __Infer<typeof OwnPlayerPrediction>;
 export const OwnPlayerQuestBaselines = __t.object("OwnPlayerQuestBaselines", {});
 export type OwnPlayerQuestBaselines = __Infer<typeof OwnPlayerQuestBaselines>;
 
+export const OwnPlayerQuestRuns = __t.object("OwnPlayerQuestRuns", {});
+export type OwnPlayerQuestRuns = __Infer<typeof OwnPlayerQuestRuns>;
+
 export const OwnPlayerQuests = __t.object("OwnPlayerQuests", {});
 export type OwnPlayerQuests = __Infer<typeof OwnPlayerQuests>;
 
@@ -1463,6 +1466,30 @@ export const PlayerQuestReachPresence = __t.object("PlayerQuestReachPresence", {
 });
 export type PlayerQuestReachPresence = __Infer<typeof PlayerQuestReachPresence>;
 
+export const PlayerQuestRun = __t.object("PlayerQuestRun", {
+  id: __t.string(),
+  identity: __t.identity(),
+  questId: __t.string(),
+  run: __t.u32(),
+  startedTick: __t.u64(),
+  stage: __t.string(),
+  enteredTick: __t.u64(),
+  readyTick: __t.option(__t.u64()),
+  clockDueTick: __t.option(__t.u64()),
+  clockRemainingTicks: __t.option(__t.u64()),
+  get goals() {
+    return __t.array(QuestRunGoal);
+  },
+  get watch() {
+    return __t.array(QuestRunWatch);
+  },
+  road: __t.array(__t.string()),
+  ending: __t.option(__t.string()),
+  endedTick: __t.option(__t.u64()),
+  endedDay: __t.option(__t.u32()),
+});
+export type PlayerQuestRun = __Infer<typeof PlayerQuestRun>;
+
 export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
   id: __t.string(),
   identity: __t.identity(),
@@ -1649,6 +1676,31 @@ export const ProjectileCharge = __t.object("ProjectileCharge", {
   piercedNpcId: __t.u64(),
 });
 export type ProjectileCharge = __Infer<typeof ProjectileCharge>;
+
+export const QuestRunDays = __t.object("QuestRunDays", {
+  count: __t.u32(),
+  day: __t.u32(),
+  counted: __t.bool(),
+  from: __t.u64(),
+  seen: __t.u64(),
+});
+export type QuestRunDays = __Infer<typeof QuestRunDays>;
+
+export const QuestRunGoal = __t.object("QuestRunGoal", {
+  goalId: __t.string(),
+  baseline: __t.u64(),
+  doneTick: __t.option(__t.u64()),
+  get days() {
+    return __t.option(QuestRunDays);
+  },
+});
+export type QuestRunGoal = __Infer<typeof QuestRunGoal>;
+
+export const QuestRunWatch = __t.object("QuestRunWatch", {
+  lineId: __t.string(),
+  value: __t.u64(),
+});
+export type QuestRunWatch = __Infer<typeof QuestRunWatch>;
 
 export const QuestWorldItem = __t.object("QuestWorldItem", {
   id: __t.string(),
