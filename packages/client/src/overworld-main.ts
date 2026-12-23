@@ -4704,9 +4704,8 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'horse': return localMount(snapshot) !== null
       ? `[E] Dismount ${horseLabel(target.npc)}`
       : `[E] Ride ${horseLabel(target.npc)}`;
-    case 'boat':
+    case 'boat': {
       if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
-    {
       const helm = shipHelm.state === null || shipHelm.ship === null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot))}  [R] Anchor  `;
       if (!snapshot.shipHolds?.get(target.npc.id)) return `${helm}[E] Leave boat`;
       return `${helm}${touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo'}`;
