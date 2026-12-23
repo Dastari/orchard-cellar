@@ -13,9 +13,9 @@ const middle = (tileX: number, tileY: number) => ({ x: (tileX + 0.5) * T, y: (ti
 
 describe('machines on the ground', () => {
   it('blocks with every machine that stands up, and with nothing that lies on the ground', () => {
-    for (const { kind, engine, facings } of machines.machines.values()) for (const direction of facings) {
+    for (const { kind, engine, facings, span } of machines.machines.values()) for (const direction of facings) {
       const boxes = machineObstacles([at(kind, 5, 5, direction)], machines);
-      const flat = engine.type === 'belt' || kind === 'shaft';
+      const flat = !span && (engine.type === 'belt' || kind === 'shaft');
       expect(boxes.length > 0, kind).toBe(!flat);
       // The feet stay on the tiles the machine has: nobody is stopped beside it.
       const tiles = footprint({ ...at(kind, 5, 5, direction), spaceId: 1 }, machines);

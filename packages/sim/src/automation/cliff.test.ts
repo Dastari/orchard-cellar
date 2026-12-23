@@ -7,7 +7,7 @@ import type { ContainerSnapshot } from '../item-containers.js';
 import type { CollisionMap } from '../state.js';
 import { isLong } from './long-belt.js';
 import {
-  cliffFall, command, createWorks, emptyMachine, footprint, key, machineCatalogue, machineObstacles, machineView, offset, preview, priceOf, readShared, readWorks,
+  cliffFall, command, createWorks, emptyMachine, footprint, key, landHeights, machineCatalogue, machineObstacles, machineView, offset, preview, priceOf, readShared, readWorks,
   rotate, run, shareLayout, shareStates, step, total, writeWorks, type Direction, type Machine, type Plan, type Site, type Works,
 } from './index.js';
 
@@ -132,8 +132,9 @@ describe('a machine on a cliff', () => {
   });
 });
 
+const sender = (x: number, y: number, way: Direction, count = 5): Row => ['hopper', x, y, way, undefined, { input: wood(count) }];
+
 describe('goods over a cliff', () => {
-  const sender = (x: number, y: number, way: Direction, count = 5): Row => ['hopper', x, y, way, undefined, { input: wood(count) }];
   /** A hopper, a lift at the south of the hill, a bin above, and something that turns it from the west. */
   const lift = (gives?: 3 | 4 | 8 | 60, count = 5): Row[] => [
     sender(15, 22, 'north', count), ['test_up', 15, 21, 'north', 3], ['bin', 15, 19], ...(gives ? [[`test_source_${gives}`, 14, 21, 'east'] as Row] : [])];
@@ -186,6 +187,24 @@ describe('goods over a cliff', () => {
     expect([one(stuck, 'test_up').state, one(stuck, 'test_up').input.length, one(stuck, 'test_source_8').power]).toEqual(['output_full', 5, 0]);
     const shared = after(build(lift(8)), 3);
     expect(machineView(shared, 2, machines)).toMatchObject({ type: 'belt', state: 'working', power: { need: 8, has: 8, gives: 8 }, outputs: [{ kind: 'wood', room: 5 }] });
+  });
+});
+
+describe('chute and bucket lift of the game', () => {
+  it('carry goods down without power, and up with that of a mill', () => {
+    const down = after(build([sender(15, 19, 'south'), ['chute', 15, 20, 'south', 3], ['bin', 15, 22]]), 200);
+    expect(total(one(down, 'bin').input)).toBe(5);
+    const up = (...turned: Row[]) => after(build([sender(15, 22, 'north'), ['bucket_lift', 15, 21, 'north', 3], ['bin', 15, 19], ...turned]), 200);
+    expect([total(one(up(), 'bin').input), one(up(), 'bucket_lift').state]).toEqual([0, 'no_power']);
+    expect(total(one(up(['test_source_8', 14, 21, 'east']), 'bin').input)).toBe(5);
+    expect(machines.machines.get('bucket_lift')!.power).toBe(machines.machines.get('mill')!.power);
+  });
+  it('cost what the owner agreed to, and reach over eight steps', () => {
+    const price = (kind: string, drop: number) => Object.fromEntries(priceOf({ ...plan(kind, 15, 20, 'south'), drop }, machines).map((s) => [s.kind, s.count]));
+    expect(price('chute', 3)).toEqual({ beam: 2, iron_bar: 1, plank: 6 });
+    expect(price('bucket_lift', 3)).toEqual({ beam: 2, iron_bar: 2, copper_plate: 4, rope: 3 });
+    const cliff = (height: number) => site((x, y) => (hill(x, y) ? height : 0));
+    expect([8, 9].map((height) => error(plan('chute', 15, 20, 'south'), cliff(height)))).toEqual([null, 'too_high']);
   });
 });
 
@@ -259,6 +278,11 @@ describe('the height of a cliff, from the map', () => {
   it('is what the ground falls to the next tile', () => {
     expect([cliffFall(map(), at(40, 7), 'east'), cliffFall(map(), at(41, 7), 'west'), cliffFall(map(), at(41, 7), 'east'), cliffFall(map(), at(41, 8), 'east')]).toEqual([2, 0, 0, 4]);
     expect([cliffFall(map(), at(41, 8), 'north'), cliffFall(map(), at(40, 7), 'north'), cliffFall(map(), at(39, 7), 'east')]).toEqual([2, 0, 0]);
+  });
+  it('is known for every tile, and left out where all land is flat', () => {
+    const land = landHeights(map())!;
+    expect([land.top, land.level(at(40, 7)), land.level(at(42, 8)), land.level(at(39, 7)), land.level(at(43, 7))]).toEqual([3, 3, 0, 0, 0]);
+    expect([landHeights(map({ elevations: new Int16Array(6) })), landHeights(map({ fixedTerrainPlane: 0 }))]).toEqual([null, null]);
   });
   it('is nothing at a stair, in a cellar and on a map without heights', () => {
     const stair = { kind: 'stairs', contourLevel: 2, lowerTileX: 41, lowerTileY: 7, upperTileX: 41, upperTileY: 8, direction: 'south' } as unknown as NonNullable<CollisionMap['terrainTransitions']>[number];

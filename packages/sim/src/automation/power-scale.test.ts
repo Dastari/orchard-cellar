@@ -132,8 +132,9 @@ describe('the raised numbers of turning power', () => {
     expect(Object.fromEntries(Object.keys(BEFORE).map((kind) => [kind, number(before, kind)]))).toEqual(BEFORE);
     expect(Object.fromEntries(Object.keys(BEFORE).map((kind) => [kind, number(now, kind)])))
       .toEqual({ storm_jar: 8, waterwheel: 16, steam_engine: 32, mill: 8, sawmill: 8, press: 8, crusher: 10 });
-    // Nothing else in the game gives turning power or asks for it.
-    expect([...now.machines.values()].filter(({ engine, power }) => 'gives' in engine || power > 0).map(({ kind }) => kind).sort()).toEqual(Object.keys(BEFORE).sort());
+    // Nothing else in the game gives turning power or asks for it, but a lift that came later and takes as much as a mill.
+    expect([...now.machines.values()].filter(({ engine, power }) => 'gives' in engine || power > 0).map(({ kind }) => kind).sort()).toEqual([...Object.keys(BEFORE), 'bucket_lift'].sort());
+    expect(now.machines.get('bucket_lift')!.power).toBe(8);
     // One rope carries a water wheel and a half.
     expect(now.machines.get('rope_drive')!.engine).toMatchObject({ carries: 24 });
   });

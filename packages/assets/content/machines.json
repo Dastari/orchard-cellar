@@ -238,6 +238,206 @@
     }
   },
   {
+    "id": "machine:bucket_lift",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Bucket Lift",
+    "description": "Lifts goods up a cliff with turning power at its foot",
+    "order": 125,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 2
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        }
+      ]
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "span": {
+      "kind": "cliff",
+      "up": true,
+      "reach": 8,
+      "cost": {
+        "tiles": 1,
+        "items": [
+          {
+            "item": "item:copper_plate",
+            "count": 1
+          },
+          {
+            "item": "item:rope",
+            "count": 1
+          }
+        ]
+      }
+    },
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_bucket_lift",
+      "icon": "automation_bucket_lift_icon"
+    }
+  },
+  {
+    "id": "machine:chute",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Chute",
+    "description": "Slides goods down a cliff, without any power",
+    "order": 122,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 2
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "span": {
+      "kind": "cliff",
+      "reach": 8,
+      "cost": {
+        "tiles": 1,
+        "items": [
+          {
+            "item": "item:plank",
+            "count": 2
+          }
+        ]
+      }
+    },
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8
+    },
+    "look": {
+      "asset": "automation_chute",
+      "icon": "automation_chute_icon"
+    }
+  },
+  {
     "id": "machine:crusher",
     "kind": "machine",
     "schemaVersion": 1,
