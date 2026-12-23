@@ -37,6 +37,8 @@ describe('SpellHand', () => {
   });
   it('names a spell and its Mana, and never mistakes an item for one', () => {
     expect(spellLabel(known[0]!.row)).toBe('Firebolt · 12 Mana');
+    expect([spellLabel(spells.get('frost_shard')!, 'Charged Dust'), spellLabel(spells.get('ward')!, 'Moon Powder')])
+      .toEqual(['Frost Shard · 14 Mana · 1 Charged Dust for 20 casts', 'Ward · 20 Mana · 1 Moon Powder']);
     expect([spellOfKind(spellStack('fire').itemKind), spellOfKind('wood'), spellOfKind(undefined)]).toEqual(['fire', null, null]);
   });
 });

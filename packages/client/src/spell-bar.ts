@@ -15,6 +15,11 @@ export interface CasterState {
   readonly trained?: ReadonlyMap<string, number>;
   readonly carried: readonly CarriedFocus[];
   readonly offHand: ItemStack | null | undefined;
+  /** Casts left in the ingredient opened for a spell. */
+  readonly opened?: ReadonlyMap<string, number>;
+  /** Inside a delve no ingredient is asked for. */
+  readonly delve?: boolean;
+  readonly itemName?: (itemKind: string) => string;
 }
 
 /** The learned spells as the hotbar shows them. The staff or wand is chosen by the server's own rule. */
@@ -27,9 +32,12 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
   for (const { spell, learned, slot, readyTick, cooldownTicks } of rows) {
     const row = book.spells.get(spell);
     if (!learned || !row) continue;
-    const left = Number(readyTick - state.tick);
+    const left = Number(readyTick - state.tick), ingredient = state.delve ? undefined : row.price.ingredient;
+    const kind = ingredient?.item.slice('item:'.length);
+    const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
     entries.push({
-      spell, row, slot, lack: !focus ? 'tool' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
+      spell, row, slot, lack: !focus ? 'tool' : uses === 0 ? 'item' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
+      ...(kind === undefined ? {} : { uses, ingredient: state.itemName?.(kind) ?? kind }),
       cooldown: left > 0 ? { fraction: Math.min(1, left / Math.max(1, cooldownTicks)), seconds: left / TICKS_PER_SECOND } : null,
     });
   }
@@ -138,6 +146,7 @@ export class SpellCaster {
     if (again || !entry) return;
     const { name, target } = entry.row;
     if (entry.lack === 'tool') this.deps.tell('You need a staff or wand. A staff also needs an empty off hand');
+    else if (entry.lack === 'item') this.deps.tell(`${name} needs ${entry.ingredient}`);
     else if (entry.lack === 'mana') this.deps.tell(`Not enough Mana for ${name}`);
     else if (target.kind !== 'self' && target.kind !== 'chosen') this.request = { spell };
     else if (entry.cooldown) this.deps.tell(`${name} is not ready yet`);

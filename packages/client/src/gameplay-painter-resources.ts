@@ -1,3 +1,5 @@
+import { spriteCover } from '@orchard/engine/player-cover';
+import type { LoadedAsset } from '@orchard/ui';
 import { resourceVisualState } from './resource-visual-state.js';
 import { MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -198,9 +200,15 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       weatherVisualTick,
       Math.imul(resource.tileX, 73_856_093) ^ Math.imul(resource.tileY, 19_349_663),
     );
+    const shapeOf = (tree: LoadedAsset): string => definition.visual.kind === 'tree' ? treeVariantFrame(tree, resource.tileX, resource.tileY) : 'base';
     enqueueWorldDepth(resourceX, resourceY, {
       footY: resourceY,
       tie: `resource:${resource.id}`,
+      // The same picture as `draw` below.
+      ...(definition.visual.kind !== 'fish' && { cover: () => {
+        const drawn = authoredResourceVisual(art, resolvedVisual, 'mature', miningClassFromWire(resource.miningClass, resource.spaceId), resource.richness);
+        return drawn === null ? undefined : spriteCover(drawn.asset, shapeOf(drawn.asset), 0, resourceX, resourceY, visualScale);
+      } }),
       draw: () => {
         if (object !== undefined && snapshot.content.registry.definitions.has(objectId)) {
           const stage = object.components.states?.stage;
@@ -256,8 +264,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         }
         const shaking = (treeShakeRemaining.get(resource.id) ?? 0) > 0;
         const shakeX = shaking ? (effectPhase < 2 ? -1 : 1) : 0;
-        const tree = definition.visual.kind === 'tree' ? authoredResourceVisual(art, resolvedVisual)?.asset : undefined;
-        const shape = tree === undefined ? 'base' : treeVariantFrame(tree, resource.tileX, resource.tileY);
+        const tree = authoredResourceVisual(art, resolvedVisual)?.asset, shape = tree === undefined ? 'base' : shapeOf(tree);
         // A stump does not bend in the wind.
         const [swayX, swayY] = resource.depleted ? [0, 0] : sway;
         drawAuthoredResourceVisual(

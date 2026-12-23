@@ -200,7 +200,7 @@
     "prop_willow_coil": { "line": 0, "height": 2, "feet": [[-6, -9, 6, 0]] },
     "prop_willow_crane": { "line": 0, "height": 87, "feet": [[-20, -20, 20, 6]] },
     "prop_willow_crook_lamp": { "line": 0, "height": 13, "feet": [[-3, -8, 1, 1]] },
-    "prop_willow_dead_oak": { "line": 0, "height": 76, "feet": [[-9, -8, 9, 1]] },
+    "prop_willow_dead_oak": { "line": 0, "height": 76, "feet": [[-14, -8, 12, 1]] },
     "prop_willow_dolphin": { "line": 0, "height": 10, "feet": [[-4, -8, 4, 1]] },
     "prop_willow_fish_rack": { "line": 0, "height": 21, "feet": [[-23, -9, 23, 0]] },
     "prop_willow_fountain": { "line": 0, "height": [49, 37], "feet": [[-34, -23, 34, -2], [-24, -35, 24, 7]] },
