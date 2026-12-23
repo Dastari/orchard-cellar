@@ -38,7 +38,7 @@ export interface AuthoredSpacePortalPromptResolution {
   readonly prompt: string | null;
 }
 
-/** Resolves the prompt for a static authored indoor threshold. Dynamic home,
+/** Resolves the prompt for a static authored indoor threshold or stair. Dynamic home,
  * cellar and homestead portals retain their dedicated ownership-aware flows.
  * A stale row or incomplete/ambiguous active space graph is marked authored
  * but returns no prompt so targeting can fail closed. */
@@ -76,6 +76,11 @@ export function authoredSpacePortalPrompt(
     || (from.generator === 'delve_lobby' && to.generator === 'island')) {
     const label = authoredSpaceLabel(from.name);
     return { authored: true, prompt: label === null ? null : `Leave ${label}` };
+  }
+  // From one floor of a house to the next.
+  if (from !== to && from.environment === 'indoor' && to.environment === 'indoor' && from.generator === 'room_plan' && to.generator === 'room_plan') {
+    const label = authoredSpaceLabel(to.name);
+    return { authored: true, prompt: label === null ? null : `Go to ${label}` };
   }
   return { authored: true, prompt: null };
 }

@@ -11,7 +11,9 @@ export function roomThingBoxes(registry: ContentRegistry, plan: RoomPlan): reado
   return (plan.things ?? []).flatMap(({ object, at: [x, y] }) => {
     const components = registry.objects.get(object)?.components, asset = components?.sprite?.asset;
     if (components?.collision?.blocksMovement !== true || asset === undefined) return [];
-    return (objectBounds(asset)?.feet ?? []).map(([left, top, right, bottom]): Box => [x + left, y + top, x + right, y + bottom]);
+    // Older furniture states its base in its own row.
+    const [half, depth] = components?.furniture ?? [], base: readonly Box[] = typeof half === 'number' && typeof depth === 'number' ? [[-half, -depth, half, 0]] : [];
+    return (objectBounds(asset)?.feet ?? base).map(([left, top, right, bottom]): Box => [x + left, y + top, x + right, y + bottom]);
   });
 }
 /** Floor this narrow is closed, beside a thing and behind it: the feet of a player are 8 wide and 6 deep, and with less than four pixels
