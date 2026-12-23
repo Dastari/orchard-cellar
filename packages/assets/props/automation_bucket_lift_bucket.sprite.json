@@ -1,0 +1,59 @@
+{
+  "name": "automation_bucket_lift_bucket",
+  "category": "props",
+  "size": [
+    10,
+    10
+  ],
+  "anchor": [
+    5,
+    9
+  ],
+  "frames": {
+    "idle": [
+      [
+        "..........",
+        "..........",
+        ".00000000.",
+        ".03333330.",
+        ".05444220.",
+        ".05411220.",
+        ".05166120.",
+        "..041120..",
+        "..000000..",
+        ".........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "idle": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2a0d1c",
+    "1": "#3d1426",
+    "2": "#b04a30",
+    "3": "#fff6e2",
+    "4": "#f7ab6a",
+    "5": "#ffdca6",
+    "6": "#2b2c46"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "automation_bucket_lift_bucket.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/automation_bucket_lift_bucket.hd2.png"
+}

@@ -7,6 +7,7 @@
  * icon `props/item_<name>.sprite.json`: the drawing at half size in its own colours, for screens that show the native
  * art. The drawing itself goes beside it as detail art. A `machine` row names both in its `look`.
  * `rope_drive` and `shaft_trestle` stand in two places. The trestle has two more drawings, for one tile of water and for its posts.
+ * `chute` and `bucket_lift` go over a cliff. The first drawing is that of the first foot: the head of the chute, the foot of the lift.
  * `storm_jar` comes from the spellbook's folder with a small icon of its own. `lodestone`, `lodestone_sand` and so on come from the spellbook's folder and become `props/prop_<name>`.
  */
 import { existsSync } from 'node:fs';
@@ -82,6 +83,8 @@ async function add(asset: string, source: string, detail: string, settings: (dra
 const SPANS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   rope_drive: { '': 'rope_wheel', _icon: 'new/automation_rope_drive_icon' },
   shaft_trestle: { '': 'trestle_end', _span: 'trestle_span', _pile: 'trestle_pile', _icon: 'new/automation_shaft_trestle_icon' },
+  chute: { '': 'chute_head', _head_side: 'chute_head_side', _run: 'chute_run', _foot: 'chute_foot', _icon: 'new/automation_chute_icon' },
+  bucket_lift: { '': 'lift_foot', _head: 'lift_head', _head_side: 'lift_head_side', _run: 'lift_run', _bucket: 'lift_bucket', _icon: 'new/automation_bucket_lift_icon' },
 };
 const placement = { layer: 'object', builderAvailable: false };
 for (const name of names) {
@@ -100,7 +103,7 @@ for (const name of names) {
   const spans = SPANS[name];
   if (spans !== undefined) {
     for (const [part, drawing] of Object.entries(spans)) await add(`automation_${name}${part}`, join(art, 'out/powerland', drawing), 'machines', () => ({
-      placement: { ...placement, footprint: [1, 1], blocksMovement: part === '' },
+      placement: { ...placement, footprint: [1, 1], blocksMovement: ['', '_head', '_head_side', '_foot'].includes(part) },
     }));
     continue;
   }
