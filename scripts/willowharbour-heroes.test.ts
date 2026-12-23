@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, createEmptyMapDocument, HEARTH_ISLANDS, isClockLampAsset, mapObjectCollisionObstacles, migrateMapDocumentV2, normalizeMapDocumentV3, objectBounds, surveyMapDocument, terrainPlacementRefusal, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
 import { chunkMapRecordsReach } from '../packages/engine/src/chunk-map-records.js';
 import { buildHero, groundMark, heroPieces, type HeroArt, type HeroFacts } from './willowharbour-village/heroes.js';
-import { CHANGES, parseOptions } from './willowharbour-village/publish.js';
+import { CHANGES, parseOptions, sameMap } from './willowharbour-village/publish.js';
 
 const PLACES = ['green', 'harbour'] as const, facts = Object.fromEntries(PLACES.map(place => [place, JSON.parse(readFileSync(new URL(`./willowharbour-village/heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts])) as Record<(typeof PLACES)[number], HeroFacts>;
 const old = (name: string): MapPrefabDocumentV2 => ({
@@ -46,6 +46,12 @@ describe('the hero places of Willowharbour', () => {
     expect(() => buildHero({ ...map, cells: { ...map.cells, '180,384': { surface: 'sand', biome: 'beach' } } }, ready, art, 'art')).toThrow('is not the one it was drawn on');
     expect(() => buildHero({ ...map, objects: map.objects.filter(({ id }) => id !== 'thing-0') }, ready, art, 'art')).toThrow('0 pieces building_cf_hearth_inn stand at 165,389');
     expect(() => buildHero(buildHero(map, ready, art, 'art').document, ready, art, 'art')).toThrow('is already built');
+  });
+
+  it('is undone after the undo of a later place, which gives its map a higher number, and not after any other change', () => {
+    const map = village(facts.green), registry = bootstrapContentRegistry(), text = (document: MapDocumentV3) => JSON.stringify(document);
+    expect(sameMap(text({ ...map, revision: map.revision + 2 }), text(map), registry)).toBe(true);
+    expect(sameMap(text({ ...map, objects: map.objects.slice(1) }), text(map), registry)).toBe(false);
   });
 
   it('is published like every other change', async () => {
