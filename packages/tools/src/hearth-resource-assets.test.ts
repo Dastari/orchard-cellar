@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, '../../..');
 it('preserves complete native gathering crops and aligns their opaque contact baseline', async () => {
   for (const [name, rect, anchor] of [
     ['basalt',[0,112,32,32],[16,23]], ['cinder',[16,16,16,32],[8,29]],
-    ['emberglass',[0,16,16,32],[8,29]], ['ashwood',[0,0,48,64],[25,52]],
+    ['emberglass',[0,16,16,32],[8,29]], // The ashwood tree is our own drawing since 0.103.0, in all its growth states.
   ] as const) {
     const asset = JSON.parse(await readFile(resolve(root, `packages/assets/props/resource_cf_hearth_${name}.sprite.json`), 'utf8')) as AssetSource;
     const source = decodePng(await readFile(resolve(root, asset.sourcePath!)));
