@@ -526,6 +526,8 @@ const spawnReadiness = new SpawnReadinessGate();
 const furnitureMoves = new FurnitureMoveController((...args) => network.moveHearthFurniture(...args));
 const objectPresentations = new LiveObjectPresentationCache(() => { networkDirty = true; });
 const farmMiniatures = new FarmMiniatures();
+/** The ground under farms that show their picture, as the painter found it last. */
+let farmGround: ReadonlySet<string> = new Set();
 const authoredActionArt = new AuthoredActionArt(() => { networkDirty = true; });
 const GENERAL_CHAT_CHANNEL_ID = 1n;
 const chatOverlay = new ChatOverlay(
@@ -5536,6 +5538,7 @@ function renderFrame(alpha = 1): void {
           weatherVisualTick * AUTHORITY_TICK_MS,
           renderWeather.wind,
           renderWeather.windDirectionX,
+          farmGround,
         );
         renderItems += drawInsetGround(
           context,
@@ -5636,7 +5639,7 @@ function renderFrame(alpha = 1): void {
   const painter = prepareGameplayPainter(painterInput);
   renderItems = painter.renderItems;
   const painterContext = { ...painterInput, ...painter, horseAnimationFrame: 0 };
-  const { farmGround } = enqueueGameplayDecorations(painterContext);
+  ({ farmGround } = enqueueGameplayDecorations(painterContext));
   farmMiniatures.work();
   enqueueGameplayResources({ ...painterContext, farmGround });
   enqueueGameplayProjectiles(painterContext);
