@@ -38,6 +38,8 @@ export interface TerrainArray {
   readonly hearthLobbyFloorThresholdY?: number;
   /** Authored interior materials: 0 rustic wood, 1 townhouse parquet, 2 stone, 3 planting soil. */
   readonly hearthInteriorFloorStyles?: Uint8Array;
+  /** Rooms of any shape; the ground cache paints floors and walls straight from it. */
+  readonly roomPlan?: import('@orchard/sim/room-plan').RoomPlan;
   readonly defaultCliffFamily?: string;
   /** Space-wide projection contract. Per-cell cliff families select artwork;
    * they must not change the map's datum, projection, or collision plane. */

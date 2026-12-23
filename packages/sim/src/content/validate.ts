@@ -22,6 +22,7 @@ import { machineDefinitionIssues } from './machine-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
+import { roomPlanProblems } from '../room-plan.js';
 
 export const MAX_CONTENT_DEFINITION_BYTES = 64 * 1024;
 export const MAX_CONTENT_PACK_BYTES = 8 * 1024 * 1024;
@@ -650,6 +651,11 @@ function validateWorldDefinition(
       });
     }
 
+    if ((definition.generator === 'room_plan') !== (definition.roomPlan !== undefined)) {
+      invalid('a room_plan space needs a plan, and only it may have one', 'roomPlan');
+    } else if (definition.roomPlan !== undefined) {
+      for (const problem of roomPlanProblems(definition.roomPlan, definition.sizeTiles)) invalid(problem, 'roomPlan');
+    }
     if (definition.generator === 'village_interior' && interior === undefined) {
       invalid('village interior spaces require authored interior metadata', 'hearthInterior');
     } else if (definition.generator !== 'village_interior' && interior !== undefined) {

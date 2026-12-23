@@ -88,6 +88,48 @@
    "width": 24
   }
  },
+ "static:65518:room_plan/bootstrap": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:7e3a10da5fedcc00017790194984324b33a721195e90d765869c6fb49dfa7d25",
+   "blocked": "sha256:eb3a8dbc1ab829a41fcf3160049951acff77047cc2f9753f14a44e7575eb3abe",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:145bc1fbe369d446b5825b97c3ae4409fe8f7342627c98d1bb9363de9cf34ec9",
+   "dirtTerraces": "sha256:145bc1fbe369d446b5825b97c3ae4409fe8f7342627c98d1bb9363de9cf34ec9",
+   "elevations": "sha256:f9f75b02f43f90d7b90dc01068d9025c5f1c5adbb7f77b4271b743fba4905b03",
+   "generator": "room_plan",
+   "height": 48,
+   "horseJumpableTerrain": "sha256:48b9771b97a486cb06e023109669ab84b585375c78276d2d5ad433549e7d32d2",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:4f3d1293fa002259f404410b2d3553b594fbc5aec390a4b0a3e49b8f7f089c94",
+   "seed": 1234,
+   "spaceId": 65518,
+   "version": 7,
+   "width": 48
+  }
+ },
+ "static:65518:room_plan/registry": {
+  "cachedIdentity": true,
+  "terrain": {
+   "baseDatum": 0,
+   "biomes": "sha256:7e3a10da5fedcc00017790194984324b33a721195e90d765869c6fb49dfa7d25",
+   "blocked": "sha256:eb3a8dbc1ab829a41fcf3160049951acff77047cc2f9753f14a44e7575eb3abe",
+   "defaultCliffFamily": "stone_1",
+   "dirtCliffRoles": "sha256:145bc1fbe369d446b5825b97c3ae4409fe8f7342627c98d1bb9363de9cf34ec9",
+   "dirtTerraces": "sha256:145bc1fbe369d446b5825b97c3ae4409fe8f7342627c98d1bb9363de9cf34ec9",
+   "elevations": "sha256:f9f75b02f43f90d7b90dc01068d9025c5f1c5adbb7f77b4271b743fba4905b03",
+   "generator": "room_plan",
+   "height": 48,
+   "horseJumpableTerrain": "sha256:48b9771b97a486cb06e023109669ab84b585375c78276d2d5ad433549e7d32d2",
+   "projectionStyle": "raised",
+   "roomPlan": "sha256:4f3d1293fa002259f404410b2d3553b594fbc5aec390a4b0a3e49b8f7f089c94",
+   "seed": 1234,
+   "spaceId": 65518,
+   "version": 7,
+   "width": 48
+  }
+ },
  "static:65533:marlow_tent/bootstrap": {
   "cachedIdentity": true,
   "terrain": {

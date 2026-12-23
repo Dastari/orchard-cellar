@@ -97,7 +97,7 @@ import {
   AUTHORITY_TICKS_PER_DAY,
   SUPPORTED_CONTENT_KINDS,
   AUTHORITY_HZ,
-  hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile,
+  hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile, roomPlanRescueTile,
   hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments,
   hearthFurnitureStateWithSupport, type HearthFurniturePlacement,
   hearthFurnitureDefinition, planHearthSeating,
@@ -14749,7 +14749,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
         );
       }
       // Village rooms are redesigned between releases; nobody should wake up inside a new wall.
-      const doormat = hearthInteriorRescueTile(contentRegistry(ctx), connectedPosition);
+      const doormat = hearthInteriorRescueTile(contentRegistry(ctx), connectedPosition)
+        ?? roomPlanRescueTile(contentRegistry(ctx), connectedPosition);
       if (doormat !== null) {
         teleportPlayer(
           ctx,
