@@ -728,6 +728,12 @@ export const LiveMapRevision = __t.object("LiveMapRevision", {
 });
 export type LiveMapRevision = __Infer<typeof LiveMapRevision>;
 
+export const LiveMapWords = __t.object("LiveMapWords", {
+  revision: __t.u32(),
+  words: __t.string(),
+});
+export type LiveMapWords = __Infer<typeof LiveMapWords>;
+
 export const MagicCast = __t.object("MagicCast", {
   id: __t.u64(),
   owner: __t.identity(),
