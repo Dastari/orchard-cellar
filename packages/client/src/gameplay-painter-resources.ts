@@ -1,3 +1,4 @@
+import { spriteCover } from '@orchard/engine/player-cover';
 import { resourceVisualState } from './resource-visual-state.js';
 import { MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -5,9 +6,10 @@ import { naturalObjectId } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
 import { runtimeItemDefinition, runtimeItemHasTag, runtimeResourceDefinition, runtimeIsRecoverableProjectileItem } from '@orchard/sim/content/runtime';
 import { cropGrowthAt } from '@orchard/sim/crops';
+import { resourceIsOpen } from '@orchard/sim/wild-plants';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
-import { drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
+import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { treeSwayOffset } from '@orchard/engine/weather-effects';
@@ -194,6 +196,11 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     enqueueWorldDepth(resourceX, resourceY, {
       footY: resourceY,
       tie: `resource:${resource.id}`,
+      // The same picture as `draw` below. A tree with several shapes gives the frame of its shape instead of 'base'.
+      ...(definition.visual.kind !== 'fish' && { cover: () => {
+        const drawn = authoredResourceVisual(art, resolvedVisual, 'mature', miningClassFromWire(resource.miningClass, resource.spaceId), resource.richness);
+        return drawn === null ? undefined : spriteCover(drawn.asset, 'base', 0, resourceX, resourceY, visualScale);
+      } }),
       draw: () => {
         if (object !== undefined && snapshot.content.registry.definitions.has(objectId)) {
           const stage = object.components.states?.stage;
@@ -221,6 +228,13 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         }
         if (definition.interaction.mode === 'gather') {
           if (resource.depleted) return;
+          if (definition.wild !== undefined) {
+            // A wild herb is the grown plant of its crop. Closed, it looks like the plant before it opens.
+            drawOverworldCrop(context, art, resolvedVisual.asset.slice('crop_cf_'.length),
+              resourceIsOpen(snapshot.content.registry, resource, renderAuthorityTick + cropCalendarOffsetForSnapshot(snapshot)) ? 3 : 2,
+              resourceX, resourceY, cameraX, cameraY, scale * visualScale);
+            return;
+          }
           drawAuthoredResourceVisual(
             context, art, resolvedVisual, 'mature', resourceX, resourceY,
             cameraX, cameraY, scale * visualScale,

@@ -31,7 +31,7 @@ export class TalkScreen implements ContentPage {
   /** The draft, as soon as the content of the world has been read and checked. People and what they say are one draft. */
   get session(): TalkSession | null {
     const { controller } = this.app, live = controller.liveAdapter(); if (live === null || studioLiveContentSnapshot(live).mode !== 'ready') return null;
-    const { role } = controller.session.snapshot(), access = ['/author/dialogue', '/author/npcs'].map(path => controller.tools.resolve(path, role)?.access ?? 'hidden'), model = studioPeopleModel(controller, access.includes('write') ? 'write' : access.includes('read_only') ? 'read_only' : 'hidden');
+    const { role } = controller.session.snapshot(), access = ['/author/dialogue', '/author/npcs', '/author/quests'].map(path => controller.tools.resolve(path, role)?.access ?? 'hidden'), model = studioPeopleModel(controller, access.includes('write') ? 'write' : access.includes('read_only') ? 'read_only' : 'hidden');
     if (this.#session?.model !== model) this.#session = new TalkSession(model, () => { this.news = null; this.app.refresh(); });
     return this.#session;
   }
@@ -58,6 +58,8 @@ export class TalkScreen implements ContentPage {
   /** What is typed goes into the draft a moment later, when other things may have changed in it. */
   #now(talk: Talk): Talk { return this.session?.talk(talk.id) ?? talk; }
   settle(): void { this.#fields.settle(); }
+  /** A changed talk can leave a quest that nobody can take. */
+  unready() { return this.app.quests.unready(); }
   /** Changes that the game would not read are not taken, and say why. */
   #change(name: string, values: readonly SupportedContentDefinition[], more = false): boolean {
     const session = this.session!; try { return session.change(name, values.map(value => parseContentDefinition(value.kind, value)), { more }); } catch (error: unknown) { session.error = error instanceof Error ? error.message : String(error); this.app.refresh(); return false; }
@@ -68,7 +70,7 @@ export class TalkScreen implements ContentPage {
     if (!session || !person || !talk) return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.text('The people are on their way.')]);
     this.personId = person.id; const letter = letterOf(talk, this.#letter) ?? letterOf(talk, talk.initialNodeId) ?? talk.nodes[0]!; this.#letter = letter.id; if (!letter.choices.some(({ id }) => id === this.#answer)) this.#answer = null;
     const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 780), trying = this.job === 'try', left = trying ? Math.min(260, all - 378) : Math.round(all * .48), right = all - left - 8, body = Math.min(deep - 64, 380), quests = session.questsOf(person, talk), faults = this.#faults(session, person, talk, quests);
-    const face: UiStudioPictureSource = () => app.pictures.person(person.actorAsset), page = this.#page(session, person, talk, letter, quests, faults);
+    const face: UiStudioPictureSource = () => app.pictures.somebody(person), page = this.#page(session, person, talk, letter, quests, faults);
     const windows = trying ? this.#trying(person, talk, quests, face, left - 50, body) : [this.#letterWindow(person, talk, letter, face, left - 50, body),
       ui.window({ id: 'talk.page', title: page.title, frame: this.job === 'talk' || page.close ? 'letter' : this.job === 'shop' ? 'crate' : 'window', ...(page.close ? { onClose: page.close } : {}), layout: { width: uiFixed(right - 50), height: uiFixed(body), gap: 4 }, children: page.children })];
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
@@ -77,7 +79,7 @@ export class TalkScreen implements ContentPage {
     ]);
   }
   #scroll(children: UiElement[]): UiElement { return ui.scrollArea({ width: 'grow', height: 'grow', gap: 4 }, children); }
-  #face(person: NpcContentDefinition): UiStudioPictureSource { return () => this.app.pictures.person(person.actorAsset); }
+  #face(person: NpcContentDefinition): UiStudioPictureSource { return () => this.app.pictures.somebody(person); }
 
   // ---------- the letter ----------
   #letterWindow(person: NpcContentDefinition, talk: Talk, letter: Letter, face: UiStudioPictureSource, width: number, body: number): UiElement {

@@ -203,6 +203,7 @@ export * from './village-order-milestones.js';
 
 export * from './hearth-seal-exchange.js';
 export * from './hearth-resource-sites.js';
+export * from './wild-plants.js';
 
 export * from './hearth-resource-respawn.js';
 
@@ -249,6 +250,7 @@ export * from './content/world-rules-definition.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
 export * from './content/spell-definition.js';
+export * from './content/place-definition.js';
 export * from './content/gear-catalogue.js';
 export * from './item-gear.js';
 export * from './content/runtime-traversal.js';

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { TerrainArray } from './terrain-array.js';
 import { registerWebGLWorldBackend, unregisterWebGLWorldBackend } from './webgl/hooks.js';
 import type { WebGLWorldPassBackend } from './webgl/world-pass-webgl.js';
 import {
@@ -8,6 +9,7 @@ import {
   terrainCutawayOverlapsRect,
   terrainCutawayReceiverOccludes,
   terrainCutawayStippleCoverage,
+  terrainLevelsOver,
   type TerrainCutawayFocus,
 } from './terrain-cutaway.js';
 
@@ -72,5 +74,15 @@ describe('local-player terrain cutaway', () => {
       drawWithTerrainCutaway(context, mask, draw);
       expect(withCutaway).toHaveBeenCalledWith(mask, draw); expect(draw).toHaveBeenCalledOnce();
     } finally { unregisterWebGLWorldBackend(context); }
+  });
+
+  it('counts the steps of a hill that lie over somebody behind it', () => {
+    const width = 8, height = 24, elevations = new Int8Array(width * height), row = (tileY: number, level: number) => elevations.fill(level, tileY * width, (tileY + 1) * width);
+    // Five sheer steps from row 12, and one low step in the last rows.
+    for (let tileY = 12; tileY < 18; tileY += 1) row(tileY, 5);
+    row(23, 1);
+    const terrain = { width, height, elevations } as unknown as TerrainArray;
+    const levels = (tileY: number): number => terrainLevelsOver(terrain, 40, (tileY + 1) * 16, 0);
+    expect([levels(11), levels(5), levels(22), levels(19)]).toEqual([5, 1, 1, 1]);
   });
 });

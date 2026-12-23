@@ -1,4 +1,4 @@
-import { footObstacles, objectBounds, tileObstacle, type ObjectBounds } from '../object-bounds.js';
+import { footObstacles, LOW_OBJECTS, objectBounds, tileObstacle, type ObjectBounds } from '../object-bounds.js';
 import type { CollisionObstacle } from '../state.js';
 import type { MachineCatalogue } from './catalogue.js';
 import type { Machine, Plan } from './model.js';
@@ -15,9 +15,13 @@ export function machineAnchor(p: Placed, catalogue: MachineCatalogue) {
 }
 /** Where a machine stands on the ground. Null for what lies on it, such as belts and shafts. */
 export function machineBounds(p: Placed, catalogue: MachineCatalogue): ObjectBounds | null {
+  const drawing = standingDrawing(p, catalogue);
+  return drawing === null ? null : objectBounds(drawing);
+}
+/** The drawing a machine stands with, if it has a foot area. */
+function standingDrawing(p: Placed, catalogue: MachineCatalogue): string | null {
   const look = catalogue.machines.get(p.kind)?.definition.look?.asset;
-  return look !== undefined ? objectBounds(look)
-    : objectBounds(`automation_${p.kind}_${p.direction}`) ?? objectBounds(`automation_${p.kind}`);
+  return (look !== undefined ? [look] : [`automation_${p.kind}_${p.direction}`, `automation_${p.kind}`]).find((name) => objectBounds(name) !== null) ?? null;
 }
 /**
  * What the machines of a workshop block, for everybody: the server and the client's prediction both add these boxes to
@@ -26,10 +30,10 @@ export function machineBounds(p: Placed, catalogue: MachineCatalogue): ObjectBou
  */
 export function machineObstacles(machines: readonly Pick<Machine, 'kind' | 'tileX' | 'tileY' | 'direction'>[], catalogue: MachineCatalogue): CollisionObstacle[] {
   return machines.flatMap((m): readonly CollisionObstacle[] => {
-    const bounds = machineBounds(m, catalogue);
-    if (bounds !== null) {
+    const drawing = standingDrawing(m, catalogue);
+    if (drawing !== null) {
       const { middle, bottom } = machineAnchor(m, catalogue);
-      return footObstacles(bounds.feet, (middle - 8) / 16, bottom / 16 - 1);
+      return footObstacles(objectBounds(drawing)!.feet, (middle - 8) / 16, bottom / 16 - 1, LOW_OBJECTS.has(drawing));
     }
     const spec = catalogue.machines.get(m.kind);
     if (spec?.engine.type === 'belt' || spec?.engine.type === 'shaft') return [];

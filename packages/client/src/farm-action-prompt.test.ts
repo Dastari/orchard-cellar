@@ -27,6 +27,15 @@ describe('farm action prompt', () => {
     })).toBe('Strawberry already watered');
   });
 
+  it('says where a herb wants to stand, and why a night crop waits', () => {
+    const seed = { ...BASE, selectedTool: null, seedSelected: true };
+    expect(farmActionPrompt({ ...seed, seedRefusal: 'crop_needs_darkness' })).toBe('Plant this in your cellar, without light');
+    expect(farmActionPrompt({ ...seed, seedRefusal: 'crop_needs_daylight', underground: true })).toBe('This needs daylight');
+    expect(farmActionPrompt({ ...seed, seedRefusal: null })).toBe('[F] Plant seeds');
+    expect(farmActionPrompt({ ...BASE, selectedTool: null, cropName: 'Moonwort', cropWatered: true, cropAsleep: true })).toBe('Moonwort grows only at night');
+    expect(farmActionPrompt({ ...BASE, selectedTool: 'cultivate', underground: true })).toBe('[F] Level the soil');
+  });
+
   it('retains passive crop status when no farm tool action takes priority', () => {
     expect(farmActionPrompt({
       ...BASE,

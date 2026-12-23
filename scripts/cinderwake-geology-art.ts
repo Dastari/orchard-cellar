@@ -289,30 +289,6 @@ export function geologyAssets() {
         return curl > 1.28 ? "p" : curl > 0.92 ? "o" : curl > -0.76 ? "n" : "m";
       }),
     );
-  const masks = JSON.parse(
-    readFileSync(
-      new URL(
-        "../packages/assets/tiles/tile_cf_volcanic_cliff.tile.json",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  ).frames.base as string[][];
-  const cliffs = masks.map((frame, i) =>
-    grid(16, (x, y) => {
-      const value = frame[y]![x]!;
-      if (value === ".") return ".";
-      if (value === "2") return "A";
-      if (i >= 6 && i < 15) {
-        const row = Math.floor(i / 3) - 2;
-        if (i % 3 !== 1 && (x === 4 || x === 11)) return "a";
-        if (row === 2 && y >= 11 + Math.floor(Math.abs(x - 8) / 3))
-          return y === 11 ? "d" : "a";
-        return column(x, y, row);
-      }
-      return "abAefh"[Number(value)]!;
-    }),
-  );
   for (const hot of [false, true])
     for (let i = 8; i < 64; i++)
       frames.push(
@@ -353,7 +329,7 @@ export function geologyAssets() {
     const used = new Set(base.flat().join(""));
     return {
       name,
-      category: name === tile || name === cliff ? "tiles" : "props",
+      category: name === tile ? "tiles" : "props",
       size: [size, size],
       anchor,
       frames: { base },
@@ -388,7 +364,6 @@ export function geologyAssets() {
       [48, 80],
       Array.from({ length: 32 }, (_, i) => skerry(i)),
     ),
-    asset(cliff, 16, [8, 15], cliffs),
     asset(
       surf,
       96,

@@ -162,6 +162,8 @@ export interface ObjectFarmingComponent {
   readonly seasonProtection?: 'homestead';
   /** A kept beehive: bees fill one comb per interval until it is full. */
   readonly beehive?: { readonly produce: ItemDefinitionId; readonly ticksPerComb: number; readonly capacity: number };
+  /** Stands in a cellar and grows one piece per interval until it is full. Nobody has to learn anything for it. */
+  readonly crystalBed?: { readonly produce: ItemDefinitionId; readonly ticksPerPiece: number; readonly capacity: number };
 }
 
 interface ObjectDamageableRewards {
@@ -871,9 +873,10 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
     ? undefined : array(components.furniture, '$.components.furniture');
   const irrigation = farming?.irrigation === undefined ? undefined : record(farming.irrigation, '$.components.farming.irrigation');
   const beehive = farming?.beehive === undefined ? undefined : record(farming.beehive, '$.components.farming.beehive');
+  const crystalBed = farming?.crystalBed === undefined ? undefined : record(farming.crystalBed, '$.components.farming.crystalBed');
   if (farming !== undefined) {
-    if (Object.keys(farming).some((key) => key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive')
-      || (irrigation === undefined && farming.seasonProtection === undefined && beehive === undefined)) {
+    if (Object.keys(farming).some((key) => key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive' && key !== 'crystalBed')
+      || (irrigation === undefined && farming.seasonProtection === undefined && beehive === undefined && crystalBed === undefined)) {
       fail('$.components.farming', 'expected a supported farming capability');
     }
     if (farming.seasonProtection !== undefined && farming.seasonProtection !== 'homestead') {
@@ -1129,6 +1132,11 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
           produce: itemId(beehive.produce, '$.components.farming.beehive.produce'),
           ticksPerComb: integer(beehive.ticksPerComb, '$.components.farming.beehive.ticksPerComb', 1, 1_000_000),
           capacity: integer(beehive.capacity, '$.components.farming.beehive.capacity', 1, 32),
+        } }),
+        ...(crystalBed === undefined ? {} : { crystalBed: {
+          produce: itemId(crystalBed.produce, '$.components.farming.crystalBed.produce'),
+          ticksPerPiece: integer(crystalBed.ticksPerPiece, '$.components.farming.crystalBed.ticksPerPiece', 1, 1_000_000),
+          capacity: integer(crystalBed.capacity, '$.components.farming.crystalBed.capacity', 1, 99),
         } }),
       } }),
       ...(damageable === undefined ? {} : { damageable: (() => {

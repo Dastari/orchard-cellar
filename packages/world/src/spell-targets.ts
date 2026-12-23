@@ -1,5 +1,5 @@
 import { Identity } from 'spacetimedb';
-import { combatSegmentObstructed, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, TILE_SIZE_FIXED as T, type SpellTargetKind } from '@orchard/sim';
+import { FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, shotObstructed, TILE_SIZE_FIXED as T, type SpellTargetKind } from '@orchard/sim';
 import { distance, type Point } from '@orchard/sim/pixel-magic';
 import type { WorldReducerContext as Context } from './index.js';
 import type { SpellMoment } from './spell-kinds.js';
@@ -27,7 +27,7 @@ export function enemyAllowed({ ctx, s, cast }: SpellMoment, npc: Npc, origin: Po
   const profile = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
   if (!profile) return s.outdoorEnemyDamageAllowed(ctx, npc, cast.owner, origin);
   return npc.health > 0 && npc.spaceId === cast.spaceId && s.rogueRunForIdentity(ctx, cast.owner)?.id === profile.runId
-    && !combatSegmentObstructed(origin, npc, s.collisionForSpace(ctx, npc.spaceId));
+    && !shotObstructed(origin, npc, s.collisionForSpace(ctx, npc.spaceId));
 }
 /** Hurts an enemy as `enemyAllowed` permits, and says how much of it counted. */
 export function strikeEnemy(moment: SpellMoment, npc: Npc, damageCenti: number, origin: Point): number {

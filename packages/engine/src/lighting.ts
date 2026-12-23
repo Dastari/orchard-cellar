@@ -1,6 +1,7 @@
 import { mergeLightField, type LightField } from './light-field.js';
 import { markCanvasRevision } from './webgl/hooks.js';
 import { authorityDayProgress, dayProgressAtClockTime, lunarIlluminationAtAuthorityTick } from '@orchard/sim/time';
+import { TERRAIN_LEVEL_COUNT } from '@orchard/sim/terrain-elevation';
 import {
   LIGHT_BANDS,
   QuantizedLightFlood,
@@ -189,7 +190,8 @@ export const LIGHT_TEXELS_PER_TILE = 4;
 /** Align prepared lightmap windows with the 64-pixel receiver plane snap so
  * walking reuses cached occlusion layers and steady light fields across 4 tiles. */
 const LIGHT_WINDOW_SNAP_TILES = 4;
-const MAX_RECEIVER_LIGHT_LEVELS = 8;
+/** Lamps may stand on every step of a mountain in one view. */
+const MAX_RECEIVER_LIGHT_LEVELS = TERRAIN_LEVEL_COUNT;
 export const LIGHTMAP_TEXELS_PER_TILE = LIGHT_TEXELS_PER_TILE;
 export const LIGHT_POSITION_SUBPIXELS_PER_WORLD_PIXEL = 4;
 

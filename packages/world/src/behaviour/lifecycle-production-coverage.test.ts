@@ -18,6 +18,7 @@ import type { CachedContentRegistry } from '../content/cache.js';
 import { objectGraphRegistryForContent } from '../content/object-runtime.js';
 
 const worldSource = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
+const questSource = readFileSync(new URL('../quest-runs.ts', import.meta.url), 'utf8');
 const selectedSource = readFileSync(new URL('./use-selected.ts', import.meta.url), 'utf8');
 const interactionSource = readFileSync(new URL('./interact-entity.ts', import.meta.url), 'utf8');
 const timerSource = readFileSync(new URL('./entity-timer.ts', import.meta.url), 'utf8');
@@ -89,9 +90,9 @@ describe('lifecycle registration versus production raise coverage', () => {
     })) as Record<LifecycleEventType, RaiseCoverage>;
 
     expect(matrix).toEqual({
-      // Furniture (ten pieces of the mage tower), memorial and three streetlamp mode branches add use handlers.
-      // The anvil's trade bench adds one, the crucible two.
-      use: { registrations: 53, production: 'raised' },
+      // Furniture, memorial and three streetlamp mode branches add use handlers.
+      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar and cauldron one each, the wild herbs three.
+      use: { registrations: 59, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
       // Seventy-five plan graphs, three dusts that tint, cooking-range light/put_out.
@@ -101,7 +102,7 @@ describe('lifecycle registration versus production raise coverage', () => {
       useWith: { registrations: 110, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 18, production: 'raised' },
-      place: { registrations: 75, production: 'raised' },
+      place: { registrations: 82, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },
       // Authored object graphs plus the active resource-definition loot bridge.
@@ -138,9 +139,10 @@ describe('lifecycle registration versus production raise coverage', () => {
     expect(timerSource).toContain("type: 'timer'");
     for (const marker of [
       "type: 'frameAction'", "type: 'slotChanged'", "type: 'processComplete'", "type: 'spawn'", "type: 'tick'", "type: 'dialogueChoice'",
-      "type: 'questState'", "type: 'statistic'", "type: 'walkOnto'", "type: 'enterSpace'",
+      "type: 'statistic'", "type: 'walkOnto'", "type: 'enterSpace'",
       "type: 'leaveSpace'", "type: 'despawn'",
     ]) expect(worldSource, marker).toContain(marker);
+    expect(questSource).toContain("type: 'questState'");
     expect(worldSource).toContain('raisePlaceableSlotChangedEvent(');
     expect(worldSource).toContain('raiseProcessorProcessCompleteEvent(');
     expect(worldSource).toContain('authoredNpcSpawnLifecyclePlan(');

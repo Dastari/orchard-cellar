@@ -420,6 +420,25 @@
     ]
   },
   {
+    "id": "recipe:beam",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:beam",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saw"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:wood",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:bearded_axe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -605,6 +624,29 @@
       [
         "item:iron_rod"
       ]
+    ]
+  },
+  {
+    "id": "recipe:bottled_storm",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:bottled_storm",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.still"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:storm_glass",
+        "count": 4
+      },
+      {
+        "item": "item:cut_sapphire",
+        "count": 1
+      }
     ]
   },
   {
@@ -1171,6 +1213,36 @@
     ]
   },
   {
+    "id": "recipe:cauldron",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:cauldron",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_plate",
+        null,
+        "item:iron_plate"
+      ],
+      [
+        "item:iron_plate",
+        "item:iron_plate",
+        "item:iron_plate"
+      ],
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:cellar_supper",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -1211,6 +1283,25 @@
         null,
         "item:iron_bar"
       ]
+    ]
+  },
+  {
+    "id": "recipe:charged_dust",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:charged_dust",
+      "count": 5
+    },
+    "stationRequirement": {
+      "objectTag": "station.crusher"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:crystal_shard",
+        "count": 25
+      }
     ]
   },
   {
@@ -1315,6 +1406,29 @@
         "item:plank",
         "item:plank"
       ]
+    ]
+  },
+  {
+    "id": "recipe:cinder_heart",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:cinder_heart",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.still"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:ember_phial",
+        "count": 4
+      },
+      {
+        "item": "item:cut_ruby",
+        "count": 1
+      }
     ]
   },
   {
@@ -2038,6 +2152,55 @@
     ]
   },
   {
+    "id": "recipe:crystal_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:crystal_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:ruby_piece",
+        null
+      ],
+      [
+        "item:clay",
+        "item:glass_pane",
+        "item:clay"
+      ],
+      [
+        "item:clay",
+        null,
+        "item:clay"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:crystal_shard",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:crystal_shard",
+      "count": 8
+    },
+    "stationRequirement": {
+      "objectTag": "station.crusher"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:quartz",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:cut_amethyst",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2127,6 +2290,25 @@
       [
         "item:sapphire_ore"
       ]
+    ]
+  },
+  {
+    "id": "recipe:cut_stone",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:cut_stone",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saw"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:stone",
+        "count": 2
+      }
     ]
   },
   {
@@ -2287,6 +2469,33 @@
         null,
         "item:wool_cloth"
       ]
+    ]
+  },
+  {
+    "id": "recipe:ember_phial",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:ember_phial",
+      "count": 4
+    },
+    "stationRequirement": {
+      "objectTag": "station.still"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:fire_salt",
+        "count": 20
+      },
+      {
+        "item": "item:ember_essence",
+        "count": 1
+      },
+      {
+        "item": "item:glass_tube",
+        "count": 4
+      }
     ]
   },
   {
@@ -2495,6 +2704,29 @@
         "item:string",
         "item:leather"
       ]
+    ]
+  },
+  {
+    "id": "recipe:fire_salt",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fire_salt",
+      "count": 5
+    },
+    "stationRequirement": {
+      "objectTag": "station.crusher"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:fireleaf",
+        "count": 25
+      },
+      {
+        "item": "item:coal",
+        "count": 1
+      }
     ]
   },
   {
@@ -2770,6 +3002,33 @@
       [
         "item:stick"
       ]
+    ]
+  },
+  {
+    "id": "recipe:full_moon_draught",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:full_moon_draught",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.still"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:moon_oil",
+        "count": 4
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      },
+      {
+        "item": "item:cut_emerald",
+        "count": 1
+      }
     ]
   },
   {
@@ -7930,6 +8189,29 @@
     ]
   },
   {
+    "id": "recipe:grave_dust",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:grave_dust",
+      "count": 5
+    },
+    "stationRequirement": {
+      "objectTag": "station.crusher"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:graveroot",
+        "count": 25
+      },
+      {
+        "item": "item:bone",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:greathelm",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -10877,6 +11159,52 @@
     ]
   },
   {
+    "id": "recipe:moon_oil",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:moon_oil",
+      "count": 4
+    },
+    "stationRequirement": {
+      "objectTag": "station.still"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:moon_powder",
+        "count": 20
+      },
+      {
+        "item": "item:beeswax",
+        "count": 2
+      },
+      {
+        "item": "item:glass_tube",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "recipe:moon_powder",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:moon_powder",
+      "count": 5
+    },
+    "stationRequirement": {
+      "objectTag": "station.crusher"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:moonwort",
+        "count": 25
+      }
+    ]
+  },
+  {
     "id": "recipe:morning_star",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -10991,6 +11319,36 @@
         "item": "item:pear",
         "count": 1
       }
+    ]
+  },
+  {
+    "id": "recipe:ore_mortar",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:ore_mortar",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:beam",
+        null,
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:copper_bar",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        null,
+        "item:cut_stone"
+      ]
     ]
   },
   {
@@ -11855,6 +12213,36 @@
         "item:sapphire_piece",
         "item:sapphire_piece",
         "item:sapphire_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:sawbench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:sawbench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:wood",
+        "item:plank",
+        "item:wood"
+      ],
+      [
+        "item:stone",
+        "item:stone",
+        "item:stone"
       ]
     ]
   },
@@ -13156,6 +13544,33 @@
       [
         "item:stick"
       ]
+    ]
+  },
+  {
+    "id": "recipe:storm_glass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:storm_glass",
+      "count": 4
+    },
+    "stationRequirement": {
+      "objectTag": "station.still"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:charged_dust",
+        "count": 20
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      },
+      {
+        "item": "item:glass_pane",
+        "count": 4
+      }
     ]
   },
   {

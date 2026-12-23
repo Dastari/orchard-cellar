@@ -1,0 +1,68 @@
+{
+  "name": "item_graveroot",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "....1...1..11...",
+        "...18111c1191...",
+        "....1b9d97b81...",
+        "....18977781....",
+        ".....105551.....",
+        ".....0555440....",
+        ".....0244440....",
+        ".....0224220....",
+        "...0044433320...",
+        "..055243266230..",
+        ".0560033260030..",
+        ".060.02262300a0.",
+        ".00.05600330.30.",
+        ".0..050..0a0.00.",
+        ".....30..0a0....",
+        ".....00...0....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#1a0e20",
+    "1": "#120a22",
+    "2": "#2a1a30",
+    "3": "#ac8c84",
+    "4": "#d4bca4",
+    "5": "#f4e8cc",
+    "6": "#7c5c64",
+    "7": "#1c1030",
+    "8": "#5c3c8c",
+    "9": "#e4d4f8",
+    "a": "#4c3448",
+    "b": "#8864b8",
+    "c": "#38205c",
+    "d": "#b898dc"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_graveroot.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_graveroot.hd2.png"
+}

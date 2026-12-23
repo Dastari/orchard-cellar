@@ -396,3 +396,33 @@ it.each([[320,568],[390,844],[568,320],[844,390]])('can add and adjust a sale by
     }
     expect(callbacks.sell).toHaveBeenCalledTimes(1);
 });
+describe('what a person says for a quest', () => {
+    const menu = [{ id: 'quest/letter/at_bram', label: 'I have a letter', sign: 'complete' }, { id: 'quest/roses/ask', label: 'Three Roses', sign: 'offer' }];
+    const page = { speaker: 'Bram, quietly', body: 'From Ada?', answers: [
+        { id: 'sealed', label: 'Here it is, unread.', final: true }, { id: 'open', label: 'I have read it.', lacks: 'You cannot read', final: false }, { id: 'later', label: 'Later.', tone: 'decline', final: false },
+    ] };
+    it('stands above the answers of the person, and not in the menu of somebody else', () => {
+        const { ui, model } = fixture({ nodeId: 'greeting', questTalk: { nodeId: 'greeting', menu } }), choices = () => ui.root.entries().flatMap(({ element }) => element.id.startsWith('dialogue:') ? [element.id] : []);
+        ui.root.key({ key: 'Enter' }); ui.root.arrange();
+        expect(choices().slice(0, 3)).toEqual(['dialogue:quest/letter/at_bram', 'dialogue:quest/roses/ask', 'dialogue:quest_offer']);
+        ui.update({ ...model, questTalk: { nodeId: 'quest/letter/at_bram/first', menu } });
+        ui.root.arrange();
+        expect(choices()[0]).toBe('dialogue:quest_offer');
+    });
+    it('shows a page, says what an answer lacks, and gives only an answer that can be given', () => {
+        const { ui, callbacks } = fixture({ nodeId: 'quest/letter/at_bram/first', questTalk: { nodeId: 'quest/letter/at_bram/first', menu: [], page } });
+        ui.root.key({ key: 'Enter' }); ui.root.arrange();
+        const words = ui.root.entries().map(({ element }) => element.label);
+        expect(words).toContain('2. I have read it. - You cannot read');
+        expect(words).toContain('1. Here it is, unread. - Cannot be changed later');
+        ui.root.key({ key: '2' });
+        expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
+        ui.root.key({ key: '1' });
+        expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('sealed');
+    });
+    it('can be ended when nobody asks for an answer', () => {
+        const { ui, callbacks } = fixture({ nodeId: 'quest/letter/at_bram/gone', questTalk: { nodeId: 'quest/letter/at_bram/gone', menu: [], page: { speaker: 'Bram', body: 'Thank you.', answers: [] } } });
+        ui.root.key({ key: 'Enter' }); ui.root.arrange(); press(ui, 'dialogue.end');
+        expect(callbacks.closeDialogue).toHaveBeenCalledOnce();
+    });
+});

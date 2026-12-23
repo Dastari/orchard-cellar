@@ -19,6 +19,7 @@ import {
   type TerrainTransition,
 } from '@orchard/sim';
 import type { OverworldArt } from './overworld-art.js';
+import { CINDERWAKE_SHEET, cinderwakeFaceFrame, cinderwakeGroundFrame, cinderwakeStairFrame } from './cinderwake-terrain.js';
 import type { GroundChunkCache } from './ground-cache.js';
 import { selectAtlasFrame } from '@orchard/ui';
 import {
@@ -125,6 +126,9 @@ export function raisedTerrainSurfaceRuns(
   const projectsAsOpaqueSurface = (tileX: number, tileY: number, elevation: number): boolean => {
     const boundary = plateauLayerPlansAt(terrain, tileX, tileY)
       .find((entry) => entry.contourLevel === elevation)?.plan;
+    // The rims of Cinderwake lie on the ash and reach the border of their tile.
+    if (boundary !== undefined && boundary.rampRole === null
+      && cinderwakeGroundFrame(terrainBiomeAt(terrain, tileX, tileY), tileX, tileY) !== null) return true;
     // Boundary and ramp sheets already contain the correctly shaped cap.
     // Copying the rectangular ground tile underneath them fills their
     // transparent corners and produces the green occlusion blocks seen at
@@ -545,10 +549,10 @@ function drawEntryStratum(
 ): void {
   const tileSet = raisedCliffTileSetFor(terrain, entry.tileX, entry.tileY);
   const island = HEARTH_ISLANDS.cinderwake;
-  const cinderwake = tileSet.assetId === 'tile_cf_volcanic_cliff'
+  const cinderwake = tileSet.assetId === 'tile_cf_volcanic_cliff' && art.terrainAssets[CINDERWAKE_SHEET] !== undefined
     && entry.tileX >= island.minX && entry.tileX <= island.maxX
     && entry.tileY >= island.minY && entry.tileY <= island.maxY;
-  const cliffAsset = (cinderwake ? art.terrainAssets.tile_cf_cinder_escarpment : undefined)
+  const cliffAsset = (cinderwake ? art.terrainAssets[CINDERWAKE_SHEET] : undefined)
     ?? art.terrainAssets[tileSet.assetId] ?? art.cliff;
   const waterfallFrame = raisedTerrainWaterfallFrameIndex(terrain, entry, stratum);
   const stairCrossing = tileSet.rampBank === null ? null : rampTransitionAtEntry(terrain, entry);
@@ -567,9 +571,9 @@ function drawEntryStratum(
     // The flight's top step paints the whole full-height column; the context
     // is translated by this entry's projection, so add it back per row.
     const projectedRows = raisedTerrainVisualOffset(entry) / TILE_SIZE_PIXELS;
-    const stairAsset = art.terrainAssets[tileSet.rampBank?.assetId ?? tileSet.assetId] ?? cliffAsset;
+    const stairAsset = cinderwake ? cliffAsset : art.terrainAssets[tileSet.rampBank?.assetId ?? tileSet.assetId] ?? cliffAsset;
     for (const course of stairColumn ?? []) {
-      drawTerrainAsset(context, stairAsset, course.frame, entry.tileX, course.screenTileY + projectedRows, cameraX, cameraY, scale);
+      drawTerrainAsset(context, stairAsset, cinderwake ? cinderwakeStairFrame(course.frame) : course.frame, entry.tileX, course.screenTileY + projectedRows, cameraX, cameraY, scale);
     }
     context.restore();
     return;
@@ -578,22 +582,12 @@ function drawEntryStratum(
     // The resolver returns these deepest-to-nearest. Drawing the complete
     // mixed stack restores the source tileset's intended edge compositing;
     // raisedTerrainDepthLayers has already rejected indirect-only stacks.
-    const hasIndirectLowerWallBelow = cinderwake
-      && entry.plan.faceLayers.some((other) => !other.direct && other.rowId === 'lower_wall');
     for (const face of entry.plan.faceLayers) {
       if (face.seamUnderlayFrame !== undefined) {
-        // On a diagonal Cinderwake escarpment step, the exposed side of the
-        // upper wall rests on open ground at the adjacent lower_wall course;
-        // use the sculpted column-base middle frame (13) so the diagonal step
-        // terminates cleanly instead of ending in a flat cut shaft.
-        const underlayFrame = hasIndirectLowerWallBelow && face.seamUnderlayFrame === 10
-          && entry.plan.faceLayers.some((other) => other.depth === face.depth + 1 && !other.direct && other.rowId === 'lower_wall')
-          ? 13
-          : face.seamUnderlayFrame;
         drawTerrainAsset(
           context,
           cliffAsset,
-          underlayFrame,
+          cinderwake ? cinderwakeFaceFrame(face.seamUnderlayFrame) : face.seamUnderlayFrame,
           entry.tileX,
           entry.tileY,
           cameraX,
@@ -601,14 +595,8 @@ function drawEntryStratum(
           scale,
         );
       }
-      // On Cinderwake's escarpment, summit-geo ash stamps cover the cap row so
-      // the top face course (depth 1, frames 9..11) carries the native lit
-      // basalt crown (frames 6..8) to keep the elevation drop legible at dusk.
-      const faceFrame = cinderwake && face.depth === 1 && face.rowId === 'wall'
-        && face.frame >= 9 && face.frame <= 11
-        ? face.frame - 3
-        : face.frame;
-      drawTerrainAsset(context, cliffAsset, faceFrame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
+      const inSea = cinderwake && terrainBiomeAt(terrain, entry.tileX, entry.tileY - face.depth + 1) === 'water';
+      drawTerrainAsset(context, cliffAsset, cinderwake ? cinderwakeFaceFrame(face.frame, inSea) : face.frame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
     }
     // The support hangs from the lower course so its posts stand on the
     // floor; drawing it with that course also keeps the course from painting
@@ -629,7 +617,8 @@ function drawEntryStratum(
       drawTerrainAsset(context, art.caveSupport, 0, entry.tileX, entry.tileY, cameraX, cameraY, scale);
     }
   }
-  if (stratum === 'cap'
+  // The rims of Cinderwake reach the border of their tile: behind them is ash, never a wall.
+  if (stratum === 'cap' && !cinderwake
     && entry.plan.edgeSeamUnderlayFrame !== undefined
     && entry.plan.insetFrames.length === 0) {
     drawTerrainAsset(

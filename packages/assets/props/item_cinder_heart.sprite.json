@@ -1,0 +1,68 @@
+{
+  "name": "item_cinder_heart",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...000....000...",
+        "..04440..02220..",
+        ".04444400222210.",
+        ".04444286252110.",
+        ".0444287b221110.",
+        ".045557d9611110.",
+        ".05226b99a61130.",
+        "..022269a75530..",
+        "..02221ac11330..",
+        "...0111733330...",
+        "....011833330...",
+        "....01183330....",
+        ".....033330.....",
+        "......0000......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#080712",
+    "1": "#2e2e44",
+    "2": "#4a4c64",
+    "3": "#1b1a2c",
+    "4": "#a9aebb",
+    "5": "#f4701c",
+    "6": "#0d0c19",
+    "7": "#4a0a1c",
+    "8": "#ffb03c",
+    "9": "#f8584b",
+    "a": "#ab1732",
+    "b": "#ff9a7c",
+    "c": "#74102f",
+    "d": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_cinder_heart.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_cinder_heart.hd2.png"
+}

@@ -221,8 +221,9 @@ describe('Cinderwake lava river corners and bridge presentation', () => {
       if (rockRgba[i] === 0xfb && rockRgba[i + 1] === 0x6b && rockRgba[i + 2] === 0x1d) legacyOrangePixels++;
     }
     expect(legacyOrangePixels).toBe(0);
-    const centerIdx = (7 * 16 + 7) * 4;
-    expect(rockRgba[centerIdx]).toBe(0x4b);
+    // The lava ends in the south-west of this tile, so the rock shows in its north-eastern half.
+    const rockIdx = (6 * 16 + 9) * 4;
+    expect(rockRgba[rockIdx]).toBe(0x4b);
 
     // South bridge emergence at (698, 202): row 0 is shadowed soffit (darker than molten interior at row 10)
     const southUnder = cinderwakeLavaFrameSource(geology, topo, 698, 202);

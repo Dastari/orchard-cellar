@@ -9,6 +9,8 @@ import {
 import { actionToolFlipsForDirection, characterSheetFacing } from '@orchard/sim/character-animation';
 import { receiverFrameSource } from '@orchard/engine/receiver-frame-source';
 import { groundSpriteSource } from '@orchard/engine/ground-light-source';
+import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
+import { actorPose, drawFigurePortrait, facesLeft, outfitLook, wardrobeArt, wardrobeFigures, type FigureFinish, type WardrobeLook } from '@orchard/ui/wardrobe';
 import {
   paintResident,
   residentFrame,
@@ -20,7 +22,10 @@ import {
   type Sheet,
 } from '@orchard/ui/resident-kit';
 
-type Look = { person: Resident; dress: Dress };
+/** Somebody put together from the wardrobe by their own data (`outfit`), like a player. */
+type Figure = { figure: WardrobeLook };
+type Kit = { person: Resident; dress: Dress };
+type Look = Kit | Figure;
 type Clothes = Resident['wardrobe']['work'];
 function profession(
   id: string,
@@ -120,8 +125,22 @@ export function residentAside(definition: NpcContentDefinition | null, npc: Resi
   return [mood, intent].filter(Boolean).join(' ') || undefined;
 }
 
+const nightclothes = new WeakMap<WardrobeLook, WardrobeLook>();
+/** In bed the hat hangs on its nail and the hands are empty. */
+function undressed(look: WardrobeLook): WardrobeLook {
+  let bare = nightclothes.get(look);
+  if (!bare) {
+    const { skin, eyes, hair, beard, shirt, pants, shoes } = look;
+    bare = { skin, hair, shirt, pants, shoes, ...(eyes === undefined ? {} : { eyes }), ...(beard === undefined ? {} : { beard }) };
+    nightclothes.set(look, bare);
+  }
+  return bare;
+}
+
 export function npcLook(definition: NpcContentDefinition | null, activity: string): Look | undefined {
   if (!definition || (definition.ai.kind !== 'stationary' && definition.ai.kind !== 'fishing_cycle')) return;
+  const figure = definition.outfit && outfitLook(definition.outfit);
+  if (figure) return { figure: (activities.get(activity) ?? activity) === 'sleep' ? undressed(figure) : figure };
   const person = villagers.get(definition.id);
   if (!person || definition.actorAsset !== (person.professionHead ?? 'npc_cf_bartender_katy')) return;
   const action = activities.get(activity) ?? activity;
@@ -182,6 +201,7 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
 }
 export function drawTuckedResident(context: CanvasRenderingContext2D, look: Look | undefined, pillow: Point,
   cameraX: number, cameraY: number, scale: number) {
+  if (look && 'figure' in look) return drawFigure(context, look.figure, pillow.x, pillow.y, 'down', false, 0, cameraX, cameraY, scale, TUCKED);
   return drawWorldResident(context, look && { ...look, dress: { ...look.dress, pose: undefined } },
     pillow.x, pillow.y, 'down', false, 0, cameraX, cameraY, scale, undefined, null, true);
 }
@@ -205,7 +225,25 @@ function tuckIn(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement) {
   ctx.clearRect(0, SLEEPER_CHIN + 1, 64, 63 - SLEEPER_CHIN);
 }
 
-function cell(look: Look, motion: Motion, facing: Direction, index: number, portrait = false, gpu = false, tucked = false) {
+/** The same for a figure of the wardrobe, native or at 2x. */
+const TUCKED: FigureFinish = { key: 'tucked', apply: (rgba, width) => {
+  const unit = width / 64, copy = (fromX: number, fromY: number, toX: number, toY: number) => {
+    for (let row = 0; row < unit; row += 1) {
+      const from = ((fromY * unit + row) * width + fromX * unit) * 4;
+      rgba.copyWithin(((toY * unit + row) * width + toX * unit) * 4, from, from + unit * 4);
+    }
+  };
+  for (const eye of [29, 33]) { copy(eye, 29, eye, 30); copy(31, 29, eye, 29); }
+  rgba.fill(0, (SLEEPER_CHIN + 1) * unit * width * 4);
+} };
+
+function drawFigure(context: CanvasRenderingContext2D, look: WardrobeLook, x: number, y: number, facing: Direction, moving: boolean, clock: number,
+  cameraX: number, cameraY: number, zoom: number, finish?: FigureFinish) {
+  const place = { x, y, cameraX, cameraY, zoom }, pose = actorPose(look, { facing, moving, frame: clock }, wardrobeArt.wardrobe);
+  return withPlayerArt(context, look, () => drawPlayerFigure(context, look, pose, facesLeft(facing), place, finish ? { finish } : {}));
+}
+
+function cell(look: Kit, motion: Motion, facing: Direction, index: number, portrait = false, gpu = false, tucked = false) {
   const frames = gpu ? gpuFrames : canvasFrames;
   if (typeof document === 'undefined') return;
   if (!sheets) {
@@ -278,6 +316,7 @@ export function drawResidentPortrait(
   look: Look | undefined,
   rect: Point & { width: number; height: number },
 ) {
+  if (look && 'figure' in look) return drawFigurePortrait(context, wardrobeFigures, look.figure, rect);
   const face =
     look &&
     cell(
@@ -320,6 +359,7 @@ export function drawWorldResident(
   tucked = false,
 ) {
   if (!look) return;
+  if ('figure' in look) return drawFigure(context, look.figure, x, y, facing, moving, clock, cameraX, cameraY, scale);
   let motion: Motion = moving ? 'walk' : 'idle';
   let index = !moving && look.dress.pose === 'sit' ? Math.floor(clock / 3) % 2 : clock % 6;
   if (actionFrame != null) {

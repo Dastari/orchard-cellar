@@ -17,6 +17,8 @@ export const MAX_STAGED_SPELLS = 56;
 
 export interface SpellSceneInput {
   readonly rows: Iterable<MagicCast>;
+  /** Casts whose row went since the last picture: a burst can come and go between two of them. */
+  readonly passed?: Iterable<MagicCast>;
   /** What spells left on someone: wet, slowed, mending. */
   readonly states?: Iterable<SpellState>;
   /** What each spell looks and sounds like. */
@@ -90,7 +92,7 @@ export class SpellStage {
     if (input.space !== this.space) { this.clear(); this.space = input.space; }
     const before = this.tick; this.tick = input.tick; this.step = Math.min(10, input.tick - before); this.calm = input.calm; this.anchors = input.anchors; this.passing = input.passing; this.frame += 1; this.painter.art.beginFrame();
     this.options.calm = input.calm; this.options.motes = SPELL_MOTE_BUDGET;
-    for (const row of input.rows) {
+    for (const rows of input.passed === undefined ? [input.rows] : [input.passed, input.rows]) for (const row of rows) {
       const spell = row.spaceId === input.space ? input.book.spells.get(row.spell) : undefined, effect = spell && this.effects.get(spell.effect); if (effect === undefined) continue;
       const slot = this.slot(row, effect, spell!, input.book.scrolls.has(row.focus)); if (slot !== undefined) this.follow(slot, row, input, spell!.numbers.warnTicks ?? 0);
     }

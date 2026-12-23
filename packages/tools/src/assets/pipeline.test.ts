@@ -65,7 +65,7 @@ describe('asset pipeline', () => {
   it('keeps the full 16x32 authored height for every crop growth stage', async () => {
     const assets = await loadAssets();
     const crops = assets.filter((asset) => asset.tags?.includes('crop.growing') === true);
-    expect(crops).toHaveLength(22);
+    expect(crops).toHaveLength(25);
     for (const crop of crops) {
       expect(crop.size).toEqual([16, 32]);
       expect(crop.anchor).toEqual([8, 31]);
