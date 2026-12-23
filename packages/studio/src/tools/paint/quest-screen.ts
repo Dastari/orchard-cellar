@@ -23,7 +23,7 @@ const nameOf = ({ dialogue, node }: QuestLetter): string => `${dialogue.id}.${no
 /** A quest as a drawing: who asks, stage after stage, and every way it can end. What is pressed opens beside it. */
 export class QuestScreen implements ContentPage {
   readonly name = 'quest'; readonly about = 'quests';
-  job: QuestJob = 'board'; questId = 'quest:marlow_important_book'; panel: 'publish' | 'before' | null = null; news: { readonly title: string; readonly words: string; readonly state: 'ready' | 'needs' } | null = null;
+  job: QuestJob = 'board'; questId = ''; panel: 'publish' | 'before' | null = null; news: { readonly title: string; readonly words: string; readonly state: 'ready' | 'needs' } | null = null;
   readonly goLive: ContentGoLive; readonly note: CanvasTextEditor; readonly desk: QuestDesk;
   /** The card or the line that is open. */ chosen: string | null = null; tab: typeof TABS[number][0] = 'goals'; road: ReadonlySet<string> | null = null; making = false;
   readonly #name: CanvasTextEditor; #walk: { readonly quest: QuestContentDefinition; readonly walk: QuestWalk } | null = null; readonly #views = new Map<string, UiStudioBoardView>(); #letter: string | null = null; /** The draft that the page shows, for pictures that are asked for while it is drawn. */ #shown: TalkSession | null = null;
@@ -201,7 +201,7 @@ export class QuestScreen implements ContentPage {
       if (entry.kind === 'npc' && entry.questGiver.includes(own)) return [{ ...entry, questGiver: entry.questGiver.filter(id => id !== own) }];
       if (entry.kind === 'dialogue' && entry.nodes.some(({ choices }) => choices.some(choice => choice.quest?.quest === own))) return [removeTalk(entry, own)]; return [];
     });
-    if (session.change('quest thrown away', values, { removed: [own] })) this.show('quest:marlow_important_book');
+    if (session.change('quest thrown away', values, { removed: [own] })) this.show(this.quests()[0]?.id ?? '');
   }
 
   // ---------- around it ----------
