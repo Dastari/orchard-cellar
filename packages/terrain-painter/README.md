@@ -29,7 +29,8 @@ After a change in the workshop raise `VERSION` in `square.mjs`, run
 
 `src/land.ts` paints maps with every land: 47 grounds, any beside any other, thirteen waters with their banks, and paths
 for nine lands. No picture is made for a pair: each ground has one edge, and what lies under it shows through. Names are
-in `LAND_GROUNDS`, `LAND_WATERS` and `LAND_PATHS`. Every ground carries, dark cracked ice too; every water is closed to feet.
+in `LAND_GROUNDS`, `LAND_WATERS` and `LAND_PATHS`. Every ground carries, dark cracked ice too; water is closed to feet unless
+boards lie on it (`landCarries`). Boardwalks (`swamp.boards` and so on) are the only path that also lies on water.
 A paved place up to three tiles wide is lively, a wider one calms down towards its middle, so paths are read ten tiles
 round the square and everything else five.
 
@@ -40,6 +41,13 @@ shares for trees and plants. Anyone who must agree with the ground asks `settled
 lies alone on a single tile. Lava makes its own bank in every land, and where it
 meets other water it ends in black pillows, foam and steam. No pair is mentioned anywhere, so a new land is one more row. `meet-pairs.test.ts` tries every pair, `meet-triples.test.ts` every third group of three.
 A land marked `draft` waits for the owner's yes and does not belong on a map that players see.
+
+A tile with a `level` below 0 lies in a hollow: `paintLandSquare` lays shade over it (`src/ground/sunk.mjs`), more with
+every step down, most under the near rim and beside the left wall. Open water darkens as well.
+Levels may be below 0 in both painters: the walls of a hollow come from `paintWallSquare`, the shade on its floor from
+`paintLandSquare`. Give the walls the finished, shaded picture as `ground`, or the rim of an inner pit stays light. Land is
+always fully solid (alpha 255); every px that lets something through is water. `wallSquareKey` changes with the shade by
+itself, but not with paths and small things of the ground: put the ground squares' own names into the name of the walls.
 
 Open green land, beach and desert show the same things in the same places with both painters.
 One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.
