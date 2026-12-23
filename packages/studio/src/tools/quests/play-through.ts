@@ -84,7 +84,7 @@ export class QuestWalk {
   readonly player = new QuestPlayer(); readonly graph: QuestGraph; #run: QuestRun | null = null; #tick = 1n;
   /** What happened, the newest last. */ readonly told: string[] = [];
   constructor(readonly quest: QuestContentDefinition, content: Content, readonly words: QuestWords) {
-    this.graph = graphOf(quest, content); quest.offerWhen?.length && this.graph.offerWhen?.forEach(part => this.player.make(part));
+    this.graph = graphOf(quest, content); this.graph.offerWhen?.forEach(part => this.player.make(part));
     this.told.push(`${words.person(quest.giver)} asks, and you say yes.`); this.#take(startQuest(this.graph, this.player.facts, this.#tick));
   }
   get run(): QuestRun { return this.#run!; }

@@ -103,7 +103,6 @@ export function uiStudioBoard(options: UiStudioBoardOptions): UiElement {
   };
   const local = (board: UiElement, point: UiPoint): UiPoint => ({ x: point.x - board.rect.x - view.x, y: point.y - board.rect.y - view.y });
   const cardAt = (point: UiPoint) => cards.find(({ id }) => inside(point, places.get(id)!));
-  let element: UiElement;
   const drag = (card: UiStudioBoardCard) => {
     let start: UiPoint | null = null, at: UiPoint = { x: 0, y: 0 }, joins = false;
     return {
@@ -119,7 +118,7 @@ export function uiStudioBoard(options: UiStudioBoardOptions): UiElement {
     const button = uiButton({ id: `${options.id ?? 'board'}.card.${card.id}`, label: card.title, ariaLabel: `${card.title}. ${card.rows.map(({ text }) => text).join('. ')}${card.mark ? `. ${card.mark}` : ''}`, drag: drag(card), onPress: () => options.onCard?.(card.id), face: (target, paint) => cardFace(card, target, paint),
       layout: { position: 'absolute', inset: { left: uiOffset(r.x + view.x), top: uiOffset(r.y + view.y) }, width: uiFixed(r.width), height: uiFixed(r.height), padding: 0 } });
     button.setProps({ selected: card.chosen === true }, false); return button; });
-  element = new UiElement({ id: options.id, kind: 'studio-board', label: options.label, focusable: true, pointerMode: 'capture', props: { focusChrome: true, cards: cards.length },
+  const element: UiElement = new UiElement({ id: options.id, kind: 'studio-board', label: options.label, focusable: true, pointerMode: 'capture', props: { focusChrome: true, cards: cards.length },
     style: { width: 'grow', height: 'grow', display: 'stack', overflow: 'clip', ...options.layout }, children,
     onArrange(board) {
       if (view.placed || board.rect.width === 0) return; view.placed = true; const room = free(board);
