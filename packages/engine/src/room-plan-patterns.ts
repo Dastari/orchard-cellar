@@ -259,11 +259,16 @@ const runner = (colours: Ramp) => (left: number, top: number, right: number, bot
     return tone(colours, noise(x * .8, y * .8, 3) > .7 ? .46 : .36);
   };
 };
+/** One thin line let into the floor: round at its left end, open at the right. It follows a hall that ends in a half circle. */
+const brassBow = (left: number, top: number, right: number, bottom: number): InlayPattern => {
+  const r = (bottom - top) / 2, cx = left + r, cy = top + r;
+  return (x, y) => { const d = x < cx ? Math.hypot(x - cx, y - cy) : Math.abs(y - cy); return x < right && d < r && d > r - 2 ? tone(brass, .56) : null; };
+};
 const ROUND_INLAYS: Readonly<Record<RoomRoundInlay, (circle: Circle) => InlayPattern>> = {
   moon_circle: moonCircle, rune_ward: ward(GLOW.rune, 8), hex_ward: ward(GLOW.hex, 7), brass_ring: brassRing, hearth,
   teal_rug: rimmedRug(teal, 24), crimson_rug: roundRug(crimson, 20), violet_rug: roundRug(violet, 20),
 };
-const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet) };
+const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet), brass_bow: brassBow };
 export function roomInlayPattern(inlay: RoomInlay): InlayPattern {
   const { look, shape } = inlay;
   if (shape.length === 3 && look in ROUND_INLAYS) return ROUND_INLAYS[look as RoomRoundInlay](shape);

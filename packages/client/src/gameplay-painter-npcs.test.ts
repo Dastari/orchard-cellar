@@ -61,7 +61,7 @@ function renderNpc(
   art: object,
   options: { readonly npc?: ReturnType<typeof worldNpc>; readonly wildlifeSpecies?: string; readonly rogue?: boolean;
     readonly previous?: { x: number; y: number }; readonly current?: { x: number; y: number };
-    readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number;
+    readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number; readonly hitAt?: number;
   } = {},
 ) {
   const drawImage = vi.fn();
@@ -84,7 +84,7 @@ function renderNpc(
     previousNpcDisplay: new Map(options.previous ? [[npc.id, options.previous]] : []),
     alpha: options.alpha ?? 1,
     renderStarted: 1_000,
-    npcHitFeedback: new Map(),
+    npcHitFeedback: new Map(options.hitAt === undefined ? [] : [[npc.id, options.hitAt]]),
     NPC_HIT_HOP_MS: 100,
     reducedMotionPreference: { matches: true },
     visible: { left: 0, top: 0, right: 320, bottom: 320 },
@@ -245,6 +245,17 @@ describe('authored NPC painter authority', () => {
     );
     rendered.queued[0]!.draw();
     expect(engine.drawAuthoredOverworldWildlife).toHaveBeenCalled();
+  });
+
+  it('tells the animal how long ago it was hit, also after the hop is over', () => {
+    const registry = bootstrapContentRegistry(), npc = { ...worldNpc(), kind: 'cow' };
+    const age = (hitAt?: number): unknown => {
+      engine.drawAuthoredOverworldWildlife.mockClear();
+      renderNpc(registry, {}, { npc, wildlifeSpecies: 'cow', ...(hitAt === undefined ? {} : { hitAt }) }).queued[0]!.draw();
+      return engine.drawAuthoredOverworldWildlife.mock.calls[0]!.at(-1);
+    };
+    expect(age(600)).toBe(400);
+    expect(age()).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('fails neutral when a retained wildlife row has no active creature definition', () => {
