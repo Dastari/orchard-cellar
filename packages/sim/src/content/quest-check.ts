@@ -1,6 +1,6 @@
 import { checkQuestGraph, type QuestCheckWorld } from '../quest-engine/check.js';
 import { questGraphFromContent } from '../quest-engine/content.js';
-import { questFitsOneList } from '../quest-engine/flat.js';
+import { questBeyondToday } from '../quest-engine/playable.js';
 import type { SupportedContentDefinition } from './definitions.js';
 import { questContentEffects, questContentGoals, type QuestContentDefinition } from './quest-definition.js';
 import type { ContentValidationIssue } from './validate.js';
@@ -45,8 +45,7 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
     if (found.message.startsWith('objective ') && found.message.includes('.npcIds must contain')) continue;
     add(found.code === 'missing_reference' ? 'unresolved_reference' : 'invalid_quest', `${found.at ?? quest.title}: ${found.message}`, path, found.severity);
   }
-  // The world still keeps a quest as one list of objectives. Until it keeps stages, it must not be given any.
-  if (!questFitsOneList(graph)) add('invalid_quest', 'the world cannot play quests with more than one stage, a choice or a clock yet', 'stages');
+  for (const word of questBeyondToday(graph)) add('invalid_quest', `the game cannot play this yet: ${word}`, 'stages');
 
   const spaces = [...byId.values()].filter((entry): entry is OfKind<'space'> => entry.kind === 'space');
   for (const { effect, path } of questContentEffects(quest)) {

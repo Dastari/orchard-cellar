@@ -18,6 +18,7 @@ import type { CachedContentRegistry } from '../content/cache.js';
 import { objectGraphRegistryForContent } from '../content/object-runtime.js';
 
 const worldSource = readFileSync(new URL('../index.ts', import.meta.url), 'utf8');
+const questSource = readFileSync(new URL('../quest-runs.ts', import.meta.url), 'utf8');
 const selectedSource = readFileSync(new URL('./use-selected.ts', import.meta.url), 'utf8');
 const interactionSource = readFileSync(new URL('./interact-entity.ts', import.meta.url), 'utf8');
 const timerSource = readFileSync(new URL('./entity-timer.ts', import.meta.url), 'utf8');
@@ -138,9 +139,10 @@ describe('lifecycle registration versus production raise coverage', () => {
     expect(timerSource).toContain("type: 'timer'");
     for (const marker of [
       "type: 'frameAction'", "type: 'slotChanged'", "type: 'processComplete'", "type: 'spawn'", "type: 'tick'", "type: 'dialogueChoice'",
-      "type: 'questState'", "type: 'statistic'", "type: 'walkOnto'", "type: 'enterSpace'",
+      "type: 'statistic'", "type: 'walkOnto'", "type: 'enterSpace'",
       "type: 'leaveSpace'", "type: 'despawn'",
     ]) expect(worldSource, marker).toContain(marker);
+    expect(questSource).toContain("type: 'questState'");
     expect(worldSource).toContain('raisePlaceableSlotChangedEvent(');
     expect(worldSource).toContain('raiseProcessorProcessCompleteEvent(');
     expect(worldSource).toContain('authoredNpcSpawnLifecyclePlan(');

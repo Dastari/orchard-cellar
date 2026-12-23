@@ -86,7 +86,7 @@ describe('a quest as it is written', () => {
     expect(errors(simple({}, { goals: [did('g', 'hearth_ash_shore_cleared')] }))).toEqual([]);
     expect(errors(simple({ prerequisites: ['quest:gone'] }))).toEqual([['unresolved_reference', 'prerequisites[0]']]);
     // Until the world keeps stages it must not be given any.
-    expect(issues(page).errors).toContainEqual(expect.objectContaining({ code: 'invalid_quest', message: expect.stringContaining('cannot play quests with more than one stage') as string }));
+    expect(issues(page).errors).toContainEqual(expect.objectContaining({ code: 'invalid_quest', message: expect.stringContaining('cannot play this yet') as string }));
     expect(checkQuestGraph(missingPage)).toEqual([]);
   });
 });

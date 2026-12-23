@@ -36,8 +36,10 @@ import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
-  character_spell, ensureLearnedSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellSlotRestrictions,
+  character_spell, ensureLearnedSpells, learnSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
+import { abandonQuest as abandonOwnQuest, acceptQuest, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
+import { runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { delve_essence, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travelReady } from './travel.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { enemyPace, enemySteps, spell_state } from './spell-state.js';
@@ -422,11 +424,7 @@ import {
   normalizeCharacterName,
   dialogueChoice,
   runtimeDialogueDefinition,
-  questAcceptBaselines,
-  runtimeQuestDefinition,
   questContentGoals,
-  questIsComplete,
-  questLocationContains,
   npcFacingTowardPoint,
   stepWanderingNpc,
   stepNpcTowardPoint,
@@ -470,8 +468,6 @@ import {
   type NpcFacing,
   type PlayerState,
   type PlayerStatisticKind,
-  type QuestDefinition,
-  type QuestProgressSource,
   runtimeNpcDefinition,
   runtimeNpcMount,
   type NpcContentDefinition,
@@ -3509,6 +3505,7 @@ const spacetimedb = schema({
   cellar_dig_progress,
   player_quest,
   player_quest_baseline,
+  player_quest_run,
   inn_supply,
   player_village_order_receipt,
   player_village_order_progress,
@@ -4284,7 +4281,7 @@ function teleportPlayer(
   ctx.db.active_chest.identity.delete(position.identity);
   clearActivePlaceable(ctx, position.identity);
   ctx.db.active_dialogue.identity.delete(position.identity);
-  refreshPlayerQuestLocations(ctx, nextPosition, authorityTick);
+  visitQuestPlaces(ctx, questServices, nextPosition, authorityTick);
 }
 
 /** Lobby travel preserves the ordinary portal transaction, but requires a
@@ -5596,7 +5593,7 @@ function recordPlayerStatistic(
       achievedTick: authorityTick,
     });
   }
-  refreshPlayerQuests(ctx, identity, authorityTick);
+  refreshPlayerQuests(ctx, identity, authorityTick, { kind, subject: subjectKind });
   raiseSenderBehaviourEvent(ctx, {
     type: 'statistic',
     actor: { entityType: 'player', id: identityHex },
@@ -5604,14 +5601,6 @@ function recordPlayerStatistic(
     ...(subjectKind === '' ? {} : { subject: subjectKind }),
     delta: value - previous,
   });
-}
-
-function playerQuestId(identityHex: string, questId: string): string {
-  return JSON.stringify([identityHex, questId]);
-}
-
-function playerQuestBaselineId(identityHex: string, questId: string, objectiveId: string): string {
-  return JSON.stringify([identityHex, questId, objectiveId]);
 }
 
 function playerSkillTrackId(identityHex: string, track: string): string {
@@ -5684,10 +5673,6 @@ function normalizePlayerSkillTracks(
   }
 }
 
-function questWorldItemId(identityHex: string, questId: string, objectiveId: string): string {
-  return JSON.stringify([identityHex, questId, objectiveId]);
-}
-
 function residenceFurnishingFor(ctx:ContentReadContext & {readonly db:{
   readonly homestead:{readonly by_owner:Pick<WorldReducerContext['db']['homestead']['by_owner'],'filter'>};
   readonly world_placeable:{readonly by_chunk:Pick<WorldReducerContext['db']['world_placeable']['by_chunk'],'filter'>};
@@ -5703,246 +5688,61 @@ function expeditionPreparationFor(ctx:CarriedInventoryReadContext,identity:World
   return hearthExpeditionPreparation(contentRegistry(ctx),carried.cells,carried.backpackCapacity);
 }
 
-function questProgressSourceFor(
-  ctx: WorldReducerContext,
-  identity: WorldReducerContext['sender'],
-): QuestProgressSource {
-  const statistics = new Map<string, bigint>();
-  for (const row of ctx.db.player_statistic.by_identity.filter(identity)) {
-    statistics.set(`${row.statisticKind}:${row.subjectKind}`, row.value);
-  }
-  const itemCounts = new Map<string, number>();
-  for (const row of carriedPlayerCellRows(ctx.db, identity)) {
-    if (row.itemKind === 'empty' || row.quantity === 0) continue;
-    itemCounts.set(row.itemKind, (itemCounts.get(row.itemKind) ?? 0) + row.quantity);
-  }
-  const cursor = ctx.db.inventory_cursor.identity.find(identity);
-  if (cursor !== null && cursor.itemKind !== 'empty' && cursor.quantity > 0) {
-    itemCounts.set(cursor.itemKind, (itemCounts.get(cursor.itemKind) ?? 0) + cursor.quantity);
-  }
-  let furnishing:ReturnType<typeof residenceFurnishingFor>|undefined;
-  let equipment:ReturnType<typeof expeditionPreparationFor>|undefined;
-  return {
-    equipmentCount:category=>(equipment??=expeditionPreparationFor(ctx,identity))[category],
-    furnishingCount:category=>(furnishing??=residenceFurnishingFor(ctx,identity))[category],
-    statistic: (kind, subject) => statistics.get(`${kind}:${subject}`) ?? 0n,
-    itemCount: (itemKind) => itemCounts.get(itemKind) ?? 0,
-  };
-}
+/** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
+const questServices: QuestServices = {
+  registry: contentRegistry, calendarTick: cropCalendarTick,
+  statisticValue: (ctx, identity, kind, subject) => ctx.db.player_statistic.id.find(playerStatisticRowId(identity.toHexString(), kind, subject))?.value ?? 0n,
+  counts: (ctx, identity) => {
+    let items: Map<string, number> | undefined, furnishing: ReturnType<typeof residenceFurnishingFor> | undefined, equipment: ReturnType<typeof expeditionPreparationFor> | undefined;
+    const carried = (): Map<string, number> => {
+      const counts = new Map<string, number>(), cursor = ctx.db.inventory_cursor.identity.find(identity);
+      for (const { itemKind, quantity } of [...carriedPlayerCellRows(ctx.db, identity), ...(cursor === null ? [] : [cursor])]) if (itemKind !== 'empty' && quantity > 0) counts.set(itemKind, (counts.get(itemKind) ?? 0) + quantity);
+      return counts;
+    };
+    return {
+      itemCount: (itemKind) => (items ??= carried()).get(itemKind) ?? 0,
+      equipmentCount: (category) => (equipment ??= expeditionPreparationFor(ctx, identity))[category],
+      furnishingCount: (category) => (furnishing ??= residenceFurnishingFor(ctx, identity))[category],
+    };
+  },
+  skillRank: (ctx, identity, skill) => playerSkillRanks(ctx, identity)[skill] ?? 0,
+  knowsSpell: (ctx, identity, spell) => spellRow(ctx.db, identity, spell.replace('spell:', ''))?.learned === true,
+  knowsRecipe: (ctx, identity, recipe) => ctx.db.player_known_recipe.id.find(`${identity.toHexString()}:${recipe.replace('recipe:', '')}`) !== null,
+  record: recordPlayerStatistic, raise: raiseSenderBehaviourEvent,
+  give: (ctx, identity, itemKind, count) => insertPlayerCarriedItem(ctx, itemKind, count, {}, identity),
+  giveOrKeep: (ctx, identity, itemKind, quantity) => { stashOverflow(ctx, identity, { itemKind, quantity }); drainPlayerOverflowSafely(ctx, identity); },
+  take: (ctx, identity, itemKind, count) => removePlayerCarriedItem(ctx, itemKind, count, identity),
+  experience: (ctx, identity, track, amount) => {
+    const id = playerSkillTrackId(identity.toHexString(), track), existing = ctx.db.player_skill_track.id.find(id);
+    if (existing === null) ctx.db.player_skill_track.insert({ id, identity, track, experience: amount, spentPoints: 0, bonusPoints: 0, respecCount: 0 });
+    else ctx.db.player_skill_track.id.update({ ...existing, experience: existing.experience + amount });
+  },
+  growHomestead: (ctx, identity, sizeTier) => {
+    const home = firstIndexRow(ctx.db.homestead.by_owner.filter(accountOf(identity)));
+    if (home !== null && home.sizeTier < sizeTier) ctx.db.homestead.spaceId.update({ ...home, sizeTier });
+    return home !== null;
+  },
+  learnSpell: (ctx, identity, spell) => learnSpells(ctx.db, identity, [spell.replace('spell:', '')]),
+  learnRecipe: (ctx, identity, recipe, learnedAtTick) => {
+    const recipeId = recipe.replace('recipe:', ''), id = `${identity.toHexString()}:${recipeId}`;
+    if (ctx.db.player_known_recipe.id.find(id) !== null) return;
+    ctx.db.player_known_recipe.insert({ id, identity, recipeId, learnedAtTick, sourceKind: 'quest' });
+    recordPlayerStatistic(ctx, identity, 'recipes_learned', 1n, learnedAtTick);
+  },
+  think: (ctx, identity, { body, tone, durationTicks }, issuedTick) => {
+    const thought = { identity, body, tone, issuedTick, expiresTick: issuedTick + BigInt(durationTicks) };
+    if (ctx.db.player_thought.identity.find(identity) === null) ctx.db.player_thought.insert(thought);
+    else ctx.db.player_thought.identity.update(thought);
+  },
+};
 
-function questBaselinesFor(
-  ctx: WorldReducerContext,
-  identity: WorldReducerContext['sender'],
-  questId: string,
-): Readonly<Record<string, bigint>> {
-  return Object.fromEntries(
-    [...ctx.db.player_quest_baseline.by_identity.filter(identity)]
-      .filter((row) => row.questId === questId)
-      .map((row) => [row.objectiveId, row.value]),
-  );
-}
-
-function refreshPlayerQuests(
-  ctx: WorldReducerContext,
-  identity: WorldReducerContext['sender'],
-  authorityTick: bigint,
-): void {
-  const rows = [...ctx.db.player_quest.by_identity.filter(identity)];
-  if (!rows.some((row) => row.state === 'active' || row.state === 'complete')) return;
-  const source = questProgressSourceFor(ctx, identity);
-  for (const row of rows) {
-    if (row.state !== 'active' && row.state !== 'complete') continue;
-    const definition = runtimeQuestDefinition(contentRegistry(ctx), row.questId);
-    if (definition === null) continue;
-    const complete = questIsComplete(
-      definition,
-      questBaselinesFor(ctx, identity, row.questId),
-      source,
-    );
-    if (complete && row.state === 'active') {
-      ctx.db.player_quest.id.update({ ...row, state: 'complete', completedTick: authorityTick });
-      raiseSenderBehaviourEvent(ctx, {
-        type: 'questState', actor: { entityType: 'player', id: identity.toHexString() },
-        questId: row.questId, from: 'active', to: 'complete',
-      });
-    } else if (!complete && row.state === 'complete') {
-      ctx.db.player_quest.id.update({ ...row, state: 'active', completedTick: undefined });
-      raiseSenderBehaviourEvent(ctx, {
-        type: 'questState', actor: { entityType: 'player', id: identity.toHexString() },
-        questId: row.questId, from: 'complete', to: 'active',
-      });
-    }
-  }
+/** With `count`, only quests that may move because of it are looked at. */
+function refreshPlayerQuests(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], authorityTick: bigint, count?: { readonly kind: string; readonly subject: string }): void {
+  refreshQuests(ctx, questServices, identity, authorityTick, count);
 }
 
 function refreshSenderQuestsFromInventory(ctx: WorldReducerContext): void {
-  refreshPlayerQuests(
-    ctx,
-    ctx.sender,
-    ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
-  );
-}
-
-function acceptQuest(
-  ctx: WorldReducerContext,
-  definition: QuestDefinition,
-  authorityTick: bigint,
-): void {
-  const identityHex = ctx.sender.toHexString();
-  const id = playerQuestId(identityHex, definition.id);
-  if (ctx.db.player_quest.id.find(id) !== null) throw new SenderError('quest_not_available');
-  if (definition.prerequisiteQuestIds?.some((questId) => (
-    ctx.db.player_quest.id.find(playerQuestId(identityHex, questId))?.state !== 'turned_in'
-  )) === true) throw new SenderError('quest_prerequisite_incomplete');
-  const source = questProgressSourceFor(ctx, ctx.sender);
-  const baselines = questAcceptBaselines(definition, source);
-  ctx.db.player_quest.insert({
-    id, identity: ctx.sender, questId: definition.id, state: 'active',
-    acceptedTick: authorityTick, completedTick: undefined, turnedInTick: undefined, pinned: true,
-  });
-  for (const objective of definition.objectives) {
-    ctx.db.player_quest_baseline.insert({
-      id: playerQuestBaselineId(identityHex, definition.id, objective.id),
-      identity: ctx.sender,
-      questId: definition.id,
-      objectiveId: objective.id,
-      value: baselines[objective.id] ?? 0n,
-    });
-  }
-  for (const item of definition.acceptItems ?? []) {
-    if (!insertPlayerCarriedItem(ctx, item.itemKind, item.count)) {
-      throw new SenderError('quest_accept_inventory_full');
-    }
-    recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(item.count), authorityTick, item.itemKind);
-  }
-  for (const item of definition.world?.surfaceItemsOnAccept ?? []) {
-    ctx.db.quest_world_item.insert({
-      id: questWorldItemId(identityHex, definition.id, item.objectiveId),
-      identity: ctx.sender,
-      questId: definition.id,
-      objectiveId: item.objectiveId,
-      surfaceId: item.surfaceId,
-      slot: item.slot,
-      itemKind: item.itemKind,
-    });
-  }
-  raiseSenderBehaviourEvent(ctx, {
-    type: 'questState', actor: { entityType: 'player', id: identityHex },
-    questId: definition.id, from: 'available', to: 'active',
-  });
-  recordPlayerStatistic(ctx, ctx.sender, 'quests_accepted', 1n, authorityTick, definition.id);
-}
-
-/** Called only after an admitted NPC dialogue choice accepts a quest. Does not
- * fabricate lifetime talk counters or credit earlier conversations elsewhere. */
-function creditQuestAcceptanceAtNpc(ctx:WorldReducerContext,questId:string,npcId:bigint,authorityTick:bigint):void {
-  const definition=runtimeQuestDefinition(contentRegistry(ctx),questId);
-  if(definition===null)return;
-  const identityHex=ctx.sender.toHexString();
-  const quest=ctx.db.player_quest.id.find(playerQuestId(identityHex,definition.id));
-  if(quest?.state!=='active'||quest.acceptedTick!==authorityTick)return;
-  const credited=questAcceptBaselines(definition,questProgressSourceFor(ctx,ctx.sender),npcId);
-  for(const objective of definition.objectives){
-    if(objective.kind!=='talk')continue;
-    const baseline=ctx.db.player_quest_baseline.id.find(playerQuestBaselineId(identityHex,definition.id,objective.id));
-    const value=credited[objective.id];
-    if(baseline!==null&&value!==undefined&&value<baseline.value)ctx.db.player_quest_baseline.id.update({...baseline,value});
-  }
-  const position=ctx.db.player_position.identity.find(ctx.sender);
-  if(position!==null)refreshPlayerQuestLocations(ctx,position,authorityTick);
-  refreshPlayerQuests(ctx,ctx.sender,authorityTick);
-}
-
-function grantQuestRewards(
-  ctx: WorldReducerContext,
-  definition: QuestDefinition,
-): void {
-  for (const item of definition.rewards.items) {
-    if (!insertPlayerCarriedItem(ctx, item.itemKind, item.count)) throw new SenderError('quest_reward_inventory_full');
-  }
-  const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
-  if (wallet === null) throw new SenderError('wallet_not_ready');
-  ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze + definition.rewards.bronze });
-  const identityHex = ctx.sender.toHexString();
-  for (const reward of definition.rewards.experience) {
-    const id = playerSkillTrackId(identityHex, reward.track);
-    const existing = ctx.db.player_skill_track.id.find(id);
-    if (existing === null) {
-      ctx.db.player_skill_track.insert({
-        id, identity: ctx.sender, track: reward.track, experience: reward.amount, spentPoints: 0,
-        bonusPoints: 0, respecCount: 0,
-      });
-    } else {
-      ctx.db.player_skill_track.id.update({ ...existing, experience: existing.experience + reward.amount });
-    }
-  }
-  if (definition.rewards.homesteadSizeTier !== undefined) {
-    const home = [...ctx.db.homestead.by_owner.filter(accountOf(ctx.sender))][0];
-    if (home === undefined) throw new SenderError('homestead_required');
-    if (home.sizeTier < definition.rewards.homesteadSizeTier) {
-      ctx.db.homestead.spaceId.update({
-        ...home,
-        sizeTier: definition.rewards.homesteadSizeTier,
-      });
-    }
-  }
-}
-
-function turnInQuest(
-  ctx: WorldReducerContext,
-  definition: QuestDefinition,
-  authorityTick: bigint,
-): void {
-  refreshPlayerQuests(ctx, ctx.sender, authorityTick);
-  const id = playerQuestId(ctx.sender.toHexString(), definition.id);
-  const row = ctx.db.player_quest.id.find(id);
-  if (row === null || row.state !== 'complete') throw new SenderError('quest_objectives_incomplete');
-  const source = questProgressSourceFor(ctx, ctx.sender);
-  if (!questIsComplete(definition, questBaselinesFor(ctx, ctx.sender, definition.id), source)) {
-    throw new SenderError('quest_objectives_incomplete');
-  }
-  // Deliver objectives are re-derived and consumed inside this transaction.
-  // The first shipped quest uses an action item, but later definitions can add
-  // collection objectives without trusting a client inventory snapshot.
-  for (const objective of definition.objectives) {
-    if (objective.kind !== 'collect' || objective.consumeOnTurnIn !== true) continue;
-    for (const item of objective.items) removePlayerCarriedItem(ctx, item.itemKind, item.count);
-  }
-  grantQuestRewards(ctx, definition);
-  ctx.db.player_quest.id.update({ ...row, state: 'turned_in', turnedInTick: authorityTick });
-  raiseSenderBehaviourEvent(ctx, {
-    type: 'questState', actor: { entityType: 'player', id: ctx.sender.toHexString() },
-    questId: definition.id, from: 'complete', to: 'turned_in',
-  });
-  recordPlayerStatistic(ctx, ctx.sender, 'quests_completed', 1n, authorityTick, definition.id);
-}
-
-function refreshPlayerQuestLocations(
-  ctx: WorldReducerContext,
-  position: PlayerPositionRow,
-  authorityTick: bigint,
-): void {
-  const identityHex = position.identity.toHexString();
-  for (const row of ctx.db.player_quest.by_identity.filter(position.identity)) {
-    if (row.state !== 'active') continue;
-    const definition = runtimeQuestDefinition(contentRegistry(ctx), row.questId);
-    if (definition === null) continue;
-    for (const objective of definition.objectives) {
-      if (objective.kind !== 'location') continue;
-      const id = playerQuestBaselineId(identityHex, row.questId, objective.id);
-      const present = ctx.db.player_quest_reach_presence.id.find(id);
-      const inside = questLocationContains(objective, position);
-      if (inside && present === null) {
-        ctx.db.player_quest_reach_presence.insert({
-          id, identity: position.identity, questId: row.questId, objectiveId: objective.id,
-        });
-        recordPlayerStatistic(
-          ctx, position.identity, 'quest_locations_reached', 1n, authorityTick,
-          `${row.questId}:${objective.id}`,
-        );
-      } else if (!inside && present !== null) ctx.db.player_quest_reach_presence.id.delete(id);
-    }
-  }
+  refreshPlayerQuests(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
 }
 
 /** Reset the online-time anchor without adding offline ticks. */
@@ -7555,6 +7355,11 @@ function writeAdminProgressionState(
 
   const identityHex = identity.toHexString();
   const nextQuests = new Map(after.quests.map((row) => [row.questId, row]));
+  // Where the player stands in a quest that is changed here is read again from its rows.
+  for (const { id, questId } of [...ctx.db.player_quest_run.by_identity.filter(identity)]) {
+    const was = ctx.db.player_quest.id.find(id), next = nextQuests.get(questId);
+    if (was?.state !== next?.state || was?.acceptedTick !== next?.acceptedTick || mutation.operation === 'reset_quests') ctx.db.player_quest_run.id.delete(id);
+  }
   for (const row of [...ctx.db.player_quest.by_identity.filter(identity)]) {
     const next = nextQuests.get(row.questId);
     if (next === undefined) ctx.db.player_quest.id.delete(row.id);
@@ -7566,7 +7371,7 @@ function writeAdminProgressionState(
     nextQuests.delete(row.questId);
   }
   for (const next of nextQuests.values()) ctx.db.player_quest.insert({
-    id: playerQuestId(identityHex, next.questId), identity, ...next,
+    id: questRowId(identity, next.questId), identity, ...next,
     completedTick: next.completedTick ?? undefined,
     turnedInTick: next.turnedInTick ?? undefined,
   });
@@ -7582,7 +7387,7 @@ function writeAdminProgressionState(
     nextBaselines.delete(key);
   }
   for (const next of nextBaselines.values()) ctx.db.player_quest_baseline.insert({
-    id: playerQuestBaselineId(identityHex, next.questId, next.objectiveId), identity, ...next,
+    id: questGoalRowId(identity, next.questId, next.objectiveId), identity, ...next,
   });
 
   const nextWorldItems = new Map(after.questWorldItems.map((row) => [
@@ -7599,7 +7404,7 @@ function writeAdminProgressionState(
   }
   for (const next of nextWorldItems.values()) {
     ctx.db.quest_world_item.insert({
-      id: questWorldItemId(identityHex, next.questId, next.objectiveId),
+      id: questGoalRowId(identity, next.questId, next.objectiveId),
       identity,
       ...next,
     });
@@ -8731,6 +8536,13 @@ export const ownPlayerQuests = spacetimedb.view(
   (ctx) => [...ctx.db.player_quest.by_identity.filter(ctx.sender)],
 );
 
+/** In which stage each quest is, and the road there. */
+export const ownPlayerQuestRuns = spacetimedb.view(
+  { name: 'own_player_quest_runs', public: true },
+  t.array(player_quest_run.rowType),
+  (ctx) => [...ctx.db.player_quest_run.by_identity.filter(ctx.sender)],
+);
+
 function villageOrderVintageRank(ctx:{readonly db:{
   readonly homestead:{readonly by_owner:Pick<WorldReducerContext['db']['homestead']['by_owner'],'filter'>};
   readonly homestead_upgrade:{readonly id:Pick<WorldReducerContext['db']['homestead_upgrade']['id'],'find'>};
@@ -8771,7 +8583,7 @@ export const ownPlayerQuestBaselines = spacetimedb.view(
     let furnishing:ReturnType<typeof residenceFurnishingFor>|undefined;
     let equipment:ReturnType<typeof expeditionPreparationFor>|undefined;
     return [...ctx.db.player_quest_baseline.by_identity.filter(ctx.sender)].map(row=>{
-      const objective=runtimeQuestDefinition(contentRegistry(ctx),row.questId)?.objectives.find(item=>item.id===row.objectiveId);
+      const objective=runtimeQuestGraph(contentRegistry(ctx),row.questId)?.stages.flatMap(({goals})=>goals).find(item=>item.id===row.objectiveId);
       return {...row,currentValue:objective?.kind==='furnishing'
         ?BigInt((furnishing??=residenceFurnishingFor(ctx,ctx.sender))[objective.category]):objective?.kind==='equipment'
         ?BigInt((equipment??=expeditionPreparationFor(ctx,ctx.sender))[objective.category]):undefined};
@@ -12799,15 +12611,12 @@ function worldBehaviourEffectWriter(
       requireActor();
       if (!('questAction' in effect)) throw new SenderError('behaviour_quest_action_invalid');
       const action = effect.questAction;
-      const definition = runtimeQuestDefinition(contentRegistry(ctx), action.questId);
-      if (definition === null) throw new SenderError('quest_not_found');
+      if (runtimeQuestGraph(contentRegistry(ctx), action.questId) === null) throw new SenderError('quest_not_found');
       if (action.action === 'progress') {
-        const objective = definition.objectives.find(({ id }) => id === action.objectiveId);
-        const quest = ctx.db.player_quest.id.find(playerQuestId(ctx.sender.toHexString(), definition.id));
         if (action.objectiveId === undefined
           || typeof action.amount !== 'number' || !Number.isSafeInteger(action.amount)
           || action.amount <= 0 || action.amount > 65_535
-          || objective?.kind !== 'action' || quest?.state !== 'active') {
+          || openQuestGoal(ctx, questServices, ctx.sender, action.questId, action.objectiveId)?.kind !== 'action') {
           throw new SenderError('behaviour_quest_action_invalid');
         }
       }
@@ -13413,13 +13222,11 @@ function worldBehaviourEffectWriter(
       sealBarrelBehaviour(ctx, cookingBehaviourDependencies);
     },
     questAction: (action) => {
-      const definition = runtimeQuestDefinition(contentRegistry(ctx), action.questId);
-      if (definition === null) throw new SenderError('quest_not_found');
       const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
-      if (action.action === 'accept') acceptQuest(ctx, definition, authorityTick);
-      else if (action.action === 'turn_in') turnInQuest(ctx, definition, authorityTick);
+      if (action.action === 'accept') acceptQuest(ctx, questServices, action.questId, authorityTick);
+      else if (action.action === 'turn_in') turnInQuest(ctx, questServices, action.questId, authorityTick);
       else {
-        const objective = definition.objectives.find(({ id }) => id === action.objectiveId);
+        const objective = openQuestGoal(ctx, questServices, ctx.sender, action.questId, action.objectiveId ?? '');
         if (objective?.kind !== 'action' || action.amount === undefined) {
           throw new SenderError('behaviour_quest_action_invalid');
         }
@@ -13433,7 +13240,7 @@ function worldBehaviourEffectWriter(
         );
         raiseSenderBehaviourEvent(ctx, { type: 'questObjective',
           actor: { entityType: 'player', id: ctx.sender.toHexString() },
-          questId: definition.id, objectiveId: objective.id, amount: action.amount,
+          questId: action.questId, objectiveId: objective.id, amount: action.amount,
         });
       }
       // Statistic and location objectives remain derived from canonical rows.
@@ -19392,7 +19199,7 @@ export const pickupQuestWorldItem = spacetimedb.reducer(
     const item = ctx.db.quest_world_item.id.find(itemId);
     if (position === null || item === null
       || item.identity.toHexString() !== ctx.sender.toHexString()) throw new SenderError('quest_item_not_found');
-    const quest = ctx.db.player_quest.id.find(playerQuestId(ctx.sender.toHexString(), item.questId));
+    const quest = ctx.db.player_quest.id.find(questRowId(ctx.sender, item.questId));
     const surface = ctx.db.world_surface.id.find(item.surfaceId);
     if (quest === null || quest.state !== 'active' || surface === null || surface.spaceId !== position.spaceId) {
       throw new SenderError('quest_item_unavailable');
@@ -19406,12 +19213,11 @@ export const pickupQuestWorldItem = spacetimedb.reducer(
       { tileX: surface.tileX, tileY: surface.tileY },
       2 * TILE_SIZE_FIXED,
     )) throw new SenderError('quest_item_out_of_range');
-    const definition = runtimeQuestDefinition(contentRegistry(ctx), item.questId);
-    const objective = definition?.objectives.find((candidate) => candidate.id === item.objectiveId);
+    const objective = openQuestGoal(ctx, questServices, ctx.sender, item.questId, item.objectiveId);
     const objectiveAcceptsItem = objective?.kind === 'action'
       || (objective?.kind === 'collect'
         && objective.items.some((requirement) => requirement.itemKind === item.itemKind));
-    if (objective === undefined || !objectiveAcceptsItem) throw new SenderError('quest_item_invalid');
+    if (objective === null || !objectiveAcceptsItem) throw new SenderError('quest_item_invalid');
     // The prop remains on the table unless the complete stack can be placed in
     // authoritative carried inventory. This makes the quest book a real item,
     // rather than an action counter represented only by UI.
@@ -19429,7 +19235,7 @@ export const setQuestPinned = spacetimedb.reducer(
   { questId: t.string(), pinned: t.bool() },
   (ctx, { questId, pinned }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    const row = ctx.db.player_quest.id.find(playerQuestId(ctx.sender.toHexString(), questId));
+    const row = ctx.db.player_quest.id.find(questRowId(ctx.sender, questId));
     if (row === null || row.state === 'turned_in') throw new SenderError('quest_not_active');
     ctx.db.player_quest.id.update({ ...row, pinned });
   },
@@ -19443,36 +19249,7 @@ export const abandonQuest = spacetimedb.reducer(
   { questId: t.string() },
   (ctx, { questId }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    const identityHex = ctx.sender.toHexString();
-    const row = ctx.db.player_quest.id.find(playerQuestId(identityHex, questId));
-    if (row === null || (row.state !== 'active' && row.state !== 'complete')) {
-      throw new SenderError('quest_not_active');
-    }
-    const definition = runtimeQuestDefinition(contentRegistry(ctx), questId);
-    if (definition === null) throw new SenderError('quest_not_found');
-    const carried = questProgressSourceFor(ctx, ctx.sender);
-    for (const item of definition.abandonRemovesItems ?? []) {
-      const quantity = Math.min(item.count, carried.itemCount(item.itemKind));
-      if (quantity > 0) removePlayerCarriedItem(ctx, item.itemKind, quantity);
-    }
-    for (const baseline of [...ctx.db.player_quest_baseline.by_identity.filter(ctx.sender)]) {
-      if (baseline.questId === questId) ctx.db.player_quest_baseline.id.delete(baseline.id);
-    }
-    for (const item of [...ctx.db.quest_world_item.by_identity.filter(ctx.sender)]) {
-      if (item.questId === questId) ctx.db.quest_world_item.id.delete(item.id);
-    }
-    for (const presence of [...ctx.db.player_quest_reach_presence.by_identity.filter(ctx.sender)]) {
-      if (presence.questId === questId) ctx.db.player_quest_reach_presence.id.delete(presence.id);
-    }
-    ctx.db.player_quest.id.delete(row.id);
-    recordPlayerStatistic(
-      ctx,
-      ctx.sender,
-      'quests_abandoned',
-      1n,
-      ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
-      questId,
-    );
+    abandonOwnQuest(ctx, questServices, questId, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   },
 );
 
@@ -20670,8 +20447,9 @@ function insertPlayerCarriedItem(
   itemKind: string,
   quantity: number,
   metadata: { readonly lit?: boolean; readonly durability?: number } = {},
+  identity = ctx.sender,
 ): boolean {
-  const inventory = loadPlayerInventory(ctx, ctx.sender);
+  const inventory = loadPlayerInventory(ctx, identity);
   const sourceId = 'placeable-pickup';
   const moved = quickMoveItemStack({
     ...inventory.containers,
@@ -20775,11 +20553,12 @@ function removePlayerCarriedItem(
   ctx: WorldReducerContext,
   itemKind: string,
   quantity: number,
+  identity = ctx.sender,
 ): void {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new SenderError('invalid_item_quantity');
-  const rows = carriedCellsInSlotOrder(ctx, ctx.sender)
+  const rows = carriedCellsInSlotOrder(ctx, identity)
     .filter((row) => row.itemKind === itemKind && row.quantity > 0);
-  const cursor = ctx.db.inventory_cursor.identity.find(ctx.sender);
+  const cursor = ctx.db.inventory_cursor.identity.find(identity);
   const available = rows.reduce((sum, row) => sum + row.quantity, 0)
     + (cursor?.itemKind === itemKind ? cursor.quantity : 0);
   if (available < quantity) throw new SenderError('quest_delivery_items_missing');
@@ -20799,10 +20578,10 @@ function removePlayerCarriedItem(
   }
   if (remaining > 0 && cursor !== null && cursor.itemKind === itemKind) {
     const nextQuantity = cursor.quantity - remaining;
-    if (nextQuantity === 0) ctx.db.inventory_cursor.identity.delete(ctx.sender);
+    if (nextQuantity === 0) ctx.db.inventory_cursor.identity.delete(identity);
     else ctx.db.inventory_cursor.identity.update({ ...cursor, quantity: nextQuantity });
   }
-  updateEquippedForIdentity(ctx, ctx.sender);
+  updateEquippedForIdentity(ctx, identity);
 }
 
 function placeableAtFacingTile(
@@ -21609,13 +21388,11 @@ function questRequirementMatches(
   questId: string,
   requires: 'available' | 'active' | 'complete' | 'turned_in',
 ): boolean {
-  const row = ctx.db.player_quest.id.find(playerQuestId(ctx.sender.toHexString(), questId));
+  const row = ctx.db.player_quest.id.find(questRowId(ctx.sender, questId));
   if (requires !== 'available') return row?.state === requires;
   if (row !== null) return false;
-  const definition = runtimeQuestDefinition(contentRegistry(ctx), questId);
-  return definition !== null && definition.prerequisiteQuestIds?.every((prerequisiteId) => (
-    ctx.db.player_quest.id.find(playerQuestId(ctx.sender.toHexString(), prerequisiteId))?.state === 'turned_in'
-  )) !== false;
+  const graph = runtimeQuestGraph(contentRegistry(ctx), questId);
+  return graph !== null && questRefusal(ctx, questServices, ctx.sender, graph, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) === null;
 }
 
 function raiseDialogueChoiceEvent(
@@ -21733,7 +21510,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
       ctx, choice.quest.questId, choice.quest.requires,
     )) throw new SenderError('dialogue_choice_unavailable');
     raiseDialogueChoiceEvent(ctx, active.npcId, active.nodeId, choiceId);
-    if(choice.quest?.action==='accept')creditQuestAcceptanceAtNpc(ctx,choice.quest.questId,active.npcId,authorityTick);
+    if(choice.quest?.action==='accept')creditQuestSpeaker(ctx, questServices, choice.quest.questId, active.npcId, authorityTick);
     rememberInteraction(ctx, cropCalendarTick(ctx), {
       kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId,
       nodeId: active.nodeId, choiceId: choice.id,
@@ -25534,38 +25311,6 @@ function applyHarvestResourceLifecycle(
     }
 }
 
-function activePersonalQuestResource(
-  ctx: WorldReducerContext,
-  identity: WorldReducerContext['sender'],
-  resourceId: bigint,
-) {
-  const identityHex = identity.toHexString();
-  for (const row of ctx.db.player_quest.by_identity.filter(identity)) {
-    if (row.state !== 'active') continue;
-    const definition = runtimeQuestDefinition(contentRegistry(ctx), row.questId);
-    if (definition === null) continue;
-    const resource = definition.world?.personalResource;
-    if (resource === undefined || resource.resourceId !== resourceId) continue;
-    const objective = definition.objectives.find(({ id }) => id === resource.objectiveId);
-    if (objective?.kind !== 'statistic') return null;
-    const baseline = ctx.db.player_quest_baseline.id.find(playerQuestBaselineId(
-      identityHex, definition.id, objective.id,
-    ))?.value ?? 0n;
-    const lifetime = ctx.db.player_statistic.id.find(playerStatisticRowId(
-      identityHex, objective.statisticKind, objective.subjectKind,
-    ))?.value ?? 0n;
-    const caught = lifetime > baseline ? lifetime - baseline : 0n;
-    return {
-      ...resource,
-      statisticKind: objective.statisticKind,
-      subjectKind: objective.subjectKind,
-      maximum: objective.count,
-      remaining: Number(objective.count > caught ? objective.count - caught : 0n),
-    };
-  }
-  return null;
-}
-
 /** Starts a server-timed cast at an authoritative water tile. A pool on that
  * exact tile can produce a catch; ordinary open water retains the deliberate
  * half-Vigour whiff path while still creating a visible line and bobber. */
@@ -25607,7 +25352,7 @@ function applyFishingCastLifecycle(
       throw new SenderError('fishing_requires_water');
     }
 
-    const personalResource = activePersonalQuestResource(ctx, ctx.sender, poolId);
+    const personalResource = ownQuestResource(ctx, questServices, ctx.sender, poolId);
     const pool = personalResource !== null
       ? personalResource.remaining <= 0 ? null : {
           id: personalResource.resourceId,
@@ -25689,7 +25434,7 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
     throw new SenderError('fishing_too_soon');
   }
   if (!mutate) return;
-  const personalResource = activePersonalQuestResource(ctx, ctx.sender, cast.poolId);
+  const personalResource = ownQuestResource(ctx, questServices, ctx.sender, cast.poolId);
   if (personalResource !== null) {
     const personalPool = {
       kind: personalResource.resourceKind,
@@ -26420,29 +26165,7 @@ function applyFarmToolUse(
         wateredAtTick: clock.authorityTick,
       });
       scheduleEmptyTopsideSoilDecay(ctx, wateredSoil, clock.authorityTick);
-      if (cropRow !== null) {
-        for (const quest of ctx.db.player_quest.by_identity.filter(ctx.sender)) {
-          if (quest.state !== 'active') continue;
-          const definition = runtimeQuestDefinition(contentRegistry(ctx), quest.questId);
-          const triggers = definition?.world?.narrativeTriggers?.filter((trigger) => (
-            trigger.event === 'water_crop' && trigger.subjectKind === cropRow.cropKind
-          )) ?? [];
-          for (const trigger of triggers) {
-            const flagId = JSON.stringify([ctx.sender.toHexString(), trigger.id]);
-            if (ctx.db.player_quest_flag.id.find(flagId) !== null) continue;
-            ctx.db.player_quest_flag.insert({ id: flagId, identity: ctx.sender, flag: trigger.id });
-            const thought = {
-              identity: ctx.sender,
-              body: trigger.body,
-              tone: trigger.tone,
-              issuedTick: clock.authorityTick,
-              expiresTick: clock.authorityTick + BigInt(trigger.durationTicks),
-            };
-            if (ctx.db.player_thought.identity.find(ctx.sender) === null) ctx.db.player_thought.insert(thought);
-            else ctx.db.player_thought.identity.update(thought);
-          }
-        }
-      }
+      if (cropRow !== null) questMoment(ctx, questServices, 'water_crop', cropRow.cropKind, clock.authorityTick);
     }
     ctx.db.player_position.identity.update({
       ...position,
@@ -27530,7 +27253,7 @@ export const stepWorld = spacetimedb.reducer(
         ctx.db.player_position.identity.update(next);
       });
       if (!positionUpdated) updateCounters.playerPositionNoopSkips += 1;
-      if (moved) refreshPlayerQuestLocations(ctx, nextPosition, authorityTick);
+      if (moved) visitQuestPlaces(ctx, questServices, nextPosition, authorityTick);
       for (const chest of ctx.db.world_chest.by_carrier.filter(row.identity)) {
         const tileX = Math.floor(player.position.x / TILE_SIZE_FIXED);
         const tileY = Math.floor(player.position.y / TILE_SIZE_FIXED);

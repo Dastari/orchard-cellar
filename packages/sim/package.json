@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./living/freight": "./src/living/freight.ts",
+    "./quest-engine": "./src/quest-engine/index.ts",
     ".": "./src/index.ts",
     "./railway": "./src/railway/index.ts",
     "./automation": "./src/automation/index.ts",
