@@ -95,6 +95,30 @@ describe('terrain survey', () => {
     expect(short(survey(['11111111', '1111....', '........', '........'], { transitions: stairs }))).toContain('stair_off_straight_cliff ramp_beside_cliff_end 2,2 2');
   });
 
+  it('finds things that a hill in front of them hides, and leaves those that show', () => {
+    const at = (rows: readonly string[], tileX: number, tileY: number, rowsPerLevel = 1) => short(surveyTerrain({
+      width: rows[0]!.length, height: rows.length, transitions: [], biomeAt: () => 'plains', elevationAt: (x, y) => Number(rows[y]![x]) || 0,
+      sought: [{ tileX, tileY, what: 'chest' }], rowsPerLevel }).filter(({ kind }) => kind === 'hidden_by_hill'));
+    const hill = ['......', '......', '222222', '222222', '......', '......'];
+    expect(at(hill, 2, 1)).toEqual(['hidden_by_hill chest 2,1 1']);
+    expect(at(hill, 2, 0)).toEqual(['hidden_by_hill chest 2,0 1']);
+    expect(at(hill, 2, 2)).toEqual([]); // on the hill
+    expect(at(hill, 2, 4)).toEqual([]); // before the hill
+    expect(at(['......', ...hill], 2, 0)).toEqual([]); // two levels hide two rows
+    expect(at(['......', ...hill], 2, 0, 2)).toEqual(['hidden_by_hill chest 2,0 1']); // four rows where a level is two rows high
+    expect(at(['111111', '111111', '222222', '222222'], 2, 0)).toEqual([]); // only the height above its own ground counts
+    expect(at(['111111', '111111', '222222', '222222'], 2, 1)).toEqual(['hidden_by_hill chest 2,1 1']);
+    expect(at(hill, 2, 1, 0)).toEqual([]); // a cliff without height hides nothing
+  });
+
+  it('warns in the map check of a place behind a hill', () => {
+    const empty = migrateMapDocumentV2(createEmptyMapDocument({ width: 12, height: 8, id: 'survey', title: 'Survey' }));
+    const document = { ...empty, anchors: [{ id: 'stone', kind: 'poi' as const, tileX: 5, tileY: 2, elevation: 0 }],
+      cells: Object.fromEntries([3, 4, 5].flatMap(y => [3, 4, 5, 6, 7].map(x => [`${x},${y}`, { elevation: 1 }]))) };
+    expect(terrainFaultIssues(document)).toContainEqual({ severity: 'warning', code: 'terrain_hidden_by_hill_poi', tileX: 5, tileY: 2, message: '5,2: A hill in front of it covers it, only its top may show (poi)' });
+    expect(terrainFaultIssues({ ...document, anchors: [{ ...document.anchors[0]!, tileY: 6 }] })).toEqual([]);
+  });
+
   it('reads a map document, and warns in the map check with the tile of the place', () => {
     const empty = migrateMapDocumentV2(createEmptyMapDocument({ width: 12, height: 8, id: 'survey', title: 'Survey' }));
     expect(surveyMapDocument(empty)).toEqual([]);

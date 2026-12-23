@@ -925,6 +925,8 @@ function playForgeSound(name: string, afterMs: number): void {
 }
 const NPC_HIT_FLASH_MS = 140;
 const NPC_HIT_HOP_MS = 240;
+/** Hit pictures play longer than the hop, so a blow is remembered longer. */
+const NPC_HIT_REMEMBERED_MS = 1_000;
 let pendingBowProjectile: PendingBowProjectile | null = null;
 let nextPendingBowProjectileToken = 1;
 const renderTickClock = new RenderTickClock();
@@ -3047,7 +3049,7 @@ function update(): void {
     }
   }
   for (const [npcId, startedAtMs] of npcHitFeedback) {
-    if (combatTextNow - startedAtMs >= NPC_HIT_HOP_MS) npcHitFeedback.delete(npcId);
+    if (combatTextNow - startedAtMs >= NPC_HIT_REMEMBERED_MS) npcHitFeedback.delete(npcId);
   }
   const authorityTick = presentationAuthorityTick(
     snapshot.clock?.authorityTick,
