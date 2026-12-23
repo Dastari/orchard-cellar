@@ -14536,6 +14536,335 @@
     }
   },
   {
+    "id": "object:willow_archive",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Archive",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "building_willow_archive",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_bell",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harbour Bell",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_bell",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_black_boat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Black Boat",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_black_boat",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            0
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_cargo",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Covered Cargo",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_cargo",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_coil",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Coil of Rope",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_coil",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_crane",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harbour Crane",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_crane",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_crook_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_crook_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          70,
+          56
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 2200,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_dead_oak",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dead Oak",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_dead_oak",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_dolphin",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mooring Post",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_dolphin",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:willow_farm_hay_bale",
     "kind": "object",
     "schemaVersion": 1,
@@ -14606,6 +14935,597 @@
           ]
         ],
         "blocksMovement": true,
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_fish_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fish Rack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_fish_rack",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_fisher_house",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fisher House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "building_willow_fisher_house",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_fountain",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ferryman Fountain",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_fountain",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_inn",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Willow Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "building_willow_inn",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_lighthouse",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lighthouse",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "building_willow_lighthouse",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          226,
+          160
+        ],
+        "radiusTiles": 8,
+        "intensityPerMille": 4000,
+        "profile": "steady",
+        "offsetY": -150
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_mast",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Flag Mast",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_mast",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_net_shed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Net Shed",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "building_willow_net_shed",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_old_willow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Willow",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_old_willow",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          200,
+          120
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2200,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_provisions",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harbour Provisions",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "building_willow_provisions",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_quay_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Quay Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_quay_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          110
+        ],
+        "radiusTiles": 7,
+        "intensityPerMille": 3200,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_rose_arch",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rose Arch",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_rose_arch",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_stocks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stocks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_stocks",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_stones",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Grave Stones",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_stones",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_street_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Street Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_street_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 7,
+        "intensityPerMille": 3500,
+        "profile": "steady",
+        "offsetY": -40
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
         "occludesLight": false
       }
     }
