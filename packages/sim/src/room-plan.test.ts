@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { parseSpaceContentDefinition } from './content/world-definition.js';
 import { positionCollides } from './movement.js';
-import { curveBoxes, roomPlanCollision, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanProblems, roomPlanRescueTile, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, type RoomPlan } from './room-plan.js';
+import { curveBoxes, roomPlanCollision, roomPlanProblems, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, type RoomPlan } from './room-plan.js';
+import { roomPlanCollisionForSpace, roomPlanForSpace, roomPlanRescueTile } from './room-plan-space.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap } from './state.js';
 
 const TOWER = 65_518;

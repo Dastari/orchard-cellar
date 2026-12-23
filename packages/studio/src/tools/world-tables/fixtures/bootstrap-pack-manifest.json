@@ -1,8 +1,13 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
+<<<<<<< HEAD
   "contentHash": "1278d878",
   "definitionCount": 1865,
+=======
+  "contentHash": "10e64a4d",
+  "definitionCount": 1804,
+>>>>>>> origin/t3/mage-tower-things
   "kindCounts": {
     "item": 718,
     "recipe": 410,

@@ -190,7 +190,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): void {
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'room_plan') {
     const registry = snapshot.content.registry, plan = roomPlanForSpace(registry, activeSpaceDefinition.spaceId)?.plan;
     if (plan !== undefined) {
-      enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: lunarNightWeightAtProgress(authorityDayProgress(calendarTickForSnapshot(snapshot))) > .5, enqueue: enqueueWorldDepth });
+      enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: lunarNightWeightAtProgress(authorityDayProgress(calendarTickForSnapshot(snapshot))) > .5, people: () => input.renderedPlayerAnchors.values(), enqueue: enqueueWorldDepth });
       if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient));
     }
   }

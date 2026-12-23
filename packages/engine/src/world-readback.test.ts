@@ -16,6 +16,8 @@ const CPU_SOURCE_READERS: Readonly<Record<string, readonly string[]>> = {
   // The picture of a far land, once each, from a canvas of its own.
   'client/travel.ts': ['context.getImageData(0, 0, width, height)'],
   'engine/travel-figure.ts': ['context.getImageData(0, 0, W, H)'],
+  // One frame of a drawing, once for each style and bend of a wall, from a canvas of its own.
+  'engine/dressed-art.ts': ['context.getImageData(0, 0, width, height)'],
   'engine/sprite-variant.ts': ['context.getImageData(0, 0, canvas.width, canvas.height)'],
 };
 function sources(directory: URL): URL[] {

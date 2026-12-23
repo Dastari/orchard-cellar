@@ -2,6 +2,7 @@ import { atlasFrames, deriveArtDetail, type AtlasFrame, type LoadedAsset } from 
 import type { ArtStyle } from '@orchard/sim/art-styles';
 import { artStyleMap, shines, type StyleMap } from './art-styles.js';
 import { isLoadingArt } from './lazy-art.js';
+import type { Silhouette } from './person-cover.js';
 import { markCanvasRevision } from './webgl/hooks.js';
 
 /**
@@ -70,10 +71,12 @@ export function shiningSpans({ width, height, data }: Pixels): readonly number[]
   return spans;
 }
 
-interface Dress { readonly style: ArtStyle; readonly bend?: Bend }
-function dress(pixels: Pixels, { style, bend }: Dress, density: number): { readonly pixels: Pixels; readonly spans: readonly number[] } {
+/** A bent picture ends at its `foot`, the row it is anchored by. */
+interface Dress { readonly style: ArtStyle; readonly bend?: Bend; readonly foot: number }
+export function dress({ width, height, data }: Pixels, { style, bend, foot }: Dress, density: number): { readonly pixels: Pixels; readonly spans: readonly number[] } {
   // Which pixels shine is asked before the colours change.
-  const shaped = bend === undefined ? pixels : bendPixels(pixels, bend, density), spans = density === 1 ? shiningSpans(shaped) : [];
+  // An ImageData has no fields of its own, so it is taken apart by name.
+  const shaped = bend === undefined ? { width, height, data } : bendPixels({ width, height: Math.min(height, foot * density), data }, bend, density), spans = density === 1 ? shiningSpans(shaped) : [];
   if (style !== 'tower') stylePixels(shaped, artStyleMap(style));
   return { pixels: shaped, spans };
 }
@@ -100,7 +103,7 @@ function dressFrame(asset: LoadedAsset, frame: AtlasFrame, how: Dress): LoadedAs
   const { pixels, spans } = dress(read(asset.image, frame.x, frame.y, frame.width, frame.height), how, 1), image = canvasOf(pixels), { width, height } = pixels;
   deriveArtDetail(image, asset.image, frame, (page, rect) =>
     canvasOf(dress(read(page, rect.x, rect.y, rect.width, rect.height), how, rect.width / frame.width).pixels), { width, height });
-  const box = how.bend === undefined ? undefined : bentBox(how.bend, frame.width, frame.height), rest: { -readonly [Key in keyof LoadedAsset]: LoadedAsset[Key] } = { ...asset };
+  const box = how.bend === undefined ? undefined : bentBox(how.bend, frame.width, Math.min(frame.height, how.foot)), rest: { -readonly [Key in keyof LoadedAsset]: LoadedAsset[Key] } = { ...asset };
   delete rest.bakedShadow;
   // A bent picture hangs by the point under its middle.
   return { ...rest, image, anchor: box === undefined ? asset.anchor : [-box.left, -box.top], emissiveFrames: { base: [spans] },
@@ -115,6 +118,19 @@ export function dressedArt(asset: LoadedAsset, animation: string, style: ArtStyl
   let known = dressed.get(asset);
   if (known === undefined) dressed.set(asset, known = new Map());
   let frames = known.get(key);
-  if (frames === undefined) known.set(key, frames = atlasFrames(asset.metadata, animation).map(frame => dressFrame(asset, frame, bend === undefined ? { style } : { style, bend: { ...bend, middleY: bend.middleY % 1 } })));
+  if (frames === undefined) known.set(key, frames = atlasFrames(asset.metadata, animation).map(frame => dressFrame(asset, frame, bend === undefined ? { style, foot: asset.anchor[1] } : { style, foot: asset.anchor[1], bend: { ...bend, middleY: bend.middleY % 1 } })));
   return frames;
+}
+
+const silhouettes = new WeakMap<LoadedAsset, Silhouette>();
+/** The outline of a standing picture, from its first frame. */
+export function silhouette(asset: LoadedAsset): Silhouette | null {
+  if (isLoadingArt(asset)) return null;
+  let known = silhouettes.get(asset);
+  if (known === undefined) {
+    const { x, y, width, height } = atlasFrames(asset.metadata, 'base')[0]!, { data } = read(asset.image, x, y, width, height), solid = new Uint8Array(width * height);
+    for (let at = 0; at < solid.length; at++) solid[at] = data[at * 4 + 3] === 255 ? 1 : 0;
+    silhouettes.set(asset, known = { width, height, anchor: [asset.anchor[0], asset.anchor[1]], solid });
+  }
+  return known;
 }
