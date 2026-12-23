@@ -133,4 +133,12 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     const cells = async (): Promise<string> => JSON.stringify(await nia.page.evaluate('window.__orchardOverworld.travelStatus().word')); for (let at = 0; at < Number(process.env['TRAVEL_TABS'] ?? 1); at += 1) await nia.key('Tab');
     await nia.key('Enter'); await stage.sleep(700); await nia.shot(`${name}-filled`); await nia.key('Tab'); await nia.key('Enter'); await stage.sleep(400); await nia.shot(`${name}-sure`); await nia.key('Enter'); await stage.sleep(700); await nia.shot(`${name}-wiped`); console.log(await cells());
   },
+  /** The stones in the bag with their labels, and the skill in its window. */
+  async stonebag(stage) {
+    const pia = await stage.join(`Pia${tag}`); await pia.look(3); for (const [at, kind] of ['memory_stone', 'memory_stone_home', 'memory_stone_desert', 'memory_stone_forest', 'memory_stone_falls', 'memory_stone_ash', 'memory_stone_worn'].entries()) await pia.lever('bag', kind, 1, at);
+    await pia.lever('skill', 'magic', 60_000); await pia.lever('spell', 'magic_ways_mark|mark', 1, 8); await stage.sleep(500); await pia.settled(); await stage.sleep(1500); await pia.key('KeyI'); await stage.sleep(1500); await pia.shot('bag');
+    const at = (process.env['TRAVEL_HOVER'] ?? '').split(',').map(Number); if (at.length === 2) { await pia.page.mouse.move(at[0]!, at[1]!); await stage.sleep(700); await pia.shot('bag-label'); }
+    await pia.key('Escape'); await pia.key('KeyK'); await stage.sleep(900); const press = async (x: number, y: number): Promise<void> => { await pia.page.mouse.move(x, y); await pia.page.mouse.down(); await stage.sleep(60); await pia.page.mouse.up(); await stage.sleep(700); };
+    await press(295, 60); await pia.shot('skills'); for (const [i, at] of (process.env['TRAVEL_PRESS'] ?? '').split(';').filter(Boolean).entries()) { const [x = 0, y = 0] = at.split(',').map(Number); await press(x, y); await pia.shot(`skills-${i}`); }
+  },
 };

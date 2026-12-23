@@ -175,7 +175,7 @@ type EmblemRegistry = Pick<ContentRegistry, 'skillTrees'> & Partial<Pick<Content
 export function skillEmblems(registry: EmblemRegistry): ReadonlyMap<string, string> {
   const emblems = new Map([...registry.skillTrees.values()].filter(({ retired }) => retired !== true)
     .flatMap(({ nodes }) => nodes.map((node) => [node.id, node.iconAsset] as const)));
-  for (const { icon, retired } of registry.spells?.values() ?? []) if (retired !== true && !emblems.has(icon)) emblems.set(icon, `icon_skill_${icon}`);
+  for (const { icon, retired, learn } of registry.spells?.values() ?? []) if (retired !== true && learn.skill !== undefined && emblems.has(learn.skill) && !emblems.has(icon)) emblems.set(icon, `icon_skill_${icon}`);
   return emblems;
 }
 
