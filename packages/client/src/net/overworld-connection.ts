@@ -44,6 +44,7 @@ import {
 import { clientErrorReporter } from '../client-error-reporter.js';
 import { isOwnConnection, rememberOwnConnection } from '../camp-session.js';
 import { WORLD_DATABASE, WORLD_HOST, worldTokenKey } from './world-address.js';
+import { PassedCasts } from './passed-casts.js';
 import { resourceDiscoveryQueries, resourceDiscoveryRadii } from './resource-discovery-queries.js';
 import { ConnectionRecovery, recoveryTerminalFor, sdkConnectionFailureTerminal, type ConnectionRecoveryState, type RecoveryWait } from './connection-recovery.js';
 import {
@@ -540,6 +541,7 @@ export class OverworldConnection {
   private readonly visiblePlayers = new KeyedStore<string, PlayerPosition>();
   private readonly playerJumps = new KeyedStore<string, PlayerJumpState>();
   private readonly fishingCasts = new KeyedStore<string, FishingCast>();
+  private readonly passedMagicCasts = new PassedCasts();
   private predictionState: PlayerPredictionState | null = null;
   private readonly resources = new KeyedStore<bigint, WorldResource>();
   private readonly soil = new KeyedStore<string, WorldSoil>();
@@ -869,7 +871,7 @@ export class OverworldConnection {
     this.heartbeatTimer = null; this.timeCacheWatchdogTimer = null; this.timeRecoveryTimer = null;
     this.inputReady = false; this.connected = false;
     this.prediction.reset(); this.sentAt.clear();
-    this.predictionState = null; this.playerJumps.clear(); this.fishingCasts.clear();
+    this.predictionState = null; this.playerJumps.clear(); this.fishingCasts.clear(); this.passedMagicCasts.clear();
     this.sessionChatNotices.clear(); this.operationalChatNotices.clear(); this.inventoryCursor = null; this.knownRecipes.clear();
     this.fishingCast = null;
     this.activeFarmUpgrades.clear(); this.homesteadUpgrades.clear();
@@ -1565,6 +1567,10 @@ export class OverworldConnection {
   }
   magicCasts() {
     return this.gameplayReady ? this.connection?.db.magicCast.iter() ?? [] : [];
+  }
+  /** Casts that ended since they were asked for last. */
+  passedCasts() {
+    return this.passedMagicCasts.take();
   }
   spellStates() {
     return this.gameplayReady ? this.connection?.db.spellState.iter() ?? [] : [];
@@ -2392,6 +2398,7 @@ export class OverworldConnection {
     connection.db.activeFishingCasts.onInsert((context, row) => incoming(context.event.id, () => this.fishingCasts.set(identityHex(row.identity), row)));
     connection.db.activeFishingCasts.onUpdate((context, _old, row) => incoming(context.event.id, () => this.fishingCasts.set(identityHex(row.identity), row)));
     connection.db.activeFishingCasts.onDelete((context, row) => incoming(context.event.id, () => this.fishingCasts.delete(identityHex(row.identity))));
+    connection.db.magicCast.onDelete((context, row) => incoming(context.event.id, () => this.passedMagicCasts.gone(row)));
     connection.db.worldClock.onInsert((context, row) => incoming(context.event.id, () => { this.clock = row; this.recovery.observedTraffic(this.connectionGeneration); }));
     connection.db.worldClock.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.clock = row; this.recovery.observedTraffic(this.connectionGeneration); }));
     connection.db.worldEnvironment.onInsert((context, row) => incoming(context.event.id, () => { this.environment = row; }));
@@ -2730,7 +2737,7 @@ export class OverworldConnection {
     } else this.visiblePlayers.delete(id);
   }
   private clearSpaceScopedCaches(): void {
-    this.positions.clear(); this.visiblePlayers.clear(); this.playerJumps.clear(); this.fishingCasts.clear();
+    this.positions.clear(); this.visiblePlayers.clear(); this.playerJumps.clear(); this.fishingCasts.clear(); this.passedMagicCasts.clear();
     this.resources.clear(); this.soil.clear(); this.crops.clear();
     this.worldItems.clear(); this.projectiles.clear(); this.combatTargets.clear(); this.campfires.clear();
     this.chests.clear(); this.chestPlaceableSources.clear(); this.placeables.clear(); this.surfaces.clear(); this.cellarExcavations.clear(); this.npcs.clear();
@@ -2806,7 +2813,7 @@ export class OverworldConnection {
       if (!this.currentConnection(connection)) return;
       for (const row of connection.db.playerPublic.iter()) this.setProfile(row);
       for (const row of connection.db.playerAppearance.iter()) this.appearances.set(identityHex(row.identity), row);
-      this.fishingCasts.clear();
+      this.fishingCasts.clear(); this.passedMagicCasts.clear();
       this.clock = [...connection.db.worldClock.iter()][0] ?? null;
       this.environment = [...connection.db.worldEnvironment.iter()][0] ?? null;
       this.wind = [...connection.db.worldWind.iter()][0] ?? null;

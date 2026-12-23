@@ -1,6 +1,4 @@
 export const STUDIO_MAP_PATH = '/build/map';
-export const STUDIO_TERRAIN_LAB_PATH = '/build/map/terrain-lab';
-export const STUDIO_PROCEDURAL_MAP_PATH = '/build/map/procedural-world';
 
 const MAP_ID = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 

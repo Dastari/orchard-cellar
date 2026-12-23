@@ -7,6 +7,7 @@ import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL as U, spellBook } from 
 import { WALL_TILES, WIDE_RAIN, writeStrikes } from '@orchard/sim/pixel-magic';
 import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { PassedCasts } from './net/passed-casts.js';
 import { MAX_STAGED_SPELLS, SpellStage, type MagicAnchor, type SpellSceneInput } from './spell-stage.js';
 
 beforeAll(() => { vi.stubGlobal('ImageData', ImageData); vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) }); });
@@ -87,6 +88,16 @@ it('chokes when the charge is broken off', () => {
   const stage = new SpellStage(); show([charge], 13, undefined, stage); const [view] = show([], 14, undefined, stage);
   expect(view!.cancelled).toBe(14); expect(view!.release).toBe(-1); expect(picture(stage).some(Boolean)).toBe(true);
   expect(show([], 40, undefined, stage)).toHaveLength(0);
+});
+it('shows a burst whose release came and went between two pictures', () => {
+  const lights = (stage: SpellStage) => { const list: unknown[] = []; stage.pushLights(list as never); return list.length; }, passed = new PassedCasts();
+  const burst = { ...cast, spell: 'spark', subject: '', impact: 17n, expires: 19n } as MagicCast, stage = new SpellStage(); show([{ ...burst, release: 0n, impact: 0n, expires: 0n }], 15, undefined, stage);
+  passed.gone(burst); const [view] = show([], 20, { passed: passed.take() }, stage);
+  expect(view!.cancelled).toBe(-1); expect(view!.impact).toBe(17); expect(lights(stage)).toBeGreaterThan(0); expect(picture(stage).some(Boolean)).toBe(true);
+  // It is told once, burns out by itself, and a charge that was broken off stays broken off.
+  expect(passed.take()).toHaveLength(0); expect(show([], 17 + 400, { passed: passed.take() }, stage)).toHaveLength(0);
+  passed.gone(charge); expect(passed.take()).toHaveLength(0);
+  for (let id = 0; id < 500; id += 1) passed.gone(cast); expect(passed.take().length).toBeLessThanOrEqual(32);
 });
 it('forgets everything when the space changes', () => {
   const stage = new SpellStage(); show([cast], 25, undefined, stage); expect(show([], 26, { space: 2 }, stage)).toHaveLength(0);

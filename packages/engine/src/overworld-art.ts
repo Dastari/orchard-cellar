@@ -2875,7 +2875,8 @@ export function drawPlayerPaperDoll(
 
 const npcPortraitBounds = new Map<string, AtlasFrame>();
 
-function opaquePortraitFrame(
+/** The part of a frame that has something in it: people stand small in large frames. */
+export function opaquePortraitFrame(
   asset: LoadedAsset,
   frame: AtlasFrame,
 ): AtlasFrame {

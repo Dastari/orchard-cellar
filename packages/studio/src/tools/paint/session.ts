@@ -9,12 +9,15 @@ import type { MapEditorModel } from '../map/model.js';
 import type { MapEditorRenderer } from '../map/editor-renderer.js';
 import { mapEditorObjectOccupiedCells, mapEditorObjectPlacementConflict } from '../map/connected-object-footprint.js';
 import { planMapEditorTransition, type MapEditorTransitionPlan } from '../map/transition-authoring.js';
+import { changedBoxes } from './belongings.js';
 import { thingTitle, worldThingName } from './things.js';
 import { isPaintJob, PAINT_SETS, paintSet, type MapJob, type PaintJob, type PaintSet, type PaintShape } from './sets.js';
 
-/** One step of work, by the name it is undone by. */
-export interface PaintStep { readonly from: MapDocumentV3; readonly to: MapDocumentV3; readonly name: string; readonly set?: string; readonly prefab?: string; readonly tiles: number; readonly at: MapPoint }
-export interface PaintFaultPlace { readonly kind: string; readonly words: string; readonly fresh: boolean; readonly tiles: readonly MapPoint[]; readonly at: MapPoint; /** What the fixes are looked up by; a thing that stands in the way has none. */ readonly fault: Pick<TerrainPaintFault, 'kind' | 'detail'> | null }
+/** Something that was done to the map, by the name it is undone by. */
+export interface PaintChange { readonly name: string; readonly set?: string; readonly prefab?: string; readonly tiles: number; readonly at: MapPoint; /** Things that were left standing where they cannot stand. */ readonly standing?: readonly PaintFaultPlace[] }
+/** One step of work. */
+export interface PaintStep extends PaintChange { readonly from: MapDocumentV3; readonly to: MapDocumentV3 }
+export interface PaintFaultPlace { /** The thing of the map that stands there. */ readonly id?: string; readonly kind: string; readonly words: string; readonly fresh: boolean; readonly tiles: readonly MapPoint[]; readonly at: MapPoint; /** What the fixes are looked up by; a thing that stands in the way has none. */ readonly fault: Pick<TerrainPaintFault, 'kind' | 'detail'> | null }
 export interface PaintFix { readonly name: string; /** What it is called once it is done, in the undo label and the list of changes. */ readonly step: string; readonly lay: TerrainPaint; readonly tiles: readonly MapPoint[]; /** Tiles the fix is tried around. */ readonly left: number }
 export interface PaintNews { readonly state: 'ready' | 'needs' | 'refused' | 'working'; readonly title: string; readonly words?: string }
 /** One stroke covers no more than this, so a fill that finds a hole does not run over the island. */
@@ -76,7 +79,13 @@ export class MapPaintSession {
   get set(): PaintSet | null { return isPaintJob(this.job) ? paintSet(this.#chosen[this.job]) : null; }
   get stroke(): TerrainStroke | null { return this.#stroke; }
   get steps(): readonly PaintStep[] { return this.#steps; }
-  get undoName(): string | null { return this.#steps.at(-1)?.name ?? (this.model.canUndo() ? 'last change' : null); }
+  /** What was done in an earlier visit, or before somebody else's map came under it: it waits to go live, but can only be thrown away as a whole. */
+  earlier: readonly PaintChange[] = [];
+  /** Steps that are on their way to the world: they can no longer be taken back one by one. */
+  #sent = 0;
+  /** Everything that waits to go live. */
+  get changes(): readonly PaintChange[] { return [...this.earlier, ...this.#steps]; }
+  get undoName(): string | null { return this.#steps.length > this.#sent ? this.#steps.at(-1)!.name : null; }
   get redoName(): string | null { return this.#undone.at(-1)?.name ?? null; }
   chooseJob(job: MapJob): void { this.cancel(); this.job = job; this.news = null; if (!isPaintJob(job)) this.shape = 'brush'; this.invalidate(); }
   chooseSet(id: string): void {
@@ -144,17 +153,18 @@ export class MapPaintSession {
     const from = this.document, cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
     const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows() });
     this.accept(document, true); this.renderer.finishTerrainStroke(document, this.model.terrainIdentity());
-    this.#remember({ from, to: document, name, ...(set ? { set } : {}), tiles: stroke.size, at: middle(cells) });
     const standing = new Map(document.objects.map(object => [object.id, object])), loose = stroke.unsettled().flatMap(({ id, reason }) => { const object = standing.get(id); return object ? [{ object, reason }] : []; });
     const fresh = stroke.faults().filter(fault => !fault.before);
-    this.places = [...left.map(({ kind, tileX, tileY }) => this.#stands(worldThingName(kind), { tileX, tileY }, 'A map cannot move it. Paint around it, or take this back.')),
-      ...loose.map(({ object, reason }) => this.#stands(this.thingName(object.prefabId, true), object, reason === 'wet' ? 'The new water runs under it. Move it, or take the water back here.' : 'One side of it is higher than the other. Move it, or level the ground.')), ...this.#placesOf(fresh)];
+    const inTheWay = [...left.map(({ kind, tileX, tileY }) => this.#stands(worldThingName(kind), { tileX, tileY }, 'A map cannot move it. Paint around it, or take this back.')),
+      ...loose.map(({ object, reason }) => this.#stands(this.thingName(object.prefabId, true), object, reason === 'wet' ? 'The new water runs under it. Move it, or take the water back here.' : 'One side of it is higher than the other. Move it, or level the ground.'))];
+    this.#remember({ from, to: document, name, ...(set ? { set } : {}), tiles: stroke.size, at: middle(cells), ...(inTheWay.length > 0 ? { standing: inTheWay } : {}) });
+    this.places = [...inTheWay, ...this.#placesOf(fresh)];
     this.chosenPlace = this.places.length > 0 ? 0 : -1;
     const held = stroke.held().length, wild = this.#wildWords(moved.length, cleared);
     this.news = held > 0 ? { state: 'ready', title: 'The stairs stayed as they were', words: `${held} tiles under and beside them kept their height and stay dry.` } : wild ? { state: 'ready', title: wild, words: 'Undo brings them back too.' } : null;
     this.invalidate();
   }
-  #stands(name: string, { tileX, tileY }: MapPoint, words: string): PaintFaultPlace { const at = { tileX, tileY }; return { kind: 'in_the_way', words: `${name} stands here. ${words}`, fresh: true, tiles: [at], at, fault: null }; }
+  #stands(name: string, { tileX, tileY, id }: MapPoint & { readonly id?: string }, words: string): PaintFaultPlace { const at = { tileX, tileY }; return { ...(id === undefined ? {} : { id }), kind: 'in_the_way', words: `${name} stands here. ${words}`, fresh: true, tiles: [at], at, fault: null }; }
   #wildWords(moved: number, cleared: number): string | null {
     const trees = moved === 0 ? '' : moved === 1 ? '1 tree moved aside' : `${moved} trees moved aside`, plants = cleared === 0 ? '' : cleared === 1 ? '1 plant cleared' : `${cleared} plants cleared`;
     return trees && plants ? `${trees}, ${plants}` : trees || plants || null;
@@ -174,6 +184,35 @@ export class MapPaintSession {
   /** The model takes a whole map from this session only. */
   accept(document: MapDocumentV3, terrain: boolean): void { this.model['acceptDocument'](document, terrain, terrain); this.survey = null; }
   #remember(step: PaintStep): void { this.#steps.push(step); this.#undone = []; }
+
+  // ---------- on its way to the world ----------
+  /** What waits now goes to the world; whatever is painted from here on waits for the next time. */
+  sending(): void { this.cancel(); this.#sent = this.#steps.length; this.#undone = []; }
+  notSent(): void { this.#sent = 0; }
+  /** The world has taken it. */
+  wentLive(): void {
+    this.earlier = []; this.#steps = this.#steps.slice(this.#sent); this.#sent = 0; this.#undone = []; this.places = []; this.chosenPlace = -1; this.survey = null;
+    // Nothing is left to take back step by step: from here on the map before is brought back instead.
+    if (this.#steps.length === 0 && !this.model.dirty()) this.model.reloadLatest();
+  }
+  /** Takes a whole map as one change: an old one that is brought back, or mine on top of what somebody else has made. */
+  replace(document: MapDocumentV3, changes: readonly PaintChange[]): void {
+    this.cancel(); this.model.reloadLatest(); this.accept({ ...document, revision: this.document.revision + 1 }, true); this.earlier = changes; this.#steps = []; this.#undone = []; this.#sent = 0; this.places = []; this.chosenPlace = -1; this.invalidate();
+  }
+  /** Throws away everything that waits. */
+  startOver(): void { this.cancel(); this.model.reloadLatest(); this.earlier = []; this.#steps = []; this.#undone = []; this.#sent = 0; this.places = []; this.chosenPlace = -1; this.survey = null; this.news = { state: 'ready', title: 'Everything is as it is live' }; this.invalidate(); }
+  /** Every place of the waiting changes that does not look right: what no tile can draw, and what stands where it cannot. */
+  wrong(live: MapDocumentV3): readonly PaintFaultPlace[] {
+    const { document } = this, faults = changedBoxes(live, document).flatMap(box => {
+      const known = new Set(terrainPaintFaultsOf(live, box).map(({ kind, tileX, tileY }) => `${kind}:${tileX},${tileY}`));
+      return terrainPaintFaultsOf(document, box).filter(({ kind, tileX, tileY }) => !known.has(`${kind}:${tileX},${tileY}`));
+    }), objects = new Map(document.objects.map(object => [object.id, object]));
+    const standing = this.changes.flatMap(change => (change.standing ?? []).filter(({ id, at }) => {
+      if (id !== undefined) { const object = objects.get(id); return object !== undefined && object.tileX === at.tileX && object.tileY === at.tileY; }
+      const then = (change as Partial<PaintStep>).to, key = mapCellKey(at.tileX, at.tileY); return then === undefined || then.cells[key] === document.cells[key];
+    }));
+    return [...new Map(standing.map(place => [`${place.id ?? ''}:${place.at.tileX},${place.at.tileY}`, place])).values(), ...this.#placesOf(faults)];
+  }
 
   #area(start: MapPoint): MapPoint[] | null {
     const { document } = this, cellsOf = document as unknown as MapDocumentV2;
@@ -328,6 +367,6 @@ export class MapPaintSession {
     return best;
   }
 
-  undo(): void { this.cancel(); const step = this.#steps.pop(); if (step) this.#undone.push(step); this.model.undo(); this.places = []; this.survey = null; this.news = step ? { state: 'ready', title: `Took back: ${step.name}` } : null; this.invalidate(); }
+  undo(): void { this.cancel(); if (this.#steps.length <= this.#sent) return; const step = this.#steps.pop(); if (step) this.#undone.push(step); this.model.undo(); this.places = []; this.survey = null; this.news = step ? { state: 'ready', title: `Took back: ${step.name}` } : null; this.invalidate(); }
   redo(): void { this.cancel(); const step = this.#undone.pop(); if (!step) return; this.#steps.push(step); this.model.redo(); this.places = []; this.survey = null; this.news = { state: 'ready', title: `Done again: ${step.name}` }; this.invalidate(); }
 }
