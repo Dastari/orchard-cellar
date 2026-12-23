@@ -15,6 +15,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Two more stations from the workbench turn herbs and crystal into ingredients for spells. The **Ore Mortar** grinds 25 raw goods into 5 refined ones. The **Cauldron** boils them into fine and perfect ones, together with Essence, glass and cut gems.
 - **Quartz** hides in the walls of your cellar, far from the ladder. The mortar breaks one piece into 8 crystal shards.
 
+## Root 0.102.2 / Game 0.74.2 / UI 0.67.2 — The redrawn world for everyone
+
+- **World scale** in the video settings now starts at 2x. At 1x the redrawn world art was hidden and the old coarse tiles showed. Who picked 1x keeps it.
+
 ## Root 0.102.1 / Game 0.74.1 / UI 0.67.1 — After the fifteen spells
 
 - A second click on **Put away** or **Quench** at the anvil no longer reaches **Make all**, which stood under the pointer the moment the list came back and used up all the metal in the bag.

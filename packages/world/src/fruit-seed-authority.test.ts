@@ -40,6 +40,7 @@ function fixture(fruit = 'apple', spaceId = 10) {
     activeWildlifeFeedReservedAt: () => !switches.authorized,
     homesteadForSpace: () => ({ spaceId: 10 }),
     homesteadRoleFor: () => switches.authorized ? 'worker' : null,
+    instanceForSpace: () => null,
     activeSpaceDefinition: () => ({ sizeTiles: 128 }),
     requireWorldModificationAuthorized: () => { if (!switches.authorized) throw new Error('unauthorized'); },
     collisionForSpace: () => collision, tileOverlapsAnyPlayer: () => switches.occupied,
