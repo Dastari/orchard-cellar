@@ -18,18 +18,20 @@ import { StudioFinder } from './finder.js';
 import { MapScreen } from './map-screen.js';
 import { loadingScreen, startScreen } from './start-screen.js';
 import { ItemScreen } from './item-screen.js';
+import { PeopleScreen } from './people-screen.js';
+import { RoomPictures } from './room-picture.js';
 import { TalkScreen } from './talk-screen.js';
 import { studioTopBand } from './top-band.js';
 
 /** The Studio frame. Every tool stands in it the same way: a strip on top, the jobs on the left, a shelf at the foot, and all the
  * room that is left for the thing being made. */
-export type StudioScreen = 'start' | 'map' | 'items' | 'talk';
-const PATHS = { start: '/', map: '/build/map', items: '/author/items', talk: '/author/dialogue' } as const;
+export type StudioScreen = 'start' | 'map' | 'items' | 'talk' | 'people';
+const PATHS = { start: '/', map: '/build/map', items: '/author/items', talk: '/author/dialogue', people: '/author/npcs' } as const;
 
 export class StudioFrameApp {
-  readonly root: UiRoot; readonly pictures: StudioPictures;
+  readonly root: UiRoot; readonly pictures: StudioPictures; readonly rooms: RoomPictures;
   screen: StudioScreen = 'start'; art: StudioSpatialArt | null = null; registry: ContentRegistry | null = null;
-  map: MapScreen | null = null; readonly items: ItemScreen; readonly talk: TalkScreen; readonly finder: StudioFinder;
+  map: MapScreen | null = null; readonly items: ItemScreen; readonly talk: TalkScreen; readonly people: PeopleScreen; readonly finder: StudioFinder;
   /** Whether the last frame was drawn with everything it wanted: pictures for the owner wait for this. */
   get settled(): boolean { return this.#awake && this.#mounted !== null && !this.#stale && this.pictures.pending === 0 && this.map !== null && liveMapObjectAssetsReady(this.map.session.document); }
   readonly #gone = new AbortController(); #bound = new AbortController(); #awake = false; #pressing = false; #clock: ReturnType<typeof setTimeout> | null = null;
@@ -38,16 +40,17 @@ export class StudioFrameApp {
   constructor(readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController, /** Goes to a page of Studio, in this frame or in the old one. */ readonly open: (path: string) => void, scale?: UiScale) {
     this.root = new UiRoot({ scale: scale ?? (window.innerHeight >= 1500 ? 3 : 2), label: 'Cellar Studio' });
     this.pictures = new StudioPictures(() => this.refresh(), () => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.items.registry());
-    this.items = new ItemScreen(this); this.talk = new TalkScreen(this); this.finder = new StudioFinder(this);
+    this.rooms = new RoomPictures(() => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.registry, name => this.pictures.asset(name));
+    this.items = new ItemScreen(this); this.talk = new TalkScreen(this); this.people = new PeopleScreen(this); this.finder = new StudioFinder(this);
     void Promise.all([loadUiKitArt(), loadStudioSpatialArt()]).then(([art, spatial]) => { if (this.#disposed) return; this.root.art = art; this.art = spatial; this.#bind(); });
     this.controller.notifications.subscribe(() => this.root.invalidate(), this.#gone.signal);
   }
   /** The page of content that is open. */
-  get content(): ItemScreen | TalkScreen | null { return this.screen === 'items' ? this.items : this.screen === 'talk' ? this.talk : null; }
+  get content(): ItemScreen | TalkScreen | PeopleScreen | null { return this.screen === 'items' ? this.items : this.screen === 'talk' ? this.talk : this.screen === 'people' ? this.people : null; }
   /** A tool of the old frame asked for one thing: show it when its draft is there. */
   #asked(): void {
-    if (!this.content?.session) return; const id = consumeStudioDefinition(this.controller, kind => this.screen === 'items' ? kind === 'item' || kind === 'recipe' : kind === 'dialogue'); if (id === null) return;
-    if (this.screen === 'talk') { this.talk.showTalk(id); return; } const found = this.items.session?.definitions.get(id); if (found?.kind === 'recipe') this.items.show(found.output.item, 'recipe'); else this.items.show(id);
+    if (!this.content?.session) return; const id = consumeStudioDefinition(this.controller, kind => this.screen === 'items' ? kind === 'item' || kind === 'recipe' : this.screen === 'people' ? kind === 'npc' : kind === 'dialogue'); if (id === null) return;
+    if (this.screen === 'talk') { this.talk.showTalk(id); return; } if (this.screen === 'people') { this.people.show(id); return; } const found = this.items.session?.definitions.get(id); if (found?.kind === 'recipe') this.items.show(found.output.item, 'recipe'); else this.items.show(id);
   }
   /** Takes the canvas and shows the page of this address. */
   wake(path: string): void {
@@ -75,7 +78,7 @@ export class StudioFrameApp {
     if (!this.#awake) return;
     const view = this.controller.liveAdapter()?.view();
     if (view && this.#registrySource !== view.contentDefinitions) { this.#registrySource = view.contentDefinitions; const verified = verifiedStudioLiveContent(view); if (verified && verified.key !== this.#contentKey) { this.#contentKey = verified.key; this.registry = verified.registry; this.map?.session.renderer.setLiveContent(verified.key, verified.registry); } }
-    this.map?.live(); this.items.live(); this.talk.live(); this.#asked();
+    this.map?.live(); this.items.live(); this.talk.live(); this.people.live(); this.#asked();
     // The world moves all the time; the page is only built anew when something it says has changed.
     const session = this.controller.session.snapshot(), key = [session.phase, studioLiveMapReadiness(view?.mapDocument) ?? '', this.#contentKey, view?.contentHead?.revision ?? '', view?.contentRevisions?.length ?? '', this.map?.session.model.publishedDocument()?.revision ?? '', this.map?.session.document.revision ?? '', this.map?.goLive.overtaken ?? '',
       this.map ? view?.mapPublishProgress?.phase ?? '' : `${view?.mapLoadProgress?.verifiedChunks ?? ''} ${view?.mapError ?? ''}`].join('|');
@@ -105,7 +108,7 @@ export class StudioFrameApp {
     else if (this.map === null && readiness !== null) this.#show(loadingScreen(this, readiness));
     else {
       if (this.map === null) this.#openMap();
-      const page = this.screen === 'start' ? startScreen(this) : this.screen === 'map' ? this.map!.page() : this.screen === 'items' ? this.items.page() : this.talk.page();
+      const page = this.screen === 'start' ? startScreen(this) : this.screen === 'map' ? this.map!.page() : this.screen === 'items' ? this.items.page() : this.screen === 'people' ? this.people.page() : this.talk.page();
       this.#show(ui.stack({ width: 'grow', height: 'grow' }, [ui.flex({ width: 'grow', height: 'grow' }, [studioTopBand(this), page]), ...(this.finder.open ? [this.finder.page()] : [])]));
       // How far a map is on its way is told once a second.
       if (this.map!.goLive.sending) this.#clock ??= setTimeout(() => { this.#clock = null; this.refresh(); }, 1000);

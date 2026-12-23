@@ -1,7 +1,7 @@
 import { resolveObjectAppearance, type ContentRegistry, type Direction, type MapPrefabDocumentV2, type NpcContentDefinition } from '@orchard/sim';
 import { opaquePortraitFrame, type OverworldArt } from '@orchard/engine';
 import { loadGeneratedAsset, selectAtlasFrame, uiSlotArtByNeed, type LoadedAsset, type UiStudioImage, type UiStudioItem } from '@orchard/ui/studio';
-import { actorPose, facesLeft, outfitLook, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { actorPose, facesLeft, figureCrop, outfitLook, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { terrainPicture, type TerrainSample } from '../map/terrain-picture.js';
 
 /** What slots call an item: its id without the word before the colon. */
@@ -41,7 +41,7 @@ export class StudioPictures {
     const flip = facesLeft(facing);
     if (outfit) {
       const look = outfitLook(outfit), figure = wardrobeFigures.figure(look, actorPose(look, { facing, moving: false, frame: 0 }, wardrobeArt.wardrobe)); if (figure === null) { this.#dressing = true; return undefined; }
-      return { image: figure.image, frame: part === 'face' ? { x: 18, y: 6, width: 28, height: 28 } : { x: 12, y: 6, width: 40, height: 43 }, ...(flip ? { flip } : {}) };
+      return { image: figure.image, frame: figureCrop(figure.image, part), ...(flip ? { flip } : {}) };
     }
     const asset = this.asset(actorAsset), frame = asset && facing !== 'down' ? selectAtlasFrame(asset.metadata, `idle_${facing === 'left' ? 'right' : facing}`, 0) : null;
     return asset && frame ? { image: asset.image, frame: opaquePortraitFrame(asset, frame), ...(flip ? { flip } : {}) } : this.person(actorAsset);

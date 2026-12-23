@@ -2,19 +2,21 @@ import { drawAuthoredOverworldObject, GroundChunkCache, sortWorldDepthItems, ter
 import { enqueueHearthInteriorFurniture } from '@orchard/engine/hearth-interior-scene';
 import { enqueueHearthLobbyFurniture } from '@orchard/engine/hearth-lobby-scene';
 import { drawPlayerFigure } from '@orchard/engine/player-figure';
-import { TILE_SIZE_PIXELS, type ContentRegistry, type Direction, type MapPoint, type NpcContentDefinition, type SpaceContentDefinition } from '@orchard/sim';
+import { FIXED_UNITS_PER_PIXEL, PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_PIXELS, type ContentRegistry, type Direction, type MapPoint, type NpcContentDefinition, type SpaceContentDefinition } from '@orchard/sim';
 import { hearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
 import { selectAtlasFrame, type LoadedAsset, type UiRect } from '@orchard/ui/studio';
 import { actorPose, facesLeft, outfitLook, wardrobeArt } from '@orchard/ui/wardrobe';
 import { clipPaintSide, drawPaintDusk, type PaintView } from '../map/paint-overlays.js';
 
+/** The world puts the feet of a person this far below the middle of their tile. */
+export const FEET = TILE_SIZE_PIXELS / 2 + PLAYER_HITBOX_FOOT_OFFSET / FIXED_UNITS_PER_PIXEL;
 export type RoomCamera = PaintView['camera'];
 /** Somebody who stands in a picture of the world. */
 export interface PersonStanding { readonly person: Pick<NpcContentDefinition, 'actorAsset' | 'outfit'>; readonly facing: Direction; readonly at: MapPoint; readonly key: string }
 
 /** One person as the game shows them, with their feet on this point of the world. False: their art is still on its way. */
 export function drawPersonStanding(context: CanvasRenderingContext2D, assets: (name: string) => LoadedAsset | undefined, { person, facing, at }: PersonStanding, camera: RoomCamera): boolean {
-  const x = (at.tileX + .5) * TILE_SIZE_PIXELS, y = (at.tileY + .5) * TILE_SIZE_PIXELS, left = facesLeft(facing);
+  const x = (at.tileX + .5) * TILE_SIZE_PIXELS, y = at.tileY * TILE_SIZE_PIXELS + FEET, left = facesLeft(facing);
   if (person.outfit) { const look = outfitLook(person.outfit); return drawPlayerFigure(context, look, actorPose(look, { facing, moving: false, frame: 0 }, wardrobeArt.wardrobe), left, { x, y, cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom }) !== undefined; }
   const asset = assets(person.actorAsset); if (!asset) return false;
   const side = facing === 'left' ? 'right' : facing, pose = selectAtlasFrame(asset.metadata, `idle_${side}`, 0) ? `idle_${side}` : selectAtlasFrame(asset.metadata, 'idle_down', 0) ? 'idle_down' : 'idle';
@@ -44,11 +46,15 @@ export class RoomPictures {
   bounds(spaceId: number): Room['bounds'] | null { return this.#room(spaceId)?.bounds ?? null; }
   /** Looks at the whole room, in steps that keep its pixels even. */
   whole(spaceId: number, viewport: UiRect, most = 8): RoomCamera | null {
-    const bounds = this.bounds(spaceId); if (!bounds) return null; const wide = (bounds.right - bounds.left) * TILE_SIZE_PIXELS, tall = (bounds.bottom - bounds.top) * TILE_SIZE_PIXELS, zoom = Math.max(1, Math.min(most, Math.floor(Math.min(viewport.width / wide, viewport.height / tall))));
+    const bounds = this.bounds(spaceId); if (!bounds) return null; const wide = (bounds.right - bounds.left) * TILE_SIZE_PIXELS, tall = (bounds.bottom - bounds.top) * TILE_SIZE_PIXELS, zoom = Math.max(1, Math.min(most, Math.floor(Math.min(viewport.width / wide, viewport.height / tall) * 1.06)));
     return this.around(viewport, { tileX: (bounds.left + bounds.right) / 2, tileY: (bounds.top + bounds.bottom) / 2 }, zoom);
   }
   /** Looks at one place, in the middle of the picture. */
   around(viewport: UiRect, at: MapPoint, zoom: number): RoomCamera { return { zoom, x: Math.round(at.tileX * TILE_SIZE_PIXELS - viewport.width / 2 / zoom), y: Math.round(at.tileY * TILE_SIZE_PIXELS - viewport.height / 2 / zoom) }; }
+  /** The middle of the part of a house that holds this tile. */
+  middle(spaceId: number, { tileX, tileY }: MapPoint): MapPoint {
+    const registry = this.registry(), part = registry && hearthInteriorForSpace(registry, spaceId)?.rooms.find(([l, t, r, b]) => tileX >= l && tileX <= r && tileY >= t - 1 && tileY <= b); return part ? { tileX: (part[0] + part[2] + 1) / 2, tileY: tileY + 1 } : { tileX: tileX + .5, tileY: tileY + 1 };
+  }
   /** Whether everything was here to draw it. */
   draw(context: CanvasRenderingContext2D, viewport: UiRect, spaceId: number, camera: RoomCamera, people: readonly PersonStanding[] = []): boolean {
     const art = this.art(), room = this.#room(spaceId); drawPaintDusk(context, viewport, 1); if (!art || !room) return false;
@@ -57,7 +63,7 @@ export class RoomPictures {
       context.translate(viewport.x, viewport.y);
       room.ground.draw(context, art, room.terrain, camera.x, camera.y, camera.zoom, viewport.width, viewport.height);
       if (room.space.hearthLobby) enqueueHearthLobbyFurniture(context, art, room.registry, camera.x, camera.y, camera.zoom, add); else enqueueHearthInteriorFurniture(context, art, room.registry, spaceId, camera.x, camera.y, camera.zoom, add);
-      for (const standing of people) items.push({ footY: (standing.at.tileY + .5) * TILE_SIZE_PIXELS, elevationLayer: 0, depthPhase: 'entity', tie: standing.key, draw: () => { if (!drawPersonStanding(context, this.assets, standing, camera)) ready = false; } });
+      for (const standing of people) items.push({ footY: standing.at.tileY * TILE_SIZE_PIXELS + FEET, elevationLayer: 0, depthPhase: 'entity', tie: standing.key, draw: () => { if (!drawPersonStanding(context, this.assets, standing, camera)) ready = false; } });
       for (const item of sortWorldDepthItems(items)) item.draw();
     });
     return ready;

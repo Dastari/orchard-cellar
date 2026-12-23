@@ -1,6 +1,7 @@
 import type { NpcContentDefinition, NpcDefinitionId } from '../content/npc-definition.js';
 import type { ContentRegistry } from '../content/registry.js';
 import { runtimeLandmarkCampfirePlans } from '../campfire.js';
+import { HEARTH_ISLANDS } from '../hearth-archipelago.js';
 import { activeHearthInteriors } from '../hearth-interiors.js';
 
 // Native furniture anchors (bed x/y, personal storage x/y). Duty posts remain NPC homes.
@@ -51,6 +52,34 @@ export const villageHomes = [
   ...harbourHomes.map(([role, site, anchors]) => [`npc:willow_${role}`, site, anchors] as const),
   ...rentedHomes,
 ];
+
+/** The one door from the island into a room and the one back out. Null: there is none, or more than one. */
+export function islandDoors(registry: ContentRegistry, spaceId: number) {
+  const space = [...registry.spaces.values()].find((s) => s.spaceId === spaceId && !s.retired);
+  const island = [...registry.spaces.values()].find((s) => s.spaceId === 0 && !s.retired);
+  if (!space || !island) return null;
+  const portals = [...registry.spaces.values()].flatMap((s) => (s.retired ? [] : (s.portals ?? [])));
+  const inbound = portals.filter((p) => p.toSpace === space.id && p.fromSpace === island.id);
+  const outbound = portals.filter((p) => p.fromSpace === space.id && p.toSpace === island.id);
+  if (inbound.length !== 1 || outbound.length !== 1) return null;
+  return { enter: inbound[0]!, exit: outbound[0]! };
+}
+
+/** The first way in and out of a room, for people who sleep where they work and never go out. */
+export function roomDoors(registry: ContentRegistry, spaceId: number) {
+  const space = [...registry.spaces.values()].find((s) => s.spaceId === spaceId && !s.retired);
+  if (!space) return null;
+  const portals = [...registry.spaces.values()].flatMap((s) => (s.retired ? [] : (s.portals ?? [])));
+  const enter = portals.find((p) => p.toSpace === space.id);
+  const exit = portals.find((p) => p.fromSpace === space.id);
+  return enter && exit ? { enter, exit } : null;
+}
+
+/** Whether a tile of the main map lies on this side of the ferry. */
+export function harbourSide(tileX: number, tileY: number) {
+  const { minX, maxX, minY, maxY } = HEARTH_ISLANDS.willowharbour;
+  return tileX >= minX && tileX <= maxX && tileY >= minY && tileY <= maxY;
+}
 
 type Interior = ReturnType<typeof activeHearthInteriors>[number];
 const isBed = (kind: string) => kind.endsWith('_bed');

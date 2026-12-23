@@ -11,7 +11,8 @@ const REFUSED: readonly (readonly [RegExp, string])[] = [
 ];
 /** Why the world did not take it, in words. */
 export const contentRefusal = (error: unknown): string => { const said = error instanceof Error ? error.message : String(error); const held = /content_in_use: (.*)/su.exec(said)?.[1];
-  return held !== undefined ? `Players still have it. ${held}.` : REFUSED.find(([code]) => code.test(said))?.[1] ?? said; };
+  const homeless = /person_without_home: (.*)/su.exec(said)?.[1];
+  return held !== undefined ? `Players still have it. ${held}.` : homeless !== undefined ? `${homeless}. Give them another bed under Day.` : REFUSED.find(([code]) => code.test(said))?.[1] ?? said; };
 
 /** What a change is about: the thing or the person itself, or what a recipe makes and a talk belongs to. */
 export function changeSubject(session: ContentSession, diff: DefinitionDiff): { readonly id: string; readonly kind: 'item' | 'person' | 'other'; readonly name: string } {

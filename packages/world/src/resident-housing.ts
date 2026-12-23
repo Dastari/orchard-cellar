@@ -1,39 +1,15 @@
 import {
-  HEARTH_ISLANDS,
   runtimeHearthFerryNetwork,
   TILE_SIZE_FIXED as tile,
   type ContentRegistry,
 } from '@orchard/sim';
 import type { HearthInterior } from '@orchard/sim/hearth-interiors';
-import { villageHousing } from '../../sim/src/living/harbour.js';
+import { harbourSide, type villageHousing } from '../../sim/src/living/harbour.js';
+export { islandDoors, roomDoors } from '../../sim/src/living/harbour.js';
 import { present, site, type Site } from './resident-route.js';
 
-export function islandDoors(registry: ContentRegistry, spaceId: number) {
-  const space = [...registry.spaces.values()].find((s) => s.spaceId === spaceId && !s.retired);
-  const island = [...registry.spaces.values()].find((s) => s.spaceId === 0 && !s.retired);
-  if (!space || !island) return null;
-  const portals = [...registry.spaces.values()].flatMap((s) => (s.retired ? [] : (s.portals ?? [])));
-  const inbound = portals.filter((p) => p.toSpace === space.id && p.fromSpace === island.id);
-  const outbound = portals.filter((p) => p.fromSpace === space.id && p.toSpace === island.id);
-  if (inbound.length !== 1 || outbound.length !== 1) return null;
-  return { enter: inbound[0]!, exit: outbound[0]! };
-}
-
-/** The first way in and out of a room, for people who sleep where they work and never go out. */
-export function roomDoors(registry: ContentRegistry, spaceId: number) {
-  const space = [...registry.spaces.values()].find((s) => s.spaceId === spaceId && !s.retired);
-  if (!space) return null;
-  const portals = [...registry.spaces.values()].flatMap((s) => (s.retired ? [] : (s.portals ?? [])));
-  const enter = portals.find((p) => p.toSpace === space.id);
-  const exit = portals.find((p) => p.fromSpace === space.id);
-  return enter && exit ? { enter, exit } : null;
-}
-
 function inHarbour(point: Site) {
-  const { minX, maxX, minY, maxY } = HEARTH_ISLANDS.willowharbour;
-  const x = Math.floor(point.x / tile),
-    y = Math.floor(point.y / tile);
-  return x >= minX && x <= maxX && y >= minY && y <= maxY;
+  return harbourSide(Math.floor(point.x / tile), Math.floor(point.y / tile));
 }
 
 export function rentalFerry(registry: ContentRegistry) {
