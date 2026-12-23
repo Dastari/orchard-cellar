@@ -3,7 +3,8 @@ import { createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, s
 import { changeMainIsland, type MainIslandChange, solidTiles, wayBack } from './main-island/change.js';
 import { MAIN_ISLAND } from './main-island/ground.js';
 import { ROCK_PREFABS } from './main-island/rocks.js';
-import { rowsUnderMapChange } from './map-change-rows.js';
+import { boatsUnderMapChange } from './map-change-room.js';
+import { rowsUnderMapChange, type Row, type RowTables } from './map-change-rows.js';
 import { parseOptions } from './willowharbour-village/publish.js';
 
 const rock = (id: string): MapPrefabDocumentV2 => ({
@@ -88,4 +89,41 @@ describe('mending the main island', () => {
     expect(parseOptions(words).change).toBe('village'); expect(parseOptions([...words, '--change', 'main-island']).change).toBe('main-island');
     expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change moon');
   });
+});
+
+describe('the room for what never walks away', () => {
+  const before = oldIsland(), feet = (x: number, y: number): Row => ({ x: x * 256 + 128, y: y * 256 + 128, spaceId: 0 });
+  const boat = (id: number, x: number, y: number): Row => ({ ...feet(x, y), id, kind: 'boat', homeX: x * 256 + 128, homeY: y * 256 + 128, facing: 'right' });
+  const make = (rows: RowTables) => changeMainIsland(before, { ...tables, ...rows, world_npc: [...tables.world_npc, ...rows.world_npc ?? []] }, { tiles: [[419, 440]], areas: [] }, ART, 'art');
+  // Parked at the ruled shore that the change bends; left on the bank that the wider river takes; and what else stands on that bank.
+  const parked = boat(100, 309, 385), stranded = boat(102, 419, 365), away = { world_npc: [parked, stranded, { ...feet(416, 450), kind: 'horse', homeX: 0, homeY: 0 }], player_position: [{ ...feet(416, 400), identity: 'away' }], player_spawn: [{ tileX: 416, tileY: 430 }], memory_mark: [{ tileX: 416, tileY: 440 }] };
+  let alone: MainIslandChange, roomy: MainIslandChange; beforeAll(() => { alone = make({}); roomy = make(away); }, 120_000);
+
+  it('would take the water from the parked boat and the ground from the player, did it not know of them', () => {
+    expect(before.cells['309,385']?.biome).toBe('water'); expect(alone.plan.ground(309, 385)).not.toBe('sea');
+    expect(boatsUnderMapChange(before, alone.document)(away)).toEqual([{ id: '100', tileX: 309, tileY: 385, because: 'it would lie on dry ground' }]);
+    expect(before.cells['416,400']).toBeUndefined(); expect(alone.plan.ground(416, 400)).toBe('fresh_water');
+  }, 60_000);
+
+  it('keeps the berth of the parked boat and the ground of the player, and no fault comes of it', () => {
+    for (let y = 383; y <= 387; y += 1) for (let x = 307; x <= 311; x += 1) expect([x, y, roomy.plan.ground(x, y) === 'sea']).toEqual([x, y, x <= 310]);
+    expect(boatsUnderMapChange(before, roomy.document)(away)).toEqual([]);
+    expect(rowsUnderMapChange(before, roomy.document, { player_position: away.player_position }, MAIN_ISLAND, [380, 400]).rows.map(({ fate }) => fate)).toEqual(['stays']);
+    expect(roomy.faultsAfter).toEqual([]); expect(surveyMapDocument(roomy.document, MAIN_ISLAND)).toEqual([]);
+  }, 60_000);
+
+  it('floods no boat that lies on the bank and wakes nobody up in the river: the world would refuse such a map', () => {
+    const fates = (change: MainIslandChange, rows: RowTables) => rowsUnderMapChange(before, change.document, rows, MAIN_ISLAND, [380, 400]).rows.map(({ fate }) => fate);
+    expect(fates(alone, { ...away, world_npc: away.world_npc.slice(1) })).toEqual(['blocked', 'blocked', 'blocked', 'blocked', 'blocked']);
+    expect(fates(roomy, away)).toEqual(['stays', 'stays', 'stays', 'stays', 'stays', 'stays']);
+  }, 60_000);
+
+  it('also sees a boat that is closed in, or that nobody can reach any more', () => {
+    const cells = Object.entries(before.cells), far = (x: number, y: number) => Math.max(Math.abs(x - 309), Math.abs(y - 385)), land = { elevation: 0, surface: 'grass', biome: 'meadow' } as const;
+    const pond = normalizeMapDocumentV3({ ...before, cells: Object.fromEntries(cells.map(([at, cell]) => { const [x, y] = at.split(',').map(Number) as [number, number]; return [at, cell.biome === 'water' && far(x, y) > 1 ? land : cell]; })) });
+    const wide = normalizeMapDocumentV3({ ...before, cells: { ...before.cells, ...Object.fromEntries(Array.from({ length: 81 }, (_, i) => [305 + i % 9, 381 + Math.floor(i / 9)] as const).map(([x, y]) => [`${x},${y}`, before.cells['300,400']!])) } });
+    expect(boatsUnderMapChange(before, pond)({ world_npc: [parked] })).toMatchObject([{ because: 'its water would be closed off' }]);
+    expect(boatsUnderMapChange(before, wide)({ world_npc: [parked] })).toMatchObject([{ because: 'nobody could step ashore or come back to it' }]);
+    expect(boatsUnderMapChange(before, pond)({ world_npc: [{ ...parked, spaceId: 3 }, { ...parked, kind: 'cow' }] })).toEqual([]);
+  }, 60_000);
 });
