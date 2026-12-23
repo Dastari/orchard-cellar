@@ -88,6 +88,10 @@ describe('round floor plans', () => {
     const space = { ...bootstrapContentRegistry().spaces.get('space:mage_tower_ground')! };
     const plan = space.roomPlan!;
     expect(() => parseSpaceContentDefinition({ ...space, roomPlan: { ...plan, rooms: [{ ...plan.rooms[0]!, wall: 'marzipan' }] } })).toThrow(/expected one of/u);
+    const old = (worn: unknown) => () => parseSpaceContentDefinition({ ...space, roomPlan: { ...plan, rooms: [{ ...plan.rooms[0]!, worn }] } });
+    expect(old({ seed: 1, cracks: [{ points: [[1, 1], [9, 9]], width: 7, seed: 2 }], roots: [{ at: [4, 4], radius: 20, arms: 3, from: -80, to: 10, seed: 3 }] })).not.toThrow();
+    // A crack needs two ends; between two equal points it has no direction.
+    expect(old({ seed: 1, cracks: [{ points: [[1, 1], [1, 1]], width: 7, seed: 2 }] })).toThrow(/different points/u);
   });
 });
 

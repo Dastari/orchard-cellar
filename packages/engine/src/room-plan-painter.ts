@@ -2,7 +2,7 @@ import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, type RoomPla
 import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
 import { artStyleMap } from './art-styles.js';
 import { fittingPaint, FITTING_SHADOW } from './room-fitting-paint.js';
-import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, tone, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
+import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, ruinedWall, tone, wornFloor, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
 
 /**
  * Paints planned rooms (wiki: Roadmap/Mage Tower). One rule makes the walls of any floor shape: the far wall shows its
@@ -112,7 +112,8 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     for (const side of sides) { const d = Math.abs(roomShapeDistance(side.shape, x, y)); if (d < distance) { distance = d; best = side; } }
     return best;
   };
-  const wall = ROOM_WALL_PATTERNS[room.wall], floor = floorOf(ROOM_FLOOR_PATTERNS[room.floor](shapes), (room.inlays ?? []).map(roomInlayPattern), room);
+  const { worn } = room, wall = worn === undefined ? ROOM_WALL_PATTERNS[room.wall] : ruinedWall(room.wall, worn.wallSeed ?? worn.seed), whole = floorOf(ROOM_FLOOR_PATTERNS[room.floor](shapes), (room.inlays ?? []).map(roomInlayPattern), room);
+  const floor = worn === undefined ? whole : wornFloor(whole, room.floor, worn, (x, y) => -Math.min(...shapes.map(shape => roomShapeDistance(shape, x, y))));
   // Rows that hold nothing of the room near a pixel; most of the outside is skipped by them.
   const near = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) { let until = -1; for (let i = 0; i < W; i++) { if (kind[j * W + i] !== 0) until = i + REACH; if (i <= until) near[j * W + i] = 1; }
@@ -253,11 +254,14 @@ export function nativeRoomPicture(picture: RoomPicture): RoomPicture {
 }
 
 /** Paints one ground chunk of a plan into a canvas of `density` pixels for one native pixel. */
-export function paintRoomPlanChunk(context: CanvasRenderingContext2D, plan: RoomPlan, chunkX: number, chunkY: number, density: number): void {
+export function paintRoomPlanChunk(context: CanvasRenderingContext2D, plan: RoomPlan, chunkX: number, chunkY: number, density: number, sizeTiles: number): void {
   const size = SURVIVAL_CHUNK_TILES * 16 * DENSITY, dense = paintRoomPlan(plan, chunkX * size, chunkY * size, size, size);
   const { width, height, pixels } = density > 1 ? dense : nativeRoomPicture(dense);
-  const image = context.createImageData(width, height), data = image.data;
+  const image = context.createImageData(width, height), data = image.data, scale = width / (SURVIVAL_CHUNK_TILES * 16);
+  // Nothing is painted past the edge of the map, on no side: no light reaches there, so it would stand out from the dark round the rooms.
+  const right = (sizeTiles - chunkX * SURVIVAL_CHUNK_TILES) * 16 * scale, bottom = (sizeTiles - chunkY * SURVIVAL_CHUNK_TILES) * 16 * scale;
   for (let index = 0; index < pixels.length; index++) {
+    if (index % width >= right || Math.floor(index / width) >= bottom) continue;
     const colour = pixels[index]!, at = index * 4;
     data[at] = colour >> 16; data[at + 1] = colour >> 8 & 255; data[at + 2] = colour & 255; data[at + 3] = 255;
   }
