@@ -140,6 +140,9 @@ export interface RaisedTerrainTileSet {
    * an inset arc, and its rounded turns stay on solid cells rather than being
    * projected into the open floor. */
   readonly edgeInsetMode?: 'stacked' | 'exclusive';
+  /** The drawn ground on top reaches the border of its tile, so one walks to the edge; in the south it ends where the wall
+   * begins (`CLIFF_LIP` in movement.ts). Families whose rim lies well inside the tile leave this out: their edge tiles stay closed. */
+  readonly capReachesEdge?: boolean;
   /** Optional number of open rows required in front of a south-facing source
    * before its vertical face may project. Raised outdoor cliffs leave this at
    * zero. Inverse cave walls use their authored face height so a one-cell

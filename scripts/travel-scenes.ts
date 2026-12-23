@@ -159,9 +159,12 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
   },
   /** All floors of the mage tower, up and down its stairs with the E key, with a picture of every room. */
   async towerfloors(stage) {
-    const una = await stage.join(`Una${tag}`), space = (name: string) => bootstrapContentRegistry().spaces.get(`space:mage_tower_${name}`)!.spaceId; await una.look(2);
+    const una = await stage.join(`Una${tag}`), space = (name: string) => bootstrapContentRegistry().spaces.get(`space:mage_tower_${name}`)!.spaceId; await una.look(2); await una.settled();
     const stand = async (name: string, x: number, y: number) => { await una.lever('space', `space:mage_tower_${name}`, x, y); await una.until(name, `window.__orchardOverworld.snapshot().player?.spaceId === ${space(name)} || ${una.at()?.spaceId === space(name)}`, 20_000); await stage.sleep(1500); await una.settled(); };
-    const takes = async (to: string) => { for (let presses = 0; una.at()?.spaceId !== space(to); presses += 1) { if (presses === 5) throw new Error(`no way to ${to}`); await una.key('KeyE'); await stage.sleep(900); } await stage.sleep(1500); await una.settled(); console.log(`to ${to}: ${JSON.stringify(una.at())}`); };
+    const takes = async (to: string) => { for (let presses = 0; una.at()?.spaceId !== space(to); presses += 1) {
+      if (presses === 15) { await una.shot('floor-stuck'); throw new Error(`no way to ${to}: ${JSON.stringify(await una.page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(); return { player: s.player && [s.player.spaceId, s.player.x, s.player.y], portals: [...s.portals].filter(p => p.fromSpace > 65500).map(p => [p.id, p.kind, p.fromSpace, p.fromTileX, p.fromTileY]) }; })()`))}`); }
+      await una.key('KeyE'); await stage.sleep(900);
+    } await stage.sleep(4000); await una.settled(); console.log(`to ${to}: ${JSON.stringify(una.at())}`); };
     await stand('ground', 17, 7); await una.shot('floor-ground-stairs'); await takes('cellar'); await una.shot('floor-cellar'); await takes('ground');
     await stand('ground', 27, 7); await takes('first'); await una.shot('floor-first'); await takes('ground'); await takes('first');
     await stand('first', 23, 8); await takes('second'); await una.shot('floor-second'); await takes('first'); await takes('second');

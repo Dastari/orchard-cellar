@@ -460,6 +460,7 @@ export function runtimeTileSetFromDefinition(definition: TilesetContentDefinitio
     ...(legacy?.edgeBlocksMovement === undefined ? {} : { edgeBlocksMovement: legacy.edgeBlocksMovement }),
     ...(legacy?.edgeBlocksLight === undefined ? {} : { edgeBlocksLight: legacy.edgeBlocksLight }),
     ...(legacy?.edgeInsetMode === undefined ? {} : { edgeInsetMode: legacy.edgeInsetMode }),
+    ...(legacy?.capReachesEdge === undefined ? {} : { capReachesEdge: legacy.capReachesEdge }),
   });
 }
 
