@@ -70,10 +70,11 @@ export function shiningSpans({ width, height, data }: Pixels): readonly number[]
   return spans;
 }
 
-interface Dress { readonly style: ArtStyle; readonly bend?: Bend }
-function dress(pixels: Pixels, { style, bend }: Dress, density: number): { readonly pixels: Pixels; readonly spans: readonly number[] } {
+/** A bent picture ends at its `foot`, the row it is anchored by. */
+interface Dress { readonly style: ArtStyle; readonly bend?: Bend; readonly foot: number }
+function dress(pixels: Pixels, { style, bend, foot }: Dress, density: number): { readonly pixels: Pixels; readonly spans: readonly number[] } {
   // Which pixels shine is asked before the colours change.
-  const shaped = bend === undefined ? pixels : bendPixels(pixels, bend, density), spans = density === 1 ? shiningSpans(shaped) : [];
+  const shaped = bend === undefined ? pixels : bendPixels({ ...pixels, height: Math.min(pixels.height, foot * density) }, bend, density), spans = density === 1 ? shiningSpans(shaped) : [];
   if (style !== 'tower') stylePixels(shaped, artStyleMap(style));
   return { pixels: shaped, spans };
 }
@@ -100,7 +101,7 @@ function dressFrame(asset: LoadedAsset, frame: AtlasFrame, how: Dress): LoadedAs
   const { pixels, spans } = dress(read(asset.image, frame.x, frame.y, frame.width, frame.height), how, 1), image = canvasOf(pixels), { width, height } = pixels;
   deriveArtDetail(image, asset.image, frame, (page, rect) =>
     canvasOf(dress(read(page, rect.x, rect.y, rect.width, rect.height), how, rect.width / frame.width).pixels), { width, height });
-  const box = how.bend === undefined ? undefined : bentBox(how.bend, frame.width, frame.height), rest: { -readonly [Key in keyof LoadedAsset]: LoadedAsset[Key] } = { ...asset };
+  const box = how.bend === undefined ? undefined : bentBox(how.bend, frame.width, Math.min(frame.height, how.foot)), rest: { -readonly [Key in keyof LoadedAsset]: LoadedAsset[Key] } = { ...asset };
   delete rest.bakedShadow;
   // A bent picture hangs by the point under its middle.
   return { ...rest, image, anchor: box === undefined ? asset.anchor : [-box.left, -box.top], emissiveFrames: { base: [spans] },
@@ -115,6 +116,6 @@ export function dressedArt(asset: LoadedAsset, animation: string, style: ArtStyl
   let known = dressed.get(asset);
   if (known === undefined) dressed.set(asset, known = new Map());
   let frames = known.get(key);
-  if (frames === undefined) known.set(key, frames = atlasFrames(asset.metadata, animation).map(frame => dressFrame(asset, frame, bend === undefined ? { style } : { style, bend: { ...bend, middleY: bend.middleY % 1 } })));
+  if (frames === undefined) known.set(key, frames = atlasFrames(asset.metadata, animation).map(frame => dressFrame(asset, frame, bend === undefined ? { style, foot: asset.anchor[1] } : { style, foot: asset.anchor[1], bend: { ...bend, middleY: bend.middleY % 1 } })));
   return frames;
 }
