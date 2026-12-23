@@ -4,6 +4,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- Marlow's camp gets a place of its own, once its map change is published: a clearing under rocks and an old oak with lanterns, a brook with two small falls and a pond, the wagon, a stone door in the rock and earth paths that lead there.
+
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
 
 - New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
