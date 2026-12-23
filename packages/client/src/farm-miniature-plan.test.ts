@@ -1,5 +1,6 @@
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { encodeFarmSnapshot } from '@orchard/sim/farm-snapshot';
+import { TREE_ART_NAMES } from '@orchard/engine/tree-art';
 import { describe, expect, it } from 'vitest';
 import { FARM_TENT, farmMiniaturePlan } from './farm-miniature-plan.js';
 
@@ -41,6 +42,18 @@ describe('which drawings stand in the small picture of a farm', () => {
     for (const look of [...names, ...[...registry.resources.values()].filter(({ tags }) => tags.includes('tree')).map(({ id }) => `${id}/mature`)]) {
       const own = plan([['soil', 1, 1], [look, 20, 20]])!.pieces.filter(({ x, y }) => x === 20 && y === 20);
       expect(own, look).toHaveLength(1);
+    }
+  });
+  it('draws every kind of tree in every stage, standing and chopped', () => {
+    const trees = [...registry.resources.values()].filter(({ retired, visual }) => retired !== true && visual.kind === 'tree').map(({ id }) => id);
+    expect(trees.length).toBeGreaterThan(8);
+    for (const tree of trees) {
+      const drawn = ['mature', 'fruitless', 'medium', 'small', 'depleted', 'depleted_medium', 'depleted_small'].map(state =>
+        plan([['soil', 1, 1], [`${tree}/${state}`, 20, 20]])!.pieces.find(({ x, y }) => x === 20 && y === 20)?.asset);
+      const [mature, , ...others] = drawn;
+      for (const asset of drawn.slice(1)) expect(TREE_ART_NAMES, tree).toContain(asset);
+      expect(mature, tree).toMatch(/^(tree|resource)_cf_/u);
+      expect(new Set([mature, ...others]).size, tree).toBe(6);
     }
   });
   it('lights the tent and the first lamps, never more than three', () => {

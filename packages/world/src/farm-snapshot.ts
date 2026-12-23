@@ -1,5 +1,6 @@
 import { runtimeResourceDefinition, type ContentRegistry } from '@orchard/sim';
 import { placeableObjectDefinition } from '@orchard/sim/crafting';
+import { hangingFruit } from '@orchard/sim/orchard-harvest';
 import { encodeFarmSnapshot, farmSnapshotThing, type FarmSnapshotThing } from '@orchard/sim/farm-snapshot';
 import { resourceVisualState } from '@orchard/sim/resource-visual-state';
 import type { Identity } from 'spacetimedb';
@@ -20,14 +21,14 @@ interface Tile { readonly tileX: number; readonly tileY: number }
 export interface FarmLayoutRows {
   readonly placeables: Iterable<Tile & { readonly kind: string; readonly definitionId?: string; readonly lit: boolean; readonly carriedBy?: unknown }>;
   readonly chests: Iterable<Tile & { readonly carriedBy?: unknown }>;
-  readonly resources: Iterable<Tile & { readonly kind: string; readonly definitionId: string; readonly growthStage: number; readonly depleted: boolean }>;
+  readonly resources: Iterable<Tile & { readonly kind: string; readonly definitionId: string; readonly growthStage: number; readonly depleted: boolean; readonly health: number; readonly fruitReadyAtTick: bigint }>;
   readonly soil: Iterable<Tile>;
   /** Crops with the stage they have reached. */
   readonly crops: Iterable<Tile & { readonly cropKind: string; readonly stage: number }>;
   readonly machines: Iterable<Tile & { readonly kind: string; readonly direction: string }>;
   readonly rails: Iterable<Tile & { readonly links: readonly string[]; readonly branch: number }>;
 }
-export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows): string {
+export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick: bigint): string {
   const things: FarmSnapshotThing[] = [];
   const put = (look: string, { tileX, tileY }: Tile): void => { const thing = farmSnapshotThing(look, tileX, tileY); if (thing !== null) things.push(thing); };
   for (const row of rows.soil) put('soil', row);
@@ -39,7 +40,10 @@ export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows): str
   for (const row of rows.chests) if (row.carriedBy === undefined) put('object:chest', row);
   for (const row of rows.resources) {
     const definition = runtimeResourceDefinition(registry, row);
-    if (definition !== null) put(`${definition.id}/${resourceVisualState(row, definition)}`, row);
+    if (definition === null) continue;
+    // Too small for single fruit: a tree with any on it is the fruiting drawing, an empty one the bare one.
+    const bears = definition.fruitHarvest !== undefined && hangingFruit(row, definition.fruitHarvest, tick) > 0;
+    put(`${definition.id}/${bears ? 'mature' : resourceVisualState(row, definition)}`, row);
   }
   for (const row of rows.machines) put(`machine:${row.kind}/${row.direction}`, row);
   for (const row of rows.rails) put(`rail/${[...row.links].sort().join('-') || 'east'}${row.branch ? '/1' : ''}`, row);

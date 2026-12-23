@@ -12,13 +12,18 @@ describe('the layout of a farm', () => {
     expect(farmLayout(registry, {
       placeables: [{ ...at(5, 8), kind: 'barn', lit: true }, { ...at(1, 1), kind: 'standing_torch', lit: false }, { ...at(2, 2), kind: 'barn', lit: true, carriedBy: 'somebody' }],
       chests: [{ ...at(3, 3) }], soil: [at(9, 20)], crops: [{ ...at(9, 20), cropKind: 'tomato', stage: 2 }],
-      resources: [{ ...at(20, 4), kind: 'tree_oak', definitionId: '', growthStage: 3, depleted: false }, { ...at(21, 4), kind: 'tree_oak', definitionId: '', growthStage: 1, depleted: false }],
+      resources: [{ ...at(20, 4), kind: 'tree_oak', definitionId: '', growthStage: 3, depleted: false, health: 5, fruitReadyAtTick: 0n }, { ...at(21, 4), kind: 'tree_oak', definitionId: '', growthStage: 1, depleted: false, health: 5, fruitReadyAtTick: 0n }],
       machines: [{ ...at(7, 7), kind: 'belt', direction: 'east' }], rails: [{ ...at(8, 7), links: ['west', 'east'], branch: 0 }],
-    })).toBe('crop:tomato/2 9k;machine:belt/east 77;object:barn 58;object:chest 33;object:standing_torch/off 11;rail/east-west 87;resource:tree_oak/mature k4;resource:tree_oak/small l4;soil 9k');
+    }, 10n)).toBe('crop:tomato/2 9k;machine:belt/east 77;object:barn 58;object:chest 33;object:standing_torch/off 11;rail/east-west 87;resource:tree_oak/mature k4;resource:tree_oak/small l4;soil 9k');
+  });
+  it('shows fruit on a tree that bears some, and none on one that is picked bare', () => {
+    const apple = { kind: 'tree_apple', definitionId: '', growthStage: 3, depleted: false, health: 5 };
+    expect(farmLayout(registry, { ...none, resources: [{ ...at(5, 5), ...apple, fruitReadyAtTick: 0n }, { ...at(9, 5), ...apple, fruitReadyAtTick: 1_000_000_000n }] }, 10n))
+      .toBe('resource:tree_apple/fruitless 95;resource:tree_apple/mature 55');
   });
   it('never tells whose a thing is, what it holds or who is there', () => {
     const chest = { ...at(3, 3), kind: 'chest', lit: true, id: 77n, placedBy: 'secret-owner', stateJson: '{"gold":900}', definitionId: 'object:chest' };
-    expect(farmLayout(registry, { ...none, placeables: [chest] })).toBe('object:chest 33');
+    expect(farmLayout(registry, { ...none, placeables: [chest] }, 0n)).toBe('object:chest 33');
   });
 });
 
