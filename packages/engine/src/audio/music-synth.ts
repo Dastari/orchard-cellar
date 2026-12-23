@@ -1,4 +1,5 @@
 import type { CompiledChannel, CompiledSong, ScheduledVoice } from './sequencer.js';
+import { SampleBank } from './sample-bank.js';
 import type { Instrument } from './types.js';
 
 /**
@@ -67,6 +68,7 @@ export interface MusicMixerInputs {
 }
 
 export class MusicMixer {
+  readonly samples = new SampleBank();
   readonly inputs: MusicMixerInputs;
   readonly noise: AudioBuffer;
   private readonly reverbReturn: GainNode;
@@ -85,7 +87,10 @@ export class MusicMixer {
     convolver.buffer = createReverbImpulse(context);
     this.reverbReturn = context.createGain();
     this.reverbReturn.gain.value = DEFAULT_REVERB_RETURN;
-    reverbIn.connect(convolver).connect(this.reverbReturn).connect(bus);
+    const warmth = context.createBiquadFilter();
+    warmth.type = 'highpass';
+    warmth.frequency.value = 165;
+    reverbIn.connect(convolver).connect(warmth).connect(this.reverbReturn).connect(bus);
 
     // Two short modulated delays panned apart: classic ensemble chorus.
     const chorusIn = context.createGain();
@@ -207,20 +212,21 @@ export class MusicDeck {
     });
     this.fades = fades;
     const [dryFade, reverbFade, chorusFade, delayFade] = fades as [GainNode, GainNode, GainNode, GainNode];
-    this.strips = song.channels.map((channel) => {
+    this.strips = song.channels.map((channel, index) => {
       const input = context.createGain();
-      input.gain.value = channel.level;
+      input.gain.value = song.source.channels[index]?.layer ? 0 : channel.level;
       const panner = context.createStereoPanner();
       panner.pan.value = channel.pan;
       input.connect(panner).connect(dryFade);
       for (const [amount, fade] of [[channel.sends.reverb, reverbFade], [channel.sends.chorus, chorusFade], [channel.sends.delay, delayFade]] as const) {
         if (amount <= 0) continue;
         const send = context.createGain();
-        send.gain.value = amount;
+        const dry = channel.sample && ['drum', 'timpani', 'shortBasses', 'spiccato'].includes(channel.sample);
+        send.gain.value = fade === reverbFade && dry ? amount * 0.35 : amount;
         panner.connect(send).connect(fade);
       }
       let lfo: OscillatorNode | null = null;
-      if (channel.instrument.vibrato) {
+      if (!channel.sample && channel.instrument.vibrato) {
         lfo = context.createOscillator();
         lfo.frequency.value = channel.instrument.vibrato.rateHz;
         lfo.start();
@@ -238,11 +244,25 @@ export class MusicDeck {
     }
   }
 
+  /** One beat of smoothing on the same transport, before all sends. */
+  setIntensity(level: number, at: number, beatSeconds: number, replace = false): void {
+    this.strips.forEach(({ input }, index) => {
+      const threshold = this.song.source.channels[index]!.layer;
+      if (!threshold) return;
+      if (replace) input.gain.cancelScheduledValues(at);
+      input.gain.setTargetAtTime(level >= threshold ? this.song.channels[index]!.level : 0, at, beatSeconds / 5);
+    });
+  }
+
   playVoice(voice: ScheduledVoice): void {
     if (this.disposed) return;
     const index = this.song.channels.indexOf(voice.channel);
     const strip = this.strips[index];
     if (!strip) return;
+    if (voice.channel.sample) {
+      this.mixer.samples.play(this.mixer.context, voice, strip.input, this.sources);
+      return;
+    }
     playInstrumentVoice(this.mixer.context, this.mixer.noise, voice.channel, voice, strip, this.sources);
   }
 

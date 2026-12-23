@@ -11,6 +11,10 @@ it('retains settings controls and routes volume, mute, background and lighting f
   const find=(id:string)=>root.entries().find(e=>e.element.id===id)!.element;
   root.focus.set(find('settings.nameplates'),'keyboard');root.key({key:'Enter'});expect(onNameplates).toHaveBeenCalledWith(false);
   settings.selectSettingsTab('audio');root.arrange();expect(settings.selectedTab).toBe('audio');
+  for (const bus of ['ambience','interface']) {
+    root.focus.set(find('settings.mute.' + bus),'keyboard');root.key({key:'Enter'});expect(onMute).toHaveBeenCalledWith(bus);
+    expect(find('settings.volume.' + bus)).toBeDefined();
+  }
   const slider=find('settings.volume.master');root.focus.set(slider,'keyboard');root.key({key:'ArrowRight'});expect(onVolume).toHaveBeenCalledWith('master',.81);
   root.focus.set(find('settings.mute.master'),'keyboard');root.key({key:'Enter'});expect(onMute).toHaveBeenCalledWith('master');
   root.focus.set(find('settings.background.sounds'),'keyboard');root.key({key:'Enter'});expect(onBackground).toHaveBeenCalledWith('sounds',true);

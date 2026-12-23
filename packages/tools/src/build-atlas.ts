@@ -113,7 +113,29 @@ async function copyJsonAssets(folder: 'maps' | 'music' | 'sfx'): Promise<void> {
   await mkdir(target, { recursive: true });
   const entries = await readdir(source, { withFileTypes: true }).catch(() => []);
   for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
-    if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+    if (folder === 'music' && entry.isDirectory() && entry.name === 'guardians') {
+      for (const path of ['', 'dungeon/', 'volcanic/', 'cave/']) {
+        const dir = new URL('guardians/' + path, source);
+        const dest = new URL('guardians/' + path, target);
+        await mkdir(dest, { recursive: true });
+        for (const file of await readdir(dir, { withFileTypes: true })) {
+          if (!file.isFile() || !/^(?:(?:drums|band|orchestra|lead)_\d+\.mp3|(?:manifest|credits)\.json)$/u.test(file.name)) continue;
+          await writeFile(new URL(file.name, dest), await readFile(new URL(file.name, dir)));
+        }
+      }
+      continue;
+    }
+    if (folder === 'sfx' && entry.isDirectory() && entry.name === 'recordings') {
+      const recordings = new URL('recordings/', target);
+      await mkdir(recordings, { recursive: true });
+      for (const take of await readdir(new URL('recordings/', source), { withFileTypes: true })) {
+        if (!take.isFile() || !/^[a-z_]+_\d+\.mp3$/u.test(take.name)) continue;
+        await writeFile(new URL(take.name, recordings), await readFile(new URL('recordings/' + take.name, source)));
+      }
+      continue;
+    }
+    const musicSample = folder === 'music' && /\.(mp3|wav)$/u.test(entry.name);
+    if (!entry.isFile() || (!musicSample && !entry.name.endsWith('.json'))) continue;
     await writeFile(new URL(entry.name, target), await readFile(new URL(entry.name, source)));
   }
 }

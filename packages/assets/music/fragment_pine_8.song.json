@@ -1,0 +1,54 @@
+{
+ "character": "dark",
+ "markers": {"tonic": 4, "minor": true, "entryBar": 0, "phraseBars": 2, "exit": "calm"},
+ "name": "fragment_pine_8",
+ "bpm": 54,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 2,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -12,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.63,
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.5,
+   "pan": 0.14,
+   "patterns": [
+    "echo1",
+    "echo2"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.53,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "echo1": {
+   "steps": 16,
+   "notes": [
+    [1, "E4", 5, 0.29],
+    [8, "D4", 3, 0.27]
+   ]
+  },
+  "echo2": {
+   "steps": 16,
+   "notes": [
+    [7, "G3", 5, 0.22],
+    [14, "B3", 2, 0.18]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "pine",
+  "affinity": "day",
+  "reply": 3
+ }
+}

@@ -6,7 +6,7 @@ import {
   type PlayerState,
   type Vec2Fixed,
 } from './state.js';
-import { terrainElevationAt, terrainWalkingStepAllowed } from './terrain-elevation.js';
+import { terrainElevationAt, terrainStairFlightAt, terrainStairFlights, terrainStairPacePermille, terrainWalkingStepAllowed } from './terrain-elevation.js';
 
 const CARDINAL_SPEED = FIXED_UNITS_PER_PIXEL;
 const DIAGONAL_SPEED = 11;
@@ -332,6 +332,27 @@ export function playerInteractionOrigin(position: Vec2Fixed): Vec2Fixed {
   };
 }
 
+/** A step up or down the screen. On the drawn steps of a stair it is shortened so that the figure keeps its walking pace there;
+ * a step over the edge of the stair is shortened only for the part on it. */
+function verticalStep(step: number, position: Vec2Fixed, map: CollisionMap): number {
+  const transitions = map.terrainTransitions;
+  if (step === 0 || transitions === undefined || transitions.length === 0 || map.fixedTerrainPlane !== undefined) return step;
+  const flights = terrainStairFlights(transitions), tileX = Math.floor(position.x / TILE_SIZE_FIXED);
+  const from = position.y - PLAYER_HITBOX_FOOT_OFFSET - 1, to = from + step;
+  const flight = terrainStairFlightAt(flights, tileX, Math.floor(from / TILE_SIZE_FIXED))
+    ?? terrainStairFlightAt(flights, tileX, Math.floor(to / TILE_SIZE_FIXED));
+  if (flight === null) return step;
+  const pace = terrainStairPacePermille(flight);
+  if (pace === 1_000) return step;
+  const bottom = flight.startPixel * FIXED_UNITS_PER_PIXEL, top = bottom - flight.runPixels * FIXED_UNITS_PER_PIXEL;
+  const down = step > 0, first = down ? top : bottom, last = down ? bottom : top, length = Math.abs(step);
+  const before = Math.max(0, Math.min(length, down ? first - from : from - first));
+  const onSteps = Math.max(0, down ? last - Math.max(from, first) : Math.min(from, first) - last);
+  // Distance the pace of level ground would cover, spent first in front of the stair, then on it, then behind it.
+  const budget = length - before, used = Math.min(budget, onSteps * 1_000 / pace);
+  return Math.sign(step) * roundedStep((before + budget - used) * 1_000 + used * pace, position.y);
+}
+
 function movePlayerStep(player: PlayerState, direction: Direction | null, map: CollisionMap): PlayerState {
   if (direction === null) return { ...player, moving: false };
   const vector = DIRECTION_VECTORS[direction];
@@ -341,7 +362,7 @@ function movePlayerStep(player: PlayerState, direction: Direction | null, map: C
     if (movementPositionAllowed(position, movedX, map)) position = movedX;
   }
   if (vector.y !== 0) {
-    const movedY = { x: position.x, y: position.y + vector.y };
+    const movedY = { x: position.x, y: position.y + verticalStep(vector.y, position, map) };
     if (movementPositionAllowed(position, movedY, map)) position = movedY;
   }
   return { position, facing: direction, moving: position !== player.position, location: player.location };
@@ -351,10 +372,13 @@ function movePlayerStep(player: PlayerState, direction: Direction | null, map: C
  * chosen by the position itself, so a 2% bonus is 2% over a walk while the world and a prediction from the same position
  * always agree. Whole results never vary. */
 function scaledStep(base: number, scale: number, position: number): number {
+  return Math.sign(base) * roundedStep(Math.abs(base) * scale, position);
+}
+function roundedStep(thousandths: number, position: number): number {
   let mixed = Math.imul(position ^ (position >>> 7), 0x9e37_79b1);
   mixed = Math.imul(mixed ^ (mixed >>> 15), 0x85eb_ca77);
   const threshold = ((mixed ^ (mixed >>> 13)) >>> 0) % 1_000;
-  return Math.sign(base) * Math.floor((Math.abs(base) * scale + threshold) / 1_000);
+  return Math.floor((thousandths + threshold) / 1_000);
 }
 
 /** Applies an integer per-mille movement scale without rounding 1.5x down to a
@@ -385,7 +409,7 @@ export function movePlayerAtSpeedPermille(
       if (movementPositionAllowed(position, movedX, map)) position = movedX;
     }
     if (stepY !== 0) {
-      const movedY = { x: position.x, y: position.y + stepY };
+      const movedY = { x: position.x, y: position.y + verticalStep(stepY, position, map) };
       if (movementPositionAllowed(position, movedY, map)) position = movedY;
     }
     remainingX -= stepX;

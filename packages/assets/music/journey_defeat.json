@@ -1,0 +1,7 @@
+{
+  "name": "journey_defeat",
+  "journey": [
+    { "song": "draft_crypt", "step": 428, "until": 516 },
+    { "song": "draft_empty", "kind": "death" }
+  ]
+}

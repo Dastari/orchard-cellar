@@ -32,6 +32,7 @@ import {
   terrainProjectedRowsPerLevel,
   terrainProjectedSortOffset,
   terrainProjectionStyle,
+  terrainStairFlightAtTile,
   terrainTransitionLaneAtCached,
   terrainVisualProjectionRowsPerLevel,
   type TerrainArray,
@@ -687,6 +688,8 @@ function raisedChunkKey(chunkX: number, chunkY: number): number {
 interface CachedRaisedEntry {
   readonly entry: RaisedTerrainDepthEntry;
   readonly layers: readonly RaisedTerrainDepthLayer[];
+  /** Painter place of a whole flight of stairs; only on the entry that draws it. */
+  readonly stairGround: { readonly footY: number; readonly elevationLayer: number } | null;
   readonly visualOffset: number;
   readonly minWorldX: number;
   readonly maxWorldX: number;
@@ -834,6 +837,7 @@ function raisedTerrainChunkData(
     const layers = raisedTerrainDepthLayers(entry);
     if (layers.length === 0) continue;
     const visualOffset = raisedTerrainVisualOffset(entry);
+    let stairGround: CachedRaisedEntry['stairGround'] = null;
     let minWorldY = entry.tileY * TILE_SIZE_PIXELS - visualOffset - TILE_SIZE_PIXELS;
     let maxWorldY = (entry.tileY + 1) * TILE_SIZE_PIXELS - visualOffset + TILE_SIZE_PIXELS;
     if (entry.plan.rampRole !== null) {
@@ -843,11 +847,15 @@ function raisedTerrainChunkData(
         const lastRow = stairColumn[stairColumn.length - 1]!.screenTileY;
         minWorldY = Math.min(minWorldY, firstRow * TILE_SIZE_PIXELS - TILE_SIZE_PIXELS);
         maxWorldY = Math.max(maxWorldY, (lastRow + 1) * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS);
+        // Steps lie on the ground below them: whoever stands in front of a stair or on it is in front of the picture.
+        const flight = terrainStairFlightAtTile(terrain, entry.tileX, entry.tileY);
+        stairGround = { footY: (lastRow + 1) * TILE_SIZE_PIXELS + 0.25, elevationLayer: flight?.bottomLevel ?? entry.contourLevel - 1 };
       }
     }
     entries.push({
       entry,
       layers,
+      stairGround,
       visualOffset,
       minWorldX: (entry.tileX - 1) * TILE_SIZE_PIXELS,
       maxWorldX: (entry.tileX + 2) * TILE_SIZE_PIXELS,
@@ -1045,13 +1053,13 @@ export function enqueueRaisedTerrainDepth(
             || cachedEntry.maxWorldY <= viewTop || cachedEntry.minWorldY >= viewBottom) continue;
           if (circle && outsideWorldCircle(circle, cachedEntry.minWorldX, cachedEntry.minWorldY,
             cachedEntry.maxWorldX, cachedEntry.maxWorldY)) continue;
-          const { entry, layers, visualOffset } = cachedEntry;
+          const { entry, layers, stairGround, visualOffset } = cachedEntry;
           for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
             const layer = layers[layerIndex]!;
             const receiver = {
-              footY: entry.footY,
-              depthOffset: entry.depthOffset,
-              elevationLayer: layer.elevationLayer,
+              footY: stairGround?.footY ?? entry.footY,
+              depthOffset: stairGround === null ? entry.depthOffset : 0,
+              elevationLayer: stairGround?.elevationLayer ?? layer.elevationLayer,
               depthPhase: layer.depthPhase,
               tie: `0-terrain:${entry.contourLevel}:${layer.stratum}:${entry.tileY}:${entry.tileX}`,
             };

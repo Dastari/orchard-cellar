@@ -9,6 +9,7 @@ import {
 import { skillFace } from './choose.js';
 import { arrivalScreen, signInScreen, type CampFrameRoom } from './signin.js';
 import { dressed } from './figure.js';
+import { campZoom } from './scene.js';
 import { heldItemLook } from '../../wardrobe/index.js';
 
 const looks = (hairKind: string, shirtKind: string) => ({ hairKind, shirtKind, pantsKind: 'farmer_blue', shoesKind: 'brown' });
@@ -66,7 +67,7 @@ const SCREENS: Readonly<Record<string, (back: Backdrop) => CampScreen>> = {
 };
 const WINDOWS: Readonly<Record<string, CampTestWindow>> = {
   'phone upright': { width: 390, height: 844, dpr: 3 }, 'phone sideways': { width: 844, height: 390, dpr: 3 }, laptop: { width: 1280, height: 720, dpr: 2 }, desk: { width: 1920, height: 1080 },
-  'small phone': { width: 360, height: 600 }, 'low window': { width: 1366, height: 600 },
+  'small phone': { width: 360, height: 600 }, 'low window': { width: 1366, height: 600 }, 'lowest desk': { width: 1280, height: 620 }, ultrawide: { width: 3440, height: 1270 }, 'very wide': { width: 4096, height: 1464, dpr: 1.25 }, 'twice as wide': { width: 5120, height: 1440 },
 };
 /** Controls lie inside the window, on whole points, and never over each other. */
 function faults(host: CampHost): string[] {
@@ -104,6 +105,23 @@ describe('the camp', () => {
     expect(colours.size).toBeGreaterThan(100);
     const { pictures } = stage.back;
     expect([pictures.has('desk-night'), pictures.has('desk-dawn'), pictures.has('upright-night'), pictures.has('hello-night')]).toEqual([true, false, false, false]);
+    stage.dispose();
+  });
+
+  it('is sized by the window\'s height, so a very wide one does not come too close', () => {
+    // whole device pixels to a picture pixel, as on a window of the usual shape and the same height
+    const drawn = (width: number, height: number) => { const size = campSize(width, height, 1); return campZoom('desk', size) * size.density; };
+    expect([drawn(1920, 1080), drawn(1920, 950), drawn(2560, 1300)]).toEqual([3, 3, 4]);
+    expect([drawn(3440, 1270), drawn(5120, 1830), drawn(5120, 1440), drawn(3840, 1080)]).toEqual([4, 5, 4, 3]);
+  });
+
+  it('goes on with trees at both sides of a window wider than its picture', async () => {
+    const { stage, canvas, draw } = await campTestStage({ width: 5120, height: 1440 });
+    stage.show(SCREENS['wait']!); await draw();
+    const { data } = canvas.getContext('2d').getImageData(0, 700, 5120, 1), at = (x: number) => (data[x * 4]! << 16 | data[x * 4 + 1]! << 8 | data[x * 4 + 2]!), colours = (from: number) => new Set(Array.from({ length: 640 }, (_, n) => at(from + n))).size;
+    expect(colours(0)).toBeGreaterThan(6);
+    // the seams: 1280 picture pixels across, 800 of them painted
+    for (const seam of [240 * 4, 1040 * 4]) for (let n = 0; n < 80; n += 4) expect(at(seam + n)).toBe(at(seam - 1 - n));
     stage.dispose();
   });
 

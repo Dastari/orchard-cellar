@@ -1,0 +1,53 @@
+{
+ "markers": {"tonic": 7, "minor": false, "entryBar": 0, "phraseBars": 2, "exit": "calm"},
+ "name": "fragment_willow_6",
+ "bpm": 80,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 2,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -12,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.63,
+ "channels": [
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "vol": 0.37,
+   "pan": 0.14,
+   "patterns": [
+    "echo1",
+    "echo2"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.53,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "echo1": {
+   "steps": 16,
+   "notes": [
+    [2, "D5", 4, 0.32],
+    [9, "G5", 6, 0.31]
+   ]
+  },
+  "echo2": {
+   "steps": 16,
+   "notes": [
+    [3, "B4", 3, 0.27],
+    [9, "A4", 6, 0.26]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "willow",
+  "affinity": "view",
+  "reply": 1
+ }
+}

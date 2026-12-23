@@ -342,6 +342,13 @@ function faceCoverageAt(
   );
 }
 
+/** A stair cut into the wall fills its own columns to the full height, so the wall beside it runs
+ * straight up to the steps: no end cap, whose clear side would let the ground show in between. */
+function stairFillsFaceAt(grid: RaisedTerrainGrid, tileX: number, sourceY: number): boolean {
+  return grid.raisedAt(tileX, sourceY) && !grid.raisedAt(tileX, sourceY + 1)
+    && (grid.rampRoleAt?.(tileX, sourceY) ?? null) !== null;
+}
+
 function projectionInterruptedByInset(
   grid: RaisedTerrainGrid,
   tileX: number,
@@ -362,8 +369,10 @@ function faceJoinAt(
   depth: number,
   rules: FaceRules,
 ): RaisedTerrainFaceJoin {
-  const leftCovered = faceCoverageAt(grid, tileX - 1, tileY, depth, rules);
-  const rightCovered = faceCoverageAt(grid, tileX + 1, tileY, depth, rules);
+  const covered = (x: number): boolean => faceCoverageAt(grid, x, tileY, depth, rules)
+    || (!rules.interior && stairFillsFaceAt(grid, x, tileY - depth));
+  const leftCovered = covered(tileX - 1);
+  const rightCovered = covered(tileX + 1);
   if (leftCovered && rightCovered) return 'middle';
   if (leftCovered) return 'right';
   if (rightCovered) return 'left';

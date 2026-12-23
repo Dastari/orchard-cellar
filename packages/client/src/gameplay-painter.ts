@@ -7,7 +7,7 @@ import type { DirectionalCaster } from '@orchard/engine/directional-shadows';
 import type { UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { lightingOwner } from '@orchard/engine/world-lighting-renderer';
 import { terrainProjectedElevationAtFoot, terrainProjectedSortOffset,
-  terrainElevationAtWorldFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
+  terrainShadowContactAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
 
 interface GameplayPainterInput {
   readonly terrain: TerrainArray;
@@ -73,9 +73,9 @@ export function createGameplayPainter(input: GameplayPainterInput) {
       // Upright actor volumes follow the interpolated contact each frame. Their
       // artwork/animation is lit independently of the ground shadow footprint.
       const boat = identity.kind === WorldItemKind.Boat;
-      const level = terrainElevationAtWorldFoot(terrain, worldX, terrainSampleY);
+      const { level, offsetY } = terrainShadowContactAtFoot(terrain, worldX, terrainSampleY);
       movingCelestialCasters.push({ owner: lightingOwner(worldX, terrainSampleY),
-        worldX, worldY: shadowContactY + (shadowBody?.offsetY ?? 0), baseHeightSubunits: level * 4,
+        worldX, worldY: shadowContactY + offsetY + (shadowBody?.offsetY ?? 0), baseHeightSubunits: level * 4,
         heightSubunits: Math.max(1, Math.round((shadowBody?.heightPixels ?? (boat ? 12 : 22)) / (terrainVisualProjectionRowsPerLevel(terrain) * 4))),
         footprint: { left: -(shadowBody?.halfWidth ?? (boat ? 12 : 4)), right: shadowBody?.halfWidth ?? (boat ? 12 : 4), top: -2, bottom: 1 }, contact: shadowBody?.contact ?? true });
     }

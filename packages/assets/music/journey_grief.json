@@ -1,0 +1,14 @@
+{
+  "name": "journey_grief",
+  "journey": [
+    {
+      "song": "draft_crypt",
+      "step": 440,
+      "until": 512
+    },
+    {
+      "song": "draft_grief",
+      "kind": "death"
+    }
+  ]
+}

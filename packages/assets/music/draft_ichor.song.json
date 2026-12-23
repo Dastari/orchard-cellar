@@ -1,0 +1,356 @@
+{
+ "markers": {"tonic": 2, "minor": true, "entryBar": 0, "phraseBars": 2, "exit": "calm"},
+ "name": "draft_ichor",
+ "bpm": 48,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 16,
+ "kind": "piece",
+ "loop": false,
+ "masterGainDb": -1,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.63,
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.82,
+   "pan": -0.14,
+   "patterns": [
+    "roots1",
+    "roots2",
+    "roots3",
+    "roots4",
+    "roots3",
+    "roots6",
+    "roots7",
+    "roots3",
+    "roots9",
+    "roots10",
+    "roots3",
+    "roots12",
+    "roots3",
+    "roots14",
+    "roots15",
+    "roots3"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.66,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "vol": 0.31,
+   "pan": 0.42,
+   "patterns": [
+    "glass1",
+    "glass1",
+    "glass3",
+    "glass1",
+    "glass5",
+    "glass1",
+    "glass1",
+    "glass8",
+    "glass1",
+    "glass1",
+    "glass11",
+    "glass1",
+    "glass13",
+    "glass1",
+    "glass15",
+    "glass16"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.72,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "violins",
+   "patch": "strings",
+   "vol": 0.22,
+   "pan": 0.1,
+   "patterns": [
+    "veil1",
+    "veil2",
+    "veil1",
+    "veil4",
+    "veil1",
+    "veil1",
+    "veil7",
+    "veil1",
+    "veil1",
+    "veil10",
+    "veil1",
+    "veil1",
+    "veil13",
+    "veil1",
+    "veil1",
+    "veil16"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.8,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "basses",
+   "patch": "strings",
+   "vol": 0.34,
+   "pan": -0.28,
+   "patterns": [
+    "earth1",
+    "earth2",
+    "earth1",
+    "earth1",
+    "earth5",
+    "earth1",
+    "earth1",
+    "earth8",
+    "earth1",
+    "earth1",
+    "earth1",
+    "earth2",
+    "earth1",
+    "earth1",
+    "earth1",
+    "earth16"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.48,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "roots1": {
+   "steps": 16,
+   "notes": [
+    [0, "D2", 8, 0.44]
+   ]
+  },
+  "roots2": {
+   "steps": 16,
+   "notes": [
+    [12, "A2", 3, 0.3]
+   ]
+  },
+  "roots3": {
+   "steps": 16,
+   "notes": []
+  },
+  "roots4": {
+   "steps": 16,
+   "notes": [
+    [4, "F3", 7, 0.37],
+    [13, "Eb3", 2, 0.31]
+   ]
+  },
+  "roots6": {
+   "steps": 16,
+   "notes": [
+    [2, "C#3", 5, 0.39]
+   ]
+  },
+  "roots7": {
+   "steps": 16,
+   "notes": [
+    [10, "D2", 6, 0.34]
+   ]
+  },
+  "roots9": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 5, 0.38],
+    [8, "Bb2", 4, 0.27]
+   ]
+  },
+  "roots10": {
+   "steps": 16,
+   "notes": [
+    [3, "D3", 5, 0.39]
+   ]
+  },
+  "roots12": {
+   "steps": 16,
+   "notes": [
+    [13, "Ab2", 3, 0.43]
+   ]
+  },
+  "roots14": {
+   "steps": 16,
+   "notes": [
+    [2, "A2", 4, 0.33]
+   ]
+  },
+  "roots15": {
+   "steps": 16,
+   "notes": [
+    [8, "Bb2", 5, 0.37]
+   ]
+  },
+  "glass1": {
+   "steps": 16,
+   "notes": []
+  },
+  "glass3": {
+   "steps": 16,
+   "notes": [
+    [10, "E5", 4, 0.31, {
+      "slideCents": 17,  "endVolume": 0.42
+     }]
+   ]
+  },
+  "glass5": {
+   "steps": 16,
+   "notes": [
+    [6, "F5", 3, 0.31, {
+      "slideCents": 17,  "endVolume": 0.42
+     }]
+   ]
+  },
+  "glass8": {
+   "steps": 16,
+   "notes": [
+    [0, "C#5", 5, 0.31, {
+      "slideCents": -26,  "endVolume": 0.42
+     }],
+    [13, "B4", 2, 0.31, {
+      "slideCents": -26,  "endVolume": 0.42
+     }]
+   ]
+  },
+  "glass11": {
+   "steps": 16,
+   "notes": [
+    [1, "D5", 3, 0.31, {
+      "slideCents": 17,  "endVolume": 0.42
+     }]
+   ]
+  },
+  "glass13": {
+   "steps": 16,
+   "notes": [
+    [2, "Eb5", 6, 0.31, {
+      "slideCents": 17,  "endVolume": 0.42
+     }]
+   ]
+  },
+  "glass15": {
+   "steps": 16,
+   "notes": [
+    [5, "G4", 2, 0.31, {
+      "slideCents": 17,  "endVolume": 0.42
+     }]
+   ]
+  },
+  "glass16": {
+   "steps": 16,
+   "notes": [
+    [9, "C#5", 5, 0.31, {
+      "slideCents": -26,  "endVolume": 0.42
+     }]
+   ]
+  },
+  "veil1": {
+   "steps": 16,
+   "notes": []
+  },
+  "veil2": {
+   "steps": 16,
+   "notes": [
+    [2, "G5", 10, 0.38, {
+      "slideCents": -90,  "endVolume": 0.24,  "vibratoCents": 9
+     }]
+   ]
+  },
+  "veil4": {
+   "steps": 16,
+   "notes": [
+    [0, "E6", 11, 0.38, {
+      "slideCents": -57,  "endVolume": 0.24,  "vibratoCents": 9
+     }]
+   ]
+  },
+  "veil7": {
+   "steps": 16,
+   "notes": [
+    [5, "D5", 10, 0.38, {
+      "slideCents": 67,  "endVolume": 0.24,  "vibratoCents": 9
+     }]
+   ]
+  },
+  "veil10": {
+   "steps": 16,
+   "notes": [
+    [2, "Ab5", 13, 0.38, {
+      "slideCents": -112,  "endVolume": 0.24,  "vibratoCents": 9
+     }]
+   ]
+  },
+  "veil13": {
+   "steps": 16,
+   "notes": [
+    [1, "A5", 11, 0.38, {
+      "slideCents": -48,  "endVolume": 0.24,  "vibratoCents": 9
+     }]
+   ]
+  },
+  "veil16": {
+   "steps": 16,
+   "notes": [
+    [5, "F5", 10, 0.38, {
+      "slideCents": -35,  "endVolume": 0.24,  "vibratoCents": 9
+     }]
+   ]
+  },
+  "earth1": {
+   "steps": 16,
+   "notes": []
+  },
+  "earth2": {
+   "steps": 16,
+   "notes": [
+    [2, "D2", 11, 0.39, {
+      "endVolume": 0.17,  "slideCents": 23
+     }]
+   ]
+  },
+  "earth5": {
+   "steps": 16,
+   "notes": [
+    [2, "F2", 11, 0.39, {
+      "endVolume": 0.17,  "slideCents": 23
+     }]
+   ]
+  },
+  "earth8": {
+   "steps": 16,
+   "notes": [
+    [2, "C#2", 11, 0.39, {
+      "endVolume": 0.17,  "slideCents": 23
+     }]
+   ]
+  },
+  "earth16": {
+   "steps": 16,
+   "notes": [
+    [2, "Eb2", 11, 0.39, {
+      "endVolume": 0.17,  "slideCents": 23
+     }]
+   ]
+  }
+ },
+ "character": "dark"
+}

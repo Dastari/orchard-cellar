@@ -1,0 +1,1138 @@
+{
+ "markers": {
+  "tonic": 7,
+  "minor": false,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "name": "draft_willowharbour",
+ "bpm": 80,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 16,
+ "kind": "piece",
+ "loop": false,
+ "masterGainDb": -3,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.63,
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.91,
+   "pan": 0,
+   "patterns": [
+    "opening0_0",
+    "opening0_1",
+    "opening0_2",
+    "opening0_3",
+    "opening0_4",
+    "opening0_5",
+    "opening0_6",
+    "opening0_7",
+    "opening0_8",
+    "opening0_9",
+    "opening0_10",
+    "opening0_11",
+    "opening0_12",
+    "opening0_13",
+    "opening0_14",
+    "opening0_15"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.34,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "vol": 0.47,
+   "pan": -0.21,
+   "patterns": [
+    "opening1_0",
+    "opening1_1",
+    "opening1_2",
+    "opening1_3",
+    "opening1_4",
+    "opening1_5",
+    "opening1_6",
+    "opening1_7",
+    "opening1_8",
+    "opening1_9",
+    "opening1_10",
+    "opening1_11",
+    "opening1_12",
+    "opening1_13",
+    "opening1_14",
+    "opening1_15"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.34,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "violas",
+   "patch": "strings",
+   "vol": 0.39,
+   "pan": 0.28,
+   "patterns": [
+    "turn1",
+    "opening2_1",
+    "opening2_2",
+    "turn1",
+    "turn1",
+    "opening2_5",
+    "opening2_6",
+    "turn1",
+    "turn1",
+    "opening2_9",
+    "opening2_10",
+    "turn1",
+    "opening2_12",
+    "opening2_13",
+    "opening2_14",
+    "opening2_15"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.34,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "shortBasses",
+   "articulation": "short",
+   "patch": "pluck",
+   "vol": 0.42,
+   "pan": -0.12,
+   "patterns": [
+    "opening3_0",
+    "opening3_1",
+    "opening3_2",
+    "opening3_3",
+    "opening3_4",
+    "opening3_5",
+    "opening3_6",
+    "opening3_7",
+    "opening3_8",
+    "opening3_9",
+    "opening3_10",
+    "opening3_11",
+    "opening3_12",
+    "opening3_13",
+    "opening3_14",
+    "opening3_15"
+   ],
+   "layer": 1,
+   "sends": {
+    "reverb": 0.34,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "basses",
+   "patch": "strings",
+   "vol": 0.48,
+   "pan": 0.22,
+   "patterns": [
+    "opening4_0",
+    "opening4_1",
+    "opening4_2",
+    "opening4_3",
+    "opening4_4",
+    "opening4_5",
+    "opening4_6",
+    "opening4_7",
+    "opening4_8",
+    "opening4_9",
+    "opening4_10",
+    "opening4_11",
+    "opening4_12",
+    "opening4_13",
+    "opening4_14",
+    "opening4_15"
+   ],
+   "layer": 1,
+   "sends": {
+    "reverb": 0.34,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "drum",
+   "articulation": "oneShot",
+   "patch": "pluck",
+   "vol": 0.49,
+   "pan": 0,
+   "patterns": [
+    "opening5_0",
+    "opening5_1",
+    "opening5_2",
+    "opening5_3",
+    "opening5_4",
+    "opening5_5",
+    "opening5_6",
+    "opening5_7",
+    "opening5_8",
+    "opening5_9",
+    "opening5_10",
+    "opening5_11",
+    "opening5_12",
+    "opening5_13",
+    "opening5_14",
+    "opening5_15"
+   ],
+   "layer": 2,
+   "sends": {
+    "reverb": 0.34,
+    "chorus": 0,
+    "delay": 0
+   }
+  },
+  {
+   "sample": "violins",
+   "patch": "strings",
+   "vol": 0.46,
+   "pan": 0.3,
+   "patterns": [
+    "opening6_0",
+    "opening6_1",
+    "opening6_2",
+    "opening6_3",
+    "opening6_4",
+    "opening6_5",
+    "opening6_6",
+    "opening6_7",
+    "opening6_8",
+    "opening6_9",
+    "opening6_10",
+    "opening6_11",
+    "opening6_12",
+    "opening6_13",
+    "opening6_14",
+    "opening6_15"
+   ],
+   "layer": 3,
+   "sends": {
+    "reverb": 0.34,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "opening0_0": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 4, 0.57],
+    [4, "B3", 4, 0.61],
+    [8, "D4", 8, 0.72, {
+      "delay": 0.09,  "endVolume": 0.68
+     }]
+   ]
+  },
+  "opening0_1": {
+   "steps": 16,
+   "notes": [
+    [0, "A3", 4, 0.57],
+    [4, "B3", 4, 0.61],
+    [8, "G3", 8, 0.72, {
+      "delay": 0.09,  "endVolume": 0.68
+     }]
+   ]
+  },
+  "opening0_2": {
+   "steps": 16,
+   "notes": [
+    [0, "B4", 4, 0.64],
+    [8, "E4", 4, 0.6]
+   ]
+  },
+  "opening0_3": {
+   "steps": 16,
+   "notes": [
+    [4, "E4", 4, 0.56]
+   ]
+  },
+  "opening0_4": {
+   "steps": 16,
+   "notes": [
+    [0, "C4", 4, 0.57],
+    [4, "A3", 4, 0.61],
+    [8, "E4", 8, 0.72, {
+      "delay": 0.09,  "endVolume": 0.68
+     }]
+   ]
+  },
+  "opening0_5": {
+   "steps": 16,
+   "notes": [
+    [0, "D4", 5, 0.56],
+    [8, "A4", 8, 0.52]
+   ]
+  },
+  "opening0_6": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 4, 0.57],
+    [4, "B3", 4, 0.61],
+    [8, "G3", 8, 0.72, {
+      "delay": 0.09,  "endVolume": 0.68
+     }]
+   ]
+  },
+  "opening0_7": {
+   "steps": 16,
+   "notes": [
+    [4, "A4", 4, 0.49]
+   ]
+  },
+  "opening0_8": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 4, 0.57],
+    [4, "C5", 4, 0.61],
+    [8, "E5", 8, 0.72, {
+      "delay": 0.09,  "endVolume": 0.68
+     }]
+   ]
+  },
+  "opening0_9": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 5, 0.7],
+    [8, "D4", 8, 0.66]
+   ]
+  },
+  "opening0_10": {
+   "steps": 16,
+   "notes": [
+    [0, "E4", 4, 0.7],
+    [8, "G4", 4, 0.66]
+   ]
+  },
+  "opening0_11": {
+   "steps": 16,
+   "notes": [
+    [4, "F#4", 4, 0.62]
+   ]
+  },
+  "opening0_12": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 4, 0.57],
+    [4, "E4", 4, 0.61],
+    [8, "C4", 8, 0.72, {
+      "delay": 0.09,  "endVolume": 0.68
+     }]
+   ]
+  },
+  "opening0_13": {
+   "steps": 16,
+   "notes": [
+    [0, "C4", 5, 0.59],
+    [8, "E4", 8, 0.55]
+   ]
+  },
+  "opening0_14": {
+   "steps": 16,
+   "notes": [
+    [0, "F#4", 4, 0.59],
+    [8, "D4", 4, 0.55]
+   ]
+  },
+  "opening0_15": {
+   "steps": 16,
+   "notes": [
+    [4, "G3", 4, 0.52]
+   ]
+  },
+  "opening1_0": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 7, 0.51, {
+      "delay": 0
+     }],
+    [6, "B3", 4, 0.38, {
+      "delay": 0.08
+     }],
+    [10, "D3", 4, 0.32, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_1": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 7, 0.51, {
+      "delay": 0
+     }],
+    [10, "D3", 4, 0.38, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_2": {
+   "steps": 16,
+   "notes": [
+    [0, "E3", 7, 0.51, {
+      "delay": 0
+     }],
+    [6, "G3", 4, 0.38, {
+      "delay": 0.08
+     }],
+    [12, "B3", 4, 0.32, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_3": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 7, 0.51, {
+      "delay": 0
+     }]
+   ]
+  },
+  "opening1_4": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 7, 0.51, {
+      "delay": 0
+     }],
+    [6, "C4", 4, 0.38, {
+      "delay": 0.08
+     }],
+    [10, "E3", 4, 0.32, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_5": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 7, 0.51, {
+      "delay": 0
+     }],
+    [10, "A3", 4, 0.38, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_6": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 7, 0.51, {
+      "delay": 0
+     }],
+    [6, "B2", 4, 0.38, {
+      "delay": 0.08
+     }],
+    [12, "D3", 4, 0.32, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_7": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 7, 0.51, {
+      "delay": 0
+     }]
+   ]
+  },
+  "opening1_8": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 7, 0.51, {
+      "delay": 0
+     }],
+    [6, "E4", 4, 0.38, {
+      "delay": 0.08
+     }],
+    [10, "G3", 4, 0.32, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_9": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 7, 0.51, {
+      "delay": 0
+     }],
+    [10, "D3", 4, 0.38, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_10": {
+   "steps": 16,
+   "notes": [
+    [0, "E3", 7, 0.51, {
+      "delay": 0
+     }],
+    [6, "G3", 4, 0.38, {
+      "delay": 0.08
+     }],
+    [12, "B3", 4, 0.32, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_11": {
+   "steps": 16,
+   "notes": [
+    [0, "B2", 7, 0.51, {
+      "delay": 0
+     }]
+   ]
+  },
+  "opening1_12": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 7, 0.51, {
+      "delay": 0
+     }],
+    [6, "E4", 4, 0.38, {
+      "delay": 0.08
+     }],
+    [10, "G3", 4, 0.32, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_13": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 7, 0.51, {
+      "delay": 0
+     }],
+    [10, "E3", 4, 0.38, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_14": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 7, 0.51, {
+      "delay": 0
+     }],
+    [6, "F#3", 4, 0.38, {
+      "delay": 0.08
+     }],
+    [12, "A3", 4, 0.32, {
+      "delay": 0.08
+     }]
+   ]
+  },
+  "opening1_15": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 7, 0.51, {
+      "delay": 0
+     }]
+   ]
+  },
+  "turn1": {
+   "steps": 16,
+   "notes": []
+  },
+  "opening2_1": {
+   "steps": 16,
+   "notes": [
+    [4, "B3", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_2": {
+   "steps": 16,
+   "notes": [
+    [0, "B4", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_5": {
+   "steps": 16,
+   "notes": [
+    [4, "A4", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_6": {
+   "steps": 16,
+   "notes": [
+    [0, "G3", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_9": {
+   "steps": 16,
+   "notes": [
+    [4, "G3", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_10": {
+   "steps": 16,
+   "notes": [
+    [0, "G4", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_12": {
+   "steps": 16,
+   "notes": [
+    [0, "C4", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_13": {
+   "steps": 16,
+   "notes": [
+    [4, "C4", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_14": {
+   "steps": 16,
+   "notes": [
+    [0, "A4", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening2_15": {
+   "steps": 16,
+   "notes": [
+    [4, "G3", 10, 0.46, {
+      "endVolume": 0.43
+     }]
+   ]
+  },
+  "opening3_0": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 2, 0.7],
+    [8, "G2", 2, 0.52]
+   ]
+  },
+  "opening3_1": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 2, 0.7],
+    [8, "G2", 2, 0.52]
+   ]
+  },
+  "opening3_2": {
+   "steps": 16,
+   "notes": [
+    [0, "E3", 2, 0.7],
+    [8, "E3", 2, 0.52]
+   ]
+  },
+  "opening3_3": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 2, 0.7]
+   ]
+  },
+  "opening3_4": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 2, 0.7],
+    [8, "A2", 2, 0.52]
+   ]
+  },
+  "opening3_5": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 2, 0.7],
+    [8, "D3", 2, 0.52]
+   ]
+  },
+  "opening3_6": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 2, 0.7],
+    [8, "G2", 2, 0.52]
+   ]
+  },
+  "opening3_7": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 2, 0.7]
+   ]
+  },
+  "opening3_8": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 2, 0.7],
+    [8, "C3", 2, 0.52]
+   ]
+  },
+  "opening3_9": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 2, 0.7],
+    [8, "G2", 2, 0.52]
+   ]
+  },
+  "opening3_10": {
+   "steps": 16,
+   "notes": [
+    [0, "E3", 2, 0.7],
+    [8, "E3", 2, 0.52]
+   ]
+  },
+  "opening3_11": {
+   "steps": 16,
+   "notes": [
+    [0, "B2", 2, 0.7]
+   ]
+  },
+  "opening3_12": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 2, 0.7],
+    [8, "C3", 2, 0.52]
+   ]
+  },
+  "opening3_13": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 2, 0.7],
+    [8, "A2", 2, 0.52]
+   ]
+  },
+  "opening3_14": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 2, 0.7],
+    [8, "D3", 2, 0.52]
+   ]
+  },
+  "opening3_15": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 2, 0.7]
+   ]
+  },
+  "opening4_0": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_1": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_2": {
+   "steps": 16,
+   "notes": [
+    [0, "E3", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_3": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_4": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_5": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_6": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_7": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_8": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_9": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_10": {
+   "steps": 16,
+   "notes": [
+    [0, "E3", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_11": {
+   "steps": 16,
+   "notes": [
+    [0, "B2", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_12": {
+   "steps": 16,
+   "notes": [
+    [0, "C3", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_13": {
+   "steps": 16,
+   "notes": [
+    [0, "A2", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_14": {
+   "steps": 16,
+   "notes": [
+    [0, "D3", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening4_15": {
+   "steps": 16,
+   "notes": [
+    [0, "G2", 9, 0.57, {
+      "endVolume": 0.57
+     }]
+   ]
+  },
+  "opening5_0": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79]
+   ]
+  },
+  "opening5_1": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79],
+    [8, "E2", 3, 0.52]
+   ]
+  },
+  "opening5_2": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79]
+   ]
+  },
+  "opening5_3": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79],
+    [8, "E2", 3, 0.52]
+   ]
+  },
+  "opening5_4": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79]
+   ]
+  },
+  "opening5_5": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79],
+    [8, "E2", 3, 0.52]
+   ]
+  },
+  "opening5_6": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79]
+   ]
+  },
+  "opening5_7": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79],
+    [8, "E2", 3, 0.52]
+   ]
+  },
+  "opening5_8": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79]
+   ]
+  },
+  "opening5_9": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79],
+    [8, "E2", 3, 0.52]
+   ]
+  },
+  "opening5_10": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79]
+   ]
+  },
+  "opening5_11": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79],
+    [8, "E2", 3, 0.52]
+   ]
+  },
+  "opening5_12": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79]
+   ]
+  },
+  "opening5_13": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79],
+    [8, "E2", 3, 0.52]
+   ]
+  },
+  "opening5_14": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79]
+   ]
+  },
+  "opening5_15": {
+   "steps": 16,
+   "notes": [
+    [0, "E2", 4, 0.79],
+    [8, "E2", 3, 0.52]
+   ]
+  },
+  "opening6_0": {
+   "steps": 16,
+   "notes": [
+    [12, "B3", 4, 0.59]
+   ]
+  },
+  "opening6_1": {
+   "steps": 16,
+   "notes": [
+    [10, "D4", 6, 0.55]
+   ]
+  },
+  "opening6_2": {
+   "steps": 16,
+   "notes": [
+    [2, "G4", 4, 0.59],
+    [10, "B4", 6, 0.55]
+   ]
+  },
+  "opening6_3": {
+   "steps": 16,
+   "notes": [
+    [6, "G4", 9, 0.55]
+   ]
+  },
+  "opening6_4": {
+   "steps": 16,
+   "notes": [
+    [12, "C4", 4, 0.59]
+   ]
+  },
+  "opening6_5": {
+   "steps": 16,
+   "notes": [
+    [10, "A4", 6, 0.55]
+   ]
+  },
+  "opening6_6": {
+   "steps": 16,
+   "notes": [
+    [2, "B3", 4, 0.59],
+    [10, "D4", 6, 0.55]
+   ]
+  },
+  "opening6_7": {
+   "steps": 16,
+   "notes": [
+    [6, "A4", 9, 0.55]
+   ]
+  },
+  "opening6_8": {
+   "steps": 16,
+   "notes": [
+    [12, "E4", 4, 0.59]
+   ]
+  },
+  "opening6_9": {
+   "steps": 16,
+   "notes": [
+    [10, "D4", 6, 0.55]
+   ]
+  },
+  "opening6_10": {
+   "steps": 16,
+   "notes": [
+    [2, "G4", 4, 0.59],
+    [10, "B4", 6, 0.55]
+   ]
+  },
+  "opening6_11": {
+   "steps": 16,
+   "notes": [
+    [6, "F#4", 9, 0.55]
+   ]
+  },
+  "opening6_12": {
+   "steps": 16,
+   "notes": [
+    [12, "E4", 4, 0.59]
+   ]
+  },
+  "opening6_13": {
+   "steps": 16,
+   "notes": [
+    [10, "E4", 6, 0.55]
+   ]
+  },
+  "opening6_14": {
+   "steps": 16,
+   "notes": [
+    [2, "F#4", 4, 0.59],
+    [10, "A4", 6, 0.55]
+   ]
+  },
+  "opening6_15": {
+   "steps": 16,
+   "notes": [
+    [6, "D4", 9, 0.55]
+   ]
+  }
+ },
+ "tempo": [
+  [
+   25,
+   80
+  ],
+  [
+   31,
+   78,
+   "linear"
+  ],
+  [
+   32,
+   80
+  ],
+  [
+   57,
+   80
+  ],
+  [
+   63,
+   78,
+   "linear"
+  ],
+  [
+   64,
+   80
+  ],
+  [
+   121,
+   80
+  ],
+  [
+   127,
+   78,
+   "linear"
+  ],
+  [
+   128,
+   80
+  ],
+  [
+   185,
+   80
+  ],
+  [
+   191,
+   78,
+   "linear"
+  ],
+  [
+   192,
+   80
+  ],
+  [
+   249,
+   80
+  ],
+  [
+   255,
+   78,
+   "linear"
+  ]
+ ],
+ "sharedPulse": true
+}
