@@ -528,8 +528,8 @@ describe('painted ground', () => {
       const deps: PipelineDeps = { ...h.deps, ...(painted.length === 0 ? {} : { painted: { pictures: painted, bytes: async hash => [1, 2, 3].map(png).find(bytes => terrainPictureHash(bytes) === hash) ?? null } }),
         materialize: async input => {
           // As the real one: what is published and what is new, one picture for a key.
-          const { groundPicturesIn } = await import('../packages/studio/src/world-chunks/ground-pictures.js');
-          const kept = groundPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes)));
+          const { mapPicturesIn } = await import('../packages/studio/src/world-chunks/map-pictures.js');
+          const kept = mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes)));
           seen.push({ published: kept.length, painted: input.painted?.length ?? 0 });
           return withPictures(candidateFor(input.mapRow, input.atlasIndex), [...new Map([...kept, ...input.painted ?? []].map(one => [one.key, one])).values()]);
         } };
