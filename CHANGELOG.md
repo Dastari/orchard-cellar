@@ -4,6 +4,9 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- Stronger spells now use an ingredient as well as Mana, such as Charged Dust for Frost Shard or Storm Glass for Chain Lightning. One is opened when the spell goes off and lasts for up to 20 casts. A spell that is broken off uses nothing. The spell slot shows how many casts you have left, and turns grey when you have none.
+- Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark still need only Mana. Travel magic keeps its price. You keep every spell you know, and in a delve no spell uses an ingredient.
+
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Ingredients for spells, and quests that branch
 
 - New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.

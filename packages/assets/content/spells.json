@@ -55,7 +55,11 @@
       "prompt": "the first enemy"
     },
     "price": {
-      "manaCenti": 2600
+      "manaCenti": 2600,
+      "ingredient": {
+        "item": "item:storm_glass",
+        "casts": 20
+      }
     },
     "castTicks": 12,
     "cooldownTicks": 160,
@@ -110,7 +114,11 @@
       "prompt": "a storm jar"
     },
     "price": {
-      "manaCenti": 2500
+      "manaCenti": 2500,
+      "ingredient": {
+        "item": "item:charged_dust",
+        "casts": 1
+      }
     },
     "castTicks": 30,
     "cooldownTicks": 200,
@@ -159,7 +167,11 @@
       "kind": "self"
     },
     "price": {
-      "manaCenti": 3000
+      "manaCenti": 3000,
+      "ingredient": {
+        "item": "item:moon_oil",
+        "casts": 10
+      }
     },
     "castTicks": 12,
     "cooldownTicks": 400,
@@ -207,7 +219,11 @@
       "prompt": "the middle of the storm"
     },
     "price": {
-      "manaCenti": 4000
+      "manaCenti": 4000,
+      "ingredient": {
+        "item": "item:cinder_heart",
+        "casts": 10
+      }
     },
     "castTicks": 20,
     "cooldownTicks": 500,
@@ -343,7 +359,11 @@
       "prompt": "the middle of the ring"
     },
     "price": {
-      "manaCenti": 2800
+      "manaCenti": 2800,
+      "ingredient": {
+        "item": "item:ember_phial",
+        "casts": 20
+      }
     },
     "castTicks": 12,
     "cooldownTicks": 120,
@@ -400,7 +420,11 @@
       "prompt": "the middle of the line"
     },
     "price": {
-      "manaCenti": 3000
+      "manaCenti": 3000,
+      "ingredient": {
+        "item": "item:ember_phial",
+        "casts": 20
+      }
     },
     "castTicks": 12,
     "cooldownTicks": 280,
@@ -458,7 +482,11 @@
       "prompt": "an enemy"
     },
     "price": {
-      "manaCenti": 1400
+      "manaCenti": 1400,
+      "ingredient": {
+        "item": "item:charged_dust",
+        "casts": 20
+      }
     },
     "castTicks": 6,
     "cooldownTicks": 40,
@@ -512,7 +540,11 @@
       "kind": "self"
     },
     "price": {
-      "manaCenti": 8000
+      "manaCenti": 8000,
+      "ingredient": {
+        "item": "item:full_moon_draught",
+        "casts": 1
+      }
     },
     "castTicks": 80,
     "cooldownTicks": 600,
@@ -586,7 +618,11 @@
       "prompt": "the water you want to cross"
     },
     "price": {
-      "manaCenti": 2500
+      "manaCenti": 2500,
+      "ingredient": {
+        "item": "item:charged_dust",
+        "casts": 1
+      }
     },
     "castTicks": 12,
     "cooldownTicks": 200,
@@ -964,7 +1000,11 @@
       "prompt": "the middle of the ring"
     },
     "price": {
-      "manaCenti": 2200
+      "manaCenti": 2200,
+      "ingredient": {
+        "item": "item:moon_powder",
+        "casts": 20
+      }
     },
     "castTicks": 12,
     "cooldownTicks": 240,
@@ -1070,7 +1110,11 @@
       "kind": "self"
     },
     "price": {
-      "manaCenti": 1800
+      "manaCenti": 1800,
+      "ingredient": {
+        "item": "item:storm_glass",
+        "casts": 20
+      }
     },
     "castTicks": 4,
     "cooldownTicks": 160,
@@ -1127,7 +1171,11 @@
       "prompt": "the ground under the cloud"
     },
     "price": {
-      "manaCenti": 3500
+      "manaCenti": 3500,
+      "ingredient": {
+        "item": "item:bottled_storm",
+        "casts": 10
+      }
     },
     "castTicks": 20,
     "cooldownTicks": 500,
@@ -1188,7 +1236,11 @@
       "prompt": "a friend, or the ground for yourself"
     },
     "price": {
-      "manaCenti": 2000
+      "manaCenti": 2000,
+      "ingredient": {
+        "item": "item:moon_powder",
+        "casts": 1
+      }
     },
     "castTicks": 6,
     "cooldownTicks": 300,

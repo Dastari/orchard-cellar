@@ -37,7 +37,7 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
     const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
     entries.push({
       spell, row, slot, lack: !focus ? 'tool' : uses === 0 ? 'item' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
-      uses, ...(kind === undefined ? {} : { ingredient: state.itemName?.(kind) ?? kind }),
+      ...(kind === undefined ? {} : { uses, ingredient: state.itemName?.(kind) ?? kind }),
       cooldown: left > 0 ? { fraction: Math.min(1, left / Math.max(1, cooldownTicks)), seconds: left / TICKS_PER_SECOND } : null,
     });
   }
