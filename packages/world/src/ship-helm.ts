@@ -70,6 +70,10 @@ export function sailHelm(db: HelmDb, row: ShipHelmRow, ship: Ship, berth: ShipBe
   return state;
 }
 
+/** A pilot who walks on a ship at rest has a client that steers the old way: the setting was changed and the page loaded again. Then the helm is given up,
+ * for the new helm never sends steps and would leave that player stuck. */
+export const steersTheOldWay = (row: ShipHelmRow, walking: string | undefined): boolean => row.speed === 0 && walking !== undefined && walking !== 'idle';
+
 /** Nobody is at the helm any more: the pilot stepped off or left the game. The anchor stays as it is. */
 export function layUpShip(db: HelmDb, boatId: bigint, ship: Ship | null, tick: bigint): void {
   const row = db.ship_helm.boatId.find(boatId);

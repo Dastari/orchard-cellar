@@ -59,7 +59,7 @@ import {
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, pilotHold } from './ship-cargo.js';
-import { layUpShip, mannedHelm, orderHelm, sailHelm } from './ship-helm.js';
+import { layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -27533,7 +27533,9 @@ export const stepWorld = spacetimedb.reducer(
       };
       const startedX = row.x;
       const startedY = row.y;
-      const helm = mannedHelm(ctx.db, mount, row.identity), ship = helm === null || mount === null ? null : sailingShip(mount.kind);
+      let helm = mannedHelm(ctx.db, mount, row.identity);
+      if (helm !== null && mount !== null && steersTheOldWay(helm, stale ? undefined : input?.direction)) { layUpShip(ctx.db, mount.id, sailingShip(mount.kind), authorityTick); helm = null; }
+      const ship = helm === null || mount === null ? null : sailingShip(mount.kind);
       if (helm !== null && ship !== null) {
         // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
         const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';

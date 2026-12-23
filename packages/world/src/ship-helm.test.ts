@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED, type CollisionMap } from '@orchard/sim';
 import { HEADING_TURN, facingHeading, sailingShip, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
 import { helmTable } from './ship-helm.fixture.js';
-import { HELM_SILENCE_MICROS, layUpShip, mannedHelm, orderHelm, sailHelm, type ShipBerth } from './ship-helm.js';
+import { HELM_SILENCE_MICROS, layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay, type ShipBerth } from './ship-helm.js';
 
 const ship = sailingShip('orchard_sloop')!, pilot = Identity.fromString('a'.repeat(64)), other = Identity.fromString('b'.repeat(64));
 const boat = { id: 100n, health: 10, rider: pilot as Identity | undefined };
@@ -124,6 +124,13 @@ describe('the helm in the world', () => {
     const facing = heading > facingHeading('right') + HEADING_TURN / 16 ? 'downRight' : 'right';
     orderHelm(trip.table.db, { ...boat, rider: other }, other, ship, { ...trip.place, facing }, 1, order(), near, [], 50n, 2_500_000n);
     expect(trip.row).toMatchObject({ heading, anchor: 'down', sequence: 1 });
+  });
+  it('is given up for a pilot whose client steers the old way again, but never under way', () => {
+    const trip = voyage();
+    trip.give(1, {});
+    expect([undefined, 'idle', 'left'].map(walking => steersTheOldWay(trip.row, walking))).toEqual([false, false, true]);
+    trip.give(2, { throttle: 2 }); trip.sail(10);
+    expect(steersTheOldWay(trip.row, 'left')).toBe(false);
   });
   it('begins anew where something else has put the ship', () => {
     const trip = voyage();

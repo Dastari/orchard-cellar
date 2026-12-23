@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED, type CollisionMap, type Direction } from '@orchard/sim';
 import { HEADING_TURN, sailingShip, startSailing, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
-import { SHIP_HELM_KEY, ShipHelm, helmLine, shipHelmWanted, type ShipHelmRow } from './ship-helm.js';
+import { ShipHelm, SteeringChoice, glideSeconds, helmLine, type ShipHelmRow } from './ship-helm.js';
 
 const ship = sailingShip('orchard_sloop')!, weather: SailingWeather = { wind: HEADING_TURN / 4, legs: 0, trim: 0 };
 /** Water with land from the 60th column on. */
@@ -22,9 +22,18 @@ function helmsman(first: ShipHelmRow | null = row()) {
 }
 
 describe('the helm under the keys', () => {
-  it('is off unless a build or a browser asks for it', () => {
-    const storage = (value: string | null) => ({ getItem: (key: string) => key === SHIP_HELM_KEY ? value : null });
-    expect([shipHelmWanted(undefined, storage(null)), shipHelmWanted('off', storage(null)), shipHelmWanted('on', storage(null)), shipHelmWanted(undefined, storage('on'))]).toEqual([false, false, true, true]);
+  it('goes by the setting at the time of boarding, and says once that a change has to wait', () => {
+    const choice = new SteeringChoice();
+    expect([choice.use(null, true), choice.changed(true), choice.use(1n, false)]).toEqual([false, false, false]);
+    expect([choice.use(1n, true), choice.changed(true), choice.changed(true)]).toEqual([false, true, false]);
+    expect([choice.changed(false), choice.changed(true)]).toEqual([false, true]);
+    expect([choice.use(null, true), choice.use(1n, true), choice.changed(true)]).toEqual([false, true, false]);
+    expect([choice.use(1n, false), choice.changed(false)]).toEqual([true, true]);
+    expect(choice.use(2n, false)).toBe(false);
+  });
+  it('glides back in a tenth of a second from a few pixels, in half a second from a broken line', () => {
+    const back = (pixels: number) => glideSeconds({ from: { x: pixels * 16, y: 0 }, to: { x: 0, y: 0 } });
+    expect([back(4), back(50), back(166), back(300)]).toEqual([.1, .25, .5, .5]);
   });
   it('asks for the helm once and waits for the world', () => {
     const { helm, hold, sent } = helmsman(null);

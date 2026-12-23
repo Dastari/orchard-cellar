@@ -24,6 +24,7 @@ export interface SystemMenuCommands {
   readonly background: UiSettingsOptions['onBackground'];
   readonly nameplates: UiSettingsOptions['onNameplates'];
   readonly reducedFlashes: NonNullable<UiSettingsOptions['onReducedFlashes']>;
+  readonly shipSteering: NonNullable<UiSettingsOptions['onShipSteering']>;
   readonly interfaceSize: NonNullable<UiSettingsOptions['onInterfaceSize']>;
   readonly lighting: NonNullable<UiSettingsOptions['onLightingMode']>;
   readonly worldScale: NonNullable<UiSettingsOptions['onWorldScale']>;
@@ -69,7 +70,7 @@ export class SystemMenus {
       else if (window === 'settings') this.view = uiSettings({ model, tab: this.settingsTab,
         onTab: tab => { this.settingsTab = tab; }, onBack: this.commands.back,
         onVolume: this.commands.volume, onMute: this.commands.mute, onBackground: this.commands.background,
-        onNameplates: this.commands.nameplates, onReducedFlashes: this.commands.reducedFlashes, onInterfaceSize: this.commands.interfaceSize, onLighting: mode => this.commands.lighting(mode === 'unified' ? 'dynamic' : 'classic'),
+        onNameplates: this.commands.nameplates, onReducedFlashes: this.commands.reducedFlashes, onShipSteering: this.commands.shipSteering, onInterfaceSize: this.commands.interfaceSize, onLighting: mode => this.commands.lighting(mode === 'unified' ? 'dynamic' : 'classic'),
         onLightingMode: this.commands.lighting, onWorldScale: this.commands.worldScale,
         onPresentationCap: this.commands.presentationCap, onExperimentalWebGL: this.commands.experimentalWebGL,
         onTouchPreferences: this.commands.touch });

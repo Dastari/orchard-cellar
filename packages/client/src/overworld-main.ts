@@ -26,7 +26,7 @@ import { iceCollision } from '@orchard/sim/spell-ice';
 import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
 
 
-import { readReducedFlashes, timingLabels } from '@orchard/ui';
+import { readReducedFlashes, readShipSteering, timingLabels } from '@orchard/ui';
 import { HUD_SHORTCUTS, hudHotbarSize, touchControlLayout, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
@@ -308,7 +308,7 @@ import {
 import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
-import { ANCHOR_REFUSALS, ShipHelm, helmLine, helmRow, seaWeather, shipHelmWanted } from './ship-helm.js';
+import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmLine, helmRow, seaWeather } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { groundPicturesWanted, startGroundPictures } from './terrain-picture-loader.js';
 
@@ -937,12 +937,12 @@ const renderTickClock = new RenderTickClock();
 const visualTickClock = new VisualTickClock();
 const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
-const helmWanted = shipHelmWanted(import.meta.env.VITE_SHIP_HELM, localStorage);
+const steeringChoice = new SteeringChoice();
 const shipHelm = new ShipHelm((boatId, sequence, order) => { void network.steerShip(boatId, sequence, order).catch(() => undefined); });
-/** The ship this player steers under sail, or null: on land, in a rowing boat, or while the new helm is switched off. */
+/** The ship this player steers under sail, or null: on land, in a rowing boat, or with the new steering switched off. */
 function helmedShip(snapshot: OverworldView): WorldNpc | null {
-  const mount = helmWanted ? localMount(snapshot) : null;
-  return mount !== null && sailingShip(mount.kind) !== null ? mount : null;
+  const mount = localMount(snapshot), ship = mount !== null && sailingShip(mount.kind) !== null ? mount : null;
+  return steeringChoice.use(ship?.id ?? null, readShipSteering()) ? ship : null;
 }
 let helmExplained = false;
 const helmWeather = (snapshot: OverworldView) => seaWeather(windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), sailingSkills(snapshot));
@@ -2911,6 +2911,7 @@ function update(): void {
     setToast(`New ${discovered === discoveries[1] ? 'coast found' : 'ground explored'}: +${discovered} Journeyman experience`, 'success', 90);
   }
   const vessel = helmedShip(snapshot);
+  if (steeringChoice.changed(readShipSteering())) setToast('The steering changes the next time you board a ship', 'info', 180);
   const wished = defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking ? 'idle' : directionFromKeys();
   // A ship under sail has orders of its own; its pilot does not walk.
   const direction = vessel === null ? wished : 'idle';
@@ -2948,7 +2949,7 @@ function update(): void {
   if (sailed?.corrected != null) {
     const { from, to } = sailed.corrected;
     if (previous !== null) previous = { ...previous, position: rebaseInterpolationPosition(previous.position, from, to) };
-    if (Math.hypot(from.x - to.x, from.y - to.y) > 4 * TILE_SIZE_FIXED) presentationCorrection.clear(); else presentationCorrection.begin(from, to);
+    if (Math.hypot(from.x - to.x, from.y - to.y) > 24 * TILE_SIZE_FIXED) presentationCorrection.clear(); else presentationCorrection.begin(from, to, glideSeconds(sailed.corrected));
   }
   if (authoritative !== null && sailed?.state == null) {
     const reconciliation = network.reconcile(predicted, playerState(authoritative), movementCollision);

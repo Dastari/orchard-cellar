@@ -1,11 +1,26 @@
 import { anchorRefusal, headingPicture, sailingShip, windHeading, type AnchorRefusal, type Helm, type HelmOrder, type NoAnchor, type Sailing, type SailingWeather, type Ship } from '@orchard/sim/sailing';
+import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import type { CollisionMap, Direction, Vec2Fixed } from '@orchard/sim';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
 import { HelmPrediction, type HelmReport, type HelmSea } from './net/helm-prediction.js';
 
-export const SHIP_HELM_KEY = 'orchard.ship-helm';
-/** Off until the ships are drawn on all their headings: `VITE_SHIP_HELM=on` for a build, or `on` under the key for one browser. */
-export const shipHelmWanted = (build: string | undefined, storage: Pick<Storage, 'getItem'>): boolean => build === 'on' || storage.getItem(SHIP_HELM_KEY) === 'on';
+/** The way a ship is steered is settled when its pilot boards it: the setting may change on board, but takes effect the next time. */
+export class SteeringChoice {
+  private boatId: bigint | null = null; private chosen = false; private told = false;
+  /** Whether the ship this player is on goes by the new helm. */
+  use(boatId: bigint | null, wanted: boolean): boolean {
+    if (boatId !== this.boatId) { this.boatId = boatId; this.chosen = wanted; this.told = false; }
+    return boatId !== null && this.chosen;
+  }
+  /** True once, when the setting has been changed on board. */
+  changed(wanted: boolean): boolean {
+    if (this.boatId === null || wanted === this.chosen) { this.told = false; return false; }
+    const news = !this.told; this.told = true;
+    return news;
+  }
+}
+/** How long the ship on the screen takes back to its true place: a tenth of a second for the usual pixels, half a second after a break in the line. */
+export const glideSeconds = ({ from, to }: Correction): number => Math.max(.1, Math.min(.5, Math.hypot(from.x - to.x, from.y - to.y) / FIXED_UNITS_PER_PIXEL / 200));
 
 /** The row `ship_helm` of the world, as far as the helm needs it. */
 export interface ShipHelmRow extends Sailing { readonly sequence: number; readonly orderTick: bigint; readonly authorityTick: bigint }
