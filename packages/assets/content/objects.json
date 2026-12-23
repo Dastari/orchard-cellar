@@ -6604,7 +6604,8 @@
         "tags": [
           "furniture",
           "item.placeable",
-          "tower"
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -6646,6 +6647,48 @@
       },
       "furniture": [
         "t"
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        }
       ]
     }
   },
@@ -7216,7 +7259,8 @@
         "tags": [
           "furniture",
           "item.placeable",
-          "tower"
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -7259,6 +7303,48 @@
       "furniture": [
         7,
         8
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 1,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 1,
+            "profile": "steady",
+            "offsetY": -24
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 1,
+            "profile": "steady",
+            "offsetY": -24
+          }
+        }
       ]
     }
   },
@@ -7547,7 +7633,8 @@
           "furniture",
           "item.placeable",
           "tower",
-          "wall_mounted"
+          "wall_mounted",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -7594,6 +7681,48 @@
       "furniture": [
         "w",
         18
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -28
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -28
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -28
+          }
+        }
       ]
     }
   },
@@ -8126,7 +8255,8 @@
         "tags": [
           "furniture",
           "item.placeable",
-          "tower"
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -8169,6 +8299,48 @@
       "furniture": [
         6,
         8
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 1,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 1,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 1,
+            "profile": "steady",
+            "offsetY": -30
+          }
+        }
       ]
     }
   },
@@ -8182,7 +8354,8 @@
         "tags": [
           "furniture",
           "item.placeable",
-          "tower"
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -8227,6 +8400,48 @@
       "furniture": [
         9,
         8
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -28
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -28
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -28
+          }
+        }
       ]
     }
   },
@@ -8485,7 +8700,8 @@
           "furniture",
           "item.placeable",
           "tower",
-          "wall_mounted"
+          "wall_mounted",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -8528,6 +8744,48 @@
       "furniture": [
         "w",
         16
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -28
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -28
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 2,
+            "profile": "steady",
+            "offsetY": -28
+          }
+        }
       ]
     }
   },
@@ -8668,7 +8926,8 @@
         "tags": [
           "furniture",
           "item.placeable",
-          "tower"
+          "tower",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -8713,6 +8972,48 @@
       "furniture": [
         15,
         12
+      ],
+      "light": {
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 1,
+        "profile": "steady",
+        "offsetY": -22
+      },
+      "overrides": [
+        {
+          "when": {
+            "style": "grave"
+          },
+          "light": {
+            "color": [
+              120,
+              240,
+              110
+            ],
+            "radiusTiles": 1,
+            "profile": "steady",
+            "offsetY": -22
+          }
+        },
+        {
+          "when": {
+            "style": "frost"
+          },
+          "light": {
+            "color": [
+              100,
+              190,
+              255
+            ],
+            "radiusTiles": 1,
+            "profile": "steady",
+            "offsetY": -22
+          }
+        }
       ]
     }
   },

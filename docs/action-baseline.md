@@ -265,7 +265,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:furniture_tower_arch_desk | furniture transaction | — | economy.sell=114; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_armillary | furniture transaction | — | economy.sell=327; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_banner | furniture transaction | — | economy.sell=142; maxStack=16; schemaVersion=1 |
-| item:furniture_tower_black_candles | furniture transaction | — | economy.sell=16; maxStack=16; schemaVersion=1 |
+| item:furniture_tower_black_candles | furniture transaction | — | economy.sell=18; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_bone_heap | furniture transaction | — | economy.sell=16; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_bone_orrery | furniture transaction | — | economy.sell=301; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_bookcase | furniture transaction | — | economy.sell=19; maxStack=16; schemaVersion=1 |
@@ -277,12 +277,12 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:furniture_tower_chains | furniture transaction | — | economy.sell=170; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_chair_down | furniture transaction | — | economy.sell=22; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_chair_up | furniture transaction | — | economy.sell=21; maxStack=16; schemaVersion=1 |
-| item:furniture_tower_coffin_open | furniture transaction | — | economy.sell=24; maxStack=16; schemaVersion=1 |
-| item:furniture_tower_coffin_standing | furniture transaction | — | economy.sell=8; maxStack=16; schemaVersion=1 |
+| item:furniture_tower_coffin_open | furniture transaction | — | economy.sell=30; maxStack=16; schemaVersion=1 |
+| item:furniture_tower_coffin_standing | furniture transaction | — | economy.sell=15; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_crystal_cluster | furniture transaction | — | economy.sell=298; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_crystal_stand | furniture transaction | — | economy.sell=118; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_dead_plant | furniture transaction | — | economy.sell=5; maxStack=16; schemaVersion=1 |
-| item:furniture_tower_desk_cloth | furniture transaction | — | economy.sell=86; maxStack=16; schemaVersion=1 |
+| item:furniture_tower_desk_cloth | furniture transaction | — | economy.sell=87; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_desk_lamp | furniture transaction | — | economy.sell=79; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_enchant_table | furniture transaction | — | economy.sell=290; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_flask_shelf | furniture transaction | — | economy.sell=9; maxStack=16; schemaVersion=1 |
@@ -299,7 +299,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:furniture_tower_notice_board | furniture transaction | — | economy.sell=20; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_orrery | furniture transaction | — | economy.sell=469; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_owl | furniture transaction | — | economy.sell=76; maxStack=16; schemaVersion=1 |
-| item:furniture_tower_pale_portrait | furniture transaction | — | economy.sell=23; maxStack=16; schemaVersion=1 |
+| item:furniture_tower_pale_portrait | furniture transaction | — | economy.sell=30; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_parchment_line | furniture transaction | — | economy.sell=7; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_planter_glow | furniture transaction | — | economy.sell=30; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_planter_lavender | furniture transaction | — | economy.sell=14; maxStack=16; schemaVersion=1 |
@@ -328,7 +328,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:furniture_tower_tapestry | furniture transaction | — | economy.sell=157; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_telescope | furniture transaction | — | economy.sell=391; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_throne | furniture transaction | — | economy.sell=132; maxStack=16; schemaVersion=1 |
-| item:furniture_tower_torn_banner | furniture transaction | — | economy.sell=40; maxStack=16; schemaVersion=1 |
+| item:furniture_tower_torn_banner | furniture transaction | — | economy.sell=46; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_wall_roots | furniture transaction | — | economy.sell=7; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_web_left | furniture transaction | — | economy.sell=7; maxStack=16; schemaVersion=1 |
 | item:furniture_tower_web_right | furniture transaction | — | economy.sell=7; maxStack=16; schemaVersion=1 |

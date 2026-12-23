@@ -5,6 +5,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 ## Unreleased
 
 - More furniture for your own house: 22 dark pieces, such as a bone orrery, standing coffins, a grave altar, soul jars and a skull brazier. Willowharbour's furnisher sells two new books of plans that teach them, **Bones and Black Candles** and **The Silent Hall**. Gem dust changes their light like that of the tower's furniture.
+- The drying scrolls, the writing desk, the lectern and the floating books of the mage tower no longer flicker orange. They shine in the colour of their style.
 
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
 
