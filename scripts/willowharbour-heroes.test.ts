@@ -22,7 +22,7 @@ const art: HeroArt[] = [...new Set(PLACES.flatMap(place => heroPieces(facts[plac
 describe('the hero places of Willowharbour', () => {
   it('names only pieces that the content knows, with feet, and lamps that follow the clock', () => {
     const known = new Map([...bootstrapContentRegistry().objects.values()].map(object => [object.components.sprite?.asset, object]));
-    for (const { name } of art) { expect(known.has(name), name).toBe(true); if (!['prop_willow_black_boat', 'prop_willow_lighthouse_lamp'].includes(name)) expect(objectBounds(name)?.feet.length, name).toBeGreaterThan(0); if (name.includes('_willow_')) expect(isClockLampAsset(name), name).toBe(known.get(name)!.components.states?.['lit'] !== undefined); }
+    for (const { name } of art) { expect(known.has(name), name).toBe(true); if (name !== 'prop_willow_black_boat') expect(objectBounds(name)?.feet.length, name).toBeGreaterThan(0); if (name.includes('_willow_')) expect(isClockLampAsset(name), name).toBe(known.get(name)!.components.light !== undefined); }
   });
 
   it.each(PLACES)('builds %s: swapped pieces keep their id, the ground rises and what stands on it goes along', place => {

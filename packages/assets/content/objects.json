@@ -14784,8 +14784,8 @@
           70,
           56
         ],
-        "radiusTiles": 4,
-        "intensityPerMille": 2200,
+        "radiusTiles": 3,
+        "intensityPerMille": 1300,
         "profile": "steady",
         "offsetY": -12
       },
@@ -15107,7 +15107,8 @@
       "identity": {
         "tags": [
           "decoration.village",
-          "scenery.only"
+          "scenery.only",
+          "emits.light"
         ]
       },
       "sprite": {
@@ -15124,48 +15125,6 @@
           ]
         ],
         "blocksMovement": true,
-        "occludesLight": false
-      },
-      "states": {
-        "lit": {
-          "type": "bool",
-          "default": false
-        }
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:willow_lighthouse_lamp",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Lighthouse Lamp",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.village",
-          "scenery.only",
-          "emits.light"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_willow_lighthouse_lamp",
-        "animationByState": {
-          "default": "base",
-          "lit": "on"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            0
-          ]
-        ],
-        "blocksMovement": false,
         "occludesLight": false
       },
       "states": {
@@ -15191,7 +15150,7 @@
       },
       "lighting": {
         "receivesGlobal": true,
-        "castsShadow": "none",
+        "castsShadow": "silhouette",
         "occludesLight": false
       }
     }

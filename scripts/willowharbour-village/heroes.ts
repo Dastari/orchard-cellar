@@ -22,8 +22,6 @@ export interface HeroFacts {
   readonly swaps: readonly { readonly was: string; readonly at: Tile; readonly art: string; readonly to?: Tile }[];
   readonly gone: readonly { readonly was: string; readonly at: Tile }[];
   readonly moved: readonly { readonly was: string; readonly at: Tile; readonly to: Tile }[];
-  /** `prop_willow_lighthouse_lamp` is the light of the tower: a light sits at most 48 px above its piece (the reach of the chunk windows), so it stands
-   * 5 tiles behind the door, on ground of the same height, hidden by the tower. Move the two together. */
   readonly things: readonly { readonly art: string; readonly at: Tile }[];
   /** Places somebody must be able to walk to: doors, stalls, stairs. */
   readonly goals: Readonly<Record<string, Tile>>;
