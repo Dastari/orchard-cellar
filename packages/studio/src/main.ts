@@ -22,7 +22,9 @@ const {
 const studioRoot = document.querySelector<HTMLCanvasElement>('#studio');
 if (studioRoot === null) throw new Error('Missing Orchard Studio canvas');
 
-let app: InstanceType<typeof StudioShellApp> | null = null;
+/** The new frame is for trying out: localStorage 'orchard:studio:new-frame' = '1' on this computer opens it, and it publishes nothing. */
+const paint = localStorage.getItem('orchard:studio:new-frame') === '1' ? await import('./tools/paint/index.js') : null;
+let app: { mount(): void; render(): void } | null = null;
 registerBuiltinStudioCanvasTools(defaultStudioCanvasToolRegistry);
 const controller = new StudioShellController(
   async (environment, onChanged) => {
@@ -36,7 +38,7 @@ const controller = new StudioShellController(
     return prepareStudioOidcConnection(environment);
   },
 );
-app = new StudioShellApp(studioRoot, controller);
+app = paint === null ? new StudioShellApp(studioRoot, controller) : new paint.StudioFrameApp(studioRoot, controller);
 app.mount();
 
 controller.chooseEnvironment('production');

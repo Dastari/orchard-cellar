@@ -1,6 +1,7 @@
 import { beginOidcLogin } from '@orchard/auth';
 import { openCamp, setLoadingScreenStage, takeCamp } from '@orchard/engine/loading-screen';
 import { clientErrorReporter } from './client-error-reporter.js';
+import { offerCampSettings } from './camp-settings.js';
 import { SignInCard } from './sign-in-card.js';
 import { titleMusic } from './title-music.js';
 
@@ -25,6 +26,7 @@ export async function signInAtCamp({ trouble = false }: { readonly trouble?: boo
   const { stage } = await openCamp(), host = document.querySelector<HTMLElement>('#game-shell');
   await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, { hour: 'night', empty: true });
   if (gone) return;
+  offerCampSettings(stage);
   stage.show(back => card.screen(back));
   await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
   canvas.setAttribute('aria-label', 'Orchard and Cellar account');

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_UI_SCALE,
   DEFAULT_WORLD_ZOOM,
   MIN_WORLD_ZOOM,
   canvasViewport,
@@ -8,9 +7,7 @@ import {
   centeredFixedSceneLayout,
   easeWorldZoom,
   fittedCanvasScale,
-  fittedUiScale,
   integerCanvasScale,
-  stepUiScale,
   stepWorldZoom,
   worldZoomLabel,
 } from './display.js';
@@ -61,20 +58,5 @@ describe('pixel display controls', () => {
     expect(worldZoomLabel(2)).toBe('1X');
     expect(worldZoomLabel(3)).toBe('1.5X');
     expect(easeWorldZoom(2, 2.25)).toBeCloseTo(2.075);
-  });
-
-  it('scales the HUD only by whole pixels that fit the current canvas', () => {
-    expect(DEFAULT_UI_SCALE).toBe(2);
-    expect(stepUiScale(1, 1)).toBe(2);
-    expect(stepUiScale(3, 1)).toBe(3);
-    expect(fittedUiScale(3, 1920, 1080)).toBe(3);
-    expect(fittedUiScale(3, 640, 480)).toBe(1);
-  });
-
-  it('reduces landscape phones to 1x without reducing landscape tablets', () => {
-    expect(fittedUiScale(2, 844, 390)).toBe(1);
-    expect(fittedUiScale(3, 932, 430)).toBe(1);
-    expect(fittedUiScale(2, 1024, 768)).toBe(2);
-    expect(fittedUiScale(3, 1366, 1024)).toBe(3);
   });
 });

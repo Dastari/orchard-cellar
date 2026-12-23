@@ -1247,7 +1247,9 @@ export class GroundChunkCache {
           );
         }
 
-        if (!exactSlot('water') && biome === "freshwater")
+        const raisedFall = biome === "waterfall" && waterfallUsesRaisedCompositionAt(terrain, tileX, tileY);
+        // The rocks of a fall over a cliff stand in the depth queue, one row up; the pool below them is river.
+        if (!exactSlot('water') && (biome === "freshwater" || raisedFall))
           drawGroundAsset(
             context,
             art.freshwater,
@@ -1271,11 +1273,7 @@ export class GroundChunkCache {
           }
         }
 
-        const waterfallFrame = waterfallUsesRaisedCompositionAt(
-          terrain,
-          tileX,
-          tileY,
-        ) ? null : waterfallFrameIndexAt(terrain, tileX, tileY);
+        const waterfallFrame = raisedFall ? null : waterfallFrameIndexAt(terrain, tileX, tileY);
         if (waterfallFrame !== null)
           drawGroundAsset(
             context,

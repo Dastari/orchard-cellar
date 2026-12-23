@@ -1,3 +1,4 @@
+import { loopingAnimationFrame } from './animated-terrain.js';
 import { outsideWorldCircle, type VisibleWorldBounds, type VisibleWorldCircle } from './camera.js';
 import { snapRectForContext } from '@orchard/ui';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
@@ -265,6 +266,9 @@ export interface RaisedTerrainDepthLayer {
   readonly elevationLayer: number;
   readonly depthPhase: NonNullable<WorldDepthItem['depthPhase']>;
 }
+
+/** Five rows of three tiles for one moment of the falling water, and how fast the moments follow each other. */
+const WATERFALL_FRAMES = 15, WATERFALL_FPS = 8;
 
 function raisedWaterfallColumnAt(
   terrain: TerrainArray,
@@ -549,19 +553,13 @@ function drawEntryStratum(
   const waterfallFrame = raisedTerrainWaterfallFrameIndex(terrain, entry, stratum);
   const stairCrossing = tileSet.rampBank === null ? null : rampTransitionAtEntry(terrain, entry);
   const stairColumn = stratum === 'cap' && stairCrossing !== null ? raisedTerrainStairColumn(terrain, entry) : null;
+  // Over the stone cliff the water is cut free: the wall goes on behind it, so no edge of grass stands between them.
+  const fallAsset = tileSet.waterfallAssetId === 'tile_cf_waterfall' ? art.terrainAssets.tile_cf_cliff_waterfall : undefined;
+  const drawFall = (asset: LoadedAsset, frame: number): void => drawTerrainAsset(context, asset, frame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
   context.save();
   context.translate(0, -raisedTerrainVisualOffset(entry) * scale);
-  if (waterfallFrame !== null) {
-    drawTerrainAsset(
-      context,
-      art.terrainAssets[tileSet.waterfallAssetId ?? ''] ?? art.waterfall,
-      waterfallFrame,
-      entry.tileX,
-      entry.tileY,
-      cameraX,
-      cameraY,
-      scale,
-    );
+  if (waterfallFrame !== null && fallAsset === undefined) {
+    drawFall(art.terrainAssets[tileSet.waterfallAssetId ?? ''] ?? art.waterfall, waterfallFrame);
     context.restore();
     return;
   }
@@ -675,6 +673,10 @@ function drawEntryStratum(
       cameraY,
       scale,
     );
+  }
+  if (waterfallFrame !== null && fallAsset !== undefined) {
+    const { metadata } = fallAsset, moments = Math.floor((metadata.animations['base']?.length ?? 0) / WATERFALL_FRAMES);
+    drawFall(fallAsset, waterfallFrame + WATERFALL_FRAMES * loopingAnimationFrame(performance.now(), WATERFALL_FPS, moments));
   }
   context.restore();
 }

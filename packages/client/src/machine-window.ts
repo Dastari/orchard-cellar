@@ -1,4 +1,4 @@
-import { DEFAULT_UI_SCALE, fittedUiScale } from '@orchard/engine/display';
+import { onInterfaceSize } from '@orchard/ui/interface-size';
 import type { OverworldArt } from '@orchard/engine/overworld-art';
 import type { ItemStack } from '@orchard/sim';
 import { byHand, machineView, roomFor, strokeTime, type Command } from '@orchard/sim/automation';
@@ -7,6 +7,7 @@ import {
   type GameMachinePane, type UiKitArt, type UiPoweredMachineFacts,
 } from '@orchard/ui/game';
 import type { enterpriseMachineStaffSummary } from './enterprise.js';
+import { windowUiScale } from './interface-scale.js';
 import { VISITOR_NOTE } from './workshop-panel.js';
 import { machineLook, type WorkshopArt } from './workshop-render.js';
 import type { Workshop } from './workshop.js';
@@ -130,10 +131,11 @@ export class MachineWindowHost {
     const unbind = window.root.bindCanvas(this.canvas);
     const fit = () => {
       const width = Math.max(320, globalThis.innerWidth), height = Math.max(240, globalThis.innerHeight);
-      window.resize(width, height, globalThis.devicePixelRatio || 1, fittedUiScale(DEFAULT_UI_SCALE, width, height), matchMedia('(pointer: coarse)').matches);
+      window.resize(width, height, globalThis.devicePixelRatio || 1, windowUiScale(width, height), matchMedia('(pointer: coarse)').matches);
     };
     globalThis.addEventListener('resize', fit);
-    this.release = () => { globalThis.removeEventListener('resize', fit); unbind(); };
+    const stop = onInterfaceSize(fit);
+    this.release = () => { globalThis.removeEventListener('resize', fit); stop(); unbind(); };
     fit();
     this.canvas.focus({ preventScroll: true });
     if (!this.art) void loadUiKitArt({ families: [...KIT_FAMILIES], icons: [] }).then((art) => {

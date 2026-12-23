@@ -4,6 +4,7 @@ import type { CampHost, CampScreen } from './host.js';
 import { campShape, days, footRoom, levelLine, sideRoom, turned, type CampCharacter, type CampChooseDeeds, type CampChooseModel, type CampSheet } from './model.js';
 import { BENCH, beamButton, beamHeight, bench, blocked, button, buttonWidth, dashed, dock, dot, gripLines, heading, icon, main, menu, menuHeight, meter, namePlate, nameTag, nameTagWidth, notice, noticeHeight, over, panel, plank, portrait, quiet, ring, roundButton, rule, say, slip, sprite, sunk, type MenuEntry, type Notice, type PanelInside } from './parts.js';
 import type { CampPictures } from './pictures.js';
+import { cog, type CampSettings } from './settings.js';
 import { CAMP_PLACES, type CampScene, type CampSceneState, type CampShape } from './scene.js';
 import { LOOK } from './tones.js';
 import type { CampPress, CampUi } from './ui.js';
@@ -14,7 +15,7 @@ const living = (model: CampChooseModel): number => model.characters.filter(({ da
 const even = (value: number): number => Math.round(value / 2) * 2;
 
 // ---------- the camp behind it ----------
-export interface Backdrop { readonly scene: CampScene; readonly pictures: CampPictures }
+export interface Backdrop { readonly scene: CampScene; readonly pictures: CampPictures; /** Without them no screen has the button for settings. */ readonly settings?: CampSettings | undefined }
 const WORDMARK = { width: 344, height: 50 };
 export function wordmark(c: CampUi, pictures: CampPictures, x: number, y: number, { zoom = 1, center = false, room = c.width - 12 }: { readonly zoom?: number; readonly center?: boolean; readonly room?: number } = {}): void {
   const image = pictures.get('wordmark');
@@ -30,9 +31,15 @@ export function footOf(c: CampUi, shape: CampShape, dockTop: number, zoom: numbe
   if (shape === 'upright') return { x: c.width / 2 + 25, y: dockTop - 12 };
   return { x: (aside ? -186 : 300) + (c.width - 844) * (c.width > 844 ? .25 : aside ? 0 : .35), y: c.height / 2 + 179 };
 }
+/** Whose picture lies behind the layout. A large interface on a large window has the layout of a small one, but the same
+ * wide picture as on Auto. */
+export function pictureShape(c: CampUi): CampShape {
+  const shape = campShape(c.width, c.height), { density, auto = density } = c.view, k = density / auto;
+  return shape === 'flat' && campShape(c.width * k, c.height * k) === 'desk' ? 'desk' : shape;
+}
 export function camp(c: CampUi, { scene }: Backdrop, state: Omit<CampSceneState, 'shape' | 'hour'> & Partial<Pick<CampSceneState, 'hour'>>, dockTop = 0, aside = false): CampShape {
   const shape = campShape(c.width, c.height);
-  scene.draw(c, { hour: 'night', ...state, shape }, { ...c.view, sole: zoom => footOf(c, shape, dockTop, zoom, aside) }, c.view.frame);
+  scene.draw(c, { hour: 'night', ...state, shape: pictureShape(c) }, { ...c.view, sole: zoom => footOf(c, shape, dockTop, zoom, aside) }, c.view.frame);
   return shape;
 }
 /** Smaller phones leave less room above the dock, so the one in front stands a little further off. */
@@ -241,7 +248,8 @@ function desk(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampChoo
       roundButton(c, { id, label: step < 0 ? 'Previous character' : 'Next character', x: even(x), y: even(plateY + 2), d: 44, disabled: still, run: () => deeds.select(model.selected + step) }, name);
     }
     list(c, model, deeds, still); side(c, model, deeds, character);
-  } else { wordmark(c, back.pictures, m, 14, { zoom: 2, center: true }); hello(c, back, deeds, m, benchTop - 55, still); }
+    const box = sideBox(c, model, character); cog(c, back, box.y >= 62 ? right - 44 : box.x - 52, 14);
+  } else { wordmark(c, back.pictures, m, 14, { zoom: 2, center: true }); hello(c, back, deeds, m, benchTop - 55, still); cog(c, back, right - 44, 14); }
   const b = bench(c), y = even(b.mid - 21), full = living(model) >= model.limit, w = character ? 264 : 340;
   if (character) {
     if (full) blocked(c, { id: 'new', label: 'New character', x: 16, y, w: 196, h }, `All ${number(model.limit)} places are in use`, 'plus'); else button(c, { id: 'new', label: 'New character', x: 16, y, w: 170, h, disabled: still, run: deeds.make }, { icon: 'plus' });
@@ -288,20 +296,20 @@ function upright(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampC
     const enter = even(c.height - footRoom(c) - 56), dockTop = enter - 46;
     camp(c, back, sceneOf(model, 5), Math.min(dockTop - 90, 536)); wordmark(c, back.pictures, mid, top, { center: true });
     quiet(c, { id: 'more', label: 'More', x: even(c.width - 60), y: even(top + 62), w: 44, h: 44, run: () => deeds.open('menu') }, { icon: 'more', see: .7 });
-    hello(c, back, deeds, even(mid + 25), dockTop - 60, still); dock(c, dockTop); goOn(c, model, deeds, { x: 16, y: enter, w: c.width - 32 - c.width % 2, h: 56 });
+    cog(c, back, c.width - 112, top + 62); hello(c, back, deeds, even(mid + 25), dockTop - 60, still); dock(c, dockTop); goOn(c, model, deeds, { x: 16, y: enter, w: c.width - 32 - c.width % 2, h: 56 });
     return;
   }
   const strip = noticeFor(model, character, true), plan = uprightPlan(c, strip, character.sheet !== undefined);
   if (model.open === 'sheet') {
     const room = plan.main - top - 40, high = (brief: boolean) => 78 + sheetHeight(plan.w, character, { short: true, brief }) + 14, brief = high(false) > room, y = even(plan.main - Math.min(room, high(brief)));
-    camp(c, back, sceneOf(model, 5), y);
+    camp(c, back, sceneOf(model, 5), y); cog(c, back, c.width - 60, Math.min(top + 62, y - 48));
     dock(c, y, { see: .95, handle: { id: 'handle', label: 'Close', run: () => deeds.open(undefined) } });
     who(c, plan.x, y + 24, plan.w, character, deeds, false); rule(c, plan.x, y + 70, plan.w); sheetOf(c, plan.x, y + 78, plan.w, character, { short: true, brief });
     goOn(c, model, deeds, { x: plan.x, y: plan.main, w: plan.w, h: 56 });
     return;
   }
   camp(c, back, sceneOf(model, frontSize(plan.dock - top - 40)), plan.dock); people(c, back, model, deeds, 0, c.width, false, still);
-  wordmark(c, back.pictures, mid, top, { center: true });
+  wordmark(c, back.pictures, mid, top, { center: true }); cog(c, back, c.width - 60, top + 62);
   if (model.farm && c.height >= 700) over(c, mid, top + 58, `${model.farm}, shared by all of them`, { face: 'small', align: 'center' });
   dock(c, plan.dock, { handle: { id: 'handle', label: 'More about this character', run: () => deeds.open('sheet') } });
   who(c, plan.x, plan.dock + 26, plan.w, character, deeds, model.open === 'menu');
@@ -325,6 +333,7 @@ function flat(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampChoo
   if (character && model.open === 'sheet') {
     camp(c, back, sceneOf(model), 0, true);
     const w = 571, h = Math.min(FLAT.h, c.height - 20), x = even(c.width - sideRoom(c) - w), y = even((c.height - h) / 2), f = panel(c, x, y, w, h, { title: character.name, beam: moreOn(c, deeds, false) });
+    if (y >= 62) cog(c, back, c.width - sideRoom(c) - 44, 14); else if (x >= 62) cog(c, back, x - 58, 62);
     gripOn(c, x, even(y + h / 2 - 34), { label: 'Close', run: () => deeds.open(undefined) }); sheetOf(c, f.x, f.y - 4, f.w, character, { wide: true });
     if (h >= 356) goOn(c, model, deeds, { x: even(x + w - 279), y: even(y + h - 62), w: 264, h: 52 });
     return;
@@ -334,11 +343,13 @@ function flat(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampChoo
   if (!character) {
     const w = 300, x = even(c.width - sideRoom(c) - w), y = even(c.height / 2 - 40);
     quiet(c, { id: 'more', label: 'More', x: even(c.width - sideRoom(c) - 44), y: 14, w: 44, h: 44, run: () => deeds.open('menu') }, { icon: 'more', see: .7 });
+    cog(c, back, c.width - sideRoom(c) - 96, 14);
     namePlate(c, x + w / 2, y - 60, 'A free place by the fire', 'Who will live on the farm?'); goOn(c, model, deeds, { x, y, w, h: 56 });
     return;
   }
   people(c, back, model, deeds, 0, box.x - 14, false, still);
   if (model.farm && c.height > 370) over(c, even(Math.min(box.x / 2 + 52, box.x - 16 - measureText(`${model.farm}, shared by all of them`, 'small') / 2)), 64, `${model.farm}, shared by all of them`, { face: 'small', align: 'center' });
+  if (box.y >= 62) cog(c, back, c.width - sideRoom(c) - 44, 14); else cog(c, back, box.x - 58, model.farm && c.height > 370 ? 84 : 62);
   const f = panel(c, box.x, box.y, FLAT.w, box.h, { title: character.name, beam: moreOn(c, deeds, model.open === 'menu') }), enter = even(box.y + box.h - 66);
   gripOn(c, box.x, even(box.y + 146), { label: 'More about this character', run: () => deeds.open('sheet') });
   flatInside(c, f, enter, model, deeds, character, strip, still);

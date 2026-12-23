@@ -70,7 +70,7 @@ export class GameLodestoneWindow {
     this.held.setProps({ value: String(model.essence) }); this.list.replaceChildren(model.rows.map(row => this.row(row)));
     this.foot.setProps({ text: model.notice, ink: model.warns ? UI_GROUNDS.rune.warn : UI_GROUNDS.rune.muted }); this.root.invalidate(true);
   }
-  resize(width: number, height: number, dpr: number, scale: 1 | 2 | 3, touch: boolean): void {
+  resize(width: number, height: number, dpr: number, scale: number, touch: boolean): void {
     const { root } = this; root.setScale(scale); root.setZoom(inventoryMenuZoom(touch, Math.floor(width / scale), Math.floor(height / scale), true)); root.resize(width, height, dpr); root.arrange();
   }
   dispose(): void { this.root.dispose(); }

@@ -26,3 +26,15 @@ export const MAP_SPATIAL_COLOURS = Object.freeze({
   authoredObject: '#8ad7dd',
   liveSelectionMask: 'rgba(255,206,82,0.48)',
 });
+
+/** Marks of a stroke: the hand itself, water, high and low ground, what is held as it is, faults, and where a thing may stand. */
+export const PAINT_MARKS = Object.freeze({
+  hand: Object.freeze({ fill: 'rgba(255, 240, 205, 0.16)', line: '#fff0cd', shade: '#1b1120' }),
+  raise: Object.freeze({ fill: 'rgba(255, 203, 92, 0.18)', line: '#ffcb5c', shade: '#3a1c10' }),
+  lower: Object.freeze({ fill: 'rgba(120, 190, 255, 0.18)', line: '#8fd0ff', shade: '#10243c' }),
+  held: Object.freeze({ fill: 'rgba(120, 190, 255, 0.22)', line: '#a8dcff', shade: '#10243c' }),
+  fault: Object.freeze({ fill: 'rgba(240, 90, 70, 0.30)', line: '#ff8a6a', shade: '#3c0c14' }),
+  known: Object.freeze({ fill: 'rgba(240, 168, 30, 0.20)', line: '#ffc13a', shade: '#3c200a' }),
+  good: Object.freeze({ fill: 'rgba(90, 210, 90, 0.26)', line: '#9be05c', shade: '#0e2c16' }),
+  bad: Object.freeze({ fill: 'rgba(240, 70, 70, 0.32)', line: '#ff7a70', shade: '#3c0c14' }),
+});

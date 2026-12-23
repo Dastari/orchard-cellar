@@ -149,18 +149,15 @@ import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingC
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
 import {
-  DEFAULT_UI_SCALE,
   DEFAULT_WORLD_ZOOM,
   canvasHostViewport,
   canvasSafeAreaInsets,
   easeWorldZoom,
-  fittedUiScale,
   insetCanvasViewport,
-  stepUiScale,
   stepWorldZoom,
   type CanvasViewportInsets,
-  type UiScale,
 } from '@orchard/engine/display';
+import { changeInterfaceSize, interfaceScale, interfaceSizeModel, readInterfaceSize, steppedInterfaceSize, type InterfaceView } from '@orchard/ui/interface-size';
 import { createGameplayLoop } from './gameplay-loop.js';
 import { WorldUpdateOverlay } from './world-update-overlay.js';
 import { WORLD_GAP_GRACE_MS, worldGapPresentation, type ConnectionRecoveryAction, type ConnectionRecoveryState, type WorldGapPresentation } from './world-gap.js';
@@ -403,7 +400,7 @@ const industry = industryHud(network, () => {
   network.setMovementIntent('idle', false);
 }, () => {
   // On a desktop the menus of the workshop and the railway stand on the player's card.
-  const scale = fittedUiScale(desiredUiScale, innerWidth, innerHeight), height = innerHeight / scale;
+  const scale = currentUiScale(), height = innerHeight / scale;
   return (height - gameHudCharacterTop(innerWidth / scale, height) + 4) * scale;
 });
 /** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
@@ -728,7 +725,8 @@ function selectedAmmunitionLabel(): string {
 let effectPhase = 0;
 let worldZoom = DEFAULT_WORLD_ZOOM;
 let worldZoomTarget = DEFAULT_WORLD_ZOOM;
-let desiredUiScale: UiScale = DEFAULT_UI_SCALE;
+/** A diagnostic may hold the interface at one scale; the saved size stays as it is. */
+let heldUiScale: number | null = null;
 let safeAreaInsets: CanvasViewportInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 let wheelZoomLockedUntil = 0;
 let collisionKey = '';
@@ -1882,9 +1880,12 @@ function hudViewportCss(): { readonly width: number; readonly height: number } {
   });
 }
 
+function interfaceView(): InterfaceView {
+  return { ...hudViewportCss(), dpr: renderer.dpr, touch: touchControls.available };
+}
+
 function currentUiScale(): number {
-  const viewport = hudViewportCss();
-  return fittedUiScale(desiredUiScale, viewport.width, viewport.height);
+  return heldUiScale ?? interfaceScale(readInterfaceSize(), interfaceView());
 }
 
 function softwareKeyboardInset(uiScale: number): number {
@@ -5273,7 +5274,7 @@ function renderFrame(alpha = 1): void {
       worldSource.window(snapshot.content.registry);
     }
     const viewport = hudViewportCss();
-    const uiScale = fittedUiScale(desiredUiScale, viewport.width, viewport.height);
+    const uiScale = currentUiScale();
     overworldUi.setPwaUpdateStatus(pwaClient.status, {
       width: viewport.width / uiScale, height: viewport.height / uiScale,
     });
@@ -5409,7 +5410,7 @@ function renderFrame(alpha = 1): void {
     ? activeWeather
     : { ...activeWeather, raining: false, cloudShadow: 0, cloudCover: 0, wind: 0 };
   const hudViewport = hudViewportCss();
-  const uiScale = fittedUiScale(desiredUiScale, hudViewport.width, hudViewport.height);
+  const uiScale = currentUiScale();
   // DOM controls share the canvas hotbar's footprint, including the second row or compact quest tracker.
   const hudWidth = hudViewport.width / uiScale;
   const compact = touchControls.available && touchControlsUseCompactLayout(hudWidth, hudViewport.height / uiScale);
@@ -6279,6 +6280,7 @@ function renderFrame(alpha = 1): void {
       && snapshot.activePlaceable?.barrelSealedTick !== undefined,
     hasBackpack: authoredInventoryCapacity > BASE_BACKPACK_CAPACITY,
     backpackSlotCapacity,
+    interfaceSize: interfaceSizeModel(interfaceView()),
     audioVolumes: audio.getSettings(),
     audioBackground: {
       music: audio.getSettings().musicInBackground,
@@ -7420,7 +7422,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if ((event.code === 'Minus' || event.code === 'NumpadSubtract') && !event.repeat) {
-    if (event.shiftKey) desiredUiScale = stepUiScale(desiredUiScale, -1);
+    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), -1));
     else worldZoomTarget = stepWorldZoom(
       worldZoomTarget,
       -1,
@@ -7431,7 +7433,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if ((event.code === 'Equal' || event.code === 'NumpadAdd') && !event.repeat) {
-    if (event.shiftKey) desiredUiScale = stepUiScale(desiredUiScale, 1);
+    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), 1));
     else worldZoomTarget = stepWorldZoom(
       worldZoomTarget,
       1,
@@ -7973,7 +7975,7 @@ function syncTouchControls(): void {
 
 function touchControlViewport(): readonly [number, number] {
   const viewport = hudViewportCss();
-  const uiScale = fittedUiScale(desiredUiScale, viewport.width, viewport.height);
+  const uiScale = currentUiScale();
   return [viewport.width / uiScale, viewport.height / uiScale];
 }
 
@@ -8654,7 +8656,7 @@ Object.assign(window, {
       worldZoom = Math.max(renderer.minimumZoom(activeSpaceDefinition.sizeTiles * 16), Math.min(MAX_WORLD_ZOOM, zoom));
       worldZoomTarget = worldZoom;
     },
-    setUiScale: (scale: UiScale) => { desiredUiScale = scale; },
+    setUiScale: (scale: number) => { heldUiScale = scale; },
     setWorldTime: (tick: bigint) => network.setWorldTime(tick),
     setLightPreview: (kind: 'lantern' | 'torch' | null) => { lightPreviewKind = kind; },
     setWorldWeather: (mode: WeatherMode) => network.setWorldWeather(mode),

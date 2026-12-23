@@ -1,3 +1,5 @@
+import { DEFAULT_UI_SCALE } from '@orchard/ui/interface-size';
+
 export const VIRTUAL_WIDTH = 480;
 export const VIRTUAL_HEIGHT = 270;
 export const WORLD_ZOOM_STEP = 0.25;
@@ -5,13 +7,8 @@ export const WORLD_ZOOM_STEP = 0.25;
  * exposed too much of finite zones at once and made them read like map views. */
 export const MIN_WORLD_ZOOM = 2;
 export const DEFAULT_WORLD_ZOOM = 2;
-export const UI_SCALE_LEVELS = [1, 2, 3] as const;
-export type UiScale = typeof UI_SCALE_LEVELS[number];
-export const DEFAULT_UI_SCALE: UiScale = 2;
-/** Minimum logical HUD canvas retained at every integer UI scale. The height
- * prevents phone-landscape HUD stacks from selecting 2x and overlapping. */
-export const MIN_UI_LOGICAL_WIDTH = 323;
-export const MIN_UI_LOGICAL_HEIGHT = VIRTUAL_HEIGHT;
+/** Interface sizes live with the saved setting, which the camp reads as well. */
+export { DEFAULT_UI_SCALE, fittedUiScale, MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH } from '@orchard/ui/interface-size';
 
 export function integerCanvasScale(viewportWidth: number, viewportHeight: number): number {
   return Math.max(1, Math.floor(Math.min(viewportWidth / VIRTUAL_WIDTH, viewportHeight / VIRTUAL_HEIGHT)));
@@ -141,19 +138,6 @@ export function easeWorldZoom(current: number, target: number): number {
 export function worldZoomLabel(zoom: number): string {
   const relative = Math.round(zoom / DEFAULT_WORLD_ZOOM * 100) / 100;
   return `${relative}X`;
-}
-
-export function stepUiScale(current: UiScale, direction: -1 | 1): UiScale {
-  const index = Math.max(0, UI_SCALE_LEVELS.indexOf(current));
-  const next = Math.max(0, Math.min(UI_SCALE_LEVELS.length - 1, index + direction));
-  return UI_SCALE_LEVELS[next] ?? DEFAULT_UI_SCALE;
-}
-
-export function fittedUiScale(desired: UiScale, canvasWidth: number, canvasHeight: number): UiScale {
-  const widthLimit = Math.max(1, Math.floor(canvasWidth / MIN_UI_LOGICAL_WIDTH));
-  const heightLimit = Math.max(1, Math.floor(canvasHeight / MIN_UI_LOGICAL_HEIGHT));
-  const limit = Math.min(desired, widthLimit, heightLimit);
-  return UI_SCALE_LEVELS.findLast((scale) => scale <= limit) ?? 1;
 }
 
 export async function toggleFullscreen(element: HTMLElement): Promise<void> {

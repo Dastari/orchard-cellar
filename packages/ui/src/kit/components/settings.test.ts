@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { UiRoot } from '../runtime/root.js';
 import { uiTopModal } from '../runtime/layers.js';
 import { uiSettings } from './settings.js';
+import { interfaceSizeModel, MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH } from '../../interface-size.js';
 
 it('retains settings controls and routes volume, mute, background and lighting from all six pages',()=>{
   const onVolume=vi.fn(),onMute=vi.fn(),onBackground=vi.fn(),onNameplates=vi.fn(),onLighting=vi.fn();
@@ -37,4 +38,46 @@ it('moves the selection and focus through the tab column with the arrow keys', (
   root.key({ key: 'ArrowUp' }); root.key({ key: 'ArrowUp' }); root.arrange();
   expect(settings.selectedTab).toBe('video'); expect(root.focus.current).toBe(tab('video'));
   root.dispose();
+});
+
+const owner = { width: 4096, height: 1464, dpr: 1.25 };
+function sized(model: Partial<Parameters<typeof uiSettings>[0]['model']> = {}, width = 640, height = 480) {
+  const onInterfaceSize = vi.fn<(size: number | null) => void>(), all = { audioVolumes: { master: .8, music: .7, sfx: .35 }, interfaceSize: interfaceSizeModel(owner, null), ...model };
+  const settings = uiSettings({ model: all, tab: 'video', onVolume: vi.fn(), onMute: vi.fn(), onBackground: vi.fn(), onNameplates: vi.fn(), onLighting: vi.fn(), onBack: vi.fn(), onInterfaceSize });
+  const root = new UiRoot({ scale: 1 }); root.resize(width, height); root.mount(settings); settings.setSettingsViewport(width, height); root.arrange();
+  const find = (id: string) => root.entries().find(entry => entry.element.id === id)?.element;
+  return { root, settings, find, onInterfaceSize, show: (size: number | null) => { settings.updateSettings({ ...all, interfaceSize: interfaceSizeModel(owner, size) }); root.arrange(); }, words: () => root.entries().map(entry => String(entry.element.props['text'] ?? '')) };
+}
+
+it('sets the size of the interface with keys, in steps, and goes back to Auto', () => {
+  const { root, find, onInterfaceSize, show, words } = sized(), slider = find('settings.interface-size')!;
+  expect(slider.props['value']).toBeCloseTo(1.55, 2); expect(words()).toContain('100%');
+  root.focus.set(slider, 'keyboard'); root.key({ key: 'ArrowRight' }); expect(onInterfaceSize).toHaveBeenLastCalledWith(2.4);
+  show(2.4); expect(find('settings.interface-size')).toBe(slider); expect(words()).toContain('120%');
+  root.key({ key: 'Home' }); expect(onInterfaceSize).toHaveBeenLastCalledWith(.8);
+  root.focus.set(find('settings.interface-size.auto')!, 'keyboard'); root.key({ key: 'Enter' }); expect(onInterfaceSize).toHaveBeenLastCalledWith(null);
+  root.dispose();
+});
+
+it('changes the size only when the slider is let go, and not at all when the hand is taken away', () => {
+  const { root, find, onInterfaceSize, show, words } = sized(), slider = find('settings.interface-size')!, { x, y, width, height } = slider.rect;
+  const at = (type: 'down' | 'move' | 'up' | 'cancel', part: number) => root.pointer({ type, point: { x: x + 8 + (width - 16) * part, y: y + height / 2 }, pointerId: 1, button: 0 });
+  at('down', .5); at('move', 1); show(null);
+  expect(onInterfaceSize).not.toHaveBeenCalled(); expect(slider.props['value']).toBe(4); expect(words()).toContain('240%');
+  at('up', 1); expect(onInterfaceSize).toHaveBeenCalledOnce(); expect(onInterfaceSize).toHaveBeenCalledWith(4.8);
+  show(4.8); at('down', 0); at('cancel', 0); show(4.8); expect(onInterfaceSize).toHaveBeenCalledOnce(); expect(slider.props['value']).toBe(4);
+  root.dispose();
+});
+
+it('has the slider and Auto inside the smallest window a size may leave, and says so when only one size fits', () => {
+  for (const touchControls of [false, true]) {
+    const { root, find } = sized({ touchControls }, MIN_UI_LOGICAL_WIDTH, MIN_UI_LOGICAL_HEIGHT);
+    for (const id of ['settings.interface-size', 'settings.interface-size.auto', 'settings.back']) {
+      const { rect, clip } = root.entries().find(entry => entry.element.id === id)!.element;
+      expect(rect.x, id).toBeGreaterThanOrEqual(0); expect(rect.x + rect.width, id).toBeLessThanOrEqual(MIN_UI_LOGICAL_WIDTH); expect(rect.y + rect.height, id).toBeLessThanOrEqual(MIN_UI_LOGICAL_HEIGHT); expect(clip.height, id).toBeGreaterThan(8);
+    }
+    expect(find('settings.interface-size')!.rect.width).toBeGreaterThan(50); root.dispose();
+  }
+  const { root, find } = sized({ interfaceSize: interfaceSizeModel({ width: 390, height: 763, dpr: 3, touch: true }, null) });
+  expect(find('settings.interface-size')).toBeUndefined(); expect(root.entries().some(entry => entry.element.label === 'Auto')).toBe(true); root.dispose();
 });
