@@ -90,6 +90,9 @@ export interface CollisionObstacle {
   readonly right: number;
   readonly top: number;
   readonly bottom: number;
+  /** A painted wall or trunk: it stops arrows and spells in flight as a blocked
+   * tile does. Without it they fly over, as over a fence or a table. */
+  readonly wall?: true;
 }
 
 export interface FarmState {

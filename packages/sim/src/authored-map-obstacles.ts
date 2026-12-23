@@ -16,7 +16,7 @@ function paintedObstacles(document: MapDocumentV3): readonly AuthoredMapObstacle
     const [tileX, tileY] = cell.split(',').map(Number) as [number, number];
     for (const [x, y, width, height] of solidPartBoxes(solid)) {
       const left = tileX * TILE_SIZE_FIXED + x * QUARTER, top = tileY * TILE_SIZE_FIXED + y * QUARTER;
-      found.push({ sourceId: `cell:${cell}`, tileX, tileY, obstacle: { left, top, right: left + width * QUARTER - 1, bottom: top + height * QUARTER - 1 } });
+      found.push({ sourceId: `cell:${cell}`, tileX, tileY, obstacle: { left, top, right: left + width * QUARTER - 1, bottom: top + height * QUARTER - 1, wall: true } });
     }
   }
   return found.sort((a, b) => a.tileY - b.tileY || a.tileX - b.tileX).map(({ sourceId, obstacle }) => ({ sourceId, obstacle }));

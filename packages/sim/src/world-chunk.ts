@@ -67,6 +67,8 @@ export interface WorldChunkAuthorityObstacle {
   readonly top: number;
   readonly right: number;
   readonly bottom: number;
+  /** Stops arrows and spells too (`CollisionObstacle.wall`). */
+  readonly wall?: true;
   readonly sourceId: string;
 }
 /** A static decoration box the server removes from every base obstacle list. */

@@ -27,7 +27,7 @@ describe('painted trunks and walls on open tiles', () => {
   it('blocks the drawn quarter tiles and nothing else, in a fixed order, on the ground only', () => {
     const quarter = TILE_SIZE_FIXED / 4, top = 4 * TILE_SIZE_FIXED;
     expect(rows).toEqual([4, 5].map(x => ({ sourceId: `cell:${x},4`,
-      obstacle: { left: x * TILE_SIZE_FIXED + quarter, top, right: x * TILE_SIZE_FIXED + 3 * quarter - 1, bottom: top + 2 * quarter - 1 } })));
+      obstacle: { left: x * TILE_SIZE_FIXED + quarter, top, right: x * TILE_SIZE_FIXED + 3 * quarter - 1, bottom: top + 2 * quarter - 1, wall: true } })));
     expect(authoredMapObstacles(document, 'water')).toEqual([]);
     expect(authoredMapObstacles(migrateMapDocumentV2(createEmptyMapDocument({ id: 'wood', title: 'Wood', width: 10, height: 8 })), 'ground')).toEqual([]);
   });

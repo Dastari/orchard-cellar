@@ -91,7 +91,7 @@ export function composeAuthorityObstacles(
   for (const obstacle of obstacles) {
     const group = obstacle.group === 'base' ? base : authored;
     if (obstacle.ordinal !== group.length || (obstacle.group === 'base' && authored.length > 0)) throw new Error('authority_obstacle_order');
-    group.push({ left: obstacle.left, top: obstacle.top, right: obstacle.right, bottom: obstacle.bottom });
+    group.push({ left: obstacle.left, top: obstacle.top, right: obstacle.right, bottom: obstacle.bottom, ...(obstacle.wall === true ? { wall: true as const } : {}) });
   }
   const keys = new Set(suppressed.filter(row => row.medium === medium).map(authorityObstacleKey));
   return [...[...base, ...liveBaseObstacles].filter(obstacle => !keys.has(authorityObstacleKey(obstacle))), ...authored];

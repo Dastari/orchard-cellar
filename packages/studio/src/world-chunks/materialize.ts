@@ -77,8 +77,9 @@ function collisionMetadata(collision: CollisionMap): ChunkJson {
 const OBSTACLE_KEYS = ['bottom', 'left', 'right', 'top'];
 function plainObstacle(obstacle: CollisionObstacle): CollisionObstacle {
   // Records are lossless only for the plain fixed-point box the server composes.
-  if (canonicalChunkJson(Object.keys(obstacle).sort()) !== canonicalChunkJson(OBSTACLE_KEYS)) throw new Error('Server obstacle is not a plain fixed-point box');
-  return { left: obstacle.left, top: obstacle.top, right: obstacle.right, bottom: obstacle.bottom };
+  const { wall, ...box } = obstacle;
+  if (canonicalChunkJson(Object.keys(box).sort()) !== canonicalChunkJson(OBSTACLE_KEYS) || (wall !== undefined && wall !== true)) throw new Error('Server obstacle is not a plain fixed-point box');
+  return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, ...(wall === true ? { wall } : {}) };
 }
 /** Stable provenance for the precomputed base: its golden is the fixed-seed
  * decoration generator (precomputed-survival-collision.test.ts). Fails closed. */

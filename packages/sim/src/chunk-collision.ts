@@ -245,7 +245,7 @@ export class AuthorityCollisionBuilder {
         misordered ||= (value.group === 'base' && authored.length > 0)
           || (order === 'exact' ? value.ordinal !== group.length : value.ordinal <= last[value.group]);
         last[value.group] = value.ordinal;
-        group.push({ left: value.left, top: value.top, right: value.right, bottom: value.bottom });
+        group.push({ left: value.left, top: value.top, right: value.right, bottom: value.bottom, ...(value.wall === true ? { wall: true as const } : {}) });
       }
       if (order !== 'none' && misordered) this.#orderIssues.push(`authority.${medium}.obstacle groups`);
       return { base, authored };
