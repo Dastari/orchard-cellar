@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetsRoot, loadPalette } from './assets/load.js';
 import { decodePng } from './assets/png.js';
-import type { PixelGrid } from './assets/types.js';
+import { namedColours, pixelGrid } from './assets/drawing-sprite.js';
 import { reduceCell, type Cell } from './wardrobe/reduce.js';
 
 interface Drawing {
@@ -48,31 +48,6 @@ async function frames(file: string, { size: [width, height], frames: counts, gro
   })]));
 }
 
-const parts = (colour: number): number[] => [colour & 255, colour >>> 8 & 255, colour >>> 16 & 255];
-const hex = (colour: number): string => `#${parts(colour).map((part) => part.toString(16).padStart(2, '0')).join('')}`;
-/** One character for each colour. A drawing with more colours than a sprite can name merges the ones that look alike. */
-function palette(cells: readonly Cell[]): { named: Map<number, string>; sourcePalette: Record<string, string> } {
-  const uses = new Map<number, number>();
-  for (const cell of cells) for (const colour of cell.rgba) if (colour !== 0) uses.set(colour, (uses.get(colour) ?? 0) + 1);
-  const groups = [...uses].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([colour, count]) => ({ colour, count, all: [colour] }));
-  const apart = (a: number, b: number): number => parts(a).reduce((sum, part, index) => sum + (part - parts(b)[index]!) ** 2, 0);
-  while (groups.length > characters.length) {
-    let cheapest = { from: 1, to: 0, cost: Number.POSITIVE_INFINITY };
-    groups.forEach((group, from) => {
-      for (let to = 0; to < from; to += 1) {
-        const cost = apart(group.colour, groups[to]!.colour) * group.count;
-        if (cost < cheapest.cost) cheapest = { from, to, cost };
-      }
-    });
-    const [gone] = groups.splice(cheapest.from, 1);
-    groups[cheapest.to]!.all.push(...gone!.all);
-  }
-  return {
-    named: new Map(groups.flatMap(({ all }, index) => all.map((colour) => [colour, characters[index]!] as const))),
-    sourcePalette: Object.fromEntries(groups.map(({ colour }, index) => [characters[index]!, hex(colour)])),
-  };
-}
-
 /** The spellbook's drawings are measured in their own pixels, and their pace in milliseconds. */
 interface SpellbookDrawing { readonly width: number; readonly height: number; readonly anchor: readonly [number, number]; readonly frames: Readonly<Record<string, number>>; readonly ms: Readonly<Record<string, number>> }
 const half = (read: SpellbookDrawing): Drawing => ({ size: [read.width / 2, read.height / 2], anchor: [read.anchor[0] / 2, read.anchor[1] / 2], frames: read.frames,
@@ -81,9 +56,8 @@ const half = (read: SpellbookDrawing): Drawing => ({ size: [read.width / 2, read
 async function add(asset: string, source: string, detail: string, settings: (drawing: Drawing) => Record<string, unknown>): Promise<void> {
   // An icon of the trades has no notes beside it: all icons have one size.
   const read = existsSync(`${source}.json`) ? JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing | SpellbookDrawing : ICON, drawing = 'size' in read ? read : half(read);
-  const cells = await frames(`${source}.hd2.png`, drawing), { named, sourcePalette } = palette(Object.values(cells).flat()), [width] = drawing.size;
-  const grid = ({ rgba, height }: Cell): PixelGrid => Array.from({ length: height }, (_, y) =>
-    Array.from(rgba.subarray(y * width, (y + 1) * width), (colour) => named.get(colour) ?? '.').join(''));
+  const cells = await frames(`${source}.hd2.png`, drawing), { named, sourcePalette } = namedColours(Object.values(cells).flat(), characters);
+  const grid = (cell: Cell) => pixelGrid(cell, named);
   // Two blinking frames at the pace of moving parts would flicker.
   const pace = (animation: string) => (typeof drawing.fps === 'object' ? drawing.fps[animation] : undefined) ?? (animation.startsWith('blocked') ? 2 : 8);
   const slow = Object.fromEntries(Object.entries(cells).filter(([animation, { length }]) => length > 1 && pace(animation) !== 8).map(([animation]) => [animation, pace(animation)]));

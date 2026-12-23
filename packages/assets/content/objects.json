@@ -7080,6 +7080,1510 @@
     }
   },
   {
+    "id": "object:furniture_tower_guild_desk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guild Desk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_guild_desk"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        45,
+        16
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_notice_board",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Notice Board",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_notice_board"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        17,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_orrery",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Orrery",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_orrery"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        14,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_armillary",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Armillary Sphere",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_armillary"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        7,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_star_clock",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Star Clock",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_star_clock"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_banner",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Moon Banner",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_banner"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_sconce",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Brass Wall Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_sconce"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_rune_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rune Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_rune_lamp"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_desk_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Brass Desk Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_desk_lamp"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        4,
+        6
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_candelabrum",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Candelabrum",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_candelabrum"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        5,
+        7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_potted_fern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potted Fern",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_potted_fern"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        5,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_bookcase",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tall Bookcase",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_bookcase"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        24,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_bookcase_narrow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bookcase",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_bookcase_narrow"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        16,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_bottle_case",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bottle Case",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_bottle_case"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        16,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_ladder",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Library Ladder",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_ladder"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        7,
+        5
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_reading_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Reading Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_reading_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        27,
+        20
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_chair_up",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tall Chair, Facing Away",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_chair_up"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        6,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_chair_down",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tall Chair",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_chair_down"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        6,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_floating_books",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Floating Books",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_floating_books"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_lectern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lectern",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_lectern"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        7,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_globe",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Globe",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_globe"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        7,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_scribe_desk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Writing Desk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_scribe_desk"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        15,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_scroll_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Scroll Rack",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_scroll_rack"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        20,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_parchment_line",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Drying Scrolls",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_parchment_line"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_cauldron",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Cauldron",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_cauldron"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        18,
+        18
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_still",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Copper Still",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_still"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        20,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_potion_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potion Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_potion_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        30,
+        18
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_herb_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Herb Rack",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_herb_rack"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_planter_lavender",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lavender Trough",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_planter_lavender"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        15,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_planter_white",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Moonflower Trough",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_planter_white"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        15,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_planter_glow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Glowcap Trough",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_planter_glow"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        15,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_planter_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Herb Trough",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_planter_red"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        15,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_enchant_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Enchanting Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_enchant_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        20,
+        16
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_crystal_stand",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crystal Stand",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_crystal_stand"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        7,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_crystal_cluster",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Violet Crystals",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_crystal_cluster"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        11,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_sealed_door",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sealed Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_sealed_door"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_chained_book",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chained Book",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_chained_book"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        10,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_skull_candles",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Skulls with Candles",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_skull_candles"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        9,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_specimen_jars",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Specimen Shelf",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_specimen_jars"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        17,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_telescope",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Telescope",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_telescope"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        13,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_arch_desk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Desk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_arch_desk"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        28,
+        16
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_throne",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Moon Chair",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_throne"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        10,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_owl",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Owl on a Perch",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_owl"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        6,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_stair_up",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stairs Up",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_stair_up"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_stair_down_arch",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stairs Down",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_stair_down_arch"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_stair_down",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stairwell",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_stair_down"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "furniture": [
+        18,
+        32
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Arched Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_window"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_window_small",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Small Arched Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_window_small"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_star_chart",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Star Chart",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_star_chart"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_star_chart_small",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Small Star Chart",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_star_chart_small"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_portrait_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Portrait of a Battle Mage",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_portrait_red"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_portrait_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Portrait of an Enchanter",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_portrait_blue"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_tapestry",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tower Tapestry",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_tapestry"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_flask_shelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Flask Shelf",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_flask_shelf"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_ivy",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ivy",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_ivy"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tower_ivy_small",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Small Ivy",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "tower",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_ivy_small"
+      }
+    }
+  },
+  {
     "id": "object:greenhouse",
     "kind": "object",
     "schemaVersion": 1,

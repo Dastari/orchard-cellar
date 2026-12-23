@@ -655,6 +655,10 @@ function validateWorldDefinition(
       invalid('a room_plan space needs a plan, and only it may have one', 'roomPlan');
     } else if (definition.roomPlan !== undefined) {
       for (const problem of roomPlanProblems(definition.roomPlan, definition.sizeTiles)) invalid(problem, 'roomPlan');
+      definition.roomPlan.things?.forEach(({ object }, index) => {
+        const thing = byId.get(object);
+        if (thing?.kind !== 'object' || thing.retired === true) invalid(`${object} is not an object`, `roomPlan.things[${index}].object`);
+      });
     }
     if (definition.generator === 'village_interior' && interior === undefined) {
       invalid('village interior spaces require authored interior metadata', 'hearthInterior');

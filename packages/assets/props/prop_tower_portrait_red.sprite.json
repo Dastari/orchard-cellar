@@ -1,0 +1,80 @@
+{
+  "name": "prop_tower_portrait_red",
+  "category": "props",
+  "size": [
+    18,
+    24
+  ],
+  "anchor": [
+    9,
+    24
+  ],
+  "frames": {
+    "base": [
+      [
+        ".0000000000000000.",
+        "034444444444444430",
+        "044222222222222440",
+        "042111115511111230",
+        "042111158851111230",
+        "042111188881111230",
+        "042111588885111230",
+        "042115888888511230",
+        "0421558bbbb8551230",
+        "042111999999111230",
+        "042115999999511230",
+        "042115999999511230",
+        "042111bbbbbb111230",
+        "042111566665111230",
+        "042115666666511230",
+        "042115666666511230",
+        "04215ac6666c751230",
+        "0425aac6666c775230",
+        "0325aaacccc7775230",
+        "032aaaaa7777777230",
+        "032aaaaa7777777230",
+        "033222222222222330",
+        "033333333333333330",
+        ".0000000000000000."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "furniture",
+    "tower"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#28120f",
+    "1": "#38191f",
+    "2": "#3a1c18",
+    "3": "#d49c36",
+    "4": "#fff0ac",
+    "5": "#1c0d18",
+    "6": "#f8f5ec",
+    "7": "#a81c38",
+    "8": "#db3540",
+    "9": "#f0cd8d",
+    "a": "#ff6a58",
+    "b": "#4b2430",
+    "c": "#3a0b2e"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_tower_portrait_red.hd2.png",
+  "sourcePath": "packages/assets/detail/tower/prop_tower_portrait_red.hd2.png"
+}

@@ -23,6 +23,36 @@ export interface RoomInlay { readonly look: RoomRoundInlay | RoomLongInlay; read
 type Rectangle = readonly [left: number, top: number, right: number, bottom: number];
 /** Another floor laid into a part of a room. A brass strip marks the join, so any two floors meet cleanly. */
 export interface RoomPatch { readonly floor: RoomFloor; readonly shapes: readonly RoomShape[] }
+/** Furniture that follows the wall of a round room, `from` one angle `to` another in degrees: 0 is straight back, 90 to the right. */
+export const ROOM_FITTINGS = ['bookcase', 'bottle_case', 'low_case', 'window_seat', 'violet_seat'] as const;
+export interface RoomFitting {
+  readonly look: typeof ROOM_FITTINGS[number];
+  readonly from: number;
+  readonly to: number;
+  /** Books and bottles are thrown by this number. */
+  readonly seed: number;
+  /** Height in pixels, when it is not the usual one. */
+  readonly height?: number;
+}
+export const ROOM_FITTING_HEIGHT: Readonly<Record<RoomFitting['look'], number>> = { bookcase: 38, bottle_case: 38, low_case: 13, window_seat: 7, violet_seat: 7 };
+/** How far a fitting reaches into the room. */
+export const ROOM_FITTING_DEPTH: Readonly<Record<RoomFitting['look'], number>> = { bookcase: 9, bottle_case: 9, low_case: 9, window_seat: 10, violet_seat: 10 };
+/** Something that stands in a room, by the middle of its foot. One that hangs on a wall hangs above `at`, `up` pixels over the floor. */
+export interface RoomThing {
+  readonly object: `object:${string}`;
+  readonly at: readonly [x: number, y: number];
+  readonly up?: number;
+  readonly style?: ArtStyle;
+}
+/** The light of a room. The colour follows the style; `radius` is in pixels, `strength` in thousandths. */
+export const ROOM_LIGHTS = ['warm', 'fire', 'rune', 'hex', 'toxin', 'day'] as const;
+export interface RoomLamp {
+  readonly at: readonly [x: number, y: number];
+  readonly radius: number;
+  readonly light: typeof ROOM_LIGHTS[number];
+  readonly strength?: number;
+  readonly style?: ArtStyle;
+}
 export interface RoomPlanRoom {
   readonly id: string;
   readonly shapes: readonly RoomShape[];
@@ -36,6 +66,8 @@ export interface RoomPlanRoom {
   /** The first one lies on top, here and in `inlays`; inlays lie on patches. */
   readonly patches?: readonly RoomPatch[];
   readonly inlays?: readonly RoomInlay[];
+  /** They stand along the wall of the room's first circle. */
+  readonly fittings?: readonly RoomFitting[];
 }
 /** An opening through a wall and the floor that runs through it. Stone posts and brass sills are for a way that leads `side`ways, or to the `front`. */
 export const ROOM_POSTS = ['side', 'front'] as const;
@@ -52,6 +84,8 @@ export interface RoomPlan {
   /** Painted in this order, so a passage comes before the rooms it joins. */
   readonly rooms: readonly RoomPlanRoom[];
   readonly doors: readonly RoomPlanDoor[];
+  readonly things?: readonly RoomThing[];
+  readonly lamps?: readonly RoomLamp[];
 }
 
 type Box = Rectangle;
@@ -72,6 +106,19 @@ export function roomShapeDistance(shape: RoomShape, x: number, y: number): numbe
 /** Whether a point is floor of this room. */
 export const roomHolds = (room: Pick<RoomPlanRoom, 'shapes' | 'solid'>, x: number, y: number): boolean =>
   room.shapes.some(shape => roomShapeDistance(shape, x, y) < 0) && room.solid?.some(box => roomShapeDistance(box, x, y) < 0) !== true;
+
+/** The room or doorway whose floor holds a point. The later one lies on top. */
+export const roomAt = (plan: RoomPlan, x: number, y: number): RoomPlanRoom | RoomPlanDoor | undefined =>
+  plan.doors.filter(door => roomShapeDistance(door.bounds, x, y) < 0).at(-1) ?? plan.rooms.filter(room => roomHolds(room, x, y)).at(-1);
+/** The stretch of far wall straight above a point of the floor: where it meets the floor, and the shape it follows. */
+export function roomWallAbove(plan: RoomPlan, x: number, y: number): { readonly foot: number; readonly shape: RoomShape; readonly room: RoomPlanRoom } | null {
+  const room = plan.rooms.filter(candidate => roomHolds(candidate, x, y)).at(-1);
+  if (room === undefined) return null;
+  let foot = y;
+  while (roomHolds(room, x, foot - .5)) foot -= .5;
+  const shape = [...room.shapes, ...room.solid ?? []].reduce((best, other) => Math.abs(roomShapeDistance(other, x, foot)) < Math.abs(roomShapeDistance(best, x, foot)) ? other : best);
+  return { foot, shape, room };
+}
 
 /** How far a box may leave the drawn curve, to either side. */
 const TOLERANCE = 1.5;
@@ -151,7 +198,29 @@ function joined(boxes: readonly Box[]): readonly Box[] {
     && other[2] >= box[2] && other[3] >= box[3] && (at < index || other.some((side, i) => side !== box[i]))));
 }
 
-/** Boxes of the walls inside tiles that also hold floor. */
+const RADIANS = Math.PI / 180;
+export const roomCircle = (room: Pick<RoomPlanRoom, 'shapes'>): readonly [number, number, number] | undefined => room.shapes.find(isRound);
+/** Boxes under a fitting. They follow its front within the tolerance, and reach out to the wall behind it. */
+export function roomFittingBoxes(room: Pick<RoomPlanRoom, 'shapes'>, { look, from, to }: RoomFitting): readonly Box[] {
+  const circle = roomCircle(room);
+  if (circle === undefined) return [];
+  const [x, y, outer] = circle, inner = outer - ROOM_FITTING_DEPTH[look], boxes: Box[] = [];
+  const front = (angle: number): readonly [number, number] => [Math.sin(angle * RADIANS) * inner, -Math.cos(angle * RADIANS) * inner];
+  const upright = (angle: number) => Math.abs(Math.sin(angle * RADIANS)) > Math.SQRT1_2;
+  for (let start = from; start < to;) {
+    const side = upright(start + .5), depth = side ? 0 : 1;
+    let end = start + 1;
+    while (end < to && upright(end + .5) === side && Math.abs(front(end + 1)[depth]! - front(start)[depth]!) <= TOLERANCE * 2) end += 1;
+    end = Math.min(end, to);
+    const a = front(start), b = front(end), at = Math.round((a[depth]! + b[depth]!) / 2), spread = [a, b].flatMap(point => [point[1 - depth]!, point[1 - depth]! / inner * outer]), low = Math.floor(Math.min(...spread)), high = Math.ceil(Math.max(...spread));
+    const [near, far] = at > 0 ? [at, outer] : [-outer, at];
+    boxes.push(side ? [x + near, y + low, x + far, y + high] : [x + low, y + near, x + high, y + far]);
+    start = end;
+  }
+  return boxes;
+}
+
+/** Boxes of the walls, and of what follows them, inside tiles that also hold floor. */
 export function roomPlanWallBoxes(plan: RoomPlan): readonly Box[] {
   const shapes = roomPlanShapes(plan), walls = shapes.flatMap((shape, index) => shapes.reduce<readonly Box[]>((boxes, other, at) =>
     at === index ? boxes : openInto(boxes, other), wallsOf(shape)));
@@ -160,7 +229,7 @@ export function roomPlanWallBoxes(plan: RoomPlan): readonly Box[] {
     const others: readonly RoomShape[] = [...plan.rooms.filter(other => other !== room).flatMap(other => other.shapes), ...plan.doors.map(opening)];
     return others.reduce<readonly Box[]>(openInto, room.solid ?? []);
   });
-  return joined([...walls, ...solid]);
+  return joined([...walls, ...solid, ...plan.rooms.flatMap(room => (room.fittings ?? []).flatMap(fitting => roomFittingBoxes(room, fitting)))]);
 }
 export function roomPlanCollision(plan: RoomPlan, sizeTiles: number): CollisionMap {
   const blocked = new Uint8Array(sizeTiles * sizeTiles).fill(1);
@@ -199,6 +268,11 @@ export function roomPlanProblems(plan: RoomPlan, sizeTiles: number): readonly st
     [...room.shapes, ...room.solid ?? [], ...(room.patches ?? []).flatMap(patch => patch.shapes)].forEach(value => shape(value, room.id));
   }
   plan.doors.forEach((door, index) => shape(door.bounds, `door ${index}`));
+  for (const room of plan.rooms) for (const fitting of room.fittings ?? []) {
+    if (roomCircle(room) === undefined) problems.push(`${room.id}: a ${fitting.look} needs a round room`);
+    if (fitting.from < -180 || fitting.to > 360 || fitting.from >= fitting.to || fitting.to - fitting.from > 360) problems.push(`${room.id}: a ${fitting.look} has its ends the wrong way round`);
+  }
+  for (const thing of plan.things ?? []) if (roomAt(plan, ...thing.at) === undefined) problems.push(`${thing.object}: stands outside the rooms`);
   for (const inlay of [...plan.rooms, ...plan.doors].flatMap(part => part.inlays ?? []))
     if (isRound(inlay.shape) !== (ROOM_ROUND_INLAYS as readonly string[]).includes(inlay.look)) problems.push(`${inlay.look}: this one has another shape`);
   if (problems.length > 0) return problems;
@@ -209,7 +283,17 @@ export function roomPlanProblems(plan: RoomPlan, sizeTiles: number): readonly st
   return problems;
 }
 
-const collisions = new WeakMap<RoomPlan, CollisionMap>();
+/** What the things of a plan keep out of the way. */
+export function roomThingObstacles(registry: ContentRegistry, plan: RoomPlan): readonly CollisionObstacle[] {
+  return (plan.things ?? []).flatMap(({ object, at: [x, y] }) => {
+    const components = registry.objects.get(object)?.components, [halfWidth, depth] = components?.furniture ?? [];
+    if (components?.collision?.blocksMovement !== true || typeof halfWidth !== 'number' || typeof depth !== 'number') return [];
+    return [{ left: Math.round((x - halfWidth) * FIXED_UNITS_PER_PIXEL), top: Math.round((y - depth) * FIXED_UNITS_PER_PIXEL),
+      right: Math.round((x + halfWidth) * FIXED_UNITS_PER_PIXEL) - 1, bottom: Math.round(y * FIXED_UNITS_PER_PIXEL) - 1 }];
+  });
+}
+
+const collisions = new WeakMap<RoomPlan, { readonly registry: ContentRegistry; readonly collision: CollisionMap }>();
 export function roomPlanForSpace(registry: ContentRegistry, spaceId: number): { readonly plan: RoomPlan; readonly sizeTiles: number } | null {
   for (const space of registry.spaces.values()) if (space.spaceId === spaceId && space.retired !== true && space.roomPlan !== undefined)
     return { plan: space.roomPlan, sizeTiles: space.sizeTiles };
@@ -218,8 +302,10 @@ export function roomPlanForSpace(registry: ContentRegistry, spaceId: number): { 
 export function roomPlanCollisionForSpace(registry: ContentRegistry, spaceId: number): CollisionMap | null {
   const found = roomPlanForSpace(registry, spaceId);
   if (found === null) return null;
-  let collision = collisions.get(found.plan);
-  if (collision === undefined) collisions.set(found.plan, collision = roomPlanCollision(found.plan, found.sizeTiles));
+  const known = collisions.get(found.plan);
+  if (known?.registry === registry) return known.collision;
+  const walls = roomPlanCollision(found.plan, found.sizeTiles), collision = { ...walls, obstacles: [...walls.obstacles ?? [], ...roomThingObstacles(registry, found.plan)] };
+  collisions.set(found.plan, { registry, collision });
   return collision;
 }
 /** Someone saved where a wall now stands gets the doormat; anyone standing clear gets null. */

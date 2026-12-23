@@ -38,6 +38,10 @@ describe('semantic atlas packs', () => {
     expect(pack('wearable_cf_plate_helmet')).toBe('player-wearable-plate');
   });
 
+  it('keeps the things of the mage tower in one pack of their own', () => {
+    expect(semanticAtlasPack({ category: 'props', name: 'prop_tower_orrery' })).toBe('props-tower');
+    expect(semanticAtlasPack({ category: 'props', name: 'prop_cf_towel' })).not.toBe('props-tower');
+  });
   it('does not repack existing families when another biome is introduced', () => {
     const grass = { category: 'tiles', name: 'tile_cf_grass', width: 16, height: 16, frameCount: 47 };
     const desert = { ...grass, name: 'tile_cf_desert' };

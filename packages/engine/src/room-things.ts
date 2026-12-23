@@ -1,0 +1,97 @@
+import type { ArtStyle, ContentRegistry } from '@orchard/sim';
+import { roomAt, roomWallAbove, type RoomPlan, type RoomThing } from '@orchard/sim/room-plan';
+import { atlasFrames, type LoadedAsset } from '@orchard/ui';
+import { roomLight } from './art-styles.js';
+import { dressedArt, type Bend } from './dressed-art.js';
+import { artSlot } from './lazy-art.js';
+import { LIGHT_FIELD_TEXEL, lightField } from './light-field.js';
+import type { PointLight, RgbColor } from './lighting.js';
+import { drawAuthoredOverworldObject } from './overworld-art.js';
+import type { WorldDepthItem } from './renderer.js';
+import { FITTING_SHADOW, fittingPaint, nearFittings } from './room-fittings.js';
+
+/** Everything that stands and hangs in planned rooms (wiki: Roadmap/Mage Tower). It belongs to the plan; no row is stored for it. */
+interface Placed {
+  readonly thing: RoomThing; readonly asset: string; readonly style: ArtStyle;
+  readonly x: number; readonly y: number; readonly foot: number; readonly up: number; readonly bend: Bend | undefined;
+  /** Two of a kind do not move in step. */
+  readonly phase: number;
+}
+const plans = new WeakMap<RoomPlan, { readonly registry: ContentRegistry; readonly things: readonly Placed[] }>();
+/** Pieces that hang on a wall carry this tag; they are drawn where the wall above `at` meets the floor. */
+const HANGS = 'wall_mounted';
+function placedThings(registry: ContentRegistry, plan: RoomPlan): readonly Placed[] {
+  const known = plans.get(plan);
+  if (known?.registry === registry) return known.things;
+  const things = (plan.things ?? []).flatMap((thing, index): readonly Placed[] => {
+    const components = registry.objects.get(thing.object)?.components, sprite = components?.sprite, [x, y] = thing.at;
+    if (sprite === undefined) return [];
+    const wall = components?.identity?.tags.includes(HANGS) === true ? roomWallAbove(plan, x, y) : null, circle = wall?.shape.length === 3 ? wall.shape : undefined;
+    const foot = wall === null ? y : circle === undefined ? wall.foot : Math.ceil(circle[1] - Math.sqrt(Math.max(0, circle[2] ** 2 - (x - circle[0]) ** 2)) - .5);
+    const up = thing.up ?? 0, reach = Math.asin(Math.min(1, Math.abs(circle === undefined ? 0 : x - circle[0]) / (circle?.[2] ?? 1))) * 180 / Math.PI * Math.sign(x - (circle?.[0] ?? x));
+    // A case may stand before a window. Only pieces near its stretch of wall can be hidden by it.
+    const cases = circle === undefined ? [] : (wall?.room.fittings ?? []).filter(({ from, to }) => [-360, 0, 360].some(turn => from + turn < reach + 25 && to + turn > reach - 25));
+    const paints = cases.map(fitting => fittingPaint(circle![2], fitting, true));
+    const behind = paints.length === 0 ? {} : { behind: { key: `${JSON.stringify(cases)}:${up}`, hides: (dx: number, dy: number) => paints.some(paint => (paint(dx, dy - up) ?? FITTING_SHADOW) !== FITTING_SHADOW) } };
+    return [{ thing, asset: sprite.asset, style: thing.style ?? roomAt(plan, x, y)?.style ?? 'tower', x, y: foot, foot, up, phase: index * 7,
+      bend: circle === undefined ? undefined : { radius: circle[2], offset: x - circle[0], middleY: circle[1], ...behind } }];
+  });
+  plans.set(plan, { registry, things });
+  return things;
+}
+export interface RoomThingsFrame {
+  readonly context: CanvasRenderingContext2D;
+  readonly cameraX: number; readonly cameraY: number; readonly scale: number;
+  /** Milliseconds, for things that move. */
+  readonly now: number;
+  readonly night: boolean;
+  readonly visible: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
+  readonly enqueue: (x: number, y: number, item: WorldDepthItem, terrainSampleY?: number, receiver?: 'flat' | 'south') => void;
+}
+/** Which animation and frame an asset shows now, by its own pace. */
+export function thingFrame(asset: LoadedAsset, now: number, night: boolean, phase = 0): { readonly animation: string; readonly frame: number } {
+  const { metadata } = asset, animation = night && atlasFrames(metadata, 'night').length > 0 ? 'night' : 'base', count = atlasFrames(metadata, animation).length;
+  return { animation, frame: count > 1 ? (Math.floor(now / 1000 * (metadata.animationMeta?.[animation]?.fps ?? 8)) + phase) % count : 0 };
+}
+export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { context, cameraX, cameraY, scale, now, night, visible, enqueue }: RoomThingsFrame): void {
+  const near = (x: number, y: number, reach: number) => x > visible.left - reach && x < visible.right + reach && y > visible.top - reach && y < visible.bottom + reach;
+  placedThings(registry, plan).forEach(({ asset: name, style, bend, x, y, foot, up, phase }, index) => {
+    if (!near(x, y, 96)) return;
+    const asset = artSlot(name).loaded;
+    if (asset === undefined) return;
+    enqueue(x, y, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-thing:${index}`, draw: () => {
+      const { animation, frame } = thingFrame(asset, now, night, phase), dressed = dressedArt(asset, animation, style, bend);
+      if (dressed === null) drawAuthoredOverworldObject(context, asset, animation, frame, x, y - up, cameraX, cameraY, scale);
+      else drawAuthoredOverworldObject(context, dressed[frame]!, 'base', 0, x, y - up, cameraX, cameraY, scale);
+    } });
+  });
+  plan.rooms.forEach((room, index) => nearFittings(room).forEach(({ asset, x, y, foot }, piece) => {
+    if (near(x, y, 128)) enqueue(x, foot, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-fitting:${index}:${piece}`,
+      draw: () => { drawAuthoredOverworldObject(context, asset, 'base', 0, x, y, cameraX, cameraY, scale); } });
+  }));
+}
+const lamps = new WeakMap<RoomPlan, readonly PointLight[]>();
+/** The light of a plan, as one field: `ambient` is there everywhere, and the lamps add to it. They burn steadily, so this is worked out once. */
+export function roomPlanLights(plan: RoomPlan, ambient: RgbColor): readonly PointLight[] {
+  const known = lamps.get(plan);
+  if (known !== undefined) return known;
+  const list = (plan.lamps ?? []).map(({ at: [x, y], radius, light, strength = 1000, style }) =>
+    ({ x, y, radius, colour: roomLight(light, style ?? roomAt(plan, x, y)?.style).map(value => value * strength / 1000) as unknown as readonly [number, number, number] }));
+  if (list.length === 0) { lamps.set(plan, []); return []; }
+  const snap = (value: number) => Math.floor(value / LIGHT_FIELD_TEXEL) * LIGHT_FIELD_TEXEL;
+  const left = snap(Math.min(...list.map(lamp => lamp.x - lamp.radius))), top = snap(Math.min(...list.map(lamp => lamp.y - lamp.radius)));
+  const right = Math.max(...list.map(lamp => lamp.x + lamp.radius)), bottom = Math.max(...list.map(lamp => lamp.y + lamp.radius));
+  const field = lightField(left, top, Math.ceil((right - left) / LIGHT_FIELD_TEXEL), Math.ceil((bottom - top) / LIGHT_FIELD_TEXEL), (x, y) => {
+    let r = ambient.r / 255, g = ambient.g / 255, b = ambient.b / 255;
+    for (const lamp of list) {
+      const far = Math.hypot(x - lamp.x, (y - lamp.y) * 1.1) / lamp.radius;
+      if (far >= 1) continue;
+      const share = (1 - far) ** 1.35;
+      r += lamp.colour[0] * share; g += lamp.colour[1] * share; b += lamp.colour[2] * share;
+    }
+    return [r, g, b];
+  });
+  const lights: readonly PointLight[] = [{ worldX: (left + right) / 2, worldY: (top + bottom) / 2, radiusTiles: Math.max(right - left, bottom - top) / 16, color: { r: 0, g: 0, b: 0 }, profile: 'steady', elevationLayer: 0, field }];
+  lamps.set(plan, lights);
+  return lights;
+}

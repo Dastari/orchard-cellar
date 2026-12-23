@@ -1,6 +1,7 @@
-import { roomHolds, ROOM_POST_WIDTH, roomShapeDistance, type RoomPlan, type RoomPlanDoor, type RoomPlanRoom, type RoomShape } from '@orchard/sim/room-plan';
+import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, type RoomPlan, type RoomPlanDoor, type RoomPlanRoom, type RoomShape } from '@orchard/sim/room-plan';
 import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
 import { artStyleMap } from './art-styles.js';
+import { fittingPaint, FITTING_SHADOW } from './room-fittings.js';
 import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, tone, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
 
 /**
@@ -209,11 +210,30 @@ function paintDoor(picture: RoomPicture, door: RoomPlanDoor): void {
     }
 }
 
+/** The far half of what follows a round wall. Everybody stands before it, so it is part of the ground. */
+function paintFittings({ left, top, width, height, pixels }: RoomPicture, room: RoomPlanRoom): void {
+  const circle = roomCircle(room), shade = artStyleMap(room.style);
+  if (circle === undefined) return;
+  const [cx, cy, radius] = circle, x0 = Math.max(left, (cx - radius - 1) * DENSITY), x1 = Math.min(left + width, (cx + radius + 1) * DENSITY);
+  const y0 = Math.max(top, (cy - radius - room.height) * DENSITY), y1 = Math.min(top + height, (cy + 1) * DENSITY);
+  for (const fitting of room.fittings ?? []) {
+    const paint = fittingPaint(radius, fitting, true);
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) {
+      const colour = paint((i + .5) / DENSITY - cx, (j + .5) / DENSITY - cy), at = (j - top) * width + i - left;
+      if (colour === null) continue;
+      if (colour !== FITTING_SHADOW) { pixels[at] = shade(colour); continue; }
+      const under = pixels[at]!;
+      pixels[at] = Math.round((under >> 16) * .64) << 16 | Math.round((under >> 8 & 255) * .64) << 8 | Math.round((under & 255) * .64);
+    }
+  }
+}
+
 /** Paints a part of a plan. All four numbers are painted pixels, two for one native pixel. */
 export function paintRoomPlan(plan: RoomPlan, left: number, top: number, width: number, height: number): RoomPicture {
   const picture: RoomPicture = { left, top, width, height, pixels: new Uint32Array(width * height).fill(OUTSIDE) };
   for (const room of plan.rooms) paintRoom(picture, room, plan);
   for (const door of plan.doors) paintDoor(picture, door);
+  for (const room of plan.rooms) paintFittings(picture, room);
   return picture;
 }
 const brightness = (colour: Colour): number => (colour >> 16) * 3 + (colour >> 8 & 255) * 6 + (colour & 255);
