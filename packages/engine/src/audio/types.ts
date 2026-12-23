@@ -141,6 +141,8 @@ export interface SongPattern {
 }
 
 export interface SongChannel {
+  /** One-shot and staccato recordings should decay even when a pattern leaves a long gate. */
+  readonly articulation?: 'short' | 'oneShot';
   readonly chokeGroup?: number;
   /** Second microphone, doubled guitar, ornamental parts, etc. */
   readonly optional?: boolean;

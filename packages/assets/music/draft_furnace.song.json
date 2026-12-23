@@ -485,6 +485,7 @@
   },
   {
    "sample": "shortBasses",
+   "articulation": "short",
    "patch": "pluck",
    "vol": 0.59,
    "pan": -0.17,
@@ -862,6 +863,7 @@
   },
   {
    "sample": "drum",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.91,
    "pan": 0,
@@ -956,6 +958,7 @@
   },
   {
    "sample": "timpani",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.68,
    "pan": 0.13,
@@ -1050,6 +1053,7 @@
   },
   {
    "sample": "floor",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.82,
    "pan": -0.11,
@@ -1522,6 +1526,7 @@
   },
   {
    "sample": "hat",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.31,
    "pan": 0.33,
@@ -1618,6 +1623,7 @@
   },
   {
    "sample": "kick",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.93,
    "pan": 0,
@@ -1713,6 +1719,7 @@
   },
   {
    "sample": "crash",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.42,
    "pan": -0.35,
@@ -1807,6 +1814,7 @@
   },
   {
    "sample": "snare",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.63,
    "pan": 0,
@@ -1901,6 +1909,7 @@
   },
   {
    "sample": "lowtom",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.67,
    "pan": -0.2,
@@ -1995,6 +2004,7 @@
   },
   {
    "sample": "hightom",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.67,
    "pan": 0.16,
@@ -2184,6 +2194,7 @@
   },
   {
    "sample": "mute",
+   "articulation": "short",
    "patch": "pluck",
    "vol": 0.529,
    "pan": -0.78,
@@ -2373,6 +2384,7 @@
   },
   {
    "sample": "mute",
+   "articulation": "short",
    "patch": "pluck",
    "vol": 0.529,
    "pan": 0.78,

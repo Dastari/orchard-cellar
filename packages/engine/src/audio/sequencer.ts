@@ -184,7 +184,8 @@ function articulate(song: SongSource, notes: CompiledNote[], timing: ReturnType<
       const join = soft && Math.abs((lastBow.get(note.channel) ?? -1) - note.startSeconds) < 0.16;
       lastBow.set(note.channel, end);
       const release = Math.max(0.85, Math.min(1.8, 1.33 + (60 - note.midi) * 0.016));
-      return { ...note, releaseSeconds: soft ? release : 0.36, bowJoin: join };
+      const lowBow = (name === 'basses' || name === 'cellos' || name === 'cello') && note.lengthSteps >= song.stepsPerBeat;
+      return { ...note, releaseSeconds: lowBow ? Math.max(1.5, release) : soft ? release : 0.36, bowJoin: join };
     }
     const off = timing.stepAt(end);
     const pedal = song.pedal?.findLast(([step]) => step < off - 1e-6)?.[1] ?? (soft ? 'down' : 'up');
@@ -216,6 +217,9 @@ export function compileSong(song: SongSource): CompiledSong {
   const channels: CompiledChannel[] = [];
   const notes: CompiledNote[] = [];
   song.channels.forEach((channel, channelIndex) => {
+    if (channel.articulation !== undefined && !['short', 'oneShot'].includes(channel.articulation)) {
+      throw new Error('Invalid channel articulation');
+    }
     const base = PATCHES[channel.patch];
     if (!base) throw new Error(`Song ${song.name} uses unknown patch ${channel.patch}`);
     const instrument = mergeInstrument(base, channel.instrument);
@@ -281,11 +285,14 @@ export function compileSong(song: SongSource): CompiledSong {
 /** Humanised timing offset (seconds) and velocity for one note on one pass. */
 export function humanizeNote(song: CompiledSong, note: CompiledNote, pass: number): { offsetSeconds: number; velocity: number } {
   const amount = song.source.humanize ?? 1;
+  const sample = song.channels[note.channel]?.sample;
+  const locked = sample && (song.source.character === 'boss' || song.source.character === 'combat' || song.source.kind === 'combat')
+    && ['kick', 'snare', 'drum', 'floor', 'timpani', 'hat', 'crash', 'lowtom', 'hightom', 'mute', 'picked', 'riff'].includes(sample);
   const { timingMs, velocity } = song.channels[note.channel]!.instrument.humanize;
   const timing = humanizeUnit(song.seed, note.channel, note.step, note.midi, pass);
   const dynamics = humanizeUnit(song.seed ^ 0x5bd1e995, note.channel, note.step, note.midi, pass);
   return {
-    offsetSeconds: timing * timingMs * amount / 1000,
+    offsetSeconds: locked ? 0 : timing * timingMs * amount / 1000,
     velocity: Math.max(0.05, Math.min(1, note.velocity * (1 + dynamics * velocity * amount))),
   };
 }

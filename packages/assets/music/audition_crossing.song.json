@@ -713,6 +713,7 @@
   },
   {
    "sample": "shortBasses",
+   "articulation": "short",
    "patch": "pluck",
    "vol": 0.75,
    "pan": -0.22,
@@ -751,6 +752,7 @@
   },
   {
    "sample": "timpani",
+   "articulation": "oneShot",
    "patch": "pluck",
    "vol": 0.72,
    "pan": 0.02,
