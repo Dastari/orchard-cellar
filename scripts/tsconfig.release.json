@@ -27,6 +27,8 @@
     "auth-world-smoke.ts",
     "content-head-release.ts",
     "quest-letters-world.ts",
+    "quest-upgrade-check.ts",
+    "quest-upgrade-island.ts",
     "world-chunks-publish.ts",
     "world-chunks-history.ts",
     "static-map-history-rehearsal.ts",
