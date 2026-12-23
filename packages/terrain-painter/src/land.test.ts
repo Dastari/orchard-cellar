@@ -44,15 +44,16 @@ describe('land painter', () => {
     expect(seen.size).toBeGreaterThan(8);
   });
 
-  it('paints the same picture whatever lies further away than it says it reads', () => {
-    const within = (margin: number) => (x: number, y: number): boolean => x >= -margin && y >= -margin && x < SIDE + margin && y < SIDE + margin;
+  it.each([['a town', town], ['many waters', SQUARES.find(square => square.name === 'every water')!]] as const)('paints %s the same whatever lies further away than it says it reads', (_name, square) => {
+    const within = (margin: number) => (x: number, y: number): boolean =>
+      x >= square.x0 - margin && y >= square.y0 - margin && x < square.x0 + SIDE + margin && y < square.y0 + SIDE + margin;
     const near = within(NEAR), paved = within(PATH_NEAR);
     const other = layerSquare({
-      ground: (x, y) => near(x, y) ? town.ground(x, y) : 'ash', over: (x, y) => near(x, y) ? 0 : 1,
-      water: (x, y) => near(x, y) ? town.water!(x, y) : (x + y) % 3 === 0 ? 'lava' : null,
-      path: (x, y) => paved(x, y) ? town.path!(x, y) : 'swamp.brick',
-    }, 0, 0);
-    expect(same(layerSquare(town, 0, 0), other)).toBe(true);
+      ground: (x, y) => near(x, y) ? square.ground(x, y) : 'ash', over: (x, y) => near(x, y) ? 0 : 1,
+      water: (x, y) => near(x, y) ? square.water!(x, y) : (x + y) % 3 === 0 ? 'lava' : x % 3 === 0 ? 'bog' : null,
+      path: (x, y) => paved(x, y) ? square.path?.(x, y) ?? null : 'swamp.brick',
+    }, square.x0, square.y0);
+    expect(same(layerSquare(square, square.x0, square.y0), other)).toBe(true);
   });
 
   it('names a square by all that it reads, and by nothing else', () => {
