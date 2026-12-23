@@ -9,7 +9,7 @@ import {
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import {
-  feet, footprint, groundAt, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type MachineCatalogue, type Tile, type WorkshopRole,
+  cliffFall, feet, footprint, groundAt, landHeights, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type LandHeights, type MachineCatalogue, type Tile, type WorkshopRole,
 } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
@@ -128,6 +128,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     loading = false;
   let current: WorkshopSnapshot | undefined;
   let camera: WorkshopCamera | undefined;
+  /** The hills of the land here, worked out once for each ground. */
+  let hills: { readonly ground: CollisionMap; readonly heights: LandHeights | null } | undefined;
   let railJson = '',
     signature = '';
   const source = new WorkshopSource();
@@ -385,6 +387,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       actor = id;
     }
     camera = cam;
+    if (hills?.ground !== ground) hills = { ground, heights: landHeights(ground) };
     standing = { x: player.x, y: player.y };
     catalogueNow = machineCatalogue(snapshot.content.registry);
     bag = () => snapshot.playerCells.carried().filter(({ container }) => container !== 'equipment' && container !== 'crafting')
@@ -489,6 +492,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       current.site.reachable = (p) =>
         canBuild && tileTargetWithinFixedReach(player.x, player.y, p, 4 * TILE_SIZE_FIXED);
       current.site.terrain = (p) => (tracks.has(key(p)) ? 'blocked' : groundAt(ground, () => (mine ? null : water), p));
+      current.site.fall = (p, side) => cliffFall(ground, p, side);
       current.available = carried;
       current.bag = bag;
       openArt(current.site.machines);
@@ -599,20 +603,20 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       }
       beltPointer = null;
       const { x, y } = pointerInFrame(screenX, screenY, zoom, camera.scale);
-      control.release(workshopBuildTile(camera, x, y, current.works));
+      control.release(workshopBuildTile(camera, x, y, current.works, hills?.heights));
       syncMenus();
       return true;
     }
     if (host.hidden || !camera) return false;
     const { x, y } = pointerInFrame(screenX, screenY, zoom, camera.scale);
-    if (phase === 'move') pointed = workshopTile(camera, x, y);
+    if (phase === 'move') pointed = workshopTile(camera, x, y, hills?.heights);
     if (rail.active) {
       const c = { x: camera.cameraX, y: camera.cameraY };
       rail.hover(x / camera.scale, y / camera.scale, c);
       return click ? rail.click(x / camera.scale, y / camera.scale, c) : true;
     }
-    if (!menuOpen || !offered || !current) return click && touchMachine(workshopTile(camera, x, y));
-    const p = control.part ? workshopBuildTile(camera, x, y, current.works) : workshopTile(camera, x, y);
+    if (!menuOpen || !offered || !current) return click && touchMachine(workshopTile(camera, x, y, hills?.heights));
+    const p = control.part ? workshopBuildTile(camera, x, y, current.works, hills?.heights) : workshopTile(camera, x, y, hills?.heights);
     const changed = !control.target || key(control.target) !== key(p);
     control.hover(p);
     if (click) {
@@ -627,7 +631,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     return scope && camera && current && art ? {
       camera, works: current.works, catalogue: current.site.machines, art, items: sprites.itemIcons, ms: now,
       ghost: menuOpen && !host.hidden ? control.ghost : null,
-      selectedId: menuOpen ? control.machine?.id : undefined,
+      selectedId: menuOpen ? control.machine?.id : undefined, heights: hills?.heights,
     } : null;
   }
   /** Machines that stand up, for the painter to sort with the people around them. */
@@ -636,7 +640,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     return shown ? workshopDepthItems(shown) : [];
   }
   /** What shines by itself: storm jars. */
-  const lights = () => (current && camera ? workshopLights(current.works, camera.spaceId, current.site.machines) : []);
+  const lights = () => (current && camera ? workshopLights(current.works, camera.spaceId, current.site.machines, hills?.heights) : []);
   /** What lies on the ground, under everybody: belts, shafts, rails and trains. */
   function draw(ctx: CanvasRenderingContext2D, snapshot: OverworldView, sprites: OverworldArt, now: number) {
     if (!scope || !camera) return;
@@ -658,7 +662,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   function label(tick: number) {
     if (!current?.skills || !camera || !scope || host.hidden || rail.riding(actor)) return null;
     return labels.read(current.works, current.site.machines, current.skills, control.target ?? pointed,
-      { tileX: standing.x / TILE_SIZE_FIXED, tileY: standing.y / TILE_SIZE_FIXED }, tick);
+      { tileX: standing.x / TILE_SIZE_FIXED, tileY: standing.y / TILE_SIZE_FIXED }, tick, hills?.heights);
   }
   return {
     sync,

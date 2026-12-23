@@ -36,12 +36,15 @@ export function buildTile(id: string, title: string, price: readonly Stack[], av
 function byLength(kind: string, machines: MachineCatalogue) {
   const span = machines.machines.get(kind)?.span;
   if (!span?.cost.length) return '';
-  const { kind: between, tiles } = span, unit = between === 'trestle' ? 'water' : 'way';
-  return ` · And ${stock(span.cost)} for ${tiles === 1 ? 'each tile' : `every ${tiles} tiles`} of ${unit}`;
+  const { kind: between, tiles } = span, [piece, unit] = between === 'cliff' ? ['step', 'height'] : ['tile', between === 'trestle' ? 'water' : 'way'];
+  return ` · And ${stock(span.cost)} for ${tiles === 1 ? `each ${piece}` : `every ${tiles} ${piece}s`} of ${unit}`;
 }
 /** What to do next with a part that stands in two places, or how long it gets. */
 function spanWords(controller: Workshop, part: string, machines: MachineCatalogue, lacks: string, available: Carried | undefined): string {
   const { ghost, halfway, span } = controller, trestle = span?.kind === 'trestle', title = name(part, machines);
+  if (span?.kind === 'cliff') return ghost?.plan.drop
+    ? [title, `${ghost.plan.drop} of ${span.reach} steps high`, stock(ghost.cost), available ? missing(ghost.cost, available) : ''].filter(Boolean).join(' · ')
+    : [title, 'Choose the edge of a cliff, or the ground below it', lacks].filter(Boolean).join(' · ');
   if (!halfway) return [title, trestle ? 'Choose a tile beside the water' : 'Choose where the first wheel stands', lacks].filter(Boolean).join(' · ');
   if (!ghost?.plan.end) return `${title} · ${trestle ? 'Now choose the water, or the other bank' : 'Now choose where the other wheel stands'}, up to ${span?.reach} tiles`;
   const { tileX, tileY, end } = ghost.plan, tiles = trestle ? ghost.tiles.length - 2 : Math.ceil(Math.hypot(end[0] - tileX, end[1] - tileY));
@@ -78,7 +81,7 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
       ...(facts.staff === undefined ? [] : [{ kind: 'buttons' as const, buttons: [{ id: WORKSHOP_MENU.staff, label: facts.staff, tone: 'warning' as const }] }]),
       { kind: 'buttons', buttons: [
         { id: WORKSHOP_MENU.inspect, label: 'Inspect', icon: 'search', selected: !part },
-        { id: WORKSHOP_MENU.rotate, label: 'Rotate', icon: 'turn', disabled: !part || controller.span !== undefined },
+        { id: WORKSHOP_MENU.rotate, label: 'Rotate', icon: 'turn', disabled: !part || (controller.span !== undefined && controller.span.kind !== 'cliff') },
       ] },
       { kind: 'text', text: words, tone: warning ? 'warn' : 'muted' },
       ...(facts.message ? [{ kind: 'text' as const, text: facts.message, tone: 'warn' as const }] : []),

@@ -12,6 +12,7 @@ import {
   type Direction,
   type Machine,
   type MachineCatalogue,
+  type SpecFacing,
   type Plan,
   type Site,
   type Stack,
@@ -45,6 +46,8 @@ export const reasons: Record<string, string> = {
   too_close: 'Too close to the other wheel.',
   crooked: 'A trestle goes straight across.',
   no_open_water: 'A trestle needs open water from bank to bank.',
+  no_cliff: 'Point at the edge of a cliff, or at the ground right below it.',
+  too_high: 'This cliff is too high for it.',
   dry: 'Place the back of the wheel in water.',
   access: 'Move closer.',
   locked: 'Build a hand mill, deposit wood and crank four times to unlock automation.',
@@ -65,11 +68,17 @@ export function refusal(message: string): string {
   return reasons[/ failed: (\w+)$/.exec(message)?.[1] ?? ''] ?? message;
 }
 
-const facing = (p: Plan, machines: MachineCatalogue) => machines.machines.get(p.kind)?.at[p.direction];
+/** Where goods and turning power go in and out. A belt with two feet gives its goods on at the second one. */
+export function machinePorts(p: Plan, machines: MachineCatalogue): SpecFacing | undefined {
+  const spec = machines.machines.get(p.kind), at = spec?.at[p.direction];
+  if (!at || !p.end || spec?.engine.type !== 'belt') return at;
+  const x = p.end[0] - p.tileX, y = p.end[1] - p.tileY;
+  return { ...at, goodsOut: at.goodsOut.map((port) => ({ ...port, x: port.x + x, y: port.y + y })) };
+}
 
 /** Sides where goods, or else turning power, leave a machine. */
 export function outputs(p: Plan, machines: MachineCatalogue): Direction[] {
-  const at = facing(p, machines);
+  const at = machinePorts(p, machines);
   if (!at) return [];
   const { engine, throughShaft } = machines.machines.get(p.kind)!;
   if (engine.type === 'boiler') return [p.direction];
@@ -79,7 +88,7 @@ export function outputs(p: Plan, machines: MachineCatalogue): Direction[] {
 
 /** Whether one machine gives goods or turning power to the other. */
 function connects(from: Plan, to: Plan, machines: MachineCatalogue) {
-  const a = facing(from, machines), b = facing(to, machines);
+  const a = machinePorts(from, machines), b = machinePorts(to, machines);
   if (!a || !b) return false;
   if (machines.machines.get(from.kind)!.engine.type === 'boiler')
     return machines.machines.get(to.kind)!.engine.type === 'steam_engine' && to.direction === from.direction
@@ -94,7 +103,7 @@ function connects(from: Plan, to: Plan, machines: MachineCatalogue) {
 /** The side a belt is fed from, and the back of anything else. */
 export function incomingSide(p: Plan, grid: ReadonlyMap<string, Machine>, machines: MachineCatalogue) {
   const engine = machines.machines.get(p.kind)?.engine;
-  const sides = engine?.type === 'belt' ? facing(p, machines)!.goodsIn.map(({ side }) => side) : [];
+  const sides = engine?.type === 'belt' ? machinePorts(p, machines)!.goodsIn.map(({ side }) => side) : [];
   if (sides.length < 2) return rotate(p.direction, 2);
   if (engine?.type === 'belt' && engine.takeTurns) {
     // After a delivery the cursor points one past the winning travel direction.
@@ -112,8 +121,25 @@ export function machineGrid(list: readonly Machine[], machines: MachineCatalogue
   return new Map(list.flatMap((m) => footprint(m, machines).map((t) => [key(t), m] as const)));
 }
 
-/** The machine as it stands on this tile, for one that stands in two places. */
-const standingOn = (m: Machine, tile: Tile): Machine => feet(m).find((foot) => key(foot) === key(tile)) ?? m;
+/** The machine as it stands on this tile, for a shaft that stands in two places. The ports of a belt say it themselves. */
+const standingOn = (m: Machine, tile: Tile, machines: MachineCatalogue): Machine =>
+  (machines.machines.get(m.kind)?.engine.type === 'belt' ? m : feet(m).find((foot) => key(foot) === key(tile)) ?? m);
+
+/** How well a new machine fits those beside it: to be fed counts more than to feed. */
+function joins(works: Works, p: Plan, tiles: readonly Tile[], machines: MachineCatalogue): number {
+  const grid = machineGrid(works.machines, machines);
+  const beside = new Set(tiles.flatMap((t) => directions.map((side) => {
+    const tile = offset(t, side), standing = grid.get(key(tile));
+    return standing?.end ? standingOn(standing, tile, machines) : standing;
+  })));
+  let matches = 0;
+  for (const neighbour of beside) {
+    if (!neighbour) continue;
+    if (connects(neighbour, p, machines)) matches += 2;
+    if (connects(p, neighbour, machines)) matches++;
+  }
+  return matches;
+}
 
 export function placement(snapshot: WorkshopSnapshot, plan: Plan, auto = true) {
   const { works, site, available } = snapshot;
@@ -121,21 +147,10 @@ export function placement(snapshot: WorkshopSnapshot, plan: Plan, auto = true) {
   let best = first,
     score = -1;
   if (auto) {
-    const grid = machineGrid(works.machines, site.machines);
     for (const turns of [0, 1, -1, 2]) {
       const candidate = turns ? preview(works, site, plan, turns) : first;
       if (candidate.error) continue;
-      const p = candidate.plan;
-      let matches = 0;
-      const beside = new Set(candidate.tiles.flatMap((t) => directions.map((side) => {
-        const tile = offset(t, side), standing = grid.get(key(tile));
-        return standing?.end ? standingOn(standing, tile) : standing;
-      })));
-      for (const neighbour of beside) {
-        if (!neighbour) continue;
-        if (connects(neighbour, p, site.machines)) matches += 2;
-        if (connects(p, neighbour, site.machines)) matches++;
-      }
+      const matches = joins(works, candidate.plan, candidate.tiles, site.machines);
       if (matches > score) {
         score = matches;
         best = candidate;
@@ -179,6 +194,31 @@ function firstFoot(snapshot: WorkshopSnapshot, kind: string, tile: Tile) {
   return withReason(preview(works, site, { ...tile, kind, direction }, 0, true), available);
 }
 
+/** The ways a machine on a cliff can stand here: with its head on this tile, or with its foot on it. */
+function cliffPlans({ site }: WorkshopSnapshot, kind: string, tile: Tile): Plan[] {
+  const up = site.machines.machines.get(kind)?.span?.up === true, falls = (edge: Tile, side: Direction) => (site.fall?.(edge, side) ?? 0) > 0;
+  const plan = (edge: Tile, side: Direction): Plan => {
+    const foot = offset(edge, side), [first, end] = up ? [foot, edge] : [edge, foot];
+    return { ...first, kind, direction: up ? rotate(side, 2) : side, end: [end.tileX, end.tileY] };
+  };
+  // Seen from the front, so the side towards us comes first.
+  const sides = ['south', 'east', 'west', 'north'] as const;
+  return [...sides.filter((side) => falls(tile, side)).map((side) => plan(tile, side)),
+    ...sides.map((side) => ({ side, edge: offset(tile, rotate(side, 2)) })).filter(({ side, edge }) => falls(edge, side)).map(({ side, edge }) => plan(edge, side))];
+}
+/**
+ * A machine on a cliff goes from the edge straight to the ground below, so one tile of the two is enough. Where the
+ * ground falls to several sides it takes `wanted`, or else the side on which it fits those beside it.
+ */
+export function onCliff(snapshot: WorkshopSnapshot, kind: string, tile: Tile, wanted?: Direction) {
+  const { works, site, available } = snapshot, plans = cliffPlans(snapshot, kind, tile), up = site.machines.machines.get(kind)?.span?.up;
+  const found = plans.filter(({ direction }) => direction === wanted), ways = (found.length > 0 ? found : plans).map((plan) => preview(works, site, plan));
+  const fits = ways.filter(({ error }) => !error).map((way) => ({ way, score: joins(works, way.plan, way.tiles, site.machines) }));
+  const best = fits.reduce<(typeof fits)[number] | undefined>((a, b) => (a && a.score >= b.score ? a : b), undefined)?.way ?? ways[0];
+  const direction = up ? 'north' : 'south', end = offset(tile, direction);
+  return withReason(best ?? { ...preview(works, site, { ...tile, kind, direction, end: [end.tileX, end.tileY] }), tiles: [tile] }, available);
+}
+
 export type WorkshopPreview = ReturnType<typeof placement> & {
   run?: BeltRun;
   pieces?: RunPiece[];
@@ -208,9 +248,13 @@ export class Workshop {
     const { works } = this.read();
     return works.owner === this.owner ? works.machines.find((m) => m.id === this.selection) : undefined;
   }
-  /** What the part has between its two feet, if it stands in two places. */
+  /** What the part has between its two feet, if it stands in two places. All but those on a cliff take two clicks. */
   get span() {
     return this.part === null ? undefined : this.read().site.machines.machines.get(this.part)?.span;
+  }
+  private get twoClicks() {
+    const { span } = this;
+    return span !== undefined && span.kind !== 'cliff';
   }
   /** Whether the first foot is chosen and the second one is not. */
   get halfway() {
@@ -228,7 +272,14 @@ export class Workshop {
   }
   rotate(turns = 1) {
     // Its two ends say how it lies.
-    if (this.span) return;
+    if (this.twoClicks) return;
+    if (this.part !== null && this.span) {
+      const ways = this.target ? cliffPlans(this.read(), this.part, this.target).map(({ direction }) => direction) : [];
+      const at = ways.indexOf(this.ghost?.plan.direction ?? this.direction);
+      this.direction = ways[(at + turns + ways.length) % ways.length] ?? this.direction;
+      this.manual = true;
+      return;
+    }
     this.direction = rotate(this.ghost?.plan.direction ?? this.direction, turns);
     this.manual = true;
   }
@@ -251,7 +302,7 @@ export class Workshop {
     return this.ghost;
   }
   press(tile: Tile) {
-    if (this.span && !this.first) {
+    if (this.twoClicks && !this.first) {
       this.hover(tile);
       const { ghost } = this;
       // What is missing from the bag is said at once, but the length can be measured without it.
@@ -286,6 +337,8 @@ export class Workshop {
     return true;
   }
   private plan(snapshot: WorkshopSnapshot): WorkshopPreview | null {
+    if (this.part && this.span?.kind === 'cliff')
+      return this.target ? onCliff(snapshot, this.part, this.target, this.manual ? this.direction : undefined) : null;
     if (this.part && this.span) {
       const { first, target } = this;
       if (first && target && key(first) !== key(target)) return spanning(snapshot, this.part, first, target);

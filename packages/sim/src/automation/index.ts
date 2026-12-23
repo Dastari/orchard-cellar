@@ -45,7 +45,7 @@ export {
   accepts,
   roomFor,
 } from './model.js';
-export { cliffFall, groundAt } from './ground.js';
+export { cliffFall, groundAt, landHeights, type LandHeights } from './ground.js';
 export { machineView } from './machine-view.js';
 export { type RunResult, chargeJar, jobOf, missingFor, run } from './step.js';
 export { beltTiles } from './long-belt.js';

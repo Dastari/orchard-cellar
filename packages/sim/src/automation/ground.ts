@@ -32,3 +32,18 @@ export function cliffFall(ground: CollisionMap, tile: TileTarget, side: Directio
   const level = ({ tileX, tileY }: TileTarget) => elevations[collisionCellIndex(ground, tileX, tileY)] ?? 0;
   return taken ? 0 : Math.max(0, level(tile) - level(next));
 }
+
+/** How high the land lies, in levels. */
+export interface LandHeights { readonly top: number; level(tile: TileTarget): number }
+/** Null where all of it is flat, and in a cellar, where height is only drawn. */
+export function landHeights(ground: CollisionMap): LandHeights | null {
+  const { elevations, fixedTerrainPlane, width, height, originX = 0, originY = 0 } = ground;
+  if (elevations === undefined || fixedTerrainPlane !== undefined) return null;
+  let top = 0;
+  for (const level of elevations) top = Math.max(top, level);
+  return top < 1 ? null : {
+    top,
+    level: ({ tileX, tileY }) => (tileX >= originX && tileY >= originY && tileX < originX + width && tileY < originY + height
+      ? Math.max(0, elevations[collisionCellIndex(ground, tileX, tileY)] ?? 0) : 0),
+  };
+}
