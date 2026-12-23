@@ -19,15 +19,15 @@ import type { RowTables } from './map-change-rows.js';
 /** Length and beam in game pixels, and the middle of the hull seen from the anchor (middle of the tile, its bottom edge). All are drawn from the side. */
 interface Hull { readonly long: number; readonly broad: number; readonly x: number; readonly y: number }
 export const VESSELS: Readonly<Record<string, Hull | 'ashore'>> = {
-  prop_village_rowboat_red: { long: 50, broad: 18, x: -3, y: -11 }, prop_village_rowboat_blue: { long: 50, broad: 18, x: -3, y: -11 },
-  vehicle_cf_boat: { long: 50, broad: 18, x: 0, y: 6 }, prop_willow_black_boat: { long: 58, broad: 18, x: 2, y: -8 }, scenery_village_smack: { long: 58, broad: 22, x: -5, y: -25 },
+  prop_village_rowboat_red: { long: 39, broad: 17, x: 0, y: -7 }, prop_village_rowboat_blue: { long: 39, broad: 17, x: 0, y: -7 },
+  vehicle_cf_boat: { long: 39, broad: 17, x: 0, y: 0 }, prop_willow_black_boat: { long: 39, broad: 17, x: 0, y: -7 }, scenery_village_smack: { long: 58, broad: 22, x: -5, y: -25 },
   prop_village_boat_ashore: 'ashore', prop_village_boat_upturned: 'ashore',
 };
 /** A hull on the slip goes into the water at the nearest place. */
 export const SLIPS: Readonly<Record<string, Hull>> = { scenery_village_ship_on_slip: { long: 118, broad: 26, x: -7, y: -25 } };
 /** Where somebody ties up: a rowing boat lies beside each of these. */
 export const MOORINGS: ReadonlySet<string> = new Set(['prop_willow_dolphin', 'prop_village_bollard', 'prop_cf_fishing_dock']);
-export const ROWBOAT: Hull = { long: 50, broad: 18, x: 0, y: -4 };
+export const ROWBOAT: Hull = { long: 39, broad: 17, x: 0, y: -4 };
 /** A drawing with such a name that stands in no list above is a fault of its own, so that nobody forgets a new boat. */
 const LIKE_A_BOAT = /(?:^|_)(?:boat|rowboat|smack|sloop|ship|dinghy|raft|ferry|punt|barge|tug|skiff|canoe|cutter|galley)(?:_|$)/u;
 /** Piles and walls below a quay are drawn on the water tile in front of it, this deep. */
