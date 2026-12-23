@@ -4,6 +4,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Ingredients for spells, and quests that branch
+
 - New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
 - The furnace draws a glass pane into two glass tubes.
 - Three herbs for spells. Farmers sell their seeds, and each has its own way to grow:
@@ -15,6 +17,12 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Two more stations from the workbench turn herbs and crystal into ingredients for spells. The **Ore Mortar** grinds 25 raw goods into 5 refined ones. The **Cauldron** boils them into fine and perfect ones, together with Essence, glass and cut gems.
 - **Quartz** hides in the walls of your cellar, far from the ladder. The mortar breaks one piece into 8 crystal shards.
 - Arrows and spells stop where you see a wall or a tree trunk, for you and for your enemies. They fly through crowns and over fences, chests and other low things. The line of a drawn bow ends where the arrow will.
+- Quests can now branch: they have stages, choices, talk that belongs to a stage, and more than one ending. The ten quests of today play as before and your progress is kept.
+- On hills your feet stop at the foot of the wall at every step, not only at the lowest.
+- Cinderwake: cliffs, coasts and lava rivers join without gaps.
+- The world refuses to take away the definition of anything a player still carries, stores or has built, and of a quest somebody is in the middle of. It says what is in use and how many.
+- Studio: a quest board where quests are drawn as cards and lines and can be played through before they go live, and a page for a person's working hours, bed and outfit.
+- Under the floor, not to be seen yet: round rooms and the first furnished rooms of the mage tower, painted cliffs, a store for painted ground, forest that blocks along its trunks, and mountains of up to sixteen levels.
 
 ## Root 0.102.2 / Game 0.74.2 / UI 0.67.2 — The redrawn world for everyone
 
