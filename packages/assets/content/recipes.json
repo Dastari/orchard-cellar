@@ -420,6 +420,25 @@
     ]
   },
   {
+    "id": "recipe:beam",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:beam",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saw"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:wood",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:bearded_axe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2127,6 +2146,25 @@
       [
         "item:sapphire_ore"
       ]
+    ]
+  },
+  {
+    "id": "recipe:cut_stone",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:cut_stone",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saw"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:stone",
+        "count": 2
+      }
     ]
   },
   {
@@ -10240,6 +10278,36 @@
         "item:sapphire_piece",
         "item:sapphire_piece",
         "item:sapphire_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:sawbench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:sawbench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:wood",
+        "item:plank",
+        "item:wood"
+      ],
+      [
+        "item:stone",
+        "item:stone",
+        "item:stone"
       ]
     ]
   },

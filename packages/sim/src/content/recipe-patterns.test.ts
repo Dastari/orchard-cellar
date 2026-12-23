@@ -10,6 +10,7 @@ const recipes = [...registry.recipes.values()];
 const sell = (id: string) => registry.items.get(id as never)?.economy.sell ?? 0;
 const SHAPELESS_ALLOWED = new Set([
   'recipe:cellar_supper', 'recipe:pantry_lunch', 'recipe:orchard_tea', 'recipe:compost', 'recipe:planks', 'recipe:string',
+  'recipe:beam', 'recipe:cut_stone',
 ]);
 /** Deliberate value-adding products and tiny material conversions. */
 const RESALE_EXEMPT = new Set(['recipe:orchard_tea', 'recipe:planks', 'recipe:sticks', 'recipe:string', 'recipe:topaz_ore']);

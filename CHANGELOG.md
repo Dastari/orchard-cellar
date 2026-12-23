@@ -2,6 +2,11 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- New to build at the workbench: the **Sawbench**. It saws wood into beams and stone into cut stone, which the stations for spell ingredients are built from.
+- The furnace draws a glass pane into two glass tubes.
+
 ## Root 0.102.2 / Game 0.74.2 / UI 0.67.2 — The redrawn world for everyone
 
 - **World scale** in the video settings now starts at 2x. At 1x the redrawn world art was hidden and the old coarse tiles showed. Who picked 1x keeps it.

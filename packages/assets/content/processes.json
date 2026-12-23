@@ -1025,6 +1025,33 @@
     "adapter": "smelting"
   },
   {
+    "id": "process:smelt_glass_pane",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.furnace",
+    "input": {
+      "item": "item:glass_pane",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:glass_tube",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "machineExperience": 12,
+    "adapter": "smelting"
+  },
+  {
     "id": "process:smelt_gold_ore",
     "kind": "process",
     "schemaVersion": 1,

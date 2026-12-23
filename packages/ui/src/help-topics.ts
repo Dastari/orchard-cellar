@@ -107,7 +107,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'A plank burns for 2 and a half minutes, wood for 5 and coal for 10. An iron bar takes 5 minutes: two planks, one wood or half a piece of coal.',
     'With nothing to make, the fire sinks to embers and keeps its remaining time. You can take unburnt fuel back.',
     'Collect finished goods from the output slot and keep inputs supplied for further work. Output slots are for collecting, not storing unrelated items.',
-    'Smelting turns suitable ore into metal bars. The furnace also processes its supported clay and sand materials.',
+    'Smelting turns suitable ore into metal bars. The furnace also turns clay into bricks, sand into glass panes, and a glass pane into two glass tubes.',
   ], illustrations: [{ itemKind: 'furnace', caption: 'Furnace: input and fuel become finished goods in the output slot.' }] },
   { title: 'Crucible and anvil', entries: [
     'Build a Crucible at a workbench: three bricks down the left side, three down the right, and a copper plate at the top and the bottom between them.',
@@ -125,6 +125,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Two heats or fewer is clean work and gives half as much experience again. The goods leave your bag only when the piece is finished, so you can put it away at any time.',
     'A Quench Trough cools the finished piece at once: wood in the two upper corners, three planks below, and nails, a plank and nails at the bottom. Without one, wait until the metal is dark.',
   ], illustrations: [{ itemKind: 'forge_hearth', caption: 'Forge Hearth: stand it near your anvil.' }, { itemKind: 'quench_trough', caption: 'Quench Trough: cools a finished piece at once.' }] },
+  { title: 'Sawbench', entries: [
+    'Build a Sawbench at a workbench: three planks in the top row, wood, a plank and wood below, and three stones at the bottom.',
+    'Press E at it to saw two wood into a beam, or two stones into a cut stone. The goods come straight from your bag.',
+  ], illustrations: [{ itemKind: 'sawbench', caption: 'Sawbench: beams and cut stone for other stations.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',

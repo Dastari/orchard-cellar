@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 26,
-  "bundleSha256": "267808db9bb483075abc7b94901eaf4f28ec39da098dc467b6a58440d9c2d50b",
+  "revision": 27,
+  "bundleSha256": "c5ee08d54f67b9237a9d450ba13f88f751d10a7ca327c9d9c5119a4e29ed3d6b",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -1627,6 +1627,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:sawbench",
+      "event": "onUse",
+      "id": "item:sawbench.place",
+      "prompt": "PLACE SAWBENCH",
+      "triggers": [
+        "place"
       ]
     },
     {
