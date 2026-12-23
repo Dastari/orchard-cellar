@@ -4,6 +4,8 @@ import { paintWallSquare, WALL_KINDS, wallSquareKey, type WallSquareInput } from
 
 /** A hill two steps high whose edge lies in map row 7. */
 const hill: WallSquareInput = { x0: 0, y0: 0, level: (_x, y) => y < 8 ? 2 : 0, kind: () => 'layers' };
+/** So many moments the water has. */
+const FRAMES = 6;
 const fall: WallFall = { x: 5, y: 7, w: 3, from: 2, to: 0 };
 const withFall = { ...hill, falls: [fall] };
 
@@ -13,7 +15,7 @@ describe('water that falls over a wall', () => {
     const falls = pieces.filter(piece => piece.layer === 'fall');
     expect(falls.length).toBeGreaterThan(0);
     for (const piece of falls) {
-      expect(piece).toMatchObject({ w: 1, level: 2, frames: 8 });
+      expect(piece).toMatchObject({ w: 1, level: 2, frames: FRAMES });
       expect(piece.solid).toBeUndefined();
       expect((piece.sheetX + piece.frames!) * 32).toBeLessThanOrEqual(width);
       expect((piece.sheetY + piece.h) * 32).toBeLessThanOrEqual(height);
@@ -30,8 +32,8 @@ describe('water that falls over a wall', () => {
       }
       return rows.join('');
     };
-    const moments = Array.from({ length: 8 }, (_, frame) => moment(frame));
-    expect(new Set(moments).size).toBe(8);
+    const moments = Array.from({ length: FRAMES }, (_, frame) => moment(frame));
+    expect(new Set(moments).size).toBe(FRAMES);
     for (const one of moments) expect(one).toContain('ff');
   });
 

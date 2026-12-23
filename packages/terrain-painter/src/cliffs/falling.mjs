@@ -4,7 +4,8 @@
  * All noise runs in rings along the way of the water (RING px), so frame FRAMES is frame 0 again and nothing jumps. The pool below is foam only: between it the water of the map shows, whatever moves there.
  */
 import { hash, clamp, mod, hypot } from './core.mjs'; import { WATERS } from '../ground/waters.mjs'; import { placeOf } from './openings.mjs'; import { bank } from './pieces.mjs';
-export const FRAMES = 8, RING = 102;
+/** Calm on purpose: few moments, shown FPS a second, so the water runs down about two tiles a second. */
+export const FRAMES = 6, FPS = 5, RING = 68;
 /** Smooth noise that closes after `ring` cells downwards. */
 const flow = (x, y, ring, s) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, f = q => q * q * (3 - 2 * q), h = (a, b) => hash(a, mod(b, ring), s), a = h(i, j) + (h(i + 1, j) - h(i, j)) * f(u), b = h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1)) * f(u); return a + (b - a) * f(v); };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -17,8 +18,8 @@ export function falling(put, p, frame, wet = () => true, brook = () => true) {
     for (let y = from; y < end; y++) { const v = clamp((y - y0) / (y1 - y0), 0, 1), l = x0 + flow(y / 11, 1, 999, seed) * 6 - 3 - v * 2, r = x1 - flow(y / 11, 5, 999, seed) * 6 + 3 + v * 2; if (x < l || x > r) continue; const e = Math.min(x - l, r - x), Y = y - run; let k;
       if (y < lip) { if (y < lip - 5 && !brook(x, y)) continue; const t = clamp((y - lip + 16) / 16, 0, 1), q = flow(x / 3.4, Y / 17, RING / 17, seed + 2); k = q > .84 - t * .2 ? foam[t > .7 ? 1 : 0] : q > .62 - t * .12 ? c[5] : q > .42 ? c[2] : c[3]; put(x, y, k, 1); continue; }
       const bend = flow(x / 6, 0, 999, seed) * 3, col = flow(x / 3.2, Y / 34 + bend, RING / 34, seed + 2), beat = flow(x / 5, Y / 8.5, RING / 8.5, seed + 3), over = y - lip;
-      k = col > .7 ? foam[2] : col > .56 ? foam[1] : col > .4 ? c[5] : col > .26 ? c[1] : c[2]; if (beat > .76) k = c[3]; if (over < 2 + beat * 5) k = foam[over < 2 || beat > .55 ? 2 : 1];
-      if (e < 1.2) k = c[0]; else if (e < 2.6) k = c[4]; if (y > end - 7 && flow(x / 4, (y - run) / 4.25, 24, seed + 11) > .4) k = foam[2]; put(x, y, k, 1); } }
+      k = col > .7 ? foam[2] : col > .56 ? foam[1] : col > .4 ? c[5] : col > .26 ? c[1] : c[2]; if (beat > .82) k = c[3]; if (over < 2 + beat * 5) k = foam[over < 2 || beat > .55 ? 2 : 1];
+      if (e < 1.2) k = c[0]; else if (e < 2.6) k = c[4]; if (y > end - 7 && flow(x / 4, (y - run) / 4.25, RING / 4.25, seed + 11) > .4) k = foam[2]; put(x, y, k, 1); } }
   // the pool: foam that is born at the foot and drifts away from it
   const cx = (x0 + x1) / 2, R = w * .7, drift = frame / FRAMES * 28; for (let y = -4; y < 30; y++) for (let x = Math.floor(-R); x <= R; x++) { const X = Math.round(cx + x), Yy = y1 + y, d = hypot(x / R, (y + 2) / 30) + (flow((cx + x) / 8, (y1 + y) / 5, 4096, seed + 5) - .5) * .35; if (d > 1 || !wet(X, Yy)) continue; const q = flow(X / 5.5, (y - drift) / 3.5, 8, seed + 6), near = 1 - clamp(d, 0, 1), k = near * .62; if (q > .9 - k) put(X, Yy, q > 1.12 - k ? foam[2] : foam[1], 1); else if (q > .74 - k) put(X, Yy, c[5], 1); else if (near > .16) put(X, Yy, c[2], 1); }
 }
