@@ -48,6 +48,8 @@ export function resolveSupportCaps(rows: Iterable<SupportCapBalanceSource>): Sup
 
 export interface SupportMutationContext {
   readonly mutationsInLastHour: number;
+  /** Levels, and so points, that `set_skill_level` would add; null when it would take experience away. */
+  readonly skillLevelsGained?: number | null;
   readonly fromTile?: { readonly spaceId: string; readonly tileX: number; readonly tileY: number };
 }
 
@@ -78,6 +80,8 @@ export function requireSupportMutationWithinCaps(
     case 'set_wallet': magnitude = Number(BigInt(mutation.deltaBronze) < 0n ? -BigInt(mutation.deltaBronze) : BigInt(mutation.deltaBronze)); maximum = caps.walletDeltaBronzePerMutation; break;
     case 'set_stats': magnitude = numericPatchMagnitude(mutation.patch); maximum = caps.statDeltaPerMutation; break;
     case 'grant_skill_points': magnitude = Math.abs(mutation.points); maximum = caps.skillPointsPerMutation; break;
+    // A level is a point, and support may give points but never take a skill away.
+    case 'set_skill_level': magnitude = context.skillLevelsGained ?? Number.POSITIVE_INFINITY; maximum = caps.skillPointsPerMutation; break;
     case 'give_items':
     case 'remove_items': magnitude = mutation.stacks.reduce((sum, stack) => sum + Math.max(0, stack.quantity), 0); maximum = caps.itemsPerMutation; break;
     case 'teleport_player': {

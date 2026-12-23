@@ -3,6 +3,7 @@ import {
   positionCollides,
   positionCollidesOnlyHorseJumpableTerrain,
   positionCollidesTerrain,
+  stairPacedPosition,
 } from './movement.js';
 import {
   FIXED_UNITS_PER_PIXEL,
@@ -253,10 +254,10 @@ export function stepWanderingNpc(
   }
 
   const vector = directionVector(direction, tuning.speedFixed);
-  const candidate = {
+  const candidate = stairPacedPosition(state.position, {
     x: state.position.x + vector.x,
     y: state.position.y + vector.y,
-  };
+  }, collision);
   if (!insideWanderArea(candidate, state.home, tuning.radiusFixed)
     || !movementPositionAllowed(state.position, candidate, collision)) {
     return {
@@ -300,7 +301,7 @@ export function stepNpcTowardPoint(
   const directions = Math.abs(dx) >= Math.abs(dy) ? [horizontal, vertical] : [vertical, horizontal];
   for (const direction of directions) {
     const vector = directionVector(direction, tuning.speedFixed);
-    const candidate = { x: state.position.x + vector.x, y: state.position.y + vector.y };
+    const candidate = stairPacedPosition(state.position, { x: state.position.x + vector.x, y: state.position.y + vector.y }, collision);
     if (!movementPositionAllowed(state.position, candidate, collision)) continue;
     return {
       ...state,

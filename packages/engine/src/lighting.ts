@@ -34,7 +34,12 @@ export interface PointLight {
   /** Integer terrain plane sampled at the emitter's ground contact. Lights
    * share shadows only with geometry on that plane. */
   readonly elevationLayer?: number;
+  /** Hangs in the air before whatever stands there and glows by itself, so nothing shades it: a door of light in front
+   * of a cliff, whose lamp would otherwise sit inside the rock. */
+  readonly open?: boolean;
 }
+/** The layer without anything in it, for lights that are `open`. */
+const OPEN_LAYER = -32_768;
 
 export const LIGHTING_MODELS = ['classic', 'unified'] as const;
 export type LightingModel = (typeof LIGHTING_MODELS)[number];
@@ -104,7 +109,7 @@ function quantizeLight(light: PointLight): QuantizedLight {
   const g = light.color.g;
   const b = light.color.b;
   const facing = light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0;
-  const profile = light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0;
+  const profile = (light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0) + (light.open ? 4 : 0);
   const elevation = light.elevationLayer ?? 0;
   let hash = 2_166_136_261;
   hash = mixLightHash(hash, wx);
@@ -521,7 +526,7 @@ export class TileLightmap {
       hash = mixLightHash(hash, light.color.g);
       hash = mixLightHash(hash, light.color.b);
       hash = mixLightHash(hash, light.facing === 'up' ? 1 : light.facing === 'right' ? 2 : light.facing === 'down' ? 3 : light.facing === 'left' ? 4 : 0);
-      hash = mixLightHash(hash, light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0);
+      hash = mixLightHash(hash, (light.profile === 'flame' ? 1 : light.profile === 'pulse' ? 2 : 0) + (light.open ? 4 : 0));
       hash = mixLightHash(hash, light.elevationLayer ?? 0);
     }
     return hash;
@@ -669,10 +674,11 @@ export class TileLightmap {
         receiverPixels: Uint8ClampedArray,
         haloPixels: Uint8ClampedArray | null,
         light: PointLight,
-        layer: RasterizedOcclusionLayer,
+        ground: RasterizedOcclusionLayer,
         southFacePixels: Uint8Array | null,
         receiverFaceRgb: Uint8ClampedArray | null,
       ) => {
+        const layer = light.open ? this.occlusionLayer(width, height, minTileX, minTileY, null, OPEN_LAYER) : ground;
         this.flood.apply(
           receiverPixels,
           haloPixels,

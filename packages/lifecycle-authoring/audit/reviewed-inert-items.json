@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 680,
-    "lifecycleRevision": 25,
-    "lifecycleBundleSha256": "158774dc1d868e55b6376e67e0755ed37372c8eccc6967f42e0d525c3c4b71fc",
-    "authoredCallbackCount": 225,
-    "inertItemCount": 213,
+    "bootstrapItemCount": 693,
+    "lifecycleRevision": 26,
+    "lifecycleBundleSha256": "267808db9bb483075abc7b94901eaf4f28ec39da098dc467b6a58440d9c2d50b",
+    "authoredCallbackCount": 227,
+    "inertItemCount": 214,
     "dataGraphItemCount": 138,
     "transactionItemCount": 104
   },
   "reattestation": {
     "date": "2026-12-23",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with."
   },
   "groups": [
     {
@@ -102,7 +102,8 @@
         "item:copper_pipe",
         "item:copper_plate",
         "item:iron_plate",
-        "item:iron_rod"
+        "item:iron_rod",
+        "item:bellows"
       ]
     },
     {

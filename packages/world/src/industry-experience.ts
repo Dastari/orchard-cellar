@@ -63,7 +63,7 @@ export function creditBuiltMachines(deps: IndustryDependencies, ctx: WorldReduce
 /** Whether something in a workshop is a machine to learn from: it makes goods, or it gives power. */
 export function workshopMachineCounts(machines: MachineCatalogue, kind: string): boolean {
   const engine = machines.machines.get(kind)?.engine.type;
-  return engine === 'process' || engine === 'wheel' || engine === 'boiler' || engine === 'steam_engine';
+  return engine === 'process' || engine === 'wheel' || engine === 'boiler' || engine === 'steam_engine' || engine === 'jar';
 }
 
 /** Furnaces and presses stand in the open like furniture, but they are machines too. */

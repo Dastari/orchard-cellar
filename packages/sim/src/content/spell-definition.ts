@@ -26,10 +26,32 @@ export const SPELL_KINDS = {
   arc: ['damageCenti', 'jumpCenti', 'targets', 'radiusTiles'],
   /** Lets crops on wet soil grow one stage. */
   growth: ['targets', 'radiusTiles'],
+  /** Strikes everyone in a ring at once. */
+  burst: ['damageCenti', 'targets', 'reachPixels'],
+  /** Keeps enemies in a ring where they stand. */
+  snare: ['holdTicks', 'targets', 'reachPixels'],
+  /** Takes the next blows on a player. */
+  ward: ['healCenti', 'durationTicks'],
+  /** Stands in a line across the way and burns who is in it. */
+  wall: ['damageCenti', 'durationTicks', 'strikeEveryTicks', 'strikesPerTarget', 'targets'],
+  /** Strikes one place after another inside a ring; each is announced before it falls. */
+  storm: ['damageCenti', 'targets', 'strikesPerTarget', 'strikeEveryTicks', 'warnTicks', 'reachPixels'],
+  /** Fills storm jars. */
+  charge: ['jars', 'jarTicks'],
+  /** Lets every crop of a field give one more, once a season. */
+  moon: ['radiusTiles', 'durationTicks'],
+  /** Freezes a path over still fresh water, for whoever walks. */
+  ice: ['targets', 'durationTicks'],
   /** Moves the caster a few tiles at once, as far as the range goes. */
   blink: [],
   /** Takes the caster home to their own hearth. */
   home: [],
+  /** A door of light to the lodestone chosen in a window. */
+  portal: [],
+  /** Puts the place the caster stands on into a memory stone chosen in a window. */
+  mark: [],
+  /** Takes the caster to the place in a memory stone. */
+  recall: [],
 } as const satisfies Readonly<Record<string, readonly SpellNumber[]>>;
 export type SpellKind = keyof typeof SPELL_KINDS;
 
@@ -42,11 +64,18 @@ export const SPELL_NUMBERS = [
   /** How long an enemy is held. */ 'holdTicks',
   /** How long an enemy is slowed, and by how much. */ 'slowTicks', 'slowPercent',
   /** How long a fire burns on this. A Plank gives 3000, a Wood 6000. */ 'fuelTicks',
-  /** At most this many enemies, friends or crops, and how often one of them may be struck. */ 'targets', 'strikesPerTarget',
+  /** At most this many enemies, friends or crops (for a storm: this many strikes, for a path: this many tiles), and how often one of them may be struck. */ 'targets', 'strikesPerTarget',
   /** 1: fruit trees too. */ 'fruitTrees',
   /** Time between two blows, of a servant or of a standing spell. */ 'strikeEveryTicks',
+  /** From the sign of a strike to the strike. */ 'warnTicks',
+  /** How far an enemy is pushed, and how long a wet one lies on the ground. */ 'pushTiles', 'fallTicks',
+  /** 1: hurts only the undead. */ 'undeadOnly',
+  /** 1: shakes ripe fruit from the trees in the ring. */ 'shakesFruit',
+  /** 1: lights torches and fires in the ring. */ 'lightsFires',
+  /** At most this many storm jars, and how long a machine runs on each. */ 'jars', 'jarTicks',
   /** World pixels a tick. */ 'speed',
   /** Tiles round the middle one; for an arc, how far it jumps. */ 'radiusTiles',
+  /** World pixels round the middle, for a ring. */ 'reachPixels',
   /** How long it stays. */ 'durationTicks',
 ] as const;
 export type SpellNumber = typeof SPELL_NUMBERS[number];
@@ -132,7 +161,10 @@ export interface SpellContentDefinition {
   /** Names of sounds, played once when the phase begins. */
   readonly sounds?: Readonly<Partial<Record<SpellSoundPhase, string>>>;
   /** Reading the primer teaches it for good; the skill teaches it for as long as the player has a rank in it. */
-  readonly learn: { readonly primer?: ItemDefinitionId; readonly skill?: string };
+  readonly learn: {
+    readonly primer?: ItemDefinitionId; readonly skill?: string;
+    /** Nobody can read the primer below this Magic level: that of the skill the spell belongs to. */ readonly level?: number;
+  };
   /** Reading this casts it once, for anyone, without a staff or wand and without training. */
   readonly scroll?: ItemDefinitionId;
 }
@@ -205,7 +237,8 @@ export function parseSpellFields(source: Record<string, unknown>): Omit<SpellCon
     'target', 'price', 'castTicks', 'cooldownTicks', 'recoveryTicks', 'numbers', 'training', 'openSky', 'harms', 'practice',
     'budget', 'effect', 'sounds', 'learn', 'scroll']);
   const spellKind = choice(source.spellKind, '$.spellKind', Object.keys(SPELL_KINDS) as SpellKind[]);
-  const price = record(source.price, '$.price', ['manaCenti', 'items']), learn = record(source.learn, '$.learn', ['primer', 'skill']);
+  const price = record(source.price, '$.price', ['manaCenti', 'items']), learn = record(source.learn, '$.learn', ['primer', 'skill', 'level']);
+  if (learn.level !== undefined && learn.primer === undefined) return fail('$.learn.level', 'only a primer asks for a level');
   const own = numbers(source.numbers, '$.numbers', SPELL_NUMBERS, 0);
   const missing = SPELL_KINDS[spellKind].find((name) => own[name] === undefined);
   if (missing !== undefined) return fail(`$.numbers.${missing}`, `a ${spellKind} needs it`);
@@ -240,7 +273,7 @@ export function parseSpellFields(source: Record<string, unknown>): Omit<SpellCon
       const sounds = record(v, path, SPELL_SOUND_PHASES);
       return Object.fromEntries(Object.entries(sounds).map(([phase, name]) => [phase, word(name, `${path}.${phase}`)]));
     }),
-    learn: { ...optional(learn, 'primer', '$.learn', item), ...optional(learn, 'skill', '$.learn', word) },
+    learn: { ...optional(learn, 'primer', '$.learn', item), ...optional(learn, 'skill', '$.learn', word), ...optional(learn, 'level', '$.learn', (v, p) => integer(v, p, 1, 50)) },
     ...optional(source, 'scroll', '$', item),
   };
 }
@@ -258,7 +291,8 @@ export function spellDefinitionIssues(
   const orders = new Map<number, string>(), scrolls = new Map<string, string>();
   const primers = new Set(active.flatMap((spell) => spell.learn.primer ?? []));
   for (const spell of active) {
-    if (!byId.has(spell.icon)) add(spell, 'icon', `no skill ${spell.icon}`);
+    // The emblem of a skill, or one of its own when it shares the skill that teaches it with another spell.
+    if (!byId.has(spell.icon) && spell.icon !== `magic_${spell.road}_${spell.id.slice('spell:'.length)}`) add(spell, 'icon', `no skill ${spell.icon}`);
     if (spell.learn.skill !== undefined && !byId.has(spell.learn.skill)) add(spell, 'learn.skill', `no skill ${spell.learn.skill}`);
     if (spell.learn.skill === undefined && spell.learn.primer === undefined && spell.scroll === undefined) add(spell, 'learn', 'nobody can learn or read it');
     spell.training.forEach(({ capability }, index) => {

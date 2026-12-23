@@ -27,6 +27,7 @@ export * from './new-player-loadout.js';
 export * from './inventory-layout.js';
 export * from './recipes.js';
 export * from './crafting.js';
+export * from './smithing.js';
 export * from './trades.js';
 export * from './content/object-collision.js';
 export * from './smelting.js';
@@ -171,6 +172,7 @@ export * from "./hearth-enemy-behavior.js";
 export * from './hearth-warden.js';
 export * from './hearth-travel.js';
 export * from './travel.js';
+export * from './memory-stones.js';
 export * from './map-change.js';
 
 export * from './hearth-lobby.js';

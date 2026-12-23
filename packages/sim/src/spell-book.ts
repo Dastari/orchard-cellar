@@ -38,6 +38,16 @@ export function spellBook(registry: ContentRegistry): SpellBook {
   return book;
 }
 
+/** The Magic level somebody needs to read a primer; 0 when anyone can. */
+export function primerLevel(book: SpellBook, itemKind: string): number {
+  return Math.max(0, ...(book.primers.get(itemKind) ?? []).map((spell) => book.spells.get(spell)?.learn.level ?? 0));
+}
+/** What the label of such a book says below its name; null for a primer that anyone can read and for other items. */
+export function primerNote(book: SpellBook, itemKind: string): string | null {
+  const level = primerLevel(book, itemKind);
+  return level === 0 ? null : `Teaches ${book.primers.get(itemKind)!.map((spell) => book.spells.get(spell)!.name).join(' and ')}. You can read it from Magic level ${level}`;
+}
+
 /** Everything about a cast that training can change. What a row does not give is 0. */
 export type SpellNumbers = Readonly<Record<TrainedSpellNumber, number>>;
 const ABSENT = Object.fromEntries(SPELL_NUMBERS.map((name) => [name, 0])) as Record<SpellNumber, number>;

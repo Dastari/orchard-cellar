@@ -104,6 +104,9 @@ case "${1:-}" in
     wait "${module_job}"; wait "${client_job}"
     (cd "${repo_root}" && with_client nohup "${vite[@]}" preview --config "${config}" --mode chunk-runtime-preview --outDir "${work_dir}/dist" >"${work_dir}/preview.log" 2>&1 & echo "$!" >"${work_dir}/preview.pid")
     for _ in $(seq 1 100); do curl -fsS "http://127.0.0.1:${client_port}/chunk-runtime-audit.json" >/dev/null 2>&1 && break; sleep 0.2; done
+    # The server itself, not the shell round it: `down` stops only what names this directory.
+    wrapper="$(cat "${work_dir}/preview.pid")"; server="$(pgrep -P "${wrapper}" | head -1 || true)"
+    if [[ -n "${server}" ]]; then echo "${server}" >"${work_dir}/preview.pid"; fi
     play setup ;;
   module) publish_module ;;
   client) build_client ;;

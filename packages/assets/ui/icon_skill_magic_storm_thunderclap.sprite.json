@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_magic_storm_thunderclap",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "247228848455722a",
+        "2225448111185274",
+        "7254840000044572",
+        "754630f9969f0842",
+        "2586311111163442",
+        "254639dddd9f3888",
+        "551639dddd193155",
+        "2506311dd1113057",
+        "2063361111363307",
+        "5330009069030035",
+        "b0336f300666330c",
+        "bb003304833320cc",
+        "8bb0001114020cc8",
+        "8abbe555544ecca8",
+        "aa0e142277e2e0aa",
+        "a0004e227722aa0a"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0a0820",
+    "1": "#6a90ff",
+    "2": "#171a44",
+    "3": "#dc9470",
+    "4": "#282c6a",
+    "5": "#3448c0",
+    "6": "#ffd09a",
+    "7": "#343a71",
+    "8": "#3f468a",
+    "9": "#10104a",
+    "a": "#1c1c54",
+    "b": "#ffce40",
+    "c": "#f59c1c",
+    "d": "#ffffff",
+    "e": "#1a0818",
+    "f": "#fff4d8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    64,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_storm_thunderclap",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -25,6 +25,7 @@ const SUPPORT_OPERATIONS = new Set<AdminOperation>([
   'set_stats',
   'set_vitals',
   'grant_skill_points',
+  'set_skill_level',
   'set_quest_state',
   'reset_quests',
   'give_items',
