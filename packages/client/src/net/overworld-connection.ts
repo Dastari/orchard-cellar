@@ -1577,6 +1577,7 @@ export class OverworldConnection {
   /** The ends of doors of light near here. */
   travelPortals() { return this.gameplayReady ? this.connection?.db.travelPortal.iter() ?? [] : []; }
   enterPortal(portal: bigint): Promise<void> { return this.reducer(connection => connection.reducers.enterPortal({ portal })); }
+  tendMemoryStone(stone: string, container: string, index: number, wipe: boolean): Promise<void> { return this.reducer(connection => connection.reducers.tendMemoryStone({ stone, container, index, wipe })); }
   touchLodestone(stone: string, to: string): Promise<void> { return this.reducer(connection => connection.reducers.touchLodestone({ stone, to })); }
   leaveLodestone(): Promise<void> { return this.reducer(connection => connection.reducers.leaveLodestone({})); }
   travelLandReady(cast: bigint): Promise<void> { return this.reducer(connection => connection.reducers.travelLandReady({ cast })); }

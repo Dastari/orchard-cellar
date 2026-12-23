@@ -68,7 +68,7 @@ export type SkillKind = 'root' | 'step' | 'major' | 'cap';
 const CAPS = new Set(['perfect_volley', 'blade_dancer', 'horizon_chaser', 'cartographer', 'harvest_festival', 'mother_lode', 'ore_mapping', 'master_angler', 'master_forester',
   'herd_keeper', 'hive_keeper', 'ind_foundry', 'ind_night', 'ind_still', 'ind_engineer', 'sail_captain']);
 /** The skills that teach a spell stand on a square plate, however many ranks they have. */
-const SPELLS = new Set(['fire_mastery', 'fire_kindle', 'storm_spark', 'rain_mastery', 'rain_quicken', 'rain_frost_shard', 'wisp_mastery', 'wisp_mend', 'ways_hearth', 'ways_blink', 'ways_portal'].map(id => `magic_${id}`));
+const SPELLS = new Set(['fire_mastery', 'fire_kindle', 'storm_spark', 'rain_mastery', 'rain_quicken', 'rain_frost_shard', 'wisp_mastery', 'wisp_mend', 'ways_hearth', 'ways_mark', 'ways_blink', 'ways_portal'].map(id => `magic_${id}`));
 export function skillKindOf(node: SkillNodeDefinition): SkillKind {
   return node.root ? 'root' : CAPS.has(node.id) ? 'cap' : SPELLS.has(node.id) || node.maxRank === 1 && (node.pointCost > 1 || node.id === 'ind_eye') ? 'major' : 'step';
 }
@@ -168,7 +168,7 @@ export function placeSkillRoad(id: SkillRoadId, nodes: readonly SkillNodeDefinit
 }
 
 /** The small picture of a skill at work. One for each kind of work; new skills borrow the one of their lane. */
-const SPELL_SCENES = { fire: 'firebolt', fire_kindle: 'spell-kindle', storm: 'spell-spark', rain: 'spell-rain', rain_quicken: 'spell-quicken-growth', rain_frost_shard: 'spell-frost-shard', wisp: 'spell-wisp', wisp_mend: 'spell-mend', ways: 'spell-hearth-recall', ways_blink: 'spell-blink', ways_portal: 'spell-portal' } as const;
+const SPELL_SCENES = { fire: 'firebolt', fire_kindle: 'spell-kindle', storm: 'spell-spark', rain: 'spell-rain', rain_quicken: 'spell-quicken-growth', rain_frost_shard: 'spell-frost-shard', wisp: 'spell-wisp', wisp_mend: 'spell-mend', ways: 'spell-hearth-recall', ways_mark: 'spell-recall', ways_blink: 'spell-blink', ways_portal: 'spell-portal' } as const;
 export type SkillScene = typeof SPELL_SCENES[keyof typeof SPELL_SCENES] | 'archery' | 'volley' | 'duel' | 'harvest' | 'mining' | 'leap' | 'sails' | 'furnace';
 export function skillSceneOf(node: SkillNodeDefinition): SkillScene {
   const lane = skillLaneOf(node);

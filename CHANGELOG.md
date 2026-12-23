@@ -2,6 +2,12 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Unreleased
+
+- Mark and Recall, a new skill at Magic level 12. Mark puts the place you stand on into a memory stone; Recall takes you back there after six seconds of standing still. Recall costs 60 Mana, 1 Essence and one journey of the stone.
+- Make a memory stone at a workbench from stone and 2 Essence. It holds one place and ten journeys, shows the land it leads to, and works only for whoever marked it. An awake lodestone fills it for 5 Essence or wipes it, so that you can give it away.
+- Portal now needs Mark and Recall as well as Blink. If you already know Portal, you keep it.
+
 ## Root 0.99.0 / Game 0.71.0 / World 0.47.0 / Sim 0.49.0 — New Willowharbour, the Delve and a book of spells
 
 - Seen from the side, a carried bow is in the front hand and points the way you look. It pointed behind you.
