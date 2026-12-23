@@ -208,16 +208,16 @@ export function settlePouches(
   return next;
 }
 
-/** One kind of goods in the pouches among `rows`, pouch by pouch: what somebody can use up without opening them, such as
- * the arrows for a bow. */
+/** The goods in the pouches among `rows`, pouch by pouch, of one kind or of every kind: what somebody can use up without
+ * opening them, such as the arrows for a bow. */
 export function pouchGoods<Row extends { readonly itemKind: string; readonly contents?: bigint | undefined }>(
-  db: Pick<SightDb, 'placeable_container_cell'>, registry: ContentRegistry, rows: Iterable<Row>, itemKind: string,
+  db: Pick<SightDb, 'placeable_container_cell'>, registry: ContentRegistry, rows: Iterable<Row>, itemKind?: string,
 ): { readonly pouch: Row; readonly cell: PlaceableCellRow }[] {
   const goods: { readonly pouch: Row; readonly cell: PlaceableCellRow }[] = [];
   for (const pouch of rows) {
     if (pouch.contents === undefined || runtimeItemContainerSize(registry, pouch.itemKind) !== 'small') continue;
     const cells = [...db.placeable_container_cell.by_placeable.filter(pouch.contents)].sort((left, right) => left.index - right.index);
-    for (const cell of cells) if (cell.itemKind === itemKind && cell.quantity > 0) goods.push({ pouch, cell });
+    for (const cell of cells) if ((itemKind === undefined || cell.itemKind === itemKind) && cell.quantity > 0) goods.push({ pouch, cell });
   }
   return goods;
 }

@@ -61,7 +61,7 @@ import {
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
 import {
-  containerClaims, filledCellsInSight, loadPouch, packObject, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
+  containerClaims, filledCellsInSight, loadPouch, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
@@ -312,6 +312,7 @@ import {
   type MerchantCartLine,
   type MerchantContentResolver,
   type ContentRegistry,
+  type CarriedContainers,
   type RecipeDefinition,
   spendHunger,
   restoreHunger,
@@ -962,14 +963,31 @@ function carriedAmmunitionRows(ctx: CarriedInventoryReadContext, identity: World
     .sort((left, right) => left.container === right.container ? left.index - right.index : left.container === 'hotbar' ? -1 : 1);
 }
 
-/** The ammunition in the quivers within reach: worn first, then on the hotbar and in the backpack. A bow takes it when
- * no loose arrows are left, so the arrows picked up on the way are used before the quiver is emptied. */
-function quiverAmmunition(ctx: CarriedInventoryReadContext & { readonly db: Pick<SightDb, 'placeable_container_cell'> }, identity: WorldReducerContext['sender'], itemKind: string) {
+/** The cells a pouch within reach may lie in: worn first, then the hotbar and the accessible backpack. */
+function cellsInReach(ctx: CarriedInventoryReadContext, identity: WorldReducerContext['sender']): PlayerCellRow[] {
   const { cells, backpackCapacity } = carriedInventoryFor(ctx, identity);
   const reach = ['equipment', 'hotbar', 'backpack'];
-  return pouchGoods(ctx.db, contentRegistry(ctx), cells
-    .filter(row => row.container === 'equipment' || isAccessibleCarriedCell(row, backpackCapacity))
-    .sort((left, right) => reach.indexOf(left.container) - reach.indexOf(right.container) || left.index - right.index), itemKind);
+  return cells.filter(row => row.container === 'equipment' || isAccessibleCarriedCell(row, backpackCapacity))
+    .sort((left, right) => reach.indexOf(left.container) - reach.indexOf(right.container) || left.index - right.index);
+}
+
+/** The goods in the pouches within reach, of one kind or of every kind. Whoever has them with them has them: a bow shoots
+ * with them, a quest counts them and a bench works with them, always after the loose ones, so that what was picked up on
+ * the way is used before a pouch is emptied. */
+function goodsInPouches(ctx: CarriedInventoryReadContext & { readonly db: Pick<SightDb, 'placeable_container_cell'> }, identity: WorldReducerContext['sender'], itemKind?: string) {
+  return pouchGoods(ctx.db, contentRegistry(ctx), cellsInReach(ctx, identity), itemKind);
+}
+
+/** Takes goods of one kind out of the pouches within reach, and returns how many it did not find. */
+function takeFromPouches(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], itemKind: string, amount: number): number {
+  let owed = amount;
+  for (const { pouch, cell } of goodsInPouches(ctx, identity, itemKind)) {
+    const used = Math.min(owed, cell.quantity);
+    if (used === 0) break;
+    if (withSenderErrors(() => useFromPouch(ctx.db, cell, used))) putInventoryCell(ctx, { ...pouch, contents: undefined });
+    owed -= used;
+  }
+  return owed;
 }
 
 /** Takes shot ammunition from the loose stacks and then from the quivers. */
@@ -981,12 +999,7 @@ function spendAmmunition(ctx: WorldReducerContext, itemKind: string, amount: num
     putInventoryCell(ctx, { ...arrow, itemKind: arrow.quantity === used ? 'empty' : itemKind, quantity: arrow.quantity - used });
     owed -= used;
   }
-  for (const { pouch, cell } of quiverAmmunition(ctx, ctx.sender, itemKind)) {
-    const used = Math.min(owed, cell.quantity);
-    if (used === 0) return;
-    if (withSenderErrors(() => useFromPouch(ctx.db, cell, used))) putInventoryCell(ctx, { ...pouch, contents: undefined });
-    owed -= used;
-  }
+  if (owed > 0) takeFromPouches(ctx, ctx.sender, itemKind, owed);
 }
 
 function facingTile(x: number, y: number, facing: string): { readonly tileX: number; readonly tileY: number } {
@@ -5892,9 +5905,20 @@ function residenceFurnishingFor(ctx:ContentReadContext & {readonly db:{
       .filter(row=>resolvePlaceableObject(contentRegistry(ctx),row).stateJsonValid));
 }
 
-function expeditionPreparationFor(ctx:Parameters<typeof quiverAmmunition>[0],identity:WorldReducerContext['sender']){
+function expeditionPreparationFor(ctx:Parameters<typeof goodsInPouches>[0],identity:WorldReducerContext['sender']){
   const carried=carriedInventoryFor(ctx,identity);
-  return hearthExpeditionPreparation(contentRegistry(ctx),carried.cells,carried.backpackCapacity,itemKind=>quiverAmmunition(ctx,identity,itemKind).reduce((sum,{cell})=>sum+cell.quantity,0));
+  return hearthExpeditionPreparation(contentRegistry(ctx),carried.cells,carried.backpackCapacity,itemKind=>goodsInPouches(ctx,identity,itemKind).reduce((sum,{cell})=>sum+cell.quantity,0));
+}
+
+/** How many of each kind somebody has with them: every carried cell, the stack in the hand and what lies in the pouches
+ * within reach. Whoever asks for goods can be given all of it (`removePlayerCarriedItem`). */
+function itemsWithPlayer(ctx: Parameters<typeof goodsInPouches>[0] & { readonly db: Parameters<typeof carriedPlayerCellRows>[0]
+  & { readonly inventory_cursor: { readonly identity: Pick<WorldReducerContext['db']['inventory_cursor']['identity'], 'find'> } } }, identity: WorldReducerContext['sender']): Map<string, number> {
+  const counts = new Map<string, number>(), cursor = ctx.db.inventory_cursor.identity.find(identity);
+  for (const { itemKind, quantity } of [...carriedPlayerCellRows(ctx.db, identity), ...(cursor === null ? [] : [cursor]), ...goodsInPouches(ctx, identity).map(({ cell }) => cell)]) {
+    if (itemKind !== 'empty' && quantity > 0) counts.set(itemKind, (counts.get(itemKind) ?? 0) + quantity);
+  }
+  return counts;
 }
 
 /** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
@@ -5903,13 +5927,8 @@ const questServices: QuestServices = {
   statisticValue: (ctx, identity, kind, subject) => ctx.db.player_statistic.id.find(playerStatisticRowId(identity.toHexString(), kind, subject))?.value ?? 0n,
   counts: (ctx, identity) => {
     let items: Map<string, number> | undefined, furnishing: ReturnType<typeof residenceFurnishingFor> | undefined, equipment: ReturnType<typeof expeditionPreparationFor> | undefined;
-    const carried = (): Map<string, number> => {
-      const counts = new Map<string, number>(), cursor = ctx.db.inventory_cursor.identity.find(identity);
-      for (const { itemKind, quantity } of [...carriedPlayerCellRows(ctx.db, identity), ...(cursor === null ? [] : [cursor])]) if (itemKind !== 'empty' && quantity > 0) counts.set(itemKind, (counts.get(itemKind) ?? 0) + quantity);
-      return counts;
-    };
     return {
-      itemCount: (itemKind) => (items ??= carried()).get(itemKind) ?? 0,
+      itemCount: (itemKind) => (items ??= itemsWithPlayer(ctx, identity)).get(itemKind) ?? 0,
       equipmentCount: (category) => (equipment ??= expeditionPreparationFor(ctx, identity))[category],
       furnishingCount: (category) => (furnishing ??= residenceFurnishingFor(ctx, identity))[category],
     };
@@ -20587,12 +20606,31 @@ function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, piece
   creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces);
 }
 
+/** What the sender has within reach of a bench: the hot bar, the backpack and the filled pouches. `keep` stores what is
+ * left of it, all at once. */
+function goodsForBench(ctx: WorldReducerContext): { readonly carried: CarriedContainers; readonly keep: (left: CarriedContainers) => void } {
+  const registry = contentRegistry(ctx), inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack, equipment } = inventory.containers;
+  const pouches = cellsInReach(ctx, ctx.sender).filter(hasContents).flatMap(({ container, index }) => {
+    const pouch = withSenderErrors(() => loadPouch(ctx.db, pouchAddress(container, index), inventory.containers, registry));
+    return pouch === null ? [] : [pouch];
+  });
+  return {
+    carried: { hotbar, backpack, pouches: pouches.map(({ container }) => container) },
+    keep: (left) => {
+      const after = withSenderErrors(() => settlePouches(ctx.db, pouches, {
+        hotbar: left.hotbar, backpack: left.backpack, equipment,
+        ...Object.fromEntries((left.pouches ?? []).map(container => [container.id, container])),
+      }, ctx.sender, runtimeStoredStackCodec(registry)));
+      writePlayerInventory(ctx, inventory, { hotbar, backpack, equipment }, after);
+      updateEquippedForIdentity(ctx, ctx.sender);
+    },
+  };
+}
+
 /** Makes pieces from what the sender carries, with all that follows from it. */
 function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition, count: number): void {
-  const inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack } = inventory.containers;
-  const made = makePieces(registry, { hotbar, backpack }, recipe, count);
-  writePlayerInventory(ctx, inventory, { hotbar, backpack }, { ...made.containers });
-  updateEquippedForIdentity(ctx, ctx.sender);
+  const { carried, keep } = goodsForBench(ctx), made = makePieces(registry, carried, recipe, count);
+  keep(made.containers);
   recordCrafted(ctx, recipe, made.pieces, made.pieces * recipe.output.quantity);
   refreshSenderQuestsFromInventory(ctx);
 }
@@ -20620,14 +20658,10 @@ const hotWork: HotWorkDependencies = {
     return recipe;
   },
   stationNear: (ctx, station) => craftingStationNear(ctx, contentRegistry(ctx), station, HOT_WORK_REACH),
-  requireGoods: (ctx, recipe) => {
-    const { hotbar, backpack } = loadPlayerInventory(ctx, ctx.sender).containers;
-    makePieces(contentRegistry(ctx), { hotbar, backpack }, recipe, 1);
-  },
+  requireGoods: (ctx, recipe) => { makePieces(contentRegistry(ctx), goodsForBench(ctx).carried, recipe, 1); },
   carry: (ctx, change) => {
-    const inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack } = inventory.containers;
-    writePlayerInventory(ctx, inventory, { hotbar, backpack }, { ...change({ hotbar, backpack }) });
-    updateEquippedForIdentity(ctx, ctx.sender);
+    const { carried, keep } = goodsForBench(ctx);
+    keep(change(carried));
   },
   finish: (ctx, recipe) => makeFromBag(ctx, contentRegistry(ctx), recipe, 1),
 };
@@ -21002,7 +21036,8 @@ function removePlayerCarriedItem(
     .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row));
   const held = ctx.db.inventory_cursor.identity.find(identity), cursor = held !== null && hasContents(held) ? null : held;
   const available = rows.reduce((sum, row) => sum + row.quantity, 0)
-    + (cursor?.itemKind === itemKind ? cursor.quantity : 0);
+    + (cursor?.itemKind === itemKind ? cursor.quantity : 0)
+    + goodsInPouches(ctx, identity, itemKind).reduce((sum, { cell }) => sum + cell.quantity, 0);
   if (available < quantity) throw new SenderError('quest_delivery_items_missing');
   let remaining = quantity;
   for (const row of rows) {
@@ -21019,10 +21054,12 @@ function removePlayerCarriedItem(
     remaining -= removed;
   }
   if (remaining > 0 && cursor !== null && cursor.itemKind === itemKind) {
-    const nextQuantity = cursor.quantity - remaining;
+    const removed = Math.min(remaining, cursor.quantity), nextQuantity = cursor.quantity - removed;
     if (nextQuantity === 0) ctx.db.inventory_cursor.identity.delete(identity);
     else ctx.db.inventory_cursor.identity.update({ ...cursor, quantity: nextQuantity });
+    remaining -= removed;
   }
+  if (remaining > 0) takeFromPouches(ctx, identity, itemKind, remaining);
   updateEquippedForIdentity(ctx, identity);
 }
 
@@ -26213,7 +26250,7 @@ function applyBowBeginLifecycle(ctx: WorldReducerContext, mutate = true): void {
   }
   requireUsableTool(ctx, selected);
   const hasArrow = carriedAmmunitionRows(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0
-    || quiverAmmunition(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0;
+    || goodsInPouches(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0;
   if (!hasArrow && rogueRunForIdentity(ctx, ctx.sender) === null) throw new SenderError('out_of_arrows');
   const vigour = runtimeVigourDefinition(registry, selected.itemKind);
   if (vigour === null) throw new SenderError('tool_vigour_not_authored');
@@ -26326,7 +26363,7 @@ function applyBowFireLifecycle(
     requireUsableTool(ctx, selected);
     const rogueRun = rogueRunForIdentity(ctx, ctx.sender);
     const arrows = carriedAmmunitionRows(ctx, ctx.sender, ranged.ammunitionItemKind);
-    const quivers = quiverAmmunition(ctx, ctx.sender, ranged.ammunitionItemKind);
+    const quivers = goodsInPouches(ctx, ctx.sender, ranged.ammunitionItemKind);
     if (arrows.length === 0 && quivers.length === 0 && rogueRun === null) throw new SenderError('out_of_arrows');
     const charge = ctx.db.bow_charge.identity.find(ctx.sender);
     if (charge === null || charge.itemKind !== selected.itemKind) throw new SenderError('bow_not_charged');

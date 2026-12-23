@@ -5,6 +5,7 @@ import * as cells from './container-cells.js';
 import * as filled from './filled-containers.js';
 import { memoryTable, textOf as text, type Row, type WriteLog } from './memory-table.fixture.js';
 import { checkManifest } from './player-freight.js';
+import { makePieces } from './trade-crafting.js';
 import { ensureShipHold, ownHold, recoverShipCargo } from './ship-cargo.js';
 
 /**
@@ -86,10 +87,10 @@ export function storageWorld({ ship = false, aboard = ship }: { readonly ship?: 
     'stashOverflow', 'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'putInventoryCell', 'writeInventorySlot', 'selectedInventorySlot',
     'hotbarAndBackpackCells', 'carriedCellsInSlotOrder', 'removePlayerCarriedItem', 'removePlayerBuildItem', 'carriedPickupContainer', 'insertPlayerCarriedItem',
     'setTradeOfferItem', 'insertEscrowStacksIntoInventory', 'tradeStack', 'tradeOfferId', 'carriedPlaceableFor',
-    'carriedInventoryFor', 'carriedAmmunitionRows', 'quiverAmmunition', 'spendAmmunition',
+    'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'goodsForBench', 'makeFromBag', 'itemsWithPlayer',
     'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
   ], {
-    ...sim, ...cells, ...filled, ownHold, SenderError: Error, contentRegistry: () => registry, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest,
+    ...sim, ...cells, ...filled, ownHold, SenderError: Error, contentRegistry: () => registry, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
     riddenShipHold: (ctx: { sender: Who }) => mounted(ctx, ctx.sender) === null ? null : ownHold(db as never, ctx.sender as never, BOAT),
     spellSlotRestrictions: () => undefined, settleSpellSlots: nothing, requireAuthorizedSender: nothing, accountOf: (who: unknown) => who,
     requirePersistentInventoryAvailable: nothing, hearthStashSessionAvailable: () => true, activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }),

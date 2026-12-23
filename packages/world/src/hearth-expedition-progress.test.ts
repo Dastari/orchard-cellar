@@ -20,7 +20,7 @@ it('actual private view reads only caller equipment and reflects breakage away f
   const call=declaration.declarationList.declarations[0]!.initializer as ts.CallExpression;
   const dependencies={...sim,...playerCellDependencies,runtimeQuestGraph,contentRegistry:()=>registry,residenceFurnishingFor:()=>{throw new Error('unexpected home scan');},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY};
   // Readiness reads carried cells as the bow does (BUG-068): the same capacity helpers run here.
-  const helpers=['inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','playerSkillRanks','carriedInventoryFor','quiverAmmunition','expeditionPreparationFor'];
+  const helpers=['inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','playerSkillRanks','carriedInventoryFor','cellsInReach','goodsInPouches','expeditionPreparationFor'];
   const code=ts.transpile(helpers.map(fn).join(';\n')+';return '+call.arguments[2]!.getText(source)+';',{target:ts.ScriptTarget.ES2022});
   const view=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown)=>Array<{currentValue?:bigint}>;
   expect(view(ctx).map(row=>row.currentValue)).toEqual([1n,1n]);expect(lookup).toHaveBeenCalledExactlyOnceWith(owner);
@@ -35,7 +35,7 @@ it('actual delivery consumes exactly two basalt, including cursor custody, and c
   let cursor:{itemKind:string;quantity:number}|null={itemKind:'basalt',quantity:2};
   const db={player_container_cell:legacySlotCellTable(inventory,w.me),inventory_migration:currentContainerLayout(w.me),
     inventory_cursor:{identity:{find:()=>cursor,delete:()=>{cursor=null;},update:(next:NonNullable<typeof cursor>)=>{cursor=next;}}}};
-  const dependencies={...sim,...playerCellDependencies,SenderError:Error,contentRegistry:()=>registry,updateEquippedForIdentity:vi.fn()};
+  const dependencies={...sim,...playerCellDependencies,SenderError:Error,contentRegistry:()=>registry,goodsInPouches:()=>[],takeFromPouches:vi.fn(),updateEquippedForIdentity:vi.fn()};
   // The single-cell write stores the cell through the actual helper, without the loadout side effects.
   const stubWrite='function writeInventorySlot(ctx,row){putInventoryCell(ctx,row);}';
   const code=ts.transpile(['removePlayerCarriedItem',...PLAYER_CELL_HELPER_NAMES].map(fn).join('\n')+'\n'+stubWrite+';return removePlayerCarriedItem;',{target:ts.ScriptTarget.ES2022});

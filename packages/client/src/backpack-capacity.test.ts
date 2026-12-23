@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BASE_BACKPACK_CAPACITY, bootstrapContentRegistry, type ContentRegistry, type PlayerContainerCellRef, type PlayerContainerId } from '@orchard/sim';
-import { ammunitionInReach, clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
+import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
 
 const registry = bootstrapContentRegistry();
 /** The bootstrap registry plus bags authored with other capacities (none ships below 20 today). */
@@ -76,5 +76,17 @@ describe('the arrows a bow may shoot', () => {
   it('are not those in a chest in the arms, or beyond the bag', () => {
     expect(count([cell('hotbar', 1, 'chest', 1, 9n)])).toBe(0);
     expect(count([cell('backpack', 40, 'quiver_hunter', 1, 7n)])).toBe(0);
+  });
+});
+
+describe('what a player has with them', () => {
+  const cell = (container: PlayerContainerId, index: number, itemKind: string, quantity = 1, contents?: bigint) => ({ container, index, itemKind, quantity, ...(contents === undefined ? {} : { contents }) });
+  it('is everything carried, the stack in the hand and what lies in the pouches within reach, as in the world', () => {
+    const goods = new Map([[7n, [{ itemKind: 'arrow', quantity: 9 }, { itemKind: 'bolt', quantity: 2 }]], [8n, [{ itemKind: 'arrow', quantity: 4 }]], [9n, [{ itemKind: 'arrow', quantity: 50 }]]]);
+    const rows = [cell('hotbar', 1, 'arrow', 3), cell('crafting', 0, 'arrow', 1), cell('backpack', 2, 'quiver_hunter', 1, 8n), cell('equipment', 11, 'quiver_hunter', 1, 7n),
+      cell('backpack', 40, 'quiver_hunter', 1, 9n), cell('hotbar', 2, 'chest', 1, 9n), cell('hotbar', 5, 'empty', 0)];
+    expect(Object.fromEntries(carriedItemCounts(registry, rows, { itemKind: 'arrow', quantity: 10 }, goods))).toEqual({ arrow: 27, bolt: 2, quiver_hunter: 3, chest: 1 });
+    expect(pouchesInReach(registry, rows, goods).map(({ pouch }) => pouch.container)).toEqual(['equipment', 'backpack']);
+    expect(carriedItemCounts(registry, rows, null, undefined).get('arrow')).toBe(4);
   });
 });

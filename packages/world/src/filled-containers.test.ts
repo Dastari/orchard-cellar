@@ -101,6 +101,35 @@ describe('a pouch', () => {
       ['arrowx4', 'arrowx7', 'arrowx9', 'quiver_basketx1#901', 'quiver_basketx1#902', 'quiver_hunterx1'], []]);
   });
 
+  it('counts for a quest and is handed in from, after everything loose', () => {
+    const w = storageWorld(); w.give(alice, 'hotbar', 1, arrows(2)); w.hold(alice, arrows(1));
+    w.give(alice, 'backpack', 0, w.filled('quiver_hunter', 900n, [arrows(3), { itemKind: 'arrow', quantity: 4 }]));
+    w.give(alice, 'backpack', 90, w.filled('quiver_basket', 902n, [arrows(7)])); w.give(bob, 'backpack', 0, w.filled('quiver_basket', 903n, [arrows(50)]));
+    const has = () => (w.call(alice, 'itemsWithPlayer', alice) as Map<string, number>).get('arrow');
+    expect(has()).toBe(10);
+    // Too many: nothing is taken at all.
+    const before = w.goods();
+    expect(() => w.call(alice, 'removePlayerCarriedItem', 'arrow', 11)).toThrow('quest_delivery_items_missing');
+    expect(w.goods()).toEqual(before);
+    w.call(alice, 'removePlayerCarriedItem', 'arrow', 5);
+    expect([has(), inside(w, 900n), w.db.inventory_cursor.all(), w.faults()]).toEqual([5, ['0:arrowx1', '1:arrowx4'], [], []]);
+    w.call(alice, 'removePlayerCarriedItem', 'arrow', 5);
+    expect([has() ?? 0, w.goods(), w.faults()]).toEqual([0, ['arrowx50', 'arrowx7', 'quiver_basketx1#902', 'quiver_basketx1#903', 'quiver_hunterx1'], []]);
+  });
+  it('gives its goods to a bench, whether worn or in the bag, and what is made never goes into it', () => {
+    const w = storageWorld(), made = { ...sim.bootstrapContentRegistry().compiled.recipes['arming_sword']!, kind: 'shapeless' as const, inputs: { arrow: 3 }, output: { itemKind: 'arrow', quantity: 1 } };
+    w.give(alice, 'equipment', sim.EQUIPMENT_SLOTS.find(({ id }) => id === 'off_hand')!.index, w.filled('quiver_hunter', 900n, [arrows(4)]));
+    w.give(alice, 'hotbar', 0, w.filled('quiver_basket', 901n, [arrows(2)])); w.give(alice, 'hotbar', 1, { itemKind: 'arrow', quantity: 1 });
+    w.call(alice, 'makeFromBag', sim.bootstrapContentRegistry(), made, 1);
+    expect([inside(w, 900n), inside(w, 901n), w.faults()]).toEqual([['0:arrowx2'], ['0:arrowx2'], []]);
+    w.call(alice, 'makeFromBag', sim.bootstrapContentRegistry(), made, 1);
+    expect([w.goods(), w.faults()]).toEqual([['arrowx1', 'arrowx2', 'quiver_basketx1#901', 'quiver_hunterx1'], []]);
+    w.call(alice, 'makeFromBag', sim.bootstrapContentRegistry(), made, 1);
+    const before = w.goods();
+    expect(before).toEqual(['arrowx1', 'quiver_basketx1', 'quiver_hunterx1']);
+    expect(() => w.call(alice, 'makeFromBag', sim.bootstrapContentRegistry(), made, 1)).toThrow('recipe_inputs_missing');
+    expect([w.goods(), w.faults()]).toEqual([before, []]);
+  });
   it('that has moved away in the meantime is not filled by mistake', () => {
     const w = storageWorld(); w.open(alice, CHEST); w.open(bob, CHEST);
     w.put(CHEST, 0, w.filled('quiver_hunter', 1n, [arrows(20)])); w.give(bob, 'hotbar', 0, arrows(5));
