@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
+import { expectWorld, parseOptions, thingsKey, walkersOn } from './willowharbour-village/publish.js';
+
+const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token'];
+const registry = bootstrapContentRegistry(), target = { host: 'http://127.0.0.1:38461', database: 'orchard-test' };
+const world = (change: { revision?: number; map?: number; asset?: string; content?: string } = {}) => ({
+  mapRow: { mapId: 'live-island', revision: change.revision ?? 15, contentHash: 'aaaa1111', documentJson: '{}' }, contentRows: null, contentHead: null,
+  published: { heads: [], shadow: { revision: 3, mapId: 'live-island', contentHash: change.content ?? registry.contentHash,
+    manifestJson: JSON.stringify({ sourceRevision: change.map ?? change.revision ?? 15, sourceHash: 'aaaa1111', assetRevision: change.asset ?? 'art' }) } },
+});
+const wants = { ours: registry, theirs: registry, pieces: new Set(['prop_village_lamp_quay']), assetRevision: 'art', revision: undefined, content: undefined, before: null };
+
+describe('publishing the village', () => {
+  it('reads its words, and names the live world only at its own address', () => {
+    expect(parseOptions(words)).toMatchObject({ mode: 'publish', host: 'http://127.0.0.1:38461', database: 'orchard-test', tries: 8 });
+    expect(parseOptions([...words, '--dry-run']).mode).toBe('dry-run');
+    expect(() => parseOptions([...words, '--dry-run', '--undo'])).toThrow('do not go together');
+    expect(() => parseOptions([...words, '--force'])).toThrow('unknown option');
+    expect(() => parseOptions(words.slice(0, 5))).toThrow('--token-file is missing');
+    expect(() => parseOptions(['out', '--host', 'http://127.0.0.1:3999', '--database', 'orchard-cellar-world', '--token-file', '/t'])).toThrow('only published at');
+  });
+
+  it('refuses another map, other chunks, other art and other content than it expects', () => {
+    const seen = expectWorld(world(), target, wants);
+    expect(seen).toEqual({ ...target, revision: 15, contentHash: 'aaaa1111', registryHash: registry.contentHash });
+    expect(() => expectWorld(world({ revision: 16 }), target, { ...wants, before: seen })).toThrow('saw revision 15, now it is 16');
+    expect(() => expectWorld(world(), target, { ...wants, revision: 14 })).toThrow('at revision 15, not 14');
+    expect(() => expectWorld(world({ map: 14 }), target, wants)).toThrow('the chunks belong to map revision 14');
+    expect(() => expectWorld(world({ content: 'other' }), target, wants)).toThrow('the chunks belong to content other');
+    expect(() => expectWorld(world({ asset: 'old' }), target, wants)).toThrow('other art');
+    const name = [...registry.objects.values()].find(object => object.components.sprite?.asset === 'prop_village_lamp_quay')!.id;
+    const theirs = { ...registry, contentHash: 'cccc3333', objects: new Map([...registry.objects].filter(([id]) => id !== name)) };
+    expect(() => expectWorld(world({ content: 'cccc3333' }), target, { ...wants, theirs })).toThrow('not the content of this checkout');
+    expect(expectWorld(world({ content: 'cccc3333' }), target, { ...wants, theirs, content: 'cccc3333' }).registryHash).toBe('cccc3333');
+    expect(() => expectWorld(world(), target, { ...wants, content: 'cccc3333' })).toThrow('not cccc3333');
+  });
+
+  it('waits for walkers and notices when something is put down', () => {
+    const { minX, minY } = HEARTH_ISLANDS.willowharbour, half = TILE_SIZE_FIXED / 2, feet = (x: number, y: number, spaceId = 0) => ({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId });
+    const solid = new Set([`${minX + 5},${minY + 5}`]);
+    const tables = { player_position: [feet(minX + 5, minY + 5), feet(minX + 6, minY + 5), feet(minX + 5, minY + 5, 9)], world_npc: [feet(minX + 5, minY + 5)], world_placeable: [{ id: 1, tileX: minX, tileY: minY, spaceId: 0 }] };
+    expect(walkersOn(tables, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`, `a person, animal or boat at ${minX + 5},${minY + 5}`]);
+    const key = thingsKey(tables);
+    expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
+    expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);
+    expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX + 9, tileY: minY, spaceId: 0 }] })).not.toBe(key);
+  });
+});
