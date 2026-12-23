@@ -79,8 +79,11 @@ export function createGameplayPainter(input: GameplayPainterInput) {
         heightSubunits: Math.max(1, Math.round((shadowBody?.heightPixels ?? (boat ? 12 : 22)) / (terrainVisualProjectionRowsPerLevel(terrain) * 4))),
         footprint: { left: -(shadowBody?.halfWidth ?? (boat ? 12 : 4)), right: shadowBody?.halfWidth ?? (boat ? 12 : 4), top: -2, bottom: 1 }, contact: shadowBody?.contact ?? true });
     }
+    // What can cover the player, and the players themselves; see player-cover.ts.
+    const placed = item.cover !== undefined || identity.kind === WorldItemKind.Player;
     const queued: WorldDepthItem = {
       ...item,
+      ...(placed && { place: { x: worldX, projection } }),
       sortIdentity: identity,
       footY: item.footY - projection,
       depthOffset: terrainProjectedSortOffset(elevation),

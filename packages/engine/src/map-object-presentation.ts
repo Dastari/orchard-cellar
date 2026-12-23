@@ -37,6 +37,7 @@ import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cind
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
 import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
+import type { ActorCover } from './player-cover.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
@@ -630,12 +631,18 @@ export function enqueueMapObjects(
       records, object.layer, 'object', object.id, stamp.appearance.placement.id,
     );
     const depthPhase = object.layer === 'ground' ? 'surface' : 'entity';
+    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist.
+    const cover = depthPhase === 'surface' || connection !== undefined
+      || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
+      asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
+      scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,
+    });
     // The broad visibility margin admits tall sprites and raised ground.
     // Only skip the receiver pass when the actual destination misses the
     // viewport. Connected art can substitute a different frame and anchor.
     if (!cullBeforeEnqueue && viewport && sprite.aligned && !connection) {
       options.enqueue(worldX, worldFootY, {
-        footY: worldFootY, depthPhase, tie,
+        footY: worldFootY, depthPhase, tie, cover,
         visibleAtProjection: (projection: number) => {
           const left = screenX + sprite.minLocalX * scale;
           const top = screenY + (sprite.minLocalY - projection) * scale;
@@ -645,7 +652,7 @@ export function enqueueMapObjects(
         draw,
       });
     } else {
-      options.enqueue(worldX, worldFootY, { footY: worldFootY, depthPhase, tie, draw });
+      options.enqueue(worldX, worldFootY, { footY: worldFootY, depthPhase, tie, cover, draw });
     }
     count += 1;
   }
