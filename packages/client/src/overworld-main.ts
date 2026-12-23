@@ -69,7 +69,7 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
 import {facedHearthSeat} from './hearth-seating.js';
-import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles} from '@orchard/sim';
+import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
 import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hearthFurnitureCells, hearthFurniturePresentationAnchor,
   hearthFurnitureDefinition,
   hearthFurnitureRevision,
@@ -2584,6 +2584,9 @@ function dynamicCollisionOverlays(snapshot: OverworldView): CollisionObstacle[] 
     const interior=hearthInteriorForSpace(snapshot.content.registry,activeSpaceDefinition.spaceId);
     if(interior)obstacles.push(...hearthInteriorFurnitureObstacles(snapshot.content.registry,interior));
   }
+  if (activeSpaceDefinition.generator === 'room_plan') obstacles.push(
+    ...roomPlanCollisionForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.obstacles ?? [],
+  );
   obstacles.push(...interiorFixtureObstacles(activeSpaceDefinition.generator));
   for (const target of homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)) {
     obstacles.push(...homesteadTentObstacles(target.tileX, target.tileY, target.interior));

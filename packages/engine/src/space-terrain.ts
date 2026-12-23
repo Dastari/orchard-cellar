@@ -18,6 +18,7 @@ import { caveTerrainPlaneCollisionBytes } from '@orchard/sim/cave-autotile';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { parseHearthArchitectureState, persistedHearthArchitectureCollision } from '@orchard/sim/hearth-architecture-state';
 import { hearthInteriorCollision } from '@orchard/sim/hearth-interiors';
+import { roomPlanCollision, roomPlanForSpace } from '@orchard/sim/room-plan';
 import { HEARTH_INTERIOR_FLOOR_STYLES } from '@orchard/sim/content/world-definition';
 import { generateHearthLobbyLayout, runtimeHearthLobbyDefinition } from '@orchard/sim/hearth-lobby';
 import { generateRogueRoomLayout } from '@orchard/sim/roguelike';
@@ -105,6 +106,7 @@ const SPACE_GENERATOR_REVISION: Readonly<
   cellar: 4,
   delve_lobby: 1,
   village_interior: 1,
+  room_plan: 1,
   roguelike: 2,
   debug_flat: 1,
 };
@@ -181,6 +183,18 @@ export function spaceTerrain(
         biomes:new Uint8Array(length).fill(Math.max(0,SURVIVAL_BIOMES.indexOf('plains'))),
         horseJumpableTerrain:new Uint8Array(length),elevations:new Int16Array(length),
         dirtCliffRoles:new Uint8Array(length),dirtTerraces:new Uint8Array(length)};
+    } else if (space.generator === 'room_plan') {
+      const plan = roomPlanForSpace(registry ?? bootstrapContentRegistry(), space.spaceId)?.plan;
+      const length = space.sizeTiles * space.sizeTiles;
+      classification = {
+        spaceId: space.spaceId, generator: space.generator, width: space.sizeTiles, height: space.sizeTiles,
+        blocked: plan === undefined ? new Uint8Array(length).fill(1) : roomPlanCollision(plan, space.sizeTiles).blocked,
+        ...(plan === undefined ? {} : { roomPlan: plan }),
+        defaultCliffFamily: 'stone_1', projectionStyle: 'raised', baseDatum: 0,
+        biomes: new Uint8Array(length).fill(Math.max(0, SURVIVAL_BIOMES.indexOf('plains'))),
+        horseJumpableTerrain: new Uint8Array(length), elevations: new Int16Array(length),
+        dirtCliffRoles: new Uint8Array(length), dirtTerraces: new Uint8Array(length),
+      };
     } else if (space.generator === 'delve_lobby') {
       const lobby=registry===undefined?undefined:runtimeHearthLobbyDefinition(registry,space.spaceId);
       const layout = registry===undefined?generateHearthLobbyLayout()
@@ -238,7 +252,6 @@ export function spaceTerrain(
           elevations,
           layout.terrainTransitions,
           defaultCliffFamily,
-          {baseDatum: 0},
         ),
         dirtCliffRoles: new Uint8Array(length),
         dirtTerraces: new Uint8Array(length),

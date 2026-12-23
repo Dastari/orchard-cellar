@@ -1147,6 +1147,207 @@
     ]
   },
   {
+    "id": "space:mage_tower_ground",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65518,
+    "name": "Mage Tower, Ground Floor",
+    "sizeTiles": 48,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 173,
+      "g": 163,
+      "b": 189
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "ownerOnly": true,
+    "roomPlan": {
+      "arrival": [
+        21,
+        15
+      ],
+      "exit": [
+        21,
+        17
+      ],
+      "rooms": [
+        {
+          "id": "passages",
+          "shapes": [
+            [
+              208,
+              166,
+              256,
+              198
+            ],
+            [
+              448,
+              166,
+              496,
+              198
+            ]
+          ],
+          "height": 44,
+          "wall": "passage",
+          "floor": "flagstones"
+        },
+        {
+          "id": "library",
+          "shapes": [
+            [
+              128,
+              176,
+              88
+            ]
+          ],
+          "height": 48,
+          "wall": "panelled",
+          "floor": "boards",
+          "inlays": [
+            {
+              "look": "teal_rug",
+              "shape": [
+                128,
+                176,
+                41
+              ]
+            }
+          ]
+        },
+        {
+          "id": "potion_room",
+          "shapes": [
+            [
+              576,
+              176,
+              88
+            ]
+          ],
+          "height": 48,
+          "wall": "glass",
+          "floor": "teal_stone",
+          "inlays": [
+            {
+              "look": "hearth",
+              "shape": [
+                576,
+                165,
+                30
+              ]
+            },
+            {
+              "look": "brass_ring",
+              "shape": [
+                576,
+                176,
+                81
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hall",
+          "shapes": [
+            [
+              248,
+              96,
+              456,
+              272
+            ]
+          ],
+          "height": 56,
+          "wall": "hall",
+          "floor": "flagstones",
+          "inlays": [
+            {
+              "look": "moon_circle",
+              "shape": [
+                352,
+                202,
+                52
+              ]
+            },
+            {
+              "look": "teal_runner",
+              "shape": [
+                335,
+                0,
+                369,
+                400
+              ]
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            208,
+            166,
+            253,
+            198
+          ],
+          "floor": "flagstones",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            451,
+            166,
+            496,
+            198
+          ],
+          "floor": "flagstones",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            334,
+            267,
+            370,
+            291
+          ],
+          "floor": "flagstones",
+          "inlays": [
+            {
+              "look": "teal_runner",
+              "shape": [
+                335,
+                0,
+                369,
+                400
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966700",
+        "portalKind": "mage_tower_enter",
+        "fromSpace": "space:debug_flat",
+        "fromTileX": 20,
+        "fromTileY": 12,
+        "toSpace": "space:mage_tower_ground",
+        "toTileX": 21,
+        "toTileY": 15
+      },
+      {
+        "runtimeId": "4294966701",
+        "portalKind": "mage_tower_exit",
+        "fromSpace": "space:mage_tower_ground",
+        "fromTileX": 21,
+        "fromTileY": 17,
+        "toSpace": "space:debug_flat",
+        "toTileX": 20,
+        "toTileY": 13
+      }
+    ]
+  },
+  {
     "id": "space:marlow_tent",
     "kind": "space",
     "schemaVersion": 1,

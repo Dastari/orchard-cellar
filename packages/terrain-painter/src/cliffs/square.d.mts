@@ -1,0 +1,38 @@
+import type { PainterCell } from '../pack.js';
+
+export interface WallStair {
+  /** Upper contour. */
+  readonly level: number;
+  /** Map tile at the foot of the wall, one entry a tile. */
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface WallSquareInput {
+  /** Top left tile of the square on the screen grid: map tile (x, tileY) on level l is drawn in row tileY - l. */
+  readonly x0: number;
+  readonly y0: number;
+  /** Height of a map tile, 0..15. */
+  readonly level: (x: number, y: number) => number;
+  /** Rock of a map tile, a name of `STYLES`. */
+  readonly kind: (x: number, y: number) => string;
+  /** Every stair up to 12 tiles round the square. */
+  readonly stairs?: readonly WallStair[];
+  /** Colour of the painted ground at a map pixel (32 a tile); null for water. */
+  readonly ground?: ((mapX: number, mapY: number) => readonly number[] | null) | null;
+  /** Name of the ground of a map tile, so that sand below a grass hill stays sand. */
+  readonly soil?: ((x: number, y: number) => string) | null;
+}
+
+export interface WallSquare {
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8ClampedArray;
+  readonly cells: readonly PainterCell[];
+}
+
+export const VERSION: number;
+export function fnv(values: ArrayLike<number>): string;
+/** Name of the finished picture: same name, same pixels. null when no wall is near. */
+export function squareKey(input: WallSquareInput): string | null;
+export function wallSquare(input: WallSquareInput): WallSquare;

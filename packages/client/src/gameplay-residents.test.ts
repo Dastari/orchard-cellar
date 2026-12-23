@@ -30,7 +30,10 @@ const ids = [
   'willow_furnisher',
   'willow_resident_reader',
 ];
-const npc = (kind: string, activity = 'work') => npcLook(registry.npcs.get('npc:' + kind)!, activity);
+const npc = (kind: string, activity = 'work') => {
+  const look = npcLook(registry.npcs.get('npc:' + kind)!, activity);
+  return look && 'dress' in look ? look : undefined;
+};
 const canvas = createCanvas(960, ids.length * 164);
 const ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
 beforeAll(async () => {

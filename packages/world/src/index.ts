@@ -77,7 +77,9 @@ import {planLiveMapEntityStates} from './live-map-entity-state.js';
 import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
+import { requireContentUnused } from './content/content-in-use.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
 import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
@@ -97,7 +99,7 @@ import {
   AUTHORITY_TICKS_PER_DAY,
   SUPPORTED_CONTENT_KINDS,
   AUTHORITY_HZ,
-  hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile,
+  hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile, roomPlanRescueTile,
   hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments,
   hearthFurnitureStateWithSupport, type HearthFurniturePlacement,
   hearthFurnitureDefinition, planHearthSeating,
@@ -10939,6 +10941,10 @@ function commitContentPublication(
       ...plan.deletes.map(id => ctx.db.content_definition.id.find(id)?.kind ?? id.split(':')[0]!),
     ]);
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'studio_scope_required'); }
+  const contentBefore = contentRegistry(ctx);
+  // A definition stays as long as somebody has the thing (BUG-161), for a change and for taking one back.
+  requireContentUnused(ctx.db, contentBefore, plan.registry, message => new SenderError(message));
+  requireHomes(contentBefore, plan.registry, message => new SenderError(message));
   for (const id of plan.deletes) {
     if (ctx.db.content_definition.id.find(id) !== null) ctx.db.content_definition.id.delete(id);
   }
@@ -10981,6 +10987,7 @@ function commitContentPublication(
   invalidateContentRegistryCache();
   const published = contentRegistryForRows(nextHead, plan.definitions);
   materializeAuthoredNpcs(ctx, published.registry.npcs.values());
+  settlePeople(ctx.db, contentBefore, published.registry, row => updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) }));
 }
 // --- end authoring lane 55-C publication kernel ---
 
@@ -14758,7 +14765,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
         );
       }
       // Village rooms are redesigned between releases; nobody should wake up inside a new wall.
-      const doormat = hearthInteriorRescueTile(contentRegistry(ctx), connectedPosition);
+      const doormat = hearthInteriorRescueTile(contentRegistry(ctx), connectedPosition)
+        ?? roomPlanRescueTile(contentRegistry(ctx), connectedPosition);
       if (doormat !== null) {
         teleportPlayer(
           ctx,

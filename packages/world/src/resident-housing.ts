@@ -19,6 +19,16 @@ export function islandDoors(registry: ContentRegistry, spaceId: number) {
   return { enter: inbound[0]!, exit: outbound[0]! };
 }
 
+/** The first way in and out of a room, for people who sleep where they work and never go out. */
+export function roomDoors(registry: ContentRegistry, spaceId: number) {
+  const space = [...registry.spaces.values()].find((s) => s.spaceId === spaceId && !s.retired);
+  if (!space) return null;
+  const portals = [...registry.spaces.values()].flatMap((s) => (s.retired ? [] : (s.portals ?? [])));
+  const enter = portals.find((p) => p.toSpace === space.id);
+  const exit = portals.find((p) => p.fromSpace === space.id);
+  return enter && exit ? { enter, exit } : null;
+}
+
 function inHarbour(point: Site) {
   const { minX, maxX, minY, maxY } = HEARTH_ISLANDS.willowharbour;
   const x = Math.floor(point.x / tile),
@@ -91,7 +101,7 @@ export function atResidentStorage(
   const runtimeId = String(actor.id);
   if (actor.moving || actor.health <= 0 || !housing.ownsStorage(runtimeId, actor.spaceId, fixtureId))
     return false;
-  const fixture = housing.assignments.find((a) => a.runtimeId === runtimeId)?.storage;
+  const fixture = [...housing.assignments, ...housing.others].find((a) => a.runtimeId === runtimeId)?.storage;
   if (!fixture || fixture.id !== fixtureId) return false;
   return [
     [0, 1],

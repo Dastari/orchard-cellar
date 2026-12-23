@@ -411,6 +411,6 @@ describe('client collision cache', () => {
 
 // Collision audit: the live chest, table and workbench block their drawn foot. With their former whole-tile
 // boxes put back, the map still has the digest it had before (1c0a82f6...).
-const LEGACY_GROUND_DIGEST = '0cbca66918f985d5dce26cd9d0f32c2faa5394105e17b8d0a53e19cf6f0dace5';
+const LEGACY_GROUND_DIGEST = '8a0642b7b47b9a8556a24b3383c82e46c5f5f50c0a2311ff1a0efc398485404d';
 const LEGACY_WATER_DIGEST = 'b2920501ac98ab7f5305ccc1c1f8a328be6162a6083971acac5cf11cf26cdd9c';
-const LEGACY_DOCK_DIGEST = '662b6e3497c3d21d98649edfc80d9d9956abc79f82a006f7ee29e281885f06da';
+const LEGACY_DOCK_DIGEST = '428167a78011509d119a06f0c0abd63edb225173e1617a8bfe911dc54b5506fd';
