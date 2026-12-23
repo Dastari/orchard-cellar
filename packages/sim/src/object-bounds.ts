@@ -41,6 +41,11 @@ export interface ObjectBounds {
   readonly differs?: string;
   /** Spans a player must be able to stand against. */
   readonly use?: readonly UseSpan[];
+  /** How far the thing rises above the back edge of its feet; a list gives each box its own. Only the feet block: the
+   * picture above them covers whoever stands behind, right up to that edge. `npm run assets:bible` compares it with the drawing. */
+  readonly height?: number | readonly number[];
+  /** Parts of the picture that are always over people and open round them: an arch, a gate, a balcony. */
+  readonly under?: readonly FootBox[];
 }
 /** A fence or hedge: one box along the row, one post, and an arm towards the north neighbour. */
 export interface JoinBounds {
@@ -105,6 +110,14 @@ const transformed = ([left, top, right, bottom]: FootBox, quarterTurns: number, 
   return box;
 };
 
+/** The parts of a map object's picture that lie over everybody, in world pixels. */
+export function mapObjectUnderBoxes(document: MapObjectConnectionRecords, object: MapObjectInstance): readonly FootBox[] {
+  const prefab = object.enabled ? mapObjectPrefab(document, object) : null, left = object.tileX * 16 + 8, foot = (object.tileY + 1) * 16;
+  return (prefab?.placements ?? []).flatMap(placement => (objectBounds(placement.assetName)?.under ?? []).map(box => {
+    const x = (placement.tileX - prefab!.pivot.tileX) * 16, y = (placement.tileY - prefab!.pivot.tileY) * 16, [l, t, r, b] = transformed(box, placement.quarterTurns, placement.flipX, 1);
+    const [l2, t2, r2, b2] = transformed([l + x, t + y, r + x, b + y], object.quarterTurns, object.flipX, object.scale ?? 1); return [l2 + left, t2 + foot, r2 + left, b2 + foot] as const;
+  }));
+}
 /** The feet of a map prefab whose drawings all have an entry, or null to keep its cells. */
 function prefabFeet(prefab: MapPrefabDocumentV2, object: MapObjectInstance, solid: boolean): readonly FootBox[] | null {
   // Cells without a drawing are an authored barrier.

@@ -100,20 +100,24 @@ export function cellFamilyAt(
 
 /** Builds plane-indexed physical cliff geometry for an authored map. Unlike
  * the legacy island/cellar producers, the first slice is the document's true
- * signed minimum elevation, so pits and peaks share one collision contract. */
+ * signed minimum elevation, so pits and peaks share one collision contract.
+ * An editor that needs a few places of a large map names them in `only` and
+ * hands in the bytes to go on with; the places together give the whole map. */
 export function compiledMapTerrainPlaneCollisionBytes(
   compiled: CompiledMapDocument,
+  only?: {readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly into: Uint8Array | null},
 ): Uint8Array {
   const stride = compiled.width * compiled.height;
   const { minimum, maximum } = compiledElevationRange(compiled);
-  const blocked = new Uint8Array((maximum - minimum + 1) * stride);
+  const blocked = only?.into ?? new Uint8Array((maximum - minimum + 1) * stride);
   const elevationAt = (x: number, y: number): number => compiledMapElevationAt(compiled, x, y);
   const contractTileSet = compiled.tilesets?.tileSetFor(compiled.defaultCliffFamily)
     ?? terrainCliffTileSet(compiled.defaultCliffFamily);
   const projectedRows = contractTileSet === null ? 0
     : raisedTerrainProjectionRowsPerLevel(contractTileSet);
-  for (let tileY = 0; tileY < compiled.height; tileY += 1) {
-    for (let tileX = 0; tileX < compiled.width; tileX += 1) {
+  const right = Math.min(compiled.width, only?.right ?? compiled.width), bottom = Math.min(compiled.height, only?.bottom ?? compiled.height);
+  for (let tileY = Math.max(0, only?.top ?? 0); tileY < bottom; tileY += 1) {
+    for (let tileX = Math.max(0, only?.left ?? 0); tileX < right; tileX += 1) {
       const family = cellFamilyAt(compiled, tileX, tileY);
       const tileSet = compiled.tilesets?.tileSetFor(family) ?? terrainCliffTileSet(family)
         ?? compiled.tilesets?.tileSetFor(compiled.defaultCliffFamily) ?? terrainCliffTileSet(compiled.defaultCliffFamily);
