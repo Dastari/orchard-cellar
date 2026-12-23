@@ -85,10 +85,10 @@ describe('farm land of the live island', () => {
       }
     }
   });
-  it('leaves every piece of land within reach, and more than half of every plot to build on', () => {
+  it('lets the owner get to every piece of land with own stairs and a boat, and leaves more than half of every plot to build on', () => {
     for (const plot of plots) {
       const land = plotLand(plot.tileX, plot.tileY), where = `${plot.tileX},${plot.tileY}`;
-      expect(farmPieces(land, { built: true }).filter(({ atLine }) => !atLine), where).toEqual([]);
+      expect(farmPieces(land, { built: true }), where).toHaveLength(1);
       let room = 0;
       for (let y = land.y; y < land.y + SIZE; y += 1) for (let x = land.x; x < land.x + SIZE; x += 1) if (farmBuildRefusal(land, [plot], [{ x, y }]) === null) room += 1;
       expect(room, where).toBeGreaterThan(SIZE * SIZE * .45);

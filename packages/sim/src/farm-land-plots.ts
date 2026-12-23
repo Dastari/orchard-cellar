@@ -129,26 +129,26 @@ export function farmBuildRefusal(land: FarmLand, plots: readonly FarmPlotPlace[]
   return null;
 }
 
-export interface FarmPiece { readonly tiles: number; /** It reaches the line, so one can walk out over it. */ readonly atLine: boolean; readonly x: number; readonly y: number }
-/** Whether a stair three wide could be cut into the cliff here: straight for two tiles on each side, two rows deep above and below. */
-export function farmStairFits(land: FarmLand, x: number, y: number): boolean {
-  const inside = (fx: number, fy: number): boolean => fx >= land.x && fy >= land.y && fx < land.x + land.width && fy < land.y + land.height, at = (fx: number, fy: number): number => inside(fx, fy) ? farmLevelAt(land, fx, fy) : NaN, low = at(x, y);
-  for (let i = -3; i <= 3; i += 1) if (at(x + i, y) !== low || at(x + i, y + 1) !== low || at(x + i, y - 1) !== low + 1 || at(x + i, y - 2) !== low + 1) return false;
-  for (let i = -1; i <= 1; i += 1) if (!ruleOf(farmKindAt(land, x + i, y)).walk || !ruleOf(farmKindAt(land, x + i, y - 1)).walk) return false;
-  return true;
+export interface FarmPiece { readonly tiles: number; readonly x: number; readonly y: number }
+/** Sides from which one can go up a stair the owner builds. From the north nobody would see it. */
+const CLIMBS = { up: [0, -1], right: [1, 0], left: [-1, 0] } as const;
+/** Whether the owner can put a stair of one tile from this tile up to the next, however high. Wider stairs are several of them side by side. */
+export function farmStairFits(land: FarmLand, x: number, y: number, direction: keyof typeof CLIMBS): boolean {
+  const [dx, dy] = CLIMBS[direction], ux = x + dx, uy = y + dy;
+  if (ux < land.x || uy < land.y || ux >= land.x + land.width || uy >= land.y + land.height) return false;
+  return farmLevelAt(land, ux, uy) > farmLevelAt(land, x, y) && ruleOf(farmKindAt(land, x, y)).walk && ruleOf(farmKindAt(land, ux, uy)).walk;
 }
-/** Pieces of walkable land of at least `least` tiles, largest first. `built`: with every stair the owner could still cut. */
+/** Pieces of walkable land of at least `least` tiles, largest first. `built`: with every stair the owner could still put there, and with a boat or a bridge. */
 export function farmPieces(land: FarmLand, { built = false, least = FARM_PIECE } = {}): readonly FarmPiece[] {
-  const stairs = [...land.stairs], open = new Set<string>();
-  for (let y = land.y; y < land.y + land.height; y += 1) for (let x = land.x; x < land.x + land.width; x += 1) {
-    if (ruleOf(farmKindAt(land, x, y)).walk) open.add(name(x, y));
-    if (built && farmStairFits(land, x, y)) stairs.push({ contourLevel: farmLevelAt(land, x, y) + 1, kind: 'slope', direction: 'up', lowerTileX: x, lowerTileY: y, upperTileX: x, upperTileY: y - 1 });
-  }
-  const found = new Map<number, { tiles: number; atLine: boolean; x: number; y: number }>();
-  for (const [key, part] of parts(open, stepsOver(stairs, (x, y) => farmLevelAt(land, x, y)))) {
-    const [x, y] = placeOf(key), piece = found.get(part) ?? { tiles: 0, atLine: false, x, y };
+  const walks = (x: number, y: number): boolean => ruleOf(farmKindAt(land, x, y)).walk, open = new Set<string>(), stands = stepsOver(land.stairs, (x, y) => farmLevelAt(land, x, y));
+  for (let y = land.y; y < land.y + land.height; y += 1) for (let x = land.x; x < land.x + land.width; x += 1) if (walks(x, y) || (built && ruleOf(farmKindAt(land, x, y)).over === 'water')) open.add(name(x, y));
+  const climbs = (x: number, y: number, nx: number, ny: number): boolean => (Object.keys(CLIMBS) as (keyof typeof CLIMBS)[]).some(way => CLIMBS[way][0] === nx - x && CLIMBS[way][1] === ny - y && farmStairFits(land, x, y, way));
+  const found = new Map<number, { tiles: number; x: number; y: number }>();
+  for (const [key, part] of parts(open, (x, y, nx, ny) => stands(x, y, nx, ny) || (built && (climbs(x, y, nx, ny) || climbs(nx, ny, x, y))))) {
+    const [x, y] = placeOf(key);
+    if (!walks(x, y)) continue;
+    const piece = found.get(part) ?? { tiles: 0, x, y };
     piece.tiles += 1;
-    piece.atLine ||= x === land.x || y === land.y || x === land.x + land.width - 1 || y === land.y + land.height - 1;
     found.set(part, piece);
   }
   return [...found.values()].filter(({ tiles }) => tiles >= least).sort((p, q) => q.tiles - p.tiles);
