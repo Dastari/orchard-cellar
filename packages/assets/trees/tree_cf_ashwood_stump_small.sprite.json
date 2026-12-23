@@ -1,0 +1,66 @@
+{
+  "name": "tree_cf_ashwood_stump_small",
+  "category": "trees",
+  "size": [
+    12,
+    17
+  ],
+  "anchor": [
+    6,
+    16
+  ],
+  "frames": {
+    "base": [
+      [
+        "............",
+        "............",
+        "............",
+        "............",
+        ".....000....",
+        "....06630...",
+        "...013310...",
+        "...044520...",
+        "..05421270..",
+        "..00100000..",
+        "....0.......",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "vegetation.tree",
+    "vegetation.tree.ashwood",
+    "resource.choppable.stump"
+  ],
+  "placement": {
+    "layer": "canopy",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#08070c",
+    "1": "#66595a",
+    "2": "#1c1820",
+    "3": "#b84a2c",
+    "4": "#463e44",
+    "5": "#2e2830",
+    "6": "#de7c3c",
+    "7": "#0e0c14"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "tree_cf_ashwood_stump_small.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/tree_cf_ashwood_stump_small.hd2.png"
+}

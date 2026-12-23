@@ -24,6 +24,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - **Your farm on the island is your farm.** Where a tent stood for every homestead there is now a small picture of the real one: your buildings, fields, trees, fences and machines, each in its place, on the grass, sand or snow it was founded on. It is drawn again when the last person leaves the farm, every five minutes while somebody is there, and each new day. It shows no people or animals and says nothing about what your chests hold. A farm with nothing built on it keeps its tent.
 - On hills your feet stop at the foot of the wall at every step, not only at the lowest.
 - Behind a tree, a house or a hill you still see yourself: a small see-through circle opens around you.
+- Every tree is drawn anew: oak, birch, spruce, apple, cherry, peach, pear, palm, acacia, ashwood and cactus. Each has its own look when small, medium and big, and a stump for each size. Big trees come in more than one shape, and the cactus is greener. The trunk blocks as before, however large the crown is.
 - Cinderwake: cliffs, coasts and lava rivers join without gaps.
 - The world refuses to take away the definition of anything a player still carries, stores or has built, and of a quest somebody is in the middle of. It says what is in use and how many.
 - Studio: a quest board where quests are drawn as cards and lines and can be played through before they go live, and a page for people: how they look, where they stand, when they work and sleep, and how they walk there.

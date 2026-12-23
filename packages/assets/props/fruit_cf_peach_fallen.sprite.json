@@ -1,0 +1,64 @@
+{
+  "name": "fruit_cf_peach_fallen",
+  "category": "props",
+  "size": [
+    14,
+    13
+  ],
+  "anchor": [
+    7,
+    10
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............",
+        "..............",
+        ".........0....",
+        ".......0080...",
+        ".....007000...",
+        "....0621150...",
+        "...02622130...",
+        "...02223330...",
+        "...01111340...",
+        "...S055440S...",
+        "...SS0000SS...",
+        "....SSSSSS....",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "item.fruit",
+    "item.fruit.peach"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "bakedShadowColor": "#00000064",
+  "sourcePalette": {
+    "0": "#38101a",
+    "1": "#f8a850",
+    "2": "#ffd488",
+    "3": "#dc4a38",
+    "4": "#b8242c",
+    "5": "#e07838",
+    "6": "#fff4d0",
+    "7": "#58291f",
+    "8": "#86b050",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "fruit_cf_peach_fallen.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/fruit_cf_peach_fallen.hd2.png"
+}

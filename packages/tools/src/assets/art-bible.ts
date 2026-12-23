@@ -13,6 +13,8 @@ export interface BibleOffenders {
   readonly vivid: readonly string[];
   /** Standing things that are vivid on purpose, with the reason. */
   readonly vividOnPurpose: Readonly<Record<string, string>>;
+  /** Things that can cover a whole player and do not state which part is above people's heads (`under`). The list may only get shorter. */
+  readonly depth: readonly string[];
 }
 export interface PictureFacts { readonly solid: number; readonly partial: number; readonly black: number; readonly vivid: number }
 
@@ -78,5 +80,13 @@ export function vividFaults(vivid: ReadonlyMap<string, number>, { vivid: known, 
   return {
     faults: over.filter(([name]) => !listed.has(name)).map(([name, share]) => `${name}: ${Math.round(share * 100)} % vivid colour; at most ${VIVID_LIMIT * 100} % for standing things`),
     mended: known.filter(name => !still.has(name)),
+  };
+}
+
+/** `problems` holds what is wrong with the ground each tall thing blocks. */
+export function depthFaults(problems: ReadonlyMap<string, string>, { depth: known }: BibleOffenders): { readonly faults: string[]; readonly mended: string[] } {
+  return {
+    faults: [...problems].filter(([name]) => !known.includes(name)).map(([name, problem]) => `${name}: ${problem} (content/object-bounds.json)`),
+    mended: known.filter(name => !problems.has(name)),
   };
 }

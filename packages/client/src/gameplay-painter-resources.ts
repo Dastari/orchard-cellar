@@ -1,4 +1,5 @@
 import { spriteCover } from '@orchard/engine/player-cover';
+import type { LoadedAsset } from '@orchard/ui';
 import { resourceVisualState } from './resource-visual-state.js';
 import { MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -10,6 +11,7 @@ import { resourceIsOpen } from '@orchard/sim/wild-plants';
 import { recoverableArrowDirection } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { authoredResourceVisual, drawAuthoredOverworldObject, drawAuthoredResourceVisual, drawOverworldArrow, drawOverworldCrop, drawOverworldItem, natureDecorationFrame } from '@orchard/engine/overworld-art';
+import { treeVariantFrame } from '@orchard/engine/tree-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { treeSwayOffset } from '@orchard/engine/weather-effects';
@@ -130,6 +132,9 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedLight' | 'objectPresentations'
 > & { readonly farmGround?: ReadonlySet<string> };
 
+/** The tallest tree stands this far above its foot, beyond the margin that `visible` has. */
+const TREE_OVERHANG_PIXELS = 48;
+
 // A white flash on the struck face, then sparks flying off it, bright then cooling, over MINING_GLANCE_TICKS.
 const GLANCE_SPARKS = [[-1, -1], [1, -1], [-1.4, 0], [1.4, 0], [-0.7, 0.8], [0.7, 0.8]] as const;
 export function drawGlanceSparks(context: CanvasRenderingContext2D, worldX: number, worldY: number,
@@ -162,10 +167,12 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       worldResourcesIncludingPersonalQuest(snapshot),
       homesteadSurroundingResources(seed),
     ];
-    for (const resourceList of resourceLists) for (const resource of visibleResourceList(resourceList, visible)) {
+    // The crown of a tall tree is in view before its foot is.
+    const reach = { ...visible, bottom: visible.bottom + TREE_OVERHANG_PIXELS };
+    for (const resourceList of resourceLists) for (const resource of visibleResourceList(resourceList, reach)) {
     const resourceX = resource.tileX * 16 + 8;
     const resourceY = (resource.tileY + 1) * 16;
-    if (!worldPointVisible(resourceX, resourceY, visible)) continue;
+    if (!worldPointVisible(resourceX, resourceY, reach)) continue;
     if (liveMapSuppressesGeneratedResource(snapshot, resource.id)) continue;
     const definition = runtimeResourceDefinition(snapshot.content.registry, resource);
     if (definition === null) continue;
@@ -195,13 +202,14 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       weatherVisualTick,
       Math.imul(resource.tileX, 73_856_093) ^ Math.imul(resource.tileY, 19_349_663),
     );
+    const shapeOf = (tree: LoadedAsset): string => definition.visual.kind === 'tree' ? treeVariantFrame(tree, resource.tileX, resource.tileY) : 'base';
     enqueueWorldDepth(resourceX, resourceY, {
       footY: resourceY,
       tie: `resource:${resource.id}`,
-      // The same picture as `draw` below. A tree with several shapes gives the frame of its shape instead of 'base'.
+      // The same picture as `draw` below.
       ...(definition.visual.kind !== 'fish' && { cover: () => {
         const drawn = authoredResourceVisual(art, resolvedVisual, 'mature', miningClassFromWire(resource.miningClass, resource.spaceId), resource.richness);
-        return drawn === null ? undefined : spriteCover(drawn.asset, 'base', 0, resourceX, resourceY, visualScale);
+        return drawn === null ? undefined : spriteCover(drawn.asset, shapeOf(drawn.asset), 0, resourceX, resourceY, visualScale);
       } }),
       draw: () => {
         if (object !== undefined && snapshot.content.registry.definitions.has(objectId)) {
@@ -258,12 +266,14 @@ function buildEnqueueGameplayResources(input: Inputs): void {
         }
         const shaking = (treeShakeRemaining.get(resource.id) ?? 0) > 0;
         const shakeX = shaking ? (effectPhase < 2 ? -1 : 1) : 0;
-        const drawTree = (): void => drawAuthoredResourceVisual(
+        const tree = authoredResourceVisual(art, resolvedVisual)?.asset, shape = tree === undefined ? 'base' : shapeOf(tree);
+        // A stump does not bend in the wind.
+        const [swayX, swayY] = resource.depleted ? [0, 0] : sway;
+        drawAuthoredResourceVisual(
           context, art, resolvedVisual, 'mature',
           resourceX + shakeX, resourceY, cameraX, cameraY, scale * visualScale,
-          'mixed', 1, 0, sway[0], sway[1],
+          'mixed', 1, 0, swayX, swayY, shape,
         );
-        drawTree();
       },
     }, resourceY, definition.visual.kind === 'fish' ? 'flat' : 'south');
     }
