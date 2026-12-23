@@ -4,7 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
-- Six more spells to learn in the skill window, for those who go further along the roads:
+- More spells to learn in the skill window, for those who go further along the roads:
   - **Flame Burst** (Fire, level 18) opens a ring of fire where you aim and burns up to four enemies.
   - **Ember Storm** (Fire, level 28) lets burning stones fall. Each shows its shadow before it lands, and an enemy that has moved on is not hit.
   - **Thunderclap** (Storm, level 18) throws back everyone close to you, fells those who are wet and shakes ripe fruit from the trees.
@@ -12,6 +12,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
   - **Root Snare** (Rain, level 12) holds up to three enemies where they stand.
   - **Ward** (Light, level 8) takes the next blows for you or a friend, until it breaks.
   - **Charge** (Storm, level 14) sends lightning into a storm jar.
+  - **Ice Path** (Rain, level 16) freezes up to five tiles of a river or a lake in front of you. For 20 seconds you and others can walk across; it cracks before it goes, and if it melts under you, you swim to the nearest bank. It does not hold animals, carts or enemies, and the sea does not freeze.
   - **Harvest Moon** (Rain, level 30) shines once a season, between nine in the evening and five in the morning: every crop of yours within five tiles gives one more if you harvest it within a season.
 - New for the workshop: the Storm Jar. Build it from glass, a copper plate and an iron bar. Full, it turns a mill, a press or a sawmill beside it for 60 seconds, without water or coal, and it uses its storm only while the machine works. Charge fills one jar, a Thunderhead two of those under it.
 - A click on a machine casts the spell you have ready, and no longer opens the machine.

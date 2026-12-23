@@ -1,10 +1,10 @@
 import { burstArt, cloudArt, flameArt, orbArt, puffArt, ringArt, scorchArt, starArt } from './spell-effect-art.js';
-import { dentArt, fieldArt, flameRing, meteorArt, moonArt, rootArt, shadeArt, shellArt, sigilArt } from './spell-effect-shapes.js';
+import { dentArt, fieldArt, flameRing, meteorArt, moonArt, plateArt, rootArt, shadeArt, shellArt, sigilArt } from './spell-effect-shapes.js';
 import { SPELL_RAMPS } from './spell-effect-ramps.js';
 import { BOLT_LIGHT, crackle, effect, FIRE_LIGHT, gather, glow, SOLES, state, struck } from './spell-effects-roads.js';
 
 /** The later spells of the roads Fire, Storm, Rain and Light: rings, lines and storms, and what they leave on someone. */
-const { fire: FIRE, ember: EMBER, smoke: SMOKE, bolt: BOLT, scar: SCAR, water: WATER, leaf: LEAF, ward: WARD, dawn: DAWN, root: ROOT, soil: SOIL, thunder: THUNDER, thunderLit: LIT, moon: MOON } = SPELL_RAMPS;
+const { fire: FIRE, ember: EMBER, smoke: SMOKE, bolt: BOLT, scar: SCAR, water: WATER, leaf: LEAF, ward: WARD, dawn: DAWN, root: ROOT, soil: SOIL, thunder: THUNDER, thunderLit: LIT, moon: MOON, rime: RIME } = SPELL_RAMPS;
 const FLASH_FIRE = [255, 206, 128] as const, FLASH_BOLT = [214, 228, 255] as const, WARD_LIGHT = [255, 210, 120] as const, DAWN_LIGHT = [255, 244, 206] as const, LEAF_LIGHT = [220, 240, 166] as const, MOON_LIGHT = [190, 208, 255] as const;
 /** Clouds hang this high. */
 const SKY = -72, MOON_HIGH = -66;
@@ -109,6 +109,20 @@ export const charge = effect('charge', BOLT, 46, [...crackle('jar'),
 ], [glow(BOLT_LIGHT, 3.2), { phase: 'impact', at: 'aim', dy: -8, colour: FLASH_BOLT, tiles: 6, curve: [0, 1.7, 4, 1.2, 14, .9, 28, .7, 46, 0], flash: true, flicker: .1 }], { path: 'none', aim: 'point', aimLift: 6 });
 
 // ---- rain ----
+/** Plates of ice close over the water, one after the other. Two seconds before they go they crack. */
+export const icePath = effect('ice_path', RIME, 40, [...gather('floe', [1, 5], 2.8),
+  { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('floe-release', 9, [1, 5], 5), to: 5 },
+  ...([0, 1] as const).flatMap(half => { const seed = 5 + half * 18, plate = { kind: 'cells', phase: 'impact', at: 'ground', depth: 'ground', lit: true, half, scatter: 0 } as const; return [
+    { ...plate, art: plateArt(`floe-grow${half}`, [0, 5], 'grow', seed), inTurn: 3, stagger: 0, life: 7, to: 40 },
+    { ...plate, art: plateArt(`floe${half}`, [0, 5], 'hold', seed), inTurn: 3, stagger: 0, life: 4, repeat: 4, from: 7, to: -36, span: 'stays' },
+    { ...plate, art: plateArt(`floe-crack${half}`, [0, 5], 'crack', seed, 9), stagger: 0, life: 52, from: -40, to: 14, span: 'goes' },
+  ] as const; }),
+  { kind: 'cells', phase: 'impact', at: 'ground', depth: 'ground', art: ringArt('floe-ring', 15, [1, 5], 6, 1.2, .6), inTurn: 3, stagger: 0, life: 7, scatter: 0, to: 40 },
+  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', cells: true, count: 30, life: 13, to: 26, radius: [2, 11], squash: .7, hop: 8, tone: [5, 2], size: [1.5, .5] },
+  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', cells: true, count: 8, life: 20, from: 20, to: -20, span: 'stays', radius: [0, 9], squash: .8, tone: [5, 4], size: [1, 1], look: 'star', decorative: true },
+  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', cells: true, count: 26, life: 12, from: -8, to: 10, span: 'goes', radius: [2, 12], squash: .7, hop: 5, tone: [5, 1], size: [1.5, .5] },
+], [glow(MOON_LIGHT, 3), ...[0, 2, 4].map(cell => ({ phase: 'impact', at: 'ground', cell, colour: [176, 220, 255], tiles: 3.6, curve: [cell * 3, 0, cell * 3 + 4, .8, 40, .28], span: 'stays' }) as const), ...[0, 2, 4].map(cell => ({ phase: 'impact', at: 'ground', cell, colour: [176, 220, 255], tiles: 3.6, curve: [0, .28, 12, 0], span: 'goes' }) as const)], { path: 'none', aim: 'point', stays: true, tiles: true });
+
 /** The moon comes down low over the field. What stands there keeps its light until it is cut. */
 export const harvestMoon = effect('harvest_moon', MOON, 30, [...gather('moon', [1, 5], 3.2, .3),
   { kind: 'motes', phase: 'charge', at: 'caster', depth: 'front', count: 14, life: 16, radius: [30, 24], squash: .55, rise: 26, tone: [2, 5], size: [1, 1], look: 'star', decorative: true },

@@ -40,7 +40,8 @@ import {
 } from './character-spells.js';
 import { delve_essence, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travelReady } from './travel.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
-import { enemyHeld, enemyPace, enemySteps, moonlitCrop, spell_state, throughWard } from './spell-state.js';
+import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
+import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
 import {
   Railway,
   allowed as railAllowed,
@@ -354,7 +355,7 @@ import {
   hearthLobbyPortalApproachClear,
   isAuthoredHearthLobbyPracticeTargetId,
   runtimeHearthLobbyDefinition,
-  playerHitboxBounds,
+  playerHitboxBounds, collisionTileIsBlocked,
   playerInteractionOrigin,
   positionCollides,
   tileTargetBounds,
@@ -4612,6 +4613,33 @@ function homesteadIslandSource(ctx: WorldReducerContext, spaceId: number): Homes
   const runtime = liveIslandCollisionRuntime(ctx);
   if (runtime === null) return undefined;
   return { key: `island:${runtime.key}`, biomeAt: (tileX, tileY) => runtime.staticView.biomeAt(tileX, tileY) };
+}
+
+/** What Ice Path can freeze from here: the water of rivers and lakes that nobody can walk through, on the level of the
+ * caster. Not the sea, not a fall, and only on the island, whose map says which water is which. */
+function iceTiles(ctx: WorldReducerContext, from: { readonly spaceId: number; readonly x: number; readonly y: number }, aim: { readonly x: number; readonly y: number }, length: number): IceTile[] {
+  const water = from.spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx)?.staticView : undefined;
+  if (!water) return [];
+  const ground = collisionForSpace(ctx, from.spaceId), level = combatElevationAt(ground, from.x, from.y), frozen = new Set(icePaths(ctx.db, from.spaceId, ctx.db.world_clock.id.find(0)!.authorityTick).flatMap(path => path.split(',')));
+  const feet = playerInteractionOrigin(from);
+  return icePath({ x: Math.floor(feet.x / TILE_SIZE_FIXED), y: Math.floor(feet.y / TILE_SIZE_FIXED) }, { x: aim.x - feet.x, y: aim.y - feet.y }, length, (x, y) => {
+    const biome = water.biomeAt(x, y);
+    return (biome === 'freshwater' || biome === 'oasis_water') && collisionTileIsBlocked(ground, x, y) && !frozen.has(`${x}:${y}`)
+      && combatElevationAt(ground, (x + 0.5) * TILE_SIZE_FIXED, (y + 0.5) * TILE_SIZE_FIXED) === level;
+  });
+}
+/** Brings everybody who stands in the water of these tiles, online or not, to the nearest place where they can stand. */
+function swimAshore(ctx: WorldReducerContext, spaceId: number, tiles: readonly IceTile[]): void {
+  const wet = [...ctx.db.player_position.by_chunk.filter(spaceId)].filter(row => standsByIce(row, tiles));
+  if (wet.length === 0) return;
+  // Another path may still lie there.
+  const ground = iceCollision(collisionForSpace(ctx, spaceId), icePaths(ctx.db, spaceId, ctx.db.world_clock.id.find(0)!.authorityTick));
+  for (const row of wet) {
+    // A seat or a wagon carries its own, and a bench by the bank is no water.
+    if (mountedNpcFor(ctx, row.identity) || ctx.db.player_seat.identity.find(row.identity) || ctx.db.rail_rider.identity.find(row.identity) || !positionCollides(row, ground)) continue;
+    const bank = nearestBank(ground, row);
+    if (bank) teleportPlayer(ctx, row, spaceId, bank.x, bank.y);
+  }
 }
 
 function instanceForSpace(ctx: WorldReducerContext, spaceId: number) {
@@ -27392,9 +27420,11 @@ export const stepWorld = spacetimedb.reducer(
       const mount = mountedNpcFor(ctx, row.identity);
       const mounted = mount !== null;
       const medium = runtimeNpcMount(wildlifeRegistry, mount)?.adapter === 'boat' ? 'water' : 'ground';
-      const movementCollision = vesselCollision(movementBySpace.get(row.spaceId)!(medium, () => ({
+      const bare = vesselCollision(movementBySpace.get(row.spaceId)!(medium, () => ({
         kind: 'player', mount, effects: [...ctx.db.player_effect.by_identity.filter(row.identity)],
       })), mount?.kind);
+      // Ice carries people, but no animals, carts or boats.
+      const ice = mounted ? [] : icePaths(ctx.db, row.spaceId, authorityTick), movementCollision = iceCollision(bare, ice), walking = iceCollision(collision, ice);
       const defended = stepPlayerDefense(ctx, row, authorityTick, movementCollision);
       const stale = input === null || inputIsStale(
         input.updatedAtMicros,
@@ -27487,9 +27517,9 @@ export const stepWorld = spacetimedb.reducer(
               sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction))
             : movementSpeedPermille !== 1_000
                 ? movePlayerAtSpeedPermille(
-                  player, intent.direction, collision, movementSpeedPermille,
+                  player, intent.direction, walking, movementSpeedPermille,
                 )
-                : movePlayer(player, intent.direction, collision);
+                : movePlayer(player, intent.direction, walking);
           if (canSprint && (player.position.x !== beforeX || player.position.y !== beforeY)) {
             sprintStepsMoved += 1;
             sprintCostCenti = nextSprintCost;
@@ -28641,6 +28671,7 @@ const magicServices = {
     const store = serverRailway(ctx, player.spaceId, ctx.db.rail_network.spaceId.find(player.spaceId)?.stateJson)?.workshopStore(player);
     return store ? fillJars(store, { tileX: Math.floor(at.x / TILE_SIZE_FIXED), tileY: Math.floor(at.y / TILE_SIZE_FIXED) }, { reach, jars, ticks: jarTicks, apply }) : { standing: 0, filled: [] };
   },
+  iceTiles, swimAshore,
   /** From 21:00 to 5:00, dark in every season. */
   moonIsUp(ctx: WorldReducerContext): boolean {
     const hour = clockMinutesAtDayProgress(authorityDayProgress(cropCalendarTick(ctx))) / 60;

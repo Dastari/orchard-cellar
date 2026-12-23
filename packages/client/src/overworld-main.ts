@@ -14,13 +14,14 @@ import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
-import { SpellStage } from './spell-stage.js';
+import { frozenPaths, SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
 import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudCharacterTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
+import { iceCollision } from '@orchard/sim/spell-ice';
 import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
 
 
@@ -2780,12 +2781,15 @@ function update(): void {
   const direction = defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking ? 'idle' : directionFromKeys();
   const mount = localMount(snapshot);
   const mounted = mount !== null;
-  const walking = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
-  const movement = movementPlanes(snapshot.content.registry, walking, boatCollision, snapshot.clock?.authorityTick ?? 0n);
+  const land = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
+  const movement = movementPlanes(snapshot.content.registry, land, boatCollision, snapshot.clock?.authorityTick ?? 0n);
   const medium = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? 'water' : 'ground';
-  const movementCollision = vesselCollision(movement(medium, () => ({
+  const bare = vesselCollision(movement(medium, () => ({
     kind: 'player', mount, effects: [...snapshot.effects],
   })), mount?.kind);
+  // The same paths of ice as the authority sees, or every step on them would be taken back.
+  const ice = mounted ? [] : frozenPaths(network.spellStates(), activeSpaceDefinition.spaceId, snapshot.clock?.authorityTick ?? 0n);
+  const movementCollision = iceCollision(bare, ice), walking = iceCollision(land, ice);
   const sprintRequested = direction !== 'idle'
     && !mounted
     && (keys.has('ShiftLeft') || keys.has('ShiftRight'));

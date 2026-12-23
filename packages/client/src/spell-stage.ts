@@ -6,6 +6,7 @@ import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
 import type { PointLight, RgbColor } from '@orchard/engine/lighting';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED, type SpellBook, type SpellContentDefinition, type SpellSoundPhase } from '@orchard/sim';
+import { readIce } from '@orchard/sim/spell-ice';
 import { focuses, readStrikes, wallPlaces, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
 
@@ -175,6 +176,7 @@ export class SpellStage {
         view.cells[view.cellCount * 2] = cellX; view.cells[view.cellCount * 2 + 1] = cellY - input.project(cellX, cellY); view.cellCount += 1;
       }
     }
+    if (effect.path === 'none' && effect.tiles) for (const { x: tileX, y: tileY } of readIce(row.subject)) this.cell(view, tileX * 16 + 8, tileY * 16 + 8, input);
     if (effect.aim === 'line') for (const place of wallPlaces(row, { x: row.aimX, y: row.aimY }, TILE_SIZE_FIXED)) this.cell(view, place.x / U, place.y / U, input);
     // Each strike is told `warn` ticks before it falls, and its drawings begin then.
     if (effect.strikes && view.impact >= 0) for (const strike of readStrikes(row.subject)) this.cell(view, strike.x, strike.y, input, strike.tick - warn - view.impact);
@@ -327,4 +329,11 @@ function box(context: CanvasRenderingContext2D, x: number, y: number, w: number,
 function focusTip(slot: { side: number; focus: string; scroll: boolean }, hand: Point, lift: number): Point {
   const { scroll } = slot;
   return { x: hand.x + slot.side * (scroll ? 1 : 3 + lift * 4), y: hand.y - (scroll ? 5 : isStaff(slot.focus) ? 15 : 8) };
+}
+
+/** The paths of ice in this place that still carry somebody, each as its list of tiles. */
+export function frozenPaths(states: Iterable<{ readonly kind: string; readonly subject: string; readonly spaceId: number; readonly until: bigint }>, space: number, tick: bigint): string[] {
+  const paths: string[] = [];
+  for (const row of states) if (row.kind === 'ice' && row.spaceId === space && row.until > tick) paths.push(row.subject.slice('ice:'.length));
+  return paths;
 }

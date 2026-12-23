@@ -4,6 +4,7 @@ import {
   type SpellContentDefinition, type SpellKind, type SpellNumbers,
 } from '@orchard/sim';
 import { distance, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
+import { readIce, writeIce } from '@orchard/sim/spell-ice';
 import { sameAccount } from './account-characters.js';
 import type { MagicServices, WorldReducerContext as Context } from './index.js';
 import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
@@ -311,7 +312,29 @@ const moon: SpellBehaviour = {
   },
 };
 
+const ice: SpellBehaviour = {
+  refuse: moment => moment.s.iceTiles(moment.ctx, moment.cast, aimOf(moment.cast), moment.numbers.targets).length ? null : 'No river or lake lies there',
+  release: ({ numbers }) => ({ flightTicks: 2, stayTicks: numbers.durationTicks }),
+  tick(moment) {
+    const { ctx, s, tick, cast, numbers, practise } = moment;
+    if (tick !== cast.impact) return;
+    const subject = writeIce(s.iceTiles(ctx, cast, aimOf(cast), numbers.targets));
+    if (subject === '') { ctx.db.magic_cast.id.update({ ...cast, expires: tick + 1n }); return; }
+    // The state carries people, also after its caster has gone; the cast is what is seen.
+    setSpellState(ctx.db, { subject: `ice:${subject}`, kind: 'ice', spaceId: cast.spaceId, owner: cast.owner, amount: 0, since: tick, until: cast.expires });
+    ctx.db.magic_cast.id.update({ ...cast, subject });
+    practise(['path']);
+  },
+};
+/** Ice that is over goes, and whoever still stood on it swims to the nearest bank. */
+export function meltIce(ctx: Context, s: MagicServices, tick: bigint): void {
+  for (const row of [...ctx.db.spell_state.iter()]) if (row.kind === 'ice' && row.until <= tick) {
+    ctx.db.spell_state.id.delete(row.id);
+    s.swimAshore(ctx, row.spaceId, readIce(row.subject.slice('ice:'.length)));
+  }
+}
+
 /** One behaviour for each kind in `SPELL_KINDS`. */
 export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = {
-  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, charge, moon, blink, home,
+  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, charge, moon, ice, blink, home,
 };

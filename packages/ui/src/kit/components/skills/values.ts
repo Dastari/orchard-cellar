@@ -140,7 +140,8 @@ function spellValue(node: SkillNodeDefinition, { ranks, nodes }: SkillValueConte
   const [capability] = node.capabilities ?? [], trains = capability && spellTrainedBy(spellBook(bootstrapContentRegistry()), capability), words = trains && SPELL_WORDS[trains.number];
   if (!trains) {
     // A spell that no rank makes stronger: how far it reaches.
-    const lesson = capability && [...spellBook(bootstrapContentRegistry()).spells.values()].find(spell => spell.learn.skill === capability && spell.numbers.radiusTiles !== undefined);
+    const lesson = capability && [...spellBook(bootstrapContentRegistry()).spells.values()].find(spell => spell.learn.skill === capability && (spell.spellKind === 'ice' || spell.numbers.radiusTiles !== undefined));
+    if (lesson?.spellKind === 'ice') return { what: 'water it freezes', at: rank => some(rank, () => tiles(lesson.numbers.targets!)) };
     return lesson ? { what: 'your crops within', at: rank => some(rank, () => tiles(lesson.numbers.radiusTiles!)) } : null;
   }
   const { row, number: name, training } = trains, share = training.percent?.[name];

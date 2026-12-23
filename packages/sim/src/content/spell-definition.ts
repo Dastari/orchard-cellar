@@ -40,6 +40,8 @@ export const SPELL_KINDS = {
   charge: ['jars', 'jarTicks'],
   /** Lets every crop of a field give one more, once a season. */
   moon: ['radiusTiles', 'durationTicks'],
+  /** Freezes a path over still fresh water, for whoever walks. */
+  ice: ['targets', 'durationTicks'],
   /** Moves the caster a few tiles at once, as far as the range goes. */
   blink: [],
   /** Takes the caster home to their own hearth. */
@@ -56,7 +58,7 @@ export const SPELL_NUMBERS = [
   /** How long an enemy is held. */ 'holdTicks',
   /** How long an enemy is slowed, and by how much. */ 'slowTicks', 'slowPercent',
   /** How long a fire burns on this. A Plank gives 3000, a Wood 6000. */ 'fuelTicks',
-  /** At most this many enemies, friends or crops (for a storm: this many strikes), and how often one of them may be struck. */ 'targets', 'strikesPerTarget',
+  /** At most this many enemies, friends or crops (for a storm: this many strikes, for a path: this many tiles), and how often one of them may be struck. */ 'targets', 'strikesPerTarget',
   /** 1: fruit trees too. */ 'fruitTrees',
   /** Time between two blows, of a servant or of a standing spell. */ 'strikeEveryTicks',
   /** From the sign of a strike to the strike. */ 'warnTicks',

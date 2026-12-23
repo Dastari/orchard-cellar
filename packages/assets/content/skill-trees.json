@@ -2995,7 +2995,8 @@
           -420
         ],
         "connects": [
-          "magic_rain_frost_shard"
+          "magic_rain_frost_shard",
+          "magic_rain_ice_path"
         ],
         "maxRank": 2,
         "pointCost": 1,
@@ -3146,6 +3147,30 @@
         ],
         "capabilities": [
           "magic_rain_harvest_moon"
+        ]
+      },
+      {
+        "id": "magic_rain_ice_path",
+        "iconAsset": "icon_skill_magic_rain_ice_path",
+        "track": "magic",
+        "name": "Ice Path",
+        "description": "Freezes 5 tiles of a river or a lake in front of you. The path carries you and others for 20 seconds.",
+        "position": [
+          155,
+          -510
+        ],
+        "connects": [
+          "magic_rain_root_snare"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 16,
+        "implemented": true,
+        "prerequisites": [
+          "magic_rain_root_snare"
+        ],
+        "capabilities": [
+          "magic_rain_ice_path"
         ]
       }
     ]
