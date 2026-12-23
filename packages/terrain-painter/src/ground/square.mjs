@@ -1,7 +1,7 @@
 /** The one door for the game and Studio: a map square of 16 x 16 tiles as 512 x 512 px, RGBA bytes. No canvas, no files, no other family. */
 import { ground } from './ground.mjs'; import { T } from './fields.mjs';
 /** Raise this with every change that alters a px. It belongs into the key of a stored picture. */
-export const VERSION = 2, SIDE = 16, NEAR = 5;
+export const VERSION = 3, SIDE = 16, NEAR = 5;
 /** What the painter calls each biome of the map. Forest, highland, ridge and valley get ground of their own (proposal, see Owner Questions#Ground); put 'grass' there to keep today's look. */
 export const BIOME_KIND = { water: 'sea', oasis_water: 'fresh', freshwater: 'fresh', waterfall: 'fresh', beach: 'sand', coastal_cliff: 'sand', desert_shore: 'dsand', plains: 'grass', meadow: 'grass', forest: 'forest', highland: 'heath', ridge: 'heath', valley: 'lush', oasis: 'dry', savanna: 'dry', desert: 'desert', desert_ridge: 'desert', dirt_terrace: 'dirt', dirt_ridge: 'dirt', volcanic_ash: 'ash', cave_floor: 'cave' };
 /**
