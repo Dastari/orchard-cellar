@@ -198,15 +198,20 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   soundsInBackground: false,
 };
 
-function loadSettings(): AudioSettings {
+/** One slider used to rule every sound. Settings saved then keep that loudness for surroundings and menus, so
+ * whoever had turned sounds off stays undisturbed. */
+export function readAudioSettings(saved: string | null): AudioSettings {
   try {
-    const parsed = JSON.parse(localStorage.getItem(AUDIO_SETTINGS_KEY) ?? '') as Partial<AudioSettings>;
+    const parsed = JSON.parse(saved ?? '') as Partial<AudioSettings>;
+    const before = typeof parsed.sfx === 'number' ? parsed.sfx / DEFAULT_AUDIO_SETTINGS.sfx : 1;
+    const split = (bus: 'ambience' | 'interface'): number => typeof parsed[bus] === 'number' ? parsed[bus]
+      : Math.min(1, DEFAULT_AUDIO_SETTINGS[bus] * before);
     return {
       master: typeof parsed.master === 'number' ? parsed.master : DEFAULT_AUDIO_SETTINGS.master,
       music: typeof parsed.music === 'number' ? parsed.music : DEFAULT_AUDIO_SETTINGS.music,
       sfx: typeof parsed.sfx === 'number' ? parsed.sfx : DEFAULT_AUDIO_SETTINGS.sfx,
-      ambience: typeof parsed.ambience === 'number' ? parsed.ambience : DEFAULT_AUDIO_SETTINGS.ambience,
-      interface: typeof parsed.interface === 'number' ? parsed.interface : DEFAULT_AUDIO_SETTINGS.interface,
+      ambience: split('ambience'),
+      interface: split('interface'),
       musicInBackground: typeof parsed.musicInBackground === 'boolean'
         ? parsed.musicInBackground : DEFAULT_AUDIO_SETTINGS.musicInBackground,
       soundsInBackground: typeof parsed.soundsInBackground === 'boolean'
@@ -215,6 +220,10 @@ function loadSettings(): AudioSettings {
   } catch {
     return DEFAULT_AUDIO_SETTINGS;
   }
+}
+
+function loadSettings(): AudioSettings {
+  try { return readAudioSettings(localStorage.getItem(AUDIO_SETTINGS_KEY)); } catch { return DEFAULT_AUDIO_SETTINGS; }
 }
 
 async function loadJson<T>(url: string): Promise<T> {
