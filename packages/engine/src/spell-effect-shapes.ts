@@ -148,3 +148,15 @@ export function fieldArt(id: string, reach: number, state: 'open' | 'hold', fram
     const d = (Math.abs(x) ** 6 + Math.abs(y) ** 6) ** (1 / 6), edge = reach * (state === 'hold' ? 1 : ease(p + 1 / frames)); return d < edge - 7 || d < edge && spellNoise(x * .5, y * .5, 21) > (d - edge + 7) / 7 ? 0 : -1;
   });
 }
+/** One tile of ice on water: a white plate with a blue rim and its own cracks. It grows from the middle, lies, or breaks up. */
+export function plateArt(id: string, tones: Tones, state: 'grow' | 'hold' | 'crack', seed = 5, frames = 7): SpellArt {
+  return art(id, 22, 22, state === 'hold' ? 1 : frames, 11, (x, y, p) => {
+    const d = Math.max(Math.abs(x), Math.abs(y)) + Math.min(Math.abs(x), Math.abs(y)) * .12, reach = 9.4 + (spellNoise(x * .5, y * .5, seed) - .5) * 1.6; if (d > reach * (state === 'grow' ? .25 + ease(p + 1 / frames) * .75 : 1)) return -1;
+    // Floes: the plate comes apart along the same lines that show as veins while it lies.
+    let best = 99, next = 99, cell = 0; for (let k = 0; k < 7; k += 1) { const away = Math.hypot(x - (spellChance(seed, k, 1) - .5) * 17, y - (spellChance(seed, k, 2) - .5) * 17); if (away < best) { next = best; best = away; cell = k; } else if (away < next) next = away; }
+    const gap = next - best, open = p * p * 6;
+    if (state === 'crack') { if (gap < open || p > .7 && spellChance(seed, cell, 3) < (p - .65) * 2.9) return -1; return gap < open + .9 ? tones[0] + 1 : d > reach - 1.2 ? tones[0] + 1 : tones[1] - 1; }
+    if (d > reach - 1.1) return y > 6 ? tones[0] : tones[0] + 1; if (gap < .55) return tones[0] + 2;
+    return Math.abs(x + y * .8 + (spellChance(seed, 9) - .5) * 12) < 1.5 ? tones[1] : spellNoise(x * .22, y * .22, seed + 3) > .55 ? tones[1] - 1 : tones[1] - 2;
+  });
+}

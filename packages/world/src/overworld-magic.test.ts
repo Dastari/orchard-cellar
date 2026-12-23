@@ -16,7 +16,7 @@ import {
 import { SPELL_BEHAVIOURS } from './spell-kinds.js';
 import { interruptMagic, requestMagic, stepMagic } from './overworld-magic.js';
 import type { MagicServices, WorldReducerContext } from './index.js';
-import { enemyHeld, enemyPace, enemySteps, moonlitCrop, throughWard } from './spell-state.js';
+import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, throughWard } from './spell-state.js';
 import { readStrikes } from '@orchard/sim/pixel-magic';
 
 function fixture(ranks: Record<string, number> = {}, more: readonly SpellContentDefinition[] = []) {
@@ -62,6 +62,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const setState = (row: State) => { states.set(row.id, row); return row; };
   const fire = { placeableId: 9n, burningKind: undefined as string | undefined, burnTicksLeft: 0, fuelPermille: 1_000 };
   const sky = { raining: false, moon: true };
+  const iceTiles = vi.fn<MagicServices['iceTiles']>(() => [{ x: 5, y: 2 }, { x: 6, y: 2 }]), swimAshore = vi.fn<MagicServices['swimAshore']>();
   const chargeJars = vi.fn<MagicServices['chargeJars']>(() => ({ standing: 1, filled: [3] }));
   /** The delve run of the caster and that of the enemy. */
   const delve: { caster: { id: bigint } | null; enemy: { runId: bigint } | null } = { caster: null, enemy: null };
@@ -95,7 +96,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
       },
       world_campfire_state: { id: { find: () => null } },
       station_fire: { placeableId: { find: (id: bigint) => id === fire.placeableId ? fire : null, update: (row: object) => Object.assign(fire, row) } },
-      spell_state: { insert: setState, iter: () => states.values(), by_space: { filter: () => states.values() }, id: { find: (id: string) => states.get(id) ?? null, update: setState, delete: (id: string) => states.delete(id) } },
+      spell_state: { insert: setState, iter: () => states.values(), by_space: { filter: (space: number) => [...states.values()].filter(row => row.spaceId === space) }, id: { find: (id: string) => states.get(id) ?? null, update: setState, delete: (id: string) => states.delete(id) } },
       player_stats: identity(stats),
       player_public: identity({ online: true }),
       player_survival: identity({ selectedSlot: 33 }),
@@ -164,7 +165,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     isAuthoredLandmarkPlaceable: () => false,
     rainFallsIn: () => sky.raining,
     moonIsUp: () => sky.moon,
-    chargeJars,
+    chargeJars, iceTiles, swimAshore,
     resourcesNear: () => trees,
     haltEnemy: (_ctx: unknown, id: bigint) => !wardens.has(id),
     pushEnemy,
@@ -205,7 +206,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     damage,
     pushEnemy,
     shakeFruit,
-    chargeJars,
+    chargeJars, iceTiles, swimAshore,
     wardens,
     db: ctx.db,
     /** Teaches a spell out of a book. */
@@ -787,6 +788,28 @@ it('lets a Harvest Moon shine once a season, by night, on the crops that stand t
   expect(() => f.send('harvest_moon')).toThrow('once a season');
   f.clock.authorityTick += BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
   expect(() => f.send('harvest_moon')).not.toThrow();
+});
+it('freezes a path over water for 20 seconds and brings ashore whoever is still on it then', () => {
+  const f = fixture({ ...LATE, magic_rain_ice_path: 1 });
+  f.iceTiles.mockReturnValueOnce([]);
+  expect(() => f.send('ice_path')).toThrow('No river or lake lies there');
+  expect(f.casts.size).toBe(0);
+  f.send('ice_path');
+  f.step(30);
+  const cast = [...f.casts.values()][0]!, now = f.clock.authorityTick;
+  expect(cast.subject).toBe('5:2,6:2');
+  expect(cast.expires - cast.impact).toBe(400n);
+  expect(icePaths(f.db, TOPSIDE_SPACE_ID, now)).toEqual(['5:2,6:2']);
+  expect(icePaths(f.db, 30_001, now)).toEqual([]);
+  // It carries people until the very tick it goes, also when its caster has left.
+  f.step(Number(cast.expires) - 1);
+  expect(icePaths(f.db, TOPSIDE_SPACE_ID, f.clock.authorityTick)).toHaveLength(1);
+  expect(f.swimAshore).not.toHaveBeenCalled();
+  f.step(Number(cast.expires));
+  expect(icePaths(f.db, TOPSIDE_SPACE_ID, f.clock.authorityTick)).toEqual([]);
+  expect(f.swimAshore.mock.calls.map(call => call.slice(1))).toEqual([[TOPSIDE_SPACE_ID, [{ x: 5, y: 2 }, { x: 6, y: 2 }]]]);
+  f.step(Number(cast.expires) + 50);
+  expect(f.swimAshore).toHaveBeenCalledTimes(1);
 });
 it('harms only the undead with Daybreak', () => {
   const f = fixture(LATE); f.know('daybreak');

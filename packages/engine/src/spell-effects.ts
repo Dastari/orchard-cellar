@@ -138,6 +138,10 @@ export interface SpellCellsLayer extends LayerBase {
   readonly life: number;
   /** Repeats until `to`; each time at another spot of the cell. */
   readonly repeat?: number;
+  /** Each cell this many ticks after the one before, instead of all in a jumble. */
+  readonly inTurn?: number;
+  /** Only every other cell: the even or the odd ones, so that neighbours can have art of their own. */
+  readonly half?: 0 | 1;
   /** This many of them on each cell, each in its own time. */
   readonly lanes?: number;
   readonly scatter: number;
@@ -178,6 +182,8 @@ export interface SpellEffect {
   readonly start?: 'tip' | 'caster';
   /** It goes on from one creature to the next: they are the cells of the view. */
   readonly jumps?: boolean;
+  /** It lies on whole tiles, which the cast names one after the other: they are the cells of the view. */
+  readonly tiles?: boolean;
   /** It falls in strikes, each at its own place and time. */
   readonly strikes?: boolean;
   /** Some of it is shown for as long as the row lasts. */
@@ -458,7 +464,8 @@ export class SpellPainter {
   private cells(context: CanvasRenderingContext2D, view: SpellView, layer: SpellCellsLayer, t: number, ramp: SpellRamp, camera: SpellCamera, density: 1 | 2): void {
     const from = layerFrom(view, layer), to = layerTo(view, layer), { repeat, lanes = 1 } = layer, life = layer.life + (layer.span === 'stays' && repeat === undefined ? view.stay : 0);
     for (let n = 0; n < view.cellCount * lanes; n += 1) {
-      const i = n % view.cellCount, wait = from + spellChance(view.id, n, 31) * layer.stagger, turn = repeat === undefined ? 0 : Math.floor((t - wait) / repeat); if (t < wait || turn < 0) continue;
+      const i = n % view.cellCount; if (layer.half !== undefined && i % 2 !== layer.half) continue;
+      const wait = from + (layer.inTurn === undefined ? spellChance(view.id, n, 31) * layer.stagger : i * layer.inTurn), turn = repeat === undefined ? 0 : Math.floor((t - wait) / repeat); if (t < wait || turn < 0) continue;
       const born = wait + turn * (repeat ?? 0), age = (t - born) / life; if (age >= 1 || born + life > to + .001) continue;
       const x = view.cells[i * 2]! + (spellChance(view.id + turn, n, 32) - .5) * layer.scatter + (layer.dx ?? 0), y = view.cells[i * 2 + 1]! + (spellChance(view.id + turn, n, 33) - .5) * layer.scatter + (layer.dy ?? 0);
       this.draw(context, layer.art, ramp, age * layer.art.frames, x, y, camera, density);

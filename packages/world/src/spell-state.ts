@@ -6,7 +6,7 @@ import type { WorldReducerContext as Context } from './index.js';
  * One row per subject and kind, public, so that every viewer sees it without following the cast that made it. A new
  * one takes the place of the old. The painter of a kind is in the engine's `SPELL_STATE_EFFECTS`.
  */
-export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'felled', 'warded', 'moonlit'] as const;
+export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'felled', 'warded', 'moonlit', 'ice'] as const;
 export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
 export const spell_state = table(
   {
@@ -17,7 +17,7 @@ export const spell_state = table(
     /** `subject|kind` */
     id: t.string().primaryKey(),
     spaceId: t.u16(),
-    /** `npc:12`, `player:<identity>`, `object:7` or `field:<space>:<tileX>:<tileY>`. */
+    /** `npc:12`, `player:<identity>`, `object:7`, `field:<space>:<tileX>:<tileY>` or `ice:<tileX>:<tileY>,...`. */
     subject: t.string(),
     kind: t.string(),
     /** What the kind counts: percent slower, hundredths of Health still to come, or of the damage a ward still takes; for a field, its reach in tiles. */
@@ -68,6 +68,11 @@ export function moonlitCrop(db: Db, crop: { readonly spaceId: number; readonly t
     const [, , x, y] = row.subject.split(':').map(Number);
     return Math.abs(crop.tileX - x!) <= row.amount && Math.abs(crop.tileY - y!) <= row.amount;
   });
+}
+
+/** The frozen paths of a place, each as its list of tiles. */
+export function icePaths(db: Db, spaceId: number, tick: bigint): string[] {
+  return [...db.spell_state.by_space.filter(spaceId)].filter(row => row.kind === 'ice' && row.until > tick).map(row => row.subject.slice('ice:'.length));
 }
 
 /** How fast an enemy still moves, in percent. */

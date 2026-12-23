@@ -6,7 +6,7 @@ import {
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
 import { ensureLearnedSpells, FIRST_PRIMER, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
-import { SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
+import { meltIce, SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
 import { endSpellStates } from './spell-state.js';
 import { checkTarget, chooseTarget, type Refusal } from './spell-targets.js';
 
@@ -285,6 +285,7 @@ function stepCharge(moment: SpellMoment): void {
 }
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;
+  meltIce(ctx, s, tick);
   if (tick % 20n === 0n) endSpellStates(ctx.db, tick);
   for (const { id } of [...casts.iter()]) {
     // An earlier cast of this tick may have ended this one.

@@ -570,6 +570,49 @@
     }
   },
   {
+    "id": "spell:ice_path",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Ice Path",
+    "road": "rain",
+    "order": 345,
+    "icon": "magic_rain_ice_path",
+    "spellKind": "ice",
+    "target": {
+      "kind": "direction",
+      "range": 80,
+      "prompt": "the water you want to cross"
+    },
+    "price": {
+      "manaCenti": 2500
+    },
+    "castTicks": 12,
+    "cooldownTicks": 200,
+    "recoveryTicks": 5,
+    "numbers": {
+      "targets": 5,
+      "durationTicks": 400
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "practice": 20,
+    "budget": "help",
+    "effect": "ice_path",
+    "sounds": {
+      "impact": "spell_ice_path"
+    },
+    "learn": {
+      "skill": "magic_rain_ice_path"
+    }
+  },
+  {
     "id": "spell:kindle",
     "kind": "spell",
     "schemaVersion": 1,
