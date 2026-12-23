@@ -873,6 +873,40 @@
     }
   },
   {
+    "id": "object:cinder_anvil",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Anvil",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_anvil",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:cinder_ash_cart",
     "kind": "object",
     "schemaVersion": 1,
@@ -965,6 +999,130 @@
           ]
         ],
         "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_basalt_pillar_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Pillar with a Fire Bowl",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_basalt_pillar_1",
+        "animationByState": {
+          "default": "burn"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          255,
+          150,
+          70
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 2600,
+        "profile": "flicker",
+        "offsetY": -48
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_basalt_pillar_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Second Basalt Pillar with a Fire Bowl",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_basalt_pillar_2",
+        "animationByState": {
+          "default": "burn"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          255,
+          150,
+          70
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 2600,
+        "profile": "flicker",
+        "offsetY": -48
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_blade",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blade in the Ash",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_blade",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
         "occludesLight": false
       },
       "lighting": {
@@ -1088,6 +1246,40 @@
     }
   },
   {
+    "id": "object:cinder_chain",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chain between Two Posts",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_chain",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:cinder_columns_1",
     "kind": "object",
     "schemaVersion": 1,
@@ -1101,6 +1293,153 @@
       },
       "sprite": {
         "asset": "prop_cinder_columns_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_columns_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tall Basalt Columns",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_columns_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_columns_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Basalt Columns",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_columns_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_crucible",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Crucible",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_crucible",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          255,
+          150,
+          70
+        ],
+        "radiusTiles": 7,
+        "intensityPerMille": 2600,
+        "profile": "steady",
+        "offsetY": -26
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_door_burnt",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Burnt Red Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_door_burnt",
         "animationByState": {
           "default": "base"
         }
@@ -1156,6 +1495,368 @@
     }
   },
   {
+    "id": "object:cinder_door_hand",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Yellow Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_door_hand",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_door_moon",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Burnt White Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_door_moon",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_door_ring",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Violet Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_door_ring",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_door_sun",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_door_sun",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_door_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_door_tree",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_founder_broken",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Broken Statue of a Founder",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_founder_broken",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_founder_statue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Statue of a Founder",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_founder_statue",
+        "animationByState": {
+          "default": "burn"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          255,
+          150,
+          70
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1800,
+        "profile": "flicker",
+        "offsetY": -48
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_founders_keep",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Founders' Keep",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_founders_keep",
+        "animationByState": {
+          "default": "burn"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          255,
+          150,
+          70
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 2600,
+        "profile": "flicker",
+        "offsetY": 0
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_gate_deck",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bridge of Basalt Slabs",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_gate_deck",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_gutter",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pouring Gutter",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_gutter",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:cinder_iron_post",
     "kind": "object",
     "schemaVersion": 1,
@@ -1196,6 +1897,51 @@
       "lighting": {
         "receivesGlobal": true,
         "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_key_mould",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mould of a Great Key",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_key_mould",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          255,
+          150,
+          70
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 1800,
+        "profile": "steady",
+        "offsetY": 0
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
         "occludesLight": false
       }
     }
@@ -1395,6 +2141,40 @@
       },
       "sprite": {
         "asset": "prop_cinder_shore_crates",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_slag_heap",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Heap of Slag",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_slag_heap",
         "animationByState": {
           "default": "base"
         }
