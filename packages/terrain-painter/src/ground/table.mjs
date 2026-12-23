@@ -10,6 +10,7 @@
  *   first    grounds that run ahead where the land thins out into another, thinnest first. Where nothing is said the main one does
  *   looks    whose paths a land without its own takes
  *   sets     houses, camp, furniture and old buildings; page: the wiki page
+ *   belt     width of its belt where a map does not say (else USUAL in meet.mjs)
  *   draft    the owner has not said yes to this land yet: not for a map that players see
  * Every ground carries feet. Every water is closed. The order of the lands is the order of the brushes.
  */
@@ -39,7 +40,7 @@ export const TABLE = {
     grounds: [['shroom', 'Purple turf', .66], ['threads', 'Threads', .22], ['spore', 'Spore ground', .12]],
     bank: { any: 'threads' }, paths: [['mushroom.dirt', 'Spore path', 'path'], ['mushroom.road', 'Cart road', 'road'], ['mushroom.cobble', 'Cobbles', 'square'], ['mushroom.track', 'Worn track', 'track'], ['mushroom.brick', 'Brick', 'special'], ['mushroom.paved', 'Pale slabs', 'special']],
     waters: [['glow', 'Glowing water']], rocks: ['mushroom'], woods: ['mushroom'], trees: [['capflat', .6], ['capbell', .4]],
-    plants: wild('mushroom', [[0, 'Puffballs', .6], [1, 'Small caps', 1.6], [2, 'Glowing caps', .8], [3, 'Swollen boulder', .4], [4, 'Log with spores', .3], [5, 'Glowing flowers', 1]]), small: [], first: ['threads', 'spore'], sets: { houses: 'shroom-cap', furniture: 'shroom-cap', old: 'shroom-old' }, page: 'World/Biomes/Purple Mushrooms' },
+    plants: wild('mushroom', [[0, 'Puffballs', .6], [1, 'Small caps', 1.6], [2, 'Glowing caps', .8], [3, 'Swollen boulder', .4], [4, 'Log with spores', .3], [5, 'Glowing flowers', 1]]), small: [], first: ['threads', 'spore'], sets: { old: 'pale-house' }, page: 'World/Biomes/Purple Mushrooms' },
   desert: { name: 'Desert',
     grounds: [['desert', 'Sand', .68], ['dunes', 'Dunes', .22], ['gravel', 'Gravel', .1], ['clay', 'Cracked clay', 0, 'dry river beds'], ['dry', 'Dry grass', 0, 'beside water and in hollows'], ['beach', 'Beach', 0, 'beside the sea']],
     bank: { sea: 'beach', oasis: 'dry', fresh: 'dry' }, paths: [['desert.track', 'Camel track', 'path'], ['desert.road', 'Sand road', 'road'], ['desert.dirt', 'Trodden clay', 'square'], ['desert.cobble', 'Sandstone setts', 'special'], ['desert.brick', 'Clay brick', 'special'], ['desert.paved', 'Sandstone slabs', 'special']],
@@ -55,13 +56,13 @@ export const TABLE = {
   cave: { name: 'Cave', looks: 'green', grounds: [['cave', 'Cave floor', 1]], bank: {}, paths: [['green.track', 'Worn track', 'path'], ['green.dirt', 'Dirt path', 'road'], ['green.cobble', 'Cobbles', 'square']], waters: [['fresh', 'Cave water']], rocks: ['cave'], woods: [], trees: [], plants: [], small: [], first: [], page: 'Roadmap/Ground and Sunken Areas' },
   ethereal: { name: 'Ethereal land', draft: true,
     grounds: [['paleturf', 'Pale turf', .74], ['silvermoss', 'Silver moss', .14], ['strands', 'Violet strands', .12], ['deepturf', 'Dark turf', 0, 'under trees'], ['moonsand', 'Pale shore', 0, 'beside water']],
-    bank: { any: 'moonsand' }, paths: [['ethereal.track', 'Worn track', 'path'], ['ethereal.dirt', 'Moss path', 'road'], ['ethereal.paved', 'Pale slabs', 'square'], ['ethereal.cobble', 'Pale cobbles', 'special'], ['ethereal.brick', 'Pale setts', 'special']],
+    bank: { any: 'moonsand' }, paths: [['ethereal.paved', 'Pale slabs', 'path'], ['ethereal.track', 'Worn track', 'track'], ['ethereal.dirt', 'Moss path', 'road'], ['ethereal.cobble', 'Pale cobbles', 'special'], ['ethereal.brick', 'Pale setts', 'special']],
     waters: [['clear', 'Clear water']], rocks: ['hither'], woods: ['ethereal'], trees: [],
     plants: [['pair_bells', 'Pair bells', 1.6], ['lamp_reed', 'Lamp reed', 1.4, 'beside water'], ['silver_fern', 'Silver fern', 1.2, 'under trees'], ['tall_strands', 'Tall strands', 1, 'violet strands'], ['stepping_lily', 'Stepping lily', .6, 'on water']], small: [['pale_pebbles', 'Pale pebbles', 1, 'pale shore']], first: ['silvermoss'], sets: { houses: 'twain', furniture: 'twain', old: 'twain' }, page: 'World/Biomes/Ethereal Land' },
-  crystal: { name: 'Crystal place', draft: true, looks: 'ethereal', grounds: [['glass', 'Dark glass', 1], ['glassheart', 'Violet heart', 0, 'round the still pool']], bank: { any: 'glassheart' }, paths: [['ethereal.track', 'Worn track', 'path']], waters: [['still', 'Still pool']], rocks: ['clamour'], woods: [], trees: [], plants: [], small: [['needles', 'Crystal needles', 1]], first: [], sets: { old: 'clamour' }, page: 'World/Biomes/Crystal Land' },
+  crystal: { name: 'Crystal place', draft: true, looks: 'ethereal', belt: 8, grounds: [['glass', 'Dark glass', 1], ['glassheart', 'Violet heart', 0, 'round the still pool']], bank: { any: 'glassheart' }, paths: [['ethereal.track', 'Worn track', 'path']], waters: [['still', 'Still pool']], rocks: ['clamour'], woods: [], trees: [], plants: [], small: [['needles', 'Crystal needles', 1]], first: [], sets: { old: 'clamour' }, page: 'World/Biomes/Crystal Land' },
   desolate: { name: 'Desolate land', draft: true,
     grounds: [['sedge', 'Dead sedge', .6], ['mire', 'Black mire', .28], ['hump', 'Dry hump', .12], ['deadfloor', 'Dead wood floor', 0, 'under trees']],
-    bank: { any: 'mire' }, paths: [['desolate.track', 'Worn track', 'path'], ['desolate.dirt', 'Dry path', 'road'], ['desolate.paved', 'Sunk slabs', 'square'], ['desolate.cobble', 'Dark cobbles', 'special'], ['desolate.brick', 'Dark setts', 'special']],
+    bank: { any: 'mire' }, paths: [['desolate.paved', 'Sunk slabs', 'path'], ['desolate.track', 'Worn track', 'track'], ['desolate.dirt', 'Dry path', 'road'], ['desolate.cobble', 'Dark cobbles', 'special'], ['desolate.brick', 'Dark setts', 'special']],
     waters: [['boghole', 'Black water']], rocks: ['yonder'], woods: ['dead'], trees: [],
     plants: [['graveroot', 'Graveroot', .5], ['tall_sedge', 'Tall sedge', 1.6], ['grey_bulrush', 'Grey bulrush', 1.2, 'beside water'], ['black_toadstools', 'Black toadstools', .6], ['white_flower', 'White flower', 0, 'one, where somebody is remembered']], small: [['dark_pebbles', 'Dark pebbles', 1, 'mire']], first: ['sedge'], sets: { houses: 'waste', old: 'twain' }, page: 'World/Biomes/Desolate Land' },
 };

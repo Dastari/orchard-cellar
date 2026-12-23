@@ -24,6 +24,8 @@ export interface LandRow {
   /** The land whose paths it takes when it has none of its own. */
   readonly looks?: string;
   readonly sets?: Readonly<Record<string, string>>;
+  /** Width of its belt where a map does not say, else `USUAL_BELT`. */
+  readonly belt?: number;
   /** The owner has not said yes to this land yet: not for a map that players see. */
   readonly draft?: true;
   /** Its page in the wiki. */

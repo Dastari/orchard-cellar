@@ -16,7 +16,7 @@ const RING = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -
  */
 export function meet(M) {
   const land = once((x, y) => { const k = M.land(x, y); if (!TABLE[k]) throw new Error('unknown_land:' + k); return k; }), wetAt = (x, y) => M.water?.(x, y) ?? null, only = new Map(LAND_NAMES.map(k => [k, Object.freeze([{ land: k, share: 1 }])]));
-  const mix = once((x, y) => { const own = land(x, y), w = Math.min(WIDEST, Math.max(0, M.belt?.(x, y) ?? USUAL)); if (w <= 0) return only.get(own); const far = new Map(); let edge = 99;
+  const mix = once((x, y) => { const own = land(x, y), w = Math.min(WIDEST, Math.max(0, M.belt?.(x, y) ?? TABLE[own].belt ?? USUAL)); if (w <= 0) return only.get(own); const far = new Map(); let edge = 99;
     for (const [a, b, d] of NEAR) { if (d >= w / 2) break; const k = land(x + a, y + b); if (k !== own) { if (edge > 98) edge = d; if (!far.has(k)) far.set(k, d); } } if (!far.size) return only.get(own);
     const L = [{ land: own, share: .5 + edge / w }]; for (const [k, d] of far) L.push({ land: k, share: .5 - d / w }); const sum = L.reduce((s, e) => s + e.share, 0); for (const e of L) e.share /= sum; return L.sort((p, q) => q.share - p.share || LAND_NAMES.indexOf(p.land) - LAND_NAMES.indexOf(q.land)); });
   const first = once((x, y) => choose(mix(x, y), x, y).land), pick = (x, y) => { const k = settledLand(mix, x, y, first); return mix(x, y).find(e => e.land === k); }, /** A path changes its stones once and not in crumbs. */ along = once((x, y) => choose(mix(x, y), x, y, .7, 5).land);
