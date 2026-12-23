@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "c8759378",
-  "definitionCount": 2004,
+  "contentHash": "731201f0",
+  "definitionCount": 2006,
   "kindCounts": {
     "item": 774,
     "recipe": 460,
@@ -23,7 +23,7 @@
     "space": 22,
     "skill_tree": 5,
     "effect": 5,
-    "statistic": 88,
+    "statistic": 90,
     "upgrade": 12,
     "balance_group": 1,
     "resource": 30,

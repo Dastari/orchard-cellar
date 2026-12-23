@@ -118,7 +118,11 @@ function checkGoal(goal: QuestGoal, world: QuestCheckWorld, add: Add, where: Whe
     else if (world.obtainable?.(itemKind) === false) add({ code: 'impossible_goal', ...where, message: `nobody can get ${itemKind}` });
   }
   if (goal.ownResource !== undefined && (goal.kind !== 'statistic' || goal.subjectKind !== goal.ownResource.itemKind)) add({ code: 'invalid_goal', ...where, message: 'has a resource of its own, but does not count what it gives' });
-  if (goal.kind === 'talk') for (const npcId of goal.npcIds) {
+  if (goal.kind === 'give') {
+    if (world.has?.('item', goal.itemKind) === false) add({ code: 'missing_reference', ...where, message: `asks for item ${goal.itemKind}, which is not there` });
+    else if (world.obtainable?.(goal.itemKind) === false) add({ code: 'impossible_goal', ...where, message: `nobody can get ${goal.itemKind}` });
+  }
+  if (goal.kind === 'talk' || goal.kind === 'give') for (const npcId of goal.npcIds) {
     if (world.has?.('npc', npcId.toString()) === false) add({ code: 'missing_reference', ...where, message: `asks for person ${npcId}, who is not there` });
   }
   const counter = goal.kind === 'statistic' ? goal : goal.kind === 'action' ? { statisticKind: 'quest_actions', subjectKind: goal.actionKind } : null;
