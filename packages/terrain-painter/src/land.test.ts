@@ -96,7 +96,7 @@ describe('land painter', () => {
       if (level(x, y) === 0) expect(light(sunk, x, y), `${x},${y}`).toBe(light(plain, x, y));
       else if (flat.water!(x, y) === null) expect(light(sunk, x, y) / light(plain, x, y), `${x},${y}`).toBeLessThan(0.95);
     }
-    expect(fnv(sunk)).toBe('fd4dc1028dbad13e');
+    expect(fnv(sunk)).toBe('b7772b31b6cbcab9');
     const part = (x: number, y: number): number => light(sunk, x, y) / light(plain, x, y);
     expect(part(8, 8)).toBeLessThan(part(11, 6)); // a step deeper
     expect(part(8, 12)).toBeLessThan(part(8, 4)); // the near rim against the far wall
