@@ -434,6 +434,7 @@ import {
   npcFacingTowardPoint,
   stepWanderingNpc,
   stepNpcTowardPoint,
+  stairPacedPosition,
   runtimeStepAmbientWildlife,
   runtimeStepPanickedWildlife,
   runtimeKnockbackWildlife,
@@ -24337,9 +24338,9 @@ function moveOutdoorNpc(ctx:WorldReducerContext,npc:WorldNpcRow,target:{x:number
   policy:CombatRegionPolicy,collision:CollisionMap,tick:bigint,activity:string,speedPermille=1000):boolean {
   const stepped=stepNpcTowardPoint({id:npc.id,position:npc,home:{x:npc.homeX,y:npc.homeY},facing:parseNpcFacing(npc.facing),
     moving:npc.moving,wanderDirection:null,nextDecisionTick:Number(npc.nextDecisionTick)},target,Number(tick),collision,TILE_SIZE_FIXED*.1);
-  const distance=hearthEnemyStepDistance(tick,speedPermille),baseStep=FIXED_UNITS_PER_PIXEL/2;
-  const candidate={x:npc.x+Math.round((stepped.position.x-npc.x)*distance/baseStep),
-    y:npc.y+Math.round((stepped.position.y-npc.y)*distance/baseStep)};
+  const distance=hearthEnemyStepDistance(tick,speedPermille);
+  const candidate=stairPacedPosition(npc,{x:npc.x+Math.sign(stepped.position.x-npc.x)*distance,
+    y:npc.y+Math.sign(stepped.position.y-npc.y)*distance},collision);
   if(!outdoorMovementAllowed(policy,definition,npc,candidate,collision))return false;
   updateWorldNpc(ctx,{...npc,x:candidate.x,y:candidate.y,chunkX:chunkAt(candidate.x),chunkY:chunkAt(candidate.y),
     facing:stepped.facing,moving:stepped.moving,wanderDirection:activity,authorityTick:tick});
