@@ -6,7 +6,7 @@
  * For every name with a machine drawing it writes `props/automation_<name>.sprite.json`, and for every name with an
  * icon `props/item_<name>.sprite.json`: the drawing at half size in its own colours, for screens that show the native
  * art. The drawing itself goes beside it as detail art. A `machine` row names both in its `look`.
- * `lodestone`, `lodestone_sand` and so on come from the spellbook's folder and become `props/prop_<name>`.
+ * `storm_jar` comes from the spellbook's folder with a small icon of its own. `lodestone`, `lodestone_sand` and so on come from the spellbook's folder and become `props/prop_<name>`.
  */
 import { existsSync } from 'node:fs';
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
@@ -27,6 +27,7 @@ interface Drawing {
   readonly fps?: number | Readonly<Record<string, number>>;
 }
 
+const ICON: Drawing = { size: [16, 16], anchor: [8, 14], frames: { base: 1 } };
 const [folder, ...names] = process.argv.slice(2);
 if (folder === undefined || names.length === 0) throw new Error('Usage: import:machines -- <art/hd folder> <name>...');
 const art = resolve(folder), characters = Object.keys((await loadPalette()).colors);
@@ -78,7 +79,8 @@ const half = (read: SpellbookDrawing): Drawing => ({ size: [read.width / 2, read
   fps: Object.fromEntries(Object.entries(read.ms).map(([animation, ms]) => [animation, Math.round(1000 / ms)])) });
 
 async function add(asset: string, source: string, detail: string, settings: (drawing: Drawing) => Record<string, unknown>): Promise<void> {
-  const read = JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing | SpellbookDrawing, drawing = 'size' in read ? read : half(read);
+  // An icon of the trades has no notes beside it: all icons have one size.
+  const read = existsSync(`${source}.json`) ? JSON.parse(await readFile(`${source}.json`, 'utf8')) as Drawing | SpellbookDrawing : ICON, drawing = 'size' in read ? read : half(read);
   const cells = await frames(`${source}.hd2.png`, drawing), { named, sourcePalette } = palette(Object.values(cells).flat()), [width] = drawing.size;
   const grid = ({ rgba, height }: Cell): PixelGrid => Array.from({ length: height }, (_, y) =>
     Array.from(rgba.subarray(y * width, (y + 1) * width), (colour) => named.get(colour) ?? '.').join(''));
@@ -107,10 +109,21 @@ for (const name of names) {
     await add(`prop_${name}`, join(art, 'out/spellbook', name), 'structures', () => ({ tags: ['magic'], placement: { ...placement, footprint: [3, 1], blocksMovement: true } }));
     continue;
   }
-  const machine = join(art, 'out/supply/new', name), icon = join(art, 'out/icons/new', `item_${name}`);
-  const found = [`${machine}.json`, `${icon}.json`].map((path) => existsSync(path));
+  if (name === 'storm_jar') {
+    for (const part of ['automation_storm_jar', 'automation_storm_jar_icon']) await add(part, join(art, 'out/spellbook/new', part), 'machines', () => ({
+      placement: { ...placement, footprint: [1, 1], blocksMovement: !part.endsWith('_icon') },
+    }));
+    continue;
+  }
+  // The stations of the five trades lie in a folder of their own.
+  const first = (...paths: string[]) => paths.find((path) => existsSync(`${path}.hd2.png`)) ?? paths[0]!;
+  const machine = first(join(art, 'out/supply/new', name), join(art, 'out/trades', name)), icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/trades', `icon_${name}`));
+  const found = [machine, icon].map((path) => existsSync(`${path}.hd2.png`));
   if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);
-  if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint }) => ({
+  // A station of a trade is placed by its left tile, a machine of a workshop by the middle of its ground.
+  const placed = machine.includes('/trades/');
+  if (found[0]) await add(`automation_${name}`, machine, 'machines', ({ footprint, anchor: [x, y] }) => ({
+    ...(placed ? { anchor: [x - ((footprint?.[0] ?? 1) - 1) * 8, y] } : {}),
     placement: { ...placement, footprint, blocksMovement: true },
   }));
   if (found[1]) await add(`item_${name}`, icon, 'icons', () => ({

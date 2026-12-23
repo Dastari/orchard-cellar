@@ -6,7 +6,7 @@ import type { ContentRegistry } from '../content/registry.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import { fuelBurnTicks } from '../station-fire.js';
 import {
-  STEP_TICKS, bootstrapMachineCatalogue, command, createWorks, emptyMachine, footprint, jobOf, key, machineCatalogue, machineView, missingFor, readWorks, run,
+  STEP_TICKS, bootstrapMachineCatalogue, chargeJar, command, createWorks, emptyMachine, footprint, jobOf, key, machineCatalogue, machineView, missingFor, readWorks, run,
   step, total, writeWorks, type Command, type Direction, type Machine, type Plan, type Site, type Works,
 } from './index.js';
 
@@ -167,6 +167,35 @@ describe('machines from content', () => {
     w.machines[0]!.input = [{ kind: 'wood', count: 1 }];
     expect(state(w, 1)).toBe('working');
     expect(steps(w, 9).machines[0]!.state).toBe('output_full');
+  });
+
+  it('turns a machine out of a storm jar until the charge is used up, and only while it is needed', () => {
+    let w = build(['storm_jar', 2, 2], ['mill', 3, 2]);
+    const jar = () => w.machines[0]!, mill = () => w.machines[1]!;
+    const view = () => { const at = machineView(w, 1, machines); return at && [at.state, at.charge]; };
+    w = steps(w, 1);
+    expect(view()).toEqual(['no_charge', { leftTicks: 0, totalTicks: 1800 }]);
+    w = chargeJar(w, 1, 60, machines)!;
+    // Nothing to turn: it keeps what it holds.
+    w = steps(w, 50);
+    expect(view()?.[1]).toEqual({ leftTicks: 60, totalTicks: 1800 });
+    mill().input = [{ kind: 'wood', count: 10 }];
+    w = steps(w, 10);
+    expect([jar().state, mill().state, mill().power]).toEqual(['working', 'working', 2]);
+    expect(view()?.[1]).toEqual({ leftTicks: 60 - 10 * STEP_TICKS, totalTicks: 1800 });
+    // A lesser charge changes nothing, a greater one fills it up to what the glass holds.
+    expect(chargeJar(w, 1, 20, machines)).toBeNull();
+    expect(chargeJar(w, 2, 60, machines)).toBeNull();
+    expect(readWorks(writeWorks(chargeJar(w, 1, 5000, machines)!), machines, 0).machines[0]!.burning?.left).toBe(1800 * 1000);
+    w = steps(w, 60 / STEP_TICKS);
+    expect([jar().state, jar().burning, mill().state]).toEqual(['no_charge', null, 'no_power']);
+  });
+
+  it('spares a storm jar as long as a water wheel turns enough', () => {
+    let w = build(['waterwheel', 1, 1], ['mill', 2, 1], ['storm_jar', 3, 1]);
+    w.machines[1]!.input = [{ kind: 'wood', count: 10 }];
+    w = steps(chargeJar(w, 3, 600, machines)!, 20);
+    expect([w.machines[1]!.state, w.machines[2]!.burning?.left]).toEqual(['working', 600 * 1000]);
   });
 
   it('keeps a machine whose row is gone, with everything in it, and lets the goods be taken out', () => {

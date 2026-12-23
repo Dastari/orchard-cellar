@@ -5,20 +5,19 @@ import type { SpellEffect, SpellRamp } from './spell-effects.js';
 
 /** The spells of the roads Fire, Storm, Rain and Light that come after the first three, and what spells leave on someone. */
 const { fire: FIRE, water: WATER, bolt: BOLT, ice: ICE, rime: RIME, scar: SCAR, mend: MEND, leaf: LEAF } = SPELL_RAMPS;
-const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, ICE_LIGHT = [150, 216, 255] as const, MEND_LIGHT = [255, 236, 176] as const;
+export const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, ICE_LIGHT = [150, 216, 255] as const, MEND_LIGHT = [255, 236, 176] as const;
 /** A player's soles lie this far above the anchor that a spell is aimed at. */
-const SOLES = -8;
-const effect = (id: string, ramp: SpellRamp, after: number, layers: SpellEffect['layers'], lights: SpellEffect['lights'], more: Partial<SpellEffect> = {}): SpellEffect => ({ id, ramp, path: 'straight', aimLift: 8, after, layers, lights, ...more });
+export const SOLES = -8;
+export const effect = (id: string, ramp: SpellRamp, after: number, layers: SpellEffect['layers'], lights: SpellEffect['lights'], more: Partial<SpellEffect> = {}): SpellEffect => ({ id, ramp, path: 'straight', aimLift: 8, after, layers, lights, ...more });
 /** Broken off: the seed goes out and its sparks fall. */
 const choke = (id: string, tones: readonly [number, number]): SpellEffect['layers'] => [
   { kind: 'sprite', phase: 'cancel', at: 'tip', depth: 'front', art: puffArt(`${id}-choke`, 3, tones, 5, 73), to: 5 },
   { kind: 'motes', phase: 'cancel', at: 'tip', depth: 'front', count: 8, life: 11, burst: true, radius: [1, 7], rise: -9, sway: 2, tone: [tones[1], tones[0]], size: [1.5, .5] }];
 /** Gathering at the tip: motes that are drawn in and a seed that swells. */
-const gather = (id: string, tones: readonly [number, number], size = 2.8, swirl = .5): SpellEffect['layers'] => [
+export const gather = (id: string, tones: readonly [number, number], size = 2.8, swirl = .5): SpellEffect['layers'] => [
   { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 12, life: 5, radius: [15, 1], swirl, tone: [Math.max(1, tones[0]), tones[1]], size: [1, 1.5], decorative: true },
   { kind: 'sprite', phase: 'charge', at: 'tip', depth: 'front', art: orbArt(`${id}-seed`, size, tones, .9, 4, 71), every: 1.2 }, ...choke(id, tones)];
-const glow = (colour: SpellEffect['lights'][number]['colour'], tiles = 3): SpellEffect['lights'][number] => ({ phase: 'charge', at: 'tip', colour, tiles, curve: [0, .2, 6, .95], flicker: .08 });
-
+export const glow = (colour: SpellEffect['lights'][number]['colour'], tiles = 3): SpellEffect['lights'][number] => ({ phase: 'charge', at: 'tip', colour, tiles, curve: [0, .2, 6, .95, 400, .95], flicker: .08 });
 
 export const kindle = effect('kindle', FIRE, 60, [...gather('kindle', [1, 7], 2.2),
   { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('kindle-release', 7, [2, 7], 4), to: 4 },
@@ -31,10 +30,10 @@ export const kindle = effect('kindle', FIRE, 60, [...gather('kindle', [1, 7], 2.
   { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', count: 8, life: 18, from: 6, to: 54, radius: [1, 6], squash: .5, rise: 26, sway: 3, tone: [5, 1], size: [1, .5], decorative: true },
 ], [glow(FIRE_LIGHT, 3), { phase: 'flight', at: 'head', colour: FIRE_LIGHT, tiles: 3.4, curve: [0, 1, 60, 1] }, { phase: 'impact', at: 'aim', colour: FIRE_LIGHT, tiles: 5.6, curve: [0, 1.5, 4, 1.2, 16, .7, 40, 0], flicker: .1 }], { aimLift: 4, aim: 'point' });
 
-const crackle = (id: string): SpellEffect['layers'] => [
+export const crackle = (id: string): SpellEffect['layers'] => [
   { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 9, life: 3, radius: [3, 13], tone: [4, 1], size: [1, .5], look: 'star', decorative: true },
   { kind: 'sprite', phase: 'charge', at: 'tip', depth: 'front', art: orbArt(`${id}-seed`, 2.5, [1, 4], 2, 4, 111), every: 1 }, ...choke(id, [1, 4])];
-const struck = (from: number, cells: boolean): SpellEffect['layers'] => [
+export const struck = (from: number, cells: boolean): SpellEffect['layers'] => [
   { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', cells, count: cells ? 26 : 15, life: 11, burst: true, from, radius: [2, 17], squash: .7, hop: 7, rise: -5, tone: [4, 1], size: [1.5, .5] }];
 
 export const spark = effect('spark', BOLT, 70, [...crackle('spark'),
@@ -79,10 +78,10 @@ export const quicken = effect('quicken', LEAF, 60, [...gather('quicken', [1, 5],
   { kind: 'cells', phase: 'impact', at: 'ground', depth: 'behind', art: sproutArt('quicken-back', 21, [0, 5], 14, 5), stagger: 8, life: 34, scatter: 0, dx: 4, dy: 3, from: 1, lit: true },
   { kind: 'cells', phase: 'impact', at: 'ground', depth: 'front', art: sproutArt('quicken-front', 17, [0, 5], 14, 2), stagger: 8, life: 30, scatter: 0, dx: -4, dy: 6, from: 3, lit: true },
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', cells: true, count: 16, life: 20, from: 6, to: 44, radius: [2, 9], squash: .5, rise: 22, sway: 3, tone: [5, 2], size: [1.5, .5], lit: true },
-], [{ phase: 'charge', at: 'tip', colour: [214, 240, 160], tiles: 2.4, curve: [0, .1, 12, .7] }, { phase: 'impact', at: 'ground', dy: -8, colour: [220, 240, 166], tiles: 3.4, curve: [0, 0, 6, .7, 24, .5, 44, 0] }], { aimLift: 4, aim: 'area' });
+], [{ phase: 'charge', at: 'tip', colour: [214, 240, 160], tiles: 2.4, curve: [0, .1, 12, .7, 400, .7] }, { phase: 'impact', at: 'ground', dy: -8, colour: [220, 240, 166], tiles: 3.4, curve: [0, 0, 6, .7, 24, .5, 44, 0] }], { aimLift: 4, aim: 'area' });
 
 // ---- what stays on someone: `caster` is the ground under them ----
-const state = (id: string, ramp: SpellEffect['ramp'], layers: SpellEffect['layers'], lights: SpellEffect['lights'] = []): SpellEffect => ({ id, ramp, path: 'none', aimLift: 0, after: Number.POSITIVE_INFINITY, layers, lights });
+export const state = (id: string, ramp: SpellEffect['ramp'], layers: SpellEffect['layers'], lights: SpellEffect['lights'] = []): SpellEffect => ({ id, ramp, path: 'none', aimLift: 0, after: Number.POSITIVE_INFINITY, layers, lights });
 export const wet = state('wet', WATER, [
   { kind: 'motes', phase: 'impact', at: 'caster', depth: 'front', dy: -13, count: 6, life: 11, radius: [4, 7], squash: .6, rise: -12, tone: [5, 3], size: [1.5, 1], lit: true },
   { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'ground', art: ringArt('wet-ring', 9, [1, 5], 12, .8, .45), every: 2 },

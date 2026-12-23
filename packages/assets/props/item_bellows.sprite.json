@@ -1,0 +1,71 @@
+{
+  "name": "item_bellows",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............444",
+        "............4714",
+        "........044431g4",
+        "......005511744.",
+        ".....075511120..",
+        "....0753311120..",
+        "...0253cc31760..",
+        "...0553fe312a0..",
+        "..02511331260...",
+        "..07311117260...",
+        ".023d31726ba0...",
+        ".02d8822a660....",
+        "..088266b00.....",
+        ".98900000.......",
+        ".89.............",
+        ".9.............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#b06436",
+    "2": "#33121f",
+    "3": "#331522",
+    "4": "#260f1c",
+    "5": "#d68d49",
+    "6": "#b85d35",
+    "7": "#f3bb6b",
+    "8": "#c57a2b",
+    "9": "#241016",
+    "a": "#f7bd78",
+    "b": "#5b2024",
+    "c": "#3f2531",
+    "d": "#fff5cf",
+    "e": "#190e1c",
+    "f": "#2a1726",
+    "g": "#86412b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_bellows.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_bellows.hd2.png"
+}

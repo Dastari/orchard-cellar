@@ -1,20 +1,20 @@
 /** Spells that are only proposed: definitions in the same language as the live ones. Nothing here is part of the game. */
-import { burstArt, cloudArt, flameArt, orbArt, puffArt, ringArt, scorchArt, starArt } from '@orchard/engine/spell-effect-art';
-import { SPELL_RAMPS } from '@orchard/engine/spell-effect-catalogue';
+import { burstArt, orbArt, puffArt, ringArt, starArt } from '@orchard/engine/spell-effect-art';
 import { sigilArt } from '@orchard/engine/spell-effect-shapes';
+import { chainLightning, emberStorm, flameBurst, flameWall, thunderhead, warded } from '@orchard/engine/spell-effects-late';
 import { frostShard, mend, spark } from '@orchard/engine/spell-effects-roads';
 import type { SpellArt, SpellEffect, SpellRamp } from '@orchard/engine/spell-effects';
 
-export { frostShard, mend, spark };
-import { ashArt, blotArt, boneRing, dentArt, flameRing, graveArt, meteorArt, mistArt, ribsArt, shadeArt, shaftArt, shellArt, shroudArt, sigilArt, sliverArt, strandArt } from './proposal-art.js';
+import { ashArt, blotArt, boneRing, graveArt, mistArt, ribsArt, shaftArt, shroudArt, sliverArt, strandArt } from './proposal-art.js';
 
-const { fire: FIRE, ember: EMBER, smoke: SMOKE } = SPELL_RAMPS;
-const BOLT: SpellRamp = ['#2a2f78', '#4a62d8', '#7fa4ff', '#c4dcff', '#ffffff'],
-  WARD: SpellRamp = ['#5a3a14', '#a8701c', '#e8b03a', '#ffdf86', '#fff6d2', '#ffffff'], TRAVEL: SpellRamp = ['#0f3a44', '#1f6f74', '#3fb3a8', '#7ff0d8', '#c9fff0', '#ffffff'], THUNDER: SpellRamp = ['#10131f', '#1b2033', '#2a3148', '#3d4762', '#586482', '#7d8aa6'], LIT: SpellRamp = ['#39426e', '#5a6aa6', '#8ea4e0', '#bcd0ff', '#e4efff', '#ffffff'],
-  SCAR: SpellRamp = ['#14141c', '#262838', '#3a4a86', '#5f86e8', '#a8c8ff', '#e6f0ff'];
+export { chainLightning, emberStorm, flameBurst, flameWall, frostShard, mend, spark, thunderhead };
+/** On show for as long as the sample runs. */
+export const ward: SpellEffect = { ...warded, id: 'ward', after: 104 };
+
+const TRAVEL: SpellRamp = ['#0f3a44', '#1f6f74', '#3fb3a8', '#7ff0d8', '#c9fff0', '#ffffff'];
 /** Ichor has one tone and no light of its own. What it touches keeps a pale edge. */
 const INK: SpellRamp = Array.from({ length: 6 }, () => '#010201'), PALE: SpellRamp = ['#3d3c32', '#6e6b59', '#a29d84', '#d2ccb0', '#f3eed6'], FOG: SpellRamp = ['#434d42', '#5f6b5c', '#83907c', '#aab59e', '#d6decb'], BONE: SpellRamp = ['#1a1a15', '#7b7261', '#b9b196', '#efe8cc'], SOIL: SpellRamp = ['#17110f', '#33241d', '#523a2a', '#765640', '#010201'];
-const FIRE_LIGHT = [255, 172, 88] as const, BOLT_LIGHT = [186, 208, 255] as const, WARD_LIGHT = [255, 210, 120] as const, TRAVEL_LIGHT = [178, 232, 236] as const, DRINK = [104, 107, 112] as const, ASH_LIGHT = [214, 222, 204] as const;
+const TRAVEL_LIGHT = [178, 232, 236] as const, DRINK = [104, 107, 112] as const, ASH_LIGHT = [214, 222, 204] as const;
 /** A player's soles lie this far above the anchor that a spell is aimed at. */
 const SOLES = -8;
 const effect = (id: string, ramp: SpellRamp, after: number, layers: SpellEffect['layers'], lights: SpellEffect['lights'], more: Partial<SpellEffect> = {}): SpellEffect => ({ id, ramp, path: 'straight', aimLift: 8, after, layers, lights, ...more });
@@ -23,93 +23,6 @@ const gather = (id: string, tones: readonly [number, number], size = 2.8, swirl 
   { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 12, life: 5, radius: [15, 1], swirl, tone: [Math.max(1, tones[0]), tones[1]], size: [1, 1.5], decorative: true },
   { kind: 'sprite', phase: 'charge', at: 'tip', depth: 'front', art: orbArt(`${id}-seed`, size, tones, .9, 4, 71), every: 1.2 }];
 const glow = (colour: SpellEffect['lights'][number]['colour'], tiles = 3): SpellEffect['lights'][number] => ({ phase: 'charge', at: 'tip', colour, tiles, curve: [0, .2, 6, .95], flicker: .08 });
-
-// ---- fire ----
-export const flameBurst = effect('flame_burst', FIRE, 130, [...gather('burst', [1, 7], 3.4),
-  { kind: 'motes', phase: 'charge', at: 'caster', depth: 'ground', count: 16, life: 5, radius: [26, 5], squash: .5, tone: [1, 5], size: [1, 1.5], decorative: true },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'ground', art: scorchArt('burst-scorch', 36, [0, 5], 9, 81), ramp: EMBER, lit: true, from: 4, to: 130, fade: 50 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'ground', art: ringArt('burst-ring', 47, [2, 7], 8, 2.6), to: 9 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'behind', art: flameRing('burst-back', 42, 'back', [0, 7]), to: 14 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'front', art: flameRing('burst-front', 42, 'front', [0, 7]), to: 14 },
-  { kind: 'motes', phase: 'impact', at: 'caster', depth: 'front', count: 34, life: 22, burst: true, radius: [8, 54], squash: .5, hop: 12, rise: 6, tone: [6, 1], size: [1.5, .5] },
-  { kind: 'motes', phase: 'impact', at: 'caster', depth: 'front', count: 14, life: 22, from: 11, to: 70, radius: [12, 38], squash: .5, rise: 24, sway: 3, tone: [3, 1], size: [2.5, 1], ramp: SMOKE, lit: true, decorative: true },
-  { kind: 'motes', phase: 'impact', at: 'caster', depth: 'front', count: 14, life: 18, from: 12, to: 96, radius: [10, 38], squash: .5, rise: 13, sway: 2, tone: [5, 1], size: [1, .5], decorative: true },
-], [glow(FIRE_LIGHT, 3.6), { phase: 'impact', at: 'caster', dy: -6, colour: [255, 206, 128], tiles: 8, curve: [0, 1.9, 4, 1.4, 14, .8], flash: true }, { phase: 'impact', at: 'caster', colour: [255, 150, 74], tiles: 5.4, curve: [12, .8, 40, .5, 80, 0], flicker: .14 }], { path: 'none' });
-
-export const flameWall = effect('flame_wall', FIRE, 150, [...gather('wall', [1, 7]),
-  { kind: 'trail', phase: 'flight', at: 'head', depth: 'front', art: puffArt('wall-trail', 3.4, [1, 6], 6, 83), spacing: 5, life: 6, jitter: 3, rise: 3 },
-  { kind: 'cells', phase: 'impact', at: 'ground', depth: 'ground', art: scorchArt('wall-scorch', 12, [0, 5], 8, 85), ramp: EMBER, lit: true, stagger: 5, life: 140, scatter: 3, from: 2 },
-  { kind: 'cells', phase: 'impact', at: 'ground', depth: 'front', art: burstArt('wall-burst', 9, [1, 7], 8, 8, 87), stagger: 5, life: 8, scatter: 2, dy: -5 },
-  { kind: 'cells', phase: 'impact', at: 'ground', depth: 'behind', art: flameArt('wall-back', 27, 7.5, [0, 6], 8, 89), stagger: 5, life: 8, repeat: 8, scatter: 0, dy: -3, dx: 6, from: 3, to: 88 },
-  { kind: 'cells', phase: 'impact', at: 'ground', depth: 'front', art: flameArt('wall-front', 21, 8, [1, 7], 8, 91), stagger: 5, life: 8, repeat: 8, scatter: 0, dy: 2, from: 3, to: 96 },
-  { kind: 'cells', phase: 'impact', at: 'ground', depth: 'front', art: flameArt('wall-low', 8, 4, [1, 6], 8, 93), stagger: 7, life: 9, repeat: 9, scatter: 0, dy: 2, from: 90, to: 132 },
-  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', cells: true, count: 34, life: 22, from: 4, to: 124, radius: [1, 9], squash: .4, rise: 42, sway: 4, tone: [6, 1], size: [1.5, .5], decorative: true },
-  { kind: 'motes', phase: 'impact', at: 'ground', depth: 'behind', cells: true, count: 14, life: 26, from: 10, to: 140, radius: [1, 9], squash: .4, rise: 52, sway: 5, tone: [3, 1], size: [3, 1.5], ramp: SMOKE, lit: true, decorative: true },
-], [glow(FIRE_LIGHT, 3.4), { phase: 'flight', at: 'head', colour: FIRE_LIGHT, tiles: 4, curve: [0, 1, 60, 1] }, { phase: 'impact', at: 'ground', dy: -8, colour: [255, 206, 128], tiles: 7.4, curve: [0, 1.7, 5, 1.2, 12, .6], flash: true },
-  ...[0, 2, 4].map(cell => ({ phase: 'impact', at: 'ground', cell, dy: -8, colour: FIRE_LIGHT, tiles: 5.4, curve: [3, .7, 8, 1.15, 84, 1.05, 130, .3, 145, 0], flicker: .12 }) as const)]);
-
-export const emberStorm = effect('ember_storm', FIRE, 160, [...gather('storm', [1, 7], 3.4),
-  { kind: 'trail', phase: 'flight', at: 'head', depth: 'front', art: puffArt('storm-trail', 3.6, [1, 6], 6, 95), spacing: 5, life: 7, jitter: 3, rise: 3 },
-  { kind: 'cells', phase: 'impact', at: 'aim', depth: 'ground', art: scorchArt('storm-scorch', 11, [0, 5], 9, 97), ramp: EMBER, lit: true, stagger: 44, life: 90, scatter: 11, from: 12 },
-  { kind: 'cells', phase: 'impact', at: 'aim', depth: 'front', art: meteorArt('storm-stone', 96, 34, [0, 7], 9), stagger: 44, life: 9, scatter: 11, from: 3 },
-  { kind: 'cells', phase: 'impact', at: 'aim', depth: 'front', art: burstArt('storm-burst', 14, [0, 7], 12, 11, 99), stagger: 44, life: 9, scatter: 11, from: 12, dy: -3 },
-  { kind: 'cells', phase: 'impact', at: 'aim', depth: 'front', art: flameArt('storm-after', 9, 3.6, [1, 6], 8, 101), stagger: 44, life: 30, scatter: 11, from: 20 },
-  { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', cells: true, count: 30, life: 20, from: 14, to: 110, radius: [1, 13], squash: .5, hop: 8, rise: 16, sway: 3, tone: [6, 1], size: [1.5, .5], decorative: true },
-  { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', cells: true, count: 13, life: 26, from: 20, to: 130, radius: [1, 9], squash: .5, rise: 34, sway: 5, tone: [3, 1], size: [3, 1.5], ramp: SMOKE, lit: true, decorative: true },
-], [glow(FIRE_LIGHT, 3.6), { phase: 'flight', at: 'head', colour: FIRE_LIGHT, tiles: 4.2, curve: [0, 1, 60, 1] }, { phase: 'impact', at: 'aim', dy: -52, dx: 16, colour: [255, 190, 120], tiles: 6, curve: [0, .3, 5, 1.1, 46, 1.1, 58, 0], flicker: .2 }, { phase: 'impact', at: 'ground', colour: [255, 186, 104], tiles: 7.4, curve: [8, .3, 14, 1.5, 20, 1.1, 54, 1.25, 80, .6, 120, 0], flicker: .22 }], { path: 'lob', lobLift: 60, aimLift: 0, aim: 'area' });
-
-// ---- lightning ----
-const crackle = (id: string): SpellEffect['layers'] => [
-  { kind: 'motes', phase: 'charge', at: 'tip', depth: 'behind', count: 9, life: 3, radius: [3, 13], tone: [4, 1], size: [1, .5], look: 'star', decorative: true },
-  { kind: 'sprite', phase: 'charge', at: 'tip', depth: 'front', art: orbArt(`${id}-seed`, 2.5, [1, 4], 2, 4, 111), every: 1 }];
-const struck = (from: number, cells: boolean): SpellEffect['layers'] => [
-  { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', cells, count: cells ? 26 : 15, life: 11, burst: true, from, radius: [2, 17], squash: .7, hop: 7, rise: -5, tone: [4, 1], size: [1.5, .5] }];
-
-export const chainLightning = effect('chain_lightning', BOLT, 90, [...crackle('chain'),
-  { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('chain-release', 11, [1, 4], 4), to: 4 },
-  { kind: 'arc', phase: 'impact', at: 'origin', end: 'aim', depth: 'front', bend: 8, every: 2, width: 1, branches: 4, tone: [1, 4], to: 9 },
-  { kind: 'arc', phase: 'impact', at: 'aim', end: 'aim', endDy: -8, depth: 'front', bend: 8, every: 2, width: 1, branches: 0, tone: [1, 4], hop: 2.5, to: 19 },
-  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', art: starArt('chain-hit', 15, [1, 4], 5, .5), to: 5 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: scorchArt('chain-scar', 9, [0, 5], 8, 115), ramp: SCAR, lit: true, from: 1, to: 80, fade: 30 },
-  { kind: 'cells', phase: 'impact', at: 'ground', depth: 'ground', art: scorchArt('chain-scar-more', 7, [0, 5], 8, 117), ramp: SCAR, lit: true, stagger: 6, life: 70, scatter: 0, from: 4 },
-  { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', cells: true, count: 40, life: 9, from: 3, to: 34, radius: [2, 15], squash: .7, hop: 7, tone: [4, 1], size: [1.5, .5] }, ...struck(0, false),
-], [glow(BOLT_LIGHT, 3.2), { phase: 'release', at: 'origin', colour: BOLT_LIGHT, tiles: 4.6, curve: [0, 1.3, 9, 1, 14, 0] }, { phase: 'impact', at: 'aim', colour: [214, 228, 255], tiles: 7, curve: [0, 1.9, 3, 1.1, 16, .7, 30, 0], flash: true }, ...[0, 1, 2, 3].map(cell => ({ phase: 'impact', at: 'aim', cell, dy: -8, colour: BOLT_LIGHT, tiles: 4.6, curve: [cell * 2.5 + 2, 0, cell * 2.5 + 3, 1.15, 18, .8, 28, 0] }) as const)]);
-
-const BOLTS = [[10, -17, 3], [27, 15, -4], [47, 0, 0]] as const;
-export const thunderhead = effect('thunderhead', BOLT, 130, [...crackle('thunder'),
-  { kind: 'trail', phase: 'flight', at: 'head', depth: 'front', art: puffArt('thunder-trail', 3, [1, 4], 6, 119), spacing: 5, life: 6, jitter: 3, rise: 0 },
-  { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: shadeArt('thunder-shade', 44), ramp: ['#000000'], alpha: .2, from: 2, to: 66 },
-  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: -72, lit: true, ramp: THUNDER, to: 7, art: cloudArt('thunder-gather', 44, [0, 5], 'gather', 6) },
-  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: -72, lit: true, ramp: THUNDER, from: 7, to: 62, every: 3.2, art: cloudArt('thunder-cloud', 44, [0, 5], 'hang', 4) },
-  { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: -72, lit: true, ramp: THUNDER, from: 62, to: 74, art: cloudArt('thunder-part', 44, [0, 5], 'part', 6) },
-  ...BOLTS.flatMap(([at, dx, dy], k): SpellEffect['layers'] => [
-    // The cloud is lit from within, then the bolt falls.
-    { kind: 'sprite', phase: 'impact', at: 'aim', depth: 'front', dy: -72, ramp: LIT, from: at - 1, to: at + 4, every: 3.2, art: cloudArt('thunder-cloud-lit', 44, [0, 5], 'hang', 4) },
-    { kind: 'arc', phase: 'impact', at: 'aim', end: 'ground', dx: dx * .5, dy: -64, endDx: dx, endDy: dy, depth: 'front', bend: 11, every: 2.5, width: k === 2 ? 2.5 : 1.5, branches: k === 2 ? 5 : 3, tone: [1, 4], from: at, to: at + 6 },
-    { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', dx, dy, art: scorchArt(`thunder-scar-${k}`, k === 2 ? 14 : 9, [0, 5], 9, 123 + k), ramp: SCAR, lit: true, from: at + 1, to: at + 78, fade: 30 },
-    { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', dx, dy, art: ringArt('thunder-ring', 25, [1, 4], 6, 1.8), from: at, to: at + 7 },
-    { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'front', dx, dy: dy - 2, art: starArt('thunder-hit', 17, [1, 4], 5, .2), from: at, to: at + 5 },
-    { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dx, dy, count: 16, life: 14, burst: true, from: at, radius: [2, 22], squash: .5, hop: 13, tone: [4, 1], size: [1.5, .5] }]),
-  { kind: 'motes', phase: 'impact', at: 'aim', depth: 'front', dy: -56, count: 26, life: 7, from: 8, to: 68, radius: [0, 38], squash: .15, rise: -62, tone: [2, 1], size: [.5, .5], look: 'streak', ramp: SPELL_RAMPS.water, decorative: true },
-], [glow(BOLT_LIGHT, 3), { phase: 'flight', at: 'head', colour: BOLT_LIGHT, tiles: 3.6, curve: [0, 1, 60, 1] },
-  ...BOLTS.flatMap(([at, dx, dy]) => [{ phase: 'impact', at: 'ground', dx, dy: dy - 4, colour: [214, 228, 255], tiles: 8, curve: [at, 1.9, at + 3, 1.2, at + 8, .5, at + 16, 0], flash: true }, { phase: 'impact', at: 'aim', dy: -66, colour: BOLT_LIGHT, tiles: 6, curve: [at - 1, 1.3, at + 4, .7, at + 9, 0] }] as const)], { path: 'lob', lobLift: 72, aimLift: 0, aim: 'point' });
-
-// ---- frost ----
-
-// ---- care ----
-
-export const ward = effect('ward', WARD, 104, [...gather('ward', [1, 5], 2.6),
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'ground', art: sigilArt('ward-sign', 25, [1, 5], 10, 18, .4, .08), to: 100 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'front', dy: 2, art: shellArt('ward-pane-close', 22, 37, 'pane', [0, 5], 'close'), alpha: .2, to: 7 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'front', dy: 2, art: shellArt('ward-pane', 22, 37, 'pane', [0, 5], 'hold', 16), alpha: .2, every: 2, from: 7, to: 84 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'front', dy: 2, art: shellArt('ward-pane-break', 22, 37, 'pane', [0, 5], 'break', 9), alpha: .2, from: 84, to: 93 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'front', dy: 2, art: shellArt('ward-edge-close', 22, 37, 'edge', [0, 5], 'close'), to: 7 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'front', dy: 2, art: shellArt('ward-edge', 22, 37, 'edge', [0, 5], 'hold', 16), every: 2, from: 7, to: 84 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'front', dy: 2, art: shellArt('ward-edge-break', 22, 37, 'edge', [0, 5], 'break', 9), from: 84, to: 93 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', depth: 'front', dx: 15, dy: -15, art: dentArt('ward-hit', 15, [1, 5]), from: 38, to: 47 },
-  { kind: 'motes', phase: 'impact', at: 'caster', depth: 'front', dx: 17, dy: -16, count: 14, life: 12, burst: true, from: 38, radius: [2, 16], tone: [5, 1], size: [1.5, .5] },
-  { kind: 'motes', phase: 'impact', at: 'caster', depth: 'front', dy: -18, count: 24, life: 18, burst: true, from: 84, radius: [17, 31], squash: 1, rise: -13, tone: [4, 0], size: [2, .5] },
-], [glow(WARD_LIGHT, 2.8), { phase: 'impact', at: 'caster', dy: -16, colour: WARD_LIGHT, tiles: 4.6, curve: [0, .5, 6, 1.25, 12, .85, 37, .85, 38, 1.5, 46, .85, 84, .8, 96, 0] }], { path: 'none' });
 
 // ---- travel ----
 export const travelRamp = TRAVEL;

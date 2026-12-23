@@ -44,6 +44,12 @@ describe('what the player brings to the bench', () => {
     expect(facts.carried.hotbar.slots[0]).toEqual({ itemKind: 'leather', quantity: 1 });
     expect([...facts.made]).toEqual(['dirk']);
   });
+  it('opens the work of the anvil from the hearth and the trough, and knows the piece that lies on it', () => {
+    const row = { recipeId: 'dirk', pumps: 1, brightTick: undefined, heats: 0, draw: 1, flatten: 0, bend: 0, punch: 0, freeTick: 9n, fuelHeats: 3 } as unknown as NonNullable<TradeBenchSource['hotWork']>;
+    const facts = new TradeBenchFactsMemo().read({ ...source(), placeable: { kind: 'forge_hearth', definitionId: 'object:forge_hearth' }, near: new Set(['forge_hearth']), hotWork: row })!;
+    expect(facts).toMatchObject({ station: 'anvil', title: 'Forge Hearth', hearth: true, trough: false });
+    expect(facts.hot).toEqual({ fuelHeats: 3, piece: { recipeId: 'dirk', pumps: 1, brightTick: null, heats: 0, freeTick: 9n, done: { draw: 1, flatten: 0, bend: 0, punch: 0 } } });
+  });
   it('is the same object until something changes', () => {
     const memo = new TradeBenchFactsMemo(), from = source(), first = memo.read(from);
     expect(memo.read({ ...from, ranks: {} })).toBe(first);

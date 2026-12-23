@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_magic_storm_chain_lightning",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "3815555500054444",
+        "2113015455005444",
+        "3322328141060544",
+        "0339312822116655",
+        "0b13112228322365",
+        "06bb668818199266",
+        "00660010822331d6",
+        "5506ce2132311c60",
+        "440111222236b005",
+        "77a3938118166054",
+        "7763931315500744",
+        "4773333288217777",
+        "4477606222232217",
+        "4450771130a1223a",
+        "44550544440033f0",
+        "444577755500aa00"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#282c6a",
+    "1": "#10104a",
+    "2": "#e4f2ff",
+    "3": "#6a90ff",
+    "4": "#0a0a24",
+    "5": "#171a44",
+    "6": "#333d8b",
+    "7": "#1c2254",
+    "8": "#3448c0",
+    "9": "#ffffff",
+    "a": "#344396",
+    "b": "#3f4faf",
+    "c": "#4954af",
+    "d": "#4e5fc7",
+    "e": "#444a98",
+    "f": "#3b4ba5"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    80,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_storm_chain_lightning",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

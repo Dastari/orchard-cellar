@@ -33,20 +33,29 @@ export function kindleFire(moment: SpellMoment, row: Placed, fuelTicks: number):
 }
 export const feedsFire = ({ ctx }: SpellMoment, row: Placed): boolean => ctx.db.station_fire.placeableId.find(row.id) !== null;
 
-/** Puts out the open fires round a point; with `apply` false it only says whether there is one. */
-export function douseFires(moment: SpellMoment, aim: Point, radiusTiles: number, apply: boolean): number {
-  const { ctx, s, cast, player } = moment, registry = s.contentRegistry(ctx), reach = radiusTiles * T + T / 2;
-  let doused = 0;
+/** The placed fires of a square that the caster may light or put out. */
+function* firesNear({ ctx, s, cast, player }: SpellMoment, aim: Point, radiusTiles: number, lit: boolean): Iterable<Placed> {
+  const registry = s.contentRegistry(ctx), reach = radiusTiles * T + T / 2;
   for (let chunkX = chunkAt(aim.x - reach); chunkX <= chunkAt(aim.x + reach); chunkX += 1) for (let chunkY = chunkAt(aim.y - reach); chunkY <= chunkAt(aim.y + reach); chunkY += 1) {
     for (const row of [...ctx.db.world_placeable.by_chunk.filter([cast.spaceId, chunkX, chunkY])]) {
-      if (!row.lit || row.carriedBy || !OPEN_FIRES.has(row.kind)
-        || Math.abs(row.tileX * T + T / 2 - aim.x) > reach || Math.abs(row.tileY * T + T / 2 - aim.y) > reach
-        || isProtectedPlace(registry, cast.spaceId, row.tileX, row.tileY) || !s.mutableFarmTileAuthorized(ctx, player, row.tileX, row.tileY)) continue;
-      doused += 1;
-      if (!apply) return doused;
-      const out = light(moment, s.settleProcessorPlaceable(ctx, row), false);
-      if (feedsFire(moment, out)) s.settleProcessorPlaceable(ctx, out);
+      if (row.lit === lit && !row.carriedBy && OPEN_FIRES.has(row.kind)
+        && Math.abs(row.tileX * T + T / 2 - aim.x) <= reach && Math.abs(row.tileY * T + T / 2 - aim.y) <= reach
+        && !isProtectedPlace(registry, cast.spaceId, row.tileX, row.tileY) && s.mutableFarmTileAuthorized(ctx, player, row.tileX, row.tileY)) yield row;
     }
   }
+}
+/** Puts out the open fires round a point; with `apply` false it only says whether there is one. */
+export function douseFires(moment: SpellMoment, aim: Point, radiusTiles: number, apply: boolean): number {
+  let doused = 0;
+  for (const row of firesNear(moment, aim, radiusTiles, true)) {
+    doused += 1;
+    if (!apply) break;
+    const out = light(moment, moment.s.settleProcessorPlaceable(moment.ctx, row), false);
+    if (feedsFire(moment, out)) moment.s.settleProcessorPlaceable(moment.ctx, out);
+  }
   return doused;
+}
+/** Lights the open fires round a point, without giving them fuel. */
+export function lightFires(moment: SpellMoment, aim: Point, radiusTiles: number): void {
+  for (const row of firesNear(moment, aim, radiusTiles, false)) kindleFire(moment, row, 0);
 }

@@ -89,7 +89,7 @@ export class StudioFrameApp {
     interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
     const session = new MapPaintSession(model, interaction, renderer, () => this.refresh()); this.map = new MapScreen(this, session, palette);
     // Only what is small enough to read whole; trees and animals come with the camera.
-    void controller.liveAdapter()?.readRowsOnMap?.({ minimumX: 0, minimumY: 0, maximumX: 0, maximumY: 0 }).then(tables => { session.known = quietRows(tables); }, () => undefined);
+    void controller.liveAdapter()?.thingsOnTheIsland?.().then(tables => { session.known = quietRows(tables); }, () => undefined);
   }
   readonly #key = (event: KeyboardEvent): void => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); event.stopPropagation(); this.finder.toggle(); return; }

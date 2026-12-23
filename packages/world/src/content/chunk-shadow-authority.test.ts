@@ -83,7 +83,7 @@ it('map publishers with an active map grant stage blobs; everyone else still nee
 describe('publishLiveMapWithChunks (static world S7b): map and chunks in one transaction',()=>{
  const {manifest,blobs}=runtimeChunkFixture();
  /** The fixture manifest pins map head 3:map-3; the map starts at 2:map-2 and the publication commits 3:map-3. */
- function world(options:{servable?:'ok'|'incomplete'|'lag';prepared?:'document'|'retry';mapCommits?:{revision:number;contentHash:string}}={}){
+ function world(options:{servable?:'ok'|'incomplete'|'lag';harm?:string;prepared?:'document'|'retry';mapCommits?:{revision:number;contentHash:string}}={}){
   const events:string[]=[];const inserted:unknown[]=[];let map={revision:2,contentHash:'map-2'};let shadow:{revision:number;manifestJson:string;contentHash:string}|null=null;
   const ctx={senderAuth:{jwt:null},sender:{toHexString:()=>'a'},db:{membership:{identity:{find:()=>null}},
    live_map_document:{mapId:{find:()=>map}},world_chunk_blob:{contentHash:{find:()=>({bytes:blobs[0]})}},
@@ -91,7 +91,7 @@ describe('publishLiveMapWithChunks (static world S7b): map and chunks in one tra
    world_chunk_head:{by_space:{filter:()=>[]},id:{delete:vi.fn()},insert:(r:unknown)=>inserted.push(r)}}};
   const servable=options.servable??'ok';
   const dispatcher={
-   select:()=>{events.push('select');return servable==='incomplete'?null:{source:'chunks'};},
+   select:()=>{events.push('select');return servable==='incomplete'?null:{source:'chunks',revision:shadow?.revision??0};},
    status:()=>({lastResolution:servable==='incomplete'?{ok:false,reason:'incomplete',key:'k'}:{ok:true,key:'k',...(servable==='lag'?{lag:['map']}:{})}}),
    release:()=>{events.push('release');},
   };
@@ -102,7 +102,10 @@ describe('publishLiveMapWithChunks (static world S7b): map and chunks in one tra
     map=options.mapCommits??{revision:3,contentHash:'map-3'};events.push('head');afterHead();events.push('resource-moves');
    },
    chunkAuthorityDispatcher:dispatcher,chunkAuthoritySource:()=>({}),
-  },['commitWorldChunkShadow','requireServableChunkPublication','requireSameChunkAssetRevision']);
+   requireNobodyHarmed:(before:{revision:number},after:{revision:number},_db:unknown,_registry:unknown,refuse:(message:string)=>Error)=>{
+    events.push(`harm ${before.revision}-${after.revision}`);if(options.harm!==undefined)throw refuse(options.harm);
+   },
+  },['commitWorldChunkShadow','requireServableChunkPublication','requireSameChunkAssetRevision','islandBeforePublication','requireIslandHarmsNobody']);
   const args={mapId:'live-island',expectedRevision:2,documentJson:'{}',clientMutationId:'m-1',manifestJson:JSON.stringify(manifest),contentHash:'content-1',expectedChunkRevision:0};
   return {ctx,args,publish,events,inserted,shadow:()=>shadow,setShadow:(value:typeof shadow)=>{shadow=value;}};
  }
@@ -121,7 +124,19 @@ describe('publishLiveMapWithChunks (static world S7b): map and chunks in one tra
  it('refuses a publication that changes the current asset revision (only the release lane moves it)',()=>{
   const w=world();w.setShadow({revision:1,contentHash:'content-1',manifestJson:JSON.stringify({...manifest,assetRevision:'other-art'})});
   expect(refusal(()=>w.publish(w.ctx,{...w.args,expectedChunkRevision:1}))).toBe('chunk_asset_revision_changed');
-  expect(w.events).toEqual(['auth','prepare','head','release']);expect(w.inserted).toHaveLength(0);
+  expect(w.events).toEqual(['auth','select','prepare','head','release']);expect(w.inserted).toHaveLength(0);
+ });
+ it('looks at the island before and after, and refuses (rolling the map back) when it takes something from anybody',()=>{
+  const published={revision:1,contentHash:'content-1',manifestJson:JSON.stringify(manifest)};
+  const kind=world();kind.setShadow({...published});kind.publish(kind.ctx,{...kind.args,expectedChunkRevision:1});
+  expect(kind.events).toEqual(['auth','select','prepare','head','select','harm 1-2','resource-moves']);
+  const harmful=world({harm:'map_change_refused:{}'});harmful.setShadow({...published});
+  expect(refusal(()=>harmful.publish(harmful.ctx,{...harmful.args,expectedChunkRevision:1}))).toBe('map_change_refused:{}');
+  expect(harmful.events).toEqual(['auth','select','prepare','head','select','harm 1-2','release']);
+  // Without the ground as it is, nobody can say what the map takes away.
+  const unknown=world({servable:'incomplete'});unknown.setShadow({...published});
+  expect(refusal(()=>unknown.publish(unknown.ctx,{...unknown.args,expectedChunkRevision:1}))).toBe('map_change_unchecked');
+  expect(unknown.events).toEqual(['auth','select']);
  });
  it('refuses a chunk revision conflict and a non-topside map',()=>{
   const w=world();expect(refusal(()=>w.publish(w.ctx,{...w.args,expectedChunkRevision:5}))).toBe('chunk_shadow_revision_conflict');

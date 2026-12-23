@@ -1,7 +1,8 @@
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { SPELL_EFFECTS } from './spell-effect-catalogue.js';
-import { BLINK_SPELL, HEARTH_SPELL } from './travel-ways.js';
+import { BLINK_SPELL, HEARTH_SPELL, PORTAL_SPELL } from './travel-ways.js';
+import { MARK_SPELL, RECALL_SPELL } from './travel-memory.js';
 import { createSpellView, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_MOTE_BUDGET, SpellArtCache, spellCurve, SpellPainter, spellPhaseTime, type SpellArt, type SpellEffect, type SpellView } from './spell-effects.js';
 import { MAX_FLASHES_PER_SECOND, MAX_SPELL_LIGHTS, MAX_SPELL_SHADES, SpellFlashGate, SpellLights } from './spell-lights.js';
 import type { PointLight } from './lighting.js';
@@ -29,18 +30,19 @@ function picture(from: SpellView, scale = 1, calm = false, camera = { x: 0, y: 0
 }
 
 it('keeps every definition whole: phases that show something, tones on their ramp, curves in order, loops that end', () => {
-  // Two journeys: the traveller comes apart and together again on the travel stage, so nothing flies and nothing is hit.
-  const journeys: SpellEffect[] = [BLINK_SPELL, HEARTH_SPELL];
+  // Journeys: the travel stage shows who goes and the door, so nothing flies and nothing is hit.
+  const journeys: SpellEffect[] = [BLINK_SPELL, HEARTH_SPELL, PORTAL_SPELL, MARK_SPELL, RECALL_SPELL];
   for (const effect of effects) if (!journeys.includes(effect)) {
     for (const phase of ['charge', 'cancel', 'release'] as const) expect(effect.layers.some(layer => layer.phase === phase), `${effect.id} ${phase}`).toBe(true);
     expect(effect.layers.some(layer => layer.phase === 'impact')).toBe(true);
     // Light at the hand, and light where it lands.
     expect(effect.lights.some(light => light.phase === 'charge' && light.at === 'tip')).toBe(true);
-    expect(effect.lights.some(light => light.phase === 'impact')).toBe(true);
+    expect(effect.lights.some(light => light.phase === 'impact' || light.phase === 'hit'), effect.id).toBe(true);
     for (const layer of effect.layers) {
       const ramp = layer.ramp ?? effect.ramp;
       if ('tone' in layer) for (const tone of layer.tone) expect(tone).toBeLessThan(ramp.length);
-      if (layer.from !== undefined && layer.to !== undefined) expect(layer.to).toBeGreaterThan(layer.from);
+      // The end of a layer that stays counts from the end of the spell.
+      if (!layer.span && layer.from !== undefined && layer.to !== undefined) expect(layer.to).toBeGreaterThan(layer.from);
       if (layer.phase === 'impact' && Number.isFinite(effect.after)) expect(layer.to ?? effect.after).toBeLessThanOrEqual(effect.after);
       const arts = 'art' in layer ? 'id' in layer.art ? [layer.art] : layer.art : [];
       for (const art of arts) expect(art.width * art.frames, art.id).toBeLessThanOrEqual(2048);

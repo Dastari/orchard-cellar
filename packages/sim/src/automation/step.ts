@@ -160,7 +160,7 @@ export interface Unit {
   lack: number;
   speed: number;
 }
-/** A water wheel or steam engine with every machine its shaft reaches. */
+/** A water wheel, steam engine or storm jar with every machine its shaft reaches. */
 export interface Source {
   readonly unit: Unit;
   readonly gives: number;
@@ -242,17 +242,18 @@ function compile(machines: readonly Machine[], ground: Ground) {
       water: boiler ? ground.water(boiler) : spec.at[m.direction].cells.filter(({ water }) => water).map((c) => key(at(m, c))),
     };
   };
-  const wheels: Source[] = [], engines: Source[] = [];
+  const wheels: Source[] = [], engines: Source[] = [], jars: Source[] = [];
   for (const unit of units) {
     const { engine } = unit.spec;
     if (engine.type === 'wheel') wheels.push(source(unit, wheelPower(engine.gives * 1000, unit.ranks)));
+    if (engine.type === 'jar') jars.push(source(unit, engine.gives * 1000));
     if (engine.type === 'steam_engine') {
       const behind = grid.get(key(offset(unit.m, rotate(unit.m.direction, 2))));
       const boiler = behind?.spec.engine.type === 'boiler' && behind.m.enabled && behind.m.direction === unit.m.direction ? behind : undefined;
       engines.push(source(unit, engine.gives * 1000, boiler));
     }
   }
-  return { units, sources: [...wheels, ...engines] };
+  return { units, sources: [...wheels, ...engines, ...jars] };
 }
 
 /** Water tiles beside a boiler, on the same land. */
@@ -290,6 +291,27 @@ function burn(unit: Unit) {
   return true;
 }
 
+/** What a storm jar holds stands where other machines keep the piece that burns. */
+export const JAR_CHARGE = 'storm';
+/** A storm jar gives for one step. True when it is just empty. */
+function discharge(unit: Unit) {
+  const { m } = unit;
+  unit.burn = STEP_WORK;
+  m.burning!.left -= STEP_WORK;
+  if (m.burning!.left > 0) return false;
+  m.burning = null;
+  unit.burn = 0;
+  return true;
+}
+/** Fills a storm jar with that many authority ticks of work. A jar that holds more stays as it is: null. */
+export function chargeJar(w: Works, id: number, ticks: number, catalogue: MachineCatalogue): Works | null {
+  const m = w.machines.find((machine) => machine.id === id), engine = m && catalogue.machines.get(m.kind)?.engine;
+  if (!m || engine?.type !== 'jar') return null;
+  const left = Math.min(ticks, engine.holdsTicks) * WORK_PER_TICK;
+  if ((m.burning?.left ?? 0) >= left) return null;
+  return { ...w, machines: w.machines.map((machine) => (machine === m ? { ...m, burning: { kind: JAR_CHARGE, left } } : machine)) };
+}
+
 /** Full Steam: puts a fifth of the steam by while the fire burns, and lives on it once the fire is out. True when the
  * boiler is just full, or just empty. */
 function keepSteam({ m, ranks }: Unit, reserve: boolean) {
@@ -307,13 +329,18 @@ function settleSteam(unit: Unit, reserve: boolean) {
   return true;
 }
 
-/** Shares out turning power: wheels first, then steam, and every source evenly by what the machines on it still need. */
+/** Shares out turning power: wheels first, then steam, then storm jars, and every source evenly by what the machines on it still need. */
 function drive(sources: readonly Source[]) {
   let changed = false;
   const drawn = new Set<string>(); // a water tile serves one source at a time
   for (const source of sources) {
     const { unit, gives, loads, shafts, boiler, water } = source;
-    const { m } = unit;
+    const { m } = unit, jar = unit.spec.engine.type === 'jar';
+    if (jar && !m.burning) {
+      source.ready = false;
+      m.state = 'no_charge';
+      continue;
+    }
     if (unit.spec.engine.type === 'steam_engine') {
       source.ready = source.reserve = false;
       if (!boiler) { m.state = 'no_power'; continue; }
@@ -340,7 +367,8 @@ function drive(sources: readonly Source[]) {
       shaft.m.state = 'working';
       shaft.m.power = Math.max(shaft.m.power, given / 1000);
     }
-    if (boiler && source.reserve) {
+    if (jar) changed = discharge(unit) || changed;
+    else if (boiler && source.reserve) {
       boiler.m.state = 'working';
       changed = settleSteam(boiler, true) || changed;
     } else if (boiler) {

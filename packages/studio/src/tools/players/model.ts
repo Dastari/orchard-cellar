@@ -20,7 +20,7 @@ export const PLAYER_MANAGER_TABS = [
 export type PlayerManagerTab = typeof PLAYER_MANAGER_TABS[number];
 
 export const PLAYER_MANAGER_OPERATIONS = [
-  'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'reset_skill_tree',
+  'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'set_skill_level', 'reset_skill_tree',
   'set_quest_state', 'reset_quests', 'give_items', 'remove_items', 'clear_cursor',
   'drain_overflow', 'set_slot', 'set_spawn', 'respawn', 'unstick', 'teleport_player',
   'set_display_name', 'kick', 'notify',
@@ -46,7 +46,7 @@ export interface PlayerOperationState {
 }
 
 const SUPPORT_OPERATIONS: ReadonlySet<AdminPlayerMutation['operation']> = new Set([
-  'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points',
+  'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'set_skill_level',
   'set_quest_state', 'reset_quests', 'give_items', 'remove_items', 'clear_cursor', 'drain_overflow',
   'set_spawn', 'respawn', 'unstick', 'teleport_player', 'set_display_name', 'notify',
 ]);

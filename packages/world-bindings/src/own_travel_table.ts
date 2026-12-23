@@ -9,6 +9,10 @@ import {
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
 } from "spacetimedb";
+import {
+  MemoryMarkRecord,
+} from "./types";
+
 
 export default __t.row({
   stones: __t.array(__t.string()),
@@ -16,4 +20,7 @@ export default __t.row({
   fightReady: __t.u64().name("fight_ready"),
   word: __t.string(),
   wordTick: __t.u64().name("word_tick"),
+  get marks() {
+    return __t.array(MemoryMarkRecord);
+  },
 });

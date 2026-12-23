@@ -2,6 +2,7 @@ import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
 import type { TradeId } from './content/definitions.js';
 import type { ItemStack } from './item-containers.js';
+import type { BlowCounts } from './smithing.js';
 import type { CookingRecipeId } from './food.js';
 
 /** What follows `station.` in the tag of a placed object: `workbench`, `anvil` and so on. */
@@ -14,6 +15,8 @@ interface RecipeBase {
   readonly trade?: TradeId;
   /** Journeyman experience for making it once. */
   readonly experience?: number;
+  /** The blows it needs when it is forged hot. */
+  readonly blows?: BlowCounts;
   readonly requiresKnowledge?: boolean;
 }
 

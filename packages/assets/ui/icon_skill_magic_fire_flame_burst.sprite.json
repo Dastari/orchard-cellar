@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_magic_fire_flame_burst",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "66a100700011006a",
+        "00017442277100ca",
+        "0607240330020110",
+        "6004222353337d46",
+        "1670335553527660",
+        "0420358888533201",
+        "0423588b99855071",
+        "170258bbb9852440",
+        "0445589b99833271",
+        "0233358998553201",
+        "1022255885330401",
+        "1174033532337740",
+        "1dd0222220026610",
+        "064104400770646c",
+        "60010077441406ca",
+        "66c000110011006a"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c0c24",
+    "1": "#682721",
+    "2": "#9c1620",
+    "3": "#dc3a18",
+    "4": "#581628",
+    "5": "#f8761a",
+    "6": "#12081a",
+    "7": "#852e23",
+    "8": "#ffae24",
+    "9": "#ffdc4a",
+    "a": "#461e1a",
+    "b": "#ffffff",
+    "c": "#531f1f",
+    "d": "#a82c20"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    0,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_fire_flame_burst",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

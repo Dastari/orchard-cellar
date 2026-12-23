@@ -32,6 +32,7 @@ export const ADMIN_ERROR_CODES = [
   'admin_position_blocked',
   'admin_world_revision_conflict',
   'admin_payload_invalid',
+  'admin_skill_points_spent',
 ] as const;
 
 export type AdminErrorCode = typeof ADMIN_ERROR_CODES[number];
@@ -70,6 +71,7 @@ export type AdminOperation =
   | 'set_stats'
   | 'set_vitals'
   | 'grant_skill_points'
+  | 'set_skill_level'
   | 'reset_skill_tree'
   | 'set_quest_state'
   | 'reset_quests'
@@ -144,6 +146,7 @@ export type AdminPlayerMutation = AdminMutationEnvelope & (
   | { readonly operation: 'set_stats'; readonly targetIdentity: string; readonly patch: AdminJsonObject }
   | { readonly operation: 'set_vitals'; readonly targetIdentity: string; readonly patch: AdminJsonObject }
   | { readonly operation: 'grant_skill_points'; readonly targetIdentity: string; readonly track: string; readonly points: number }
+  | { readonly operation: 'set_skill_level'; readonly targetIdentity: string; readonly track: string; readonly level: number }
   | { readonly operation: 'reset_skill_tree'; readonly targetIdentity: string; readonly track?: string }
   | { readonly operation: 'set_quest_state'; readonly targetIdentity: string; readonly questId: string; readonly state: string }
   | { readonly operation: 'reset_quests'; readonly targetIdentity: string }
@@ -445,7 +448,7 @@ function isInverseAction(value: unknown): value is AdminInverseAction {
 }
 
 const ADMIN_OPERATIONS: ReadonlySet<AdminOperation> = new Set<AdminOperation>([
-  'legacy', 'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'reset_skill_tree',
+  'legacy', 'set_wallet', 'set_stats', 'set_vitals', 'grant_skill_points', 'set_skill_level', 'reset_skill_tree',
   'set_quest_state', 'reset_quests', 'give_items', 'remove_items', 'clear_cursor',
   'drain_overflow', 'set_slot', 'set_spawn', 'respawn', 'unstick', 'teleport_player',
   'set_display_name', 'kick', 'notify', 'spawn_entity', 'despawn_entity', 'move_entity',
