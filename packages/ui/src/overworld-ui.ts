@@ -4059,6 +4059,7 @@ export class OverworldUi {
       || (before.contents !== undefined && next!.contents !== undefined && before.contents !== next!.contents))) next = null;
     if (next === null) this.pouchPlace = null;
     this.openPouch = next;
+    if (before?.key !== next?.key) this.retainedIndex = null;
     if (before === null || before.key === next?.key) return;
     // A press in the old pouch must not end in the new one, nor its predicted goods show there.
     this.slotSession++;

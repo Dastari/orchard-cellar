@@ -1,4 +1,5 @@
 import { touchMenu } from './touch-menu.fixture.js';
+import { callbacks, cursor, fixture } from './overworld-menus.fixture.js';
 import { GameOnlinePlayers } from './online-players.js';
 import { GameUiRuntime } from './runtime.js';
 import { nextHomesteadMemberRole } from '../overworld-ui.js';
@@ -12,56 +13,6 @@ import type { UiElement } from '../kit/runtime/element.js';
 import type { UiMachineWindowElement } from '../kit/components/machine/window.js';
 import type { UiRootPointer } from '../kit/runtime/input.js';
 import { uiScrollThumb } from '../kit/layout/scroll.js';
-function callbacks(): OverworldUiCallbacks {
-  return {
-    selectHotbar: vi.fn(),
-    setTimeFraction: vi.fn(),
-    shiftDay: vi.fn(),
-    cycleWeather: vi.fn(),
-    cycleWindDirection: vi.fn(),
-    toggleLightingEffects: vi.fn(),
-    toggleCellarOrePreview: vi.fn(),
-    setQuestPinned: vi.fn(),
-    abandonQuest: vi.fn(),
-    setAppearance: vi.fn(),
-    purchaseSkillNode: vi.fn(),
-    resetSkillTree: vi.fn(),
-    dismissSkillPointNotice: vi.fn(),
-    setAudioVolume: vi.fn(),
-    setAudioBackground: vi.fn(),
-    setNameplatesVisible: vi.fn(),
-    setLightingModel: vi.fn(),
-    setLightingQuality: vi.fn(),
-    signOut: vi.fn(),
-    quitToTitle: vi.fn(),
-    exitDelve: vi.fn(),
-    toggleFullscreen: vi.fn(),
-    checkForClientUpdate: vi.fn(),
-    applyClientUpdate: vi.fn(),
-    toggleOnlinePlayers: vi.fn(),
-    manageHomesteadMember: vi.fn(),
-    moveInventoryItem: vi.fn(),
-    quickMoveInventoryItem: vi.fn(),
-    quickMoveAllInventoryItems: vi.fn(),
-    distributeInventoryItem: vi.fn(),
-    inventoryCursorClick: vi.fn(),
-    sortInventoryContainer: vi.fn(),
-    inventoryCursorQuickCraft: vi.fn(),
-    inventoryCursorPickupAll: vi.fn(),
-    inventoryCursorSwapHotbar: vi.fn(),
-    dropInventoryCursor: vi.fn(),
-    throwMenuItem: vi.fn(),
-    returnInventoryCursor: vi.fn(),
-    craftInventoryRecipe: vi.fn(),
-    ghostFillCraftingRecipe: vi.fn(),
-    closeCrafting: vi.fn(),
-    closeChest: vi.fn(),
-    closePlaceable: vi.fn(),
-    frameAction: vi.fn(),
-  };
-}
-
-
 const registry = bootstrapContentRegistry();
 /** What the open machine window says: its status, its parts and its backpack are one plain model. */
 const machineOf = (f: { root: { entries(): readonly { element: object }[] } }) => (f.root.entries().map(({ element }) => element as Partial<UiMachineWindowElement>).find(element => element.machine) as UiMachineWindowElement).machine;
@@ -70,39 +21,6 @@ function openRecipeBook(f: { root: { entries(): readonly { element: { label: str
   const toggle = f.root.entries().find(({ element }) => element.label === 'Recipes')!.element;
   f.root.focus.set(toggle as never, 'keyboard'); f.root.key({ key: 'Enter' }); f.root.arrange();
 }
-function fixture(window: OverworldWindow = 'inventory', overrides: Partial<OverworldUiModel> = {}, paint?: { skin: UiSkin; fonts: PixelUi }) {
-  const handlers = callbacks();
-  const ui = new OverworldUi(paint?.skin ?? {} as UiSkin, paint?.fonts ?? {} as PixelUi, {} as OverworldUiItemArt, handlers);
-  let model: OverworldUiModel = { width: 800, height: 600, connected: true, playerCount: 1, selectedSlot: 0,
-    inventory: [{ container: 'backpack', index: 0, itemKind: 'wood', quantity: 8 }], hasBackpack: true, backpackSlotCapacity: 20,
-    contentRegistry: registry, activeFrameId: window === 'chest' ? 'frame:chest' : window === 'barrel' ? 'frame:barrel' : undefined,
-    activeFrameState: { sealed: false }, knownRecipeIds: ['planks'],
-    audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-    dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0, raining: false, weatherMode: 'auto', prompt: null, toast: null,
-    ...overrides };
-  ui.update(model); ui.openWindow = window;
-  const root = ui.enableRetainedInventory({} as UiKitArt);
-  const slot = (container: string, index: number): UiElement => {
-    root.arrange();
-    const node = root.entries().find(({ element }) => {
-      const ref = element.props['binding'] as { container: string; index: number } | undefined;
-      return ref?.container === container && ref.index === index;
-    })?.element;
-    if (!node) throw new Error(`Missing kit slot ${container}/${index}`);
-    return node;
-  };
-  const point = (node: UiElement) => ({ x: node.rect.x + node.rect.width / 2, y: node.rect.y + node.rect.height / 2 });
-  const pointer = (type: UiRootPointer['type'], node: UiElement, extra: Partial<UiRootPointer> = {}) => root.pointer({ type,
-    point: point(node), pointerId: 1, button: 0, ...extra });
-  const click = (node: UiElement, extra: Partial<UiRootPointer> = {}) => { pointer('down', node, extra); pointer('up', node, extra); };
-  return { ui, root, handlers, slot, point, pointer, click,
-    update(next: Partial<OverworldUiModel>) { model = { ...model, ...next }; ui.update(model); },
-    dispose() { ui.disposeRetainedInventory(); } };
-}
-function cursor(ui: OverworldUi): ItemStack | null | undefined {
-  return (ui as unknown as { optimisticMenuCursor: ItemStack | null | undefined }).optimisticMenuCursor;
-}
-
 function rosterFixture(canManageHomestead = false) {
   const f = fixture('inventory', { width:800,height:270,canManageHomestead });
   const players = Array.from({length:40},(_,index)=>({identityHex:`player-${index}`,displayName:`Player ${index}`,
