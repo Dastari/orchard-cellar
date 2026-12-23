@@ -2,13 +2,17 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
-## Unreleased
+## Root 0.104.0 / Game 0.76.0 / World 0.51.0 / Sim 0.54.0 / Engine 0.45.0 / Assets 0.43.0 / UI 0.68.0 / Studio 0.30.0 — Marlow's camp, Willowharbour's green and harbour, lamps that keep the hours
 
 - Marlow's camp gets a place of its own, once its map change is published: a clearing under rocks and an old oak with lanterns, a brook with two small falls and a pond, the wagon, a stone door in the rock and earth paths that lead there.
+- Willowharbour's green and harbour are drawn and laid out anew, once their map changes are published: the inn, the Archive, a fountain, the bell, stalls, a lighthouse, the fisher house, the net shed and the quay. The street lamps there follow the clock and are no longer switched by hand.
 - More furniture for your own house: 22 dark pieces, such as a bone orrery, standing coffins, a grave altar, soul jars and a skull brazier. Willowharbour's furnisher sells two new books of plans that teach them, **Bones and Black Candles** and **The Silent Hall**. Gem dust changes their light like that of the tower's furniture.
 - The drying scrolls, the writing desk, the lectern and the floating books of the mage tower no longer flicker orange. They shine in the colour of their style.
 - The lamps of Willowharbour's quay, yards and gardens and its lighthouse light up from six in the evening to six in the morning, by the clock on your screen. Before, their pictures stayed dark.
 - Ready for new animals and people: every movement of a drawing can have its own speed, an animal can show its own pictures when it is hit, and people with a trade can be seen working at their place during their working hours. People drawn with a picture of themselves asleep lie in their bed at night, their head on the pillow. Everybody who is in the game today moves as before.
+- Ore on the island comes back only where you can reach it. Ore that stands in closed ground moves to another of its places.
+- Ready for new quests: tasks to defeat somebody, to cast a spell, to hand things over in parts and to do something at one certain place.
+- Studio: the map check warns when a hill hides stairs, a door, a chest, a sign or a rock. The quest pages say which parts of a quest everybody can read. Before a release, the copies of secret quest texts are checked.
 
 ## Root 0.103.0 / Game 0.75.0 / World 0.50.0 / Sim 0.53.0 / Engine 0.44.0 / Assets 0.42.0 / UI 0.68.0 / Studio 0.29.0 — Real farms on the island, new trees, ingredients for spells
 
