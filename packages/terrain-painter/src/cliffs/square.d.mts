@@ -13,7 +13,7 @@ export interface WallSquareInput {
   /** Top left tile of the square on the screen grid: map tile (x, tileY) on level l is drawn in row tileY - l. */
   readonly x0: number;
   readonly y0: number;
-  /** Height of a map tile, 0..15. */
+  /** Height of a map tile, -15..15. Below 0 is a hollow: its walls belong to the picture, the shade on its floor to the ground. */
   readonly level: (x: number, y: number) => number;
   /**
    * Rock of a map tile, a name of `STYLES`; where lands meet, how much of the tile belongs to each.

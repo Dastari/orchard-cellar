@@ -3,7 +3,7 @@
  *
  * wallSquare({ x0, y0, level, kind, stairs, ground, soil })
  *   x0, y0      top left tile of the square on the screen grid: a map tile (x, tileY) on level l is drawn in row tileY - l.
- *   level(x, y) height of a map tile, 0..15. kind(x, y) -> rock of a map tile: a name of STYLES, or where lands meet the shares of several, [{ land, share, rock }], adding up to 1 (mix.mjs). land: name in the table of lands, by which the ground decides too; rock: its rock, may be left out where both have one name.
+ *   level(x, y) height of a map tile, -15..15. kind(x, y) -> rock of a map tile: a name of STYLES, or where lands meet the shares of several, [{ land, share, rock }], adding up to 1 (mix.mjs). land: name in the table of lands, by which the ground decides too; rock: its rock, may be left out where both have one name.
  *   stairs      [{ level, x, y }]: upper contour, and the map tile at the foot of the wall (the game's lowerTileX, lowerTileY), one entry a tile. All stairs up to 12 tiles round the square.
  *   ground(X, Y) colour [r, g, b] of the painted ground at a map px (32 a tile), null for water. soil(x, y): name of the ground of a map tile, so that sand below a grass hill stays sand.
  * -> { width: 512, height, data (RGBA), cells: [{ x, y, layer, level, foot?, at }] }, cells in drawing order. No walls here: cells is empty.
@@ -24,18 +24,23 @@ const near = (x0, y0, x, y, l) => y - l < y0 + N + SIDE && y >= y0 - SIDE;
  * Name of the finished picture: everything the painter reads for this square, and VERSION. Same name, same picture. null: no wall near, nothing to paint.
  * A tile on level l counts from screen row tileY - l down to tileY, so high ground counts from further south. With a painted ground, add the ground painter's own version.
  */
-export function squareKey({ x0, y0, level, kind, stairs = [], soil = null }) {
+export const squareKey = V => keyOf(raised(V));
+/** Hollows: the painter counts from 0 up, so near a level below 0 the whole map is lifted, and nothing is drawn any other way for it. lift: by how much. A tile and what it shows stay in the same row of the screen. */
+const raised = V => { let lo = 0; for (let y = V.y0 - SIDE - 16; y < V.y0 + N + SIDE + 16; y++) for (let x = V.x0 - SIDE - 1; x <= V.x0 + N + SIDE; x++) lo = Math.min(lo, V.level(x, y)); if (!lo) return V; const s = 1 - lo;
+  return { ...V, lift: s, level: (x, y) => V.level(x, y - s) + s, kind: (x, y) => V.kind(x, y - s), stairs: (V.stairs ?? []).map(q => ({ ...q, level: q.level + s, y: q.y + s })), ground: V.ground && ((X, Y) => V.ground(X, Y - s * 32)), soil: V.soil && ((x, y) => V.soil(x, y - s)) }; };
+function keyOf({ x0, y0, level, kind, stairs = [], soil = null, lift = 0 }) {
   const L = [VERSION, x0, y0], text = s => { for (let i = 0; i < s.length; i++) L.push(s.charCodeAt(i)); L.push(0); }; let lo = 99, hi = -1;
   for (let y = y0 - SIDE; y < y0 + N + SIDE + 15; y++) for (let x = x0 - SIDE; x < x0 + N + SIDE; x++) { const l = level(x, y); if (!near(x0, y0, x, y, l)) { L.push(99); continue; } if (l < lo) lo = l; if (l > hi) hi = l; L.push(l); text(textOf(kind(x, y))); if (soil) text(String(soil(x, y))); }
-  if (lo === hi) return null; for (const s of stairs) if (s.x >= x0 - 12 && s.x < x0 + N + 12 && s.y - s.level >= y0 - SIDE - 3 && s.y - s.level < y0 + N + SIDE) L.push(s.level, s.x, s.y); return fnv(L);
+  if (lo === hi) return null; if (lift) L.push(-lift); for (const s of stairs) if (s.x >= x0 - 12 && s.x < x0 + N + 12 && s.y - s.level >= y0 - SIDE - 3 && s.y - s.level < y0 + N + SIDE) L.push(s.level, s.x, s.y); return fnv(L);
 }
 const highest = (level, x0, y0) => { let m = 0; for (let y = y0 - 23; y < y0 + N + 40; y++) for (let x = x0 - SIDE - 1; x <= x0 + N + SIDE; x++) { const l = level(x, y); if (l > m) m = l; } return m; };
-export function wallSquare({ x0, y0, level, kind, stairs = [], ground = null, soil = null }) {
+export function wallSquare(V) { const U = raised(V), s = U.lift ?? 0, R = walls(U); if (s) { for (const c of R.cells) c.level -= s; for (const c of R.solid) c.y -= s; } return R; }
+function walls({ x0, y0, level, kind, stairs = [], ground = null, soil = null, lift = 0 }) {
   const top = highest(level, x0, y0), up = 7 + top, down = 6 + top, w = N + SIDE * 2, h = N + up + down, X = x0 - SIDE, Y = y0 - up; if (!top) return { width: 512, height: 32, data: new Uint8ClampedArray(512 * 32 * 4), cells: [], solid: [] };
   // inside, a tile on level l lies in picture row tileY - l + 1; screen row r is therefore picture row r + 1
   const PY = Y + 1, lv = (x, y) => level(x + X, y + PY), over = (x, y) => { for (let l = top; l > 0; l--) for (let d = 0; d < 2; d++) if (lv(x, y - d + l - 1) >= l) return y - d + l - 1; return y - 1; };
-  const styles = {}, land = { w, h, level: lv, kind: (x, y) => { const k = kind(x + X, over(x, y) + PY); for (const e of sharesOf(k)) styles[e.land] ??= styleOf(e.land); return k; }, rise: (x, y) => over(x, y) - y, map: kind }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) land.kind(x, y);
-  const O = new Sheet(w * 32, h * 32, SIDE * 32, up * 32, N * 32), origin = [X * 32, PY * 32], res = O.res = cliffs(O, land, styles, { max: top, origin, only: O.part });
+  const styles = {}, land = { w, h, level: lv, kind: (x, y) => { const k = kind(x + X, over(x, y) + PY); for (const e of sharesOf(k)) styles[e.land] ??= styleOf(e.land); return k; }, rise: (x, y) => over(x, y) - y, map: kind, up: lift }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) land.kind(x, y);
+  const O = new Sheet(w * 32, h * 32, SIDE * 32, up * 32, N * 32), origin = [X * 32, PY * 32], res = O.res = cliffs(O, land, styles, { max: top, origin, only: O.part, lift });
   // stairs in one row on one contour are one flight
   const runs = []; for (const s of [...stairs].sort((a, b) => a.level - b.level || a.y - b.y || a.x - b.x)) { const y = s.y - s.level, q = runs.at(-1); if (q && q.level === s.level && q.y === y && q.x + q.w === s.x) q.w++; else runs.push({ level: s.level, x: s.x, y, w: 1 }); }
   dress(O, res, land, styles, { origin, clear: (x, y) => runs.some(s => x > s.x * 32 - 26 && x < (s.x + s.w) * 32 + 26 && y > s.y * 32 - 20 && y < s.y * 32 + 110) });
