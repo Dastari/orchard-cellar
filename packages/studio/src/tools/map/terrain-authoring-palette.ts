@@ -25,6 +25,8 @@ export type MapTerrainAuthoringMode = typeof MAP_TERRAIN_AUTHORING_MODES[number]
 
 export interface TerrainPalettePreview {
   readonly assetId: string;
+  /** Frame group of the picture; `base` when omitted. */
+  readonly group?: string;
   readonly frameIndex: number;
 }
 

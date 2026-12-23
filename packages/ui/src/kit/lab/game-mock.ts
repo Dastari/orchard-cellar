@@ -43,7 +43,6 @@ export function uiLabGameOptions(id: UiLabMigrationSurfaceId, props: Readonly<Re
       balanceBronze: props['mode'] === 'poor' ? 0n : 100000000n,
       selection: buildEntries[0] ? {kind:'place',itemKind:buildEntries[0].itemKind} : {kind:'remove'} },
       artwork: Object.defineProperties({},Object.fromEntries(buildEntries.map(entry => [entry.itemKind,{enumerable:true,get:()=>mock.assets?.get(itemDefinition(entry.itemKind)?.iconKey ?? '')}]))) } : undefined,
-    delve:{run:{roomNumber:2,roomKind:props['mode']==='boon'?'combat':'shop',theme:'cellar',phase:'reward',wave:0,maximumWaves:3,currency:props['mode']==='poor'?0:20},offers:['keen_edge','iron_heart','field_dressing'].map((upgradeId,slot)=>({slot,upgradeId,rarity:['uncommon','rare','legendary'][slot]!,magnitudePermille:160,cost:props['mode']==='boon'?0:(slot+1)*10}))},
     chatDraft:props['mode']==='commands'?'/whisper ':undefined,
     chat:{open:props['mode']!=='collapsed'&&props['mode']!=='unread',collapsed:props['mode']==='collapsed'||props['mode']==='unread',unread:props['mode']==='unread',hovered:false,touch:false,blocked:false,lines:rows.map(row=>({id:row.id,text:`[General] ${row.label}: ${row.detail??''}`,arrivedAt:0})),suggestions:[],suggestionIndex:0},
     characterName: { busy: props['mode'] === 'saving', error: props['mode'] === 'taken' ? 'THAT CHARACTER NAME IS ALREADY TAKEN' : null },

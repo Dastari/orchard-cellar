@@ -1,0 +1,6 @@
+[
+ {"x":164,"y":391,"kind":"willow_innkeeper","facing":"down"},{"x":160,"y":390,"kind":"willow_cook","facing":"right"},{"x":207,"y":397,"kind":"willow_harbour_guide","facing":"right"},
+ {"x":175,"y":387,"kind":"willow_resident_reader","facing":"down"},{"x":169,"y":396,"kind":"willow_resident_orchard","facing":"up"},{"x":126,"y":386,"kind":"willow_resident_gardener","facing":"left"},
+ {"x":141,"y":437,"kind":"willow_resident_farmer","facing":"left"},{"x":162,"y":423,"kind":"willow_furnisher","facing":"down"},{"x":186,"y":426,"kind":"willow_smith","facing":"up"},{"x":192,"y":403,"kind":"willow_storekeeper","facing":"left"},
+ {"x":191,"y":392,"kind":"fisherman_fin","facing":"down"},{"x":147,"y":395,"kind":"farmer_bob","facing":"up"},{"x":174,"y":396,"kind":"merchant","facing":"down"}
+]

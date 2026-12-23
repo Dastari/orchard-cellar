@@ -210,6 +210,42 @@
     "machineExperience": 1
   },
   {
+    "id": "process:pour_bronze",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.crucible",
+    "input": {
+      "item": "item:copper_bar",
+      "count": 3
+    },
+    "moreInputs": [
+      {
+        "item": "item:tin_bar",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:bronze_bar",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 1200,
+    "fuelPolicy": {
+      "acceptedItems": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "unitsPerItem": 1
+    },
+    "experience": {
+      "skill": "explorer",
+      "amount": 6
+    },
+    "adapter": "smelting"
+  },
+  {
     "id": "process:preserve_beetroot",
     "kind": "process",
     "schemaVersion": 1,

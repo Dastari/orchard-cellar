@@ -18,6 +18,8 @@ describe('what a skill gives now and next', () => {
     ['ind_belt', ['100%', '105%', '110%', '115%']], ['ind_crank', ['100%', '104%', '108%', '112%', '116%', '120%']], ['ind_wind', ['100%', '105%', '110%', '115%']], ['ind_stoker', ['100%', '104%', '108%', '112%', '116%', '120%']], ['ind_bellows', ['100%', '104%', '108%', '112%']],
     ['ind_cooper', ['100%', '110%', '120%', '130%']], ['ind_pour', ['0%', '3%', '6%', '9%']], ['ind_gears', ['100%', '96%', '92%', '88%']], ['ind_steam', ['none', '2 min']], ['ind_timetable', ['1', '2']], ['ind_engineer', ['none', '10 min']],
     ['sail_legs', ['100%', '105%', '110%', '115%']], ['sail_trim', ['100%', '104%', '108%', '112%']], ['sail_pilot', ['none', '40 tiles']], ['sail_stowage', ['none', '+2', '+4', '+6']], ['sail_lantern', ['none', '+2 tiles', '+4 tiles', '+6 tiles']],
+    ['magic_fire_kindle', ['none', 'a Plank', 'a Wood']], ['magic_storm_spark', ['none', '1', '2']], ['magic_storm_focused_mind', ['100%', '95%', '90%', '85%']], ['magic_rain_quicken', ['none', '1', '3', '5']], ['magic_rain_frost_shard', ['none', '12', '14', '16']],
+    ['magic_rain_green_hands', ['100%', '90%', '80%']], ['magic_wisp_mend', ['none', '18', '21', '24']], ['magic_wisp_deep_well', ['100%', '105%', '110%', '115%']], ['magic_ways_hearth', ['on foot', 'in 8 s']], ['magic_ways_blink', ['none', '3 tiles', '4 tiles']],
     ['magic_fire_mastery', ['none', '+2', '+4', '+6']], ['magic_wisp_refund', ['none', '0.5', '1', '1.5']],
   ])('%s follows the rule the game runs on and the words of its description', (id, values) => {
     expect(values.map((_, rank) => at(id, rank))).toEqual(values); expect(values).toHaveLength(node(id).maxRank + 1);

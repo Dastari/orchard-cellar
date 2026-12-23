@@ -20,9 +20,10 @@ import {
 import { clientSpaceDefinition, spaceStreamingKey } from '../content/space-authority.js';
 import type { Identity } from 'spacetimedb';
 import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bindings';
+import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
+  DelveRecord, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface,
 } from '@orchard/world-bindings/types';
@@ -89,6 +90,7 @@ type PlayerQuestBaseline=StoredPlayerQuestBaseline & {readonly currentValue?:big
 const SURVIVAL_CHUNK_COUNT = Math.ceil(SURVIVAL_WORLD_SIZE / SURVIVAL_CHUNK_TILES);
 const SURVIVAL_CHUNK_PIXELS = SURVIVAL_CHUNK_TILES * TILE_SIZE_PIXELS;
 const RADIUS_SETTLE_MS = 180;
+const NOTHING_MADE: readonly string[] = [];
 /** Presence heartbeat cadence; the server's lease is 30 s (PRESENCE_LEASE_MICROS). */
 export const HEARTBEAT_INTERVAL_MS = 10_000;
 /**
@@ -98,8 +100,8 @@ export const HEARTBEAT_INTERVAL_MS = 10_000;
  */
 export const HIDDEN_HEARTBEAT_LIMIT_MS = 4 * 60_000;
 const RTT_SAMPLE_CAPACITY = 256;
-const WORLD_REGION_RANGE_QUERIES = 18;
-const ROGUE_REGION_RANGE_QUERIES = 6;
+const WORLD_REGION_RANGE_QUERIES = 21;
+const ROGUE_REGION_RANGE_QUERIES = 9;
 export const MAX_VIEW_RADIUS = 9;
 export const REGION_CENTER_DEADBAND_TILES = 8;
 
@@ -294,6 +296,10 @@ export interface OverworldView {
   readonly rogueRoomExits: ReadonlyKeyedStore<string, RogueRoomExit>;
   readonly rogueRewardOffers: ReadonlyKeyedStore<string, RogueRewardOffer>;
   readonly rogueRunUpgrades: ReadonlyKeyedStore<string, RogueRunUpgrade>;
+  /** The player's last run and the best so far. */
+  readonly delveRecord: DelveRecord | null;
+  /** Won Delves of everybody who won one, by identity. */
+  readonly delveWins: ReadonlyMap<string, number>;
   readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: WorldEnvironment | null; readonly wind: WorldWind | null;
 }
 
@@ -339,6 +345,7 @@ export interface OverworldSnapshot {
   readonly questWorldItems: readonly QuestWorldItem[]; readonly thought: PlayerThought | null;
   readonly rogueRun: RogueRun | null; readonly rogueRoomExits: readonly RogueRoomExit[];
   readonly rogueRewardOffers: readonly RogueRewardOffer[]; readonly rogueRunUpgrades: readonly RogueRunUpgrade[];
+  readonly delveRecord: DelveRecord | null; readonly delveWins: ReadonlyMap<string, number>;
   readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: WorldEnvironment | null; readonly wind: WorldWind | null;
 }
 
@@ -607,6 +614,8 @@ export class OverworldConnection {
   private readonly rogueRoomExits = new KeyedStore<string, RogueRoomExit>();
   private readonly rogueRewardOffers = new KeyedStore<string, RogueRewardOffer>();
   private readonly rogueRunUpgrades = new KeyedStore<string, RogueRunUpgrade>();
+  private delveRecord: DelveRecord | null = null;
+  private readonly delveWins = new Map<string, number>();
   private wallet: PlayerWallet | null = null;
   private tradeSession: PlayerTradeSession | null = null;
   private readonly tradeOffers = new KeyedStore<string, PlayerTradeOffer>();
@@ -863,7 +872,7 @@ export class OverworldConnection {
     this.activeFarmUpgrades.clear(); this.homesteadUpgrades.clear();
     this.homesteadMembers.clear();
     this.rogueRun = null; this.rogueRoomExits.clear(); this.rogueRewardOffers.clear();
-    this.rogueRunUpgrades.clear(); this.outdoorRewards.clear(); this.outdoorRewardsRevision++; this.outdoorEnemyProfiles.clear(); this.rogueEnemyProfiles.clear(); this.enemyAttacks.clear();
+    this.rogueRunUpgrades.clear(); this.delveRecord = null; this.delveWins.clear(); this.outdoorRewards.clear(); this.outdoorRewardsRevision++; this.outdoorEnemyProfiles.clear(); this.rogueEnemyProfiles.clear(); this.enemyAttacks.clear();
     this.tradeSession = null; this.tradeOffers.clear();
     this.timeSubscription = null; this.timeRecoverySubscriptions.length = 0;
     this.globalSubscription = null; this.selfSubscription = null; this.regionSubscription = null;
@@ -937,7 +946,7 @@ export class OverworldConnection {
       quests: this.quests, questBaselines: this.questBaselines, playerStatistics: this.playerStatistics,
       combatState:this.combatState, equipmentSkillPriority:this.equipmentSkillPriority, skillTracks: this.skillTracks, skillNodes: this.skillNodes, activeFarmSkillNodes: this.activeFarmSkillNodes, questWorldItems: this.questWorldItems, thought: this.thought,
       rogueRun: this.rogueRun, rogueRoomExits: this.rogueRoomExits,
-      rogueRewardOffers: this.rogueRewardOffers, rogueRunUpgrades: this.rogueRunUpgrades,
+      rogueRewardOffers: this.rogueRewardOffers, rogueRunUpgrades: this.rogueRunUpgrades, delveRecord: this.delveRecord, delveWins: this.delveWins,
       worldSeed: this.worldSeed,
       clock: this.clock, environment: this.environment, wind: this.wind };
   }
@@ -1214,14 +1223,16 @@ export class OverworldConnection {
     if (this.enterpriseSnapshotJson === null) return Promise.reject(new Error('enterprise_unavailable'));
     return this.reducer(connection => connection.reducers.enterpriseCommand({ commandJson }));
   }
-  industryRows(spaceId: number) {
+  industryRows(spaceId: number): (WorkshopRows & { readonly railway: import('@orchard/world-bindings/types').RailSnapshot | undefined }) | null {
     if (!this.connection || !this.gameplayReady) return null;
     const railway = this.connection.db.activeRailway.iter().next().value;
-    const workshop = this.connection.db.ownWorkshop.iter().next().value;
+    // The owner's too: `own_workshop` would send all of it on every beat.
+    const workshop = this.connection.db.visitedWorkshop.iter().next().value;
     if (railway?.spaceId !== spaceId && workshop?.spaceId !== spaceId) return null;
     return {
       railway: railway?.spaceId === spaceId ? railway : undefined,
       workshop: workshop?.spaceId === spaceId ? workshop : undefined,
+      machines: this.connection.db.visitedMachine.iter(),
     };
   }
   railwayAction(commandJson: string) {
@@ -1303,6 +1314,13 @@ export class OverworldConnection {
   returnInventoryCursor(): Promise<void> { return this.reducer((connection) => connection.reducers.returnInventoryCursor({})); }
   craftInventoryRecipe(recipeId: string, craftAll = false): Promise<void> {
     return this.reducer((connection) => connection.reducers.craftInventoryRecipe({ recipeId, craftAll }));
+  }
+  makeAtStation(recipeId: string, count: number): Promise<void> {
+    return this.reducer((connection) => connection.reducers.makeAtStation({ recipeId, count }));
+  }
+  /** The first machines and first pieces this character has made. The array stays the same until the row changes. */
+  get madeRecord(): readonly string[] {
+    return this.connection?.db.ownPlayerIndustry.iter().next().value?.machineKinds ?? NOTHING_MADE;
   }
   closeCrafting(): Promise<void> { return this.reducer((c) => c.reducers.closeCrafting({})); }
   interactEntity(
@@ -1535,6 +1553,9 @@ export class OverworldConnection {
   magicCasts() {
     return this.gameplayReady ? this.connection?.db.magicCast.iter() ?? [] : [];
   }
+  spellStates() {
+    return this.gameplayReady ? this.connection?.db.spellState.iter() ?? [] : [];
+  }
 
   /** The character's known spells: hotbar slot and cooldown. */
   ownSpells() {
@@ -1545,9 +1566,19 @@ export class OverworldConnection {
     return this.reducer(connection => connection.reducers.setSpellSlot({ spell, slot }));
   }
 
-  castSpell(args: import('@orchard/world-bindings/types/reducers').CastSpellParams) {
-    return this.reducer(connection => connection.reducers.castSpell(args));
+  castSpellAt(args: import('@orchard/world-bindings/types/reducers').CastSpellAtParams) {
+    return this.reducer(connection => connection.reducers.castSpellAt(args));
   }
+
+  // ---- travel magic ----
+  /** What this character has woken, and when it may travel again. */
+  ownTravel() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTravel.iter() ?? []) return row; return undefined; }
+  travelCasts() { return this.gameplayReady ? this.connection?.db.travelCast.iter() ?? [] : []; }
+  travelPassages() { return this.gameplayReady ? this.connection?.db.travelPassage.iter() ?? [] : []; }
+  touchLodestone(stone: string, to: string): Promise<void> { return this.reducer(connection => connection.reducers.touchLodestone({ stone, to })); }
+  leaveLodestone(): Promise<void> { return this.reducer(connection => connection.reducers.leaveLodestone({})); }
+  travelLandReady(cast: bigint): Promise<void> { return this.reducer(connection => connection.reducers.travelLandReady({ cast })); }
+  prefetchLand(tileX: number, tileY: number): Promise<void> { return this.chunkRuntime?.prefetch(tileX, tileY) ?? Promise.resolve(); }
 
   private reducer(call: (connection: DbConnection) => Promise<unknown>): Promise<void> {
     const connection = this.connection;
@@ -1698,12 +1729,15 @@ export class OverworldConnection {
       tables.ownRogueRoomExits,
       tables.ownRogueRewardOffers,
       tables.ownRogueRunUpgrades,
+      tables.ownDelveRecord,
+      tables.delveWins,
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
       tables.ownAnimalFriends,
+      tables.ownPlayerIndustry,
       tables.ownAnimalProduce,
       tables.ownInventoryCursor,
-      tables.activeRailway,tables.ownWorkshop,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
+      tables.activeRailway,tables.visitedWorkshop,tables.visitedMachine,tables.ownActiveHearthStash,tables.ownInnBoard,tables.ownVillageOrders,tables.ownShipHolds,tables.ownShipment,
       tables.ownActivePlaceable,
       tables.ownOpenPlaceableContainerCells,
       tables.ownOpenStationFire,
@@ -1714,6 +1748,7 @@ export class OverworldConnection {
       tables.ownEquipmentPreferences,
       tables.ownCombatState,
       tables.ownSpells,
+      tables.ownTravel,
       tables.ownOutdoorRewards,
       tables.ownPlayerSkillTracks,
       tables.ownPlayerSkillNodes,
@@ -1808,6 +1843,16 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    // They follow their bearers from chunk to chunk, and there are few of them.
+    const spellStates = tables.spellState.where((row) => row.spaceId.eq(spaceId));
+    const travelCasts = tables.travelCast
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
+    const travelPassages = tables.travelPassage
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     const projectiles = tables.worldProjectile
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
@@ -1865,9 +1910,9 @@ export class OverworldConnection {
       this.content.state.registry,
     );
     const coreQueries = rogueInstance
-      ? [positions, playerJumps, projectiles, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
+      ? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
       : [
-          positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, combatTargets,
+          positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];
@@ -2520,6 +2565,12 @@ export class OverworldConnection {
     connection.db.ownRogueRunUpgrades.onInsert((context, row) => incoming(context.event.id, () => this.rogueRunUpgrades.set(row.id, row)));
     connection.db.ownRogueRunUpgrades.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRunUpgrades.set(row.id, row)));
     connection.db.ownRogueRunUpgrades.onDelete((context, row) => incoming(context.event.id, () => this.rogueRunUpgrades.delete(row.id)));
+    connection.db.ownDelveRecord.onInsert((context, row) => incoming(context.event.id, () => { this.delveRecord = row; }));
+    connection.db.ownDelveRecord.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.delveRecord = row; }));
+    connection.db.ownDelveRecord.onDelete((context, row) => incoming(context.event.id, () => { if (this.delveRecord?.runId === row.runId) this.delveRecord = null; }));
+    connection.db.delveWins.onInsert((context, row) => incoming(context.event.id, () => this.delveWins.set(identityHex(row.identity), row.wins)));
+    connection.db.delveWins.onUpdate((context, _old, row) => incoming(context.event.id, () => this.delveWins.set(identityHex(row.identity), row.wins)));
+    connection.db.delveWins.onDelete((context, row) => incoming(context.event.id, () => this.delveWins.delete(identityHex(row.identity))));
     connection.db.ownCharacterProfile.onInsert((context, row) => incoming(context.event.id, () => { this.characterProfile = row; }));
     connection.db.ownCharacterProfile.onUpdate((context, _old, row) => incoming(context.event.id, () => { this.characterProfile = row; }));
     connection.db.ownCharacterProfile.onDelete((context) => incoming(context.event.id, () => { this.characterProfile = null; }));
@@ -2828,6 +2879,8 @@ export class OverworldConnection {
     this.rogueRoomExits.clear(); for (const row of connection.db.ownRogueRoomExits.iter()) this.rogueRoomExits.set(row.id, row);
     this.rogueRewardOffers.clear(); for (const row of connection.db.ownRogueRewardOffers.iter()) this.rogueRewardOffers.set(row.id, row);
     this.rogueRunUpgrades.clear(); for (const row of connection.db.ownRogueRunUpgrades.iter()) this.rogueRunUpgrades.set(row.id, row);
+    this.delveRecord = [...connection.db.ownDelveRecord.iter()][0] ?? null;
+    this.delveWins.clear(); for (const row of connection.db.delveWins.iter()) this.delveWins.set(identityHex(row.identity), row.wins);
     this.characterProfile = [...connection.db.ownCharacterProfile.iter()][0] ?? null;
     this.membership = [...connection.db.ownMembership.iter()][0] ?? null;
     if (this.identity !== null) { const row = connection.db.playerPosition.identity.find(this.identity); if (row !== null) this.setPosition(row); }

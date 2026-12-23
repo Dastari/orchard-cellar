@@ -1,0 +1,37 @@
+{
+  "name": "spell_spark",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -19,
+  "polyphony": 3,
+  "synth": {
+    "wave": "square",
+    "frequencyHz": 1180,
+    "attackMs": 1,
+    "decayMs": 70,
+    "sustain": 0,
+    "releaseMs": 60,
+    "slideHzPerSecond": -5200,
+    "noiseMix": 0.55,
+    "filter": {
+      "type": "highpass",
+      "frequencyHz": 900,
+      "q": 1.1
+    },
+    "reverbSend": 0.12
+  },
+  "jitter": {
+    "pitch": [
+      -0.05,
+      0.05
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -1.2,
+      0.6
+    ]
+  }
+}

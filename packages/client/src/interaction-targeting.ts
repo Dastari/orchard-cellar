@@ -15,6 +15,7 @@ export type InteractionTargetKind =
   | 'hearth_stash'
   | 'hearth_supply_cache'
   | 'ferry'
+  | 'lodestone'
   | 'outdoor_encounter'
   | 'rogue_entrance'
   | 'rogue_door'
@@ -52,11 +53,15 @@ const TIE_PRIORITY: Readonly<Record<string, number>> = {
   world_item: 14,
   outdoor_encounter: 15,
   ferry:16,
+  lodestone: 16,
 };
+
+/** Where people gather to travel. Friends crowd round these, and a friend who stands closer must not turn the way into a trade. */
+const GATHERING_PLACES: ReadonlySet<string> = new Set(['lodestone']);
 
 /** Resolves the one target represented by the interaction prompt and E key.
  * Type priority is deliberately only a tie-breaker: a closer target of any
- * kind always wins. */
+ * kind always wins. Only at a gathering place do people come last. */
 export function nearestInteractionCandidate<T extends InteractionCandidate>(
   playerX: number,
   playerY: number,
@@ -64,7 +69,9 @@ export function nearestInteractionCandidate<T extends InteractionCandidate>(
 ): T | null {
   let nearest: T | null = null;
   let nearestDistanceSquared = Number.POSITIVE_INFINITY;
-  for (const candidate of candidates) {
+  const all = [...candidates], gathering = all.some(candidate => GATHERING_PLACES.has(candidate.kind));
+  for (const candidate of all) {
+    if (gathering && candidate.kind === 'player') continue;
     const dx = candidate.x - playerX;
     const dy = candidate.y - playerY;
     const distanceSquared = dx * dx + dy * dy;

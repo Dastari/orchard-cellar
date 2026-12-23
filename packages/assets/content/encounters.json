@@ -35,6 +35,12 @@
           "minimum": 2,
           "maximum": 2,
           "chanceBasisPoints": 10000
+        },
+        {
+          "item": "item:ember_essence",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 3000
         }
       ]
     },
@@ -84,6 +90,12 @@
           "minimum": 2,
           "maximum": 2,
           "chanceBasisPoints": 10000
+        },
+        {
+          "item": "item:ember_essence",
+          "minimum": 2,
+          "maximum": 3,
+          "chanceBasisPoints": 10000
         }
       ]
     },
@@ -131,6 +143,12 @@
           "minimum": 2,
           "maximum": 2,
           "chanceBasisPoints": 10000
+        },
+        {
+          "item": "item:ember_essence",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 5000
         }
       ]
     }
@@ -164,6 +182,12 @@
           "minimum": 2,
           "maximum": 2,
           "chanceBasisPoints": 10000
+        },
+        {
+          "item": "item:ember_essence",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 4000
         }
       ]
     }
@@ -208,6 +232,12 @@
           "minimum": 1,
           "maximum": 1,
           "chanceBasisPoints": 10000
+        },
+        {
+          "item": "item:ember_essence",
+          "minimum": 1,
+          "maximum": 2,
+          "chanceBasisPoints": 6000
         }
       ]
     }

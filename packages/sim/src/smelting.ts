@@ -9,7 +9,7 @@ export const FURNACE_SLOT_CAPACITY = 3;
 
 /** Smelting is deliberately an early-game commitment, not an instant craft. */
 const bootstrapSmeltingProcesses = bootstrapDefinitionsOfKind('process')
-  .filter(({ adapter }) => adapter === 'smelting')
+  .filter(({ adapter, stationTag }) => adapter === 'smelting' && stationTag === 'station.furnace')
   .sort((left, right) => left.id.localeCompare(right.id));
 export const FURNACE_SMELT_TICKS = BigInt(
   bootstrapSmeltingProcesses[0]?.ticksPerUnit ?? 0,

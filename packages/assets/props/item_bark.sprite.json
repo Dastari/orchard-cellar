@@ -1,0 +1,67 @@
+{
+  "name": "item_bark",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........000....",
+        ".......00150....",
+        "......01555300..",
+        ".....0151113330.",
+        "....0555b311370.",
+        "...0115131177110",
+        "..43333137718810",
+        "..4a222a1718810.",
+        "..422222911170..",
+        "..4a222c291880..",
+        "...42266221100..",
+        "...436666220b10.",
+        "....449669033310",
+        "......444401130.",
+        "...........0000.",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#241022",
+    "1": "#30162a",
+    "2": "#190e1c",
+    "3": "#a65c3e",
+    "4": "#452018",
+    "5": "#eab077",
+    "6": "#2a1726",
+    "7": "#7d3e34",
+    "8": "#55272f",
+    "9": "#eeb87a",
+    "a": "#fadaac",
+    "b": "#cf8450",
+    "c": "#d98e50"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_bark.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_bark.hd2.png"
+}

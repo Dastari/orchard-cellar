@@ -1,9 +1,9 @@
 import { fitText } from './brush.js';
 import { behind, type CampBehind } from './cards.js';
-import { footnotes, wordmark, type Backdrop } from './choose.js';
+import { wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
 import { campShape, footRoom, sideRoom } from './model.js';
-import { BENCH, beamHeight, bench, button, dock, namePlate, panel, say, tube } from './parts.js';
+import { BENCH, beamHeight, bench, button, dock, namePlate, over, panel, say, tube } from './parts.js';
 import { LOOK } from './tones.js';
 import type { CampUi } from './ui.js';
 
@@ -29,7 +29,7 @@ export function loadingScreen(back: Backdrop, model: CampLoadingModel, deeds: { 
     const b = bench(c), room = way ? 200 : 0, w = Math.min(640, c.width - 80 - room * 2), x = Math.round(m - w / 2);
     say(c, x, b.y + 13, step, { face: 'title' }); say(c, x + w, b.y + 13, percent, { face: 'title', colour: LOOK.beam, align: 'right' }); tube(c, x, b.y + 36, w, part);
     if (way) button(c, { id: 'back', label: BACK, x: c.width - 16 - 192 - c.width % 2, y: even(b.mid - 21), w: 192, h: 44, run: way }, { icon: 'left' });
-    footnotes(c, b.foot, model.account ? `Signed in as ${model.account}` : '', model.version ?? '');
+    if (model.version) over(c, 18, b.y - 20, model.version, { face: 'small' });
   };
   const upright = (c: CampUi): void => {
     const w = Math.min(c.width - 32, 440), x = Math.round((c.width - w) / 2), foot = c.height - footRoom(c), top = even(foot - 78 - (way ? 56 : 0)), plate = c.height >= 560 ? 158 : 120;

@@ -109,6 +109,14 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Collect finished goods from the output slot and keep inputs supplied for further work. Output slots are for collecting, not storing unrelated items.',
     'Smelting turns suitable ore into metal bars. The furnace also processes its supported clay and sand materials.',
   ], illustrations: [{ itemKind: 'furnace', caption: 'Furnace: input and fuel become finished goods in the output slot.' }] },
+  { title: 'Crucible and anvil', entries: [
+    'Build a Crucible at a workbench: three bricks down the left side, three down the right, and a copper plate at the top and the bottom between them.',
+    'The Crucible mixes metals. Give it copper, tin and fuel, and it pours bronze by itself. It burns nothing while a metal is missing.',
+    'Bronze is stronger than copper and a small part of it is tin, so look for tin ore in the caves of your farm.',
+    'Press E at an anvil to see everything you can forge there. Hammer bars into plates, pipes, rods and bolts first, and make weapons, tools and armour from them.',
+    'Each piece shows what it needs and how many of that you have. The goods come straight from your bag.',
+    'Making things teaches the Journeyman. The first piece of each kind gives five times as much.',
+  ], illustrations: [{ itemKind: 'crucible', caption: 'Crucible: copper and tin become bronze.' }, { itemKind: 'anvil', caption: 'Anvil: metal parts, weapons, tools and armour.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',
@@ -207,6 +215,28 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Use nearby doors, gates, portals and travel interactions with E. Read a ferry or doorway prompt before choosing a destination.',
     'Press E at a fence gate to open or close it. Keep paths and entrances clear when placing things.',
   ] },
+  { title: 'Lodestones', touchEntries: [
+    'Stand at a sleeping lodestone and tap E. Stand still for three seconds and it wakes.',
+    'Tap E at an awake stone and choose where to go. You need another stone that you have woken.',
+    'A journey costs 1 to 3 Essence. You pay when you leave.',
+    'Leave cargo and animals behind. At most two stacks of ore, wood or stone come along.',
+  ], entries: [
+    'Five old stones stand on the island. Press E at a sleeping one and stand still for three seconds to wake it. Every player wakes their own stones, and they stay awake.',
+    'Press E at an awake stone and choose another that you have woken. No magic is needed.',
+    'A journey costs Essence: 1 within a land, 2 to the next land and 3 to the furthest. You pay when you leave, so nothing is lost if you walk away.',
+    'Magic carries you, your gear and at most two stacks of heavy goods such as ore, wood or stone. Barrels, chests, carts and animals stay behind.',
+    'You cannot travel while mounted, in a trade, in a delve or within ten seconds of a fight. Wait two minutes between journeys.',
+    'Undead sometimes drop Arcane Essence. The creatures of Cinderwake drop Ember Essence, which pays just as well.',
+  ] },
+  { title: 'Ways of light', touchEntries: [
+    'Learn Hearth Recall and Blink in the Magic skills, then put them on your hotbar.',
+    'Hearth Recall takes you to your own hearth. Stand still for eight seconds.',
+    'Blink: tap its slot, then tap a place up to three tiles away.',
+  ], entries: [
+    'Hearth Recall (Magic 6) takes you to your own hearth from anywhere on the islands. Stand still for eight seconds; a step or a hit breaks it, and then it costs nothing. It rests for 20 minutes.',
+    'Blink (Magic 14) moves you at once, up to three tiles, four at rank 2. It crosses a brook or a fallen tree, never a wall, a gate or a cliff, and only goes where you could also walk.',
+    'The rules for lodestones count for Hearth Recall too: no fight in the last ten seconds, no delve, no cargo.',
+  ] },
   { title: 'Boats and cargo', touchEntries: [
     'Select a boat on the hotbar. Aim at open water near shore and tap F to launch.',
     'Move close until Board Boat appears. Tap E to board. Use the thumb pad to steer.',
@@ -291,10 +321,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice has daily limits.',
   ] },
   { title: 'Delves', entries: [
-    'A Delve is a private run entered through its travel prompt. Confirm when you are ready, then clear rooms, choose a boon and pick the next door.',
-    'Run boons help during that run. Guardian rooms test your preparation and choices.',
+    'A Delve is a private run of twelve rooms. Go down when you are ready, win the room, take a boon and pick the next door. The signs say what waits behind each door.',
+    'Boons last until the run ends. A guardian waits in rooms 4, 8 and 12. It gets up twice more; the marks beside its bar count that.',
     'Run-only items and boons do not leave the Delve. Your normal vitals and supplies return when you exit, rather than becoming expedition loot.',
     'A first complete victory teaches a lasting decorative keepsake pattern for your residence. The recipe book records that discovery.',
-    'Use the exit action if you want to leave a run. Read room and reward prompts before choosing.',
+    'Enemies drop embers. The Cellar Trader sells boons for them, as many as you can pay. Embers go cold when the run ends.',
+    'To leave a run early, open the menu and choose Exit delve.',
   ] },
 ];

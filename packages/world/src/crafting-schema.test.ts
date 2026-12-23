@@ -107,8 +107,13 @@ describe('Systems/Crafting: phase 3 authority contracts', () => {
   it('derives manual crafts from the authoritative grid with opt-in knowledge checks', () => {
     const craft = reducerSource('craftInventoryRecipe');
     expect(craft).toContain('if (!runtimeRecipeMatchesGrid(registry, original.crafting, recipeId))');
-    expect(craft).toContain('requestedRecipe.requiresKnowledge === true');
-    expect(craft.indexOf("throw new SenderError('recipe_knowledge_required')")).toBeLessThan(craft.indexOf('runtimeConsumeCraftingRecipe'));
+    expect(craft).toContain('requireRecipeAllowed(ctx, registry, requestedRecipe)');
+    expect(craft.indexOf('requireRecipeAllowed(')).toBeLessThan(craft.indexOf('runtimeConsumeCraftingRecipe'));
+    // The grid and the trade bench ask the same question.
+    expect(reducerSource('makeAtStation')).toContain('requireRecipeAllowed(ctx, registry, recipe)');
+    const allowed = source.slice(source.indexOf('function requireRecipeAllowed('), source.indexOf('export const makeAtStation'));
+    expect(allowed).toContain('recipe.requiresKnowledge === true');
+    for (const code of ['recipe_knowledge_required', 'recipe_skill_required', 'station_required']) expect(allowed).toContain(`throw new SenderError('${code}')`);
     expect(craft.indexOf('runtimeRecipeMatchesGrid(registry, original.crafting, recipeId)'))
       .toBeLessThan(craft.indexOf('runtimeRecipeDefinition(registry, recipeId)'));
   });

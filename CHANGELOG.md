@@ -2,6 +2,70 @@
 
 One heading per game version, newest first. Parallel branches that bumped to the same version are merged under one heading, with a subsection per change. Workspace-only bumps (assets, sim, Studio) sit under the game version they were integrated and released with. Release records and narrative history are in the wiki: [Operations/Releases](https://wiki.orchard.dastari.net/Operations/Releases) and [History/Releases](https://wiki.orchard.dastari.net/History/Releases).
 
+## Root 0.99.0 / Game 0.71.0 / World 0.47.0 / Sim 0.49.0 — New Willowharbour, the Delve and a book of spells
+
+- Seen from the side, a carried bow is in the front hand and points the way you look. It pointed behind you.
+- Crafting by hand shows a work cloth and only counts what your hands can make. The workbench appears when you stand at one.
+- The strip with the account name and the keyboard hints under the camp is gone.
+- Ground you remember outside your sight fades evenly into the dark. The loose tan, grey and teal squares there are gone.
+- Coal lasts about thirty times longer in a boiler: 200 seconds a piece. One jug of must by steam costs three coal, or two when a gearbox turns the press at double speed. A waterwheel still costs nothing to run.
+- Every screen of the Cellar Delve is new, painted in twice the detail: the entrance, choosing a boon, the Trader, the way through the rooms and both endings. They fit a computer, a phone and a phone on its side.
+- Boons are cards that turn over one by one. A card says what it does in one sentence, what you have now and what you will have, and which of your boons it goes well with. Press 1, 2 or 3, or tap a card and tap it again to take it. With reduced motion the cards simply lie there.
+- Doors shine through the wall and carry a sign that says what waits behind them. A row of twelve beads shows how deep you are, and a guardian has a bar with its name, its Health and how often it still gets up.
+- The Trader can be paid from the first meeting: prices start at 8 embers. Buy as much as you can pay for, or leave for free.
+- When a run ends, you see how far you came: rooms won, enemies beaten, time, embers, boons and what stopped you. The entrance remembers your deepest room and your wins.
+- After the third guardian you go straight up into the morning, without a last boon you could no longer use.
+- Each win after the first adds a small gold stud to the Delver Memorial Planter in your home.
+- Lucky Strike adds whole points: 5 more in every 100 hits are critical, or more when it is rarer. Field Dressing says what it does: it gives back a share of your full Health.
+- Inside, the ribbon reads Cavern, Caldera or Crypt, and the map shows stone instead of grass and sea.
+- Five lodestones stand on the island: the Middle Stone near the start, the Half-Buried Stone in the sand, the Moss Stone among the ferns, the Stone Above the Falls and the Ash Stone. Hold your hand on one for three seconds to wake it. Each player wakes their own.
+- Travel from an awake lodestone to any other you have woken, also without any magic. It costs Essence: 1 within a land, 2 to the next and 3 to the furthest. Stand still for three seconds; you pay only when you leave.
+- Magic does not carry cargo. You take your gear and at most two stacks of heavy goods such as ore, wood or stone, and no barrels, chests, carts or animals. You cannot travel in a fight or out of a delve, and the game says why.
+- Undead sometimes drop Arcane Essence, and the creatures of Cinderwake drop Ember Essence.
+- Hearth Recall, a new skill at Magic level 6, takes you home: stand still for eight seconds beside a warm light and you are at your own hearth. It costs 25 Mana, works from every land and rests for 20 minutes.
+- Blink, a new skill at Magic level 14, moves you up to three tiles at once, four at rank 2, over a brook or a fallen tree. It never goes through walls, gates or cliffs. It costs 15 Mana.
+- Magic works everywhere: in houses, cellars, caves, the Cellar Delve and on farms. Summon Rain still needs open sky. In the Delve a spell costs only Mana: the staff or wand does not wear, scrolls stay unread and nothing is learned, because your bags are locked there.
+- No spell harms anyone or anything in Willowharbour. Light works there as before.
+- Settings, Access: "Reduced flashes" makes spells and hits glow instead of flash. It works beside your device's own setting for reduced motion.
+- Five new spells. Learn them in the skill window; they take a free hotbar slot.
+  - **Kindle** (Fire, level 4) lights a fire from afar and feeds it. The same fire takes more fuel only after a while.
+  - **Spark** (Storm, level 8) strikes an enemy and jumps to the next one.
+  - **Quicken Growth** (Rain, level 5) makes watered crops grow by a part of their time, each crop once a day.
+  - **Frost Shard** (Rain, level 8) hits an enemy and slows it.
+  - **Mend** (Light, level 4) gives you or a friend Health over six seconds.
+- Rain makes enemies wet: they stop burning, cold slows them more and a spark jumps farther to them. It also puts out open fires.
+- The Magic tree is now two landscapes: Fire, Storm and Rain in one, Light and Ways in the other. Three new passive skills: Focused Mind, Green Hands and Deep Well. The Tempo and Recovery skills cost one point instead of two; if you have them, the other point comes back.
+- Casters have poses of their own: they thrust the staff at an enemy and raise it to call something, and they look where they aim.
+- Firelight from spells is orange on grass, not green. The hotbar counts a trained spell's lower Mana price.
+- Making things now teaches the Journeyman. Every weapon, tool, piece of armour, clothing, bow, jewel and part made by hand gives experience, and the first one of each kind counts five times.
+- The anvil has its own window. Use it to see everything you can forge there, what each piece needs, how much you carry and the experience you get. Make one piece or as many as your goods allow, straight from your bag. Repairing with a damaged tool in hand works as before.
+- The workbench shows the experience for what you are about to make.
+- New station: the Crucible. Three copper bars and one tin bar become four bronze bars in a minute, over coal or wood. Build it at the workbench from bricks and copper plates.
+- Smithing has parts now: copper and iron plates, copper pipe, iron rods and bolts. The bronze and iron weapons, tools and armour are made from them at the anvil. Pieces you already own stay as they are.
+- New to make: Bronze Pickaxe and Candle. The Watering Can, Hammer and Lantern have a recipe as well.
+- The anvil shows how many you have of each thing next to what a piece needs, and its lists fade at the edge instead of cutting a row in half.
+- Standing right against an anvil, chest or machine no longer puts it out of reach.
+- A bronze bar sells for 125 instead of 200, because it takes so much less copper and tin now.
+- Trees give bark along with their wood. Pigs give hide too, sheep often do, and farm animals and birds leave more bones.
+- Visitors see a workshop as its owner does: machines, belts with their goods, shafts and rails. They can open a machine's window, load it from their own bag and turn a crank; what they put in stays there, and their strokes earn them Industry experience.
+- Only the people of a homestead do more: a worker takes goods out, starts, stops and picks what a machine makes, and a builder also builds and removes.
+- Workshop machines block the way for everybody. Belts, shafts and rails stay free to step over. No machine can be built onto somebody or across their last way out.
+- Every workshop machine has its own window now: crushers, water wheels, hand mills, belts, shafts, bins, hoppers, loaders and freight cars too. Press a stack in a bin or a freight car to take it, or one in your backpack to put it in. Taking a machine down, double speed and staff are behind the button with the wrench.
+- E opens the machine or the freight car next to you, as it does with a chest or a furnace, and always the nearest one. You no longer need the Workshop menu for that.
+- Escape closes one workshop or railway panel after the other; only then does it open the game menu.
+- A crank turns no faster than a hand can.
+- A water wheel turns in any water, also in the shallows you can wade through. Put it on the bank of your homestead with the water behind it.
+- The Workshop and Railway buttons are round like the others and stand in the same row, on phones too. Their menus have the same frame as the machine windows, and you can walk on while one is open.
+- Chests, fences, stations and other solid things can no longer be put down where they would close somebody in.
+- Willowharbour is rebuilt. Paved streets run from the square to the quay, the workshops, the farm and the river, and every quarter has its own look. Every building kept its place and its door.
+- Three new houses stand by the river: Fin lives in the hut, Bob in the cottage and Otto in the farmhouse. All three doors are open.
+- Street lamps light the square, the quay, the river lanes, the workshops and the inn garden at night. The woods and the water between them stay dark.
+- Signing in stays at the camp. Your e-mail and password, a new account, the letter, a forgotten password and signing out all happen in one card beside the fire, on phones too. No other page opens in between.
+- Tick "Stay signed in" and the game remembers you for 30 days on that device. Signing out ends it at once, in every open tab.
+- When a session ends while you play, you sign in again at the fire with your e-mail already filled in.
+- The button in the letter for a new account no longer ends in an error.
+- "Update ready" no longer appears on your very first visit.
+
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 
 - Players are drawn from the new wardrobe, in layers. Any hat, armour, shield or tool goes with any other, from every side, also while they work, ride, sit, sleep or sail.

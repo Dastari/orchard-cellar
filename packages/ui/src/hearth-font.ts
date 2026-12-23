@@ -2,7 +2,7 @@ import { HEARTH_FACE_DATA, type HearthFaceData } from './hearth-font-data.js';
 
 /** Hearth, the game's own letters (wiki: Decisions/UI-D2). Letters have different widths, so text is always measured,
  * never counted. `pixel-ui.ts` decides which face and size a line of text gets; this file knows the letters. */
-export type HearthFace = keyof typeof HEARTH_FACE_DATA;
+export type HearthFace = keyof typeof HEARTH_FACE_DATA | 'display';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const NO_KERNING = /[0-9\s←→↑↓✓×÷+=<>#%@|•…°_]/u;
@@ -42,9 +42,14 @@ function readFace(data: HearthFaceData): Face {
 }
 
 const faces = new Map<HearthFace, Face>();
+/** The great letters are not part of the start download: the screens that use them bring them along. */
+export function bringHearthDisplay(data: HearthFaceData): void { if (!faces.has('display')) faces.set('display', readFace(data)); }
 function faceOf(name: HearthFace): Face {
   let face = faces.get(name);
-  if (face === undefined) faces.set(name, face = readFace(HEARTH_FACE_DATA[name]));
+  if (face === undefined) {
+    if (name === 'display') throw new Error('The great letters are not there yet');
+    faces.set(name, face = readFace(HEARTH_FACE_DATA[name]));
+  }
   return face;
 }
 

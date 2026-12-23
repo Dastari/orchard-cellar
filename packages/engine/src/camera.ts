@@ -14,6 +14,13 @@ export function cameraAxisOffsetWithEndPadding(
   return cameraAxisOffset(target, viewportSize, worldSize + Math.max(0, endPadding));
 }
 
+/** Keeps at least `startPadding` of empty ground in sight before the first map edge, where something in the window
+ * would otherwise lie over it. */
+export function cameraAxisOffsetWithStartPadding(target: number, viewportSize: number, worldSize: number, startPadding: number): number {
+  if (worldSize + startPadding <= viewportSize) return -Math.max(startPadding, (viewportSize - worldSize) / 2);
+  return Math.max(0 - startPadding, Math.min(target - viewportSize / 2, worldSize - viewportSize));
+}
+
 export interface VisibleWorldBounds {
   readonly left: number;
   readonly top: number;

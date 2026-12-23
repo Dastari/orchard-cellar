@@ -107,8 +107,8 @@ describe('Willowharbour service interiors',()=>{
     expect(hearthInteriorRescueTile(registry,at(16,20))).toBeNull();
     expect(hearthInteriorRescueTile(registry,at(1,1,0))).toBeNull();
   });
-  it('provides ten distinct town spaces and refuses unknown geometry',()=>{
-    expect(new Set(HEARTH_INTERIORS.map(row=>row.spaceId)).size).toBe(10);
+  it('provides thirteen distinct town spaces and refuses unknown geometry',()=>{
+    expect(new Set(HEARTH_INTERIORS.map(row=>row.spaceId)).size).toBe(13);
     expect(()=>hearthInteriorCollision(0)).toThrow('Unknown village interior');
   });
   it('preserves stable layout when the authored space and furniture object are renamed',()=>{
@@ -191,6 +191,14 @@ describe('complete Willowharbour interior catalogue',()=>{
     const barrel=base.objects.get('object:barrel')!,objects=new Map(base.objects);
     objects.set('object:duplicate_barrel',{...barrel,id:'object:duplicate_barrel'});
     expect(runtimeHearthInteriorForSpace({...base,objects},barn.spaceId)).toBeNull();
+  });
+  it('names furniture by a short code that outdoor art cannot take away',()=>{
+    const base=bootstrapContentRegistry(),inn=HEARTH_INTERIORS.find(room=>room.kind==='inn')!,objects=new Map(base.objects);
+    const code=(asset:string)=>{let hash=2166136261;for(const c of asset){hash^=c.charCodeAt(0);hash=Math.imul(hash,16777619);}return (hash>>>4)%1296;};
+    const post=objects.get('object:village_bollard')!,wanted=code(`prop_cf_${inn.furniture[0]!.kind}`);
+    let n=0;while(code(`prop_village_clash_${n}`)!==wanted)n++;
+    objects.set('object:village_clash',{...post,id:'object:village_clash',components:{...post.components,sprite:{...post.components.sprite!,asset:`prop_village_clash_${n}`}}});
+    expect(runtimeHearthInteriorForSpace({...base,objects},inn.spaceId)).toEqual(inn);
   });
   it('rejects unknown materials and invalid floor-region bounds',()=>{
     const rows=bootstrapContentRows(),row=rows.find(entry=>entry.id==='space:willow_garden_cottage')!;

@@ -16,6 +16,10 @@ export interface Transfer {
   flow: 'load' | 'unload';
   stack: Stack;
 }
+/** What somebody beside a freight car can load or take out by hand. */
+export const FREIGHT_GOODS: readonly string[] = ['plank', 'apple', 'must', 'pomace', 'wood', 'stone', 'coal', 'iron_ore', 'copper_ore', 'iron_bar', 'copper_bar'];
+/** Places for goods in a freight car. */
+export const FREIGHT_PLACES = 8;
 function plain(s: Stack) {
   const max = maxStackFor(s.kind);
   return (

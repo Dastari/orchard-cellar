@@ -1,6 +1,6 @@
 {
   "name": "orchard-cellar",
-  "version": "0.98.0",
+  "version": "0.99.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -21,6 +21,8 @@
     "test:ci:rest": "ORCHARD_TEST_SUITE=ci-rest vitest run",
     "test:ci:exhaustive": "ORCHARD_TEST_SUITE=ci-exhaustive vitest run --no-file-parallelism",
     "test:timings": "tsx scripts/update-test-timings.ts",
+    "test:release": "tsx scripts/release-tests.ts",
+    "test:release:local": "ORCHARD_TEST_SUITE=release vitest run --maxWorkers=4",
     "test:nightly": "ORCHARD_TEST_SUITE=nightly ORCHARD_TIMING_BUDGETS=1 vitest run --no-file-parallelism",
     "assets:validate": "npm run validate -w @orchard/tools",
     "assets:build": "npm run atlas -w @orchard/tools && npm run ui:assets -w @orchard/tools",
@@ -44,6 +46,7 @@
     "sim:living-baseline": "tsx scripts/living-world-baseline.ts",
     "sim:pace": "tsx packages/tools/src/pace-sim.ts",
     "content:export": "npm run content:export -w @orchard/tools",
+    "content:pin": "tsx scripts/pin-content.ts",
     "content:validate": "npm run content:validate -w @orchard/tools",
     "content:measure": "npm run content:measure -w @orchard/tools",
     "content:db-measure": "tsx scripts/content-database-measure.ts",

@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {streetlampState,mapStreetlampPlans} from './streetlamp.js';
+import {isClockLampAsset,streetlampState,mapStreetlampPlans} from './streetlamp.js';
 import {AUTHORITY_TICKS_PER_DAY,dayProgressAtClockTime} from './time.js';
 import {createLiveIslandMapDocument} from './map-document-v3.js';
 const tick=(hour:number)=>BigInt(Math.round(dayProgressAtClockTime(hour)*AUTHORITY_TICKS_PER_DAY));
@@ -28,4 +28,8 @@ it('materializes stable unique positions and rejects unsupported transforms',()=
  for(const change of [{scale:2 as const},{quarterTurns:1 as const},{flipX:true},{prefabRevision:2}])expect(()=>mapStreetlampPlans({...document,objects:[{...object,...change}]})).toThrow('Unsupported');
  expect(()=>mapStreetlampPlans({...document,prefabs:[{...prefab,placements:[{...prefab.placements[0]!,flipX:true}]}]})).toThrow('Unsupported');
  expect(mapStreetlampPlans({...document,objects:[{...object,enabled:false}]})).toEqual([]);
+ // A village lamp follows the clock too, but nobody switches it, so it needs no world row.
+ const village='prop_village_lamp_quay';
+ expect([isClockLampAsset('prop_cf_hearth_streetlamp'),isClockLampAsset(village),isClockLampAsset('prop_cf_standing_torch')]).toEqual([true,true,false]);
+ expect(mapStreetlampPlans({...document,prefabs:[{...prefab,placements:[{...prefab.placements[0]!,assetName:village}]}]})).toEqual([]);
 });

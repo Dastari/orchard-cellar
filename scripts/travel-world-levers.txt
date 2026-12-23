@@ -1,0 +1,23 @@
+
+// ---- only in the disposable copy that scripts/travel-world.sh publishes ----
+export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), kind: t.string(), count: t.u32(), slot: t.u16() }, (ctx, { who, what, kind, count, slot }) => {
+  const identity = Identity.fromString(who);
+  if (what === 'bag' || what === 'hotbar') putPlayerCell(ctx.db, identity, what === 'bag' ? 'backpack' : 'hotbar', slot, { itemKind: kind, quantity: count, durability: 0, lit: false });
+  else if (what === 'skill') grantSkillExperience(ctx, identity, kind as never, BigInt(count));
+  else if (what === 'rested') { const row = ctx.db.player_travel.identity.find(identity); if (row !== null) ctx.db.player_travel.identity.update({ ...row, journeyTick: 0n, fightTick: 0n }); }
+  // A skill at a rank, and the spell it teaches on a slot of the hotbar: `kind` is `node|spell`.
+  else if (what === 'spell') {
+    const [nodeId = '', spell = ''] = kind.split('|'), hex = identity.toHexString(), id = playerSkillNodeId(hex, nodeId), row = { id, identity, track: 'magic', nodeId, rank: count };
+    if (ctx.db.player_skill_node.id.find(id) === null) ctx.db.player_skill_node.insert(row); else ctx.db.player_skill_node.id.update(row);
+    ensureLearnedSpells(ctx.db, identity, spellBook(contentRegistry(ctx)), playerSkillRanks(ctx, identity));
+    for (const own of ctx.db.character_spell.by_identity.filter(identity)) if (own.spell === spell) ctx.db.character_spell.id.update({ ...own, slot, readyTick: 0n });
+  }
+  // A small estate of one's own at a place nobody looks at, with its house.
+  else if (what === 'home') {
+    const spaceId = nextHomesteadSpaceId(ctx);
+    ctx.db.homestead.insert({ spaceId, owner: identity, ownerName: kind, overworldTileX: count, overworldTileY: slot, sizeTier: 0, siteSeed: spaceId, accessMode: 'owner_gate', establishedTick: 0n,
+      residenceSpaceId: nextResidenceSpacePair(ctx), residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false });
+    installHomesteadChildSpaces(ctx);
+  }
+  else throw new SenderError('no_such_lever');
+});

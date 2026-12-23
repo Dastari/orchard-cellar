@@ -1,0 +1,139 @@
+{
+  "name": "travel_portal_open",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -13,
+  "polyphony": 3,
+  "synth": {
+    "wave": "sine",
+    "frequencyHz": 73.4,
+    "attackMs": 8,
+    "decayMs": 620,
+    "sustain": 0.02,
+    "releaseMs": 380,
+    "slideHzPerSecond": -22,
+    "noiseMix": 0.12,
+    "filter": {
+      "type": "lowpass",
+      "frequencyHz": 420,
+      "q": 0.8
+    },
+    "reverbSend": 0.4
+  },
+  "layers": [
+    {
+      "gainDb": -4,
+      "delayMs": 40,
+      "synth": {
+        "wave": "sine",
+        "frequencyHz": 90,
+        "attackMs": 120,
+        "decayMs": 900,
+        "sustain": 0.02,
+        "releaseMs": 260,
+        "slideHzPerSecond": 0,
+        "noiseMix": 0.96,
+        "filter": {
+          "type": "bandpass",
+          "frequencyHz": 1250,
+          "q": 0.6
+        },
+        "reverbSend": 0.5
+      }
+    },
+    {
+      "gainDb": -10,
+      "delayMs": 130,
+      "synth": {
+        "wave": "triangle",
+        "frequencyHz": 293.7,
+        "attackMs": 4,
+        "decayMs": 1100,
+        "sustain": 0,
+        "releaseMs": 260,
+        "slideHzPerSecond": 0,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 3200,
+          "q": 0.6
+        },
+        "reverbSend": 0.6
+      }
+    },
+    {
+      "gainDb": -11,
+      "delayMs": 210,
+      "synth": {
+        "wave": "triangle",
+        "frequencyHz": 440,
+        "attackMs": 4,
+        "decayMs": 1100,
+        "sustain": 0,
+        "releaseMs": 260,
+        "slideHzPerSecond": 0,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 3200,
+          "q": 0.6
+        },
+        "reverbSend": 0.6
+      }
+    },
+    {
+      "gainDb": -12,
+      "delayMs": 300,
+      "synth": {
+        "wave": "triangle",
+        "frequencyHz": 659.3,
+        "attackMs": 4,
+        "decayMs": 1000,
+        "sustain": 0,
+        "releaseMs": 260,
+        "slideHzPerSecond": 0,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 3200,
+          "q": 0.6
+        },
+        "reverbSend": 0.6
+      }
+    },
+    {
+      "gainDb": -14,
+      "delayMs": 420,
+      "synth": {
+        "wave": "triangle",
+        "frequencyHz": 880,
+        "attackMs": 4,
+        "decayMs": 900,
+        "sustain": 0,
+        "releaseMs": 260,
+        "slideHzPerSecond": 0,
+        "noiseMix": 0,
+        "filter": {
+          "type": "lowpass",
+          "frequencyHz": 3200,
+          "q": 0.6
+        },
+        "reverbSend": 0.6
+      }
+    }
+  ],
+  "jitter": {
+    "pitch": [
+      -0.03,
+      0.03
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -0.8,
+      0.4
+    ]
+  }
+}

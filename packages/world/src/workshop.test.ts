@@ -346,6 +346,49 @@ it('pays with sparse stock and retains the first completed hand batch unlock aft
   expect(automationUnlocked(unlocked, f.works(), f.store.machines)).toBe(true);
 });
 
+describe('the hand of somebody else', () => {
+  function visited() {
+    const f = fixture();
+    f.place('hand_mill');
+    const news: unknown[] = [], commit = f.store.commit.bind(f.store);
+    f.store.commit = (row, works, inventory, told) => { news.push(told); commit(row, works, inventory, told); };
+    return { f, news };
+  }
+  it('is refused without a role, and with a role that does not fit', () => {
+    const { f } = visited();
+    f.store.site.actor = 'visitor';
+    expect(() => f.send('crank', { id: 1 })).toThrow('access denied');
+    f.store.role = 'owner';
+    expect(() => f.send('crank', { id: 1 })).toThrow('access denied');
+    f.store.site.actor = 'owner';
+    f.store.role = 'worker';
+    expect(() => f.send('crank', { id: 1 })).toThrow('access denied');
+  });
+  it('earns the experience of its own strokes, and leaves the revision and the receipt to the owner', () => {
+    const { f, news } = visited();
+    const { revision } = f.works(), { receipt } = f.store.row!;
+    Object.assign(f.store.site, { actor: 'visitor' });
+    f.store.role = 'visitor';
+    f.send('deposit', { id: 1, kind: 'wood', count: 1 });
+    for (let i = 0; i < 4; i++) f.send('crank', { id: 1, revision: 0 });
+    expect(news.at(-1)).toMatchObject({ made: [], byVisitor: [{ process: 'process:mill_planks', units: 1 }] });
+    expect(f.works().revision).toBe(revision);
+    expect(f.store.row!.receipt).toBe(receipt);
+    expect(() => f.send('withdraw', { id: 1, kind: 'plank', count: 4 })).toThrow('rights');
+    // The owner's next command is not refused because of it.
+    f.store.site.actor = 'owner';
+    f.store.role = 'owner';
+    f.send('withdraw', { id: 1, kind: 'plank', count: 4, revision });
+  });
+  it('does not build where people stand or would be shut in', () => {
+    const f = fixture(), asked: string[] = [];
+    f.store.inTheWay = ({ kind }) => { asked.push(kind); return 'closes_way_out'; };
+    expect(() => f.place('hand_mill')).toThrow('Workshop place failed: closes_way_out');
+    expect(f.writes).toBe(0);
+    expect(asked).toEqual(['hand_mill']);
+  });
+});
+
 it('runs a paid boiler, engine and mill off station water in a dry mine without allowing wheel overlap', () => {
   const f = fixture('mine');
   f.bag = { ...f.bag, slots: [
@@ -354,7 +397,7 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
   ] };
   let simulation = false;
   f.store.site.terrain = t => workshopTerrain(
-    t.tileX === 0 && t.tileY === 0 ? 'station' : undefined, simulation, false, () => false);
+    t.tileX === 0 && t.tileY === 0 ? 'station' : undefined, simulation, () => 'floor');
   expect(() => f.place('waterwheel')).toThrow('dry');
   f.place('boiler');
   f.place('steam_engine', 2);
@@ -363,10 +406,8 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
   f.send('deposit', { id: 3, kind: 'wood', count: 1 });
   simulation = true;
   f.run(8);
-  expect(f.works().machines[0]).toMatchObject({ burning: { kind: 'coal', left: 56 * 187_500 }, fuel: [] });
+  expect(f.works().machines[0]).toMatchObject({ burning: { kind: 'coal', left: 1992 * 6_000 }, fuel: [] });
   expect(f.works().machines[2]?.output).toEqual([{ kind: 'plank', count: 4 }]);
-  expect(workshopTerrain(undefined, false, true, () => true)).toBe('water');
-  expect(workshopTerrain(undefined, false, true, () => false)).toBe('blocked');
 });
 
 import { readFileSync } from 'node:fs';

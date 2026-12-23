@@ -97,7 +97,6 @@ function callbacks(): OverworldUiCallbacks {
     setLightingQuality: vi.fn(),
     signOut: vi.fn(),
     quitToTitle: vi.fn(),
-    startDelve: vi.fn(),
     exitDelve: vi.fn(),
     toggleFullscreen: vi.fn(),
     checkForClientUpdate: vi.fn(),
@@ -1624,60 +1623,6 @@ describe('overworld inventory and system menu', () => {
     expect(handlers.exitDelve).toHaveBeenCalledOnce();
     expect(ui.openWindow).toBeNull();
   });
-
-  it('requires explicit confirmation before starting a Delve', () => {
-    const handlers = callbacks();
-    const ui = new OverworldUi({} as UiSkin, {} as PixelUi, {} as OverworldUiItemArt, handlers);
-    ui.update({
-      width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
-      inventory: [], hasBackpack: false,
-      audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
-      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
-      raining: false, weatherMode: 'auto', prompt: null, toast: null,
-    });
-    const layout = overworldUiLayout(480, 270);
-
-    ui.openWindow = 'delve-confirmation';
-    expect(ui.handleKeyDown('Escape', false)).toBe(true);
-    expect(ui.openWindow).toBeNull();
-    expect(handlers.startDelve).not.toHaveBeenCalled();
-
-    ui.openWindow = 'delve-confirmation';
-    expect(ui.pointerDown({
-      x: layout.delveCancelButton.x + layout.delveCancelButton.width / 2,
-      y: layout.delveCancelButton.y + layout.delveCancelButton.height / 2,
-    }, 0)).toBe(true);
-    expect(ui.openWindow).toBeNull();
-    expect(handlers.startDelve).not.toHaveBeenCalled();
-
-    ui.openWindow = 'delve-confirmation';
-    expect(ui.handleKeyDown('KeyE', false)).toBe(true);
-    expect(handlers.startDelve).toHaveBeenCalledOnce();
-    expect(ui.openWindow).toBeNull();
-
-    ui.openWindow = 'delve-confirmation';
-    expect(ui.pointerDown({
-      x: layout.delveConfirmButton.x + layout.delveConfirmButton.width / 2,
-      y: layout.delveConfirmButton.y + layout.delveConfirmButton.height / 2,
-    }, 0)).toBe(true);
-    expect(handlers.startDelve).toHaveBeenCalledTimes(2);
-    expect(ui.openWindow).toBeNull();
-  });
-
-  it.each([[480, 270], [360, 180]] as const)(
-    'keeps the Delve confirmation actions inside a %ix%i canvas',
-    (width, height) => {
-      const layout = overworldUiLayout(width, height);
-      for (const button of [layout.delveConfirmButton, layout.delveCancelButton]) {
-        expect(button.x).toBeGreaterThanOrEqual(layout.window.x);
-        expect(button.y).toBeGreaterThanOrEqual(layout.window.y);
-        expect(button.x + button.width).toBeLessThanOrEqual(layout.window.x + layout.window.width);
-        expect(button.y + button.height).toBeLessThanOrEqual(layout.window.y + layout.window.height);
-      }
-      expect(layout.delveCancelButton.x + layout.delveCancelButton.width)
-        .toBeLessThan(layout.delveConfirmButton.x);
-    },
-  );
 
   it('omits Exit Delve from the system menu outside a run', () => {
     const layout = overworldUiLayout(480, 270);

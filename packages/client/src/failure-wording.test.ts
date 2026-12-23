@@ -6,7 +6,7 @@ import { skillTrackName } from '@orchard/ui';
 import { skillTrackLook } from '../../ui/src/kit/components/skills/roads.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
 import { uiTextLines } from '../../ui/src/kit/components/text.js';
-import { ammunitionFailures, ANVIL_FAILURES, failureToastText, KNOWN_FAILURES, RECIPE_PLACE_FAILURES } from './failure-wording.js';
+import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, KNOWN_FAILURES, RECIPE_PLACE_FAILURES } from './failure-wording.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -50,7 +50,7 @@ it('names skill tracks as the tabs of the skill window do', () => {
 it('shows every failure wording whole in the HUD toast, on at most two lines and never cut mid-word', async () => {
   vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
   const art = await uiTestArt();
-  const wordings = [...new Set([...KNOWN_FAILURES, ...RECIPE_PLACE_FAILURES, ...ANVIL_FAILURES].map(([, text]) => text))];
+  const wordings = [...new Set([...KNOWN_FAILURES, ...RECIPE_PLACE_FAILURES, ...ANVIL_FAILURES, ...BENCH_FAILURES].map(([, text]) => text))];
   expect(wordings.some(text => text.length > 42)).toBe(true);
   // A small phone, a phone and the desktop review viewport (logical HUD pixels).
   for (const [width, height] of [[320, 568], [390, 797], [960, 540]] as const) {

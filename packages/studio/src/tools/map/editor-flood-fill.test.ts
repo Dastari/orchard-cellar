@@ -51,6 +51,12 @@ describe('incremental map surface flood fill', () => {
     ]);
   });
 
+  it('stops at the edge of another paving family', async () => {
+    const source = flatMap(5, 1), street = (family: string) => ({ surface: 'stone' as const, biome: 'paving' as const, parts: [{ slot: 'surface' as const, family }] });
+    const document = { ...source, cells: { '0,0': street('village_setts'), '1,0': street('village_setts'), '2,0': street('village_brick') } };
+    expect(await startMapEditorSurfaceFloodFill(document, { tileX: 0, tileY: 0 }).result).toEqual([{ tileX: 0, tileY: 0 }, { tileX: 1, tileY: 0 }]);
+  });
+
   it('bounds and yields worst-case 832x832 work', async () => {
     const document = flatMap(832, 832);
     let yieldCount = 0;
