@@ -20,9 +20,11 @@ const shade = (part: number): number => { const t = Math.min(1, Math.max(0, part
 const patch = (core: number, radius: number): Uint8Array => Uint8Array.from({ length: (radius * 2) ** 2 }, (_, i) =>
   shade((radius - Math.hypot(i % (radius * 2) + 0.5 - radius, Math.floor(i / (radius * 2)) + 0.5 - radius)) / (radius - core)));
 // Every shore cell darkens a wide shelf of water around it. The outermost reefs stand three tiles from the border, on water as deep as their foam is drawn on.
-const SHELF = 24, BORDER = 8;
-let shelf: Uint8Array | undefined;
-/** The stamps end at the border of the island's square, so the shelf fades out before it, everywhere alike, and no straight line shows. */
+const SHELF = 24, BORDER = 6;
+const shelves = new Map<number, Uint8Array>();
+/** The stamps end at the border of the island's square. A shore near it gets a smaller patch, which stays round;
+ * what still reaches the border fades out before it, so no straight line shows. */
+const reach = (cx: number, cy: number): number => Math.min(SHELF, Math.min(cx, cy, width - cx, width - cy) + 1);
 const border = (x: number, y: number): number => shade(Math.min(x, y, width - 1 - x, width - 1 - y) / BORDER);
 
 /** Grow deep water from the authored shoreline, including the small rock
@@ -37,9 +39,11 @@ export function cinderwakeSeaField(records: MapObjectConnectionRecords): Uint8Ar
   for (const object of records.objects) {
     if (!object.enabled || !coast.has(object.prefabId) || !object.id.startsWith('summit-')) continue;
     const cx = (object.tileX - minX) * 2 + 1, cy = (object.tileY - minY) * 2 + 1;
-    const kernel = shelf ??= patch(4, SHELF);
+    const radius = reach(cx, cy);
+    let kernel = shelves.get(radius);
+    if (!kernel) shelves.set(radius, kernel = patch(Math.max(0, Math.min(4, radius - 8)), radius));
     let i = 0;
-    for (let y = cy - SHELF; y < cy + SHELF; y++) for (let x = cx - SHELF; x < cx + SHELF; x++, i++) {
+    for (let y = cy - radius; y < cy + radius; y++) for (let x = cx - radius; x < cx + radius; x++, i++) {
       if (x < 0 || y < 0 || x >= width || y >= width) continue;
       const index = y * width + x;
       field[index] = Math.max(field[index]!, Math.min(kernel[i]!, border(x, y)));
