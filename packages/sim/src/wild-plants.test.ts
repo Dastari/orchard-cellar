@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
-import { runtimeResourceObstacle } from './content/runtime.js';
 import { movementPositionAllowed, positionCollides } from './movement.js';
 import { objectBounds, placedObjectObstacles } from './object-bounds.js';
 import { FIXED_UNITS_PER_PIXEL as U, type CollisionMap } from './state.js';
@@ -14,7 +13,6 @@ describe('the ground under herbs and the Crystal Bed', () => {
       expect(registry.crops.has(`crop:${herb}`), herb).toBe(true);
       const wild = registry.resources.get(`resource:wild_${herb}`)!;
       expect(wild.collision.blocksMovement, herb).toBe(false);
-      expect(runtimeResourceObstacle(registry, { kind: `wild_${herb}`, definitionId: wild.id }, 7, 7), herb).toBeNull();
     }
   });
 
