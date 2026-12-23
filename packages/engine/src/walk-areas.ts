@@ -7,7 +7,7 @@
  *
  * Nothing here has rules of its own. The game's collision says where somebody fits, and the game's drawing order says what covers
  * them: a drawing with rank r covers whoever is drawn before it. */
-import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_PIXELS, collisionTileIsBlockedAtPlane, positionCollides, type CollisionMap } from '@orchard/sim';
+import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_PIXELS, collisionTileIsBlockedAtPlane, movementPositionAllowed, positionCollides, type CollisionMap } from '@orchard/sim';
 import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 
 export const WALK_AREAS = ['free', 'blocked', 'behind', 'under', 'hidden'] as const;
@@ -28,6 +28,8 @@ const BODY: readonly (readonly [number, number])[] = WALK_BODY.flatMap(([row, le
 export const WALK_SHARES = { behind: .12, under: .25, hidden: .9 } as const;
 /** How much of a pixel must be drawn before it hides anything: shadows do not. */
 const DRAWN = 150;
+/** So many rows of the ground on top belong to the picture of the wall below it. The game keeps people off them. */
+const WALL_RIM = 8;
 
 export interface WalkSight { readonly hidden: number; readonly under: number }
 /** What is drawn over each pixel of a part of the picture, one world pixel each. */
@@ -85,7 +87,9 @@ export function walkAreas(part: { readonly left: number; readonly top: number; r
   const mark = (x: number, y: number, area: number, over: boolean) => { if (x < left || y < top || x >= left + width || y >= top + height) return; const at = (y - top) * width + x - left; if (over || areas[at]! < area) areas[at] = area; };
   // What lies hidden behind higher ground counts too: somebody can stand there.
   for (let soles = Math.floor(top / step) * step; soles < last + step; soles += step) for (let x = Math.floor(left / step) * step; x < left + width; x += step) {
-    const footY = soles + WALK_SOLES, lift = ground.lift(x, footY), y = soles - lift; if (y <= top - step || y >= top + height || positionCollides({ x: x * U, y: footY * U }, near)) continue;
+    const footY = soles + WALK_SOLES, lift = ground.lift(x, footY), y = soles - lift, at = { x: x * U, y: footY * U };
+    // Whoever may not even stay where they are hangs over the edge of a hill.
+    if (y <= top - step || y >= top + height || positionCollides(at, near) || !movementPositionAllowed(at, at, near)) continue;
     const area = walkAreaOf(cover.sight(x, Math.round(footY - lift), ground.before(x, footY))), row = Math.round(y);
     if (row >= top && row < top + height && x >= left) stood[(row - top) * width + x - left] = 1;
     if (area) for (let dy = 0; dy < step; dy++) for (let dx = 0; dx < step; dx++) mark(x + dx, row + dy, area, false);
@@ -97,7 +101,9 @@ export function walkAreas(part: { readonly left: number; readonly top: number; r
   for (let tileY = Math.floor(top / T); tileY * T < last; tileY++) for (let tileX = Math.floor(left / T); tileX * T < left + width; tileX++) {
     // The front of a wall (its first row still carries the soles of whoever stands at the edge): between the ground on it and the lower ground south of it nobody can stand. On stairs somebody does.
     const foot = (tileY + 1) * T, wall = foot - Math.round(ground.tileLift(tileX, tileY)), base = foot - Math.round(ground.tileLift(tileX, tileY + 1));
-    if (wall < base && wall < top + height && base > top && !free(tileX * T, wall + 1, base)) for (let y = wall; y < base; y++) for (let x = tileX * T; x < tileX * T + T; x++) mark(x, y, WALK_BLOCKED, true);
+    // The ground on top ends a little before the wall, where the picture of the wall begins.
+    const rim = wall < base && !free(tileX * T, wall - WALL_RIM + 1, wall + 1) ? wall - WALL_RIM : wall;
+    if (wall < base && rim < top + height && base > top && !free(tileX * T, wall + 1, base)) for (let y = rim; y < base; y++) for (let x = tileX * T; x < tileX * T + T; x++) mark(x, y, WALK_BLOCKED, true);
     if (!collisionTileIsBlockedAtPlane(collision, tileX, tileY, ground.plane(tileX, tileY))) continue;
     const y0 = tileY * T - Math.round(ground.tileLift(tileX, tileY)); if (y0 + T <= top || y0 >= top + height) continue;
     for (let y = y0; y < y0 + T; y++) for (let x = tileX * T; x < tileX * T + T; x++) mark(x, y, WALK_BLOCKED, true);

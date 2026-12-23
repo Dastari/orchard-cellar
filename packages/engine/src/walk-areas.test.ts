@@ -49,6 +49,13 @@ describe('where one can walk', () => {
     // Nobody can stand on the front of the step; right below it the lower ground is free again.
     expect(area(127)).toBe('free'); expect(area(128)).toBe('blocked'); expect(area(143)).toBe('blocked'); expect(area(144)).toBe('free');
   });
+  it('ends the ground of a hill where the game stops people', () => {
+    const elevations = new Int16Array(100); for (let tile = 60; tile < 90; tile++) elevations[tile] = 1;
+    const lift = (y: number) => y >= 96 && y < 144 ? 16 : 0, collision: CollisionMap = { ...open([]), elevations, terrainTransitions: [] };
+    const areas = walkAreas({ left: 0, top: 0, width: W, height: H }, new WalkCover(0, 0, W, H), { collision, plane: (_x, tileY) => elevations[tileY * 10] ?? 0, lift: (_x, footY) => lift(footY - WALK_SOLES - 1), tileLift: (_x, tileY) => lift(tileY * 16), highest: 16, before: () => 0 }, 1);
+    const area = (y: number) => WALK_AREAS[areas[y * W + 80]!]!;
+    expect(area(119)).toBe('free'); expect(area(121)).toBe('blocked'); expect(area(143)).toBe('blocked'); expect(area(144)).toBe('free');
+  });
   it('leaves stairs open where the ground sinks step by step', () => {
     const slope = (y: number) => y < 96 ? 16 : y >= 128 ? 0 : (128 - y) / 2;
     const areas = walkAreas({ left: 0, top: 0, width: W, height: H }, new WalkCover(0, 0, W, H), { collision: open([]), plane: () => 0, lift: (_x, footY) => slope(footY - WALK_SOLES), tileLift: (_x, tileY) => tileY < 7 ? 16 : 0, highest: 16, before: () => 0 });
