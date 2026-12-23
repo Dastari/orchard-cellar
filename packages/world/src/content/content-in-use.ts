@@ -4,7 +4,9 @@
  * or picked up, and a chest cannot be opened. It reads every table, also those nobody else may read, for a change and for taking one back alike,
  * and there is no way round it. The answer names things and numbers, never players.
  *
- * What somebody knows (recipes, spells, quests) is no belonging and does not hold a change back; neither does the stock of the towns.
+ * A quest holds a change back while somebody is in the middle of it: it would stand in their log with nobody to hand it in to, and what was given for
+ * it would be lost. Who has finished it has their reward and lets it go. What else somebody knows (recipes, spells) is no belonging and does not hold
+ * a change back; neither does the stock of the towns.
  */
 import {
   isPlantedFruitTreeId, runtimeItemDefinition, runtimeNpcDefinition, runtimeNpcMount, runtimeObjectDefinition, runtimeResourceDefinition, runtimeUpgradeDefinition,
@@ -17,11 +19,11 @@ import type { WorldReducerContext } from '../index.js';
 type Db = Pick<WorldReducerContext['db'], 'player_container_cell' | 'inventory_cursor' | 'inventory_overflow' | 'player_trade_offer' | 'player_cooking_job' | 'outdoor_reward_claim'
   | 'inventory_migration' | 'player_survival' | 'inventory_slot' | 'hearth_stash_slot' | 'placeable_container_cell' | 'placeable_container_copy' | 'world_placeable_slot'
   | 'world_chest' | 'world_chest_slot' | 'chest_migration_mapping' | 'world_item' | 'world_projectile' | 'ship_hold' | 'freight_lot' | 'workshop' | 'rail_network'
-  | 'world_placeable' | 'world_combat_target' | 'world_crop' | 'world_resource' | 'world_npc' | 'homestead_upgrade'>;
+  | 'world_placeable' | 'player_quest' | 'world_combat_target' | 'world_crop' | 'world_resource' | 'world_npc' | 'homestead_upgrade'>;
 
 /** Where things are, in the words of the answer. */
 export type InUsePlace = 'carried' | 'worn' | 'in storage' | 'on the ground' | 'on ships' | 'on the way or in a warehouse' | 'in workshops' | 'on trains' | 'offered in a trade' | 'being made' | 'waiting to be collected'
-  | 'placed' | 'growing' | 'bought for a homestead';
+  | 'placed' | 'growing' | 'bought for a homestead' | 'under way';
 export interface ContentInUse { readonly id: string; readonly name: string; readonly places: ReadonlyMap<InUsePlace, number> }
 
 interface Goods { readonly itemKind: string; readonly quantity: number }
@@ -102,6 +104,10 @@ export function contentInUse(db: Db, before: ContentRegistry, after: ContentRegi
   if (some('resource')) for (const row of db.world_resource.iter()) if (isPlantedFruitTreeId(row.id)) stands(runtimeResourceDefinition(before, row), runtimeResourceDefinition(after, row), 'growing');
   if (some('npc')) for (const row of db.world_npc.iter()) if (runtimeNpcMount(before, row)?.adapter === 'boat') stands(runtimeNpcDefinition(before, row), runtimeNpcDefinition(after, row), 'placed');
   if (some('upgrade')) for (const { upgradeKind } of db.homestead_upgrade.iter()) stands(runtimeUpgradeDefinition(before, upgradeKind), runtimeUpgradeDefinition(after, upgradeKind), 'bought for a homestead');
+  // Taken and not yet handed in, also when everything is done.
+  if (some('quest')) for (const { questId, state } of db.player_quest.iter()) {
+    const quest = before.quests.get(`quest:${questId}`); if (state !== 'turned_in' && quest !== undefined && gone.has(quest.id)) add({ id: quest.id, displayName: quest.title }, 'under way', 1);
+  }
   return [...found].map(([id, { name, places }]) => ({ id, name, places })).sort((a, b) => a.id.localeCompare(b.id));
 }
 

@@ -68,6 +68,13 @@ describe('the world before it takes a definition away', () => {
     expect(said({ homestead_upgrade: [{ upgradeKind: 'rich_soil' }] }, PLAIN, without('upgrade:rich_soil'))).toEqual(['upgrade:rich_soil: 1 bought for a homestead']);
   });
 
+  it('keeps a quest while somebody is in the middle of it, and lets it go when all have finished', () => {
+    const quest = [...PLAIN.quests.values()][0]!, other = [...PLAIN.quests.values()][1]!, questId = quest.id.slice('quest:'.length), after = without(quest.id);
+    expect(said({ player_quest: [{ questId, state: 'active' }, { questId, state: 'complete' }, { questId, state: 'turned_in' }, { questId: other.id.slice('quest:'.length), state: 'active' }] }, PLAIN, after)).toEqual([`${quest.id}: 2 under way`]);
+    expect(said({ player_quest: [{ questId, state: 'turned_in' }] }, PLAIN, after)).toEqual([]); expect(said({ player_quest: [{ questId, state: 'active' }] }, PLAIN, PLAIN)).toEqual([]);
+    expect(() => requireContentUnused(world({ player_quest: [{ questId, state: 'active' }] }), PLAIN, after, message => new Error(message))).toThrow(`${CONTENT_IN_USE}${quest.title} (1 under way)`);
+  });
+
   it('treats a thing that is retired like one that is gone, and lets one stay retired', () => {
     const retired = registryOf(PACK.map(entry => entry.id === 'item:apple' ? { ...entry, retired: true } as SupportedContentDefinition : entry)), rows: Rows = { world_item: [{ itemKind: 'apple', quantity: 1 }] };
     expect(said(rows, PLAIN, retired)).toEqual(['item:apple: 1 on the ground']); expect(said(rows, retired, retired)).toEqual([]); expect(said(rows, retired, PLAIN)).toEqual([]);
