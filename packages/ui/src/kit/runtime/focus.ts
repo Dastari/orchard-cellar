@@ -37,7 +37,8 @@ export class UiFocus {
     const requested = this.candidates.find(node => node.props['focusRequested']);
     if (requested) { requested.setProps({ focusRequested: false }, false); this.set(requested); }
   }
-  set(node: UiElement | null, source: 'keyboard' | 'pointer' = 'keyboard'): boolean {
+  /** `reveal` off gives the focus back after a rebuild without scrolling to it. */
+  set(node: UiElement | null, source: 'keyboard' | 'pointer' = 'keyboard', reveal = true): boolean {
     if (node && (!this.candidates.includes(node) || node.disabled)) return false;
     const sourceChanged = this.source !== source;
     if (this.current === node && !sourceChanged) return false;
@@ -45,7 +46,7 @@ export class UiFocus {
     if (previous?.props['revealRequested']) previous.setProps({ revealRequested: false }, false);
     for (let old = previous; old; old = old.parent) if (!node?.isDescendantOf(old)) old.hooks.onFocus?.(false, old);
     for (let next = node; next; next = next.parent) if (sourceChanged || !previous?.isDescendantOf(next)) next.hooks.onFocus?.(true, next, source);
-    if (node) this.reveal(node);
+    if (node && reveal) this.reveal(node);
     this.invalidate(); return true;
   }
   private reveal(node: UiElement): void {

@@ -77,6 +77,14 @@ const ACTION_CAPTIONS: Readonly<Record<string,string>> = {
   'Preview display name':'Preview name',
 };
 
+/** A list shows only the entries that differ: the rest would hide the change and push the commit button away. */
+function onlyWhatChanged(before: AdminValueSnapshot, after: AdminValueSnapshot): readonly [AdminValueSnapshot, AdminValueSnapshot] {
+  if (!before.present || !after.present || !Array.isArray(before.value) || !Array.isArray(after.value)) return [before, after];
+  const old = before.value.map(entry => JSON.stringify(entry)), next = after.value.map(entry => JSON.stringify(entry));
+  const gone = before.value.filter((_, index) => !next.includes(old[index]!)), come = after.value.filter((_, index) => !old.includes(next[index]!));
+  return gone.length + come.length === 0 ? [before, after] : [{ ...before, value: gone }, { ...after, value: come }];
+}
+
 function reviewText(operation: string, result: {
   readonly preview: AdminChangePreview; readonly warnings: readonly string[]; readonly baseVersion: string;
 }): string {
@@ -85,7 +93,7 @@ function reviewText(operation: string, result: {
   return [
     `${operation.replaceAll('_', ' ')} · ${changes.length} changes · base ${result.baseVersion}`,
     ...result.warnings,
-    ...changes.map(change => `${change.path || 'Record'}  ${value(change.before)} → ${value(change.after)}`),
+    ...changes.map(change => { const [before, after] = onlyWhatChanged(change.before, change.after); return `${change.path || 'Record'}  ${value(before)} → ${value(after)}`; }),
     ...(truncated ? ['Preview truncated'] : []),
   ].join('\n');
 }

@@ -104,6 +104,11 @@ export function studioLibraryDrawer(header: readonly UiElement[], library: UiEle
   ]);
 }
 
+/** What a drawer's tool is put into. A drawer that scrolls is as tall as its content: 'grow' would end the scroll at the
+ * window's height, with the last buttons below it. */
+export function studioDrawerColumn(fill: boolean): UiElement {
+  return ui.flex({ width: 'grow', ...(fill ? { height: 'grow' as const } : {}) });
+}
 /** In landscape the header, list and footer cannot all fit at once.
  * Keep a usable list and scroll the entire panel from its margins or actions. */
 export function studioDrawerContent(content: UiElement, short: boolean): UiElement {
