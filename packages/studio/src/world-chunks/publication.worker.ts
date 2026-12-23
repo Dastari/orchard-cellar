@@ -11,7 +11,8 @@ declare const self: DedicatedWorkerGlobalScope;
 self.onmessage = (event: MessageEvent<LiveMapPublicationInput>) => {
   try {
     const publication = materializeLiveMapPublication(event.data, phase => self.postMessage({ kind: 'phase', phase }));
-    self.postMessage({ kind: 'done', publication }, publication.blobs.map(blob => blob.bytes.buffer as ArrayBuffer));
+    const buffers = [...publication.blobs.map(blob => blob.bytes), ...(publication.images ?? [])];
+    self.postMessage({ kind: 'done', publication }, buffers.map(bytes => bytes.buffer as ArrayBuffer));
   } catch (error) {
     self.postMessage({ kind: 'error', message: error instanceof Error ? error.message : String(error) });
   }

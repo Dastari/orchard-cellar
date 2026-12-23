@@ -38,14 +38,15 @@ export class MapScreen {
   #curtainHeld = false; #moving: { id: string; start: UiPoint; went: boolean } | null = null; #rowStart: MapPoint | null = null; #things: { document: MapDocumentV3['prefabs']; things: Thing[] } | null = null;
   #liveSide: { document: MapDocumentV3; renderer: MapEditorRenderer; model: MapEditorModel } | null = null; #ghost: { key: string; document: MapDocumentV3; model: MapEditorModel } | null = null; #rows: unknown = null;
 
-  constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); window.addEventListener('keyup', this.#up); window.addEventListener('pagehide', this.keep);
+  constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); if (!app.game) window.addEventListener('keyup', this.keyUp); window.addEventListener('pagehide', this.keep);
     this.goLive = new MapGoLive(session, () => app.controller.liveAdapter(), () => app.registry, () => app.refresh()); this.live();
     // The draft of an earlier visit is still there: say so, by the names it was made under.
-    if (session.model.dirty()) session.earlier = keptChanges(localStorage, session.model.baseRevision(), keptPlace(localStorage)?.at ?? PLACES[0]!.at, 1);
+    if (session.model.dirty()) session.earlier = keptChanges(this.drafts, session.model.baseRevision(), keptPlace(this.drafts)?.at ?? PLACES[0]!.at, 1);
   }
+  get drafts() { return this.app.game?.drafts ?? localStorage; }
   /** What the next visit goes on with. */
-  readonly keep = (): void => { const { session } = this; keepChanges(localStorage, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(localStorage, { at: this.middle(), zoom: this.view.zoom }); };
-  dispose(): void { this.keep(); window.removeEventListener('keyup', this.#up); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#liveSide?.renderer.dispose(); }
+  readonly keep = (): void => { const { session } = this; keepChanges(this.drafts, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(this.drafts, { at: this.middle(), zoom: this.view.zoom }); };
+  dispose(): void { this.keep(); window.removeEventListener('keyup', this.keyUp); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#liveSide?.renderer.dispose(); }
   live(): void {
     const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (this.goLive.follow()) { this.note = new CanvasTextEditor({ maxLength: 120 }); if (this.panel === 'publish' && session.changes.length === 0) this.panel = null; }
     if (view?.rows && this.#rows !== view.rows) { this.#rows = view.rows; session.controller.setLiveRows(view.rows, app.registry); }
@@ -55,7 +56,7 @@ export class MapScreen {
   /** The tile in the middle of the picture. */
   middle(): MapPoint { const { x, y, zoom } = this.view, { document } = this.session, tile = (from: number, size: number, most: number) => Math.max(0, Math.min(most - 1, Math.floor((from + size / 2 / zoom) / 16))); return { tileX: tile(x, this.#bounds.width, document.width), tileY: tile(y, this.#bounds.height, document.height) }; }
   /** Where one was last time, or what was painted last. */
-  lastPlace(): MapPoint { return this.session.changes.at(-1)?.at ?? (this.#framed ? this.middle() : keptPlace(localStorage)?.at ?? PLACES[0]!.at); }
+  lastPlace(): MapPoint { return this.session.changes.at(-1)?.at ?? (this.#framed ? this.middle() : keptPlace(this.drafts)?.at ?? PLACES[0]!.at); }
   #measured: MapDocumentV3 | null = null; #measuring: ReturnType<typeof setTimeout> | undefined;
   /** How many places of my changes do not look right yet, counted a moment after each change. */
   get wrong(): number {
@@ -83,7 +84,7 @@ export class MapScreen {
   get view(): { x: number; y: number; zoom: number } { return this.session.controller.snapshot().camera; }
 
   // ---------- keys ----------
-  readonly #up = (event: KeyboardEvent): void => { if (event.key === ' ') this.#space = false; };
+  readonly keyUp = (event: KeyboardEvent): void => { if (event.key === ' ') this.#space = false; };
   key(event: KeyboardEvent): boolean {
     const { session } = this, key = event.key.toLowerCase();
     if (event.ctrlKey || event.metaKey) { if (key === 'z') { if (event.shiftKey) session.redo(); else session.undo(); return true; } if (key === 'y') { session.redo(); return true; } return false; }
@@ -143,7 +144,7 @@ export class MapScreen {
   // ---------- drawing ----------
   #renderMap = (context: CanvasRenderingContext2D, bounds: UiRect, now: number): void => {
     const { session, app } = this, { controller, renderer, model } = session; this.#bounds = bounds; if (!app.art || bounds.width < 1) return;
-    controller.setViewport(bounds); if (!this.#framed) { const last = keptPlace(localStorage); this.goTo(last?.at ?? PLACES[0]!.at, last?.zoom ?? 2); }
+    controller.setViewport(bounds); if (!this.#framed) { const last = app.game ?? keptPlace(this.drafts); this.goTo(last?.at ?? PLACES[0]!.at, last?.zoom ?? 2); }
     const { camera } = controller.snapshot(), document = session.document, terrain = renderer.inspectionTerrain(model.terrainIdentity());
     app.controller.liveAdapter()?.setMapViewport?.({ spaceId: 0, mapWidthTiles: document.width, mapHeightTiles: document.height, cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom, viewportWidth: bounds.width, viewportHeight: bounds.height });
     renderer.draw(context, this.#modelWithGhost(), session.stroke ? this.#withoutMoving(controller.snapshot(), true) : controller, this.grid, app.art);

@@ -1,4 +1,4 @@
-import type { ContentDefinitionRow, DialogueContentDefinition } from '@orchard/sim';
+import type { ContentDefinitionRow, ContentRegistry, DialogueContentDefinition } from '@orchard/sim';
 import type { loadUiKitArt } from '@orchard/ui/game';
 
 /** Type-only contract between the game renderer and independently delivered tools. */
@@ -6,6 +6,7 @@ export interface EmbeddedTool {
   readonly input: HTMLTextAreaElement;
   back(): void;
   key(event: KeyboardEvent): boolean;
+  keyUp?(event: KeyboardEvent): void;
   pointer(type: 'down' | 'up' | 'move' | 'cancel', event: PointerEvent): void;
   wheel(event: WheelEvent): void;
   draw(context: CanvasRenderingContext2D, width: number, height: number, uiScale: number): void;
@@ -24,4 +25,15 @@ export interface TalkHost {
   }): Promise<void>;
   live(): { revision: bigint; dialogues: ReadonlyMap<string, DialogueContentDefinition> } | null;
   back(): void;
+}
+
+/** The game supplies its current socket. The engine never imports the bindings or opens one. */
+export interface MapHost<Connection> extends Pick<TalkHost, 'canvas' | 'art' | 'back'> {
+  readonly connection: Connection;
+  readonly role: 'admin' | 'owner';
+  readonly registry: ContentRegistry;
+  readonly hash: string;
+  readonly zoom: number;
+  readonly at: { tileX: number; tileY: number };
+  current(): boolean;
 }

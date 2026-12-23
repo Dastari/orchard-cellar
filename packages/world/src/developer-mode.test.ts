@@ -15,6 +15,11 @@ describe('developer mode on the authority', () => {
       expect(trialRefusal({ ...ready, ...change })).toBe('developer_mode_disabled');
     }
   });
+  it('checks the requested tool independently on the world', () => {
+    expect(trialRefusal({ ...ready, tool: 'map' })).toBe('developer_mode_disabled');
+    expect(trialRefusal({ ...ready, scopes: ['map'] })).toBe('developer_mode_disabled');
+    expect(trialRefusal({ ...ready, tool: 'map', scopes: ['map'] })).toBeNull();
+  });
   it('refuses other connections, unfinished actions, hostile land, Delves and mounts', () => {
     for (const change of [{ soleConnection: false }, { busy: true }, { space: undefined }, { space: 1 },
       { peaceful: false }, { inDelve: true }, { mounted: true }]) {

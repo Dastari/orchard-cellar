@@ -400,7 +400,7 @@ network.onSentToCamp = () => returnToCamp('elsewhere');
 const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
   && localProfilesEnabled && location.hostname === '127.0.0.1' && network.trialConnection
   ? (await import('./developer-mode.js')).installDeveloperMode({
-    canvas, art: kitArt, connection: network.trialConnection, view: () => network.view(),
+    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.trialConnection, view: () => network.view(),
     ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
       && !overworldUi.openWindow && !npcInteractionUi.active && !tradeUi.active && !delve.blocking,
     dialogueAt: event => {
@@ -5333,7 +5333,17 @@ function render(alpha = 1): void {
 const gamepadPaging = new GamepadPaging();
 
 function renderFrame(alpha = 1): void {
-  if (!developerMode?.active) gamepadPaging.poll(overworldUi.openWindow !== null || tradeUi.active || npcInteractionUi.active);
+  // Keep the last world pass while the character is out of play. In particular, waiting
+  // for a newly committed terrain window must never prevent the editor reading its head.
+  if (developerMode?.active) {
+    const scale = currentUiScale();
+    renderer.compositeWorld();
+    const context = renderer.beginUi(scale);
+    try { developerMode.draw(context, renderer.cssWidth / scale, renderer.cssHeight / scale, scale); }
+    finally { renderer.endUi(); }
+    return;
+  }
+  gamepadPaging.poll(overworldUi.openWindow !== null || tradeUi.active || npcInteractionUi.active);
   resetTopsideMapResolution();
   const renderStarted = performance.now();
   let renderItems = 0;
@@ -6072,11 +6082,6 @@ function renderFrame(alpha = 1): void {
   const uiOriginX = safeAreaInsets.left / uiScale;
   const uiOriginY = safeAreaInsets.top / uiScale;
   const uiContext = renderer.beginUi(uiScale);
-  if (developerMode?.active) {
-    developerMode.draw(uiContext, canvasUiWidth, canvasUiHeight, uiScale);
-    renderer.endUi();
-    return;
-  }
   const interaction = targetInteraction(snapshot);
   const handsChest = carriedChest(snapshot);
   const handsCombatTarget = carriedCombatTarget(snapshot);
