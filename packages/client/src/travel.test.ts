@@ -13,7 +13,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 const registry = bootstrapContentRegistry(), network = lodestoneNetwork(registry)!, middle = network.byId.get('middle')!, moss = network.byId.get('moss')!, ash = network.byId.get('ash')!;
 const who = (name: string) => ({ toHexString: () => name, isEqual: (other: { toHexString(): string }) => other.toHexString() === name }) as unknown as TravelCast['owner'];
-const record = (more: Partial<TravelRecord> = {}): TravelRecord => ({ stones: ['middle', 'moss'], journeyReady: 0n, fightReady: 0n, word: '', wordTick: 0n, ...more }) as TravelRecord;
+const record = (more: Partial<TravelRecord> = {}): TravelRecord => ({ stones: ['middle', 'moss'], journeyReady: 0n, fightReady: 0n, word: '', wordTick: 0n, marks: [], ...more }) as TravelRecord;
 const content = { hasTag: (kind: string, tag: string) => kind === 'oak_barrel' ? tag === 'container.barrel' : kind === 'stone' && tag === 'material.stone', maxStackFor: () => 99 };
 const view = (tick: number, carried: { itemKind: string; quantity: number }[] = [{ itemKind: 'arcane_essence', quantity: 2 }]): TravelView =>
   ({ registry, spaceId: network.spaceId, own: 'me', tick, carried: () => carried, content: () => content, itemName: kind => kind });
@@ -33,7 +33,7 @@ const state = { record: record(), casts: [] as TravelCast[], spells: [] as Magic
 const called: string[] = [], told: string[] = [];
 let land: () => void = () => undefined, client: TravelClient;
 const server: TravelNetwork = { ownTravel: () => state.record, magicCasts: () => state.spells, travelPortals: () => state.doors, enterPortal: async id => { called.push(`enter ${id}`); }, travelCasts: () => state.casts, travelPassages: () => state.passages,
-  touchLodestone: async (stone, to) => { called.push(`touch ${stone} ${to}`); }, leaveLodestone: async () => { called.push('leave'); }, travelLandReady: async cast => { called.push(`ready ${cast}`); },
+  tendMemoryStone: async (stone, container, index, wipe) => { called.push(`tend ${stone} ${container}:${index} ${wipe}`); }, touchLodestone: async (stone, to) => { called.push(`touch ${stone} ${to}`); }, leaveLodestone: async () => { called.push('leave'); }, travelLandReady: async cast => { called.push(`ready ${cast}`); },
   prefetchLand: (tileX, tileY) => { called.push(`land ${tileX},${tileY}`); return new Promise(done => { land = done; }); } };
 beforeEach(() => {
   state.record = record(); state.casts = []; state.passages = []; state.spells = []; state.doors = []; called.length = told.length = 0;
@@ -74,7 +74,7 @@ it('lets the caster choose where a door leads, and says what is missing', () => 
   const rich = [{ itemKind: 'arcane_essence', quantity: 8 }], three = record({ stones: ['middle', 'moss', 'ash'] }), of = (own: TravelRecord, carried = rich) => portalModel(network, own, view(5, carried));
   expect(of(three)).toMatchObject({ title: 'Portal', warns: false }); expect(of(three).rows).toHaveLength(5); expect(of(three).rows.filter(row => !row.shut).map(row => row.id)).toEqual(['middle', 'moss', 'ash']);
   expect(of(record())).toMatchObject({ warns: true, notice: 'Wake 3 lodestones first. You have woken 2.' }); expect(of(three, [{ itemKind: 'arcane_essence', quantity: 7 }])).toMatchObject({ warns: true, notice: 'A door needs 8 Essence.' }); expect(of(three, []).rows.every(row => row.shut)).toBe(true);
-  state.record = three; const chosen: string[] = []; client.choosePortal(view(5, rich), stone => chosen.push(stone)); const window = windows.at(-1)!; expect(window.isOpen).toBe(true); show(6); expect(window.isOpen).toBe(true);
+  state.record = three; const chosen: string[] = []; client.choose('portal', view(5, rich), stone => chosen.push(stone)); const window = windows.at(-1)!; expect(window.isOpen).toBe(true); show(6); expect(window.isOpen).toBe(true);
   window.choose('ash'); expect(chosen).toEqual(['ash']); expect(client.modal).toBe(false); expect(called.filter(call => call.startsWith('touch'))).toEqual([]);
 });
 it('tears the door during the cast and keeps the same one when the server has it', () => {
@@ -89,4 +89,14 @@ it('offers the step through a door that is open, by name, and sends for the land
   expect(offers(760)).toEqual([]); expect(offers(200, { x: at.x + 5 * 256, y: at.y })).toEqual([]);
   state.doors = [door({ entrance: false })]; expect(offers(200)).toEqual([]); state.doors = [door({ guests: 0 })]; expect(offers(200)).toEqual([]);
   state.doors = [door()]; client.update(view(200), { tick: 200, viewerX: 332, viewerY: 320, centreX: 0, centreY: 0, calm: false, ambient: { r: 255, g: 255, b: 255 }, project: () => 0 }); expect(called).toContain('land 480,517');
+});
+const placed = { number: 41, spaceId: network.spaceId, tileX: ash.tileX, tileY: ash.tileY + 2, look: 'ash', journeys: 4 } as TravelRecord['marks'][number];
+const stoneInBag = [{ itemKind: 'memory_stone_ash', quantity: 1, container: 'backpack', index: 3, durability: 41 }, { itemKind: 'arcane_essence', quantity: 9 }];
+it('asks which stone a Recall follows and sends its number, and tells why there is none', () => {
+  state.record = record({ marks: [placed] }); const chosen: string[] = []; client.choose('recall', view(5, stoneInBag), stone => chosen.push(stone)); const window = windows.at(-1)!; expect(window.model).toMatchObject({ title: 'Recall', warns: false }); window.choose('41'); expect(chosen).toEqual(['41']);
+  client.choose('mark', view(5, stoneInBag), stone => chosen.push(stone)); windows.at(-1)!.choose('backpack:3'); expect(chosen).toEqual(['41', 'backpack:3']);
+  state.record = record({ marks: [placed], fightReady: 160n }); client.choose('recall', view(100, stoneInBag), () => undefined); expect(windows.at(-1)!.model).toMatchObject({ warns: true, notice: 'Not in a fight. Wait 3 seconds.' });
+});
+it('sends for the land of its own Recall while it is cast, once', () => {
+  state.record = record({ marks: [placed] }); state.spells = [gathering({ spell: 'recall', subject: '41:ash' })]; show(130); show(131); expect(called.filter(call => call.startsWith('land'))).toEqual([`land ${placed.tileX},${placed.tileY}`]);
 });

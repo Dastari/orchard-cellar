@@ -93,7 +93,7 @@ import { StatisticsScreen, type StatisticsScreenModel } from './statistics-scree
 import { type ProgressionTab } from './progression-tabs.js';
 import { QuestLog, type QuestLogEntry } from './quest-log.js';
 import { drawUiInventorySlotBacking } from './design-system/inventory.js';
-import { uiDurabilityFraction } from './item-durability.js';
+import { memoryStoneNote, uiDurabilityFraction } from './item-durability.js';
 import {
   drawFantasyButton,
   drawFantasyIconCell,
@@ -1273,8 +1273,8 @@ export class OverworldUi {
       const details = gear === null ? null : item?.durability === undefined ? gear : gear.map(line =>
         line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
-      const label = item !== null && !text.startsWith('Requires ') && this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true
-        ? `${text}\nPlace it inside your home` : text;
+      const known = item === null || text.startsWith('Requires ') ? null : this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true ? 'Place it inside your home' : memoryStoneNote(item.itemKind, item.durability);
+      const label = known === null ? text : `${text}\n${known}`;
       const base = this.touchInventoryTooltipRect();
       // A pointer names the slot it rests on: the label (and any details) sits centred just above that slot, so
       // it never covers the window's hotbar row. Near the top of a short screen, where the details don't fit above,

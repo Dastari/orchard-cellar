@@ -15920,6 +15920,180 @@
     ]
   },
   {
+    "id": "item:memory_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone",
+    "icon": {
+      "asset": "icon_memory_stone_empty"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 10,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_ash",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Ash",
+    "icon": {
+      "asset": "icon_memory_stone_ash"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_desert",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Desert",
+    "icon": {
+      "asset": "icon_memory_stone_desert"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_falls",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Falls",
+    "icon": {
+      "asset": "icon_memory_stone_falls"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_forest",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Forest",
+    "icon": {
+      "asset": "icon_memory_stone_forest"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_home",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Meadow",
+    "icon": {
+      "asset": "icon_memory_stone_home"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_worn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Faded",
+    "icon": {
+      "asset": "icon_memory_stone_worn"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
     "id": "item:miners_helmet",
     "kind": "item",
     "schemaVersion": 1,

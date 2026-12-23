@@ -69,7 +69,7 @@ const CAPS = new Set(['perfect_volley', 'blade_dancer', 'horizon_chaser', 'carto
   'herd_keeper', 'hive_keeper', 'ind_foundry', 'ind_night', 'ind_still', 'ind_engineer', 'sail_captain', 'magic_fire_flame_wall', 'magic_storm_thunderhead', 'magic_wisp_daybreak', 'magic_rain_harvest_moon']);
 /** The skills that teach a spell stand on a square plate, however many ranks they have. */
 const SPELLS = new Set(['fire_mastery', 'fire_kindle', 'storm_spark', 'rain_mastery', 'rain_quicken', 'rain_frost_shard', 'wisp_mastery', 'wisp_mend',
-  'fire_flame_burst', 'fire_ember_storm', 'storm_thunderclap', 'storm_chain_lightning', 'storm_charge', 'rain_ice_path', 'rain_root_snare', 'wisp_ward', 'ways_hearth', 'ways_blink', 'ways_portal'].map(id => `magic_${id}`));
+  'fire_flame_burst', 'fire_ember_storm', 'storm_thunderclap', 'storm_chain_lightning', 'storm_charge', 'rain_ice_path', 'rain_root_snare', 'wisp_ward', 'ways_hearth', 'ways_mark', 'ways_blink', 'ways_portal'].map(id => `magic_${id}`));
 export function skillKindOf(node: SkillNodeDefinition): SkillKind {
   return node.root ? 'root' : CAPS.has(node.id) ? 'cap' : SPELLS.has(node.id) || node.maxRank === 1 && (node.pointCost > 1 || node.id === 'ind_eye') ? 'major' : 'step';
 }
@@ -170,7 +170,7 @@ export function placeSkillRoad(id: SkillRoadId, nodes: readonly SkillNodeDefinit
 
 /** The small picture of a skill at work. One for each kind of work; new skills borrow the one of their lane. */
 const SPELL_SCENES = { fire: 'firebolt', fire_kindle: 'spell-kindle', storm: 'spell-spark', rain: 'spell-rain', rain_quicken: 'spell-quicken-growth', rain_frost_shard: 'spell-frost-shard', wisp: 'spell-wisp', wisp_mend: 'spell-mend',
-  fire_flame_burst: 'spell-flame-burst', fire_flame_wall: 'spell-flame-wall', fire_ember_storm: 'spell-flame-burst', storm_charge: 'spell-charge', rain_ice_path: 'spell-ice-path', rain_harvest_moon: 'spell-harvest-moon', storm_thunderclap: 'spell-thunderclap', storm_chain_lightning: 'spell-spark', storm_thunderhead: 'spell-thunderhead', rain_root_snare: 'spell-root-snare', wisp_ward: 'spell-ward', wisp_daybreak: 'spell-daybreak', ways: 'spell-hearth-recall', ways_blink: 'spell-blink', ways_portal: 'spell-portal' } as const;
+  fire_flame_burst: 'spell-flame-burst', fire_flame_wall: 'spell-flame-wall', fire_ember_storm: 'spell-flame-burst', storm_charge: 'spell-charge', rain_ice_path: 'spell-ice-path', rain_harvest_moon: 'spell-harvest-moon', storm_thunderclap: 'spell-thunderclap', storm_chain_lightning: 'spell-spark', storm_thunderhead: 'spell-thunderhead', rain_root_snare: 'spell-root-snare', wisp_ward: 'spell-ward', wisp_daybreak: 'spell-daybreak', ways: 'spell-hearth-recall', ways_mark: 'spell-recall', ways_blink: 'spell-blink', ways_portal: 'spell-portal' } as const;
 export type SkillScene = typeof SPELL_SCENES[keyof typeof SPELL_SCENES] | 'archery' | 'volley' | 'duel' | 'harvest' | 'mining' | 'leap' | 'sails' | 'furnace';
 export function skillSceneOf(node: SkillNodeDefinition): SkillScene {
   const lane = skillLaneOf(node);

@@ -437,7 +437,7 @@ function castSpellAtPointer(spell: Spell): void {
   const target = entityTargetAtWorldPoint(x, y, latestTargetableEntities) ?? selectedEntityTarget;
   const row = liveSpellBook().spells.get(spell);
   if (!row) return;
-  if (row.target.kind === 'chosen') return travel.choosePortal(travelView(latestSnapshot, renderTickClock.renderTick), subject => sendMagic(spell, { x: 0, y: 0, target: 0n, subject }));
+  if (row.target.kind === 'chosen') return travel.choose(row.spellKind, travelView(latestSnapshot, renderTickClock.renderTick), subject => sendMagic(spell, { x: 0, y: 0, target: 0n, subject }));
   const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
     predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
   const tileX = Math.floor(x / 16), tileY = Math.floor((y + depth) / 16);

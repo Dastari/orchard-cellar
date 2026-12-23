@@ -11,7 +11,7 @@ import { depart, hasWoken, openPortal, payEssence, portalLanding, refuseEssence,
  * Mana and the wait. Rules: wiki `Roadmap/Spellbook`, chapter Travel.
  */
 /** Before the price is paid the common path drops a refused cast without a word, but whoever has waited is owed one. */
-function told(moment: SpellMoment, refusal: string | null): string | null {
+export function told(moment: SpellMoment, refusal: string | null): string | null {
   if (refusal !== null && moment.tick > moment.cast.start) say(moment.ctx, moment.cast.owner, `${refusal}. Nothing was paid`, moment.tick);
   return refusal;
 }

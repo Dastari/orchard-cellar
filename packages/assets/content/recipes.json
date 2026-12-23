@@ -8957,6 +8957,39 @@
     ]
   },
   {
+    "id": "recipe:memory_stone",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:memory_stone",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stone",
+        "item:arcane_essence",
+        "item:stone"
+      ],
+      [
+        "item:stone",
+        null,
+        "item:stone"
+      ],
+      [
+        "item:stone",
+        "item:arcane_essence",
+        "item:stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:miners_helmet",
     "kind": "recipe",
     "schemaVersion": 1,

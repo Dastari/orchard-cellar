@@ -76,12 +76,19 @@ export const travel_portal = table(
     stone: t.string(), opened: t.u64(), closes: t.u64(), /** How many more may go through. */ guests: t.u8(),
   },
 );
+/** The place in a memory stone. The stone in the bag holds the number; the place and the journeys left are the owner's. */
+export const memory_mark = table(
+  { name: 'memory_mark', indexes: [{ accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] }] },
+  { /** Fits into the durability of a bag cell. */ number: t.u16().primaryKey(), owner: t.identity(), spaceId: t.u16(), tileX: t.i16(), tileY: t.i16(), look: t.string(), journeys: t.u8(), markedTick: t.u64() },
+);
 /** Essence that somebody has knocked out of the undead on this descent. The bag is shut down there, so it is handed out at
  * the way out. */
 export const delve_essence = table({ name: 'delve_essence' }, { identity: t.identity().primaryKey(), quantity: t.u16() });
+export const ownMark = t.object('MemoryMarkRecord', { number: t.u16(), spaceId: t.u16(), tileX: t.i16(), tileY: t.i16(), look: t.string(), journeys: t.u8() });
 export const ownTravelRow = t.object('TravelRecord', {
   stones: t.array(t.string()), /** Ticks from which the next journey, and any journey after a fight, are allowed. */
   journeyReady: t.u64(), fightReady: t.u64(), word: t.string(), wordTick: t.u64(),
+  /** The places in this character's memory stones. */ marks: t.array(ownMark),
 });
 
 type Identity = Context['sender'];
@@ -113,12 +120,14 @@ export function hasWoken(ctx: Pick<Context, 'db'>, identity: Identity, stone: st
 type OwnDb = {
   player_travel: { identity: { find(identity: Identity): State | null | undefined } };
   player_lodestone: { by_identity: { filter(identity: Identity): Iterable<{ stone: string }> } };
+  memory_mark: { by_owner: { filter(identity: Identity): Iterable<{ number: number; spaceId: number; tileX: number; tileY: number; look: string; journeys: number }> } };
 };
 export function ownTravelSnapshot(db: OwnDb, identity: Identity) {
   const row = db.player_travel.identity.find(identity);
   return { stones: [...db.player_lodestone.by_identity.filter(identity)].map(({ stone }) => stone).sort(),
     journeyReady: after(row?.journeyTick ?? 0n, TRAVEL.journeyRest), fightReady: after(row?.fightTick ?? 0n, TRAVEL.fightRest),
-    word: row?.word ?? '', wordTick: row?.wordTick ?? 0n };
+    word: row?.word ?? '', wordTick: row?.wordTick ?? 0n,
+    marks: [...db.memory_mark.by_owner.filter(identity)].map(({ number, spaceId, tileX, tileY, look, journeys }) => ({ number, spaceId, tileX, tileY, look, journeys })).sort((a, b) => a.number - b.number) };
 }
 
 const seconds = (ticks: bigint): string => { const all = Number((ticks + BigInt(AUTHORITY_HZ) - 1n) / BigInt(AUTHORITY_HZ)); return all >= 90 ? `${Math.ceil(all / 60)} minutes` : all === 1 ? '1 second' : `${all} seconds`; };
@@ -187,7 +196,7 @@ export function say(ctx: Context, identity: Identity, word: string, tick: bigint
 
 export function interruptTravel(ctx: Context, identity: Identity = ctx.sender): void { for (const cast of [...ctx.db.travel_cast.by_owner.filter(identity)]) ctx.db.travel_cast.id.delete(cast.id); }
 
-function stoneBeside(ctx: Context, s: TravelServices, p: Traveller, id: string): { network: LodestoneNetwork; stone: Lodestone } {
+export function stoneBeside(ctx: Context, s: TravelServices, p: Traveller, id: string): { network: LodestoneNetwork; stone: Lodestone } {
   const network = lodestoneNetwork(s.contentRegistry(ctx)), stone = network?.byId.get(id);
   if (network === null || stone === undefined || p.spaceId !== network.spaceId || !withinTiles(p, lodestoneFoot(stone), TRAVEL.reachTiles)) throw new SenderError('Go closer to the lodestone');
   return { network, stone };

@@ -200,6 +200,7 @@ import StandHearthFurnitureReducer from "../stand_hearth_furniture_reducer";
 import StartRogueRunReducer from "../start_rogue_run_reducer";
 import SubmitStudioScriptReducer from "../submit_studio_script_reducer";
 import TendAnimalReducer from "../tend_animal_reducer";
+import TendMemoryStoneReducer from "../tend_memory_stone_reducer";
 import TendTreeReducer from "../tend_tree_reducer";
 import ThrowMenuItemReducer from "../throw_menu_item_reducer";
 import ToggleHomesteadGateReducer from "../toggle_homestead_gate_reducer";
@@ -405,6 +406,7 @@ export type StandHearthFurnitureParams = __Infer<typeof StandHearthFurnitureRedu
 export type StartRogueRunParams = __Infer<typeof StartRogueRunReducer>;
 export type SubmitStudioScriptParams = __Infer<typeof SubmitStudioScriptReducer>;
 export type TendAnimalParams = __Infer<typeof TendAnimalReducer>;
+export type TendMemoryStoneParams = __Infer<typeof TendMemoryStoneReducer>;
 export type TendTreeParams = __Infer<typeof TendTreeReducer>;
 export type ThrowMenuItemParams = __Infer<typeof ThrowMenuItemReducer>;
 export type ToggleHomesteadGateParams = __Infer<typeof ToggleHomesteadGateReducer>;

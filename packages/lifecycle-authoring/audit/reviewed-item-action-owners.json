@@ -262,11 +262,19 @@
       "item:flame_wall_book",
       "item:thunderhead_book",
       "item:daybreak_book",
+      "item:memory_stone",
+      "item:memory_stone_ash",
+      "item:memory_stone_desert",
+      "item:memory_stone_falls",
+      "item:memory_stone_forest",
+      "item:memory_stone_home",
+      "item:memory_stone_worn",
       "item:wisp_scroll"
     ],
     "reducers": [
       "castSpell",
-      "castSpellAt"
+      "castSpellAt",
+      "tendMemoryStone"
     ]
   }
 }

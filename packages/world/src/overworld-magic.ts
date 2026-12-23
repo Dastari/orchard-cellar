@@ -8,7 +8,7 @@ import { ensureLearnedSpells, FIRST_PRIMER, learnSpells, spellRow, startCooldown
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 import { meltIce, SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
 import { endSpellStates } from './spell-state.js';
-import { checkTarget, chooseTarget, type Refusal } from './spell-targets.js';
+import { checkTarget, chooseTarget, type Refusal, type SpellAim } from './spell-targets.js';
 
 /**
  * The one path of every spell (wiki: Systems/Spells). A `spell` row says what it costs and whom it may be aimed at
@@ -159,7 +159,7 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
   };
 }
 /** The place and the aim, for the start and for the release; the answer is where the spell is aimed now. */
-function checkCast(moment: SpellMoment): Point | Refusal {
+function checkCast(moment: SpellMoment): SpellAim | Refusal {
   const { ctx, s, cast, row } = moment, registry = s.contentRegistry(ctx);
   const safe = ({ x, y }: Point) => isProtectedPlace(registry, cast.spaceId, Math.floor(x / T), Math.floor(y / T));
   if (row.openSky && s.activeSpaceDefinition(ctx, cast.spaceId, s.instanceForSpace(ctx, cast.spaceId))?.environment !== 'outdoor') {
@@ -246,7 +246,7 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
     Object.assign(cast, { aimX: aim.x, aimY: aim.y, target: aim.target ?? 0n, subject: aim.subject ?? '' });
     const checked = checkCast(moment);
     if (typeof checked === 'string') throw new SenderError(checked);
-    Object.assign(cast, { aimX: checked.x, aimY: checked.y });
+    Object.assign(cast, { aimX: checked.x, aimY: checked.y, subject: checked.subject ?? cast.subject });
     book.chargeHealth = stats.healthCenti;
     ctx.db.magic_cast.insert(cast);
   }

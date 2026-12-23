@@ -105,6 +105,7 @@ const RULES: Readonly<Record<string, SkillValue>> = {
   ind_eye: opens('how a machine is doing', 'open it', 'at a glance'),
   ind_flow: opens('what belts and shafts carry', 'hidden', 'shown'),
   magic_ways_hearth: opens('the way home', 'on foot', 'in 8 s'),
+  magic_ways_mark: opens('journeys a stone holds', 'none', '10'),
   magic_ways_portal: opens('the way to a lodestone', 'alone', 'for 8 people'),
   sail_legs: { what: 'speed of every boat', at: rank => percent(100 + SEA_LEGS_PERCENT * rank) },
   sail_trim: { what: 'sloop speed in a side wind', at: rank => percent(100 + SAIL_TRIM_PERCENT * rank) },
