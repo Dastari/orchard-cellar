@@ -7,8 +7,8 @@ export const FIGURE_FOOT = [32, 47] as const;
 /** A decoded sheet picture: one palette index per pixel. */
 export interface SheetPixels { readonly width: number; readonly indices: Uint8Array; readonly palette: Uint32Array }
 export interface FigureOptions {
-  /** Walking while drawing a bow: the legs keep walking, the upper body sinks by `bob`. */
-  readonly stride?: { readonly group: string; readonly index: number; readonly bob: number };
+  /** Walking while drawing a bow: the legs keep walking, the upper body sinks by `bob`. `from` is the first row of the legs when they have left the ground. */
+  readonly stride?: { readonly group: string; readonly index: number; readonly bob: number; readonly from?: number };
   /** Sitting in a boat: nothing of the body below this row of the actor cell is drawn. */
   readonly waist?: number;
 }
@@ -44,7 +44,7 @@ export function composeFigure(layers: readonly FigureLayer[], group: string, ind
   for (const layer of layers) {
     if (stride !== undefined) {
       if (LEGWEAR.has(layer.part)) { paint(layer, stride.group, stride.index, 0, FIGURE_SIZE, 0); continue; }
-      if (layer.part === 'base') { paint(layer, stride.group, stride.index, STRIDE_ROW, FIGURE_SIZE, 0); paint(layer, group, index, 0, STRIDE_ROW, stride.bob); continue; }
+      if (layer.part === 'base') { paint(layer, stride.group, stride.index, stride.from ?? STRIDE_ROW, FIGURE_SIZE, 0); paint(layer, group, index, 0, STRIDE_ROW, stride.bob); continue; }
       paint(layer, group, index, 0, FIGURE_SIZE, stride.bob);
     } else if (waist !== undefined) {
       // Hands at rest in the lap go with the body; hands at work reach over the side of the boat.

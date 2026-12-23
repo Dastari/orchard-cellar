@@ -25,6 +25,7 @@ export function meet(M) {
   return { mix, tile: once((x, y) => { const e = pick(x, y), own = land(x, y), K = TABLE[e.land], water = waterOf(x, y), p = M.path?.(x, y) ?? null, road = p && !p.includes('.') ? along(x, y) : null; let ground = e.land === own ? M.ground?.(x, y) ?? null : null;
     if (M.water) { ground = OWN_BANK[water] ?? ground; for (const [a, b] of RING) ground = OWN_BANK[waterOf(x + a, y + b)] ?? ground; }
     if (!ground && M.water) for (const [a, b] of RING) { const w = waterOf(x + a, y + b); if (w) { ground = K.bank[w] ?? K.bank.any ?? null; if (ground) break; } }
+    if (!ground && e.land !== own && M.ground) for (const [a, b] of NEAR) if (land(x + a, y + b) === e.land) { ground = M.ground(x + a, y + b); break; } // where a map sets the ground, that one runs over the border: savanna thins out as savanna
     if (!ground && e.share < .5 && K.first.length) ground = K.first[Math.min(K.first.length - 1, Math.floor(e.share * 2 * K.first.length))]; ground ??= mainOf(e.land, x, y);
     return { land: e.land, ground, water, path: road ? (TABLE[road].looks ?? road) + '.' + p : p }; }) };
 }
