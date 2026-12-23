@@ -242,12 +242,16 @@ function movementCrossesBlockedElevation(
     map.originY,
   )) return true;
 
-  const levelAt = (tileX: number, tileY: number): number => terrainElevationAt(
-    elevations, map.width, map.height, tileX - (map.originX ?? 0), tileY - (map.originY ?? 0));
+  /** How much higher one tile of a column is than another. What lies outside the map or the loaded window is no step. */
+  const rise = (tileX: number, fromTileY: number, toTileY: number): number => {
+    const from = collisionCellIndex(map, tileX, fromTileY), to = collisionCellIndex(map, tileX, toTileY);
+    return from < 0 || to < 0 ? 0 : elevations[to]! - elevations[from]!;
+  };
   const footprintViolations = (position: Vec2Fixed): number => {
     const { left, right, top, bottom } = playerHitboxBounds(position);
     const centerTileX = Math.floor(position.x / TILE_SIZE_FIXED);
     const contactTileY = Math.floor(bottom / TILE_SIZE_FIXED);
+    const frontTileY = Math.floor((bottom + CLIFF_LIP) / TILE_SIZE_FIXED);
     const topTileY = Math.floor(top / TILE_SIZE_FIXED);
     let violations = 0;
     for (const [bit, sampleX] of [[OVER_LEFT, left], [OVER_RIGHT, right]] as const) {
@@ -256,8 +260,10 @@ function movementCrossesBlockedElevation(
         elevations, map.width, map.height, transitions, fromTileX, contactTileY, sampleTileX, toTileY, map.originX, map.originY);
       if (sampleTileX !== centerTileX && !allowed(centerTileX, contactTileY)) violations |= bit;
       // The upper side of the foot box too: the shoes end at the back edge of a hill, and at the foot of a wall in every corner.
-      if (topTileY !== contactTileY && levelAt(sampleTileX, topTileY) !== levelAt(sampleTileX, contactTileY)
+      if (topTileY !== contactTileY && rise(sampleTileX, contactTileY, topTileY) !== 0
         && !allowed(sampleTileX, topTileY)) violations |= OVER_BACK;
+      if (frontTileY !== contactTileY && rise(sampleTileX, contactTileY, frontTileY) < 0
+        && !allowed(sampleTileX, frontTileY)) violations |= OVER_FRONT;
     }
     return violations;
   };
@@ -269,7 +275,7 @@ function movementCrossesBlockedElevation(
   // over none; continued pressure into the boundary (including sprint) remains blocked.
   if ((toViolations & ~fromViolations) !== 0) return true;
   let escaping = false;
-  for (const [side, off] of [[OVER_LEFT, to.x - from.x], [OVER_RIGHT, from.x - to.x], [OVER_BACK, to.y - from.y]] as const) {
+  for (const [side, off] of [[OVER_LEFT, to.x - from.x], [OVER_RIGHT, from.x - to.x], [OVER_BACK, to.y - from.y], [OVER_FRONT, from.y - to.y]] as const) {
     if ((toViolations & side) === 0) continue;
     if (off < 0) return true;
     if (off > 0) escaping = true;
@@ -278,7 +284,9 @@ function movementCrossesBlockedElevation(
 }
 
 /** Which side of the foot box hangs over another level. */
-const OVER_LEFT = 1, OVER_RIGHT = 2, OVER_BACK = 4;
+const OVER_LEFT = 1, OVER_RIGHT = 2, OVER_BACK = 4, OVER_FRONT = 8;
+/** In the last half tile before a southern drop the wall is already drawn. */
+const CLIFF_LIP = 8 * FIXED_UNITS_PER_PIXEL;
 
 /** Resolves an actor's terrain plane from its physical ground-contact point.
  * This is deliberately position-derived: teleports, respawns, and ordinary

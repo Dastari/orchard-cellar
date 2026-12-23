@@ -128,7 +128,11 @@ export function compiledMapTerrainPlaneCollisionBytes(
         (level, x, y) => rampRoleAt(compiled.transitions, level, x, y),
         minimum + 1,
       )) {
-        // The tiles along the top of a wall stay open: one walks to the real edge, and the step rule in movement.ts stops there.
+        // On top one walks to the drawn edge, where the step rule in movement.ts stops the shoes. Only a rim drawn inside its tile closes the tile.
+        if (tileSet.capReachesEdge !== true && plan.rampFrame === null
+          && (plan.edgeFrame !== null || plan.insetFrames.length > 0)) {
+          blocked[(contourLevel - minimum) * stride + tileY * compiled.width + tileX] = 1;
+        }
         if (!plan.faceLayers.some((face) => face.direct && face.blocksMovement)) continue;
         // The picture of the wall lies as many rows north as its contour is high; whoever stands in front of it, on the level below,
         // is drawn one level less far north. So the wall stands one level's rows up from its own row at every step, not only the first.

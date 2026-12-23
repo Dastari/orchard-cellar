@@ -5,10 +5,12 @@ import { expandStairRun, type TerrainTransition } from './terrain-elevation.js';
 import { terrainPlaneCollisionBytesForElevationGrid } from './terrain-plane-collision.js';
 
 type Level = (x: number, y: number) => number;
+/** In the south the grass ends half a tile before its border: there the wall is drawn already. */
+const LIP = 8;
 /** `ring` closes the tiles along the top of every wall, as chunks published before this rule still do. */
-function ground(size: number, level: Level, terrainTransitions: readonly TerrainTransition[] = [], ring = false): CollisionMap & { readonly level: Level } {
+function ground(size: number, level: Level, terrainTransitions: readonly TerrainTransition[] = [], ring = false, family: 'stone_1' | 'volcanic' = 'stone_1'): CollisionMap & { readonly level: Level } {
   const elevations = Int16Array.from({ length: size * size }, (_, i) => level(i % size, Math.floor(i / size)));
-  const terrainPlaneBlocked = terrainPlaneCollisionBytesForElevationGrid(size, size, elevations, terrainTransitions, 'stone_1'), terrainMinimumElevation = Math.min(...elevations);
+  const terrainPlaneBlocked = terrainPlaneCollisionBytesForElevationGrid(size, size, elevations, terrainTransitions, family), terrainMinimumElevation = Math.min(...elevations);
   const at: Level = (x, y) => x < 0 || y < 0 || x >= size || y >= size ? 0 : elevations[y * size + x]!;
   if (ring) for (let i = 0; i < elevations.length; i += 1) {
     const x = i % size, y = Math.floor(i / size);
@@ -49,7 +51,7 @@ describe('the footprint of a hill', () => {
   it.each([1, 2, 5])('a hill of %i steps: on top to the real edge, and from outside up to its foot, on all four sides', (steps) => {
     const map = ground(22, hill(steps));
     expect(walk(map, 11, 11, 'up').top).toBe(6 * 16);
-    expect(walk(map, 11, 11, 'down').bottom).toBe(16 * 16);
+    expect(walk(map, 11, 11, 'down').bottom).toBe(16 * 16 - LIP);
     expect(walk(map, 11, 11, 'left').left).toBe(6 * 16);
     expect(walk(map, 11, 11, 'right').right).toBe(16 * 16);
     expect(walk(map, 11, 2, 'down').bottom).toBe(6 * 16);
@@ -58,9 +60,15 @@ describe('the footprint of a hill', () => {
     expect(walk(map, 20, 11, 'left').left).toBe(16 * 16);
   });
 
+  it('a rim that is drawn inside its tile keeps the tile closed', () => {
+    const map = ground(22, hill(2), [], false, 'volcanic');
+    expect([walk(map, 11, 11, 'up').top, walk(map, 11, 11, 'down').bottom, walk(map, 11, 11, 'left').left, walk(map, 11, 11, 'right').right]).toEqual([7 * 16, 15 * 16, 7 * 16, 15 * 16]);
+    expect([walk(map, 11, 2, 'down').bottom, walk(map, 11, 20, 'up').top]).toEqual([6 * 16, 16 * 16]);
+  });
+
   it('a pit is the same the other way round', () => {
     const map = ground(22, (x, y) => -hill(2)(x, y));
-    expect(walk(map, 11, 2, 'down').bottom).toBe(6 * 16);
+    expect(walk(map, 11, 2, 'down').bottom).toBe(6 * 16 - LIP);
     expect(walk(map, 11, 20, 'up').top).toBe(16 * 16);
     expect(walk(map, 11, 11, 'up').top).toBe(6 * 16);
     expect(walk(map, 11, 11, 'down').bottom).toBe(16 * 16);
@@ -78,8 +86,8 @@ describe('the footprint of a hill', () => {
       for (const at of positions(map, reach(map, tileX, tileY))) if (new Set(levelsUnder(map, at)).size > 1) wrong.push(`hangs over at ${at.x / PIXEL},${at.y / PIXEL}`);
     }
     for (let y = 22; y < size * 16; y += 1) for (let x = 4; x <= size * 16 - 4; x += 1) {
-      const at = { x: x * PIXEL, y: y * PIXEL };
-      if (new Set(levelsUnder(map, at)).size === 1 && !movementPositionAllowed(at, at, map)) wrong.push(`closed at ${x},${y}`);
+      const at = { x: x * PIXEL, y: y * PIXEL }, under = levelsUnder(map, at), overLip = levelsUnder(map, { x: at.x, y: at.y + LIP * PIXEL });
+      if (new Set(under).size === 1 && overLip.every(level => level >= under[0]!) && !movementPositionAllowed(at, at, map)) wrong.push(`closed at ${x},${y}`);
     }
     expect(wrong.slice(0, 10)).toEqual([]);
   });
