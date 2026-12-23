@@ -279,6 +279,7 @@ import * as PreviousLiveMapDocumentProcedure from "./previous_live_map_document_
 import * as PreviousLiveMapsProcedure from "./previous_live_maps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
+import * as ReadQuestLettersProcedure from "./read_quest_letters_procedure";
 import * as ReadStagedTownProcedure from "./read_staged_town_procedure";
 import * as ReadTerrainPictureProcedure from "./read_terrain_picture_procedure";
 import * as ReadTownActivationProcedure from "./read_town_activation_procedure";
@@ -2031,6 +2032,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("previous_live_maps", PreviousLiveMapsProcedure.params, PreviousLiveMapsProcedure.returnType),
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
+  __procedureSchema("read_quest_letters", ReadQuestLettersProcedure.params, ReadQuestLettersProcedure.returnType),
   __procedureSchema("read_staged_town", ReadStagedTownProcedure.params, ReadStagedTownProcedure.returnType),
   __procedureSchema("read_terrain_picture", ReadTerrainPictureProcedure.params, ReadTerrainPictureProcedure.returnType),
   __procedureSchema("read_town_activation", ReadTownActivationProcedure.params, ReadTownActivationProcedure.returnType),

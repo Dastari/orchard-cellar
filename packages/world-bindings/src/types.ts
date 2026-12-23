@@ -1714,6 +1714,13 @@ export const ProjectileCharge = __t.object("ProjectileCharge", {
 });
 export type ProjectileCharge = __Infer<typeof ProjectileCharge>;
 
+export const QuestLetters = __t.object("QuestLetters", {
+  seal: __t.string(),
+  quest: __t.string(),
+  words: __t.array(__t.string()),
+});
+export type QuestLetters = __Infer<typeof QuestLetters>;
+
 export const QuestRunDays = __t.object("QuestRunDays", {
   count: __t.u32(),
   day: __t.u32(),
