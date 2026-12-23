@@ -18,7 +18,7 @@ export interface PlaceFacts {
   readonly heights: readonly (readonly [y: number, from: number, to: number, level: number])[];
   readonly stairs: readonly { readonly level: number; readonly left: number; readonly width: number; readonly upper: number }[];
   readonly water: readonly Run[];
-  /** The crest of a fall: the last row of water above the drop. */
+  /** A fall: its crest, the last row of water above the drop, and the two rows of rock below it for every level it drops. */
   readonly falls: readonly Run[];
   /** The row of a brook that planks lie across, from bank to bank: one walks there, and the water is drawn running through under them. */
   readonly planks: readonly Run[];
