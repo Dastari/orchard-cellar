@@ -10,7 +10,7 @@ export const run = list => list.map(s => ({ key: squareKey(input(s)), hash: prin
 if (typeof process !== 'undefined' && import.meta.main) {
   const fs = await import('node:fs'), file = new URL('./data/golden.json', import.meta.url);
   // nothing the painter reaches may use a function that browsers round in their own way
-  const seen = new Set(), todo = [new URL('./square.mjs', import.meta.url).href]; let bad = 0; while (todo.length) { const u = todo.pop(); if (seen.has(u)) continue; seen.add(u); const t = fs.readFileSync(new URL(u), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); const m = t.match(/Math\.(?!abs|floor|ceil|round|min|max|sqrt|imul|sign|trunc)\w+|\*\*|Date\b|performance|localeCompare/g); if (m) { bad++; console.log('NOT ALLOWED in', u.split('/').pop(), [...new Set(m)].join(' ')); } for (const [, f] of t.matchAll(/from '([^']+)'/g)) todo.push(new URL(f, u).href); }
+  const seen = new Set(), todo = [new URL('./square.mjs', import.meta.url).href]; let bad = 0; while (todo.length) { const u = todo.pop(); if (seen.has(u)) continue; seen.add(u); const t = fs.readFileSync(new URL(u), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); const m = t.match(/Math\.(?!abs|floor|ceil|round|min|max|sqrt|imul|sign|trunc|PI)\w+|\*\*|Date\b|performance|localeCompare/g); if (m) { bad++; console.log('NOT ALLOWED in', u.split('/').pop(), [...new Set(m)].join(' ')); } for (const [, f] of t.matchAll(/from '([^']+)'/g)) todo.push(new URL(f, u).href); }
   console.log('files of the painter:', [...seen].map(u => u.split('/').pop()).sort().join(', '));
   if (process.argv[2] === '--write') {
     const { height, MAP } = await import('./mapview.mjs'), { pnoise } = await import('./core.mjs'), G = f => Array.from({ length: 60 }, (_, j) => Array.from({ length: 44 }, (_, i) => f(i - 14, j - 20)).join('')), list = [], hex = v => Math.max(0, Math.min(15, Math.floor(v))).toString(16);
@@ -20,6 +20,7 @@ if (typeof process !== 'undefined' && import.meta.main) {
     const cone = (x, y) => 11 - Math.sqrt((x - 8) * (x - 8) + (y - 12) * (y - 12)) * .9; add('high mountain, eleven steps', 640, 640, cone, () => 'a', { a: 'mountain' });
     add('one tall wall', 300, 900, (x, y) => (y < 14 && x > 2 && x < 13 ? 7 : x > 10 && y < 18 ? 2 : 0), () => 'a', { a: 'desert' }, { sand: true });
     add('all rocks beside each other', 2000, 100, (x, y) => ((y + 40) % 7 < 4 ? 1 + ((x + 30) >> 4) % 2 : 0), (x, y) => 'abcdefgh'[((x + 40) >> 2) % 8], { a: 'layers', b: 'mountain', c: 'forest', d: 'desert', e: 'basalt', f: 'sea', g: 'cave', h: 'crag' }, { sand: true });
+    add('snow, swamp, jungle, mushrooms', 2600, 140, (x, y) => ((y + 40) % 9 < 5 ? 1 + ((x + 30) >> 4) % 3 : 0), (x, y) => 'abcd'[((x + 40) >> 2) % 4], { a: 'snow', b: 'swamp', c: 'jungle', d: 'mushroom' });
     add('flat', 10, 10, () => 3, () => 'a', { a: 'layers' }); const r = run(list); fs.writeFileSync(file, JSON.stringify(list.map((s, i) => ({ ...s, ...r[i] })), null, 1)); console.log('written\n' + r.map((q, i) => `${list[i].name}: ${q.key} ${q.hash}`).join('\n'));
   } else { const list = JSON.parse(fs.readFileSync(file, 'utf8')), r = run(list); list.forEach((s, i) => { if (s.hash !== r[i].hash || s.key !== r[i].key) { bad++; console.log('CHANGED', s.name, s.hash, r[i].hash); } }); console.log(`${list.length} squares, ${bad} problems`); }
   process.exitCode = bad ? 1 : 0;
