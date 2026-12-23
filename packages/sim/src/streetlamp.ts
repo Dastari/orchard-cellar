@@ -1,6 +1,12 @@
 import {authorityDayProgress,clockMinutesAtDayProgress} from './time.js';
 import type {MapDocumentV3} from './map-document-v3.js';
 export const STREETLAMP_DEFINITION='object:hearth_streetlamp';
+/** The town lamp players can switch: it becomes a world row (`mapStreetlampPlans`). */
+export const STREETLAMP_ASSET='prop_cf_hearth_streetlamp';
+/** Lamps that are only drawn from the map. Nobody switches them; they follow the clock like a town lamp left on `auto`. */
+const SCENERY_LAMP_ASSETS:ReadonlySet<string>=new Set(['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse']);
+/** True for map art with a `base` and an `on` drawing that the time of day chooses between. */
+export const isClockLampAsset=(assetName:string):boolean=>assetName===STREETLAMP_ASSET||SCENERY_LAMP_ASSETS.has(assetName);
 export type StreetlampMode='auto'|'on'|'off';
 /** Reserved world_placeable identity range for map-materialized town lamps. */
 export const STREETLAMP_ID_BASE=3_400_000_000n;
@@ -29,7 +35,7 @@ export function mapStreetlampPlans(document:StreetlampPlanSource):readonly Stree
  for(const object of document.objects){
   if(!object.enabled)continue;
   const prefab=prefabs.get(object.prefabId);
-  if(!prefab?.placements.some(p=>p.assetName==='prop_cf_hearth_streetlamp'))continue;
+  if(!prefab?.placements.some(p=>p.assetName===STREETLAMP_ASSET))continue;
   // Town lamp prefabs contain one unrotated, pivot-aligned native fixture.
   if(object.quarterTurns!==0||object.flipX||(object.scale??1)!==1||prefab.revision!==object.prefabRevision||prefab.placements.length!==1)throw new Error(`Unsupported streetlamp transform: ${object.id}`);
   const p=prefab.placements[0]!;

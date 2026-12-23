@@ -1,4 +1,4 @@
-import type { IndustrySkillEffects } from '@orchard/sim';
+import type { IndustrySkillEffects, ItemStack } from '@orchard/sim';
 import { planRun, workshopLimit, type BeltRun, type RunPiece } from '@orchard/sim/industrial-layout';
 import {
   directions,
@@ -15,17 +15,22 @@ import {
   type Site,
   type Stack,
   type Tile,
+  type WorkshopOp,
   type Works,
 } from '@orchard/sim/automation';
 
 export interface WorkshopSnapshot {
   works: Works;
   site: Site;
-  selected: Stack | null;
   /** Total spendable quantity across unlocked slots, when available. */
   available?: (kind: string) => number;
+  /** What the player carries, place by place, for a machine that takes anything. */
+  bag?: () => readonly (ItemStack | null)[];
   /** Industry skills of the player. */
   skills?: IndustrySkillEffects;
+  /** What the player may do here. Left out for the owner, who may do everything. */
+  may?: (op: WorkshopOp) => boolean;
+  mayLoad?: (machine: number, kind: string, store?: 'input' | 'fuel') => boolean;
 }
 
 export const reasons: Record<string, string> = {
@@ -36,17 +41,23 @@ export const reasons: Record<string, string> = {
   outside: 'Keep the entire footprint inside your plot or cellar.',
   blocked: 'Requires clear floor.',
   dry: 'Place the back of the wheel in water.',
-  access: 'Move closer on your own land.',
+  access: 'Move closer.',
   locked: 'Build a hand mill, deposit wood and crank four times to unlock automation.',
   occupied: 'Another machine occupies this tile.',
   materials: 'Missing construction materials.',
+  rights: 'Only the people who work here may do that.',
+  visitor_goods: 'You cannot put that in here.',
+  rejected: 'It has no room for that.',
+  somebody_there: 'Somebody stands there.',
+  closes_way_out: 'That would close somebody in.',
+  too_fast: 'Slower. One turn after the other.',
   engineer_untrained: 'Learn Master Engineer first.',
   engineer_used_today: 'You have used your double speed for today. It is back tomorrow.',
 };
 
 /** What the world says when it refuses, in words where there are any. */
 export function refusal(message: string): string {
-  return reasons[/ failed: (engineer_\w+)$/.exec(message)?.[1] ?? ''] ?? message;
+  return reasons[/ failed: (\w+)$/.exec(message)?.[1] ?? ''] ?? message;
 }
 
 const facing = (p: Plan, machines: MachineCatalogue) => machines.machines.get(p.kind)?.at[p.direction];
@@ -262,17 +273,6 @@ export class Workshop {
       ghost = this.plan(snapshot);
     if (!ghost || ghost.error) return false;
     this.send({ op: 'place', plan: ghost.plan }, snapshot.works.revision);
-    return true;
-  }
-  act(op: 'start' | 'stop' | 'crank' | 'boost' | 'remove' | 'deposit' | 'withdraw', stack?: Stack) {
-    const { works, selected } = this.read();
-    const m = this.machine;
-    if (!m) return false;
-    if (op === 'deposit' || op === 'withdraw') {
-      const item = op === 'deposit' ? selected : stack;
-      if (!item || item.count < 1) return false;
-      this.send({ op, id: m.id, stack: { kind: item.kind, count: 1 } }, works.revision);
-    } else this.send({ op, id: m.id }, works.revision);
     return true;
   }
 }

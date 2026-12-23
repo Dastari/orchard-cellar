@@ -2,6 +2,8 @@ import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,expect,it} from 'vitest';
 import * as sim from '@orchard/sim';
+import {machineCatalogue} from '@orchard/sim/automation';
+import {workshopObstacles} from './workshop-visitors.js';
 import {createAuthoritySpaceCollisionMap} from './world-rules.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 const declaration=source.statements.filter(ts.isVariableStatement).flatMap(node=>node.declarationList.declarations)
@@ -30,7 +32,7 @@ function fixture() {
   let surfaces: {id:bigint;kind:string;tileX:number;tileY:number;capacity:number;spaceId:number}[]=[];
   const empty={by_chunk:{filter:()=>[]}};
   const ctx={sender:'owner',senderAuth:{jwt:{}},db:{
-    world_resource:empty,world_chest:empty,world_combat_target:empty,world_placeable:empty,world_hive:empty,
+    world_resource:empty,world_chest:empty,world_combat_target:empty,world_placeable:empty,world_hive:empty,workshop:{spaceId:{find:()=>null}},
     world_surface:{by_chunk:{filter:()=>surfaces}},cellar_excavation:{by_space:{filter:()=>[]}},
     membership:{identity:{find:()=>({})}},
     player_position:{identity:{find:()=>player},by_chunk:{filter:()=>occupants}},
@@ -39,7 +41,7 @@ function fixture() {
     player_seat:{identity:{find:(identity:string)=>identity==='guest'?seatCustody:null}},
     homestead:{spaceId:{find:()=>null,update:(next:typeof home)=>{writes.push('home');home=next;}}},
   }};
-  const collisionDependencies={...sim,createAuthoritySpaceCollisionMap,
+  const collisionDependencies={...sim,createAuthoritySpaceCollisionMap,machineCatalogue,workshopObstacles,
     chestMigrationReadsUsePlaceables:()=>true,
     instanceForSpace:()=>home,contentRegistry:()=>registry,
     liveMapCollisionForSpace:(_ctx:unknown,_space:number,_medium:string,collision:unknown)=>collision,

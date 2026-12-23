@@ -58,6 +58,11 @@ describe('processes with several inputs', () => {
     expect(errors(steel)).toEqual([]);
     expect(errors({ ...steel, stationTag: 'station.press' }).join('\n')).toContain('one input');
   });
+  it('fit a fire with a place for each of them, and no more', () => {
+    const pour = { ...steel, adapter: 'smelting', stationTag: 'station.crucible', ticksPerUnit: 1200, fuelPolicy: { acceptedItems: ['item:coal'], unitsPerItem: 1 } };
+    expect(errors(pour).join('\n')).not.toContain('input slots');
+    expect(errors({ ...pour, moreInputs: [...steel.moreInputs, { item: 'item:tin_bar', count: 1 }] }).join('\n')).toContain('2 input slots');
+  });
   it('name each input once, and only items that exist', () => {
     expect(errors({ ...steel, moreInputs: [{ item: 'item:iron_bar', count: 1 }] })).not.toEqual([]);
     expect(errors({ ...steel, moreInputs: [{ item: 'item:unobtainium', count: 1 }] })).not.toEqual([]);

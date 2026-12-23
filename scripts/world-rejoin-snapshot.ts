@@ -67,13 +67,19 @@ export const PRE_STATION_FIRE_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownWorkshop', reason: 'current-space machine state advances on occupied ticks, including automatic processing and freight' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
   { accessor: 'ownOpenStationFire', reason: 'in-flight station UI session; the fire of the open furnace or campfire moves with the clock' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS,
+  { accessor: 'visitedWorkshop', reason: "somebody else's workshop where the viewer is; its owner and its machines change it at any time" },
+  { accessor: 'visitedMachine', reason: "the running machines of somebody else's workshop near the viewer" },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */
@@ -95,7 +101,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -137,12 +143,16 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownKnownRecipes', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownAnimalFriends', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'farm_life' },
   { accessor: 'ownAnimalProduce', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'farm_life' },
+  { accessor: 'ownPlayerIndustry', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'trades' },
   { accessor: 'ownPlayerQuests', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestBaselines', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerStatistics', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerStatisticMilestones', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerSkillTracks', categories: ['progression'], cardinality: 'at_least_one', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownSpells', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'spell_bar' },
+  { accessor: 'ownDelveRecord', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'delve_record' },
+  { accessor: 'delveWins', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'identity', introducedWith: 'delve_record' },
+  { accessor: 'ownTravel', categories: ['progression'], cardinality: 'exactly_one', identityScoped: false, query: 'caller_view', introducedWith: 'travel' },
   { accessor: 'ownPlayerSkillNodes', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownQuestWorldItems', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerThought', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -430,9 +440,12 @@ export function compareWorldRejoinSnapshots(
   }
   // Views introduced with the container cells or the farm skills are compared raw only when both snapshots have them; the derived
   // custody tables always compare, so a capture before the move and one after it still prove every item kept.
-  // The spell rows are made from the old spell book at the first login, so they too compare only against themselves.
+  // Nobody has woken a lodestone before the release that sets them up.
+  // The spell rows are made from the old spell book at the first login, and the count of Delve wins from its receipt, so
+  // they too compare only against themselves.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
-    introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar' ? [accessor] : [])));
+    introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
+      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

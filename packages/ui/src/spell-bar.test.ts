@@ -1,7 +1,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, HOTBAR_SLOT_COUNT, MAIN_HAND_SELECTED_SLOT } from '@orchard/sim';
-import type { Spell } from '@orchard/sim/pixel-magic';
+import { bootstrapContentRegistry, HOTBAR_SLOT_COUNT, MAIN_HAND_SELECTED_SLOT, spellBook, type Spell } from '@orchard/sim';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiItemArt, type OverworldUiModel } from './overworld-ui.js';
 import { SpellHand, spellLabel, spellOfKind, spellStack, type SpellBarEntry } from './spell-bar.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
@@ -10,7 +9,8 @@ import type { UiRoot } from './kit/runtime/root.js';
 import type { UiSkin } from './skin.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
-const known: readonly SpellBarEntry[] = [{ spell: 'fire', slot: 1 }, { spell: 'rain', slot: 3 }, { spell: 'wisp', slot: -1 }];
+const { spells } = spellBook(bootstrapContentRegistry());
+const known: readonly SpellBarEntry[] = ([['fire', 1], ['rain', 3], ['wisp', -1]] as const).map(([spell, slot]) => ({ spell, slot, row: spells.get(spell)! }));
 
 describe('SpellHand', () => {
   it('shows a move at once and falls back when the server refuses it', async () => {
@@ -36,8 +36,8 @@ describe('SpellHand', () => {
     const hand = new SpellHand(vi.fn()); hand.update(known); hand.take('fire'); hand.update(known.slice(1)); expect(hand.held).toBeNull();
   });
   it('names a spell and its Mana, and never mistakes an item for one', () => {
-    expect(spellLabel(spellStack('fire').itemKind)).toBe('Firebolt · 12 Mana');
-    expect([spellOfKind('wood'), spellOfKind('spell:none'), spellOfKind(undefined)]).toEqual([null, null, null]);
+    expect(spellLabel(known[0]!.row)).toBe('Firebolt · 12 Mana');
+    expect([spellOfKind(spellStack('fire').itemKind), spellOfKind('wood'), spellOfKind(undefined)]).toEqual(['fire', null, null]);
   });
 });
 

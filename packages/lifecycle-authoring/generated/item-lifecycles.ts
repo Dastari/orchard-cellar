@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "d77ae7d87ca77accb16b7082af67bc863ef36447374d8b9b5ebd55199bbc3741" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "158774dc1d868e55b6376e67e0755ed37372c8eccc6967f42e0d525c3c4b71fc" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -540,6 +540,37 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
             context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
           }
         }
+      } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bronze_pickaxe",
+    id: "item:bronze_pickaxe.world_tool",
+    prompt: "USE BRONZE PICKAXE",
+    triggers: ["secondary","useWith","useAt"] as const,
+    run(context) {
+      if (context.event.type === 'secondary') context.emit({ worldTool: { action: 'swing' } });
+      else if (context.event.type === 'useAt') {
+        const targetTile = context.tile;
+        if (context.event.actionId !== 'dig_cellar' || targetTile === undefined) context.pass();
+        else context.emit({ worldTool: { action: 'digCellar', at: targetTile } });
+      } else if (context.event.type === 'useWith') {
+        const target = context.snapshot.target;
+        if (target === undefined || !('entityType' in target)) context.pass();
+        else if (target.definitionId === 'object:anvil') {
+          const maximum = context.item.snapshot.state?.repairMaximum;
+          const material = context.item.snapshot.state?.repairMaterial;
+          const cost = context.item.snapshot.state?.repairCostBronze;
+          const durability = context.item.snapshot.durability;
+          if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+          else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+          else {
+            context.player.consumeItem(material);
+            context.emit({ chargeBronze: cost });
+            context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+          }
+        } else context.emit({ worldTool: { action: 'target' } });
       } else context.pass();
     },
   }),
@@ -1284,6 +1315,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           } });
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:crucible",
+    id: "item:crucible.place",
+    prompt: "PLACE CRUCIBLE",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:crucible', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   defineItemOnUse({
@@ -5083,6 +5131,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:bow_short","event":"onUse","id":"item:bow_short.on_use","prompt":"USE SHORT BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:bow_vine","event":"onUse","id":"item:bow_vine.on_use","prompt":"USE VINE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:broadsword","event":"onUse","id":"item:broadsword.on_use","prompt":"USE BROADSWORD","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:bronze_pickaxe","event":"onUse","id":"item:bronze_pickaxe.world_tool","prompt":"USE BRONZE PICKAXE","triggers":["secondary","useWith","useAt"]}),
   Object.freeze({"itemId":"item:broom","event":"onUse","id":"item:broom.on_use","prompt":"USE BROOM","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:bucket","event":"onUse","id":"item:bucket.on_use","prompt":"WATER","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:cabbage","event":"onUse","id":"item:cabbage.on_use","prompt":"EAT CABBAGE","triggers":["secondary"]}),
@@ -5116,6 +5165,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:crescent_axe","event":"onUse","id":"item:crescent_axe.on_use","prompt":"USE CRESCENT AXE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:crossbow_heavy","event":"onUse","id":"item:crossbow_heavy.on_use","prompt":"USE HEAVY CROSSBOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:crossbow_light","event":"onUse","id":"item:crossbow_light.on_use","prompt":"USE LIGHT CROSSBOW","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:crucible","event":"onUse","id":"item:crucible.place","prompt":"PLACE CRUCIBLE","triggers":["place"]}),
   Object.freeze({"itemId":"item:cucumber","event":"onUse","id":"item:cucumber.on_use","prompt":"EAT CUCUMBER","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:cucumber_seeds","event":"onUse","id":"item.cucumber-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:dirk","event":"onUse","id":"item:dirk.on_use","prompt":"USE BRONZE DIRK","triggers":["secondary","useWith"]}),

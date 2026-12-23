@@ -19,6 +19,7 @@ import type { LoadoutContentDefinition } from './loadout-definition.js';
 import type { SupportCapCapability } from './balance-definition.js';
 import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
+import { spellDefinitionIssues } from './spell-definition.js';
 
 export const MAX_CONTENT_DEFINITION_BYTES = 64 * 1024;
 export const MAX_CONTENT_PACK_BYTES = 8 * 1024 * 1024;
@@ -46,6 +47,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_dialogue_graph',
   'cyclic_quest_prerequisite',
   'invalid_loot_weight',
+  'invalid_recipe_experience',
   'definition_too_large',
   'definition_count_exceeded',
   'pack_too_large',
@@ -58,6 +60,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_world_definition',
   'invalid_gear_definition',
   'invalid_machine_definition',
+  'invalid_spell_definition',
 ] as const;
 
 export type ContentValidationCode = typeof CONTENT_VALIDATION_ERROR_CODES[number];
@@ -227,6 +230,11 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
     case 'loadout': return definition.entries.map(({ item }) => item);
     case 'encounter': return definition.reward.drops.map(({ item }) => item);
+    case 'spell': return [
+      ...(definition.price.items ?? []).map(({ item }) => item),
+      ...(definition.learn.primer === undefined ? [] : [definition.learn.primer]),
+      ...(definition.scroll === undefined ? [] : [definition.scroll]),
+    ];
     case 'machine': return [
       ...(definition.item === undefined ? [] : [definition.item]),
       ...(definition.cost ?? []).map(({ item }) => item), ...(definition.fuel?.accepts ?? []),
@@ -573,6 +581,10 @@ function validateWorldDefinition(
         invalid('home ferry destination cannot require outdoor encounter preparation', `ferry[${index}][7]`);
       }
     });
+    definition.lodestones?.forEach(([, , tileX, tileY, , , gate], index) => {
+      if ([tileX, tileY].some(coordinate => coordinate < 2 || coordinate >= definition.sizeTiles - 4)) invalid('lodestone must stand inside the authored space', `lodestones[${index}]`);
+      if (gate !== '') unresolved(gate, 'quest', `lodestones[${index}][6]`);
+    });
     if (definition.supplyCache !== undefined) {
       const [, objectId, , , assetId, tileX, tileY, frontageX, frontageY] = definition.supplyCache;
       unresolved(objectId, 'object', 'supplyCache[1]');
@@ -669,7 +681,7 @@ function validateWorldDefinition(
           const suffix = encoded.slice(4), support = suffix.startsWith('-');
           const fixed = suffix.length >= 2 && !support;
           let matches = [...byId.values()].filter(candidate => candidate.kind === 'object'
-            && candidate.retired !== true && candidate.components.sprite !== undefined
+            && candidate.retired !== true && candidate.components.sprite?.asset.startsWith('prop_cf_') === true
             && fingerprint(candidate.components.sprite.asset) === art);
           const authoredPresentation = suffix.includes('!') ? suffix.slice(suffix.indexOf('!') + 1) : undefined;
           if (matches.length > 1 && authoredPresentation !== undefined) matches = matches.filter(candidate => candidate.kind === 'object'
@@ -884,6 +896,11 @@ function objectEffectReferences(definition: ObjectContentDefinition): readonly s
   ))) ?? [];
 }
 
+/** Objects that are only seen: they stand where the map puts them, and no player, item or effect makes, uses, opens or takes them. */
+export const SCENERY_ONLY_TAG = 'scenery.only';
+const SCENERY_ONLY_COMPONENTS: ReadonlySet<string> = new Set(['identity', 'sprite', 'collision', 'light', 'lighting', 'states']);
+const isSceneryOnly = (definition: ObjectContentDefinition) => definition.components.identity?.tags.includes(SCENERY_ONLY_TAG) === true;
+
 function validateObjectDefinition(
   definition: ObjectContentDefinition,
   byId: ReadonlyMap<string, SupportedContentDefinition>,
@@ -907,6 +924,12 @@ function validateObjectDefinition(
       errors.push(issue('error', 'unresolved_reference', `object replacement does not resolve: ${definition.replacement}`, definition.id, 'replacement'));
     } else if (replacement.retired === true) {
       errors.push(issue('error', 'retired_reference', `object replacement is retired: ${definition.replacement}`, definition.id, 'replacement'));
+    }
+  }
+
+  if (isSceneryOnly(definition)) {
+    for (const name of Object.keys(components)) if (!SCENERY_ONLY_COMPONENTS.has(name)) {
+      componentIssue(`scenery only: ${SCENERY_ONLY_TAG} objects cannot be used, opened or picked up, so they carry no ${name}`, `components.${name}`);
     }
   }
 
@@ -974,6 +997,12 @@ function validateObjectDefinition(
       errors.push(issue(
         'error', 'unresolved_reference',
         `damageable salvage recipe does not resolve: ${components.damageable.salvageRecipe}`,
+        definition.id, 'components.damageable.salvageRecipe',
+      ));
+    } else if (salvage.experience !== undefined) {
+      errors.push(issue(
+        'error', 'invalid_recipe_experience',
+        `${salvage.id} gives experience, but breaking the object gives its parts back`,
         definition.id, 'components.damageable.salvageRecipe',
       ));
     } else if (definition.retired !== true && salvage.retired === true) {
@@ -1200,6 +1229,9 @@ function validateObjectDefinition(
       errors.push(issue('error', 'unresolved_reference', `object reference does not resolve: ${reference}`, definition.id));
     } else if (definition.retired !== true && target.retired === true) {
       errors.push(issue('error', 'retired_reference', `live object references retired object ${reference}`, definition.id));
+    }
+    if (target?.kind === 'object' && isSceneryOnly(target)) {
+      errors.push(issue('error', 'invalid_component_set', `${reference} is scenery only: it stands on the map and is never made`, definition.id));
     }
   }
   return errors;
@@ -1670,6 +1702,10 @@ export function validateContentDefinitions(
   for (const { id, path, message } of machineDefinitionIssues(
     definitions.filter(definition => definition.kind === 'machine'), machineProcesses,
   )) errors.push(issue('error', 'invalid_machine_definition', message, id, path));
+  for (const { id, path, message } of spellDefinitionIssues(
+    definitions.filter(definition => definition.kind === 'spell'),
+    definitions.flatMap(definition => definition.kind === 'skill_tree' && definition.retired !== true ? definition.nodes : []),
+  )) errors.push(issue('error', 'invalid_spell_definition', message, id, path));
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'skill_tree') continue;
@@ -1722,6 +1758,7 @@ export function validateContentDefinitions(
 
   let activeFerryNetworkOwner: string | undefined;
   let activeSupplyCacheOwner: string | undefined;
+  let activeLodestoneOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'space' || definition.retired === true) continue;
     if (definition.ferry !== undefined) {
@@ -1731,6 +1768,10 @@ export function validateContentDefinitions(
         definition.id, 'ferry',
       ));
       else activeFerryNetworkOwner = definition.id;
+    }
+    if (definition.lodestones !== undefined) {
+      if (activeLodestoneOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `active lodestones already stand in ${activeLodestoneOwner}`, definition.id, 'lodestones'));
+      else activeLodestoneOwner = definition.id;
     }
     if (definition.supplyCache !== undefined) {
       if (activeSupplyCacheOwner !== undefined) errors.push(issue(
@@ -1800,6 +1841,13 @@ export function validateContentDefinitions(
       `Delve boon modifier ${modifier} is already owned by ${modifierOwner}`,definition.id,'delveBoon[1]'));
     else delveBoonModifiers.set(modifier,definition.id);
   }
+  for(const definition of definitions){
+    if(definition.kind!=='upgrade'||definition.retired===true||!('delveBoon' in definition))continue;
+    definition.delveCard?.pairs.forEach((pair,index)=>{
+      if(!delveBoonIds.has(pair.with))errors.push(issue('error','invalid_world_definition',
+        `Delve boon pairing names the unknown boon ${pair.with}`,definition.id,`delveCard.pairs[${index}].with`));
+    });
+  }
   if(delveBoonIds.size>0&&delveBoonModifiers.size!==8)errors.push(issue(
     'error','invalid_world_definition','active Delve boon catalog requires all eight modifier roles',
     undefined,'delveBoon',
@@ -1812,9 +1860,15 @@ export function validateContentDefinitions(
 
   const legacyJobOwners = new Map<string, string>();
   const activeProcessInputs = new Map<string, string>();
-  // A hand station picks its process by the one thing in its input slot. A machine can hold several and be told what to make.
-  const handStationTags = new Set(definitions.flatMap((definition) => definition.kind === 'object'
-    && definition.components.processor !== undefined ? [definition.components.processor.processTag] : []));
+  // A hand station picks its process by what is in its first input slot. A machine can hold several and be told what to make.
+  const handStationInputs = new Map<string, number>();
+  for (const definition of definitions) {
+    const processor = definition.kind === 'object' ? definition.components.processor : undefined;
+    if (processor !== undefined) handStationInputs.set(processor.processTag, Math.min(
+      processor.slotRoles.fuel === undefined ? 1 : processor.slotRoles.input?.length ?? 0,
+      handStationInputs.get(processor.processTag) ?? Number.POSITIVE_INFINITY,
+    ));
+  }
   for (const definition of definitions) {
     if (definition.kind !== 'process') continue;
     if (definition.legacyJob !== undefined) {
@@ -1825,9 +1879,10 @@ export function validateContentDefinitions(
       else legacyJobOwners.set(recipeId, definition.id);
     }
     if (definition.retired === true) continue;
-    if (handStationTags.has(definition.stationTag)) {
-      if (definition.moreInputs !== undefined) errors.push(issue('error', 'invalid_component_set',
-        `${definition.stationTag} is a hand station with one input slot; only machines run a process with several inputs`,
+    const inputPlaces = handStationInputs.get(definition.stationTag);
+    if (inputPlaces !== undefined) {
+      if (definition.moreInputs !== undefined && definition.moreInputs.length >= inputPlaces) errors.push(issue('error', 'invalid_component_set',
+        `${definition.stationTag} is a hand station with ${inputPlaces === 1 ? 'one input slot' : `${inputPlaces} input slots`}; a process with more inputs needs a machine or a fire with a slot for each`,
         definition.id, 'moreInputs'));
       const inputKey = `${definition.stationTag}\u0000${definition.input.item}`;
       const inputOwner = activeProcessInputs.get(inputKey);

@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 24,
-  "bundleSha256": "d77ae7d87ca77accb16b7082af67bc863ef36447374d8b9b5ebd55199bbc3741",
+  "revision": 25,
+  "bundleSha256": "158774dc1d868e55b6376e67e0755ed37372c8eccc6967f42e0d525c3c4b71fc",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -210,6 +210,17 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:bronze_pickaxe",
+      "event": "onUse",
+      "id": "item:bronze_pickaxe.world_tool",
+      "prompt": "USE BRONZE PICKAXE",
+      "triggers": [
+        "secondary",
+        "useWith",
+        "useAt"
       ]
     },
     {
@@ -522,6 +533,15 @@
       "triggers": [
         "useWith",
         "aimedUse"
+      ]
+    },
+    {
+      "itemId": "item:crucible",
+      "event": "onUse",
+      "id": "item:crucible.place",
+      "prompt": "PLACE CRUCIBLE",
+      "triggers": [
+        "place"
       ]
     },
     {

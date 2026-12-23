@@ -18,6 +18,8 @@ export interface TouchControlPreferences {
   readonly swapped: boolean;
   /** Additional clearance in logical UI pixels, independent of device DPR. */
   readonly bottomOffset: number;
+  /** How many shortcut discs can stand in the corner under the controls, when that is more than the usual four. The game says it; it is never saved. */
+  readonly shortcuts?: number;
 }
 
 /** Keyboard codes behind the touch actions: the world's key handler and the thumb discs' labels share them. */
@@ -32,6 +34,7 @@ export function normalizeTouchControlPreferences(value: Partial<TouchControlPref
     swapped: value.swapped === true,
     bottomOffset: Number.isFinite(value.bottomOffset)
       ? Math.round(Math.max(0, Math.min(MAX_TOUCH_BOTTOM_OFFSET, value.bottomOffset!))) : 0,
+    ...(value.shortcuts !== undefined && value.shortcuts > HUD_SHORTCUTS ? { shortcuts: value.shortcuts } : {}),
   };
 }
 
@@ -58,11 +61,16 @@ export function hudHotbarSize(width: number, compactTouch = false): { readonly w
 }
 
 /** The HUD's round shortcut buttons (menu, build, crafting, main hand) always sit in the bottom-left corner:
- * one row when it clears the centred hotbar, otherwise two columns. The thumb controls stand above them. */
+ * one row when it clears the centred hotbar, otherwise two columns. The thumb controls stand above them.
+ * Where a workshop adds more of them the hotbar moves aside for the row, as long as a short purse fits beside it. */
+export const HUD_SHORTCUTS = 4;
+/** The purse with its smallest coins, and the space around it. */
+const SHORT_PURSE = 40 + 4 + 6;
 export const HUD_SHORTCUT = Object.freeze({ width: 25, height: 28, pitch: 27, rowPitch: 30, margin: 6 });
 export function hudShortcutGrid(width: number, count: number, compactTouch = false): { readonly docked: boolean; readonly columns: number; readonly rows: number; readonly right: number; readonly height: number } {
   const bar = hudHotbarSize(width, compactTouch), centredBar = Math.max(4, Math.floor((width - bar.width) / 2));
-  const oneRow = HUD_SHORTCUT.margin + count * HUD_SHORTCUT.pitch + HUD_SHORTCUT.margin <= centredBar;
+  const row = HUD_SHORTCUT.margin + count * HUD_SHORTCUT.pitch + HUD_SHORTCUT.margin;
+  const oneRow = row <= centredBar || (count > HUD_SHORTCUTS && row - 2 + bar.width + SHORT_PURSE <= width);
   // The short-screen compact touch HUD has no corner to spare beside a full-width hotbar: there the shortcuts
   // live on its YOU page instead.
   if (compactTouch && !oneRow) return { docked: false, columns: 0, rows: 0, right: 0, height: 0 };
@@ -70,8 +78,8 @@ export function hudShortcutGrid(width: number, count: number, compactTouch = fal
   return { docked: true, columns, rows, right: count ? HUD_SHORTCUT.margin + columns * HUD_SHORTCUT.pitch - 2 : 0, height: rows ? rows * HUD_SHORTCUT.rowPitch - 2 : 0 };
 }
 /** Top edge of the bottom-left shortcut block plus a 4px gap: thumb controls over those columns stay above it. */
-function shortcutCeiling(width: number, height: number, compactTouch: boolean): { readonly right: number; readonly top: number } {
-  const grid = hudShortcutGrid(width, 4, compactTouch);
+function shortcutCeiling(width: number, height: number, compactTouch: boolean, shortcuts = HUD_SHORTCUTS): { readonly right: number; readonly top: number } {
+  const grid = hudShortcutGrid(width, Math.max(HUD_SHORTCUTS, shortcuts), compactTouch);
   return grid.docked ? { right: grid.right, top: height - HUD_SHORTCUT.margin - grid.height - 4 } : { right: 0, top: height };
 }
 
@@ -90,7 +98,7 @@ export function touchControlLayout(
   preferences: TouchControlPreferences = DEFAULT_TOUCH_CONTROL_PREFERENCES,
 ): TouchControlLayout {
   if (touchControlsUseCompactLayout(width, height)) {
-    const { swapped, bottomOffset } = normalizeTouchControlPreferences(preferences);
+    const { swapped, bottomOffset, shortcuts } = normalizeTouchControlPreferences(preferences);
     const hotbarHeight = hudHotbarSize(width, true).height;
     const bottom = height - 6 - hotbarHeight - 4;
     const top = 40;
@@ -99,7 +107,7 @@ export function touchControlLayout(
     const bankHeight = BUTTON_HEIGHT * 2 + 37;
     const offset = Math.min(bottomOffset, Math.max(0, bottom - bankHeight - top));
     // The bottom-left shortcuts stay below whichever control bank sits on the left.
-    const end = Math.min(bottom, shortcutCeiling(width, height, true).top) - offset;
+    const end = Math.min(bottom, shortcutCeiling(width, height, true, shortcuts).top) - offset;
     const right = width - 10;
     const mirror = (rect: UiRect): UiRect => ({ ...rect, x: swapped ? width - rect.x - rect.width : rect.x });
     return {
@@ -114,7 +122,7 @@ export function touchControlLayout(
   }
   const portrait = height > width;
   const bottomClearance = portrait ? 44 : 10;
-  const { swapped, bottomOffset } = normalizeTouchControlPreferences(preferences);
+  const { swapped, bottomOffset, shortcuts } = normalizeTouchControlPreferences(preferences);
   const centerY = Math.max(JOYSTICK_RADIUS + 8, Math.min(
     height - bottomClearance - JOYSTICK_RADIUS,
     swapped ? height - 70 : height,
@@ -127,11 +135,12 @@ export function touchControlLayout(
   // overlap, while leaving the joystick itself at its established position.
   const right = Math.max(BUTTON_WIDTH + 8, width - 10);
   const { width: barWidth, height: barHeight } = hudHotbarSize(width);
-  const barX = Math.max(4, Math.floor((width - barWidth) / 2));
+  const ceiling = shortcutCeiling(width, height, false, shortcuts);
+  // A longer row of shortcuts pushes the hotbar aside, under the thumb on the other side.
+  const barX = Math.max(4, Math.floor((width - barWidth) / 2), shortcuts === undefined ? 0 : ceiling.right + 6);
   // When the button bank shares columns with the (two-row) hotbar, it stands above the hotbar instead.
   const bankLeft = swapped ? width - right : right - BUTTON_WIDTH * 2 - 8, bankRight = bankLeft + BUTTON_WIDTH * 2 + 8;
   const bankOverBar = bankRight > barX && bankLeft < barX + barWidth;
-  const ceiling = shortcutCeiling(width, height, false);
   // A left-hand (swapped) button bank stands above the bottom-left shortcuts.
   const buttonCenterY = Math.min(desiredButtonCenterY, height - 47, bankOverBar ? height - 6 - barHeight - 4 - BUTTON_HEIGHT / 2 : Infinity,
     swapped && bankLeft < ceiling.right ? ceiling.top - 1 - BUTTON_HEIGHT / 2 : Infinity);

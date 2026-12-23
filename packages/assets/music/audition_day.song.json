@@ -361,7 +361,7 @@
  },
  "channels": [
   {
-   "sample": "upright",
+   "sample": "grand",
    "patch": "pluck",
    "vol": 1,
    "pan": 0.09,
@@ -391,7 +391,7 @@
    ]
   },
   {
-   "sample": "upright",
+   "sample": "grand",
    "patch": "pluck",
    "vol": 0.52,
    "pan": -0.18,

@@ -221,8 +221,6 @@ const sceneOf = (model: CampChooseModel, r?: number): Omit<CampSceneState, 'shap
   people: present(model).map(n => ({ looks: model.characters[n]!.looks, leaving: model.characters[n]!.daysLeft !== undefined })),
   selected: Math.max(0, present(model).indexOf(model.selected)), facing: model.facing, invite: model.characters.length > 0, ...(model.characters.length === 0 && { nobodyYet: true }), ...(r !== undefined && r !== 5 && { front: { dx: 0, dy: 0, r } }),
 });
-const footnotes = (c: CampUi, foot: number, left: string, right: string): void => { say(c, 18, foot, left, { face: 'small', colour: LOOK.bench }); say(c, c.width - 18, foot, right, { face: 'small', colour: LOOK.bench, align: 'right' }); };
-export { footnotes };
 
 // ---------- a wide window ----------
 function hello(c: CampUi, back: Backdrop, deeds: CampChooseDeeds, m: number, foot: number, still: boolean): void {
@@ -252,7 +250,6 @@ function desk(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampChoo
   goOn(c, model, deeds, { x: m - (w >> 1), y: even(b.mid - 26), w, h: 52 });
   button(c, { id: 'out', label: 'Sign out', x: right - 116, y, w: 116, h, run: deeds.signOut }, { icon: 'door' });
   if (model.settings) button(c, { id: 'settings', label: 'Settings', x: right - 240, y, w: 116, h, run: deeds.settings }, { icon: 'gear' });
-  footnotes(c, b.foot, model.account ? `Signed in as ${model.account}` : '', character ? `← → change character   •   Drag to turn   •   Enter ${character.daysLeft !== undefined ? 'brings back' : 'plays'}` : 'Enter starts');
 }
 /** The panel of the chosen one: as high as it needs, and without the worn things where a window is too low. */
 function sideBox(c: CampUi, model: CampChooseModel, character: CampCharacter): { readonly x: number; readonly y: number; readonly h: number; readonly options: SheetOptions } {

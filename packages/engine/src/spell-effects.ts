@@ -156,6 +156,8 @@ export interface SpellLight {
   readonly dark?: boolean;
 }
 export interface SpellEffect {
+  /** How long it gathers, if that is not the usual time of a spell. Motes that would outlive the gathering are not born. */
+  readonly chargeTicks?: number;
   readonly id: string;
   readonly ramp: SpellRamp;
   readonly path: 'straight' | 'lob' | 'none';
@@ -164,14 +166,14 @@ export interface SpellEffect {
   readonly lobLift?: number;
   /** Where the path begins; the tip if not said. */
   readonly start?: 'tip' | 'caster';
+  /** It goes on from one creature to the next: they are the cells of the view. */
+  readonly jumps?: boolean;
   /** How the target is marked while the spell gathers. */
   readonly aim?: 'point' | 'area';
   readonly layers: readonly SpellLayer[];
   readonly lights: readonly SpellLight[];
   /** Ticks after the impact until the last trace is gone. */
   readonly after: number;
-  /** Names of sounds, played once when the phase begins. */
-  readonly sounds?: Partial<Record<SpellPhase, string>>;
 }
 
 export interface SpellPoint { x: number; y: number }
@@ -449,7 +451,7 @@ function bendAt(p: number, bend: number, seed: number, x: number, y: number, x2:
 }
 function phaseLength(view: SpellView, phase: SpellPhase): number {
   switch (phase) {
-    case 'charge': return view.release >= 0 ? view.release - view.start : SPELL_CHARGE_TICKS;
+    case 'charge': return view.release >= 0 ? view.release - view.start : view.effect.chargeTicks ?? SPELL_CHARGE_TICKS;
     case 'flight': return Math.max(0, view.impact - view.release);
     case 'impact': case 'release': return view.effect.after;
     case 'cancel': case 'end': return SPELL_END_TICKS;

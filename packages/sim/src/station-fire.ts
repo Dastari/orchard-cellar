@@ -1,4 +1,4 @@
-import type { ProcessContentDefinition } from './content/definitions.js';
+import { processInputs, type ProcessContentDefinition } from './content/definitions.js';
 import type { FireRates } from './industry-skills.js';
 import type { ItemStack } from './item-containers.js';
 
@@ -73,6 +73,8 @@ export interface StationFireView {
     readonly outputCount: number;
     /** Time for one unit. */
     readonly unitTicks: number;
+    /** What else goes into one unit, each in a place of its own (the tin of the Crucible). */
+    readonly more?: readonly { readonly itemKind: string; readonly count: number; readonly slot: number; readonly held: ItemStack | null }[];
   } | null;
   readonly work: {
     /** Work done on the current unit, 0 to `recipe.unitTicks`. Kept while the work waits. */
@@ -111,7 +113,10 @@ export interface StationFireRules {
   readonly kind: 'furnace' | 'campfire';
   /** Every active recipe of the station. */
   readonly definitions: readonly ProcessContentDefinition[];
+  /** The place whose content decides the recipe. */
   readonly inputSlot: number;
+  /** The places of the other inputs, in the order the recipes name them. */
+  readonly moreInputSlots?: readonly number[];
   readonly fuelSlot: number;
   readonly outputSlots: readonly number[];
   readonly maxStackForItem: (itemKind: string) => number | null;
@@ -152,7 +157,14 @@ function recipeFor(rules: StationFireRules, input: ItemStack | null): ProcessCon
     slug(definition.input.item) === input.itemKind
     && definition.input.count > 0 && definition.outputs.length > 0
     && definition.ticksPerUnit > 0 && definition.outputs.length <= rules.outputSlots.length
+    && (definition.moreInputs?.length ?? 0) <= (rules.moreInputSlots?.length ?? 0)
   ));
+}
+
+/** What one unit uses up, place by place. */
+function needsOf(rules: StationFireRules, definition: ProcessContentDefinition): readonly { slot: number; itemKind: string; count: number }[] {
+  return processInputs(definition).map(({ item, count }, index) => ({
+    slot: index === 0 ? rules.inputSlot : rules.moreInputSlots![index - 1]!, itemKind: slug(item), count }));
 }
 
 const ratesOf = (fire: StationFireState | null): FireRates => (
@@ -162,8 +174,9 @@ const unitTicksAt = (definition: ProcessContentDefinition, { speedPermille }: Fi
 const burnTicksAt = (itemKind: string, { fuelPermille }: FireRates): number =>
   Math.floor(fuelBurnTicks(itemKind) * fuelPermille / 1000);
 
-function inputUnits(definition: ProcessContentDefinition, input: ItemStack | null): number {
-  return Math.floor((input?.quantity ?? 0) / definition.input.count);
+function inputUnits(rules: StationFireRules, definition: ProcessContentDefinition, slots: readonly (ItemStack | null)[]): number {
+  return Math.min(...needsOf(rules, definition).map(({ slot, itemKind, count }) =>
+    slots[slot]?.itemKind === itemKind ? Math.floor(slots[slot].quantity / count) : 0));
 }
 
 function outputUnits(rules: StationFireRules, definition: ProcessContentDefinition, slots: readonly (ItemStack | null)[]): number {
@@ -210,7 +223,7 @@ function adoptOldStation(rules: StationFireRules, state: StationFireInput, now: 
     ? { workKind: input!.itemKind, workTicks: 0, working: true, anchorTick: state.startTick! }
     : { workKind: null, workTicks: 0, working: false, anchorTick: now };
   if (rules.kind === 'campfire') {
-    const meal = definition === undefined ? 0 : inputUnits(definition, input) * definition.ticksPerUnit;
+    const meal = definition === undefined ? 0 : inputUnits(rules, definition, state.slots) * definition.ticksPerUnit;
     return { fire: { ...newStationFire('campfire', now), ...work,
       burnTicksLeft: Math.max(fuelBurnTicks(CAMPFIRE_RESERVE_KIND), meal) }, usedPieces: 0 };
   }
@@ -237,7 +250,7 @@ function statusFor(
 ): StationFireStatus {
   if (!lit) return 'unlit';
   const input = slots[rules.inputSlot] ?? null, definition = recipeFor(rules, input);
-  if (definition === undefined || inputUnits(definition, input) === 0) return burnTicksLeft > 0 ? 'embers' : 'needs_input';
+  if (definition === undefined || inputUnits(rules, definition, slots) === 0) return burnTicksLeft > 0 ? 'embers' : 'needs_input';
   if (outputUnits(rules, definition, slots) === 0) return 'output_full';
   return definition.fuelPolicy !== undefined && burnTicksLeft <= 0 ? 'no_fuel' : 'working';
 }
@@ -277,9 +290,9 @@ function settleAtStoredRates(rules: StationFireRules, state: StationFireInput, n
   const input = slots[rules.inputSlot] ?? null, definition = recipeFor(rules, input);
   let { burningKind, burnTicksLeft } = before;
   const sinceAnchor = before.working && now > before.anchorTick ? Number(now - before.anchorTick) : 0;
-  const sameWork = definition !== undefined && before.workKind === input!.itemKind;
+  const sameWork = definition !== undefined && before.workKind === input!.itemKind && inputUnits(rules, definition, slots) > 0;
   if (!sameWork && sinceAnchor > 0) {
-    // The input was taken away or swapped: the work is gone, but what has burnt since then stays burnt.
+    // An input was taken away or swapped: the work is gone, but what has burnt since then stays burnt.
     burnTicksLeft = Math.max(0, burnTicksLeft - sinceAnchor);
     if (burnTicksLeft === 0) burningKind = null;
   }
@@ -291,7 +304,7 @@ function settleAtStoredRates(rules: StationFireRules, state: StationFireInput, n
   const unit = unitTicksAt(definition, rates), needsFuel = definition.fuelPolicy !== undefined;
   const workBefore = sameWork ? before.workTicks : 0;
   const cap = Math.max(0, Math.trunc(rules.catchUpCap ?? Number.MAX_SAFE_INTEGER));
-  const makeable = Math.min(inputUnits(definition, input), outputUnits(rules, definition, slots), cap);
+  const makeable = Math.min(inputUnits(rules, definition, slots), outputUnits(rules, definition, slots), cap);
   const fuel = waitingFuel(definition, slots[rules.fuelSlot] ?? null, rates);
   const elapsed = sameWork ? sinceAnchor : 0;
   const burnable = needsFuel ? burnTicksLeft + fuel.pieces * fuel.perPiece : Number.MAX_SAFE_INTEGER;
@@ -311,13 +324,13 @@ function settleAtStoredRates(rules: StationFireRules, state: StationFireInput, n
   const workTicks = workBefore + ran - completed * unit;
   if (completed > 0) {
     const free = Math.max(0, Math.min(completed, rules.freeUnits?.(definition, completed) ?? 0));
-    slots[rules.inputSlot] = take(input, (completed - free) * definition.input.count);
+    for (const { slot, count } of needsOf(rules, definition)) slots[slot] = take(slots[slot] ?? null, (completed - free) * count);
     definition.outputs.forEach((output, index) => {
       const slot = rules.outputSlots[index]!;
       slots[slot] = { itemKind: slug(output.item), quantity: (slots[slot]?.quantity ?? 0) + completed * output.count };
     });
   }
-  const canMake = state.lit && inputUnits(definition, slots[rules.inputSlot] ?? null) > 0
+  const canMake = state.lit && inputUnits(rules, definition, slots) > 0
     && outputUnits(rules, definition, slots) > 0;
   // A piece only starts to burn when there is something to make.
   if (needsFuel && canMake && burnTicksLeft <= 0 && fuel.pieces > usedPieces) light(1);
@@ -361,7 +374,7 @@ export function stationFireView(
   const unit = definition === undefined ? 0 : unitTicksAt(definition, rates), needsFuel = definition?.fuelPolicy !== undefined;
   const doneTicks = definition === undefined ? 0 : Math.min(unit, fire.workTicks + ran);
   const makeable = definition === undefined ? 0
-    : Math.min(inputUnits(definition, input), outputUnits(rules, definition, slots));
+    : Math.min(inputUnits(rules, definition, slots), outputUnits(rules, definition, slots));
   // Without a recipe the station's first one says how far the fuel reaches.
   const sample = definition ?? rules.definitions[0];
   const waiting = sample === undefined ? { pieces: 0, perPiece: 0 } : waitingFuel(sample, fuelStack, rates);
@@ -377,6 +390,7 @@ export function stationFireView(
     recipe: definition === undefined || firstOutput === undefined ? null : {
       id: definition.id, inputKind: slug(definition.input.item), inputCount: definition.input.count,
       outputKind: slug(firstOutput.item), outputCount: firstOutput.count, unitTicks: unit,
+      ...(definition.moreInputs === undefined ? {} : { more: needsOf(rules, definition).slice(1).map((need) => ({ ...need, held: slots[need.slot] ?? null })) }),
     },
     work: {
       doneTicks,

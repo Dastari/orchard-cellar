@@ -1,0 +1,61 @@
+{
+  "name": "item_iron_rod",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........55.....",
+        "........0144....",
+        ".......01230....",
+        ".......0210.....",
+        "......0210..005.",
+        ".....02230.01244",
+        "....01110.012300",
+        "...01110.02110..",
+        "...0230002110...",
+        "..0116012130....",
+        ".0226012100.....",
+        ".01301130.......",
+        "..002110........",
+        "...0110.........",
+        "....00..........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0b0c1c",
+    "1": "#7f92b2",
+    "2": "#e6eef2",
+    "3": "#56688f",
+    "4": "#ffffff",
+    "5": "#15152b",
+    "6": "#232c4c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_iron_rod.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_iron_rod.hd2.png"
+}

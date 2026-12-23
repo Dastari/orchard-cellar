@@ -1,9 +1,11 @@
-import { distance, MagicEncounter, type Point, type Spell } from '../../sim/src/pixel-magic.js';
+import { distance, type Point } from '../../sim/src/pixel-magic.js';
+import { MagicEncounter, type Spell } from './encounter.js';
 import { BasicObjectLight } from '../../engine/src/basic-object-light.js';
 import type { PointLight } from '../../engine/src/lighting.js';
 import { installCanvasDetail } from '../../engine/src/world-detail.js';
 import type { WorldDepthItem } from '../../engine/src/renderer.js';
 import { FIXED_UNITS_PER_PIXEL as U } from '../../sim/src/index.js';
+import { labBook } from './book.js';
 import type { MagicCast } from '@orchard/world-bindings/types';
 import { SpellStage } from '../src/spell-stage.js';
 export const stage = new SpellStage();
@@ -137,7 +139,7 @@ export function render(ctx: CanvasRenderingContext2D, s: MagicEncounter, tick: n
   box(tip.x - 1, tip.y - 1, 3, 3, '#ffe695');
   ctx.setTransform(1, 0, 0, 1, 0, 0); installCanvasDetail(ctx, 2);
   const lights: PointLight[] = [], items: WorldDepthItem[] = [], shade = (day: number, dark: number) => Math.round(day + (dark - day) * night), ambient = { r: shade(255, 62), g: shade(255, 64), b: shade(255, 86) };
-  stage.update({ rows: rows(s), space: 1, tick, anchors: new Map([['caster', { x, y: y + 8, tip, hand: { x: tip.x, y: tip.y + 12 }, holding: true }]]), project: () => 0, own: 'caster', centreX: 176, centreY: 96, calm });
+  stage.update({ rows: rows(s), book: labBook, space: 1, tick, anchors: new Map([['caster', { x, y: y + 8, tip, hand: { x: tip.x, y: tip.y + 12 }, holding: true }]]), project: () => 0, own: 'caster', centreX: 176, centreY: 96, calm });
   stage.enqueue(items, ctx, 0, 0, 2, 0); for (const item of items) item.draw();
   stage.pushLights(lights); light.composite(ctx, 704, 384, 2, 0, 0, ambient, lights); stage.compose(ctx, 0, 0, 2, ambient, false);
   ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.lineWidth = 1;

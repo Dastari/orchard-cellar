@@ -14,7 +14,7 @@ import { uiStatusEffects, type UiStatusEffect } from '../kit/components/status-e
 import { uiTooltip } from '../kit/components/tooltip.js';
 import { uiScrollArea } from '../kit/components/layout.js';
 import { uiText } from '../kit/components/text.js';
-import { HUD_SHORTCUT, hudHotbarSize, hudShortcutGrid, touchControlLayout, touchControlsUseCompactLayout, type TouchControlPreferences } from '../touch-control-layout.js';
+import { HUD_SHORTCUT, HUD_SHORTCUTS, hudHotbarSize, hudShortcutGrid, touchControlLayout, touchControlsUseCompactLayout, type TouchControlPreferences } from '../touch-control-layout.js';
 import { uiViewport } from '../kit/components/viewport.js';
 import { UI_CLASSIC_VITALS, uiVitals, uiVitalFraction, type UiVitalKind, type UiVitalValues } from '../kit/components/vitals.js';
 import { uiFixed } from '../kit/layout/box.js';
@@ -24,6 +24,7 @@ import { UiRoot } from '../kit/runtime/root.js';
 
 export type GameHudSurface = 'zoneMinimap' | 'hotbarVitals' | 'targetEffects';
 export interface GameHudEffect extends UiStatusEffect { readonly effectKind: string }
+export interface GameHudMenu { readonly name: string; readonly open: boolean }
 export interface GameHudModel {
   /** Changes whenever a connection or player identity changes. */
   readonly sessionKey: string;
@@ -45,7 +46,8 @@ export interface GameHudModel {
   readonly ticksPerSecond: number;
   /** Drawing remains independent of the coordinator's runtime input eligibility. */
   readonly visible?: Partial<Record<GameHudSurface, boolean>>;
-  readonly controls?: { readonly weapon?: boolean; readonly crafting?: boolean; readonly build?: boolean; readonly system?: boolean };
+  readonly controls?: { readonly weapon?: boolean; readonly crafting?: boolean; readonly build?: boolean; readonly system?: boolean;
+    /** A menu of the homestead that can open here, by the name it goes by. */ readonly workshop?: GameHudMenu | undefined; readonly railway?: GameHudMenu | undefined };
 }
 export interface GameHudCallbacks {
   readonly focusSurface?: (surface: GameHudSurface) => void;
@@ -53,6 +55,7 @@ export interface GameHudCallbacks {
   readonly toggleInventory: () => void;
   readonly toggleCrafting: () => void;
   readonly toggleBuild?: () => void;
+  readonly toggleMenu?: (menu: 'workshop' | 'railway') => void;
   readonly openSystem: () => void;
   readonly openCharacter?: () => void;
   readonly openFieldMap?: () => void;
@@ -106,6 +109,7 @@ function vitalLabel(kind: UiVitalKind, value: UiVitalValues | undefined, centi: 
   const number = (n: number | undefined) => n === undefined ? '—' : centi ? (n / 100).toFixed(1) : String(Math.round(n));
   return `${sentenceCase(kind)} ${number(current)} / ${number(maximum)}`;
 }
+export interface GameHudPlaces { readonly ribbon: UiRect; readonly map: UiRect; readonly effects: UiRect | null; readonly bars: UiRect; readonly target: UiRect | null; readonly rest: readonly UiRect[] }
 /** Three production compositions, sharing the host's snapshot and command transport.
  * No subscriptions, inventory controller, prediction, timers, DOM listeners or RAF. */
 export class GameHud {
@@ -128,6 +132,8 @@ export class GameHud {
   private readonly purse: UiElement;
   private readonly weapon: UiElement;
   private readonly crafting: UiElement;
+  private readonly workshop: UiElement;
+  private readonly railway: UiElement;
   private readonly build: UiElement;
   private readonly system: UiElement;
   private readonly target: UiElement;
@@ -230,7 +236,7 @@ export class GameHud {
     // stay in their tooltips). The main hand shows its equipped item, lit while it is selected.
     const roundShortcut = (id: string, tooltip: string | (() => string), press: () => void, icon: string | undefined,
       content?: { readonly shown: () => boolean; readonly draw: (context: CanvasRenderingContext2D, bounds: UiRect) => void }, lit?: () => boolean) => scoped(uiTooltip(tooltip,
-      uiButton({ id, label: '', ariaLabel: typeof tooltip === 'string' ? tooltip : 'Main Hand', get activateOn() { return activation(); }, onPress: press, layout: { width: 'grow', height: 'grow', padding: 0 },
+      uiButton({ id, label: '', ariaLabel: typeof tooltip === 'string' ? tooltip : id === 'game.hud.weapon' ? 'Main Hand' : id === 'game.hud.railway' ? 'Railway' : 'Workshop', get activateOn() { return activation(); }, onPress: press, layout: { width: 'grow', height: 'grow', padding: 0 },
         face: (element, { context, art, hovered, focused, pressed }) => {
           const r = element.rect, centre = uiTouchDiscCentre(r, pressed), bounds = { x: centre.x - 8, y: centre.y - 8, width: 16, height: 16 };
           const shown = content?.shown() ?? false;
@@ -247,7 +253,11 @@ export class GameHud {
     this.crafting = action('game.hud.crafting', 'C', 'hud.wrench', 'Crafting · C', () => this.callbacks.toggleCrafting());
     this.build = action('game.hud.build', 'B', 'hud.hammer', 'Build · B', () => this.callbacks.toggleBuild?.());
     this.system = action('game.hud.system', 'M', 'hud.gear', 'Menu · Escape', () => this.callbacks.openSystem());
-    for (const node of [this.system, this.build, this.crafting]) mount('hotbarVitals', node);
+    // A homestead with machines or rails adds a disc for each, lit while its menu is open.
+    const menu = (id: 'workshop' | 'railway', icon: string) => roundShortcut(`game.hud.${id}`, () => this.model?.controls?.[id]?.name ?? '', () => this.callbacks.toggleMenu?.(id), icon,
+      undefined, () => this.model?.controls?.[id]?.open === true);
+    this.workshop = menu('workshop', 'hud.workshop'); this.railway = menu('railway', 'hud.railway');
+    for (const node of [this.system, this.build, this.crafting, this.workshop, this.railway]) mount('hotbarVitals', node);
     this.target = scoped(uiVitals({ id: 'game.hud.target', variant: 'classic', mirrored: true, values: () => this.model?.target?.values,
       tooltip: (kind, value) => vitalLabel(kind, value, false), portrait: uiViewport({ label: 'Target portrait', render: (context, bounds) => {
         const target = this.model?.target; if (target) this.painters.drawTargetPortrait(context, target.id, bounds);
@@ -338,9 +348,19 @@ export class GameHud {
     const index = this.hotbar.children.findIndex(slot => containsPoint(slot.rect, point));
     return index < 0 ? null : index;
   }
+  /** In the order they stand in. */
+  private get shortcuts(): readonly UiElement[] { return [this.system, this.build, this.crafting, this.weapon, this.workshop, this.railway]; }
   get active(): boolean { return this.model !== null; }
   isVisible(surface: GameHudSurface): boolean { return this.model !== null && this.model.visible?.[surface] !== false; }
   get minimapBounds(): UiRect { return { ...this.map.rect }; }
+  /** Where the HUD lies now, for what the Delve puts beside it. */
+  get places(): GameHudPlaces {
+    const compact = this.compactTouchLayout, shown = (node: UiElement): boolean => node.style.visible !== false, rect = (node: UiElement): UiRect => ({ ...node.rect });
+    return { ribbon: rect(compact ? this.compactZone : this.zonePanel), map: rect(compact ? this.compactMap : this.map),
+      effects: !compact && shown(this.effectViewport) ? rect(this.effectViewport) : null, bars: rect(compact ? this.compactViews.you : this.player),
+      target: !compact && shown(this.target) ? rect(this.target) : null,
+      rest: [this.hotbarPanel, ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon].filter(shown)].map(rect) };
+  }
   private get compactQuestLayout(): boolean { return this.height < 230 && (this.model?.trackedQuestCount ?? 0) > 0; }
   private get effectiveMapCollapsed(): boolean { return this.compactTouchLayout ? false : this.compactQuestLayout ? !this.compactMapExpanded : this.mapCollapsed; }
   get questTrackerVisible(): boolean { return this.compactTouchLayout || !this.compactQuestLayout || !this.compactMapExpanded; }
@@ -401,9 +421,10 @@ export class GameHud {
     this.compactEmptyStatus.setStyle({ visible: !model.target && model.effects.length === 0 });
     this.weapon.setStyle({ visible: model.controls?.weapon !== false }); this.crafting.setStyle({ visible: model.controls?.crafting !== false });
     this.build.setStyle({ visible: model.controls?.build === true && Boolean(this.callbacks.toggleBuild) }); this.system.setStyle({ visible: model.controls?.system !== false });
+    for (const id of ['workshop', 'railway'] as const) { this[id].setStyle({ visible: Boolean(model.controls?.[id]) }); this[id].invalidate(); }
     const width = this.width, height = this.height, { width: barWidth, height: barHeight } = hudHotbarSize(width, this.compactTouchLayout);
     const bottom = height - 6, barY = Math.max(0, bottom - barHeight);
-    const shortcuts = [this.system, this.build, this.crafting, this.weapon].filter(node => node.style.visible !== false);
+    const shortcuts = this.shortcuts.filter(node => node.style.visible !== false);
     const purseWidth = Math.min(uiPurseWidth(model.inventory.balanceBronze), HUD_PURSE_MAX, Math.max(0, width - 16));
     const zoneModel = { ...model.zone, collapsed: this.zoneCollapsed }, zoneHeight = uiZoneHeaderHeight(zoneModel);
     const zoneWidth = this.zoneCollapsed ? 28 : Math.min(uiZoneFlagWidth(model.zone.title) + 60, Math.max(156, width - 140)), flagWidth = Math.max(0, zoneWidth - 60);
@@ -437,10 +458,11 @@ export class GameHud {
       // Desktop: the hotbar centred along the bottom and the purse (also the bag button) in the bottom-right
       // corner; the hotbar slides left of centre to make room for every coin, and the purse rises above its right
       // end only when even that is too narrow (on touch it shortens its coins to stay in the corner).
-      let plate = purseWidth, purseX = width - 8 - plate, purseBeside = barWidth + 8 <= purseX - 8 - Math.max(minX, lane.x + 8);
-      if (!purseBeside && touch) { plate = Math.max(0, width - 8 - (lane.x + 8 + barWidth) - 8); purseX = width - 8 - plate; purseBeside = true; }
+      const from = Math.max(minX, lane.x + 8);
+      let plate = purseWidth, purseX = width - 8 - plate, purseBeside = barWidth + 8 <= purseX - 8 - from;
+      if (!purseBeside && touch) { plate = Math.max(0, width - 8 - (from + barWidth) - 8); purseX = width - 8 - plate; purseBeside = true; }
       const centred = touch ? lane.x + Math.floor((lane.width - barWidth) / 2) : centredBar;
-      const x0 = purseBeside ? Math.max(minX, lane.x + 8, Math.min(centred, purseX - 8 - barWidth)) : Math.max(minX, centred);
+      const x0 = purseBeside ? Math.max(from, Math.min(centred, purseX - 8 - barWidth)) : Math.max(minX, centred);
       place(this.hotbarPanel, { x: x0, y: barY, width: barWidth, height: barHeight });
       place(this.purse, { x: purseX, y: purseBeside ? height - 6 - 26 : barY - 6 - 26, width: plate, height: 26 });
       frames(x0, Math.min(x0 + barWidth, purseBeside ? width : purseX - 6));
@@ -454,7 +476,10 @@ export class GameHud {
       const hotbarX = Math.max(minX, Math.min(centredBar, besideX));
       if (!purseBeside) { const room = width - 6 - (hotbarX + barWidth + 4); if (room >= 64 || (touch && room >= 40)) { plate = Math.min(purseWidth, room); purseBeside = true; } }
       place(this.hotbarPanel, { x: hotbarX, y: barY, width: Math.min(barWidth, width - 8), height: barHeight });
-      frames(hotbarX, hotbarX + barWidth);
+      // Pushed aside by a longer row of shortcuts, the hotbar reaches under the right thumb; the frames stay beside it.
+      const right = Math.min(hotbarX + barWidth, ...(shortcuts.length > HUD_SHORTCUTS ? thumbs : []).filter(t => t.x > width / 2).map(t => t.x - 4));
+      const framesX = Math.min(hotbarX, right - 2 * card.width - 4);
+      frames(framesX, right);
       place(this.purse, { x: width - 6 - plate, y: purseBeside ? height - 6 - 26 : cardY - 14 - 28, width: plate, height: 26 });
     }
     if (thumbs.length) {
@@ -483,7 +508,7 @@ export class GameHud {
   }
   private layoutCompact(): void {
     const compact = this.compactTouchLayout;
-    const shortcuts = [this.system, this.build, this.crafting, this.weapon];
+    const { shortcuts } = this, shown = shortcuts.filter(node => node.style.visible !== false);
     const groups = { you: [this.hunger, this.player, ...(this.shortcutsDocked ? [] : shortcuts), this.purse],
       status: [this.target, this.targetName, this.effectViewport], zone: [this.zonePanel], map: [this.map] };
     if (compact !== this.compactMounted || (compact && this.shortcutsDocked !== this.shortcutsMountedDocked)) {
@@ -515,15 +540,16 @@ export class GameHud {
     // YOU: the hunger strip over the frame, the shortcuts when the corner has no room for them, then the purse.
     place(this.hunger, { x: 4, y: 0, width: 64, height: 9 });
     place(this.player, { x: 0, y: 11, width: 72, height: 29 });
-    if (!this.shortcutsDocked) shortcuts.forEach((node, index) => place(node, { x: index * HUD_SHORTCUT.pitch, y: 44, width: HUD_SHORTCUT.width, height: HUD_SHORTCUT.height }));
-    place(this.purse, { x: 0, y: this.shortcutsDocked ? 44 : 79, width: Math.min(contentWidth, this.model ? uiPurseWidth(this.model.inventory.balanceBronze) : contentWidth), height: 26 });
+    const perRow = Math.max(1, Math.floor((contentWidth + 2) / HUD_SHORTCUT.pitch)), more = this.shortcutsDocked ? 0 : (Math.max(1, Math.ceil(shown.length / perRow)) - 1) * HUD_SHORTCUT.rowPitch;
+    if (!this.shortcutsDocked) shown.forEach((node, index) => place(node, { x: index % perRow * HUD_SHORTCUT.pitch, y: 44 + Math.floor(index / perRow) * HUD_SHORTCUT.rowPitch, width: HUD_SHORTCUT.width, height: HUD_SHORTCUT.height }));
+    place(this.purse, { x: 0, y: this.shortcutsDocked ? 44 : 79 + more, width: Math.min(contentWidth, this.model ? uiPurseWidth(this.model.inventory.balanceBronze) : contentWidth), height: 26 });
     // STATUS: the target's name just above its frame, then the effect strip.
     place(this.targetName, { x: 0, y: 0, width: 72, height: 9 });
     place(this.target, { x: 0, y: 11, width: 72, height: 29 });
     place(this.effectViewport, { x: 0, y: 44, width: contentWidth, height: 28 });
     place(this.zonePanel, { x: 0, y: 0, width: contentWidth, height: zoneHeight });
     place(this.map, { x: 0, y: 0, width: Math.min(contentWidth, 128), height: 112 });
-    this.compactBodies.you.setStyle({ height: uiFixed(this.shortcutsDocked ? 70 : 105) });
+    this.compactBodies.you.setStyle({ height: uiFixed(this.shortcutsDocked ? 70 : 105 + more) });
     this.compactBodies.status.setStyle({ height: uiFixed(72) });
     this.compactBodies.zone.setStyle({ height: uiFixed(zoneHeight) });
     this.compactBodies.map.setStyle({ height: uiFixed(112) });

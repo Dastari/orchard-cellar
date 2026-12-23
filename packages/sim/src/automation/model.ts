@@ -1,5 +1,6 @@
 import type { MachineCatalogue, MachineSpec } from './catalogue.js';
 import type { WorkshopRanks } from '../industry-skills.js';
+import { AUTHORITY_TICK_MS } from '../net-timing.js';
 import type { MachineState, Medium } from './view.js';
 
 export const directions = ['north', 'east', 'south', 'west'] as const;
@@ -91,12 +92,14 @@ export interface Works {
 export function createWorks(owner: string, tick = 0): Works {
   return { owner, revision: 0, tick, machines: [] };
 }
+/** What a tile is for a machine. `shallows` are water that people wade through and build on: floor and water in one. */
+export type Ground = 'floor' | 'water' | 'shallows' | 'blocked';
 /** Authority supplies current claims, excavated floor, external blockers and reach.
  * Exclude this installation's own footprints from terrain collision. */
 export interface Site {
   loaded(spaceId: number): boolean;
   claim(tile: Tile): { type: 'plot' | 'mine'; owner: string; id: string } | null;
-  terrain(tile: Tile): 'floor' | 'water' | 'blocked';
+  terrain(tile: Tile): Ground;
   reachable(tile: Tile): boolean;
   actor: string;
   /** Number of the character who acts. */
@@ -151,7 +154,7 @@ export function siteError(owner: string, p: Plan, site: Site) {
       c.id !== root.id
     )
       return 'outside';
-    if (site.terrain(t) !== (water ? 'water' : 'floor')) return water ? 'dry' : 'blocked';
+    if (!['shallows', water ? 'water' : 'floor'].includes(site.terrain(t))) return water ? 'dry' : 'blocked';
   }
   return null;
 }
@@ -199,6 +202,17 @@ export function cost(kind: string, catalogue: MachineCatalogue): Stack[] {
 export function byHand(spec: MachineSpec | undefined) {
   return spec?.engine.type === 'process' && spec.engine.strokeTicks !== undefined;
 }
+/** How long one stroke takes, in milliseconds: as long as the work it does. */
+export const strokeTime = (spec: MachineSpec | undefined) =>
+  spec?.engine.type === 'process' ? (spec.engine.strokeTicks ?? 0) * AUTHORITY_TICK_MS : 0;
+/** Strokes the world takes at once from somebody whose hands were free: they may have waited on the way here. */
+export const STROKES_AT_ONCE = 5;
+/**
+ * When the hands are free again after a stroke now, or null while they still turn the last one. `free` is the last
+ * answer, and `early` how much sooner a stroke may come. The game's own window turns one stroke after the other.
+ */
+export const nextStroke = (free: number, now: number, takes: number, early = 0): number | null =>
+  (free > now + early ? null : Math.max(free, now) + takes);
 /** Whether a worker can tend it: it makes something, or it is a boiler. */
 export function staffable(spec: MachineSpec | undefined): spec is MachineSpec {
   return spec?.engine.type === 'process' || spec?.engine.type === 'boiler';
