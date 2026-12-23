@@ -42,8 +42,10 @@ export class QuestWorld {
   room = Infinity;
   tick = 100n;
   /** What the world looks at after every count. */
-  onCount: (kind: string, subject: string) => void = () => undefined;
+  onCount: (kind: string, subject: string, amount: bigint) => void = () => undefined;
 
+  /** The words of sealed quests. */
+  readonly letters = new Map<string, readonly string[]>();
   constructor(readonly registry: ContentRegistry) {
     this.db['player_wallet']!.insert({ identity: this.me, balanceBronze: 0n });
     this.db['player_position']!.insert({ identity: this.me, spaceId: 0, x: 0, y: 0 });
@@ -51,7 +53,7 @@ export class QuestWorld {
   count(kind: string, subject = '', amount = 1n): void {
     const key = `${kind}:${subject}`;
     this.statistics.set(key, (this.statistics.get(key) ?? 0n) + amount);
-    this.onCount(kind, subject);
+    this.onCount(kind, subject, amount);
   }
   put(itemKind: string, count: number): boolean {
     if ([...this.bag.values()].reduce((sum, value) => sum + value, 0) + count > this.room) return false;
@@ -81,7 +83,7 @@ export class QuestWorld {
     }
   }
   readonly services: QuestServices = {
-    registry: () => this.registry, calendarTick: () => this.tick,
+    registry: () => this.registry, words: () => (seal) => this.letters.get(seal), calendarTick: () => this.tick,
     statisticValue: (_ctx, _identity, kind, subject) => this.statistics.get(`${kind}:${subject}`) ?? 0n,
     counts: () => ({ itemCount: (item) => this.bag.get(item) ?? 0, equipmentCount: (category) => this.worn[category], furnishingCount: (category) => this.furniture.get(category) ?? 0 }),
     skillRank: () => 0, knowsSpell: (_ctx, _identity, spell) => this.learned.includes(spell), knowsRecipe: (_ctx, _identity, recipe) => this.learned.includes(recipe),

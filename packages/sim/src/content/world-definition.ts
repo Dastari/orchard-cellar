@@ -126,7 +126,7 @@ type StatisticSubject = 'none' | 'chat_kind' | 'movement_mode' | 'item_kind'
   | 'resource_kind' | 'tool_kind' | 'npc_kind' | 'hit_kind' | 'transaction_kind'
   | 'crop_kind' | 'fish_kind' | 'creature_kind' | 'combat_target_kind'
   | 'damage_kind' | 'quest_kind' | 'npc_id' | 'quest_objective' | 'quest_action'
-  | 'upgrade_kind' | 'skill_track';
+  | 'upgrade_kind' | 'skill_track' | 'spell_kind';
 type HomesteadUpgradeKind = 'rich_soil' | 'selective_seeds' | 'barrel_cellar' | 'estate_vintage';
 export type HomesteadUpgradeMechanic = 'soil' | 'seed' | 'barrel' | 'vintage';
 export type HomesteadUpgradeMechanicBinding = readonly [HomesteadUpgradeMechanic, string];

@@ -11,3 +11,4 @@ export * from './record.js';
 export { contentPlaces, questCheckWorld, questDefinitionIssues } from '../content/quest-check.js';
 export type * from '../content/quest-definition.js';
 export { questContentTalks } from '../content/quest-definition.js';
+export * from '../content/quest-letters.js';

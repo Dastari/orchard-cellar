@@ -435,7 +435,7 @@ export class NarrativeWorkspaceModel {
       else if (objective.kind === 'statistic') current = fixture.statistics?.[`${objective.statisticKind}:${objective.subjectKind}`] ?? 0;
       else if (objective.kind === 'action') current = fixture.actions?.[objective.actionKind] ?? 0;
       else if (objective.kind === 'talk') current = objective.npcs.reduce((sum, npc) => sum + (fixture.talkedTo?.[npc] ?? 0), 0);
-      else if (objective.kind === 'condition' || objective.kind === 'days') current = 0;
+      else if (objective.kind === 'condition' || objective.kind === 'days' || objective.kind === 'give') current = 0;
       else if (objective.kind === 'equipment') current = fixture.equipment?.[objective.category] ? 1 : 0;
       else if (objective.kind === 'furnishing') current = fixture.furnishings?.[objective.category] ?? 0;
       else {
