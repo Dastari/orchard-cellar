@@ -234,8 +234,10 @@ import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
 import StartForgingReducer from "./start_forging_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
+import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
+import TakeStowedContainerReducer from "./take_stowed_container_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
 import TendMemoryStoneReducer from "./tend_memory_stone_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
@@ -331,6 +333,7 @@ import OwnDelveRecordRow from "./own_delve_record_table";
 import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
+import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
 import OwnHomesteadMembersRow from "./own_homestead_members_table";
@@ -1382,6 +1385,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnEquipmentPreferencesRow),
+  ownFilledContainerCells: __table({
+    name: 'own_filled_container_cells',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFilledContainerCellsRow),
   ownFishingCast: __table({
     name: 'own_fishing_cast',
     indexes: [
@@ -1985,8 +1995,10 @@ const reducersSchema = __reducers(
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
   __reducerSchema("start_forging", StartForgingReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
+  __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
+  __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
   __reducerSchema("tend_memory_stone", TendMemoryStoneReducer),
   __reducerSchema("tend_tree", TendTreeReducer),

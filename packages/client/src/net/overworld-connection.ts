@@ -16,6 +16,7 @@ import {
   runtimeChestObjectDefinition,
   type ContentRegistry,
   type CollisionMap, type ItemStack, type MerchantCartLine, type MoveItemRequest, type PlayerState,
+  contentsOf,
 } from '@orchard/sim';
 import { clientSpaceDefinition, spaceStreamingKey } from '../content/space-authority.js';
 import type { Identity } from 'spacetimedb';
@@ -211,6 +212,7 @@ export interface PlayerTradeOffer {
   readonly quantity: number;
   readonly durability: number;
   readonly lit: boolean;
+  readonly contents: bigint | undefined;
 }
 
 export interface OperationalChatNotice {
@@ -2649,10 +2651,10 @@ export class OverworldConnection {
     connection.db.ownKnownRecipes.onUpdate((context, _old, row) => incoming(context.event.id, () => this.knownRecipes.set(row.recipeId, row)));
     connection.db.ownKnownRecipes.onDelete((context, row) => incoming(context.event.id, () => this.knownRecipes.delete(row.recipeId)));
     connection.db.ownInventoryCursor.onInsert((context, row) => incoming(context.event.id, () => {
-      this.inventoryCursor = { itemKind: row.itemKind, quantity: row.quantity, durability: row.durability, lit: row.lit };
+      this.inventoryCursor = { itemKind: row.itemKind, quantity: row.quantity, durability: row.durability, lit: row.lit, ...contentsOf(row) };
     }));
     connection.db.ownInventoryCursor.onUpdate((context, _old, row) => incoming(context.event.id, () => {
-      this.inventoryCursor = { itemKind: row.itemKind, quantity: row.quantity, durability: row.durability, lit: row.lit };
+      this.inventoryCursor = { itemKind: row.itemKind, quantity: row.quantity, durability: row.durability, lit: row.lit, ...contentsOf(row) };
     }));
     connection.db.ownInventoryCursor.onDelete((context) => incoming(context.event.id, () => { this.inventoryCursor = null; }));
     connection.db.ownActiveDialogue.onInsert((context, row) => incoming(context.event.id, () => { this.activeDialogue = row; }));
@@ -2888,7 +2890,7 @@ export class OverworldConnection {
     this.knownRecipes.clear(); for (const row of connection.db.ownKnownRecipes.iter()) this.knownRecipes.set(row.recipeId, row);
     const cursor = [...connection.db.ownInventoryCursor.iter()][0];
     this.inventoryCursor = cursor === undefined ? null : {
-      itemKind: cursor.itemKind, quantity: cursor.quantity, durability: cursor.durability, lit: cursor.lit,
+      itemKind: cursor.itemKind, quantity: cursor.quantity, durability: cursor.durability, lit: cursor.lit, ...contentsOf(cursor),
     };
     this.hearthStashOpen=[...connection.db.ownActiveHearthStash.iter()].some(row=>row.connectionId.toHexString()===connection.connectionId?.toHexString());
     this.shipHolds.clear();

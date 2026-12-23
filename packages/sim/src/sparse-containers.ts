@@ -46,6 +46,11 @@ export function assertContainerCellStack(stack: ContainerCellStack): void {
   }
 }
 
+/** For copying a row's contents into a stack: `{ ..., ...contentsOf(row) }`. */
+export function contentsOf(row: { readonly itemKind: string; readonly contents?: bigint | undefined }): { readonly contents?: bigint } {
+  return row.contents === undefined ? {} : { contents: row.contents };
+}
+
 /** Exactly the stored columns, in one key order, so copies and fingerprints never carry row ids or owners. */
 export function containerCellStack(stack: ContainerCellStack): ContainerCellStack {
   return Object.freeze({

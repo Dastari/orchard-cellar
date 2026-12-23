@@ -7,6 +7,9 @@ import { requireOwnerOrAdminRead } from './admin/procedures.js';
 import { OIDC_ISSUER, authenticationRejection, canAdministerWorld, membershipRejection } from './auth-policy.js';
 import { checkManifest } from './player-freight.js';
 import * as cells from './container-cells.js';
+import * as filled from './filled-containers.js';
+import { holdTables } from './memory-table.fixture.js';
+import { ownHold } from './ship-cargo.js';
 vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
 
 /**
@@ -315,10 +318,10 @@ describe('open-menu moves on container cells', () => {
     const db = world(); seedPlayer(db, alice);
     cells.movePlayerToContainerCells(db as never, alice as never, 1);
     db.player_survival.identity.update({ ...db.player_survival.identity.find(alice), debugBackpackSlots: options.debugBackpackSlots ?? 0 });
-    let hold = options.ship;
-    const ship_hold = { id: { update: (row: sim.ShipCargo) => { hold = row; } } };
+    const holds = holdTables();
+    if (options.ship) holds.ship_hold.insert({ ...options.ship, owner: alice, container: undefined });
     const full = {
-      ...db, ship_hold, freight_lot: table<Row>('id'),
+      ...db, ...holds, freight_lot: table<Row>('id'),
       player_skill_node: { by_identity: { filter: () => Object.entries(options.ranks ?? {}).map(([nodeId, rank]) => ({ nodeId, rank })) } },
       world_clock: { id: { find: () => ({ authorityTick: 10n }) } },
       active_chest: { identity: { find: () => null } },
@@ -333,11 +336,11 @@ describe('open-menu moves on container cells', () => {
       'playerDebugBackpackSlots', 'withSenderErrors', 'requirePlayerContainerCells', 'sameStoredStack', 'activeItemContainerContent',
       'playerInventoryCursor', 'writePlayerInventoryCursor', 'storedStack', 'storedDurability', 'storedLit',
     ], {
-      ...sim, ...cells, SenderError: Error, contentRegistry: () => content,
+      ...sim, ...cells, ...filled, SenderError: Error, contentRegistry: () => content,
       spellSlotRestrictions: () => undefined, settleSpellSlots: () => {},
       requireAuthorizedSender: () => ({ role: 'player' }),
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
-      checkManifest, riddenShipHold: () => hold ? { ...hold, owner: alice } : null,
+      checkManifest, riddenShipHold: () => options.ship ? ownHold(holds as never, alice as never, options.ship.boatId) : null,
       requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => options.stash === true,
       activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }), hearthStashFrameRestrictions: () => ({}),
       advancePlayerStats: () => {}, updateEquippedForIdentity: () => {}, refreshSenderQuestsFromInventory: () => {},
@@ -541,7 +544,7 @@ describe('stranded retired items and over-maximum stacks: spill, drain, connect 
       'playerDebugBackpackSlots', 'withSenderErrors', 'requirePlayerContainerCells', 'sameStoredStack', 'activeItemContainerContent',
       'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'drainPlayerOverflowSafely', 'firstIndexRow', 'runOneHertzTickMaintenance',
     ], {
-      ...sim, ...cells, SenderError: Error, contentRegistry: () => registry,
+      ...sim, ...cells, ...filled, SenderError: Error, contentRegistry: () => registry,
       spellSlotRestrictions: () => undefined, settleSpellSlots: () => {},
       DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
       riddenShipHold: () => null,
@@ -763,12 +766,12 @@ describe('release-lane batches and status (owner or admin)', () => {
       'requireWorldAdministrationRead', 'migrateLegacyPlayerStorage', 'withSenderErrors', 'ensureContainerCellMigrationControl',
       'ensurePlaceableContainerCells',
     ], {
-      ...sim, ...cells, SenderError: Error, authenticationRejection, membershipRejection, canAdministerWorld, requireOwnerOrAdminRead,
+      ...sim, ...cells, ...filled, SenderError: Error, authenticationRejection, membershipRejection, canAdministerWorld, requireOwnerOrAdminRead,
       resolveStudioScopes,
       contentRegistry: () => registry, CONTAINER_CELL_MIGRATION_CONTROL_ID: 0,
     });
     const dependencies = {
-      ...sim, ...cells, ...helpers, SenderError: Error, Range: class { constructor(readonly bound?: unknown) {} },
+      ...sim, ...cells, ...filled, ...helpers, SenderError: Error, Range: class { constructor(readonly bound?: unknown) {} },
       CONTAINER_CELL_BACKFILL_MAX: 100, CONTAINER_CELL_STATUS_PLAN_MAX: 10_000,
     };
     return {
