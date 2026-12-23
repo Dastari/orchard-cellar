@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { CLIFF, GEOLOGY, inIsland, ISLAND, PAVING, readCinderGround } from './cinderwake/ground.js';
 import { type ArtEntry, mendCinderwake } from './cinderwake/mend.js';
-import { newPockets, onFoot, type OnFoot } from './cinderwake/on-foot.js';
+import { misplacedFights, newPockets, onFoot, type OnFoot } from './cinderwake/on-foot.js';
 import { ashShore, buildPlace, BURNS, type CinderPlace, foundersGate, placeMark } from './cinderwake/places.js';
 import { reshape } from './cinderwake/reshape.js';
 import { cliffSheet, surveyCinderwake } from './cinderwake/survey.js';
@@ -32,11 +32,15 @@ describe('the places of Cinderwake', () => {
     expect(cells).toBe(0); expect(dropped).toEqual([]); expect(document.cells).toEqual(today.cells); expect(document.transitions).toEqual(today.transitions); expect(faults(document)).toEqual([]);
   }, 120_000);
 
-  it.each([0, 8])('has room for the gate %i tiles south of the fortress, with the ash shore', south => {
-    const places = [foundersGate(south), ashShore()], target = places.reduce(build, today);
+  it('has room for the gate and the ash shore', () => {
+    const places = [foundersGate(), ashShore()], target = places.reduce(build, today);
     expect(faults(target)).toEqual([]); expect(terrainPlacementRefusal(today, target)).toBeNull(); expect(terrainPlacementRefusal(target, today)).toBeNull();
     const after = onFoot(target), seen = after.reached; expect(newPockets(before, after)).toEqual([]); expect(places.flatMap(({ goals }) => goals.filter(({ at }) => !seen.has(at.join())))).toEqual([]);
     expect(places.flatMap(place => hidden(target, place))).toEqual([]);
+    // The Warden stands on the yard: its row goes from height 3 to 4 before the map does.
+    const warden = { id: 'encounter:cinder_caldera_warden', tileX: 721, tileY: 117, members: [{ enemy: 'enemy:caldera_warden', tileX: 721, tileY: 117 }] } as const, level = (map: MapDocumentV3) => { const ground = readCinderGround(map); return (x: number, y: number) => ground.level(x, y); };
+    expect(seen.has('721,117')).toBe(true); expect(misplacedFights([{ ...warden, elevation: 3 }], level(today))).toEqual([]); expect(misplacedFights([{ ...warden, elevation: 4 }], level(target))).toEqual([]);
+    expect(misplacedFights([{ ...warden, elevation: 3 }], level(target))).toEqual(['encounter:cinder_caldera_warden needs elevation 4, not 3']);
     for (const place of places) { expect(target.objects.filter(({ id }) => id.startsWith(placeMark(place.id)))).toHaveLength(place.things.length); expect(() => build(target, place)).toThrow('already built'); }
     const outside = (map: MapDocumentV3) => Object.entries(map.cells).filter(([at]) => !inIsland(...at.split(',').map(Number) as [number, number])); expect(outside(target)).toEqual(outside(today));
   }, 240_000);
@@ -48,7 +52,7 @@ describe('the places of Cinderwake', () => {
     expect(newPockets(before, after)).toEqual([]); expect(target.objects.some(({ id }) => id.startsWith(placeMark('gate')))).toBe(false);
   }, 240_000);
 
-  it('lets every fire burn', () => { for (const { art } of [...foundersGate(0).things, ...ashShore().things]) expect(Object.keys(sprite(art).frames), art).toEqual([BURNS.has(art) ? 'burn' : 'base']); });
+  it('lets every fire burn', () => { for (const { art } of [...foundersGate().things, ...ashShore().things]) expect(Object.keys(sprite(art).frames), art).toEqual([BURNS.has(art) ? 'burn' : 'base']); });
 
   it('sees holes in the dark water', () => {
     const swells = new Set(today.prefabs.filter(({ placements }) => placements.length === 1 && placements[0]!.assetName === 'prop_cf_cinder_swell').map(({ id }) => id)), dry = { ...today, objects: today.objects.filter(({ prefabId }) => !swells.has(prefabId)) };

@@ -1,25 +1,25 @@
 /**
  * Works out the Founders' gate and the ash shore on the map of the day. Offline: reads and writes files, talks to no server.
- *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore --south 0|8 [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
- * Writes candidate-map.json, candidate-delta.json and way-back-map.json beside it. `--south` says how far south of today's fortress the keep stands.
+ *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
+ * Writes candidate-map.json, candidate-delta.json and way-back-map.json beside it.
  * Refuses when the ground rules refuse the map or its undo, when the ground gets a fault, when anything of a player or of the world would be buried or cut
- * off, when a goal of the place cannot be reached, and when a new pocket appears that nobody can get into. `--draft` works before the pictures are in the game; such a map cannot be published.
+ * off, when a goal of the place cannot be reached, when a new pocket appears that nobody can get into, and when a fight
+ * stands on ground of another height than the live content says (`--draft` only tells of that). `--draft` works before the pictures are in the game; such a map cannot be published.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow } from '../../packages/sim/src/index.js';
 import { boatLine, boatsUnderMapChange } from '../map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
-import { ISLAND } from './ground.js';
+import { ISLAND, readCinderGround } from './ground.js';
 import type { ArtEntry } from './mend.js';
-import { newPockets, onFoot } from './on-foot.js';
+import { misplacedFights, newPockets, onFoot } from './on-foot.js';
 import { ashShore, buildPlace, type CinderPlace, foundersGate } from './places.js';
 import { cliffSheet, surveyCinderwake } from './survey.js';
 
 const words = process.argv.slice(2), directory = resolve(words[0] ?? ''), option = (name: string) => { const at = words.indexOf(name); return at < 0 ? undefined : words[at + 1]; }, need = (name: string) => { const value = option(name); if (value === undefined) throw new Error(`${name} is missing`); return value; };
 const json = <T>(file: string | URL): T => JSON.parse(readFileSync(file, 'utf8')) as T, draft = words.includes('--draft');
-const south = (): number => { const value = need('--south'); if (value !== '0' && value !== '8') throw new Error('--south is 0 or 8'); return Number(value); };
-const places = need('--place').split(',').map((name): CinderPlace => { if (name === 'gate') return foundersGate(south()); if (name === 'shore') return ashShore(); throw new Error(`unknown place ${name}`); });
+const places = need('--place').split(',').map((name): CinderPlace => { if (name === 'gate') return foundersGate(); if (name === 'shore') return ashShore(); throw new Error(`unknown place ${name}`); });
 const state = json<{ mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] }>(join(directory, 'live-state.json')), { tables } = json<{ tables: RowTables }>(resolve(need('--rows')));
 const { registry, report } = buildContentRegistry(state.contentRows); if (!report.valid) throw new Error('the live content is not valid');
 const art = json<{ revision: string; assets: ArtEntry[] }>(option('--art') ?? new URL('../../packages/assets/generated/asset-registry.json', import.meta.url));
@@ -32,6 +32,8 @@ const across = ISLAND.maxX - ISLAND.minX + 1, every = Array.from({ length: acros
 const all = rowsUnderMapChange(base, target, { ...tables, world_chest: [...tables.world_chest ?? [], ...every] }, ISLAND, landing).rows, isGround = (row: { key: string }) => row.key.startsWith('ground-');
 const after = onFoot(target), cut = all.filter(row => isGround(row) && row.fate === 'cut-off' && after.stand(row.tileX, row.tileY)); if (cut.length > 0) wrong.push(`${cut.length} tiles can no longer be reached, such as ${cut.slice(0, 40).map(row => `${row.tileX},${row.tileY}`).join('; ')}`);
 const lost = all.filter(row => !isGround(row) && row.fate !== 'stays' && !(words.includes('--walkers-later') && (row.table === 'player_position' || row.table === 'world_npc'))); if (lost.length > 0) wrong.push(`${lost.length} rows of the world need a decision first: ${lost.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
+// A fight belongs to one height. The content that is live has to fit the new ground already: content first, then the map.
+const ground = readCinderGround(target), fights = misplacedFights(registry.encounters.values(), (x, y) => ground.level(x, y)); if (fights.length > 0) (draft ? console.log : (line: string) => wrong.push(line))(`publish the content first, ${fights.join('; ')}`);
 const boats = boatsUnderMapChange(base, target)(tables); if (boats.length > 0) wrong.push(`${boats.length} boats need a decision first: ${boats.map(boatLine).join('; ')}`);
 const pockets = newPockets(onFoot(base), after); if (pockets.length > 0) wrong.push(`${pockets.length} tiles are pockets nobody can get into, such as ${pockets.slice(0, 40).join('; ')}`);
 for (const { place } of built) for (const { at, what } of place.goals) if (!after.reached.has(at.join())) wrong.push(`nobody gets to ${what} (${at.join()})`);

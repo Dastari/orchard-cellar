@@ -22,9 +22,9 @@ const isPlant = (names: readonly string[]) => names.some(name => /blossom|shrub|
 
 /** The middle of the keep, of its stairs and of the bridge. */
 const MID = 721;
-/** `south`: how many tiles further south the keep stands than the fortress of today. 0 keeps its place; the drawn plan has 8, which waits for the owner. */
-export function foundersGate(south: number): CinderPlace {
-  const top = 93 + south, front = 104 + south, yard = 114 + south, moat = yard + 3, tiles = new Map<string, Edit>(), paved = new Set<string>(), decks = new Set<string>();
+/** The keep stands 8 tiles further south than the fortress of today (owner, 24 December 2026). The yard has height 4, and the Warden's fight is on it. */
+export function foundersGate(): CinderPlace {
+  const top = 101, front = 112, yard = 122, moat = yard + 3, tiles = new Map<string, Edit>(), paved = new Set<string>(), decks = new Set<string>();
   const set = (x: number, y: number, edit: Edit) => tiles.set(key(x, y), { ...tiles.get(key(x, y)), ...edit });
   // Under the fortress of today the ground itself is closed.
   box(711, 94, 731, 101, (x, y) => set(x, y, { open: true }));
@@ -34,23 +34,20 @@ export function foundersGate(south: number): CinderPlace {
   box(MID - 8, top + 5, MID + 8, front, (x, y) => { if (y <= (Math.abs(x - MID) > 5 ? front - 2 : front)) set(x, y, { level: 5 }); });
   // An arm of the western river runs round the front and ends in a pool.
   const flow = (x0: number, y0: number, x1: number, y1: number) => box(x0, y0, x1, y1, (x, y) => set(x, y, { kind: 'lava' }));
-  flow(695, moat - 21 + (south === 0 ? 1 : 0), 705, moat - 17 + (south === 0 ? 1 : 0)); flow(701, moat - 17, 705, moat + 3); flow(701, moat, MID + (south === 0 ? 6 : 5), moat + 3); if (south === 0) flow(700, 104, 700, 104); // One tile of ash between two rivers would be too thin.
+  flow(695, moat - 21, 705, moat - 17); flow(701, moat - 17, 705, moat + 3); flow(701, moat, MID + 5, moat + 3);
   box(701, moat, 702, moat + 3, (x, y) => { if (x - 701 + (moat + 3 - y) < 1) tiles.delete(key(x, y)); });
   // The way round the keep: between the yard and the eastern river there have to be two tiles of ground.
-  box(734, 94, 736, south === 0 ? 105 : 107, (x, y) => set(x, y, { kind: 'ash', level: 3 }));
+  box(734, 94, 736, 107, (x, y) => set(x, y, { kind: 'ash', level: 3 }));
   // The bridge, and paving from the road to the stairs and up to the door.
   box(MID - 2, moat, MID + 2, moat + 3, (x, y) => { tiles.delete(key(x, y)); decks.add(key(x, y)); set(x, y, { kind: 'ash', level: 3 }); });
   box(MID - 2, moat + 4, MID + 2, moat + 6, (x, y) => paved.add(key(x, y)));
-  if (south === 0) box(MID - 2, moat + 7, MID + 2, 126, (x, y) => paved.add(key(x, y)));
-  box(705, south === 0 ? 124 : moat + 5, MID + 2, south === 0 ? 126 : moat + 6, (x, y) => paved.add(key(x, y))); box(705, 127, 707, 133, (x, y) => { if (y > moat + 4) paved.add(key(x, y)); });
+  box(705, moat + 5, MID + 2, moat + 6, (x, y) => paved.add(key(x, y))); box(705, 127, 707, 133, (x, y) => { if (y > moat + 4) paved.add(key(x, y)); });
   box(MID - 2, front + 2, MID + 2, yard, (x, y) => paved.add(key(x, y))); box(MID - 2, yard + 1, MID + 2, moat - 1, (x, y) => paved.add(key(x, y))); box(MID - 10, yard - 5, MID + 10, yard - 3, (x, y) => paved.add(key(x, y)));
   // In front of the bridge the summit needs three full rows of ground.
-  if (south > 0) {
-    box(697, 116, 700, 131, (x, y) => set(x, y, { level: 3 })); // Round the end of the arm.
-    box(716, moat + 4, 724, moat + 7, (x, y) => set(x, y, { level: 3 }));
-    // East of the yard and of the pool the summit was too narrow for a second cliff and for a way past them.
-    ([[117, 737], [118, 737], [119, 737], [120, 737], [121, 736], [122, 736], [123, 736], [124, 736], [125, 735], [126, 734], [127, 733], [128, 733], [129, 732], [130, 731], [131, 730], [132, 728]] as const).forEach(([y, to]) => box(y > moat + 3 ? 724 : 727, y, to, y, (x, y) => set(x, y, tiles.get(key(x, y))?.level === undefined ? { level: 3 } : {})));
-  }
+  box(697, 116, 700, 131, (x, y) => set(x, y, { level: 3 })); // Round the end of the arm.
+  box(716, moat + 4, 724, moat + 7, (x, y) => set(x, y, { level: 3 }));
+  // East of the yard and of the pool the summit was too narrow for a second cliff and for a way past them.
+  ([[117, 737], [118, 737], [119, 737], [120, 737], [121, 736], [122, 736], [123, 736], [124, 736], [125, 735], [126, 734], [127, 733], [128, 733], [129, 732], [130, 731], [131, 730], [132, 728]] as const).forEach(([y, to]) => box(y > moat + 3 ? 724 : 727, y, to, y, (x, y) => set(x, y, tiles.get(key(x, y))?.level === undefined ? { level: 3 } : {})));
   const window = (x: number, y: number) => x >= 699 && x <= 743 && y >= 90 && y <= 134;
   const foot = front - 2, y4 = (y: number) => yard - y;
   // Tall things stand on the yard, not at the foot of its cliff: the game paints higher ground over what stands in front of it (BUG-175).
@@ -67,7 +64,7 @@ export function foundersGate(south: number): CinderPlace {
     id: 'gate', label: "the Founders' gate", things,
     ground: { tiles, decks, paved, repave: window, stairs: [{ level: 5, left: MID - 2, width: 5, upper: front }, { level: 4, left: MID - 2, width: 5, upper: yard }],
       drop: ({ tileX: x, tileY: y, layer }, names) => layer !== 'ground' && window(x, y) && isPlant(names) && (names.some(name => /fort|tower|torch|hot_columns|broad_pillar/u.test(name)) || [0, 1, -1].some(dx => [0, 1, -1, -2].some(dy => { const at = key(x + dx, y + dy); return tiles.has(at) || paved.has(at) || decks.has(at); }))) },
-    goals: [{ at: [MID, foot + 2], what: 'the door of the keep' }, { at: [MID, yard - 6], what: 'the middle of the yard' }, { at: [MID - 9, y4(3)], what: 'the six doors' }, { at: [MID + 9, y4(3)], what: 'the crucible' }, { at: [MID, moat + 1], what: 'the bridge' }, { at: [MID, top + 1], what: 'behind the keep' }, { at: [MID, 88], what: 'the shore of the lava lake' }, { at: [735, 112 + south], what: 'the east side of the summit' }],
+    goals: [{ at: [MID, foot + 2], what: 'the door of the keep' }, { at: [MID, yard - 6], what: 'the middle of the yard' }, { at: [MID - 9, y4(3)], what: 'the six doors' }, { at: [MID + 9, y4(3)], what: 'the crucible' }, { at: [MID, moat + 1], what: 'the bridge' }, { at: [MID, top + 1], what: 'behind the keep' }, { at: [MID, 88], what: 'the shore of the lava lake' }, { at: [735, 120], what: 'the east side of the summit' }],
   };
 }
 
