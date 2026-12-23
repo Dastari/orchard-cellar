@@ -26,7 +26,7 @@ export class StudioFinder {
       ...[['Creatures', 'Looks, moves, what they drop'], ['Quests', 'Who asks, for what, for what reward'], ['Players and world', 'Who is here, help somebody'], ['Crops', 'How they grow'], ['Shops', 'Who sells what'], ['Sounds and music', 'Listen and place'], ['Tile sets', 'What the brushes are made of'], ['Game rules', 'Numbers of the whole world']].map(([name, words]): Found => ({ name: name!, words: words!, kind: 'Later', picture: { icon: 'box' }, go: () => { app.go('map'); map.session.news = { state: 'ready', title: `${name} come later`, words: 'This trial shows the map, the items and the talk.' }; app.refresh(); } })),
       ...map.places().map((place): Found => ({ name: place.name, words: 'Go there', kind: 'Place', picture: { icon: 'dot' }, go: open(() => map.goTo(place.at, 2)) })),
       ...map.things().slice(0, 500).map((entry): Found => ({ name: entry.name, words: `${entry.count} on this map`, kind: 'Thing', picture: () => pictures.prefab(entry.prefab), go: open(() => map.chooseThing(entry.prefab)) })),
-      ...[...(app.registry?.items.values() ?? [])].map((item): Found => ({ name: item.displayName, words: 'Item', kind: 'Item', picture: () => pictures.frame(item.icon.asset, item.icon.animation), go: () => { app.itemId = item.id; app.go('items'); } })),
+      ...[...(app.registry?.items.values() ?? [])].map((item): Found => ({ name: item.displayName, words: 'Item', kind: 'Item', picture: pictures.item(item.id), go: () => { app.itemId = item.id; app.go('items'); } })),
     ];
   }
   #found(): Found[] {

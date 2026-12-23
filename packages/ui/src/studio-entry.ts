@@ -11,6 +11,7 @@
 export type * from './kit/index.js';
 export { ui } from './kit/components/index.js';
 export { UI_STUDIO_CHOICE, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, UI_STUDIO_GLYPHS } from './kit/components/studio/index.js';
+export { uiSlotArtByNeed } from './kit/components/slot-art.js';
 export { uiFixed, uiOffset } from './kit/layout/box.js';
 export { UiRoot } from './kit/runtime/root.js';
 export { UiTextBridge } from './kit/runtime/text-bridge.js';

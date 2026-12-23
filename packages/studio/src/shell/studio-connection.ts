@@ -653,7 +653,7 @@ export class StudioConnection implements StudioLiveAdapter {
       const reading = connection.subscriptionBuilder().onApplied(() => {
         const { db } = connection, here = (row: { readonly spaceId: number }) => row.spaceId === space;
         const rows: MapChangeRowTables = {
-          world_placeable: [...db.worldPlaceable.iter()].filter(here), world_chest: [...db.worldChest.iter()].filter(here), world_item: [...db.worldItem.iter()].filter(here),
+          world_placeable: [...db.worldPlaceable.iter()].filter(here), world_item: [...db.worldItem.iter()].filter(here),
           world_crop: [...db.worldCrop.iter()].filter(here), world_soil: [...db.worldSoil.iter()].filter(here), world_hive: [...db.worldHive.iter()].filter(here),
           world_campfire_state: [...db.worldCampfireState.iter()].filter(here), world_resource: [...db.worldResource.iter()].filter(here), world_npc: [...db.worldNpc.iter()].filter(here),
           player_position: [...db.playerPosition.iter()].filter(here), homestead: [...db.homestead.iter()],
@@ -661,7 +661,7 @@ export class StudioConnection implements StudioLiveAdapter {
         reading.unsubscribe(); resolve(rows);
       }).onError(() => { reject(new Error('rows_not_readable')); }).subscribe([
         ...studioSpaceSpatialQueries(space, bounds),
-        tables.worldPlaceable.where((row) => row.spaceId.eq(space)), tables.worldChest.where((row) => row.spaceId.eq(space)), tables.worldItem.where((row) => row.spaceId.eq(space)),
+        tables.worldPlaceable.where((row) => row.spaceId.eq(space)), tables.worldItem.where((row) => row.spaceId.eq(space)),
         tables.worldCrop.where((row) => row.spaceId.eq(space)), tables.worldSoil.where((row) => row.spaceId.eq(space)), tables.worldHive.where((row) => row.spaceId.eq(space)),
         tables.worldCampfireState.where((row) => row.spaceId.eq(space)), tables.playerPosition, tables.homestead,
       ]);

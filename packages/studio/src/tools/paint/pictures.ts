@@ -1,12 +1,18 @@
-import { resolveObjectAppearance, type MapPrefabDocumentV2 } from '@orchard/sim';
+import { resolveObjectAppearance, type ContentRegistry, type MapPrefabDocumentV2 } from '@orchard/sim';
 import type { OverworldArt } from '@orchard/engine';
-import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset, type UiStudioImage } from '@orchard/ui/studio';
+import { loadGeneratedAsset, selectAtlasFrame, uiSlotArtByNeed, type LoadedAsset, type UiStudioImage, type UiStudioItem } from '@orchard/ui/studio';
 import { terrainPicture, type TerrainSample } from '../map/terrain-picture.js';
+
+/** What slots call an item: its id without the word before the colon. */
+export const itemKindOf = (id: string): string => id.slice(id.indexOf(':') + 1);
 
 /** The pictures of the editor: real art, fetched when something first shows it. */
 export class StudioPictures {
   readonly #assets = new Map<string, LoadedAsset | null>(); readonly #samples = new Map<string, UiStudioImage>(); readonly #waiting = new Set<string>();
-  constructor(readonly changed: () => void, readonly terrainArt: () => OverworldArt | null) {}
+  constructor(readonly changed: () => void, readonly terrainArt: () => OverworldArt | null, readonly registry: () => ContentRegistry | null) {}
+  /** The pictures of items, for slots and for lists. */
+  readonly items = uiSlotArtByNeed(name => this.asset(name), () => this.registry() ?? undefined);
+  item(id: string): UiStudioItem { return { item: itemKindOf(id), art: this.items }; }
   /** Pictures that are still on their way. */
   get pending(): number { return this.#waiting.size; }
   asset(name: string): LoadedAsset | undefined {

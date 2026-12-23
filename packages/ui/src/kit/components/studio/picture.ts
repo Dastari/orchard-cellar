@@ -6,11 +6,15 @@ import { uiFixed } from '../../layout/box.js';
 import { UI_GROUNDS } from '../../skin/grounds.js';
 import { paintUiSkin, uiElementGround, type UiKitArt } from '../art.js';
 import { paintUiKitIcon, UI_KIT_ICON_SIZE, type UiKitIconName } from '../parts.js';
+import { paintUiItemPicture } from '../inventory.js';
+import type { UiSlotArt } from '../slot-art.js';
 import { paintStudioGlyph, type UiStudioGlyph } from './glyphs.js';
 
 /** The picture of a thing in the editor: a piece of its own art, or a canvas its host painted. */
 export interface UiStudioImage { readonly image: CanvasImageSource; readonly frame: UiRect; /** Pixels of the image per art pixel, for a host-painted canvas. */ readonly density?: number }
-export type UiStudioPicture = UiStudioImage | { readonly icon: UiKitIconName } | { readonly glyph: UiStudioGlyph };
+/** An item of the game. The slot module finds and draws its art, as everywhere. */
+export interface UiStudioItem { readonly item: string; readonly art: UiSlotArt }
+export type UiStudioPicture = UiStudioImage | UiStudioItem | { readonly icon: UiKitIconName } | { readonly glyph: UiStudioGlyph };
 /** Art that loads by itself answers nothing until it is there. */
 export type UiStudioPictureSource = UiStudioPicture | (() => UiStudioPicture | undefined);
 export type UiStudioPictureFit = 'contain' | 'cover';
@@ -20,6 +24,7 @@ export const studioPicture = (source: UiStudioPictureSource | undefined): UiStud
 export function paintStudioPicture(context: CanvasRenderingContext2D, art: UiKitArt, picture: UiStudioPicture, r: UiRect, ink: string, fit: UiStudioPictureFit = 'contain'): void {
   if ('icon' in picture) { paintUiKitIcon(context, art, picture.icon, Math.round(r.x + (r.width - UI_KIT_ICON_SIZE) / 2), Math.round(r.y + (r.height - UI_KIT_ICON_SIZE) / 2), ink); return; }
   if ('glyph' in picture) { paintStudioGlyph(context, picture.glyph, r, ink); return; }
+  if ('item' in picture) { const size = Math.floor(Math.min(r.width, r.height)); paintUiItemPicture(context, picture.art, picture.item, Math.round(r.x + (r.width - size) / 2), Math.round(r.y + (r.height - size) / 2), size); return; }
   const { image, frame, density = 1 } = picture, wide = frame.width / density, tall = frame.height / density;
   if (wide <= 0 || tall <= 0) return;
   const exact = fit === 'cover' ? Math.max(r.width / wide, r.height / tall) : Math.min(r.width / wide, r.height / tall);

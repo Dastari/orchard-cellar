@@ -4,7 +4,7 @@ import type { UiLabSpecimen } from '../registry.js';
 
 /** The frame every Studio tool stands in: a strip on top, the jobs on the left, a shelf at the foot, and the thing being made in the middle. */
 export const studioFrameSpecimen: UiLabSpecimen = {
-  id: 'studio-frame', title: 'Studio frame', district: 'patterns', size: { width: 560, height: 320 }, matrix: { job: ['ground', 'check'] },
+  id: 'studio-frame', title: 'Studio frame', district: 'playground', size: { width: 560, height: 320 }, matrix: { job: ['ground', 'check'] },
   build(ui, props, mock) {
     const { studio } = ui, job = String(props['job'] ?? 'ground'), press = (id: string) => () => mock.activate(id);
     const ground = () => { const asset = mock.assets?.get('tile_cf_grass'), frame = asset && selectAtlasFrame(asset.metadata, 'base', 0); return asset && frame ? { image: asset.image, frame } : undefined; };

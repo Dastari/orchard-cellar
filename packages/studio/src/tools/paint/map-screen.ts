@@ -1,5 +1,7 @@
 import type { MapDocumentV3, MapObjectInstance, MapPoint, MapPrefabDocumentV2 } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource } from '@orchard/ui/studio';
+import type { TerrainArray } from '@orchard/engine/terrain';
+import type { MapEditorController } from '../map/editor-controller.js';
 import type { MapEditorModel } from '../map/model.js';
 import { MapEditorRenderer } from '../map/editor-renderer.js';
 import type { TerrainAuthoringPalette } from '../map/terrain-authoring-palette.js';
@@ -48,7 +50,7 @@ export class MapScreen {
   places(): typeof PLACES { return PLACES; }
   things(): readonly Thing[] { const { prefabs } = this.session.document; if (this.#things?.document !== prefabs) this.#things = { document: prefabs, things: mapThings(this.session.document) }; return this.#things.things; }
   job(id: MapJob): void { this.selected = null; this.curtain = id === 'compare' ? .5 : null; if (this.panel === 'things' && id !== 'things') this.panel = null; if (id === 'walls' && !this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = this.things().find(thing => thing.joins)?.prefab ?? null; if (id === 'things' && this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = null; this.session.chooseJob(id); if (id === 'check' && this.session.survey === null) this.session.runCheck(); }
-  togglePanel(panel: Exclude<MapPanel, null>): void { this.panel = this.panel === panel ? null : panel; this.app.refresh(); }
+  togglePanel(panel: Exclude<MapPanel, null>): void { this.panel = this.panel === panel ? null : panel; if (this.panel === 'publish') this.session.news = null; this.app.refresh(); }
   chooseThing(prefab: MapPrefabDocumentV2): void { this.session.chooseJob(prefab.tags.includes('studio.smart-family') ? 'walls' : 'things'); this.session.thing = prefab; this.panel = null; this.app.refresh(); }
   goTo(tile: MapPoint, zoom?: number): void {
     const { controller } = this.session, view = controller.snapshot(), next = zoom ?? view.camera.zoom, width = this.#bounds.width || 1200, height = this.#bounds.height || 600;
@@ -126,7 +128,7 @@ export class MapScreen {
     controller.setViewport(bounds); if (!this.#framed) this.goTo(PLACES[0]!.at, 2);
     const { camera } = controller.snapshot(), document = session.document, terrain = renderer.inspectionTerrain(model.terrainIdentity());
     app.controller.liveAdapter()?.setMapViewport?.({ spaceId: 0, mapWidthTiles: document.width, mapHeightTiles: document.height, cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom, viewportWidth: bounds.width, viewportHeight: bounds.height });
-    renderer.draw(context, this.#modelWithGhost(), controller, this.grid, app.art);
+    renderer.draw(context, this.#modelWithGhost(), session.stroke ? this.#withoutMoving(controller.snapshot(), true) : controller, this.grid, app.art);
     const view: PaintView = { viewport: bounds, camera, terrain }, pulse = .5 + .5 * Math.sin(now / 260);
     if (this.curtain !== null) { this.#renderLive(context, bounds); return; }
     const stroke = session.stroke;
@@ -187,7 +189,12 @@ export class MapScreen {
   }
   drawStill(context: CanvasRenderingContext2D, viewport: UiRect, at: MapPoint, zoom: number): void {
     const { session, app } = this, snapshot = { ...session.controller.snapshot(), viewport, camera: { x: Math.round(at.tileX * 16 - viewport.width / 2 / zoom), y: Math.round(at.tileY * 16 - viewport.height / 2 / zoom), zoom } };
-    session.renderer.draw(context, session.model, { snapshot: () => snapshot, liveMarkers: () => session.standing(session.controller.liveMarkers()), adoptPickingTerrain: () => undefined } as never, false, app.art!);
+    session.renderer.draw(context, session.model, this.#withoutMoving(snapshot), false, app.art!);
+  }
+  /** What the picture asks the controller for, without the trees that the stroke will move. */
+  #withoutMoving(snapshot: ReturnType<MapEditorController['snapshot']>, picking = false): MapEditorController {
+    const { controller } = this.session, markers = this.session.standing(controller.liveMarkers());
+    return { snapshot: () => snapshot, liveMarkers: () => markers, adoptPickingTerrain: (identity: object, terrain: TerrainArray) => { if (picking) controller.adoptPickingTerrain(identity, terrain); } } as never;
   }
 
   // ---------- the page ----------

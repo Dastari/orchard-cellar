@@ -36,7 +36,7 @@ export class StudioFrameApp {
 
   constructor(readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController, scale?: UiScale) {
     this.root = new UiRoot({ scale: scale ?? (window.innerHeight >= 1500 ? 3 : 2), label: 'Cellar Studio' });
-    this.pictures = new StudioPictures(() => this.refresh(), () => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null);
+    this.pictures = new StudioPictures(() => this.refresh(), () => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.registry);
     this.talk = new TalkScreen(this); this.finder = new StudioFinder(this);
   }
   mount(): void {

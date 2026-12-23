@@ -3,8 +3,8 @@ import { TILE_SIZE_FIXED, type MapDocumentV3, type WildRow } from '@orchard/sim'
 
 /** Room around a change: a chest beyond a new river may have lost its way out. */
 const ROOM = 16, CELL = 32, CHUNK = 16;
-/** What the world does not show to Studio, in words. The gate stays shut until somebody has looked at these too. */
-const UNSEEN: Partial<Record<MapChangeTable, string>> = { player_spawn: 'wake-up places', crop_patch: 'old crop patches' };
+/** What the world does not show to Studio, in words. Chests are read as placed things; the old table of chests is the world's to check. The gate stays shut until somebody has looked at these too. */
+const UNSEEN: Partial<Record<MapChangeTable, string>> = { player_spawn: 'wake-up places', crop_patch: 'old crops', world_chest: 'old chests' };
 
 export interface Belongings {
   /** `clear` is the only one that opens the gate. */
