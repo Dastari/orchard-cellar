@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PAIRS, proof } from './ground/meet-proof.mjs';
-import { LAND_GROUNDS, LAND_NAMES, LAND_PATHS, LAND_TABLE, LAND_WATERS, meetLands, tileLand } from './index.js';
+import { LAND_GROUNDS, LAND_NAMES, LAND_PATHS, LAND_TABLE, LAND_WATERS, meetLands, settledLand, tileLand } from './index.js';
 
 describe('table of lands', () => {
   it('names only grounds, waters and paths the painter knows', () => {
@@ -48,6 +48,44 @@ describe('lands that meet', () => {
     [1 / 12, 3 / 12, 5 / 12, 7 / 12, 9 / 12, 11 / 12].forEach((asked, i) => expect(Math.abs(across[i]! - asked)).toBeLessThan(0.08));
   });
 
+  it('leaves no land alone on a single tile of a belt, but keeps one that was set by hand', () => {
+    const side = 60, met = meetLands({ land: x => x < side / 2 ? 'swamp' : 'snow', belt: () => 8 });
+    const lone = (of: (x: number, y: number) => string): number => {
+      let count = 0;
+      for (let y = 0; y < 400; y++) for (let x = side / 2 - 4; x < side / 2 + 4; x++) {
+        if ([[0, -1], [1, 0], [0, 1], [-1, 0]].every(([a, b]) => of(x + a!, y + b!) !== of(x, y))) count++;
+      }
+      return count;
+    };
+    expect(lone((x, y) => tileLand(met.mix(x, y), x, y))).toBeGreaterThan(20);
+    expect(lone((x, y) => met.tile(x, y).land)).toBeLessThan(3);
+    const spot = meetLands({ land: (x, y) => x === 3 && y === 3 ? 'snow' : 'swamp', belt: () => 0 });
+    expect([spot.tile(3, 3).land, spot.tile(2, 3).land]).toEqual(['snow', 'swamp']);
+  });
+
+  it('lets lava make its own bank in every land', () => {
+    const lava = (x: number, y: number): boolean => x === 5 && y < 6 || x === 6 && y === 6;
+    for (const land of LAND_NAMES) {
+      const met = meetLands({ land: () => land, water: (x, y) => lava(x, y) ? 'lava' : null });
+      for (let y = 0; y < 9; y++) for (let x = 2; x < 10; x++) {
+        const near = [-1, 0, 1].some(a => [-1, 0, 1].some(b => lava(x + a, y + b)));
+        expect(met.tile(x, y).ground === 'lavarock', `${land} ${x},${y}`).toBe(near);
+      }
+    }
+  });
+
+  it('carries a ground that the map sets over the border', () => {
+    const met = meetLands({ land: x => x < 0 ? 'green' : 'desert', ground: x => x < 0 ? 'dry' : 'desert' }), seen = new Set<string>();
+    let over = 0;
+    for (let y = 0; y < 60; y++) for (let x = -6; x < 6; x++) {
+      const tile = met.tile(x, y);
+      seen.add(`${tile.land} ${tile.ground}`);
+      if ((tile.land === 'green') !== x < 0) over++;
+    }
+    expect([...seen].sort()).toEqual(['desert desert', 'green dry']);
+    expect(over).toBeGreaterThan(30);
+  });
+
   it('gives the same answer whoever asks, and keeps what was set by hand', () => {
     const map = { land: (x: number, y: number) => (x + y) % 9 < 4 ? 'swamp' : 'desert', ground: (x: number) => x === 3 ? 'gravel' : null, path: (_x: number, y: number) => y === 2 ? 'brick' : y === 4 ? 'green.paved' : null };
     const a = meetLands(map), b = meetLands(map), tiles = Array.from({ length: 144 }, (_, i) => [i % 12, Math.floor(i / 12)] as const);
@@ -55,7 +93,7 @@ describe('lands that meet', () => {
     expect(second).toEqual(first);
     first.forEach((tile, i) => {
       const [x, y] = tiles[i]!;
-      expect(tileLand([...a.mix(x, y)].reverse(), x, y)).toBe(tile.land);
+      expect(settledLand((u, v) => [...a.mix(u, v)].reverse(), x, y)).toBe(tile.land);
       if (x === 3 && tile.land === map.land(x, y)) expect(tile.ground).toBe('gravel');
       if (y === 2) expect(['swamp.brick', 'desert.brick']).toContain(tile.path);
       if (y === 4) expect(tile.path).toBe('green.paved');

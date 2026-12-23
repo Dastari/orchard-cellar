@@ -41,6 +41,22 @@ describe.each(spaces)('walking in $id', space => {
     }
   });
 });
+describe('doors and stairs of planned rooms', () => {
+  const checks = new Map(spaces.map(space => [space.id as string, roomCheck(registry, space.spaceId, pictures)]));
+  const portals = [...registry.spaces.values()].flatMap(space => space.portals ?? []);
+  it('can be used from open floor right in front of them, and lead to open floor', () => {
+    for (const { portalKind, fromSpace, fromTileX, fromTileY, toSpace, toTileX, toTileY } of portals) {
+      const from = checks.get(fromSpace), to = checks.get(toSpace);
+      // The game asks for a step within one tile. On the tile itself or the one below, there has to be room for more than one place.
+      if (from !== undefined) expect(Array.from({ length: 512 }, (_, at) => from.place[(fromTileY * 16 + (at >> 4)) * from.size + fromTileX * 16 + at % 16]).filter(place => place === PLACE.reached).length, `${portalKind} in ${fromSpace}`).toBeGreaterThan(100);
+      if (to !== undefined) expect(to.place[(toTileY * 16 + 8) * to.size + toTileX * 16 + 8], `${portalKind} to ${toSpace}`).toBe(PLACE.reached);
+    }
+  });
+  it('lead back to where they came from, so that every floor can be left', () => {
+    const between = (from: string, to: string) => portals.filter(portal => portal.fromSpace === from && portal.toSpace === to).length;
+    for (const { portalKind, fromSpace, toSpace } of portals) if (checks.has(fromSpace) || checks.has(toSpace)) expect(between(toSpace, fromSpace), `${portalKind} from ${fromSpace}`).toBe(between(fromSpace, toSpace));
+  });
+});
 describe('furniture of planned rooms', () => {
   it('stands on the same ground in its own row and in object-bounds.json', () => {
     for (const { id, components: { sprite, furniture } } of registry.objects.values()) {

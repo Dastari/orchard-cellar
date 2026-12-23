@@ -39,8 +39,18 @@
     "native-island-publication.ts",
     "main-island/apply.ts",
     "main-island.test.ts",
+    "main-island/places.ts",
+    "main-island/place.ts",
+    "main-island-places.test.ts",
+    "main-island/plants.ts",
+    "main-island-plants.test.ts",
     "cinderwake/apply.ts",
     "cinderwake/cliff-art.ts",
-    "cinderwake-cliffs.test.ts"
+    "cinderwake-cliffs.test.ts",
+    "cinderwake-pieces.test.ts",
+    "boat-ways.ts",
+    "boat-ways.test.ts",
+    "willowharbour-village/hero.ts",
+    "willowharbour-heroes.test.ts"
   ]
 }

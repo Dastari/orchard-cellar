@@ -188,6 +188,8 @@ export interface MapObjectRenderOptions {
   readonly scale: number;
   readonly timeMs: number;
   readonly visible: (worldX: number, worldY: number) => boolean;
+  /** Objects of the map that something else shows now. */
+  readonly replaced?: (assetName: string, tileX: number, tileY: number) => boolean;
   readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
 }
 
@@ -544,6 +546,7 @@ export function enqueueMapObjects(
   let count = 0;
   for (const stamp of candidates) {
     const { worldX, worldFootY, object } = stamp;
+    if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY)) continue;
     const connection = connections.get(object.id);
     if (!cullBeforeEnqueue || connection !== undefined) {
       if (!options.visible(worldX, worldFootY)) continue;
@@ -847,6 +850,8 @@ export function mapObjectPointLights(
   authorityTick: bigint,
   materializedStreetlamps = false,
   visibleBounds?: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+  /** The time of day, which an administrator can move away from the authority clock. */
+  calendarTick = authorityTick,
 ): MapObjectPointLight[] {
   if (!records) return [];
   const index = mapLightingIndex(records, registry);
@@ -865,8 +870,9 @@ export function mapObjectPointLights(
   if (candidates.length === 0) return [];
   const lights: MapObjectPointLight[] = [];
   const timeMs = Number(authorityTick % 1_000_000n) * 50;
+  const lampsLit = streetlampState('{}', calendarTick).lit;
   for (const source of candidates) {
-    if (source.lamp && (!streetlampState('{}', authorityTick).lit
+    if (source.lamp && (!lampsLit
       || (materializedStreetlamps && source.placement.assetName === STREETLAMP_ASSET))) continue;
     const { asset, visual, seed, kind, x, y, placement, object, scale } = source;
     let component = source.component;

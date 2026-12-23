@@ -201,26 +201,6 @@ export const quayArt = [
     ],
   ),
   asset(
-    "prop_cf_quay_freight",
-    rows(`
-.aaaaaaaaaaaaaa.
-anoooooooooooona
-annmmmmmmmmmmnma
-anmmmmmmmmmmmmma
-aooooooooooooona
-alnnnnnnnnnnnnla
-anollllllllnnnla
-anommlmmlmnnmnla
-anolmlmlmnnlmnla
-anommlmlnnllmnla
-anolmlmnnmmlmnla
-anommlnnlmllmnla
-anolmnnmlmmlmnla
-annnnnnnnnnnnnla
-alllllllllllllla
-.aaaaaaaaaaaaaa.`),
-  ),
-  asset(
     "prop_cf_quay_sedge",
     rows(`
 ................

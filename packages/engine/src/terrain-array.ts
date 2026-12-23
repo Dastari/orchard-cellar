@@ -62,6 +62,10 @@ export interface TerrainArray {
    * `terrainIndexAt(terrain, tileX, tileY)`. Only non-contour exact parts are read here;
    * contour parts arrive through `terrainOverrides`. Absent on pre-parts maps. */
   readonly cellParts?: ReadonlyMap<number, readonly import('@orchard/sim').CellPart[]>;
+  /** Finished pictures of the ground, one for each painted square of 16 x 16 tiles, by `terrainPictureKey` (ground-pictures.ts). */
+  readonly groundPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
+  /** Finished pictures of the cliffs, by square of the screen grid: height l is drawn l rows further north (wall-pictures.ts). */
+  readonly wallPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
   /** Visual-only authored farmland from MapDocument features. This dry mask is
    * deliberately separate from authority-backed world soil and crop state. */
   readonly authoredFarmland?: Uint8Array;

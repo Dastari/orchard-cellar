@@ -452,6 +452,11 @@ export class OverworldConnection {
     // revision may stand in for the server) must pass through, or chunk collision never serves.
     return this.chunkRuntime === undefined ? 'not_on' : this.chunkRuntime.authorityGate();
   }
+  /** A picture of painted ground from the world, while the origin does not have it yet. */
+  readTerrainPicture(contentHash: string): Promise<Uint8Array> {
+    const connection = this.connection;
+    return connection === null ? Promise.reject(new Error('terrain_picture_connection_unavailable')) : connection.procedures.readTerrainPicture({ contentHash }).then(bytes => Uint8Array.from(bytes));
+  }
   private chunkRuntimeSource(): ChunkRuntimeSource {
     // Static world S6: the client no longer receives the whole live map document, so only the
     // content can be compared with the publication (the server reports a map lag itself, SW-D2).
@@ -1848,7 +1853,8 @@ export class OverworldConnection {
     const activeRegionKey = `${this.subscribedSpaceId}:${this.region[0]},${this.region[1]},${this.subscribedRadius.x},${this.subscribedRadius.y}:${this.subscribedSpaceDefinitionKey}`;
     this.subscribeCellarExcavations(connection, spaceId, definition?.generator === 'cellar');
     if (this.pendingRegion !== null || (activeRegionKey === regionKey && this.regionSubscription !== null)) return;
-    if (!force && this.regionSubscription !== null
+    // On another floor of the same house the numbers of the tiles may be nearly the same.
+    if (!force && this.regionSubscription !== null && this.subscribedSpaceId === spaceId
       && !outsideRegionCenterDeadband(this.subscribedCenterTiles, centerTiles[0], centerTiles[1])) return;
     this.pendingRegion = regionKey;
     const bounds = subscriptionChunkBounds(chunkX, chunkY, radius, definition?.sizeTiles ?? SURVIVAL_WORLD_SIZE);

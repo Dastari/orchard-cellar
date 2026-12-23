@@ -472,6 +472,7 @@
       "buy": 1500,
       "sell": 70
     },
+    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 20
@@ -566,7 +567,8 @@
     "economy": {
       "buy": 180,
       "sell": 8
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:basalt",
@@ -828,7 +830,8 @@
     "economy": {
       "buy": null,
       "sell": 5
-    }
+    },
+    "containerSize": "vehicle"
   },
   {
     "id": "item:bob_fast_strawberry_seeds",
@@ -2111,7 +2114,8 @@
     "economy": {
       "buy": 160,
       "sell": 6
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:chitin",
@@ -4888,7 +4892,8 @@
     "economy": {
       "buy": 170,
       "sell": 7
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_bookshelf_plan",
@@ -5168,7 +5173,8 @@
     "economy": {
       "buy": 210,
       "sell": 13
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_chest_plan",
@@ -5392,7 +5398,8 @@
     "economy": {
       "buy": 250,
       "sell": 14
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_cupboard_plan",
@@ -7563,6 +7570,66 @@
     }
   },
   {
+    "id": "item:furniture_tower_black_candles",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Black Candles",
+    "icon": {
+      "asset": "prop_tower_black_candles"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_tower_bone_heap",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Heap of Bones",
+    "icon": {
+      "asset": "prop_tower_bone_heap"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_tower_bone_orrery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bone Orrery",
+    "icon": {
+      "asset": "prop_tower_bone_orrery"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 301
+    }
+  },
+  {
     "id": "item:furniture_tower_bookcase",
     "kind": "item",
     "schemaVersion": 1,
@@ -7580,7 +7647,8 @@
     "economy": {
       "buy": null,
       "sell": 19
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_tower_bookcase_narrow",
@@ -7600,7 +7668,8 @@
     "economy": {
       "buy": null,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_tower_bottle_case",
@@ -7620,6 +7689,27 @@
     "economy": {
       "buy": null,
       "sell": 21
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_tower_brazier",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Skull Brazier",
+    "icon": {
+      "asset": "prop_tower_brazier"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 308
     }
   },
   {
@@ -7663,6 +7753,26 @@
     }
   },
   {
+    "id": "item:furniture_tower_chains",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hanging Chains",
+    "icon": {
+      "asset": "icon_tower_chains"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 170
+    }
+  },
+  {
     "id": "item:furniture_tower_chair_down",
     "kind": "item",
     "schemaVersion": 1,
@@ -7703,6 +7813,46 @@
     }
   },
   {
+    "id": "item:furniture_tower_coffin_open",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Open Coffin",
+    "icon": {
+      "asset": "prop_tower_coffin_open"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:furniture_tower_coffin_standing",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Standing Coffin",
+    "icon": {
+      "asset": "prop_tower_coffin_standing"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
     "id": "item:furniture_tower_crystal_cluster",
     "kind": "item",
     "schemaVersion": 1,
@@ -7740,6 +7890,46 @@
     "economy": {
       "buy": null,
       "sell": 118
+    }
+  },
+  {
+    "id": "item:furniture_tower_dead_plant",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dead Plant",
+    "icon": {
+      "asset": "prop_tower_dead_plant"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_tower_desk_cloth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Black Desk Cloth",
+    "icon": {
+      "asset": "prop_tower_desk_cloth"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 87
     }
   },
   {
@@ -7843,6 +8033,26 @@
     }
   },
   {
+    "id": "item:furniture_tower_grave_altar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grave Altar",
+    "icon": {
+      "asset": "prop_tower_grave_altar"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 33
+    }
+  },
+  {
     "id": "item:furniture_tower_guild_desk",
     "kind": "item",
     "schemaVersion": 1,
@@ -7880,6 +8090,26 @@
     "economy": {
       "buy": null,
       "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tower_hourglass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Hourglass",
+    "icon": {
+      "asset": "prop_tower_hourglass"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 157
     }
   },
   {
@@ -8020,6 +8250,26 @@
     "economy": {
       "buy": null,
       "sell": 76
+    }
+  },
+  {
+    "id": "item:furniture_tower_pale_portrait",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pale Portrait",
+    "icon": {
+      "asset": "prop_tower_pale_portrait"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
     }
   },
   {
@@ -8203,6 +8453,46 @@
     }
   },
   {
+    "id": "item:furniture_tower_raven",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven on a Perch",
+    "icon": {
+      "asset": "icon_tower_raven"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:furniture_tower_reading_ribs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rib Lectern",
+    "icon": {
+      "asset": "prop_tower_reading_ribs"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 59
+    }
+  },
+  {
     "id": "item:furniture_tower_reading_table",
     "kind": "item",
     "schemaVersion": 1,
@@ -8240,6 +8530,26 @@
     "economy": {
       "buy": null,
       "sell": 170
+    }
+  },
+  {
+    "id": "item:furniture_tower_rune_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rune Stone",
+    "icon": {
+      "asset": "prop_tower_rune_stone"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 46
     }
   },
   {
@@ -8300,6 +8610,27 @@
     "economy": {
       "buy": null,
       "sell": 19
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_tower_shroud_statue",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shrouded Statue",
+    "icon": {
+      "asset": "prop_tower_shroud_statue"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 85
     }
   },
   {
@@ -8323,6 +8654,46 @@
     }
   },
   {
+    "id": "item:furniture_tower_skull_niche",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wall of Skulls",
+    "icon": {
+      "asset": "prop_tower_skull_niche"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_tower_soul_jar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Soul Jar",
+    "icon": {
+      "asset": "prop_tower_soul_jar"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 106
+    }
+  },
+  {
     "id": "item:furniture_tower_specimen_jars",
     "kind": "item",
     "schemaVersion": 1,
@@ -8340,7 +8711,8 @@
     "economy": {
       "buy": null,
       "sell": 13
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_tower_star_chart",
@@ -8460,6 +8832,86 @@
     "economy": {
       "buy": null,
       "sell": 132
+    }
+  },
+  {
+    "id": "item:furniture_tower_torn_banner",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Torn Banner",
+    "icon": {
+      "asset": "prop_tower_torn_banner"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 46
+    }
+  },
+  {
+    "id": "item:furniture_tower_wall_roots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Roots in the Wall",
+    "icon": {
+      "asset": "icon_tower_wall_roots"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tower_web_left",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cobweb, Left Corner",
+    "icon": {
+      "asset": "prop_tower_web_left"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tower_web_right",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cobweb, Right Corner",
+    "icon": {
+      "asset": "prop_tower_web_right"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -8744,7 +9196,8 @@
     "economy": {
       "buy": 270,
       "sell": 7
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_bookcase_plan",
@@ -8800,7 +9253,8 @@
     "economy": {
       "buy": 290,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_cabinet_plan",
@@ -11264,7 +11718,8 @@
     "economy": {
       "buy": 350,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_wardrobe_plan",
@@ -17797,7 +18252,8 @@
     "economy": {
       "buy": null,
       "sell": 5
-    }
+    },
+    "containerSize": "vehicle"
   },
   {
     "id": "item:orchard_tea",
@@ -20237,6 +20693,7 @@
       "buy": null,
       "sell": 32
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 4
@@ -20276,6 +20733,7 @@
       "buy": null,
       "sell": 372
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 22
@@ -20307,6 +20765,7 @@
       "buy": null,
       "sell": 195
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 14
@@ -23458,6 +23917,52 @@
     }
   },
   {
+    "id": "item:tower_bone_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Bones and Black Candles",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 900,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_black_candles",
+              "recipe:furniture_tower_bone_heap",
+              "recipe:furniture_tower_bone_orrery",
+              "recipe:furniture_tower_brazier",
+              "recipe:furniture_tower_dead_plant",
+              "recipe:furniture_tower_grave_altar",
+              "recipe:furniture_tower_raven",
+              "recipe:furniture_tower_reading_ribs",
+              "recipe:furniture_tower_rune_stone",
+              "recipe:furniture_tower_skull_niche",
+              "recipe:furniture_tower_soul_jar"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:tower_enchanting_plans",
     "kind": "item",
     "schemaVersion": 1,
@@ -23574,6 +24079,52 @@
               "recipe:furniture_tower_potted_fern",
               "recipe:furniture_tower_specimen_jars",
               "recipe:furniture_tower_still"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:tower_silent_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Silent Hall",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 700,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_chains",
+              "recipe:furniture_tower_coffin_open",
+              "recipe:furniture_tower_coffin_standing",
+              "recipe:furniture_tower_desk_cloth",
+              "recipe:furniture_tower_hourglass",
+              "recipe:furniture_tower_pale_portrait",
+              "recipe:furniture_tower_shroud_statue",
+              "recipe:furniture_tower_torn_banner",
+              "recipe:furniture_tower_wall_roots",
+              "recipe:furniture_tower_web_left",
+              "recipe:furniture_tower_web_right"
             ]
           },
           {
@@ -23736,6 +24287,7 @@
       "buy": null,
       "sell": 185
     },
+    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 32

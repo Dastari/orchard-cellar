@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMapEdit, createEmptyMapDocument, SURVIVAL_BIOMES, type MapCellPatch, type MapDocumentV2, type MapEditCommand } from '@orchard/sim';
 import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, sliceWorldChunkChannel, WORLD_CHUNK_STRIDE, type ChunkArray, type WorldChunk, type WorldChunkManifest, type WorldChunkRecord } from '@orchard/sim/world-chunk';
+import { terrainPictureRecord } from '@orchard/sim/terrain-pictures';
 import {
   buildChunkTerrainWindow, CHUNK_WINDOW_MARGIN_TILES, chunkWindowForView, chunkWindowPinBounds, chunkWindowTileBounds,
   chunkWindowReuseSource, chunkWindowTileReuse, ChunkTerrainWindowTracker, type ChunkTerrainWindow, type ChunkWindowStore,
@@ -105,6 +106,16 @@ describe('chunk render window (static world S4c)', () => {
     const { terrain } = buildChunkTerrainWindow(store, { cx: 1, cy: 1, columns: 3, rows: 1 });
     const row = [...new Array(64).fill('sand'), ...new Array(64).fill('water'), ...new Array(64).fill('grass')];
     expect(terrain.authoredSurfaces).toEqual(Array.from({ length: 64 }, () => row).flat());
+  });
+
+  it('tells painted ground from painted cliffs, and leaves out what it cannot read', () => {
+    const picture = (painter: string, squareX: number) => terrainPictureRecord({ squareX, squareY: 4, painter, version: 1, key: painter, density: 32,
+      images: [{ hash: 'a'.repeat(64), byteLength: 9, width: 512, height: 32 }], pieces: [{ layer: 'cap', level: 1, x: 0, y: 0, w: 1, h: 1, sheetX: 0, sheetY: 0 }] }, 0);
+    const later = picture('wall', 6), records = [picture('ground', 4), picture('wall', 4), picture('wall', 5), { ...later, value: { ...(later.value as object), schema: 2 } }, picture('clouds', 7)];
+    const store = source(manifest, new Map([...chunks].map(([key, chunk]) => [key, key === '1:1' ? { ...chunk, records } : chunk])));
+    const { terrain } = buildChunkTerrainWindow(store, { cx: 1, cy: 1, columns: 1, rows: 1 });
+    expect([[...terrain.groundPictures!.keys()], [...terrain.wallPictures!.keys()]]).toEqual([['4,4'], ['4,4', '5,4']]);
+    expect(buildChunkTerrainWindow(store, { cx: 2, cy: 1, columns: 1, rows: 1 }).terrain.wallPictures).toBeUndefined();
   });
 
   it('chooses a 5 x 5 window around the view, clamped to the map, with hysteresis and a capped pin', () => {

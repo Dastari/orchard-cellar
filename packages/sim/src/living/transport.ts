@@ -3,6 +3,7 @@
 // Preserves lot identity, quantities, ownership, capacity, cancellation,
 // recovery, blocked-road / full-destination handling, and reconnect replay.
 
+import { isSingleCopy } from "../item-containers.js";
 import { cargoChanges, cargoContainer, type CargoCell, type ShipCargo } from "../ship-cargo.js";
 import type { StoredStackCodec } from "../sparse-containers.js";
 import { TOPSIDE_SPACE_ID } from "../spaces.js";
@@ -276,7 +277,7 @@ export function loadLotIntoShipCargo(
     if (
       !slot ||
       slot.itemKind !== itemKind ||
-      slot.gear !== undefined ||
+      isSingleCopy(slot) ||
       slot.durability !== template.durability ||
       slot.lit !== template.lit ||
       slot.quantity >= maxStack
@@ -316,7 +317,7 @@ export function unloadLotFromShipCargo(
 
   let available = 0;
   for (const slot of slots) {
-    if (slot && slot.itemKind === itemKind && slot.gear === undefined) {
+    if (slot && slot.itemKind === itemKind && !isSingleCopy(slot)) {
       available += slot.quantity;
     }
   }
@@ -325,7 +326,7 @@ export function unloadLotFromShipCargo(
   let remaining = quantity;
   for (let i = slots.length - 1; i >= 0 && remaining > 0; i--) {
     const slot = slots[i];
-    if (!slot || slot.itemKind !== itemKind || slot.gear !== undefined) continue;
+    if (!slot || slot.itemKind !== itemKind || isSingleCopy(slot)) continue;
     const take = Math.min(remaining, slot.quantity);
     slot.quantity -= take;
     remaining -= take;

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { bootstrapContentRegistry } from '@orchard/sim';
 import { compileEmissiveFrames } from './emissive.js';
 import type { AssetSource, PaletteSource } from './types.js';
 const palette: PaletteSource = { name: 'test', colors: {}, markerDefaults: {} };
@@ -11,5 +13,11 @@ describe('authored flame emission', () => {
     const ordinary = { ...asset }; delete ordinary.emissiveColors;
     expect(compileEmissiveFrames(ordinary, palette)).toBeUndefined();
     expect(() => compileEmissiveFrames({ ...asset, emissiveColors: ['orange'] }, palette)).toThrow('emissiveColors');
+  });
+  it('gives every piece that has styles a light of its own where its drawing shines', () => {
+    // Without one the game lets it flicker like a torch, orange in every style.
+    const dark = [...bootstrapContentRegistry().objects.values()].filter(({ components: { states, light, sprite } }) => states?.style !== undefined && light === undefined && sprite !== undefined
+      && (JSON.parse(readFileSync(new URL(`../../../assets/props/${sprite.asset}.sprite.json`, import.meta.url), 'utf8')) as AssetSource).emissiveColors !== undefined);
+    expect(dark.map(({ id }) => id)).toEqual([]);
   });
 });

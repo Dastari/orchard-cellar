@@ -1,5 +1,6 @@
 import { sightCircle } from './exploration.js';
 import { nightEyesSky } from './explorer-presentation.js';
+import { calendarTickForSnapshot } from './content/timing-clock.js';
 import {projectPointLightToTerrain} from '@orchard/engine/light-projection';
 import {activeHearthLobbyDefinition} from '@orchard/sim';
 import {hearthLobbyOutsideDoor} from '@orchard/engine/hearth-lobby-scene';
@@ -12,6 +13,7 @@ import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type UnifiedLightReceiver
 import { terrainLevelsOver } from '@orchard/engine/terrain-cutaway';
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
 import { enqueueMapObjects } from '@orchard/engine/map-object-presentation';
+import { underPaintedFall } from '@orchard/engine/wall-pictures';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
 import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
@@ -134,9 +136,11 @@ function buildPrepareGameplayPainter(input: Inputs) {
       cameraY,
       scale,
       timeMs: weatherVisualTick * AUTHORITY_TICK_MS,
+      calendarTick: calendarTickForSnapshot(snapshot),
       materializedStreetlamps: true,
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
+      replaced: (assetName, tileX, tileY) => underPaintedFall(terrain, assetName, tileX, tileY),
       enqueue: (worldX, worldFootY, item) => enqueueWorldDepth(worldX, worldFootY, item),
     });
   }

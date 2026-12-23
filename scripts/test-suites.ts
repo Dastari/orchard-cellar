@@ -34,6 +34,8 @@ export const NIGHTLY_TESTS = [
   'scripts/world-chunk-document-round-trip.test.ts',
   'scripts/world-chunk-document-idempotence.test.ts',
   'packages/studio/src/world-chunks/publication-materialize.test.ts',
+  'packages/terrain-painter/src/rock-meets-2.test.ts',
+  'packages/terrain-painter/src/rock-meets-3.test.ts',
 ] as const;
 
 /** Left out of CI, which has no licensed vendor sheets (ORCHARD_TEST_LICENSED_ART=0). */

@@ -15,7 +15,7 @@ const { registry } = buildContentRegistry(definitions.map(entry => ({ id: entry.
 const root = new UiRoot({ scale: scale === 1 || scale === 3 ? scale : 2, label: 'Quests' }), session = new TalkSession(createItemsTool({ access: 'write', head: createItemsContentHeadSnapshot(definitions, 1n), kinds: ['npc', 'dialogue', 'quest', 'place'], createPublishAdapter: () => ({ publishContentChangeSet: () => Promise.reject(new Error('content_publish_unavailable')), restoreContentRevision: () => Promise.reject(new Error('content_restore_unavailable')) }) }), () => refresh());
 let mounted: UiElement | null = null, waits = false, down = false;
 const places = [{ name: 'Willowharbour', at: { tileX: 148, tileY: 398 }, words: 'The harbour town' }, { name: 'Lighthouse', at: { tileX: 201, tileY: 384 }, words: 'The east quay' }];
-const app = { root, registry, pictures: new StudioPictures(() => refresh(), () => null, () => registry), map: { places: () => places }, refresh: () => refresh() } as unknown as StudioFrameApp;
+const app = { root, registry, pictures: new StudioPictures(() => refresh(), () => root.invalidate(), () => null, () => registry), map: { places: () => places }, refresh: () => refresh() } as unknown as StudioFrameApp;
 class TrialQuests extends QuestScreen { override get session(): TalkSession { return session; } override get writable(): boolean { return true; } }
 const quests = new TrialQuests(app);
 function band(): UiElement {

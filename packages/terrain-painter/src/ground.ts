@@ -64,8 +64,8 @@ function read({ x0, y0, kind, quiet, level }: GroundSquareInput): Seen {
 }
 
 /** A square whose heights all look alike has the name it would have on flat land. */
-const nameOf = (x0: number, y0: number, { views, from }: Seen): string => fnv([
-  VERSION, x0, y0,
+const nameOf = (x0: number, y0: number, { views, from }: Seen, version = VERSION): string => fnv([
+  version, x0, y0,
   ...views.flatMap(view => view.kinds.flatMap((name, i) => [...[...name].map(letter => letter.charCodeAt(0)), view.quiets[i] ? 1 : 0])),
   ...(views.length > 1 ? from : []),
 ]);
@@ -74,10 +74,13 @@ const nameOf = (x0: number, y0: number, { views, from }: Seen): string => fnv([
 const onlyWater = ({ views }: Seen): boolean => views.every(({ kinds }) => kinds.every((name, i) => WATER.has(name)
   || i % WIDE < NEAR - 1 || i % WIDE > NEAR + SIDE || Math.floor(i / WIDE) < NEAR - 1 || Math.floor(i / WIDE) > NEAR + SIDE));
 
-/** Name of the finished picture of a square, null when it is open water. Costs next to nothing beside painting. */
-export function groundSquareKey(input: GroundSquareInput): string | null {
+/**
+ * Name of the finished picture of a square, null when it is open water. Costs next to nothing beside painting. With the `version` of an older picture it
+ * is the name that painter gave, so that somebody can ask whether the map under the picture is still the same.
+ */
+export function groundSquareKey(input: GroundSquareInput, version = VERSION): string | null {
   const seen = read(input);
-  return onlyWater(seen) ? null : nameOf(input.x0, input.y0, seen);
+  return onlyWater(seen) ? null : nameOf(input.x0, input.y0, seen, version);
 }
 
 export interface PaintedGround extends PackedSquare {

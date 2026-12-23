@@ -299,6 +299,7 @@ function stepCharge(moment: SpellMoment): void {
   const flight = flightTicks ?? (numbers.speed ? Math.max(1, Math.ceil(distance(aimed, aim) / (numbers.speed * U))) : 0);
   const impact = tick + BigInt(flight);
   casts.id.update({ ...aimed, release: tick, impact, expires: impact + BigInt(stayTicks), power, cells });
+  s.spellWasCast(ctx, cast.owner, cast.spell, tick);
 }
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;
