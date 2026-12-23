@@ -3,7 +3,7 @@ import { FARM_BLOCK as B, farmKindAt, farmCliffFoot, farmEdgeSides, farmLand, fa
 import { drawnIsland, liveIsland, northStair } from './farm-land-island.fixture.js';
 import { hash2 } from './farm-land-noise.js';
 import { FARM_LAND_BIOMES, farmLandRule } from './farm-land-rules.js';
-import { FARM_PLOT, farmBuildRefusal, farmPieces, farmPlotAt } from './farm-land-plots.js';
+import { FARM_PLOT, farmBuildRefusal, farmPieces, farmPlotRefusal } from './farm-land-plots.js';
 import { readFarmLand, writeFarmLand } from './farm-land-record.js';
 import { rampPlacementFindings } from './terrain-elevation.js';
 
@@ -19,7 +19,7 @@ const strewn = (wanted: number): readonly { readonly tileX: number; readonly til
   const found = [];
   for (let i = 0; found.length < wanted && i < 50_000; i += 1) {
     const [x, y, w, h] = i % 6 === 0 ? [620, 60, 170, 165] as const : [70, 280, 500, 280] as const, plot = { tileX: x + Math.floor(hash2(i, 1, 9) * w), tileY: y + Math.floor(hash2(i, 2, 9) * h) };
-    if (farmPlotAt(island, plot, []).refused === null) found.push(plot);
+    if (farmPlotRefusal(island, plot, []) === null) found.push(plot);
   }
   return found;
 };

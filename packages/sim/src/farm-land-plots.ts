@@ -1,6 +1,6 @@
 /**
- * Where a farm may lie on the island, what of it can be used, and the ways it must leave open (wiki: Roadmap/Farms From the Land). A plot is a square of
- * island tiles and exactly the land of them.
+ * Where a farm may lie on the island and what of it can be used (wiki: Roadmap/Farms From the Land). A plot is a square of island tiles and exactly the land
+ * of them. On the island it is only a picture on the ground: everybody walks and sails over it, and nobody enters it but with a key.
  */
 import { FARM_BLOCK, farmKindAt, farmLevelAt, type FarmIsland, type FarmLand } from './farm-land.js';
 import { farmLandRule, type FarmLandRule } from './farm-land-rules.js';
@@ -19,13 +19,11 @@ export const FARM_PIECE = 36;
 
 export interface FarmPlotPlace { readonly tileX: number; readonly tileY: number }
 export interface IslandTile { readonly tileX: number; readonly tileY: number }
-/** The island as feet and boats find it. */
+/** The island without what grows on it. */
 export interface PlotIsland extends Pick<FarmIsland, 'kind' | 'level' | 'stairs'> {
   /** Something stands here for good: a house, a wall, a rock that nobody can take away. Trees and stones do not count. */
   readonly fixed?: (tileX: number, tileY: number) => boolean;
 }
-/** A plot that is taken, with the lanes that stay open in it. */
-export interface TakenPlot extends FarmPlotPlace { readonly lane?: readonly IslandTile[] }
 
 const ruleOf = (kind: string): FarmLandRule => { const rule = farmLandRule(kind); if (rule === null) throw new Error(`farm_land_without_rule:${kind}`); return rule; };
 const inPlot = (plot: FarmPlotPlace, x: number, y: number): boolean => x >= plot.tileX && y >= plot.tileY && x < plot.tileX + FARM_PLOT && y < plot.tileY + FARM_PLOT;
@@ -61,88 +59,16 @@ function parts(open: ReadonlySet<string>, step: Step): Map<string, number> {
   return part;
 }
 
-/** Tiles round a plot in which a way round it must be found; a longer way counts as cut. */
-const ROUND = 4;
-/** A corner between plot and rock that small leads nowhere. */
-const NOOK = 4;
-/** So many tiles of a plot may be lane. */
-const LANE_MOST = 16;
-
+/** The plot a tile of the island belongs to, or null. */
+export const farmPlotOver = <P extends FarmPlotPlace>(plots: readonly P[], tileX: number, tileY: number): P | null => plots.find(plot => inPlot(plot, tileX, tileY)) ?? null;
 /**
- * The lanes a plot must leave open, on foot and by boat: what was joined through the plot and is not joined round it stays joined through it. Other plots count
- * as closed but for their own lanes, so several farms together close no way either. Null when too little of the plot would be left.
+ * Whether one can stand on a tile of the island, on foot or in a boat, with these farms on it. A plot closes nothing. It only opens: its own trees and stones
+ * are drawn small, so they are in nobody's way.
  */
-export function farmPlotLanes(island: PlotIsland, plot: FarmPlotPlace, taken: readonly TakenPlot[] = []): { readonly land: readonly IslandTile[]; readonly water: readonly IslandTile[] } | null {
-  const lanes = new Set(taken.flatMap(({ lane = [] }) => lane.map(({ tileX, tileY }) => name(tileX, tileY))));
-  const step = stepsOver(island.stairs, island.level), foot = new Set<string>(), boat = new Set<string>();
-  for (let y = plot.tileY - ROUND; y < plot.tileY + FARM_PLOT + ROUND; y += 1) for (let x = plot.tileX - ROUND; x < plot.tileX + FARM_PLOT + ROUND; x += 1) {
-    if (island.fixed?.(x, y) || (!lanes.has(name(x, y)) && taken.some(other => inPlot(other, x, y)))) continue;
-    const { walk, over } = ruleOf(island.kind(x, y));
-    if (walk) foot.add(name(x, y));
-    else if (over === 'water') boat.add(name(x, y));
-  }
-  const ends = new Set(island.stairs.flatMap(s => [name(s.lowerTileX, s.lowerTileY), name(s.upperTileX, s.upperTileY)]));
-  const land = lanesOf(foot, step, plot, ends), water = lanesOf(boat, (x, y, nx, ny) => island.level(x, y) === island.level(nx, ny), plot, ends);
-  return land.length + water.length > LANE_MOST ? null : { land, water };
-}
-
-function lanesOf(open: ReadonlySet<string>, step: Step, plot: FarmPlotPlace, stairs: ReadonlySet<string>): readonly IslandTile[] {
-  const mine = (key: string): boolean => inPlot(plot, ...placeOf(key));
-  const before = parts(open, step), after = parts(new Set([...open].filter(key => !mine(key))), step), size = new Map<number, number>(), steep = new Set<number>(), out = new Set<number>();
-  for (const [key, part] of after) {
-    size.set(part, (size.get(part) ?? 0) + 1);
-    if (stairs.has(key)) steep.add(part);
-    const [x, y] = placeOf(key);
-    if (x === plot.tileX - ROUND || y === plot.tileY - ROUND || x === plot.tileX + FARM_PLOT + ROUND - 1 || y === plot.tileY + FARM_PLOT + ROUND - 1) out.add(part);
-  }
-  /** Tiles beside the plot from which one steps into it, by the part they belong to now. */
-  const doors = new Map<number, string[]>();
-  for (const [key, part] of after) {
-    if (!out.has(part) && !steep.has(part) && size.get(part)! < NOOK) continue;
-    const [x, y] = placeOf(key);
-    if (SIDES.some(([dx, dy]) => inPlot(plot, x + dx, y + dy) && open.has(name(x + dx, y + dy)) && step(x, y, x + dx, y + dy))) doors.set(part, [...doors.get(part) ?? [], key]);
-  }
-  const lane = new Set<string>(), whole = new Map<number, number[]>();
-  for (const [part, keys] of doors) { const was = before.get(keys[0]!)!; whole.set(was, [...whole.get(was) ?? [], part]); }
-  for (const joined of whole.values()) {
-    const [first, ...rest] = joined, reached = new Set(doors.get(first!)!), left = new Set(rest);
-    // The shortest way through the plot from what is joined already to the next part, until none is left.
-    while (left.size > 0) {
-      const from = new Map<string, string | null>([...reached].map(key => [key, null])), queue = [...reached];
-      let end: string | null = null;
-      for (let at = 0; at < queue.length && end === null; at += 1) {
-        const key = queue[at]!, [x, y] = placeOf(key);
-        for (const [dx, dy] of SIDES) {
-          const next = name(x + dx, y + dy);
-          if (!open.has(next) || from.has(next) || !step(x, y, x + dx, y + dy)) continue;
-          if (!mine(next) && !(mine(key) && left.has(after.get(next)!))) continue;
-          from.set(next, key);
-          if (!mine(next)) { end = next; break; }
-          queue.push(next);
-        }
-      }
-      if (end === null) break;
-      const part = after.get(end)!, way: string[] = [];
-      for (let key: string | null = end; key !== null; key = from.get(key)!) way.push(key);
-      for (const key of widened(way, open, step, mine)) { lane.add(key); reached.add(key); }
-      for (const key of doors.get(part)!) reached.add(key);
-      left.delete(part);
-    }
-  }
-  return [...lane].map(placeOf).sort((p, q) => p[1] - q[1] || p[0] - q[0]).map(([tileX, tileY]) => ({ tileX, tileY }));
-}
-/** Two tiles wide where there is room, on the side that has more of it. */
-function widened(way: readonly string[], open: ReadonlySet<string>, step: Step, mine: (key: string) => boolean): readonly string[] {
-  const own = way.filter(mine), sides = [1, -1].map(turn => own.flatMap(key => {
-    const at = way.indexOf(key), [x, y] = placeOf(key), found: string[] = [];
-    for (const other of [way[at - 1], way[at + 1]]) {
-      if (other === undefined) continue;
-      const [ox, oy] = placeOf(other), ahead = other === way[at + 1] ? 1 : -1, nx = x - (oy - y) * turn * ahead, ny = y + (ox - x) * turn * ahead, next = name(nx, ny);
-      if (mine(next) && open.has(next) && !way.includes(next) && step(x, y, nx, ny)) found.push(next);
-    }
-    return found;
-  }));
-  return [...own, ...(sides[1]!.length > sides[0]!.length ? sides[1]! : sides[0]!)];
+export function islandTileOpen(island: PlotIsland & Pick<FarmIsland, 'tree' | 'things'>, plots: readonly FarmPlotPlace[], tileX: number, tileY: number, boat = false): boolean {
+  const { walk, over } = ruleOf(island.kind(tileX, tileY));
+  if (!(boat ? over === 'water' : walk) || island.fixed?.(tileX, tileY)) return false;
+  return farmPlotOver(plots, tileX, tileY) !== null || (island.tree(tileX, tileY) === null && (island.things?.(tileX, tileY).length ?? 0) === 0);
 }
 
 export type FarmPlotRefusal =
@@ -150,32 +76,28 @@ export type FarmPlotRefusal =
   /** A house, a door, a ferry or a place of the island's story is too near. */ | 'place'
   /** It would cover another farm. */ | 'taken'
   /** Too much water. */ | 'wet'
-  /** So many ways cross here that hardly any of it would be left. */ | 'ways'
-  /** No side of it can be reached on foot. */ | 'no_way_in';
+  /** Nobody gets onto it on foot, so nobody could enter. */ | 'no_way_in';
 
-/** Why a plot cannot lie here, or its lanes when it can. */
-export function farmPlotAt(island: PlotIsland, plot: FarmPlotPlace, places: readonly IslandTile[], taken: readonly TakenPlot[] = []):
-  { readonly refused: FarmPlotRefusal } | { readonly refused: null; readonly lane: readonly IslandTile[] } {
+/** Why a plot cannot lie here, or null. Roads and places are kept clear for the look of the island; a plot would close none of them. */
+export function farmPlotRefusal(island: PlotIsland, plot: FarmPlotPlace, places: readonly IslandTile[], taken: readonly FarmPlotPlace[] = []): FarmPlotRefusal | null {
   let dry = 0;
   for (let y = plot.tileY; y < plot.tileY + FARM_PLOT; y += 1) for (let x = plot.tileX; x < plot.tileX + FARM_PLOT; x += 1) {
     const rule = ruleOf(island.kind(x, y));
-    if (!rule.inPlot || island.fixed?.(x, y)) return { refused: rule.inPlot ? 'place' : 'road' };
+    if (!rule.inPlot || island.fixed?.(x, y)) return rule.inPlot ? 'place' : 'road';
     if (rule.dry) dry += 1;
   }
-  if (taken.some(({ tileX, tileY }) => Math.abs(tileX - plot.tileX) < FARM_PLOT && Math.abs(tileY - plot.tileY) < FARM_PLOT)) return { refused: 'taken' };
+  if (taken.some(({ tileX, tileY }) => Math.abs(tileX - plot.tileX) < FARM_PLOT && Math.abs(tileY - plot.tileY) < FARM_PLOT)) return 'taken';
   const beside = (at: number, from: number): number => Math.max(0, from - at, at - from - FARM_PLOT + 1);
-  if (places.some(({ tileX, tileY }) => Math.max(beside(tileX, plot.tileX), beside(tileY, plot.tileY)) < FARM_PLOT_DISTANCE)) return { refused: 'place' };
-  if (dry < FARM_PLOT_DRY) return { refused: 'wet' };
-  if (!wayIn(island, plot, taken)) return { refused: 'no_way_in' };
-  const lanes = farmPlotLanes(island, plot, taken);
-  return lanes === null ? { refused: 'ways' } : { refused: null, lane: [...lanes.land, ...lanes.water] };
+  if (places.some(({ tileX, tileY }) => Math.max(beside(tileX, plot.tileX), beside(tileY, plot.tileY)) < FARM_PLOT_DISTANCE)) return 'place';
+  if (dry < FARM_PLOT_DRY) return 'wet';
+  return wayIn(island, plot) ? null : 'no_way_in';
 }
-function wayIn(island: PlotIsland, plot: FarmPlotPlace, taken: readonly TakenPlot[]): boolean {
-  const lanes = new Set(taken.flatMap(({ lane = [] }) => lane.map(({ tileX, tileY }) => name(tileX, tileY)))), step = stepsOver(island.stairs, island.level);
+function wayIn(island: PlotIsland, plot: FarmPlotPlace): boolean {
+  const step = stepsOver(island.stairs, island.level);
   const walks = (x: number, y: number): boolean => ruleOf(island.kind(x, y)).walk && !island.fixed?.(x, y);
   for (let n = 0; n < FARM_PLOT; n += 1) for (const [x, y, dx, dy] of [[plot.tileX + n, plot.tileY, 0, -1], [plot.tileX + n, plot.tileY + FARM_PLOT - 1, 0, 1], [plot.tileX, plot.tileY + n, -1, 0], [plot.tileX + FARM_PLOT - 1, plot.tileY + n, 1, 0]] as const) {
     const ox = x + dx, oy = y + dy;
-    if (walks(x, y) && walks(ox, oy) && step(ox, oy, x, y) && (lanes.has(name(ox, oy)) || !taken.some(other => inPlot(other, ox, oy)))) return true;
+    if (walks(x, y) && walks(ox, oy) && step(ox, oy, x, y)) return true;
   }
   return false;
 }
@@ -207,7 +129,7 @@ export function farmBuildRefusal(land: FarmLand, plots: readonly FarmPlotPlace[]
   return null;
 }
 
-export interface FarmPiece { readonly tiles: number; /** It reaches the line, so it can be walked onto from the island. */ readonly atLine: boolean; readonly x: number; readonly y: number }
+export interface FarmPiece { readonly tiles: number; /** It reaches the line, so one can walk out over it. */ readonly atLine: boolean; readonly x: number; readonly y: number }
 /** Whether a stair three wide could be cut into the cliff here: straight for two tiles on each side, two rows deep above and below. */
 export function farmStairFits(land: FarmLand, x: number, y: number): boolean {
   const inside = (fx: number, fy: number): boolean => fx >= land.x && fy >= land.y && fx < land.x + land.width && fy < land.y + land.height, at = (fx: number, fy: number): number => inside(fx, fy) ? farmLevelAt(land, fx, fy) : NaN, low = at(x, y);
