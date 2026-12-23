@@ -1988,7 +1988,7 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
       const outdoor = snapshot.outdoorEnemyProfiles?.get(npc.id);
       if (outdoor || snapshot.rogueEnemyProfiles.get(npc.id)) {
         yield { x: npc.x, y: npc.y, health: npc.health, spaceId: npc.spaceId, wanderDirection: npc.wanderDirection,
-          elite: outdoor?.enemyKind === 'caldera_warden' };
+          elite: outdoor !== undefined && outdoorEnemyPresentation(snapshot.content.registry, outdoor.enemyKind)?.warden === true };
       }
     }
   }
