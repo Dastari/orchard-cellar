@@ -1,6 +1,6 @@
 import { checkQuestGraph, type QuestCheckWorld } from '../quest-engine/check.js';
 import { questGraphFromContent } from '../quest-engine/content.js';
-import { questBeyondToday } from '../quest-engine/playable.js';
+import { QUEST_COUNTERS_ASLEEP, questBeyondToday } from '../quest-engine/playable.js';
 import type { SupportedContentDefinition } from './definitions.js';
 import { questContentEffects, questContentGoals, type QuestContentDefinition } from './quest-definition.js';
 import type { ContentValidationIssue } from './validate.js';
@@ -9,7 +9,7 @@ type Content = ReadonlyMap<string, SupportedContentDefinition>;
 type OfKind<K extends SupportedContentDefinition['kind']> = Extract<SupportedContentDefinition, { readonly kind: K }>;
 
 /** What a quest may ask the rest of the content. */
-function questWorld(byId: Content): QuestCheckWorld {
+export function questCheckWorld(byId: Content): QuestCheckWorld {
   const all = [...byId.values()], people = new Set(all.flatMap((entry) => entry.kind === 'npc' ? [BigInt(entry.runtimeId).toString()] : []));
   const actions = new Set(all.flatMap((entry) => entry.kind === 'encounter' ? (entry.completionStatistics ?? []).filter(({ kind }) => kind === 'quest_actions').map(({ subject }) => subject) : []));
   return {
@@ -19,7 +19,7 @@ function questWorld(byId: Content): QuestCheckWorld {
       if (kind === 'npc') return people.has(id);
       return byId.has(kind === 'item' || kind === 'quest' ? `${kind}:${id}` : id);
     },
-    countable: ({ statisticKind, subjectKind }) => statisticKind === 'quest_actions' ? actions.has(subjectKind) : byId.get(`statistic:${statisticKind}`)?.kind === 'statistic',
+    countable: ({ statisticKind, subjectKind }) => statisticKind === 'quest_actions' ? actions.has(subjectKind) : !QUEST_COUNTERS_ASLEEP.has(statisticKind) && byId.get(`statistic:${statisticKind}`)?.kind === 'statistic',
     questEnding: (questId, endingId) => { const quest = byId.get(`quest:${questId}`); return quest?.kind === 'quest' && quest.endings.some(({ id }) => id === endingId); },
   };
 }
@@ -36,7 +36,7 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
   const goals = questContentGoals(quest);
   for (const { goal, path } of goals) if (goal.kind === 'talk') goal.npcs.forEach((npc, index) => unresolved(npc, 'npc', `${path}.npcs[${index}]`));
   // A person who is missing was named above, with the words of the content.
-  const graph = questGraphFromContent(quest, (id) => { const npc = byId.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }), world = questWorld(byId);
+  const graph = questGraphFromContent(quest, (id) => { const npc = byId.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }), world = questCheckWorld(byId);
   for (const found of checkQuestGraph(graph, { ...world, has: (kind, id) => kind === 'npc' || world.has!(kind, id) })) {
     const s = quest.stages.findIndex(({ id }) => id === found.at), stage = quest.stages[s];
     const path = stage === undefined ? found.at === undefined ? 'stages' : `endings[${quest.endings.findIndex(({ id }) => id === found.at)}]`
