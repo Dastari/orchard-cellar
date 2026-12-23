@@ -8,13 +8,13 @@ import { clipDisc, fill, paintUiUnitWords, uiPixelGrid } from './unit-frame-part
 
 /** The round map in the two designs of the unit frames. Its glass is as round as the player's sight. What it can do
  * comes from what the player carries: a compass points to what the player follows, a field map gives memory, zoom and
- * the large map, a worn watch gives the time, the date and the moon. */
+ * the large map, a worn watch gives the time and the date. The moon shows for everyone. */
 export type UiRoundMapSize = 'full' | 'small' | 'closed';
 export type UiRoundMapSign = 'quest' | 'home' | 'door' | 'friend';
 export interface UiRoundMapMark { readonly sign: UiRoundMapSign; /** Radians, clockwise from north. */ readonly turn: number; /** Logical pixels from the middle; farther than the glass, or left out: it waits at the rim with an arrow. */ readonly far?: number }
-export interface UiRoundMapWatch { readonly time: string; /** Season and day. */ readonly date: string; readonly moon: string }
+export interface UiRoundMapWatch { readonly time: string; /** Season and day. */ readonly date: string }
 export interface UiRoundMapModel {
-  readonly zone: string; /** Only while a watch is worn. */ readonly watch?: UiRoundMapWatch; readonly online?: number;
+  readonly zone: string; /** Its phase; free for everyone. */ readonly moon?: string; /** Only while a watch is worn. */ readonly watch?: UiRoundMapWatch; readonly online?: number;
   readonly compass: boolean; readonly fieldMap: boolean;
   readonly marks?: readonly UiRoundMapMark[]; readonly zoomIn?: boolean; readonly zoomOut?: boolean;
 }
@@ -124,7 +124,7 @@ export function paintUiRoundMap(context: CanvasRenderingContext2D, art: UiKitArt
   disc(context, cx, cy, full ? 3 : 2.5, INK); disc(context, cx, cy, full ? 2 : 1.75, '#fff3be');
   if (model.compass) {
     paintNorth(context, art, design, cx, cy - radius);
-    const taken = [model.watch ? places.moon : null, places.open, places.out, places.in].filter(box => box !== null);
+    const taken = [model.moon ? places.moon : null, places.open, places.out, places.in].filter(box => box !== null);
     const wideBoard = design === 'plate' ? Math.max(full ? 84 : 62, measurePixelText(model.zone, 1, 'bold') + 16) / 2 + 6 : 0;
     for (const mark of model.marks ?? []) {
       const sin = Math.sin(mark.turn), cos = Math.cos(mark.turn), edge = hole - (full ? 1 : 2), away = mark.far === undefined || mark.far > edge - 5, tip = 7; let far = away ? edge : mark.far!;
@@ -135,7 +135,7 @@ export function paintUiRoundMap(context: CanvasRenderingContext2D, art: UiKitArt
       disc(context, x, y, 6, INK); disc(context, x, y, 5.5, shade); disc(context, x, y, 4.75, INK); disc(context, x, y, 4.5, FACE); paintSign(context, mark.sign, x, y);
     }
   }
-  if (model.watch) { const m = places.moon; if (design === 'plate') { disc(context, m.x + m.width / 2, m.y + m.height / 2, m.width / 2 + 1.5, INK); disc(context, m.x + m.width / 2, m.y + m.height / 2, m.width / 2 + 1, RIM); disc(context, m.x + m.width / 2, m.y + m.height / 2, m.width / 2 + .5, INK); } paintMoon(context, art, model.watch.moon, m); }
+  if (model.moon) { const m = places.moon; if (design === 'plate') { disc(context, m.x + m.width / 2, m.y + m.height / 2, m.width / 2 + 1.5, INK); disc(context, m.x + m.width / 2, m.y + m.height / 2, m.width / 2 + 1, RIM); disc(context, m.x + m.width / 2, m.y + m.height / 2, m.width / 2 + .5, INK); } paintMoon(context, art, model.moon, m); }
   if (places.open) { const b = places.open, inset = full ? 3 : 1; paintButton(context, design, b, { well: true, hot: look.hot === 'open' }); pictures.fieldMap?.(context, { x: b.x + inset, y: b.y + inset, width: 16, height: 16 }); }
   for (const part of ['out', 'in'] as const) {
     const b = places[part]; if (!b) continue; const off = part === 'in' ? model.zoomIn === false : model.zoomOut === false, ink = off ? '#8a7060' : '#fff0cf', x = b.x + b.width / 2, y = b.y + b.height / 2 - .5;
@@ -154,13 +154,13 @@ export function paintUiRoundMap(context: CanvasRenderingContext2D, art: UiKitArt
     paintUiUnitWords(context, art, model.zone, cx - wide / 2, foot + 3, r.width, { font: 'bold', color: '#fff0d2', rim }); paintLines(context, art, cx, foot + 14, lines, rim);
   }
 }
-/** Closed: the name and a disc. A watch lays the moon into it, a compass keeps the first mark on its rim. */
+/** Closed: the name and the moon. A compass keeps the first mark on its rim. */
 function paintClosed(context: CanvasRenderingContext2D, art: UiKitArt, design: UiUnitDesign, r: UiRect, model: UiRoundMapModel): void {
   const radius = UI_ROUND_MAP_CLOSED / 2, cx = r.x + r.width - radius, cy = r.y + radius, wide = measurePixelText(model.zone, 1, 'bold');
   if (design === 'plate') paintBoard(context, { x: r.x, y: cy - 7.5, width: r.width - radius, height: 15 }, 'player', false);
   paintUiUnitWords(context, art, model.zone, r.x + 5, cy - 3.5, wide + 2, { font: 'bold', color: '#fff0d2', ...(design === 'plate' ? {} : { rim: '#1a0c14' }) });
   paintRim(context, design, { cx, cy, radius, hole: radius - 3 }, false); disc(context, cx, cy, radius - 3, '#1c1420');
-  if (model.watch) paintMoon(context, art, model.watch.moon, { x: cx - 9, y: cy - 9, width: 18, height: 18 }); else { disc(context, cx, cy, radius - 4, '#3e8948'); disc(context, cx, cy, 2.5, INK); disc(context, cx, cy, 1.75, '#fff3be'); }
+  if (model.moon) paintMoon(context, art, model.moon, { x: cx - 9, y: cy - 9, width: 18, height: 18 }); else { disc(context, cx, cy, radius - 4, '#3e8948'); disc(context, cx, cy, 2.5, INK); disc(context, cx, cy, 1.75, '#fff3be'); }
   const first = model.compass ? model.marks?.[0] : undefined;
   if (first) paintUiRoundMapArrow(context, cx + Math.sin(first.turn) * (radius - 1), cy - Math.cos(first.turn) * (radius - 1), first.turn, 4.5, ...SIGN_RIMS[first.sign], INK);
 }

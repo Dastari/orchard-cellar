@@ -285,9 +285,9 @@ describe.skipIf(process.env['HUD_REVIEW'] !== '1')('pictures of the HUD', () => 
   const landOf = (view: Partial<LandView> & { readonly pixels: number }): UiRoundMapLand => (context, glass) => { island ??= ground.has('island') && ground.has('day') ? islandWithFarm(pixelsOf('island'), pixelsOf('day'), ...FARM) : () => '#3e8948'; paintLand(context, glass, { at: island, x: HOME[0], y: HOME[1], ...view }); };
   let town: ((x: number, y: number) => string) | null = null;
   const townRound: UiRoundMapLand = (context, glass) => { town ??= ground.has('town') ? townLand(pixelsOf('town')) : () => '#e8a261'; paintLand(context, glass, { at: town, x: 28, y: 35, pixels: 1, known: walked([[28, 35], [40, 20], [70, 24]]) }); };
-  const KNOWN = walked([[HOME[0] - 60, HOME[1] + 26], [HOME[0] - 31, HOME[1] + 12], [HOME[0] - 18, HOME[1] + 15], [HOME[0], HOME[1]], [HOME[0] + 12, HOME[1] + 6], [HOME[0] + 26, HOME[1] - 5], [HOME[0] + 30, HOME[1] - 22], [HOME[0] + 44, HOME[1] - 60]]), BASE = { zone: 'Overworld', online: 3, compass: false, fieldMap: false } satisfies UiRoundMapModel;
+  const KNOWN = walked([[HOME[0] - 60, HOME[1] + 26], [HOME[0] - 31, HOME[1] + 12], [HOME[0] - 18, HOME[1] + 15], [HOME[0], HOME[1]], [HOME[0] + 12, HOME[1] + 6], [HOME[0] + 26, HOME[1] - 5], [HOME[0] + 30, HOME[1] - 22], [HOME[0] + 44, HOME[1] - 60]]), BASE = { zone: 'Overworld', moon: 'waxing_crescent', online: 3, compass: false, fieldMap: false } satisfies UiRoundMapModel;
   const MARKS = [{ sign: 'quest', turn: .95 }, { sign: 'home', turn: 4.1 }, { sign: 'friend', turn: 2.5 }] as const;
-  const WATCH = { time: '14:20', date: 'Autumn 12', moon: 'waxing_crescent' } as const, COMPASS: UiRoundMapModel = { ...BASE, compass: true, marks: MARKS }, MAP: UiRoundMapModel = { ...BASE, fieldMap: true }, BOTH: UiRoundMapModel = { ...COMPASS, fieldMap: true, watch: WATCH };
+  const WATCH = { time: '14:20', date: 'Autumn 12' } as const, COMPASS: UiRoundMapModel = { ...BASE, compass: true, marks: MARKS }, MAP: UiRoundMapModel = { ...BASE, fieldMap: true }, BOTH: UiRoundMapModel = { ...COMPASS, fieldMap: true, watch: WATCH };
   const PEOPLE: readonly LandDot[] = [{ x: HOME[0] + 11, y: HOME[1] + 3, colour: '#f1b34b', size: 3, kind: 'person' }, { x: HOME[0] - 13, y: HOME[1] + 7, colour: '#f1b34b', size: 3, kind: 'person' }, { x: HOME[0] - 5, y: HOME[1] - 11, colour: '#64b7e8', size: 5, kind: 'player' }];
   const THINGS: readonly LandDot[] = [{ x: HOME[0] + 9, y: HOME[1] - 9, colour: '#e8c050', size: 2 }, { x: HOME[0] + 11, y: HOME[1] - 8, colour: '#e8c050', size: 2 }, { x: HOME[0] + 21, y: HOME[1] - 3, colour: '#64b7e8', size: 3 }, { x: HOME[0] - 16, y: HOME[1] - 5, colour: '#f2c66d', size: 5, kind: 'door' }];
   it('paints the round map', async () => {
@@ -298,10 +298,10 @@ describe.skipIf(process.env['HUD_REVIEW'] !== '1')('pictures of the HUD', () => 
       await picture(`minimap-${letter}-1-what-you-carry`, 480, 398, 4, context => {
         context.fillStyle = '#4c7a44'; context.fillRect(0, 0, 480, 398); context.fillStyle = '#2a2230'; context.fillRect(0, 212, 480, 186); context.fillStyle = '#1a1318'; context.fillRect(0, 0, 480, 26);
         say(context, `${TITLES[design]}: the round map`, 10, 8, 'title', '#ffe6b0');
-        round(context, 'Nothing', 'Only the ground you see', 12, 34, 'full', BASE, landOf({ pixels: 2 }));
+        round(context, 'Nothing', 'The ground you see, the moon', 12, 34, 'full', BASE, landOf({ pixels: 2 }));
         round(context, 'Pocket Compass', 'Arrows to what you follow', 168, 34, 'full', COMPASS, landOf({ pixels: 2 }));
         round(context, 'Field Map', 'Known ground, zoom, large map', 324, 34, 'full', { ...MAP, zoomOut: false }, landOf({ pixels: 1, known: KNOWN }));
-        round(context, 'Watch, worn', 'Time, date with season, moon', 12, 220, 'full', { ...BASE, watch: WATCH }, landOf({ pixels: 2 }));
+        round(context, 'Watch, worn', 'Time, date with season', 12, 220, 'full', { ...BASE, watch: WATCH }, landOf({ pixels: 2 }));
         round(context, 'All three', 'Everything together', 168, 220, 'full', BOTH, landOf({ pixels: 1, known: KNOWN }));
         round(context, 'Cartographer, the skill', 'People and players you see', 324, 220, 'full', BASE, landOf({ pixels: 2, dots: PEOPLE }));
       });
@@ -311,7 +311,7 @@ describe.skipIf(process.env['HUD_REVIEW'] !== '1')('pictures of the HUD', () => 
         round(context, 'In a house', 'The rooms, a little larger', 168, 34, 'full', { ...BASE, zone: 'Your House' }, (pen, glass) => paintLand(pen, glass, { at: houseAt, x: 0, y: 1, pixels: 4 }));
         round(context, 'With other skills', 'Ore, fish, doors; closest zoom', 324, 34, 'full', { ...BOTH, zoomIn: false, marks: [{ sign: 'quest', turn: .5, far: 28 }, MARKS[1], MARKS[2]] }, landOf({ pixels: 4, known: KNOWN, dots: [...PEOPLE, ...THINGS] }));
         round(context, 'Small, nothing', 'For the phone', 12, 222, 'small', BASE, landOf({ pixels: 4 / 3 })); round(context, 'Small, all', 'A tap opens the large map', 130, 222, 'small', BOTH, landOf({ pixels: 1, known: KNOWN }));
-        round(context, 'Closed', 'Just the name', 262, 222, 'closed', BASE, () => {}); round(context, 'Closed, with a watch', 'The moon', 262, 288, 'closed', { ...BASE, watch: WATCH }, () => {}); round(context, 'Closed, compass', 'An arrow to the quest', 370, 222, 'closed', COMPASS, () => {}); round(context, 'Closed, both', 'Moon and arrow', 370, 288, 'closed', { ...COMPASS, watch: WATCH }, () => {});
+        round(context, 'Closed', 'The name and the moon', 290, 222, 'closed', BASE, () => {}); round(context, 'Closed, with a compass', 'An arrow to the quest', 290, 288, 'closed', COMPASS, () => {});
       });
       const near = (model: UiRoundMapModel, view: Partial<LandView> & { readonly pixels: number }, size: UiRoundMapSize = 'full') => ({ model, land: landOf(view), size });
       await picture(`minimap-${letter}-3-in-the-game-nothing`, 640, 360, 4, context => scene(context, design, 640, 360, 'desktop', { ...SCENES.day, target: [TARGETS.enemy, 'goblin'], round: near(BASE, { pixels: 2 }) }));
