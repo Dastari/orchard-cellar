@@ -16,6 +16,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - New to build at the workbench: the **Crystal Bed**. In your cellar it grows a crystal shard every minute and a half, up to twenty.
 - Two more stations from the workbench turn herbs and crystal into ingredients for spells. The **Ore Mortar** grinds 25 raw goods into 5 refined ones. The **Cauldron** boils them into fine and perfect ones, together with Essence, glass and cut gems.
 - **Quartz** hides in the walls of your cellar, far from the ladder. The mortar breaks one piece into 8 crystal shards.
+- Stronger spells now use an ingredient as well as Mana, such as Charged Dust for Frost Shard or Storm Glass for Chain Lightning. One is opened when the spell goes off and lasts for up to 20 casts. A spell that is broken off uses nothing. The spell slot shows how many casts you have left, and turns grey when you have none.
+- Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark still need only Mana. Travel magic keeps its price. You keep every spell you know, and in a delve no spell uses an ingredient.
 - Arrows and spells stop at the foot of a wall or a tree trunk, at the same place where your own feet stop, for you and for your enemies. Crowns, roofs and everything high above the ground let them pass, and so do low things: fences, chests, stumps. The line of a drawn bow ends where the arrow will.
 - Quests can now branch: they have stages, choices, talk that belongs to a stage, and more than one ending. The ten quests of today play as before and your progress is kept.
 - On hills your feet stop at the foot of the wall at every step, not only at the lowest.

@@ -32,6 +32,8 @@ export const character_spell = table(
     slot: t.i8(),
     readyTick: t.u64(),
     cooldownTicks: t.u32(),
+    /** Casts left in the ingredient that was opened for this spell. */
+    castsLeft: t.u16().default(0),
   },
 );
 
@@ -101,7 +103,7 @@ export function learnSpells(db: BarDb, identity: Identity, taught: readonly Spel
     const scrollRow = known.find(row => row.spell === spell);
     if (scrollRow) db.character_spell.id.update({ ...scrollRow, learned: true, slot });
     else db.character_spell.insert({
-      id: rowId(identity, spell), identity, spell, learned: true, slot, readyTick: 0n, cooldownTicks: 0,
+      id: rowId(identity, spell), identity, spell, learned: true, slot, readyTick: 0n, cooldownTicks: 0, castsLeft: 0,
     });
   }
 }
@@ -130,8 +132,14 @@ export function startCooldown(db: SpellDb, identity: Identity, spell: Spell, tic
   const cooldown = { readyTick: tick + BigInt(cooldownTicks), cooldownTicks };
   if (row) db.character_spell.id.update({ ...row, ...cooldown });
   else db.character_spell.insert({
-    id: rowId(identity, spell), identity, spell, learned: false, slot: OFF_BAR, ...cooldown,
+    id: rowId(identity, spell), identity, spell, learned: false, slot: OFF_BAR, ...cooldown, castsLeft: 0,
   });
+}
+
+/** Notes how many casts the opened ingredient of a spell still holds. The row exists: the cooldown was just noted. */
+export function keepCasts(db: SpellDb, identity: Identity, spell: Spell, castsLeft: number): void {
+  const row = spellRow(db, identity, spell);
+  if (row && row.castsLeft !== castsLeft) db.character_spell.id.update({ ...row, castsLeft });
 }
 
 /** Puts a known spell on a hotbar cell, or takes it off the bar with -1. */
@@ -200,6 +208,12 @@ function swapCells(containers: Containers, from: number, to: number, content: Co
 export const ownSpellRow = t.object('OwnSpell', {
   spell: t.string(), learned: t.bool(), slot: t.i8(), readyTick: t.u64(), cooldownTicks: t.u32(),
 });
+
+/** Opened ingredients, for the character's own view: a view of its own, so clients that know only `own_spells` go on. */
+export const ownSpellCastsRow = t.object('OpenedSpellIngredient', { spell: t.string(), castsLeft: t.u16() });
+export function ownSpellCastsRows(db: SpellReader, identity: Identity) {
+  return spellRows(db, identity).filter(row => row.castsLeft > 0).map(({ spell, castsLeft }) => ({ spell, castsLeft }));
+}
 
 export function ownSpellRows(db: SpellReader, identity: Identity, book: SpellBook) {
   const order = [...book.spells.keys()];

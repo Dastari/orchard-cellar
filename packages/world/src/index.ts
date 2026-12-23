@@ -37,7 +37,7 @@ import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
-  character_spell, ensureLearnedSpells, learnSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
+  character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
@@ -8330,6 +8330,11 @@ export const ownCombatState = spacetimedb.view(
 export const ownSpells = spacetimedb.view(
   { name: 'own_spells', public: true }, t.array(ownSpellRow),
   (ctx) => ownSpellRows(ctx.db, ctx.sender, spellBook(contentRegistry(ctx))),
+);
+
+export const ownSpellCasts = spacetimedb.view(
+  { name: 'own_spell_casts', public: true }, t.array(ownSpellCastsRow),
+  (ctx) => ownSpellCastsRows(ctx.db, ctx.sender),
 );
 
 export const ownTravel = spacetimedb.view(

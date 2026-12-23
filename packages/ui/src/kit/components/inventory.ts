@@ -41,10 +41,11 @@ export interface UiSlotState {
  * (approved 2026-09-27, render 03 A). No item has a cooldown yet; this reserves the look. */
 export interface UiSlotCooldown { readonly fraction: number; readonly seconds?: number }
 /** Why the thing in a slot can't be used now, though the slot still takes presses (a spell on the hotbar): `mana` washes
- * it blue, `tool` (no staff or wand) paints the grey face with the "blocked" mark. */
-export type UiSlotLack = 'mana' | 'tool';
+ * it blue, `tool` (no staff or wand) paints the grey face with the "blocked" mark, `item` (nothing to pay with) the grey
+ * face alone. */
+export type UiSlotLack = 'mana' | 'tool' | 'item';
 /** What a slot shows about using what it holds. */
-export interface UiSlotStatus { readonly cooldown?: UiSlotCooldown | null; readonly lack?: UiSlotLack | null }
+export interface UiSlotStatus { readonly cooldown?: UiSlotCooldown | null; readonly lack?: UiSlotLack | null; /** Uses left, shown where a stack shows its count, also 1 and 0. */ readonly uses?: number | null }
 /** How a slot takes part in drag and drop. Reported by uiSlotView; no surface passes it yet, so the slot controller
  * (S2) does not read it. */
 export interface UiSlotDrag {
@@ -200,13 +201,13 @@ function paintUiSlotRefusedFlash(context: CanvasRenderingContext2D, art: UiKitAr
 interface UiSlotBody {
   readonly item: ItemStack | null | undefined; readonly ghost?: boolean; readonly disabled?: boolean; readonly locked?: boolean;
   readonly slotArt: UiSlotArt; readonly renderContent?: UiSlotOptions['renderContent']; readonly placeholder?: UiSlotPlaceholderSource;
-  readonly hotkey?: string; readonly cooldown?: UiSlotCooldown | null; readonly lack?: UiSlotLack | null;
+  readonly hotkey?: string; readonly cooldown?: UiSlotCooldown | null; readonly lack?: UiSlotLack | null; readonly uses?: number | null;
 }
 /** The one slot face: quality (or grey) face, item icon, count, wear bar, placeholder, hotkey, blocked mark and
  * cooldown. Every slot and the held stack paint through it. */
 function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, body: UiSlotBody): void {
-  const unusable = body.lack === 'tool' && Boolean(body.item);
-  const { item, ghost = false, slotArt } = body, disabled = body.disabled === true || unusable, locked = body.locked === true || unusable, rarity = uiInventorySlotTone(item?.itemKind);
+  const unusable = body.lack === 'tool' && Boolean(body.item), unpaid = body.lack === 'item' && Boolean(body.item);
+  const { item, ghost = false, slotArt } = body, disabled = body.disabled === true || unusable || unpaid, locked = body.locked === true || unusable, rarity = uiInventorySlotTone(item?.itemKind);
   paintUiSkin(context, art.skin.slot, disabled ? 'slot.disabled.0' : `slot.${rarity === 'common' ? 'idle' : rarity}.0`, r);
   const scale = Math.max(1, Math.floor(Math.min(r.width / 28, r.height / 31)));
   if (item) {
@@ -230,7 +231,8 @@ function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: Ui
         context.restore();
       }
     }
-    if (!ghost && item.quantity > 1) drawOutlinedPixelText(context, art.pixel, String(item.quantity), r.x + r.width - 5 * scale, r.y + r.height - 15 * scale, { align: 'right', ...UI_SLOT_INKS });
+    const count = body.uses ?? (item.quantity > 1 ? item.quantity : null);
+    if (!ghost && count !== null) drawOutlinedPixelText(context, art.pixel, String(Math.min(count, body.uses == null ? count : 999)), r.x + r.width - 5 * scale, r.y + r.height - 15 * scale, { align: 'right', ...UI_SLOT_INKS });
     // A disabled or locked slot shows its item at 50% (render 01 B and C), its count, and its wear bar dimmed with
     // the item to 50%.
     const durability = uiDurabilityFraction(item.itemKind, item.durability, uiSlotArtRegistry(slotArt));
@@ -388,7 +390,7 @@ export function uiSlot(options: UiSlotOptions): UiElement {
       const status = options.status?.();
       paintUiSlotBody(context, art, r, { item: actual ?? ghost, ghost: Boolean(ghost), disabled, locked, slotArt,
         ...(options.renderContent ? { renderContent: options.renderContent } : {}), ...(placeholder ? { placeholder } : {}),
-        ...(options.hotkey ? { hotkey: options.hotkey } : {}), cooldown: status?.cooldown ?? options.cooldown?.() ?? null, lack: status?.lack ?? null });
+        ...(options.hotkey ? { hotkey: options.hotkey } : {}), cooldown: status?.cooldown ?? options.cooldown?.() ?? null, lack: status?.lack ?? null, uses: status?.uses ?? null });
       context.restore();
       // Authored corner selectors: green marks the selected hotbar slot or an accepting drop, red a refused drop or a
       // locked slot under the pointer, white a spread target, hover and keyboard focus. A refused drop flashes red.
