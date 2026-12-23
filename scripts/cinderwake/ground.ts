@@ -53,6 +53,10 @@ export function readCinderGround(map: MapDocumentV3): CinderGround {
     stairs: map.transitions.filter(({ lowerTileX, lowerTileY }) => inIsland(lowerTileX, lowerTileY)).map(({ lowerTileX, lowerTileY, contourLevel }) => ({ x: lowerTileX, y: lowerTileY, level: contourLevel })) };
 }
 
+/** Where the road of a kerb lies: a kerb without its road is a loose strip on the ash. */
+const ROAD_SIDE: Readonly<Record<number, Tile>> = { 1: [0, 1], 2: [-1, 0], 3: [0, -1], 4: [1, 0], 5: [1, 0], 6: [-1, 0] };
+export const isLooseKerb = ({ asset, frame }: Pick<Laid, 'asset' | 'frame'>, x: number, y: number, road: (x: number, y: number) => boolean): boolean => { const side = asset === PAVING ? ROAD_SIDE[frame] : undefined; return side !== undefined && !road(x + side[0], y + side[1]); };
+
 /** The small rocks off the coast. Their front rim is all the wall they have. */
 export function reefTiles(land: (x: number, y: number) => boolean): Set<string> {
   const reefs = new Set<string>(), seen = new Set<string>();

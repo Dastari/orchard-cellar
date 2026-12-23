@@ -4,7 +4,7 @@ import { cinderwakeLavaFrame } from '../../packages/engine/src/cinderwake-terrai
 import { ashFrame } from '../cinderwake-geology-art.js';
 import { shoreFrame } from '../cinderwake-shore.js';
 import { settleBridge } from './bridge.js';
-import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isHotAsh, isLava, isOldWall, isPlainAsh, key, LAVAFALL, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SPAN, tileOf } from './ground.js';
+import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isHotAsh, isLava, isLooseKerb, isOldWall, isPlainAsh, key, LAVAFALL, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SPAN, tileOf } from './ground.js';
 import { FALLS, lavaTiles } from './lava.js';
 
 export interface ArtEntry { readonly assetId: number; readonly name: string }
@@ -122,6 +122,14 @@ export function mendCinderwake(before: MapDocumentV3, art: readonly ArtEntry[], 
     if (lava.has(at) || near(tileX, tileY, 1) && !was(tileX, tileY) && molten.some(tile => Math.hypot(tileOf(tile)[0] - tileX, tileOf(tile)[1] - tileY) < 2)) { gone.push(`${prefab.title} at ${at}`); return drop(); }
     return [object];
   });
+  // Where paving beside the steps or under the fortress has gone, its kerb goes with it, and the kerb that leaned on that one.
+  const stones = kept.flatMap(({ id, prefabId, tileX, tileY }) => { const prefab = prefabs.get(prefabId); return (prefab?.placements ?? []).filter(({ assetName }) => assetName === PAVING || assetName.startsWith('tile_cf_quay_')).map(({ assetName: asset, visual, tileX: dx, tileY: dy }) => ({ id, asset, frame: visual.frameIndex, x: tileX + dx - prefab!.pivot.tileX, y: tileY + dy - prefab!.pivot.tileY })); });
+  const loose = new Set<string>();
+  for (let found = true; found;) {
+    const paved = new Set(stones.filter(({ id }) => !loose.has(id)).map(({ x, y }) => key(x, y))), before = loose.size;
+    for (const stone of stones) if (stone.id.startsWith('summit-road-') && isLooseKerb(stone, stone.x, stone.y, (x, y) => paved.has(key(x, y)) || steps.has(key(x, y)))) loose.add(stone.id);
+    found = loose.size > before;
+  }
   // Higher ground is drawn one row further up for every level, so it hides the sea behind it, and a picture laid there would lie on top of the land.
   const hidden = ({ tileX: x, tileY: y, elevation, layer, prefabId }: MapObjectInstance) => layer === 'ground' && prefabs.get(prefabId)?.placements.every(({ assetName }) => assetName === GEOLOGY || assetName === CLIFF) === true && [1, 2, 3].some(up => up > elevation && level(x, y + up - elevation) >= up);
   // 5. The surf follows the shore: land, and the walls it stands on.
@@ -133,6 +141,6 @@ export function mendCinderwake(before: MapDocumentV3, art: readonly ArtEntry[], 
   const washes = (x: number, y: number) => AROUND.some(([dx, dy], i) => (i % 2 === 0 || dy < 0) && solid(x + dx, y + dy));
   for (const at of surf) { const [x, y] = tileOf(at); if (!solid(x, y) && !hissing.has(at)) lay('surf', x, y, GEOLOGY, washes(x, y) ? shoreFrame(x, y, solid) : 35); }
 
-  const objects = [...kept, ...added].filter(object => !inIsland(object.tileX, object.tileY) || !hidden(object)), used = new Set(objects.map(({ prefabId }) => prefabId)), old = new Set(before.objects.map(({ prefabId }) => prefabId));
+  const objects = [...kept.filter(object => !loose.has(object.id)), ...added].filter(object => !inIsland(object.tileX, object.tileY) || !hidden(object)), used = new Set(objects.map(({ prefabId }) => prefabId)), old = new Set(before.objects.map(({ prefabId }) => prefabId));
   return { document: normalizeMapDocumentV3({ ...map, cells, objects, prefabs: [...prefabs.values()].filter(({ id }) => used.has(id) || !old.has(id)) }), cooled, molten, gone, removed, laid: added.length };
 }
