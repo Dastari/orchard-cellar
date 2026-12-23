@@ -1,10 +1,11 @@
 import { bootstrapContentRegistry, parseContentDefinition, validateContentDefinitions, type SupportedContentDefinition } from '@orchard/sim';
 import type { QuestContentDefinition } from '@orchard/sim/quest-engine';
+import { supplyGraph } from '@orchard/sim/living/supply';
 import { describe, expect, it } from 'vitest';
 import { ASKED, questBoard, questLanes } from './board.js';
 import { addEnding, addGoal, changeEffects, changeQuest, effectsAt, insertStage, joinStages, newQuest, removeEnding, removeGoal, removeLine, removeStage } from './edit.js';
 import { playThrough, questFaults, QuestWalk } from './play-through.js';
-import { addAnswer, addPage, answersOf, changeGiver, changeTalk, changeWhen, joinByWord, ownTalk, ownTalks, pullLine, removeAnswer, removePage, silentLines, writeOwnTalk } from './own-talk.js';
+import { addAnswer, addPage, answersOf, changeAnswerOf, changeGiver, changeTalk, changeWhen, joinByWord, ownTalk, ownTalks, pullLine, removeAnswer, removePage, silentLines, writeOwnTalk } from './own-talk.js';
 import { questLetters, talkGaps } from './talk.js';
 import { QuestWords, stageTitle } from './words.js';
 
@@ -94,6 +95,11 @@ describe('talk that belongs to a stage', () => {
     const { talk } = ownTalk(forked.quest, forked.talk!)!, first = talk.pages[0]!.id, more = addAnswer(forked.quest, talk.id, first, 'Why?'), place = { talk: talk.id, page: first, answer: more.id }, { quest, id } = addPage(more.quest, place); read(quest);
     expect(ownTalk(quest, talk.id)!.talk.pages.map(page => page.id)).toEqual([first, 'thanks', id]); const less = read(removePage(quest, talk.id, id)); expect(answersOf(ownTalk(less, talk.id)!.talk).at(-1)).toEqual({ id: more.id, label: 'Why?' }); expect(removeAnswer(less, place)).toEqual(forked.quest);
     expect(removePage(quest, talk.id, first)).toEqual(quest); const chosen = pullLine(more.quest, place, forked.line); expect(answersOf(ownTalk(read(chosen), talk.id)!.talk).at(-1)!.pulls).toEqual({ kind: 'choice', choice: forked.line }); expect(pullLine(chosen, place, null)).toEqual(more.quest);
+  });
+  it('knows that an answer can give what a goal asks for', () => {
+    const got = new Set(supplyGraph(live).items.filter(({ sources, producedBy }) => sources.length + producedBy.length > 0).map(({ id }) => id)), rare = [...live.items.keys()].find(id => !got.has(id)) as `item:${string}`, { quest } = addGoal(plainQuest, 'first', { id: 'bring', kind: 'collect', label: 'Bring it', items: [{ item: rare, count: 1 }] });
+    const impossible = (made: QuestContentDefinition) => questFaults(made, content, live, words).some(({ mark }) => mark === 'Cannot be done'); expect(impossible(quest)).toBe(true);
+    const talk = ownTalks(quest).find(({ talk: { goals } }) => goals === 'open')!.talk, more = addAnswer(quest, talk.id, talk.pages[0]!.id, 'May I have it?'); expect(impossible(changeAnswerOf(more.quest, { talk: talk.id, page: talk.pages[0]!.id, answer: more.id }, was => ({ ...was, effects: [{ kind: 'giveItems', items: [{ item: rare, count: 1 }] }] })))).toBe(false);
   });
   it('gives the offer to whoever asks now', () => { const quest = changeGiver(plainQuest, 'npc:runa'); expect(quest.offer!.npc).toBe('npc:runa'); });
 });
