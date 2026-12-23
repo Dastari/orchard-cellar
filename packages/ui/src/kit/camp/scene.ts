@@ -252,25 +252,3 @@ function castShadows(context: CanvasRenderingContext2D, sheet: Sheet, hour: Camp
   }
   context.putImageData(picture, 0, 0);
 }
-
-/** The pictures behind the sign-in card: one still picture and the fire. */
-const SIGN_IN = { wide: { width: 720, height: 420, fire: [244, 281], flame: 1.25 }, tall: { width: 240, height: 560, fire: [106, 200], flame: 1 }, low: { width: 480, height: 240, fire: [153, 162], flame: 1 } } as const;
-export type CampSignInShape = keyof typeof SIGN_IN;
-/** `rise` moves the picture up behind a high card, in design pixels. */
-export function drawSignInCamp(brush: CampBrush, pictures: CampPictures, shape: CampSignInShape, view: Pick<CampView, 'width' | 'height' | 'density'>, frame: number, rise = 0): void {
-  const { width, height, fire: [fx, fy], flame } = SIGN_IN[shape], image = pictures.get(`signin-${shape}`), moving = pictures.get('moving'), d = view.density;
-  brush.fill(0, 0, view.width, view.height, '#0e173c');
-  if (image === undefined) return;
-  const zoom = Math.max(2 * d, Math.ceil(view.width * d / width - .001), Math.ceil((view.height + rise) * d / height - .001)) / d;
-  const snap = (value: number) => Math.round(value * d) / d;
-  const x = -snap(shape === 'low' ? width * zoom - view.width : (width * zoom - view.width) / 2), y = -snap(shape === 'tall' ? rise : (height * zoom - view.height) / 2);
-  brush.picture(image, 0, 0, width, height, x, y, zoom);
-  if (moving === undefined) return;
-  const strips = SHEETS['moving']!.layers, i = frame % 16;
-  const cell = (name: string, count: number, n: number, ax: number, ay: number) => {
-    const [sx, sy, w, h] = strips[name]!, one = w / count;
-    brush.picture(moving, sx + n * one, sy, one, h, x + Math.round(ax) * zoom, y + Math.round(ay) * zoom, zoom);
-  };
-  cell(flame > 1 ? 'fire_large' : 'fire', 8, i % 8, fx - Math.round(36 * flame), fy - Math.round(58 * flame));
-  cell('smoke_night', 16, i, fx - 26, fy - Math.round(168 + 10 * flame)); cell('embers', 16, i, fx - 44, fy - 132);
-}

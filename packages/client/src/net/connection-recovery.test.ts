@@ -29,6 +29,13 @@ describe('connection recovery controller', () => {
     expect(recovery.state).toBe('ready');
   });
 
+  it('goes on after the player has signed in again, and only then', async () => {
+    const { recovery, connect } = harness(); recovery.resume(); await Promise.resolve();
+    recovery.signedIn(); expect(connect).toHaveBeenCalledOnce();
+    recovery.fail(recovery.generation, 'refused', 'sign-in-required'); expect(recovery.state).toBe('sign-in-required'); recovery.retry(); expect(connect).toHaveBeenCalledOnce();
+    recovery.signedIn(); expect(recovery.state).not.toBe('sign-in-required'); expect(connect).toHaveBeenCalledTimes(2);
+  });
+
   it('never starts parallel handshakes or auth refreshes while an attempt is pending', () => {
     const connect = vi.fn(() => new Promise<void>(() => undefined));
     const { recovery } = harness(connect);

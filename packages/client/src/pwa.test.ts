@@ -47,6 +47,23 @@ describe('PWA update presentation', () => {
     expect(registration.update).toHaveBeenCalledOnce();
   });
 
+  it('does not take the very first worker for an update while it takes charge', async () => {
+    const worker = Object.assign(new EventTarget(), { state: 'installing', postMessage: vi.fn() });
+    const registration = Object.assign(new EventTarget(), { waiting: null as typeof worker | null, installing: worker as typeof worker | null, update: vi.fn(async () => undefined) });
+    const serviceWorker = Object.assign(new EventTarget(), { controller: null as object | null, register: vi.fn(async () => registration) });
+    vi.stubEnv('PROD', true); vi.stubGlobal('isSecureContext', true); vi.stubGlobal('navigator', { serviceWorker });
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible', querySelector: () => null }));
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { setInterval: vi.fn() }));
+    const client = new PwaClient(); await client.start();
+    // it claims the page before the browser has moved it from "waiting" to "active"
+    worker.state = 'installed'; registration.installing = null; registration.waiting = worker; serviceWorker.controller = worker;
+    worker.dispatchEvent(new Event('statechange')); serviceWorker.dispatchEvent(new Event('controllerchange'));
+    expect(client.status).toBe('current');
+    // a later one is an update
+    registration.waiting = Object.assign(new EventTarget(), { state: 'installed', postMessage: vi.fn() });
+    await client.checkForUpdate(); expect(client.status).toBe('available');
+  });
+
   it('paints and activates an arriving update while disconnected world readiness blocks normal rendering', async () => {
     const worker = Object.assign(new EventTarget(), { state: 'installing', postMessage: vi.fn() });
     const registration = Object.assign(new EventTarget(), {

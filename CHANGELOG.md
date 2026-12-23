@@ -61,6 +61,11 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Willowharbour is rebuilt. Paved streets run from the square to the quay, the workshops, the farm and the river, and every quarter has its own look. Every building kept its place and its door.
 - Three new houses stand by the river: Fin lives in the hut, Bob in the cottage and Otto in the farmhouse. All three doors are open.
 - Street lamps light the square, the quay, the river lanes, the workshops and the inn garden at night. The woods and the water between them stay dark.
+- Signing in stays at the camp. Your e-mail and password, a new account, the letter, a forgotten password and signing out all happen in one card beside the fire, on phones too. No other page opens in between.
+- Tick "Stay signed in" and the game remembers you for 30 days on that device. Signing out ends it at once, in every open tab.
+- When a session ends while you play, you sign in again at the fire with your e-mail already filled in.
+- The button in the letter for a new account no longer ends in an error.
+- "Update ready" no longer appears on your very first visit.
 
 ## Root 0.98.0 / Game 0.70.0 / World 0.46.0 / Sim 0.48.0 — New clothes, sharper world and real fuel
 

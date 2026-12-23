@@ -1,11 +1,11 @@
 import type { CampLooks } from './figure.js';
-import { camp, wordmark, type Backdrop } from './choose.js';
+import { camp, restingDock, wordmark, type Backdrop } from './choose.js';
 import type { CampScreen } from './host.js';
 import type { CampIcon } from './icons.js';
 import { campShape, sideRoom } from './model.js';
 import { wrapText } from './brush.js';
 import { beamHeight, button, buttonWidth, icon, main, notice, noticeHeight, over, panel, say, tube, type Notice } from './parts.js';
-import { drawSignInCamp, type CampShape } from './scene.js';
+import type { CampShape } from './scene.js';
 import { LOOK } from './tones.js';
 import type { CampPress, CampUi } from './ui.js';
 
@@ -28,10 +28,10 @@ const SIDE = 20, CARD = 402;
 export function behind(c: CampUi, back: Backdrop, { hero, hour = 'night', low }: CampBehind, top: number): CampShape {
   const shape = campShape(c.width, c.height);
   if (hero) { camp(c, back, { people: [{ looks: hero.looks }], selected: 0, facing: 'down', hour, ...(low && { low }), ...(shape === 'upright' && top < 330 && { front: { dx: 0, dy: 0, r: top < 262 ? 3 : 4 } }) }, top); return shape; }
-  drawSignInCamp(c, back.pictures, shape === 'desk' ? 'wide' : shape === 'upright' ? 'tall' : 'low', c.view, c.view.frame, shape === 'upright' ? Math.max(0, 476 - top) : 0);
-  return shape;
+  // the very place the characters come to: whatever follows, the camp itself stands still
+  return camp(c, back, { people: [], selected: 0, hour, ...(low && { low }) }, restingDock(c));
 }
-export interface CampCard extends CampBehind { readonly title: string; readonly rows: (c: CampUi, w: number) => readonly CampRow[]; readonly version?: string; readonly width?: number }
+export interface CampCard extends CampBehind { /** What was on the screen stays behind the card, in place of the camp. */ readonly bare?: boolean; readonly title: string; readonly rows: (c: CampUi, w: number) => readonly CampRow[]; readonly version?: string; readonly width?: number }
 /** Draws the camp, the game's name and the card with its rows. */
 export function drawCard(c: CampUi, back: Backdrop, card: CampCard): void {
   const shape = campShape(c.width, c.height), beam = c.touch ? 48 : 36, side = sideRoom(c), most = card.width ?? CARD;
@@ -41,10 +41,10 @@ export function drawCard(c: CampUi, back: Backdrop, card: CampCard): void {
   const beside = shape === 'upright' ? false : x >= 380, nameTop = shape === 'upright' ? (c.height >= 760 ? 52 : 14) : 10, under = nameTop + 60;
   const roomy = beside || c.height - h - 8 >= under;
   const y = even(shape === 'upright' ? Math.max(8, c.height - (c.height >= 780 ? 24 : 8) - h) : beside ? Math.max(6, (c.height - h) / 2 + (shape === 'desk' ? 16 : 0)) : roomy ? Math.max(under, (c.height - h) / 2) : Math.max(4, (c.height - h) / 2));
-  behind(c, back, card, y);
-  if (shape === 'desk') wordmark(c, back.pictures, card.hero ? 14 : 40, card.hero ? 8 : 16, { zoom: !card.hero && x >= 740 ? 2 : 1 });
+  if (!card.bare) behind(c, back, card, y);
+  if (card.bare) { /* the world, or whatever else was being looked at */ } else if (shape === 'desk') wordmark(c, back.pictures, card.hero ? 14 : 40, card.hero ? 8 : 16, { zoom: !card.hero && x >= 740 ? 2 : 1 });
   else if (shape === 'upright' ? y >= nameTop + 54 : roomy) wordmark(c, back.pictures, beside ? Math.max(8, Math.min(28, x - 352)) : shape === 'upright' ? c.width / 2 : x + w / 2, nameTop, { center: !beside });
-  if (card.version && shape === 'desk') over(c, card.hero ? 18 : 40, c.height - 28, card.version, { face: 'small' });
+  if (card.version && shape === 'desk' && !card.bare) over(c, card.hero ? 18 : 40, c.height - 28, card.version, { face: 'small' });
   panel(c, x, y, w, h, { title: card.title, see: .9 });
   let q = y + beam + 4;
   for (const row of rows) { row.draw(x + SIDE, q, w - SIDE * 2); q += row.h; }
@@ -52,7 +52,7 @@ export function drawCard(c: CampUi, back: Backdrop, card: CampCard): void {
 
 // ---------- rows ----------
 export interface CampChoice { readonly id: string; readonly label: string; readonly run: () => void; readonly icon?: CampIcon; readonly disabled?: boolean }
-export interface CampCardModel extends CampBehind {
+export interface CampCardModel extends CampBehind { /** Over what was on the screen, in place of the camp. */ readonly bare?: boolean;
   readonly name: string; readonly title: string; readonly notice: Notice;
   /** A line about waiting; `value` fills the tube from 0 to 1. */
   readonly wait?: { readonly text: string; readonly value: number };
