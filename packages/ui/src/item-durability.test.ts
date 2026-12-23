@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry } from '@orchard/sim';
-import { uiDurabilityFraction } from './item-durability.js';
+import { memoryStoneNote, showMemoryStones, uiDurabilityFraction } from './item-durability.js';
 import { OverworldUi } from './overworld-ui.js';
 import { drawUiInventorySlot } from './design-system/inventory.js';
 import type { PixelUi } from './pixel-ui.js';
@@ -22,6 +22,12 @@ describe('authored inventory durability', () => {
       expect(uiDurabilityFraction(tool, 0, registry), tool).toBe(0);
     }
     expect(uiDurabilityFraction('wood', 10, registry)).toBeNull();
+  });
+
+  it('shows the journeys of a memory stone, not the number of its place', () => {
+    expect(uiDurabilityFraction('memory_stone', 4, registry)).toBeCloseTo(.4);
+    showMemoryStones({ journeys: number => number === 41 ? 3 : null, note: (kind, number) => `${kind} ${number}` });
+    try { expect(uiDurabilityFraction('memory_stone_ash', 41, registry)).toBeCloseTo(.3); expect(memoryStoneNote('memory_stone_ash', 41)).toBe('memory_stone_ash 41'); } finally { showMemoryStones({ journeys: () => null, note: () => null }); }
   });
 
   it('uses active maxima and never revives durability removed from authored content', () => {

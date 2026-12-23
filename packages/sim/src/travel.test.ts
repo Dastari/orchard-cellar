@@ -3,7 +3,7 @@ import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT } from './item-containers.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED as T, type CollisionMap } from './state.js';
 import { positionCollides } from './movement.js';
-import { anchorTile, blinkTarget, essencePayment, journeyEssence, lodestoneArrival, lodestoneNetwork, lodestoneObstacles, refuseFreight, refusePortalPlace, tileAnchor, travelLanding, TRAVEL } from './travel.js';
+import { anchorTile, blinkTarget, essencePayment, journeyEssence, lodestoneArrival, lodestoneNetwork, lodestoneObstacles, portalFarPlace, portalPlace, refuseFreight, refusePortalPlace, tileAnchor, travelLanding, TRAVEL } from './travel.js';
 
 /** '#' is solid ground, '.' is free. */
 const map = (...rows: string[]): CollisionMap => ({ width: rows[0]!.length, height: rows.length, blocked: Uint8Array.from(rows.join(''), cell => cell === '#' ? 1 : 0) });
@@ -102,4 +102,20 @@ describe('the place of a portal', () => {
     expect(refusePortalPlace(caster, { tileX: 7, tileY: 5 }, open(20), [{ tileX: 9, tileY: 6 }])).toBe('too_near');
     const wall = map(...Array.from({ length: 12 }, () => '......#.....')); expect(refusePortalPlace(caster, { tileX: 6, tileY: 5 }, wall, [])).toBe('blocked'); expect(refusePortalPlace(caster, { tileX: 7, tileY: 5 }, wall, [])).toBe('blocked');
   });
+  it('is picked before the caster, else to a side, and never too near to a door', () => {
+    expect(portalPlace(caster, 'right', open(20), [])).toEqual({ tileX: 7, tileY: 5 }); expect(portalPlace(caster, 'left', open(20), [])).toEqual({ tileX: 3, tileY: 5 });
+    const down = portalPlace(caster, 'down', open(20), []) as { tileX: number }; expect(Math.abs(down.tileX - 5)).toBeGreaterThan(1);
+    const besideDoor = portalPlace(caster, 'right', open(20), [{ tileX: 8, tileY: 5 }]) as { tileX: number }; expect(besideDoor.tileX).toBeLessThan(6);
+    expect(portalPlace(caster, 'right', open(20), [{ tileX: 5, tileY: 3 }, { tileX: 5, tileY: 7 }, { tileX: 3, tileY: 5 }, { tileX: 7, tileY: 5 }])).toBe('too_near');
+    expect(portalPlace(tileAnchor(3, 3), 'up', map('#######', '#######', '###.###', '###.###', '#######', '#######', '#######'), [])).toBe('blocked');
+  });
+  it('comes out beside the stone, each door at a place of its own', () => {
+    const stone = { tileX: 20, tileY: 20 }, first = portalFarPlace(stone, open(40), [])!, second = portalFarPlace(stone, open(40), [first])!; expect(first).toEqual({ tileX: 24, tileY: 21 }); expect(second).toEqual({ tileX: 16, tileY: 21 });
+    expect(portalFarPlace(stone, open(40), [], x => x < 20)).toEqual({ tileX: 16, tileY: 21 });
+  });
+  it('comes out where the fewest trees hide it', () => {
+    const stone = { tileX: 20, tileY: 20 }, wood = open(40), tree = (x: number, y: number): void => { wood.blocked[y * 40 + x] = 1; }; tree(25, 23); expect(portalFarPlace(stone, wood, [])).toEqual({ tileX: 16, tileY: 21 });
+    for (let x = 0; x < 40; x += 1) for (let y = 23; y < 40; y += 1) tree(x, y); expect(portalFarPlace(stone, wood, [])).toEqual({ tileX: 24, tileY: 20 });
+  });
+
 });

@@ -353,6 +353,13 @@ function verticalStep(step: number, position: Vec2Fixed, map: CollisionMap): num
   return Math.sign(step) * roundedStep((before + budget - used) * 1_000 + used * pace, position.y);
 }
 
+/** The step of an animal, a person or an enemy from one place to the next, at the pace players keep on stairs. Whoever flies does not need it.
+ * It never comes to nothing: the pace may only make a walker slower, not hold it on a step for good. */
+export function stairPacedPosition(from: Vec2Fixed, to: Vec2Fixed, map: CollisionMap): Vec2Fixed {
+  const step = to.y - from.y, paced = verticalStep(step, from, map);
+  return paced === step ? to : { x: to.x, y: from.y + (paced === 0 ? Math.sign(step) : paced) };
+}
+
 function movePlayerStep(player: PlayerState, direction: Direction | null, map: CollisionMap): PlayerState {
   if (direction === null) return { ...player, moving: false };
   const vector = DIRECTION_VECTORS[direction];

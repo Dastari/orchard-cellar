@@ -15,12 +15,13 @@
  * - `low_power`: gets less turning power than it needs. It works on, but slower.
  * - `no_fuel`: nothing left to burn.
  * - `no_water`: a boiler or a water wheel without water.
+ * - `no_charge`: a storm jar that waits for lightning.
  * - `output_full`: what it made has nowhere to go. A belt that cannot pass on its load says this too.
  * - `off`: turned off by hand.
  * - `bad_site`: the ground below it changed, or its content row is gone. It keeps everything in it.
  */
 export const MACHINE_STATES = [
-  'working', 'idle', 'needs_input', 'no_power', 'low_power', 'no_fuel', 'no_water', 'output_full', 'off', 'bad_site',
+  'working', 'idle', 'needs_input', 'no_power', 'low_power', 'no_fuel', 'no_water', 'output_full', 'off', 'bad_site', 'no_charge',
 ] as const;
 export type MachineState = (typeof MACHINE_STATES)[number];
 
@@ -63,7 +64,7 @@ export interface MachineView {
   readonly kind: string;
   readonly name: string;
   /** What sort of machine it is. Null when its content row is gone. */
-  readonly type: 'process' | 'belt' | 'store' | 'shaft' | 'boiler' | 'steam_engine' | 'wheel' | null;
+  readonly type: 'process' | 'belt' | 'store' | 'shaft' | 'boiler' | 'steam_engine' | 'wheel' | 'jar' | null;
   /** One line about what it does. Empty when the row has none. */
   readonly description: string;
   readonly state: MachineState;
@@ -103,6 +104,8 @@ export interface MachineView {
     /** Every machine that uses this shaft, for "Who uses it". */
     readonly users: readonly { readonly id: number; readonly kind: string; readonly name: string; readonly need: number }[];
   } | null;
+  /** What a storm jar still holds. Null for everything else. */
+  readonly charge: { readonly leftTicks: number; readonly totalTicks: number } | null;
   /** Null for machines that burn nothing. */
   readonly fuel: {
     readonly burning: { readonly kind: string; readonly leftTicks: number; readonly totalTicks: number } | null;

@@ -92,6 +92,13 @@ export type MachineEngine =
     /** Turned by the boiler behind it. */
     readonly type: 'steam_engine';
     readonly gives: number;
+  }
+  | {
+    /** Turned by the charge a spell puts into it. The charge only goes down while a machine uses it. */
+    readonly type: 'jar';
+    readonly gives: number;
+    /** The most it holds, in authority ticks of work. */
+    readonly holdsTicks: number;
   };
 
 export interface MachineContentDefinition {
@@ -179,7 +186,7 @@ const quantity = (value: unknown, path: string): ItemQuantity => {
 function parseEngine(value: unknown, path: string): MachineEngine {
   if (value === null || typeof value !== 'object') return fail(path, 'expected object');
   const type = choice((value as { type?: unknown }).type, `${path}.type`,
-    ['process', 'belt', 'store', 'shaft', 'wheel', 'boiler', 'steam_engine'] as const);
+    ['process', 'belt', 'store', 'shaft', 'wheel', 'boiler', 'steam_engine', 'jar'] as const);
   const fields = (...names: string[]) => record(value, path, ['type', ...names]);
   switch (type) {
     case 'process': {
@@ -210,6 +217,10 @@ function parseEngine(value: unknown, path: string): MachineEngine {
     case 'wheel': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
     case 'boiler': fields(); return { type };
     case 'steam_engine': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
+    case 'jar': {
+      const source = fields('gives', 'holdsTicks');
+      return { type, gives: integer(source.gives, `${path}.gives`, 1), holdsTicks: integer(source.holdsTicks, `${path}.holdsTicks`, 2) };
+    }
   }
 }
 
@@ -370,7 +381,7 @@ export function machineDefinitionIssues(
         if (!water) add('footprint', 'needs a tile in water');
         break;
       case 'boiler': if (machine.fuel === undefined) add('fuel', 'a boiler burns fuel'); break;
-      case 'steam_engine': if (!shaftOut) add('shaft', 'needs a port where power goes out'); break;
+      case 'steam_engine': case 'jar': if (!shaftOut) add('shaft', 'needs a port where power goes out'); break;
     }
   }
   for (const run of ['straight', 'corner'] as const) {

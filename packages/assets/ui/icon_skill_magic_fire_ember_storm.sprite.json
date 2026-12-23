@@ -1,0 +1,71 @@
+{
+  "name": "icon_skill_magic_fire_ember_storm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "7777223272223613",
+        "7272211722236314",
+        "2723111244331114",
+        "2236861444111144",
+        "2399614431666314",
+        "2199644316666110",
+        "2216443188861100",
+        "2244041999861300",
+        "44004169b4963000",
+        "4004038942910050",
+        "0000001886100555",
+        "0000055311055555",
+        "0063335550055555",
+        "0388637550557555",
+        "23688377a77aa277",
+        "2338677aaaaaa77a"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#8c2820",
+    "1": "#dc3a18",
+    "2": "#2a0c24",
+    "3": "#4c0a22",
+    "4": "#541428",
+    "5": "#c4501c",
+    "6": "#f8761a",
+    "7": "#12081a",
+    "8": "#ffdc4a",
+    "9": "#5c0a20",
+    "a": "#f0701c",
+    "b": "#a82c20"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "magic-road-skills.png",
+  "sourcePath": "art/custom/magic-road-skills.png",
+  "sourceRegion": [
+    32,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.magic_fire_ember_storm",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

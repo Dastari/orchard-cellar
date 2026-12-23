@@ -170,23 +170,28 @@ export interface SkillNodeArtRequests {
   request(nodeId: string): Promise<LoadedAsset | null>;
 }
 
+type EmblemRegistry = Pick<ContentRegistry, 'skillTrees'> & Partial<Pick<ContentRegistry, 'spells'>>;
+/** The emblem of every active skill, and of every spell that has one of its own because one skill teaches two spells. */
+export function skillEmblems(registry: EmblemRegistry): ReadonlyMap<string, string> {
+  const emblems = new Map([...registry.skillTrees.values()].filter(({ retired }) => retired !== true)
+    .flatMap(({ nodes }) => nodes.map((node) => [node.id, node.iconAsset] as const)));
+  for (const { icon, retired, learn } of registry.spells?.values() ?? []) if (retired !== true && learn.skill !== undefined && emblems.has(learn.skill) && !emblems.has(icon)) emblems.set(icon, `icon_skill_${icon}`);
+  return emblems;
+}
+
 /** Resolves only nodes in active authored trees. Unknown and retired content
  * deliberately produces no request; callers can render their existing
  * missing-art treatment without resurrecting bootstrap identity policy. */
 export function createSkillNodeArtRequests(
-  registry: Pick<ContentRegistry, 'skillTrees'>,
+  registry: EmblemRegistry,
   loadAsset?: GeneratedContentAssetLoader,
 ): SkillNodeArtRequests {
   const assets = createGeneratedContentAssetRequests(loadAsset);
-  const nodes = new Map(
-    [...registry.skillTrees.values()]
-      .filter(({ retired }) => retired !== true)
-      .flatMap(({ nodes: treeNodes }) => treeNodes.map((node) => [node.id, node] as const)),
-  );
+  const emblems = skillEmblems(registry);
   return {
     async request(nodeId) {
-      const node = nodes.get(nodeId);
-      return node === undefined ? null : await assets.request(node.iconAsset);
+      const emblem = emblems.get(nodeId);
+      return emblem === undefined ? null : await assets.request(emblem);
     },
   };
 }
@@ -307,18 +312,15 @@ export async function loadUiIconSet<const N extends readonly UiIconName[]>(
 }
 
 export async function loadGameplayUiSkin(
-  registry: Pick<ContentRegistry, 'skillTrees'> = bootstrapContentRegistry(),
+  registry: EmblemRegistry = bootstrapContentRegistry(),
 ): Promise<GameplayUiSkin> {
   const skillArt = createSkillNodeArtRequests(registry);
-  const activeNodes = [...registry.skillTrees.values()]
-    .filter(({ retired }) => retired !== true)
-    .flatMap(({ nodes }) => nodes);
   const [generatedSkin, skillIconEntries] = await Promise.all([
     loadUiGeneratedSkin(Object.keys(UI_ASSETS) as UiGeneratedSkinAssetKey[]),
-    Promise.all(activeNodes.map(async (node) => {
-      const asset = await skillArt.request(node.id);
-      if (asset === null) throw new Error(`Active skill-node artwork is unavailable: ${node.id}`);
-      return [node.id, asset] as const;
+    Promise.all([...skillEmblems(registry).keys()].map(async (id) => {
+      const asset = await skillArt.request(id);
+      if (asset === null) throw new Error(`Active skill-node artwork is unavailable: ${id}`);
+      return [id, asset] as const;
     })),
   ]);
   return {

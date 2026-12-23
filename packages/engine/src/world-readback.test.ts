@@ -13,6 +13,8 @@ const CPU_SOURCE_READERS: Readonly<Record<string, readonly string[]>> = {
   'engine/cinderwake-terrain.ts': ['ctx.getImageData(0, 0, width, height)'],
   'engine/light-occlusion.ts': ['context.getImageData(0, 0, frame.width, frame.height)'],
   'ui/kit/camp/brush.ts': ['context.getImageData(0, 0, width, height)'],
+  // The picture of a far land, once each, from a canvas of its own.
+  'client/travel.ts': ['context.getImageData(0, 0, width, height)'],
   'engine/travel-figure.ts': ['context.getImageData(0, 0, W, H)'],
   'engine/sprite-variant.ts': ['context.getImageData(0, 0, canvas.width, canvas.height)'],
 };

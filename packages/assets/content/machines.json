@@ -1126,6 +1126,77 @@
     }
   },
   {
+    "id": "machine:storm_jar",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Storm Jar",
+    "description": "Turns one machine with the lightning of a spell",
+    "order": 45,
+    "cost": [
+      {
+        "item": "item:glass_pane",
+        "count": 2
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 1
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "jar",
+      "gives": 2,
+      "holdsTicks": 1800
+    },
+    "look": {
+      "asset": "automation_storm_jar",
+      "icon": "automation_storm_jar_icon"
+    }
+  },
+  {
     "id": "machine:waterwheel",
     "kind": "machine",
     "schemaVersion": 1,
