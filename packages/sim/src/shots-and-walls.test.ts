@@ -8,15 +8,15 @@ const block = (high: number, more: Partial<CollisionMap> = {}): CollisionMap => 
   elevations: Int16Array.from({ length: SIZE * SIZE }, (_, at) => { const x = at % SIZE, y = Math.floor(at / SIZE); return x > 7 && x < 16 && y > 7 && y < 16 ? high : 0; }) });
 const at = (tileX: number, tileY: number) => ({ x: tileX * TILE + TILE / 2, y: tileY * TILE + TILE / 2 });
 /** From the ground before each side to the middle of the block. */
-const SIDES = [['south', 12, 19], ['north', 12, 4], ['west', 4, 12], ['east', 19, 12]] as const;
+const SIDES = [['south', 12, 19, '12:16'], ['north', 12, 4, '12:7'], ['west', 4, 12, '7:12'], ['east', 19, 12, '16:12']] as const;
 
 describe('shots and tall walls', () => {
-  it.each(SIDES)('do not go up a wall of two to eight steps from the %s, and lie before it', (_, x, y) => {
+  it.each(SIDES)('do not go up a wall of two to eight steps from the %s, and lie before it', (_, x, y, foot) => {
     for (const high of [2, 3, 5, 8]) {
       const hit = firstProjectileTerrainHit(at(x, y), at(12, 12), block(high))!;
       expect(hit.kind).toBe('terrain');
       // The last tile of the low ground, right at the wall.
-      expect(hit.id).toBe({ '12,19': '12:16', '12,4': '12:7', '4,12': '7:12', '19,12': '16:12' }[`${x},${y}`]);
+      expect(hit.id).toBe(foot);
       expect(hit.x === at(x, y).x || hit.y === at(x, y).y).toBe(true);
       expect(shotObstructed(at(x, y), at(12, 12), block(high))).toBe(true);
     }
