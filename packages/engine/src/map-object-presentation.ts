@@ -642,7 +642,7 @@ export function enqueueMapObjects(
     // viewport. Connected art can substitute a different frame and anchor.
     if (!cullBeforeEnqueue && viewport && sprite.aligned && !connection) {
       options.enqueue(worldX, worldFootY, {
-        footY: worldFootY, depthPhase, tie, cover,
+        footY: worldFootY, depthPhase, tie, ...(cover && { cover }),
         visibleAtProjection: (projection: number) => {
           const left = screenX + sprite.minLocalX * scale;
           const top = screenY + (sprite.minLocalY - projection) * scale;
@@ -652,7 +652,7 @@ export function enqueueMapObjects(
         draw,
       });
     } else {
-      options.enqueue(worldX, worldFootY, { footY: worldFootY, depthPhase, tie, cover, draw });
+      options.enqueue(worldX, worldFootY, { footY: worldFootY, depthPhase, tie, ...(cover && { cover }), draw });
     }
     count += 1;
   }
