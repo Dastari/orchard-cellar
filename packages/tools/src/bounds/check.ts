@@ -63,6 +63,8 @@ export function objectsWithoutBounds(registry: ContentRegistry): readonly string
     if (definition.retired || asset === undefined || definition.components.collision?.blocksMovement !== true || isNaturalObjectProjection(definition)) continue;
     const kind = definition.id.slice('object:'.length);
     if (hearthFurnitureShapeForPlaceable(registry, { kind, definitionId: definition.id }) !== null) continue;
+    // Furniture of a planned room says how wide and deep it stands in its own row.
+    if (typeof definition.components.furniture?.[0] === 'number') continue;
     const family = connectedObjectDefinitionFamily(definition, catalogue);
     if (family !== null && JOIN_BOUNDS[family] !== undefined) continue;
     if (objectBounds(asset) === null) problems.push(`${definition.id}: blocks movement, but ${asset} has no entry in object-bounds.json`);
