@@ -10,9 +10,10 @@ import { clientErrorReporter } from './client-error-reporter.js';
 import { playingInThisTab, rememberedHero } from './camp-session.js';
 import { recoverStartupSession } from './startup-session.js';
 
-const popupCallbackRelayed = (await import('@orchard/auth')).relayOidcPopupCallback();
+const { hasOidcCallback: answered, oidcCallbackIsOurs, relayOidcPopupCallback } = await import('@orchard/auth');
+const relayed = document.documentElement.hasAttribute('data-account-answer') || relayOidcPopupCallback();
 if (isStandaloneWebApp()) document.documentElement.classList.add('installed-web-app');
-if (!popupCallbackRelayed) {
+if (!relayed) {
   setLoadingScreenStage({ title: 'Opening the orchard', detail: 'Looking for your account', progress: 12 });
   if (playingInThisTab() && !new URLSearchParams(location.search).has('camp')) setLoadingTraveller({ hero: rememberedHero() });
   // The screen says what goes on, and nothing waits for its pictures. When it cannot open at all, the previous page's
@@ -45,19 +46,25 @@ if (location.pathname !== '/') {
   history.replaceState(null, '', `/${location.search}${location.hash}`);
 }
 
+// An answer to a question this tab never asked (the button in a letter): it is thrown away and the account server asked
+// afresh, which knows the player by now.
+if (!relayed && answered() && !oidcCallbackIsOurs()) history.replaceState(null, '', '/');
+
 const parameters = new URLSearchParams(location.search);
 
 async function launchClient(): Promise<void> {
-  if (popupCallbackRelayed) return;
+  if (relayed) return;
   const {
+    enableOidcFrames,
     ensureOidcSession,
     hasOidcCallback,
     localProfilesEnabled,
     oidcConfigured,
   } = await import('@orchard/auth');
 
+  enableOidcFrames();
   const loggingOut = parameters.has('logout');
-  const accountMenuRequested = parameters.has('menu');
+  const accountMenuRequested = parameters.has('menu') && localProfilesEnabled;
   const oidcCallback = hasOidcCallback();
   const localDevelopmentSession = localProfilesEnabled && parameters.has('slot');
   const authenticatedSession = await (async (): Promise<boolean> => {
@@ -85,7 +92,7 @@ async function launchClient(): Promise<void> {
   })();
 
   const signedIn = localDevelopmentSession || authenticatedSession;
-  if (signedIn && (parameters.has('camp') || !playingInThisTab())) {
+  if (signedIn && (parameters.has('camp') || parameters.has('menu') || !playingInThisTab())) {
     // A new tab, or "Change character": the camp, where the account's characters are.
     await (await import('./camp-main.js')).openCharacterCamp();
   } else if (signedIn) {
@@ -97,8 +104,7 @@ async function launchClient(): Promise<void> {
     canvas?.setAttribute('aria-label', 'Orchard and Cellar shared overworld');
     await import('./overworld-main.js');
   } else {
-    document.title = 'Orchard & Cellar — Account';
-    setLoadingScreenStage({ title: 'Opening the orchard', detail: 'Preparing the first screen', progress: 32 });
+    document.title = 'Orchard & Cellar';
     await import('./account-main.js');
   }
 }

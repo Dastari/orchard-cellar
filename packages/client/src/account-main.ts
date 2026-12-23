@@ -1,16 +1,16 @@
 import {
-  beginOidcLogin,
   completeOidcCallback,
+  endOidcSession,
   ensureOidcSession,
   hasOidcCallback,
   localProfilesEnabled,
   oidcConfigured,
-  signOutOidc,
 } from '@orchard/auth';
-import { openCamp, setLoadingScreenStage, takeCamp } from '@orchard/engine/loading-screen';
+import { openCamp, takeCamp } from '@orchard/engine/loading-screen';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { AccountDesk } from './account-desk.js';
 import { rememberPlaying } from './camp-session.js';
+import { signInAtCamp } from './sign-in-start.js';
 import { titleMusic } from './title-music.js';
 
 // Remove authorization codes and provider errors from the address bar before
@@ -28,12 +28,10 @@ const callbackResult = oidcCallback && !loggingOut
     (error: unknown) => ({ session: null, error: error instanceof Error ? error.message : 'Signing in did not work. Please try again.' }),
   ) : null;
 rememberPlaying(false);
-setLoadingScreenStage({ title: 'Opening the orchard', detail: 'Asking for your account', progress: 55 });
-if (loggingOut) await signOutOidc();
+if (loggingOut) await endOidcSession();
 const { session, error } = loggingOut ? { session: null, error: null }
   : callbackResult !== null ? await callbackResult : { session: await ensureOidcSession(), error: null };
 
-const version = `Version ${import.meta.env.VITE_CLIENT_VERSION}`;
 /** On to the characters without loading the page again, so the fire keeps burning. */
 async function toCharacters(profile: string | null): Promise<void> {
   const search = profile === null ? '/' : `/?${new URLSearchParams({ slot: profile }).toString()}`;
@@ -44,17 +42,19 @@ async function toCharacters(profile: string | null): Promise<void> {
   }
 }
 
-// Whoever has just signed in wants to play, so the characters come at once.
-if (session !== null && callbackResult !== null) await toCharacters(null);
+// Whoever is signed in wants to play, so the characters come at once.
+if (session !== null && (callbackResult !== null || !localProfilesEnabled)) await toCharacters(null);
+else if (oidcConfigured && !localProfilesEnabled) { history.replaceState(null, '', '/'); await signInAtCamp({ trouble: error !== null }); }
 else {
+  // Only while developing: profiles of this browser, or a game without an account server.
   const { stage } = await openCamp();
   const desk = new AccountDesk({
-    configured: oidcConfigured, localProfiles: localProfilesEnabled, storage: localStorage, version,
-    signIn: intent => beginOidcLogin(intent), signOut: () => { titleMusic.leave(() => { void signOutOidc(); }); },
+    configured: oidcConfigured, localProfiles: localProfilesEnabled, storage: localStorage, version: `Version ${import.meta.env.VITE_CLIENT_VERSION}`,
+    signIn: () => signInAtCamp(), signOut: () => endOidcSession().then(() => location.assign('/?menu=1')),
     enter: toCharacters, changed: () => stage.refresh(),
   }, session, error);
   const host = document.querySelector<HTMLElement>('#game-shell');
-  await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, 'signin');
+  await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, { hour: 'night', empty: true });
   stage.show(back => desk.screen(back));
   await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
   document.querySelector('#game')?.setAttribute('aria-label', 'Orchard and Cellar account');

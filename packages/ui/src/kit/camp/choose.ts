@@ -271,6 +271,8 @@ function uprightPlan(c: CampUi, notice: Notice | undefined, sheet: boolean): Upr
   const w = Math.min(c.width - 32, 440), x = even((c.width - w) / 2), enter = even(c.height - footRoom(c) - 56);
   return { x, w: even(w), main: enter, dock: even(enter - 74 - (notice ? noticeHeight(w, notice) + 78 : sheet ? 124 : 96)) };
 }
+/** Where the dock of an upright phone begins when nothing special is said. */
+export const restingDock = (c: CampUi): number => uprightPlan(c, undefined, false).dock;
 const topRoom = (c: CampUi): number => c.height >= 760 ? 52 : 14;
 function who(c: CampUi, x: number, y: number, w: number, character: CampCharacter, deeds: CampChooseDeeds, open: boolean): void {
   const name = fitText(character.name, 150, 'title'), q = say(c, x, y, name, { face: 'title' }) + 12;

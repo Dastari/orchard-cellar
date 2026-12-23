@@ -108,8 +108,8 @@ async function gate(ready = true) {
   const { stage } = await campTestStage({ width: 1280, height: 720 }), context = createCanvas(1280, 720).getContext('2d'), events: string[] = [];
   if (ready) opened.stage = stage;
   const renderer = { cssWidth: 1280, cssHeight: 720, compositeWorld: vi.fn(() => { events.push('world'); }), beginUi: vi.fn(() => { events.push('begin'); return context as unknown as CanvasRenderingContext2D; }), endUi: vi.fn(() => { events.push('end'); }) };
-  const act = vi.fn(), canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) as DOMRect };
-  return { stage, events, renderer, act, context, world: new WorldGate({ canvas, renderer, act, hero: () => undefined, version: '1' }) };
+  const act = vi.fn(), canvas = Object.assign(createCanvas(1280, 720), { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) as DOMRect });
+  return { stage, events, renderer, act, context, world: new WorldGate({ canvas: canvas as unknown as HTMLCanvasElement, renderer, act, hero: () => undefined, version: '1' }) };
 }
 const press = (x: number, y: number) => ({ clientX: x, clientY: y, pointerId: 1, button: 0, pointerType: 'mouse', isPrimary: true, shiftKey: false }) as PointerEvent;
 
@@ -133,6 +133,14 @@ describe('the gate before the world', () => {
     const at = await gate(), shown = () => (at.world as unknown as { shown: string }).shown;
     at.world.loading({ title: 'Unpacking', detail: '', progress: 96 }); at.world.loading({ title: 'Mapping', detail: '', progress: 92 }); expect(shown()).toBe('loading:Mapping:96:false');
     at.world.close(); at.world.loading({ title: 'Mapping', detail: '', progress: 92 }); expect(shown()).toBe('loading:Mapping:92:false'); at.stage.dispose();
+  });
+  it('lays the sign-in card over the world as it was last seen, and at the camp before that', async () => {
+    const at = await gate(), again = { key: 'form', open: vi.fn(), close: vi.fn(), screen: vi.fn((back: Parameters<typeof campModule.signInScreen>[0]) => campModule.signInScreen(back, { name: 'sign-in', title: 'Sign in again', wait: 'One moment…' })) };
+    const world = new WorldGate({ canvas: createCanvas(1280, 720) as unknown as HTMLCanvasElement, renderer: at.renderer, act: at.act, hero: () => undefined, version: '1', signIn: () => again as never });
+    world.recovery('sign-in-required', null); expect(again.open).toHaveBeenLastCalledWith({ at: 'camp' }); expect(at.renderer.compositeWorld).not.toHaveBeenCalled();
+    world.close(); expect(again.close).toHaveBeenCalled(); world.recovery('sign-in-required', null); expect(again.open).toHaveBeenLastCalledWith({ at: 'world' }); expect(at.renderer.compositeWorld).toHaveBeenCalledOnce();
+    // another state takes the card away
+    again.close.mockClear(); world.recovery('reconnecting', null); expect(again.close).toHaveBeenCalled(); at.stage.dispose();
   });
   it('draws a note over the world\'s last picture, each time anew', async () => {
     const at = await gate(); at.world.note('terrain'); at.world.note('terrain'); expect(at.events).toEqual(['world', 'begin', 'end', 'world', 'begin', 'end']); at.stage.dispose();
