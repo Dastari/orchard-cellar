@@ -669,7 +669,7 @@
   "approved": true,
   "importedFrom": "prop_cf_willow_boundary_wood_large_connected.hd2.png",
   "frameKinds": {
-    "base": "animation"
+    "base": "variant"
   },
   "bakedShadowColor": "#00000064"
 }
