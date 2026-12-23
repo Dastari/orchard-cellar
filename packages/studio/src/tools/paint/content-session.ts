@@ -1,4 +1,4 @@
-import { CONTENT_FIELD_SCHEMAS, contentReferenceIndex, type ContentReferenceUse, type DialogueContentDefinition, type SupportedContentDefinition } from '@orchard/sim';
+import { CONTENT_FIELD_SCHEMAS, contentReferenceIndex, type ContentReferenceUse, type DialogueContentDefinition, type NpcContentDefinition, type SupportedContentDefinition } from '@orchard/sim';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { ItemsToolModel } from '../items/model.js';
 import { questChangeWords } from '../quests/changes.js';
@@ -78,9 +78,17 @@ function talkWords(before: DialogueContentDefinition, after: DialogueContentDefi
   const words = [...some(after.nodes.filter(({ id }) => !was.has(id)).length, 'letter', 'letters', 'new'), ...some(after.nodes.filter(node => was.has(node.id) && was.get(node.id) !== JSON.stringify(node)).length, 'letter', 'letters', 'changed'), ...some(before.nodes.filter(({ id }) => !now.has(id)).length, 'letter', 'letters', 'taken away'), ...(before.shop === after.shop ? [] : ['Another shop'])];
   return words.length > 0 ? words.join(', ') : 'Another order';
 }
+/** What is different about a person: "Another name. Other looks. Works 7:00 to 15:00". */
+function personWords(before: NpcContentDefinition, after: NpcContentDefinition): string {
+  const other = (pick: (person: NpcContentDefinition) => unknown) => JSON.stringify(pick(before)) !== JSON.stringify(pick(after)), hours = after.day?.hours, known = ['displayName', 'actorAsset', 'outfit', 'home', 'facing', 'day', 'ai', 'shop'];
+  const words = [...(other(({ displayName }) => displayName) ? [`Name ${after.displayName}, was ${before.displayName}`] : []), ...(other(({ actorAsset, outfit }) => [actorAsset, outfit]) ? ['Other looks'] : []), ...(other(({ home }) => home) ? ['Another place'] : []), ...(other(({ facing }) => facing) ? ['Turned round'] : []),
+    ...(other(({ day }) => day?.hours) ? [hours ? `Works ${hours.from}:00 to ${hours.to}:00` : 'The usual hours'] : []), ...(other(({ day }) => day?.bed) ? ['Another bed'] : []), ...(other(({ ai }) => ai) ? ['Other work'] : []), ...(other(({ shop }) => shop) ? ['Another shop'] : []), ...(other(person => without(person, ...known)) ? ['Other facts'] : [])];
+  return words.join('. ') || 'Another order';
+}
 /** What a change does, in a line: "Price 20, was 10". */
 export function changeWords(diff: DefinitionDiff): string {
   if (diff.before?.kind === 'dialogue' && diff.after?.kind === 'dialogue') return talkWords(diff.before, diff.after);
+  if (diff.before?.kind === 'npc' && diff.after?.kind === 'npc') return personWords(diff.before, diff.after);
   if (diff.before?.kind === 'quest' && diff.after?.kind === 'quest') return questChangeWords(diff);
   if (diff.kind === 'create') return 'New'; if (diff.kind === 'delete') return 'Taken away';
   const words = new Set(diff.changedPaths.map(full => {

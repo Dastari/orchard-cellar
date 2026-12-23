@@ -10,7 +10,7 @@ import { actionToolFlipsForDirection, characterSheetFacing } from '@orchard/sim/
 import { receiverFrameSource } from '@orchard/engine/receiver-frame-source';
 import { groundSpriteSource } from '@orchard/engine/ground-light-source';
 import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
-import { actorPose, drawFigurePortrait, facesLeft, personLook, wardrobeArt, wardrobeFigures, type FigureFinish, type WardrobeLook } from '@orchard/ui/wardrobe';
+import { actorPose, drawFigurePortrait, facesLeft, outfitLook, wardrobeArt, wardrobeFigures, type FigureFinish, type WardrobeLook } from '@orchard/ui/wardrobe';
 import {
   paintResident,
   residentFrame,
@@ -125,19 +125,6 @@ export function residentAside(definition: NpcContentDefinition | null, npc: Resi
   return [mood, intent].filter(Boolean).join(' ') || undefined;
 }
 
-const outfits = new WeakMap<object, WardrobeLook>();
-/** The outfit of a person as the wardrobe wants it. The same definition always gives the same look. */
-export function npcOutfit({ outfit }: Pick<NpcContentDefinition, 'outfit'>): WardrobeLook | undefined {
-  if (!outfit) return;
-  let look = outfits.get(outfit);
-  if (!look) {
-    const { looks, wears, holds } = outfit;
-    look = { ...personLook(looks), ...(wears ? { worn: wears } : {}),
-      ...(holds ? { held: { design: holds.piece, ...(holds.way === undefined ? {} : { way: holds.way }) } } : {}) };
-    outfits.set(outfit, look);
-  }
-  return look;
-}
 const nightclothes = new WeakMap<WardrobeLook, WardrobeLook>();
 /** In bed the hat hangs on its nail and the hands are empty. */
 function undressed(look: WardrobeLook): WardrobeLook {
@@ -152,7 +139,7 @@ function undressed(look: WardrobeLook): WardrobeLook {
 
 export function npcLook(definition: NpcContentDefinition | null, activity: string): Look | undefined {
   if (!definition || (definition.ai.kind !== 'stationary' && definition.ai.kind !== 'fishing_cycle')) return;
-  const figure = npcOutfit(definition);
+  const figure = definition.outfit && outfitLook(definition.outfit);
   if (figure) return { figure: (activities.get(activity) ?? activity) === 'sleep' ? undressed(figure) : figure };
   const person = villagers.get(definition.id);
   if (!person || definition.actorAsset !== (person.professionHead ?? 'npc_cf_bartender_katy')) return;

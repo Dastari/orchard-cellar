@@ -23,7 +23,7 @@ import {
 import { residentFurniture, crossing, delveWaypoint, islandDoors, rentalFerry, roomDoors } from './resident-housing.js';
 import { tickCollisionChunkScope } from './tick-collision-scope.js';
 
-import { villageHousing, villageHomes, rentedHomes, kitchenHours } from '../../sim/src/living/harbour.js';
+import { harbourSide, villageHousing, villageHomes, rentedHomes, workHours } from '../../sim/src/living/harbour.js';
 import { createResident, type Resident } from '../../sim/src/living/intentions.js';
 import { advance, present, route, same, site, walk, type Point, type Site } from './resident-route.js';
 import type { WorldReducerContext } from './index.js';
@@ -72,16 +72,7 @@ function buildRoster(registry: ContentRegistry) {
     const role = actor.id.replace(/^npc:(willow_)?/, '');
     const rental = rentedHomes.some(([definition]) => definition === actor.id);
     const fire = runtimeLandmarkCampfirePlans(registry).find((f) => f.automation?.actor === actor.id);
-    const shift = fire ? undefined : actor.day?.hours;
-    const [start, end]: readonly [number, number] = fire
-      ? [6, 19]
-      : shift
-        ? [shift.from, shift.to]
-      : role === 'cook'
-        ? kitchenHours
-        : role === 'innkeeper'
-          ? [7, 21]
-          : [8, 18];
+    const { from: start, to: end, rest } = workHours(registry, actor);
     const post = fire
       ? site(fire.spaceId, fire.tileX, fire.tileY + 1)
       : site(actor.home.spaceId, actor.home.tileX, actor.home.tileY);
@@ -89,6 +80,11 @@ function buildRoster(registry: ContentRegistry) {
     // A room without a door to the island can be a home too, for somebody who works in the same room.
     const within = !!assignment && !street && post.spaceId === assignment.interior.spaceId;
     const doors = street ?? (within ? roomDoors(registry, post.spaceId) : null);
+    // Whoever has a bed of their own data on the other side of the water takes the ferry, as the tenants do.
+    const side = (point: { tileX: number; tileY: number }) => harbourSide(point.tileX, point.tileY);
+    const work = post.spaceId === 0 ? actor.home : islandDoors(registry, post.spaceId)?.enter;
+    const shore = work && ('fromTileX' in work ? { tileX: work.fromTileX, tileY: work.fromTileY } : work);
+    const overWater = !!actor.day?.bed && !!street && !!shore && side(shore) !== side({ tileX: street.exit.toTileX, tileY: street.exit.toTileY });
     const home =
       doors && assignment
         ? {
@@ -96,7 +92,7 @@ function buildRoster(registry: ContentRegistry) {
             id: assignment.interior.spaceId + '/' + assignment.bed.id,
             ...doors,
             ...(within ? { within } : {}),
-            ...(rental ? { ferry } : {}),
+            ...(rental || overWater ? { ferry } : {}),
             ...(post.spaceId && post.spaceId !== assignment.interior.spaceId
               ? { duty: islandDoors(registry, post.spaceId) }
               : {}),
@@ -115,7 +111,7 @@ function buildRoster(registry: ContentRegistry) {
         facing: actor.facing,
         start: at(start),
         end: at(end),
-        pause: fire ? at(9) : at(shift?.rest ?? Math.floor((start + end) / 2)),
+        pause: at(rest),
       },
     ];
   });
