@@ -13,6 +13,7 @@ if (hasInitialOidcCallback) {
 }
 
 const {
+  StudioHost,
   StudioShellApp,
   StudioShellController,
   defaultStudioCanvasToolRegistry,
@@ -22,9 +23,7 @@ const {
 const studioRoot = document.querySelector<HTMLCanvasElement>('#studio');
 if (studioRoot === null) throw new Error('Missing Orchard Studio canvas');
 
-/** The new frame is for trying out: localStorage 'orchard:studio:new-frame' = '1' on this computer opens it, and it publishes nothing. */
-const paint = localStorage.getItem('orchard:studio:new-frame') === '1' ? await import('./tools/paint/index.js') : null;
-let app: { mount(): void; render(): void } | null = null;
+let host: { mount(): void; render(): void } | null = null;
 registerBuiltinStudioCanvasTools(defaultStudioCanvasToolRegistry);
 const controller = new StudioShellController(
   async (environment, onChanged) => {
@@ -32,19 +31,23 @@ const controller = new StudioShellController(
     return new StudioConnection(environment, onChanged);
   },
   undefined,
-  () => app?.render(),
+  () => host?.render(),
   async (environment) => {
     const { prepareStudioOidcConnection } = await import('./shell/auth.js');
     return prepareStudioOidcConnection(environment);
   },
 );
-app = paint === null ? new StudioShellApp(studioRoot, controller) : new paint.StudioFrameApp(studioRoot, controller);
-app.mount();
+const studio = new StudioHost(controller, {
+  frame: async () => { const { StudioFrameApp } = await import('./tools/paint/index.js'); return new StudioFrameApp(studioRoot, controller, path => studio.open(path)); },
+  shell: place => new StudioShellApp(studioRoot, controller, defaultStudioCanvasToolRegistry, place),
+});
+host = studio;
+studio.mount();
 
 controller.chooseEnvironment('production');
 if (callbackError !== null) {
   controller.session.failed(callbackError);
-  app.render();
+  studio.render();
 } else {
   // Every visit authenticates and connects; no editable sandbox is mounted.
   void controller.connectExplicit().catch(() => undefined);

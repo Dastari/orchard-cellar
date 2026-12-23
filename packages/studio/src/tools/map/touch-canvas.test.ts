@@ -2,7 +2,7 @@ import { createMapPrefabDocument } from '@orchard/sim';
 import { UiRoot } from '@orchard/ui/studio';
 import { expect, it, vi } from 'vitest';
 import { StudioShellController } from '../../shell/controller.js';
-import { kitElement } from '../kit-test-driver.js';
+import { kitElement, smallMapRoute } from '../kit-test-driver.js';
 import { buildMapCanvasTool } from './canvas.js';
 import type { MapEditorController } from './editor-controller.js';
 import type { MapEditorModel } from './model.js';
@@ -10,9 +10,8 @@ import type { MapEditorModel } from './model.js';
 // Physical workspace after the navigation rail and toolbar on 320x568 and 568x320 phones.
 it.each([[240, 432], [488, 184]] as const)('edits a %ix%i map workspace with touch alone', (width, height) => {
   const controller = new StudioShellController(async () => { throw new Error('unused'); }, null);
-  controller.navigate('/build/map/terrain-lab');
   const bounds = { x: 0, y: 0, width, height };
-  const build = () => buildMapCanvasTool({ controller, route: controller.activeRoute(),
+  const build = () => buildMapCanvasTool({ controller, route: smallMapRoute(controller),
     workspaceBounds: bounds, bounds, controlsBounds: bounds, inspectorBounds: bounds, invalidate: vi.fn() });
   build();
   const { interaction, model } = controller.toolState<{ interaction: MapEditorController; model: MapEditorModel }>(
@@ -100,9 +99,8 @@ it.each([[240, 432], [488, 184]] as const)('edits a %ix%i map workspace with tou
 
 it.each([200, 262])('nudges a prop in a %ipx inspector without dragging it or opening a keyboard', async width => {
   const controller = new StudioShellController(async () => { throw new Error('unused'); }, null);
-  controller.navigate('/build/map/terrain-lab');
   const bounds = { x: 0, y: 0, width, height: 800 };
-  const build = () => buildMapCanvasTool({ controller, route: controller.activeRoute(),
+  const build = () => buildMapCanvasTool({ controller, route: smallMapRoute(controller),
     workspaceBounds: bounds, bounds, controlsBounds: bounds, inspectorBounds: bounds, invalidate: vi.fn() });
   build();
   const { model, interaction } = controller.toolState<{ interaction: MapEditorController; model: MapEditorModel }>(
