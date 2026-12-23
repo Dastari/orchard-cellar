@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ChartView, chartPixels, hasFieldMap } from './exploration-map.js';
+import { ChartView, chartPixels, hasCompass, hasFieldMap } from './exploration-map.js';
 import { Exploration } from './exploration.js';
 import recipes from '../../assets/content/recipes.json' with { type: 'json' };
 import items from '../../assets/content/items.json' with { type: 'json' };
@@ -23,6 +23,7 @@ describe('field map', () => {
     expect(hasFieldMap([])).toBe(false);
     expect(hasFieldMap([{ itemKind: 'field_map', quantity: 0 }, compass])).toBe(false);
     expect(hasFieldMap([compass, { itemKind: 'field_map', quantity: 1 }])).toBe(true);
+    expect([hasCompass([]), hasCompass([{ itemKind: 'field_map', quantity: 1 }]), hasCompass([compass])]).toEqual([false, false, true]);
   });
   it('renders only remembered tiles and buildings, leaving unseen parchment transparent', () => {
     const memory = new Exploration(32,32);

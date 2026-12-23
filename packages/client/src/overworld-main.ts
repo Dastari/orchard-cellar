@@ -1,6 +1,6 @@
 import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
 import { bowAimFromCursor } from './bow-aim.js';
-import { hasFieldMap, openExplorationMap } from './exploration-map.js';
+import { hasCompass, hasFieldMap, openExplorationMap } from './exploration-map.js';
 import './exploration-map.css';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
@@ -599,11 +599,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) journ
 let explored: Exploration | undefined;
 let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
 
+const carriedRows = (snapshot: OverworldView) => reachableCarriedRows(snapshot.content.registry, snapshot.playerCells.carried(),
+  snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets);
 function readChart() {
   if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
-  const carried = hasFieldMap(reachableCarriedRows(latestSnapshot.content.registry,
-    latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets));
-  if (!carried) {
+  if (!hasFieldMap(carriedRows(latestSnapshot))) {
     setToast('Craft a Field Map at a Workbench', 'info', 150);
     return;
   }
@@ -4712,7 +4712,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       : `[E] Ride ${horseLabel(target.npc)}`;
     case 'boat': {
       if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
-      const helm = shipHelm.state === null || shipHelm.ship === null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot))}  [R] Anchor  `;
+      const helm = shipHelm.state === null || shipHelm.ship === null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot), hasCompass(carriedRows(snapshot)))}  [R] Anchor  `;
       if (!snapshot.shipHolds?.get(target.npc.id)) return `${helm}[E] Leave boat`;
       return `${helm}${touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo'}`;
     }
