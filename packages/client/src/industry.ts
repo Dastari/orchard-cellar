@@ -36,6 +36,7 @@ import {
   loadWorkshopArt,
   workshopBuildTile,
   workshopDepthItems,
+  workshopLights,
   workshopTile,
   type WorkshopArt,
   type WorkshopCamera,
@@ -633,6 +634,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     const shown = scene(sprites, now);
     return shown ? workshopDepthItems(shown) : [];
   }
+  /** What shines by itself: storm jars. */
+  const lights = () => (current && camera ? workshopLights(current.works, camera.spaceId, current.site.machines) : []);
   /** What lies on the ground, under everybody: belts, shafts, rails and trains. */
   function draw(ctx: CanvasRenderingContext2D, snapshot: OverworldView, sprites: OverworldArt, now: number) {
     if (!scope || !camera) return;
@@ -663,6 +666,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     clear,
     draw,
     depthItems,
+    lights,
     pointer,
     interactions,
     closeTopmost,

@@ -6,7 +6,7 @@
  * For every name with a machine drawing it writes `props/automation_<name>.sprite.json`, and for every name with an
  * icon `props/item_<name>.sprite.json`: the drawing at half size in its own colours, for screens that show the native
  * art. The drawing itself goes beside it as detail art. A `machine` row names both in its `look`.
- * `lodestone`, `lodestone_sand` and so on come from the spellbook's folder and become `props/prop_<name>`.
+ * `storm_jar` comes from the spellbook's folder with a small icon of its own. `lodestone`, `lodestone_sand` and so on come from the spellbook's folder and become `props/prop_<name>`.
  */
 import { existsSync } from 'node:fs';
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
@@ -105,6 +105,12 @@ const placement = { layer: 'object', builderAvailable: false };
 for (const name of names) {
   if (name.startsWith('lodestone')) {
     await add(`prop_${name}`, join(art, 'out/spellbook', name), 'structures', () => ({ tags: ['magic'], placement: { ...placement, footprint: [3, 1], blocksMovement: true } }));
+    continue;
+  }
+  if (name === 'storm_jar') {
+    for (const part of ['automation_storm_jar', 'automation_storm_jar_icon']) await add(part, join(art, 'out/spellbook/new', part), 'machines', () => ({
+      placement: { ...placement, footprint: [1, 1], blocksMovement: !part.endsWith('_icon') },
+    }));
     continue;
   }
   const machine = join(art, 'out/supply/new', name), icon = join(art, 'out/icons/new', `item_${name}`);

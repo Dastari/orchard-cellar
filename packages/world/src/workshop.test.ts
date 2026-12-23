@@ -3,6 +3,7 @@ import { bootstrapMachineCatalogue, writeWorks } from '@orchard/sim/automation';
 import type { ContainerSnapshot } from '@orchard/sim/item-containers';
 import {
   applyWorkshopCommand,
+  fillJars,
   automationUnlocked,
   workshopTerrain,
   applyPlayerWorkshopCommand,
@@ -408,6 +409,24 @@ it('runs a paid boiler, engine and mill off station water in a dry mine without 
   f.run(8);
   expect(f.works().machines[0]).toMatchObject({ burning: { kind: 'coal', left: 1992 * 6_000 }, fuel: [] });
   expect(f.works().machines[2]?.output).toEqual([{ kind: 'plank', count: 4 }]);
+});
+
+it('fills the storm jars nearest to a spell and wakes the workshop, and says when there is none', () => {
+  const f = fixture(), at = { tileX: 2, tileY: 0 }, one = { reach: 0, jars: 1, ticks: 1200, apply: true };
+  f.bag = { ...f.bag, slots: [{ itemKind: 'glass_pane', quantity: 6 }, { itemKind: 'copper_plate', quantity: 3 }, { itemKind: 'iron_bar', quantity: 3 }, null] };
+  expect(fillJars(f.store, at, one)).toEqual({ standing: 0, filled: [] });
+  for (const x of [2, 3, 5]) f.place('storm_jar', x);
+  const { writes } = f;
+  expect(fillJars(f.store, at, { ...one, apply: false })).toEqual({ standing: 1, filled: [1] });
+  expect(f.writes).toBe(writes);
+  expect(fillJars(f.store, at, one).filled).toEqual([1]);
+  expect(f.writes).toBe(writes + 1);
+  expect(f.works().machines[0]!.burning).toEqual({ kind: 'storm', left: 1_200_000 });
+  // Full: none is wasted on it. A storm fills the others in its reach, the nearest first.
+  expect(fillJars(f.store, at, one)).toEqual({ standing: 1, filled: [] });
+  expect(fillJars(f.store, at, { ...one, reach: 4, jars: 1 })).toEqual({ standing: 3, filled: [2] });
+  f.store.site.loaded = () => false;
+  expect(fillJars(f.store, at, { ...one, reach: 4, jars: 2 })).toEqual({ standing: 0, filled: [] });
 });
 
 import { readFileSync } from 'node:fs';
