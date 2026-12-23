@@ -42,6 +42,8 @@ html.kit{height:100%;background:transparent;color-scheme:dark;-webkit-text-size-
 /* words over fields, and fields */
 .kit-row{margin:0 0 14px}
 .kit-row:empty{display:none}
+.kit-two{display:flex;gap:14px}
+.kit-two>.kit-row{flex:1 1 0;min-width:0}
 .kit-label{display:block;height:20px;font:16px/16px "Hearth bold",sans-serif;white-space:nowrap}
 .kit-row:focus-within>.kit-label,.kit-row:focus-within>.kit-over>.kit-label{color:var(--gold)}
 .kit-field{display:block;width:100%;height:44px;margin:0;padding:0 14px;border:0 solid transparent;border-radius:0;outline:0;appearance:none;background:none;border-image:var(--field) 6 fill/6px stretch;color:var(--text);caret-color:var(--gold);font:16px/18px "Hearth text",sans-serif;box-shadow:none}

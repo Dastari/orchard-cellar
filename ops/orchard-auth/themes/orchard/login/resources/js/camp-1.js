@@ -1,6 +1,7 @@
 /* The sign-in form as part of the game's camp. This file comes from the account server only, never from the game: it can
  * see what is typed here, so nothing else may bring a script to this page. It tells the game which page is shown and how
  * high it is, and never what is written on it. Without it every page still works on its own. */
+/* global window, document, location, sessionStorage, fetch, setTimeout, setInterval, clearInterval, ResizeObserver */
 (function camp() {
   'use strict';
   var meta = function (name) { var tag = document.querySelector('meta[name="' + name + '"]'); return tag ? tag.content : ''; };
@@ -58,6 +59,11 @@
   function tidy(page) {
     var username = one('#username'), form = one('#kc-content form'), note = one('#input-error');
     if (username) { username.type = 'email'; username.inputMode = 'email'; username.autocapitalize = 'none'; username.spellcheck = false; username.closest('form').noValidate = true; }
+    // the names browsers fill in by themselves, where the account server's own pages leave them out
+    [['#username', 'username'], ['#email', 'email'], ['#firstName', 'given-name'], ['#lastName', 'family-name']].forEach(function (pair) {
+      var field = one(pair[0]); if (field && !field.getAttribute('autocomplete')) field.setAttribute('autocomplete', pair[1]);
+    });
+    if (one('#email')) { one('#email').inputMode = 'email'; one('#email').autocapitalize = 'none'; one('#email').spellcheck = false; }
     // what went wrong with signing in belongs to both fields, so it stands over them
     if (note && page === 'login') { note.className = 'kit-says'; note.setAttribute('role', 'alert'); form.prepend(note); }
     if (page === 'login' && username) confirmed(username, form);
@@ -67,8 +73,14 @@
       again.closest('.kit-row').hidden = true;
       first.closest('form').addEventListener('submit', function () { again.value = first.value; }, true);
     }
+    // first and last name share a line, so the form also fits a phone held sideways
+    var given = one('#firstName'), family = one('#lastName');
+    if (page === 'register' && given && family) {
+      var two = document.createElement('div'); two.className = 'kit-two';
+      given.closest('.kit-row').before(two); two.append(given.closest('.kit-row'), family.closest('.kit-row'));
+    }
     // the way back stands under a line, after the button
-    var back = Array.from(document.querySelectorAll('.kit-line a')).find(function (link) { return page === 'register' || page === 'reset-password'; });
+    var back = Array.from(document.querySelectorAll('.kit-line a')).find(function () { return page === 'register' || page === 'reset-password'; });
     if (back) {
       var row = back.closest('span') || back, foot = document.createElement('div'); foot.className = 'kit-foot';
       if (page === 'register') { var other = document.createElement('div'); other.className = 'kit-other'; other.append('Already here?', back); back.textContent = 'Sign in'; foot.append(other); row.remove(); }
@@ -97,8 +109,8 @@
     }
   }
   function confirmed(username, form) {
-    var address = null;
-    try { address = sessionStorage.getItem(CONFIRMED); sessionStorage.removeItem(CONFIRMED); } catch (error) { return; }
+    var address;
+    try { address = sessionStorage.getItem(CONFIRMED); sessionStorage.removeItem(CONFIRMED); } catch { return; }
     if (address === null) return;
     var says = document.createElement('div'); says.className = 'kit-says alert-success'; says.setAttribute('role', 'status');
     says.textContent = 'Your e-mail is confirmed. Choose your password there, then sign in here.';
@@ -130,7 +142,7 @@
         } else if (page === 'verify-email' && text.indexOf('data-page-id="login-login"') >= 0) {
           // opened on another device: the account server goes on there, and here the player signs in afterwards
           var address = one('#kc-content .instruction b');
-          try { sessionStorage.setItem(CONFIRMED, address ? address.textContent : ''); } catch (error) { /* then without the name */ }
+          try { sessionStorage.setItem(CONFIRMED, address ? address.textContent : ''); } catch { /* then without the name */ }
           if (framed) finished(); else location.replace(here);
         } else if (page === 'verify-email') location.replace(here); else finished();
       }).catch(function () { /* asked again */ });
