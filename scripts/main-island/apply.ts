@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, lodestoneArrival, lodestoneNetwork, mapDocumentSemanticHash, parseMapDocumentV3, runtimeHearthFerryNetwork, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type TerrainFault } from '../../packages/sim/src/index.js';
+import { boatLine, boatsUnderMapChange } from '../map-change-boats.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { changeMainIsland, FALL_ART, solidTiles, wayBack } from './change.js';
 import { inMainIsland, MAIN_ISLAND } from './ground.js';
@@ -37,6 +38,7 @@ const all = rowsUnderMapChange(base, target, { ...tables, world_chest: [...table
 const solid = solidTiles(target), cut = all.filter(row => isGround(row) && row.fate === 'cut-off' && !solid(row.tileX, row.tileY) && plan.level(row.tileX, row.tileY) <= plan.levelBefore(row.tileX, row.tileY)); if (cut.length > 3) throw new Error(`${cut.length} tiles can no longer be reached, such as ${cut.slice(0, 150).map(row => `${row.tileX},${row.tileY}`).join('; ')}`);
 const lost = all.filter(row => !isGround(row)).filter(row => row.fate !== 'stays' && !(words.includes('--walkers-later') && (row.table === 'player_position' || row.table === 'world_npc')));
 if (lost.length > 0) throw new Error(`${lost.length} rows of the world need a decision first. The first: ${lost.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
+const boats = boatsUnderMapChange(base, target)(tables); if (boats.length > 0) throw new Error(`${boats.length} boats need a decision first: ${boats.map(boatLine).join('; ')}`);
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parseMapDocumentV3(applyMapDocumentDelta(base, delta), landmarks)) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
 for (const [name, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['moved-trees.json', moved], ['way-back-map.json', back]] as const) writeFileSync(join(directory, name), JSON.stringify(value));
 const count = (faults: readonly TerrainFault[]) => { const kinds = new Map<string, number>(); for (const { kind, source } of faults) kinds.set(`${kind} (${source})`, (kinds.get(`${kind} (${source})`) ?? 0) + 1); return [...kinds].map(([kind, n]) => `${n} ${kind}`).join(', ') || 'none'; };

@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { activeSurvivalLandmarks, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, mapDocumentSemanticHash, parseMapDocumentV3, applyMapDocumentDelta, mapObjectCollisionCells, terrainPlacementRefusal, TOPSIDE_SPACE_ID,
   type ContentDefinitionRow } from '../../packages/sim/src/index.js';
+import { boatLine, boatsUnderMapChange } from '../map-change-boats.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 // @ts-expect-error plain module without types
 import { withIsland } from './island.mjs';
@@ -39,6 +40,7 @@ if (rowsAt >= 0) {
       const stands = mapObjectCollisionCells(target, object).some(cell => cell.collisionMask !== 0 && tiles.has(`${cell.tileX},${cell.tileY}`)); if (stands) out.push(`${name} at ${object.tileX},${object.tileY}`); return !stands; });
     target = { ...target, objects }; lost = report(); console.log(`left out for players' things: ${out.join('; ') || 'nothing'}`);
   }
+  const boats = boatsUnderMapChange(base, target)(tables); if (boats.length > 0) throw new Error(`${boats.length} boats need a decision first: ${boats.map(boatLine).join('; ')}`);
   if (walkersLater) lost = lost.filter(row => row.table !== 'player_position' && row.table !== 'world_npc');
   if (lost.length > 0) throw new Error(`${lost.length} rows of players need a decision first; list them with scripts/map-change-rows.ts. The first: ${lost.slice(0, 5).map(row => `${row.label} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
 }

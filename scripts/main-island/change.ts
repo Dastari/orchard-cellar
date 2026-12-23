@@ -1,6 +1,7 @@
 /** The whole change of the main island, made from the map and the rows of the day. Pure: reads and writes nothing. */
 import { collisionMapForCompiledMapDocument, compileMapDocument, normalizeMapDocumentV3, terrainDocumentForMapV3, TILE_SIZE_FIXED, type MapDocumentV3, type MapPrefabDocumentV2, type MapResourcePlacement, type TerrainFault } from '../../packages/sim/src/index.js';
 import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-map-runtime.js';
+import { boatsIn, tileOf } from '../map-change-boats.js';
 import type { Row, RowTables } from '../map-change-rows.js';
 import { type Ground, GroundPlan, inMainIsland, key } from './ground.js';
 import { FALL, mendHills, mendMainIsland } from './mend.js';
@@ -16,6 +17,8 @@ export interface MainIslandChange { readonly document: MapDocumentV3; readonly p
 
 /** Birds that live on the water. They sit still there, so their lake keeps its water under them. */
 export const WATER_BIRDS: ReadonlySet<string> = new Set(['duck', 'goose', 'swan']);
+/** People step out of a boat up to three tiles far. */
+const BERTH = 4;
 /** The world lets a map move these, and nothing else. */
 export const isWildTree = (row: Row): boolean => /^tree_/u.test(String(row.kind));
 const AREA: readonly (readonly [number, number])[] = Array.from({ length: 25 * 25 }, (_, i) => [i % 25 - 12, Math.floor(i / 25) - 12] as const)
@@ -77,7 +80,9 @@ export function wayBack(map: MapDocumentV3, tables: RowTables): MapDocumentV3 {
 export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: Fixed, art: ArtEntry, assetRegistryRevision: string): MainIslandChange {
   if (map.objects.some(({ id }) => id === FALL_OBJECT)) throw new Error('the main island is already mended');
   const homes = (tables.world_npc ?? []).filter(row => WATER_BIRDS.has(String(row.kind)) && Number(row.spaceId ?? 0) === 0).map(row => key(Math.floor(Number(row.homeX) / TILE_SIZE_FIXED), Math.floor(Number(row.homeY) / TILE_SIZE_FIXED)));
-  const keep = new Set<string>([...homes, ...fixed.tiles.map(([x, y]) => key(x, y)), ...map.objects.map(({ tileX, tileY }) => key(tileX, tileY)),
+  // Players who are away do not step aside: each keeps the tile they stand on.
+  const players = (tables.player_position ?? []).filter(row => Number(row.spaceId ?? 0) === 0).map(row => key(...tileOf(row)));
+  const keep = new Set<string>([...homes, ...players, ...fixed.tiles.map(([x, y]) => key(x, y)), ...map.objects.map(({ tileX, tileY }) => key(tileX, tileY)),
     ...Object.values(tables).flatMap(rows => rows.filter(row => row.tileX !== undefined && Number(row.spaceId ?? 0) === 0 && !isWildTree(row)).map(row => key(Number(row.tileX), Number(row.tileY))))]);
   // Coasts and rocks stay two tiles away from every thing, and five from what people built, from the stones, the ferry and the camps.
   const quiet = new Set<string>(), around = (x: number, y: number, far: number) => { for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) quiet.add(key(x + dx, y + dy)); };
@@ -86,9 +91,13 @@ export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: F
   for (const [x, y] of fixed.tiles) around(x, y, 5);
   for (const [table, rows] of Object.entries(tables)) if (table !== 'world_resource') for (const row of rows) if (row.tileX !== undefined && Number(row.spaceId ?? 0) === 0) around(Number(row.tileX), Number(row.tileY), 5);
   for (const { minX, minY, maxX, maxY } of fixed.areas) for (let y = minY - 3; y <= maxY + 3; y += 1) for (let x = minX - 3; x <= maxX + 3; x += 1) quiet.add(key(x, y));
-  const plan = new GroundPlan(map), faultsBefore = plan.faults(); mendMainIsland(plan, keep, (x, y) => quiet.has(key(x, y)));
+  const plan = new GroundPlan(map), faultsBefore = plan.faults(), built = new Set<string>(); for (const [x, y] of fixed.tiles) built.add(key(x, y));
+  // A boat keeps its berth: water and shore stay as they are as far as somebody steps ashore. One that lies on dry ground today has none to keep.
+  for (const [x, y] of boatsIn(tables).map(tileOf)) if (['sea', 'fresh_water'].includes(plan.ground(x, y))) for (let dy = -BERTH; dy <= BERTH; dy += 1) for (let dx = -BERTH; dx <= BERTH; dx += 1) {
+    const at = key(x + dx, y + dy); quiet.add(at); built.add(at); if (Math.max(Math.abs(dx), Math.abs(dy)) <= BERTH / 2) keep.add(at); // Farther out a tooth of sand may still give way.
+  }
+  mendMainIsland(plan, keep, (x, y) => quiet.has(key(x, y)));
   const wild = new Set([...keep, ...(tables.world_resource ?? []).filter(row => Number(row.spaceId ?? 0) === 0).map(row => key(Number(row.tileX), Number(row.tileY)))]);
-  const built = new Set<string>(); for (const [x, y] of fixed.tiles) built.add(key(x, y));
   const rocks = placeRocks(plan, map, tables, wild, (x, y) => built.has(key(x, y)) || fixed.areas.some(area => x >= area.minX - 3 && x <= area.maxX + 3 && y >= area.minY - 3 && y <= area.maxY + 3));
   const falls = withFall(plan.document(), art, assetRegistryRevision), ground = { ...falls, objects: [...falls.objects, ...rocks] }, moved = moveTrees(map, ground, plan, tables);
   return { document: withTrees(map, ground, moved), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };

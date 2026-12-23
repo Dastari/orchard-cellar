@@ -10,7 +10,8 @@
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
  *   2. `apply.ts --make-room`, then `native-island-publication.ts`: the new map and its verified chunks, offline.
  *   3. Stages the chunks that changed and calls `publishLiveMapWithChunks` with the revision it read, as Studio does.
- *      Where a player, person or animal stands on a place that becomes solid it waits and looks again, `--tries` times.
+ *      Where a player stands on a place that becomes solid, or a boat would lose its water or its shore, it makes the map again around them, three
+ *      times at most: they may be away for weeks. Then, and for people and animals, it waits and looks again, `--tries` times.
  *   4. Reads the map back and writes `published.json`, `changed-chunks.json` and `undo/`.
  * It moves and deletes nothing of a player. It refuses when the content of the world is not the content of this checkout, when the
  * chunks do not belong to the map or to the art of this checkout, and when a dry run in <directory> saw another revision or content.
@@ -28,6 +29,7 @@ import { gunzipSync } from 'node:zlib';
 import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, normalizeMapDocumentV3, parseMapDocumentV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
+import { boatLine, boatsUnderMapChange, isBoat } from '../map-change-boats.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { solidTiles, WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_ISLAND } from '../main-island/ground.js';
@@ -123,10 +125,10 @@ export function thingsKey(tables: RowTables, { minX, minY, maxX, maxY }: Place =
 const ANIMALS: ReadonlySet<string> = new Set(['chicken', 'rooster', 'pig', 'sheep', 'horse', 'cow', 'butterfly', 'snail', 'frog', 'duck', 'goose', 'swan', 'mouse', 'capybara', 'camel', 'scarab', 'vulture', 'bee']);
 /** The walkers that stand on one of `solid` right now. `deep`: the tiles of it with no free tile beside them. An animal at the edge walks out by
  * itself, the world allows every step out of a wall; on a whole island of animals one of them always stands at some edge. Water birds are at home on
- * water, the only solid ground that ever comes where they sit. */
+ * water, the only solid ground that ever comes where they sit. Boats are too: `boatsUnderMapChange` asks what they need. */
 export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: ReadonlySet<string> = solid): string[] {
-  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !WATER_BIRDS.has(String(row.kind)))
-    .map(row => ({ animal: ANIMALS.has(String(row.kind)), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person, animal or boat'} at ${tile}`));
+  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !WATER_BIRDS.has(String(row.kind)) && !isBoat(row))
+    .map(row => ({ animal: ANIMALS.has(String(row.kind)), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
 }
 class NeedsDecision extends Error {}
 
@@ -200,12 +202,13 @@ export async function main(argv: readonly string[]): Promise<void> {
       const { minX, minY, maxX, maxY } = place, half = TILE_SIZE_FIXED / 2, tiles: object[] = [];
       for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) tiles.push({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId: 0 });
       await save(join(work, 'tiles.json'), { tables: { player_position: tiles } }); const shut = new Set((await fates(join(work, 'tiles.json'))).map(row => `${row.tileX},${row.tileY}`));
-      const walled = solidTiles(parseMapDocumentV3(await readFile(join(work, 'candidate-map.json'), 'utf8')));
-      return { shut, deep: options.change === 'village' ? shut : new Set([...shut].filter(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return walled(x - 1, y) && walled(x + 1, y) && walled(x, y - 1) && walled(x, y + 1); })) };
+      const next = parseMapDocumentV3(await readFile(join(work, 'candidate-map.json'), 'utf8')), walled = solidTiles(next);
+      return { boats: boatsUnderMapChange(parseMapDocumentV3(live.mapRow.documentJson, activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID)), next), shut, deep: options.change === 'village' ? shut : new Set([...shut].filter(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return walled(x - 1, y) && walled(x + 1, y) && walled(x, y - 1) && walled(x, y + 1); })) };
     };
     const { refused } = await rows(); if (refused.length > 0) say(`only the owner of the database can read these, so they are not checked: ${refused.join(', ')}`);
     await make();
     let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, checked = '', checks = 0;
+    const again = async () => { await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = ''; };
     for (let attempt = 1; ; attempt++) {
       const { tables } = await rows(), key = thingsKey(tables, place);
       if (checked !== key) {
@@ -213,11 +216,15 @@ export async function main(argv: readonly string[]): Promise<void> {
         const lost = (await fates(at('rows.json'))).filter(row => !walksAway(row) && !(undo && outOfReachAgain(row))); checked = key;
         if (lost.length > 0) { // Making the map again leaves wild trees and rocks out there. The undo has nothing to leave out.
           if (undo || made > 2) throw new NeedsDecision(`nothing was published, ${lost.length} rows of players need a decision: ${lost.slice(0, 8).map(name).join('; ')}`);
-          await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = '';
+          await again();
         }
         attempt--; continue;
       }
-      const standing = walkersOn(tables, solid.shut, solid.deep);
+      const boats = solid.boats(tables).map(boatLine), players = walkersOn({ player_position: tables.player_position ?? [] }, solid.shut);
+      // The map from before gives a boat no more than it had; it stays where it is, and nothing of it is lost.
+      if (undo && boats.length > 0) say(`with the old ground these boats are worse off: ${boats.join(', ')}`);
+      if (!undo && made <= 3 && boats.length + players.length > 0) { say(`making the map again around ${[...players, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
+      const standing = [...walkersOn(tables, solid.shut, solid.deep), ...(undo ? [] : boats)];
       if (standing.length > 0) { const why = `where something solid comes stands ${standing.slice(0, 5).join(', ')}`; if (mode === 'dry-run') { say(`would wait: ${why}`); break; } await wait(attempt, why); continue; }
       if (mode === 'dry-run') break;
       let refusal = ''; if (!undo) await save(at('publishing.json'), { ...seen, contentHash: predicted.contentHash, revision: predicted.revision, from: seen.revision });
