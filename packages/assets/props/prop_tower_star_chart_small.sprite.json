@@ -1,0 +1,65 @@
+{
+  "name": "prop_tower_star_chart_small",
+  "category": "props",
+  "size": [
+    20,
+    16
+  ],
+  "anchor": [
+    10,
+    16
+  ],
+  "frames": {
+    "base": [
+      [
+        "11111111111111111111",
+        "13222222222222222241",
+        "12000000003000000021",
+        "12000050003333000021",
+        "12000030030003000021",
+        "12000000000000000021",
+        "12000003000000000021",
+        "12003003000000000021",
+        "12000000000000000021",
+        "12000000030000000021",
+        "12000000000300300021",
+        "12000030000003000021",
+        "12000000000000000021",
+        "12000000030000000021",
+        "13222222222222222241",
+        "11111111111111111111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "furniture",
+    "tower"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#294072",
+    "1": "#28120f",
+    "2": "#3a1c18",
+    "3": "#f2cb5e",
+    "4": "#a26a24",
+    "5": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_tower_star_chart_small.hd2.png",
+  "sourcePath": "packages/assets/detail/tower/prop_tower_star_chart_small.hd2.png"
+}

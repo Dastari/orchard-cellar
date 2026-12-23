@@ -142,7 +142,9 @@ export class ReceiverFrameCache {
     try {
       // destination-in otherwise clears neighboring packed entries outside its source rectangle.
       context.beginPath(); context.rect(x, y, pixelWidth, pixelHeight); context.clip();
+      // On black, so that a see-through shadow stays dark: multiplying where nothing lies under it would fill it with the light itself.
       context.clearRect(x, y, pixelWidth, pixelHeight);
+      context.fillStyle = '#000'; context.fillRect(x, y, pixelWidth, pixelHeight);
       copyArt(context, source, art, width, height, x / density, y / density, density);
       context.globalCompositeOperation = 'multiply';
       context.fillStyle = `rgb(${color.r},${color.g},${color.b})`; context.fillRect(x, y, pixelWidth, pixelHeight);

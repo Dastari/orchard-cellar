@@ -1,4 +1,5 @@
 import type { ArtStyle } from '@orchard/sim/art-styles';
+import type { RoomLamp } from '@orchard/sim/room-plan';
 
 /**
  * One colour map for each style of the mage tower's set. Three layers, the first hit wins: light that shines by itself,
@@ -64,3 +65,14 @@ function styleMap({ own, lights, keep, dark, tint }: StyleColours): StyleMap {
 }
 const maps: Partial<Record<ArtStyle, StyleMap>> = { tower: same };
 export const artStyleMap = (style: ArtStyle = 'tower'): StyleMap => maps[style] ??= styleMap(STYLES[style as Exclude<ArtStyle, 'tower'>]);
+const SHINING = new Set(Object.values(LIGHTS).flat());
+/** Whether a colour of the set, before it is turned into a style, shines by itself. */
+export const shines = (colour: number): boolean => SHINING.has(colour);
+type RoomLight = RoomLamp['light'];
+/** What a lamp adds to every colour of a room: red, green, blue, 1 being full. */
+const LAMPS: Readonly<Record<ArtStyle, Readonly<Record<RoomLight, Channels>>>> = {
+  tower: { warm: [.62, .4, .17], fire: [.75, .4, .12], rune: [.12, .5, .56], hex: [.46, .14, .56], toxin: [.14, .5, .2], day: [.34, .36, .34] },
+  grave: { warm: [.3, .6, .2], fire: [.34, .66, .2], rune: [.26, .66, .24], hex: [.42, .2, .62], toxin: [.3, .6, .16], day: [.16, .2, .3] },
+  frost: { warm: [.2, .46, .74], fire: [.22, .5, .78], rune: [.18, .5, .78], hex: [.3, .28, .62], toxin: [.12, .52, .6], day: [.16, .22, .34] },
+};
+export const roomLight = (light: RoomLight, style: ArtStyle = 'tower'): Channels => LAMPS[style][light];

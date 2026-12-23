@@ -1211,8 +1211,52 @@
               "shape": [
                 128,
                 176,
-                41
+                42
               ]
+            }
+          ],
+          "fittings": [
+            {
+              "look": "bookcase",
+              "from": -88,
+              "to": -38,
+              "seed": 3
+            },
+            {
+              "look": "bookcase",
+              "from": -22,
+              "to": -8,
+              "seed": 5
+            },
+            {
+              "look": "bookcase",
+              "from": 8,
+              "to": 22,
+              "seed": 9
+            },
+            {
+              "look": "bookcase",
+              "from": 38,
+              "to": 74,
+              "seed": 11
+            },
+            {
+              "look": "low_case",
+              "from": 108,
+              "to": 150,
+              "seed": 3
+            },
+            {
+              "look": "window_seat",
+              "from": 156,
+              "to": 204,
+              "seed": 1
+            },
+            {
+              "look": "low_case",
+              "from": 210,
+              "to": 260,
+              "seed": 7
             }
           ]
         },
@@ -1244,6 +1288,22 @@
                 176,
                 81
               ]
+            }
+          ],
+          "fittings": [
+            {
+              "look": "bottle_case",
+              "from": 40,
+              "to": 74,
+              "seed": 4,
+              "height": 30
+            },
+            {
+              "look": "low_case",
+              "from": 104,
+              "to": 150,
+              "seed": 11,
+              "height": 12
             }
           ]
         },
@@ -1321,6 +1381,494 @@
               ]
             }
           ]
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_tower_window",
+          "at": [
+            57,
+            170
+          ],
+          "up": 17
+        },
+        {
+          "object": "object:furniture_tower_window",
+          "at": [
+            128,
+            170
+          ],
+          "up": 17
+        },
+        {
+          "object": "object:furniture_tower_ivy",
+          "at": [
+            508,
+            170
+          ],
+          "up": 12
+        },
+        {
+          "object": "object:furniture_tower_ivy_small",
+          "at": [
+            647,
+            170
+          ],
+          "up": 16
+        },
+        {
+          "object": "object:furniture_tower_herb_rack",
+          "at": [
+            558,
+            170
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_tower_star_clock",
+          "at": [
+            352,
+            104
+          ],
+          "up": 5
+        },
+        {
+          "object": "object:furniture_tower_stair_down_arch",
+          "at": [
+            272,
+            104
+          ]
+        },
+        {
+          "object": "object:furniture_tower_stair_up",
+          "at": [
+            432,
+            104
+          ]
+        },
+        {
+          "object": "object:furniture_tower_banner",
+          "at": [
+            308,
+            104
+          ],
+          "up": 17
+        },
+        {
+          "object": "object:furniture_tower_banner",
+          "at": [
+            396,
+            104
+          ],
+          "up": 17
+        },
+        {
+          "object": "object:furniture_tower_sconce",
+          "at": [
+            296,
+            104
+          ],
+          "up": 24
+        },
+        {
+          "object": "object:furniture_tower_sconce",
+          "at": [
+            408,
+            104
+          ],
+          "up": 24
+        },
+        {
+          "object": "object:furniture_tower_ladder",
+          "at": [
+            176,
+            138
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_down",
+          "at": [
+            110,
+            158
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_down",
+          "at": [
+            146,
+            158
+          ]
+        },
+        {
+          "object": "object:furniture_tower_reading_table",
+          "at": [
+            128,
+            187
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            110,
+            203
+          ]
+        },
+        {
+          "object": "object:furniture_tower_chair_up",
+          "at": [
+            146,
+            203
+          ]
+        },
+        {
+          "object": "object:furniture_tower_globe",
+          "at": [
+            69,
+            195
+          ]
+        },
+        {
+          "object": "object:furniture_tower_lectern",
+          "at": [
+            189,
+            155
+          ]
+        },
+        {
+          "object": "object:furniture_tower_floating_books",
+          "at": [
+            150,
+            147
+          ],
+          "up": 26
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            85,
+            234
+          ]
+        },
+        {
+          "object": "object:furniture_tower_armillary",
+          "at": [
+            166,
+            245
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            78,
+            160
+          ]
+        },
+        {
+          "object": "object:furniture_tower_guild_desk",
+          "at": [
+            352,
+            147
+          ]
+        },
+        {
+          "object": "object:furniture_tower_orrery",
+          "at": [
+            352,
+            221
+          ]
+        },
+        {
+          "object": "object:furniture_tower_notice_board",
+          "at": [
+            426,
+            147
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            291,
+            146
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            261,
+            150
+          ]
+        },
+        {
+          "object": "object:furniture_tower_armillary",
+          "at": [
+            262,
+            259
+          ]
+        },
+        {
+          "object": "object:furniture_tower_armillary",
+          "at": [
+            442,
+            259
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            310,
+            266
+          ]
+        },
+        {
+          "object": "object:furniture_tower_candelabrum",
+          "at": [
+            394,
+            266
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            261,
+            221
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            443,
+            221
+          ]
+        },
+        {
+          "object": "object:furniture_tower_still",
+          "at": [
+            610,
+            128
+          ]
+        },
+        {
+          "object": "object:furniture_tower_cauldron",
+          "at": [
+            576,
+            170
+          ]
+        },
+        {
+          "object": "object:furniture_tower_planter_lavender",
+          "at": [
+            531,
+            133
+          ]
+        },
+        {
+          "object": "object:furniture_tower_planter_white",
+          "at": [
+            514,
+            155
+          ]
+        },
+        {
+          "object": "object:furniture_tower_planter_glow",
+          "at": [
+            512,
+            227
+          ]
+        },
+        {
+          "object": "object:furniture_tower_planter_red",
+          "at": [
+            541,
+            246
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potion_table",
+          "at": [
+            586,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_tower_potted_fern",
+          "at": [
+            637,
+            214
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            99,
+            176
+          ],
+          "radius": 90,
+          "light": "warm"
+        },
+        {
+          "at": [
+            78,
+            138
+          ],
+          "radius": 70,
+          "light": "warm"
+        },
+        {
+          "at": [
+            152,
+            136
+          ],
+          "radius": 86,
+          "light": "warm",
+          "strength": 700
+        },
+        {
+          "at": [
+            189,
+            147
+          ],
+          "radius": 42,
+          "light": "rune"
+        },
+        {
+          "at": [
+            128,
+            216
+          ],
+          "radius": 72,
+          "light": "warm",
+          "strength": 500
+        },
+        {
+          "at": [
+            352,
+            198
+          ],
+          "radius": 96,
+          "light": "rune"
+        },
+        {
+          "at": [
+            352,
+            64
+          ],
+          "radius": 74,
+          "light": "rune",
+          "strength": 600
+        },
+        {
+          "at": [
+            304,
+            134
+          ],
+          "radius": 67,
+          "light": "warm"
+        },
+        {
+          "at": [
+            291,
+            128
+          ],
+          "radius": 58,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            408,
+            80
+          ],
+          "radius": 51,
+          "light": "warm"
+        },
+        {
+          "at": [
+            296,
+            80
+          ],
+          "radius": 51,
+          "light": "warm",
+          "strength": 600
+        },
+        {
+          "at": [
+            310,
+            234
+          ],
+          "radius": 54,
+          "light": "warm"
+        },
+        {
+          "at": [
+            394,
+            234
+          ],
+          "radius": 54,
+          "light": "warm"
+        },
+        {
+          "at": [
+            429,
+            134
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 600
+        },
+        {
+          "at": [
+            576,
+            154
+          ],
+          "radius": 80,
+          "light": "toxin",
+          "strength": 900
+        },
+        {
+          "at": [
+            576,
+            166
+          ],
+          "radius": 48,
+          "light": "fire",
+          "strength": 700
+        },
+        {
+          "at": [
+            608,
+            122
+          ],
+          "radius": 42,
+          "light": "fire",
+          "strength": 500
+        },
+        {
+          "at": [
+            512,
+            214
+          ],
+          "radius": 48,
+          "light": "rune",
+          "strength": 600
+        },
+        {
+          "at": [
+            592,
+            208
+          ],
+          "radius": 74,
+          "light": "warm",
+          "strength": 600
+        },
+        {
+          "at": [
+            640,
+            134
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 500
         }
       ]
     },

@@ -2,7 +2,7 @@ import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
 import { ART_STYLES } from '../art-styles.js';
-import { ROOM_FLOORS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape } from '../room-plan.js';
+import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
 import type { ObjectDefinitionId } from './object-definition.js';
@@ -1149,7 +1149,12 @@ function parseRoomPlan(value: unknown): RoomPlan {
         ...(room.patches === undefined ? {} : { patches: array(room.patches, `${path}.patches`).map((item, at) => {
           const patch = object(item, `${path}.patches[${at}]`);
           return { floor: oneOf(patch.floor, `${path}.patches[${at}].floor`, ROOM_FLOORS), shapes: shapes(patch.shapes, `${path}.patches[${at}].shapes`) };
-        }) }), ...inlays(room.inlays, `${path}.inlays`) };
+        }) }), ...inlays(room.inlays, `${path}.inlays`),
+        ...(room.fittings === undefined ? {} : { fittings: array(room.fittings, `${path}.fittings`).map((item, at) => {
+          const where = `${path}.fittings[${at}]`, fitting = object(item, where);
+          return { look: oneOf(fitting.look, `${where}.look`, ROOM_FITTINGS), from: integer(fitting.from, `${where}.from`, -180), to: integer(fitting.to, `${where}.to`, -180),
+            seed: integer(fitting.seed, `${where}.seed`, 0), ...(fitting.height === undefined ? {} : { height: integer(fitting.height, `${where}.height`, 4) }) };
+        }) }) };
     }),
     doors: array(plan.doors, '$.roomPlan.doors').map((entry, index) => {
       const path = `$.roomPlan.doors[${index}]`, door = object(entry, path);
@@ -1157,6 +1162,16 @@ function parseRoomPlan(value: unknown): RoomPlan {
         floor: oneOf(door.floor, `${path}.floor`, ROOM_FLOORS),
         ...(door.posts === undefined ? {} : { posts: oneOf(door.posts, `${path}.posts`, ROOM_POSTS) }), ...style(door.style, `${path}.style`), ...inlays(door.inlays, `${path}.inlays`) };
     }),
+    ...(plan.things === undefined ? {} : { things: array(plan.things, '$.roomPlan.things').map((entry, index) => {
+      const path = `$.roomPlan.things[${index}]`, thing = object(entry, path);
+      return { object: reference(thing.object, 'object', `${path}.object`), at: numbers(thing.at, `${path}.at`, [2]) as unknown as readonly [number, number],
+        ...(thing.up === undefined ? {} : { up: integer(thing.up, `${path}.up`, 0) }), ...style(thing.style, `${path}.style`) };
+    }) }),
+    ...(plan.lamps === undefined ? {} : { lamps: array(plan.lamps, '$.roomPlan.lamps').map((entry, index) => {
+      const path = `$.roomPlan.lamps[${index}]`, lamp = object(entry, path);
+      return { at: numbers(lamp.at, `${path}.at`, [2]) as unknown as readonly [number, number], radius: integer(lamp.radius, `${path}.radius`, 8), light: oneOf(lamp.light, `${path}.light`, ROOM_LIGHTS),
+        ...(lamp.strength === undefined ? {} : { strength: integer(lamp.strength, `${path}.strength`, 1) }), ...style(lamp.style, `${path}.style`) };
+    }) }),
   });
 }
 

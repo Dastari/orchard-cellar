@@ -209,6 +209,7 @@ import {
   type LightOcclusionMap,
   type LightTrunkOccluder,
 } from '@orchard/engine/light-occlusion';
+import { shineLightFields } from '@orchard/engine/light-field';
 import { lightingModelFromStoredValue, TileLightmap, type LightingModel } from '@orchard/engine/lighting';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { renderMetrics, renderDiagnostics, renderMetricsSnapshot } from './gameplay-render-diagnostics.js';
@@ -5792,6 +5793,7 @@ function renderFrame(alpha = 1): void {
       return draws;
     },
   );
+  if (seasonalDynamic) shineLightFields(context, pointLights, cameraX, cameraY, scale);
   renderMetrics.recordStage(
     'painterDraw',
     Math.max(0, performance.now() - painterDrawStartedAt - painterWeatherMs),

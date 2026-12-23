@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { artStyleMap } from './art-styles.js';
+import { bendPixels, bentBox, shiningSpans, stylePixels, type Pixels } from './dressed-art.js';
+
+const picture = (width: number, height: number, colour: (x: number, y: number) => number): Pixels => {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) { const c = colour(x, y); data.set([c >> 16, c >> 8 & 255, c & 255, 255], (y * width + x) * 4); }
+  return { width, height, data };
+};
+const filled = ({ width, data }: Pixels, x: number, y: number) => data[(y * width + x) * 4 + 3]! > 0;
+
+describe('dressed pictures', () => {
+  it('bends a picture so that its foot follows the wall of a round room', () => {
+    const bend = { radius: 88, offset: 40, middleY: 0 };
+    for (const density of [1, 2]) {
+      const bent = bendPixels(picture(30 * density, 20 * density, () => 0x808080), bend, density), box = bentBox(bend, 30, 20);
+      expect([bent.width, bent.height]).toEqual([box.width * density, box.height * density]);
+      const home = -Math.sqrt(88 ** 2 - 40 ** 2);
+      let columns = 0;
+      for (let i = 0; i < bent.width; i++) {
+        let last = -1, count = 0;
+        for (let j = 0; j < bent.height; j++) if (filled(bent, i, j)) { last = j; count++; }
+        if (count === 0) continue;
+        columns++;
+        // Every column is whole, and ends where the wall meets the floor.
+        expect(count).toBe(20 * density);
+        const dx = 40 + box.left + (i + .5) / density;
+        expect(Math.abs((last + 1) / density + box.top - (-Math.sqrt(88 ** 2 - dx ** 2) - home))).toBeLessThanOrEqual(1.5);
+      }
+      // Seen from the side it is narrower.
+      expect(columns / density).toBeLessThan(28);
+      expect(columns / density).toBeGreaterThan(24);
+    }
+  });
+  it('leaves a picture whole in the middle of the wall, and keeps one at the end inside the room', () => {
+    const middle = bendPixels(picture(16, 10, () => 0x808080), { radius: 88, offset: 0, middleY: 0 }, 1);
+    expect(middle.data.filter((_, at) => at % 4 === 3 && middle.data[at]! > 0).length).toBeGreaterThanOrEqual(150);
+    const box = bentBox({ radius: 88, offset: 86, middleY: 0 }, 40, 10);
+    expect(86 + box.left + box.width).toBeLessThanOrEqual(90);
+  });
+  it('leaves out what a case before the wall hides', () => {
+    // The wall meets the floor 88 pixels above the middle; the case covers all below 95 pixels, on the right half.
+    const bent = bendPixels(picture(16, 20, () => 0x808080), { radius: 88, offset: 0, middleY: 0, behind: { key: 'case', hides: (dx, dy) => dx > 0 && dy > -95 } }, 1);
+    const box = bentBox({ radius: 88, offset: 0, middleY: 0 }, 16, 20), rows = (dx: number) => Array.from({ length: bent.height }, (_, y) => y).filter(y => filled(bent, dx - box.left, y)).length;
+    expect(rows(-3)).toBe(20); expect(rows(3)).toBe(13);
+  });
+  it('turns colours, lets shadows be and keeps light at full tone', () => {
+    const lit = picture(2, 1, x => x === 0 ? 0xffa214 : 0x808080), bent = bendPixels(picture(9, 1, () => 0xffa214), { radius: 40, offset: 25, middleY: 0 }, 1);
+    expect(shiningSpans(lit)).toEqual([0, 0, 1]);
+    expect([...bent.data].filter((_, at) => at % 4 === 0 && bent.data[at + 3]! > 0).every(red => red === 0xff)).toBe(true);
+    lit.data[7] = 90;
+    stylePixels(lit, artStyleMap('frost'));
+    expect([...lit.data]).toEqual([0x3c, 0x92, 0xe6, 255, 0x80, 0x80, 0x80, 90]);
+  });
+});

@@ -226,6 +226,18 @@ const roundRug = (colours: Ramp, marks: number) => ([cx, cy, r]: Circle): InlayP
   if (Math.abs(d - r + 10) < .5) return tone(brass, .56);
   return tone(colours, noise(x * .8, y * .8, 2) > .7 ? .48 : .36);
 };
+/** The great rug of the library: a second rim of brass runs round it. */
+const rimmedRug = (colours: Ramp, marks: number) => ([cx, cy, r]: Circle): InlayPattern => (x, y) => {
+  const X = x - cx, Y = y - cy, d = Math.hypot(X, Y);
+  if (d >= r) return null;
+  if (d >= r - 1) return tone(brass, .56);
+  if (d > r - 2) return tone(colours, .1);
+  if (d > r - 4) return tone(brass, X + Y < 0 ? .74 : .54);
+  if (d > r - 4.6) return tone(colours, .1);
+  if (d > r - 11 && d < r - 6) return Math.abs(mod(Math.atan2(Y, X) / TAU * marks, 1) - .5) * 2 + Math.abs(d - r + 8.5) / 2.6 < .8 ? tone(brass, .7) : tone(colours, .24);
+  if (Math.abs(d - r + 12) < .5) return tone(brass, .56);
+  return tone(colours, noise(x * .8, y * .8, 2) > .7 ? .46 : .34);
+};
 /** One thin ring let into the floor. */
 const brassRing = ([cx, cy, r]: Circle): InlayPattern => (x, y) => { const d = Math.hypot(x - cx, y - cy); return d <= r && d > r - 1.5 ? tone(brass, .57) : null; };
 const smallStones = slabs({ base: .4, size: 9, shift: 4 });
@@ -249,7 +261,7 @@ const runner = (colours: Ramp) => (left: number, top: number, right: number, bot
 };
 const ROUND_INLAYS: Readonly<Record<RoomRoundInlay, (circle: Circle) => InlayPattern>> = {
   moon_circle: moonCircle, rune_ward: ward(GLOW.rune, 8), hex_ward: ward(GLOW.hex, 7), brass_ring: brassRing, hearth,
-  teal_rug: roundRug(teal, 24), crimson_rug: roundRug(crimson, 20), violet_rug: roundRug(violet, 20),
+  teal_rug: rimmedRug(teal, 24), crimson_rug: roundRug(crimson, 20), violet_rug: roundRug(violet, 20),
 };
 const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet) };
 export function roomInlayPattern(inlay: RoomInlay): InlayPattern {
