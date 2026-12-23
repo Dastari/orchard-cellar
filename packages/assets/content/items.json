@@ -7748,7 +7748,7 @@
     "schemaVersion": 1,
     "displayName": "Hanging Chains",
     "icon": {
-      "asset": "prop_tower_chains"
+      "asset": "icon_tower_chains"
     },
     "maxStack": 16,
     "tags": [
@@ -8446,9 +8446,9 @@
     "id": "item:furniture_tower_raven",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Raven on a Skull",
+    "displayName": "Raven on a Perch",
     "icon": {
-      "asset": "prop_tower_raven"
+      "asset": "icon_tower_raven"
     },
     "maxStack": 16,
     "tags": [
@@ -8848,7 +8848,7 @@
     "schemaVersion": 1,
     "displayName": "Roots in the Wall",
     "icon": {
-      "asset": "prop_tower_wall_roots"
+      "asset": "icon_tower_wall_roots"
     },
     "maxStack": 16,
     "tags": [
