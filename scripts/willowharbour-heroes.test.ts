@@ -41,6 +41,19 @@ describe('the hero places of Willowharbour', () => {
     const { minX, minY, maxX, maxY } = HEARTH_ISLANDS.willowharbour, [left, top, right, bottom] = drawn.window; expect(left >= minX && top >= minY && right <= maxX && bottom <= maxY).toBe(true);
   });
 
+  it('opens the basins: planks become sea, what stood on them is named, and the piles follow the new edge', () => {
+    const drawn = JSON.parse(readFileSync(new URL('./willowharbour-village/heroes/basin.json', import.meta.url), 'utf8')) as HeroFacts, pieces = [...drawn.gone, ...drawn.moved], empty = village(facts.harbour);
+    const plank = { surface: 'stone', biome: 'paving' } as const, sea = { surface: 'water', biome: 'water' } as const, cells = { ...empty.cells }; for (let y = 390; y < 402; y += 1) for (let x = 212; x < 224; x += 1) cells[`${x},${y}`] = x < 221 && y < 399 ? plank : sea;
+    const laid = [...new Set((drawn.laid ?? []).map(({ prefab }) => prefab))], names = [...new Set(pieces.map(({ was }) => was))];
+    const map = normalizeMapDocumentV3({ ...empty, cells, prefabs: [...names.map(old), ...laid.map(id => ({ ...old('tile_village_quay_cap'), id }))],
+      objects: pieces.map(({ was, at: [tileX, tileY] }, i) => ({ id: `thing-${i}`, prefabId: `old-${was.replaceAll('_', '-')}`, prefabRevision: 1, tileX, tileY, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true })) });
+    const ready = { ...drawn, ground: groundMark(map, drawn) }, { document, cells: changed } = buildHero(map, ready, art, 'art'); expect(changed).toBe(6);
+    for (const [y, from, to] of drawn.water ?? []) for (let x = from; x <= to; x += 1) { expect(document.cells[`${x},${y}`]).toEqual(sea); expect(document.objects.filter(({ tileX, tileY }) => tileX === x && tileY === y).every(({ prefabId }) => prefabId.includes('quay-front'))).toBe(true); }
+    for (const { prefab, at: [tileX, tileY] } of drawn.laid ?? []) expect(document.objects.find(object => object.prefabId === prefab && object.tileX === tileX && object.tileY === tileY)).toMatchObject({ layer: 'ground', elevation: 0 });
+    expect(terrainPlacementRefusal(map, document)).toBeNull(); expect(terrainPlacementRefusal(document, map)).toBeNull(); expect(() => buildHero(document, ready, art, 'art')).toThrow('is not the one it was drawn on');
+    expect(() => buildHero(map, { ...ready, gone: drawn.gone.slice(1) }, art, 'art')).toThrow('tile_village_quay_cap at 219,396 would stand in the sea');
+  });
+
   it('refuses ground that somebody changed, a piece that is missing, and a second time', () => {
     const drawn = facts.green, map = village(drawn), ready = { ...drawn, ground: groundMark(map, drawn) };
     expect(() => buildHero({ ...map, cells: { ...map.cells, '180,384': { surface: 'sand', biome: 'beach' } } }, ready, art, 'art')).toThrow('is not the one it was drawn on');
@@ -57,6 +70,7 @@ describe('the hero places of Willowharbour', () => {
   it('is published like every other change', async () => {
     const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token', '--change'];
     for (const place of PLACES) { const { change } = parseOptions([...words, `willow-${place}`]); expect(CHANGES[change].make).toEqual(['scripts/willowharbour-village/hero.ts', '--place', place]); expect((await CHANGES[change].pieces()).has(facts[place].swaps[0]!.art)).toBe(true); }
+    expect(CHANGES[parseOptions([...words, 'willow-basin']).change]).toMatchObject({ make: ['scripts/willowharbour-village/hero.ts', '--place', 'basin'], mutation: 'willow-basin' });
   });
 });
 function rose({ heights }: HeroFacts, x: number, y: number): number | undefined { return heights.find(([row, from, to]) => row === y && x >= from && x <= to)?.[3]; }
