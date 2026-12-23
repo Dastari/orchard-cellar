@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "npm run assets:build && concurrently -k -n world-host,world,client,assets -c magenta,blue,green,yellow \"npm run world:host\" \"npm run world:dev\" \"VITE_SPACETIMEDB_DATABASE=${ORCHARD_DEV_DATABASE:-orchard-cellar-dev} npm run dev -w @orchard/client\" \"npm run watch -w @orchard/tools\"",
     "build": "npm run assets:build && npm run pwa:assets && npm run build -w @orchard/sim && npm run build -w @orchard/tools && npm run build -w @orchard/world && npm run build -w @orchard/client && npm run build -w @orchard/studio",
-    "check": "npm run lifecycle:integrity && npm run content:validate && npm run build -w @orchard/world && npm run typecheck && npm run lint && npm test && npm run assets:validate",
+    "check": "npm run lifecycle:integrity && npm run content:validate && npm run build -w @orchard/world && npm run typecheck && npm run lint && npm test && npm run assets:validate && npm run assets:bible",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "typecheck:parallel": "tsx scripts/typecheck-parallel.ts",
     "lint": "eslint .",
@@ -25,6 +25,7 @@
     "test:release:local": "ORCHARD_TEST_SUITE=release vitest run --maxWorkers=4",
     "test:nightly": "ORCHARD_TEST_SUITE=nightly ORCHARD_TIMING_BUDGETS=1 vitest run --no-file-parallelism",
     "assets:validate": "npm run validate -w @orchard/tools",
+    "assets:bible": "npm run art-bible -w @orchard/tools --",
     "assets:build": "npm run atlas -w @orchard/tools && npm run ui:assets -w @orchard/tools",
     "client:chunks:check": "tsx scripts/check-client-build-chunks.ts",
     "world:static:readiness": "tsx scripts/static-world-readiness.ts",

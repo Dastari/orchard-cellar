@@ -1,41 +1,49 @@
 ---
 name: pixel-art
-description: Author pixel-art sprites, tiles, animations, and maps for Orchard & Cellar. Use whenever creating or editing any visual asset (*.sprite.json, *.tile.json, *.map.json), the palette, seasonal remaps, or when reviewing art PRs. Enforces the style bible so all art looks like one artist made it.
+description: Draw or judge anything the Orchard & Cellar world shows — buildings, trees, fences, furniture, creatures, tiles, effects — and review art PRs. Use whenever creating or editing a visual asset (*.sprite.json, *.tile.json, *.hd2.png, *.hd4.png), a colour ramp or a seasonal remap. The Art Bible on the wiki holds the rules; this skill is the working procedure.
 ---
 
-# Pixel Art Authoring — Orchard & Cellar
+# Drawing for Orchard & Cellar
 
-You are drawing text-based pixel art for a warm, Stardew-inspired farm game.
-Binding rules live in the wiki: [wiki: Art/Style Bible](https://wiki.orchard.dastari.net/Art/Style%20Bible) (style bible) and
-[wiki: Art/Asset Pipeline](https://wiki.orchard.dastari.net/Art/Asset%20Pipeline) (formats & tools). This skill is the working procedure.
+**The [Art Bible](https://wiki.orchard.dastari.net/Art/Art%20Bible) is the one source for how the game looks.** Read its
+first page and look at the pictures before you draw. If this skill, an old page or a comment says something else, the
+bible wins. The standard is the mage tower, the new cliffs and the new ground. Warm places are warm; dark magic and grim
+places fit; no blood.
 
-## Before drawing anything
+| Question | Page |
+|---|---|
+| How big, how lit, what lies in front | [Scale and Light](https://wiki.orchard.dastari.net/Art/Art%20Bible/Scale%20and%20Light) |
+| Which colours | [Colour](https://wiki.orchard.dastari.net/Art/Art%20Bible/Colour), as data in `packages/assets/art-bible/ramps.json` |
+| How to draw stone, wood, roofs, cloth, leaves | [Materials and Recipes](https://wiki.orchard.dastari.net/Art/Art%20Bible/Materials%20and%20Recipes) |
+| Movement, seasons, wear | [Motion, Seasons and Wear](https://wiki.orchard.dastari.net/Art/Art%20Bible/Motion,%20Seasons%20and%20Wear) |
+| Is this asset good enough, and who redraws it | [Audit](https://wiki.orchard.dastari.net/Art/Art%20Bible/Audit) |
+| File formats, import, atlas | [Asset Pipeline](https://wiki.orchard.dastari.net/Art/Asset%20Pipeline) |
 
-1. Re-read the style bible section for your asset's category (characters §4,
-   world §5, UI §7, animation §6).
-2. Open 2–3 approved neighbor assets of the same category (start with the anchor
-   set from milestone M2) and keep them beside you as reference.
-3. Confirm the canonical size: tile 16×16, character 16×32, mature tree 48×64,
-   buildings in multiples of 16. Never invent a new size without a decision recorded in the wiki
-   [Decision Log](https://wiki.orchard.dastari.net/Decisions/Decision%20Log).
+Interface art follows the [UI Style Guide](https://wiki.orchard.dastari.net/UI/Style%20Guide).
 
-## The iteration loop (never author blind)
+## What a drawing is
 
-After EVERY pass below, run `npm run assets:render <name>` and **Read the output
-PNG** (`build/review/<name>.png` — the asset at 8× beside approved neighbors, plus
-an animation filmstrip). Critique what you actually see before editing again:
+- World art is drawn by our own deterministic programs at 32 px per tile (`*.hd2.png`; pictures for bags also at 64 px,
+  `*.hd4.png`). Nothing is copied, nothing random, no gradients, no soft edges.
+- Every pixel is solid, clear, or the ground shadow `#00000064`. No pure black.
+- The JSON beside it keeps the 16 px version, feet, anchor, collision, frame names and counts. **A redraw never changes
+  those.**
 
-1. Look → name the single worst problem in one sentence ("canopy shading is
-   concentric banding", "outline missing on the basket rim", "reads as a bush next
-   to the anchor tree").
-2. Fix that one problem in the grid. Re-render. Re-Read.
-3. Budget: ~3 critique cycles for ordinary assets; hero assets (avatar, mature
-   trees, farmhouse, title art) may take more. If cycle 3 still fails the
-   silhouette or neighbor test, restart from the silhouette rather than polishing.
+## Procedure
 
-Critique in the *seeing* direction is your strength — banding, wrong light, style
-mismatch are all visible at 8× even when they weren't obvious while writing rows.
-Trust the render over your mental image of the grid, always.
+1. **Look first.** Open the asset's neighbours, the reference scene and its line in the audit. Ask Agent Mail who works
+   on that group.
+2. **Large shapes.** Build the thing from parts with a lit side (upper left) and a dark side (lower right). Render it at
+   game size beside a person. If the form is lost when you squint, do not go on.
+3. **Material.** Pick three to five ramps. Stay inside a ramp; vivid colour on about one pixel in ten at most.
+4. **Wear and use.** Uneven heads, split grain, moss where water runs, and one thing that tells who uses it.
+5. **Look again,** at game size on real ground, by day and by night, ten in a row if it repeats. Name the single worst
+   fault in one sentence, mend it, look again. Trust the picture, never your idea of it.
+6. **Check.** `npm run assets:bible` and `npm run assets:validate` must pass.
+7. **Show it to the owner before it goes into the game:** today above, new below, day and night. Then mark the job as done
+   in the audit.
+
+`npm run assets:render <name>` shows an asset enlarged beside its neighbours with all its frames.
 
 ## Reference & generated images
 
@@ -47,47 +55,20 @@ Trust the render over your mental image of the grid, always.
   *draft* grid — a draft still requires every pass below plus the review loop.
   Policy details: [wiki: Art/Asset Pipeline](https://wiki.orchard.dastari.net/Art/Asset%20Pipeline) (AI-source imports).
 
-## Drawing procedure (follow in order)
+## Old 16 px drawings
 
-1. **Silhouette first.** Fill the shape with one mid-ramp index. Render and Read
-   the review PNG; check the 1× inset. If the silhouette isn't identifiable,
-   fix the shape before adding any detail.
-2. **Three-tone pass.** Base color, shadow, highlight — all from the object's own
-   ramp in `packages/assets/palette.json`. Light source is top-left at 45°, always.
-   Shadows shift cooler (e.g. foliage R3→R4), highlights warmer.
-3. **Outline pass.** Characters/items/interactives: 1 px outline — darkest step of
-   the object's ramp on lit edges, `#1a1210` at ground contact. Terrain and
-   background foliage: NO outline.
-4. **Texture pass.** 2–3 irregular clusters per 16×16 of flat area. No even bands,
-   no pillow shading, no single stray pixels (minimum cluster 2 px except eye
-   highlights). Dither = checkerboard only, large gradients only, never on
-   characters.
-5. **Validate & compare.** `npm run assets:validate` must pass. In the preview
-   tool, render next to the 3 reference neighbors: same world? If it pops out as
-   different, find which rule you broke.
+Files that still use the 55 colours of `packages/assets/palette.json` keep their rules: only palette keys and the markers
+`W X Y Z`, seasonal variants from `packages/assets/seasons.json`, and never a palette change to make a sprite pass. Frame
+counts and speeds are fixed for each kind. Left is right mirrored, except for held tools and uneven hair.
 
-## Palette discipline
+## Common faults
 
-- 55 colors + markers `W X Y Z` (skin/hair/shirt/pants swap groups) — nothing else.
-  The validator enforces this; never edit the palette to make a sprite pass.
-- No pure black or white. The only near-black is `#1a1210`.
-- Seasonal variants come from remap tables in `packages/assets/seasons.json`,
-  never from hand-recolored duplicates.
+- Wallpaper: the same tile, stone or post again and again.
+- One even colour over a whole roof or crown.
+- Light from the wrong side, or no dark side at all.
+- Even bands of shade around a shape.
+- Vivid colour everywhere, so nothing draws the eye.
+- A thing without weight: no contact shadow, nothing that laps over its foot.
 
-## Animation
-
-Frame counts/FPS are fixed per category (bible §6): walk 4 @ 8 fps, tool-use 3+1 @
-10 fps, ambient sway 2 @ 1.5 fps, UI pickup 6 @ 12 fps. Character walk = contact/
-pass/contact/pass with 1 px head bob on pass frames. Left = mirrored right EXCEPT
-held tools and asymmetric hair — redraw those.
-
-## Common failures to self-check
-
-- Banding (even concentric shading) — the #1 amateur tell.
-- Outlining terrain, or forgetting outlines on items.
-- Light from the wrong side; flat un-hue-shifted shading.
-- Overdetailing: Stardew reads clean because most pixels are flat color.
-- Scaling sprites instead of drawing each growth stage.
-
-Finish every asset task by filling in the review checklist from [wiki: Art/Style Bible](https://wiki.orchard.dastari.net/Art/Style%20Bible)
-in your commit/PR message, with a preview screenshot.
+Fill in the check list from [Checking New Art](https://wiki.orchard.dastari.net/Art/Art%20Bible/Checking%20New%20Art) in
+your PR, with a picture.
