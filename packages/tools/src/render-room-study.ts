@@ -1,6 +1,7 @@
 /** Draws a space of planned rooms with the renderer of the game, for a look beside its approved picture. No network, no player data.
  * Run: npx tsx packages/tools/src/render-room-study.ts <space id> <out.png> [--unlit] [--native] [--day] [--webgl] [--player=<tile x>,<tile y>] [--check]
- * `--check`: people at each side of every piece, above as in the game, below with the areas: BLOCKED red, BEHIND blue, ABOVE everybody green.
+ * `--check`: left the game, with people who walked as far as they can to every piece; right the ground: footprints and walls red,
+ * free floor that something covers blue, what floats above everybody green, and the feet of the same people white.
  * Needs `npm run assets:build` once, and Chrome.
  */
 import { spawn } from 'node:child_process';
@@ -89,7 +90,7 @@ try{
  }
  let shown=canvas;
  if(settings.check){
-   shown=document.createElement('canvas');shown.width=canvas.width;shown.height=canvas.height*2;const both=shown.getContext('2d');both.drawImage(canvas,0,0);paint(false);both.drawImage(canvas,0,canvas.height);
+   shown=document.createElement('canvas');shown.width=canvas.width*2;shown.height=canvas.height;const both=shown.getContext('2d');both.drawImage(canvas,0,0);crowd.length=0;paint(false);both.drawImage(canvas,canvas.width,0);
    const inside=document.createElement('canvas');inside.width=width;inside.height=height;const areas=inside.getContext('2d');
    for(const [l,t,r,b,area] of settings.check.boxes){areas.clearRect(l-left,t-top,r-l,b-t);areas.fillStyle=['#ff2020','#2060ff','#20d040'][area];areas.fillRect(l-left,t-top,r-l,b-t);}
    // Straight walls stand on whole tiles. Outside, where nothing is drawn, no area is shown.
@@ -97,9 +98,9 @@ try{
    const drawn=page.getImageData(0,0,canvas.width,canvas.height).data,mask=areas.getImageData(0,0,width,height);
    for(let y=0;y<height;y++)for(let x=0;x<width;x++){const at=(y*scale*canvas.width+x*scale)*4;if([0,1,2].every(c=>drawn[at+c]-drawn[c]<14))mask.data[(y*width+x)*4+3]=0;}
    areas.putImageData(mask,0,0);
-   both.imageSmoothingEnabled=false;both.globalAlpha=.45;both.drawImage(inside,0,canvas.height,canvas.width,canvas.height);both.globalAlpha=1;
+   both.imageSmoothingEnabled=false;both.globalAlpha=.45;both.drawImage(inside,canvas.width,0,canvas.width,canvas.height);both.globalAlpha=1;
    // The foot box of everybody, as the game asks about it.
-   both.fillStyle='#ffffff';for(const {x,y} of crowd)both.fillRect((x-4-left)*scale,canvas.height+(y-12-top)*scale,8*scale,6*scale);
+   both.fillStyle='#ffffff';for(const {x,y} of settings.check.people)both.fillRect(canvas.width+(x-4-left)*scale,(y-12-top)*scale,8*scale,6*scale);
  }
  await post({png:shown.toDataURL('image/png'),width:shown.width,height:shown.height,missing,painted});
 }catch(error){await post({error:String(error?.stack??error)});}
