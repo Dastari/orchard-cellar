@@ -48,6 +48,9 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const book = { learned: true, lastRequest: 0n };
   const offHand = { quantity: 0 };
   const bag: (typeof slot)[] = [];
+  /** A pile of each ingredient, in cells of its own. */
+  const supplies: (typeof slot)[] = [...new Set([...registry.spells.values()].flatMap(({ price }) => price.ingredient?.item ?? []))]
+    .map((item, index) => ({ itemKind: item.slice('item:'.length), container: 'supplies', index, quantity: 50, durability: 0 }));
   type SpellRow = ReturnType<WorldReducerContext['db']['character_spell']['insert']>;
   const spellRows = new Map<string, SpellRow>();
   const saveSpell = (row: SpellRow) => { spellRows.set(row.id, row); return row; };
@@ -151,8 +154,8 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     selectedInventorySlot: () => slot,
     equipmentInventorySlot: (_ctx: unknown, _id: unknown, index: number) =>
       index === 5 ? offHand : slot.container === 'equipment' ? slot : { quantity: 0 },
-    hotbarAndBackpackCells: () => slot.container === 'equipment' ? bag : [slot, ...bag],
-    writeInventorySlot: (_ctx: unknown, row: typeof slot) => wrote(row),
+    hotbarAndBackpackCells: () => [...(slot.container === 'equipment' ? [] : [slot]), ...bag, ...supplies],
+    writeInventorySlot: (_ctx: unknown, row: typeof slot) => { if (row.container === 'supplies') supplies[row.index] = row; else wrote(row); },
     wearInventoryTool: (_ctx: unknown, row: typeof slot) => row.durability--,
     tradeForPlayer: () => null,
     handsOccupiedFor: () => false,
@@ -194,6 +197,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     book,
     offHand,
     bag,
+    supplies,
     spellRows,
     ready: (spell: string) => spellRows.get('caster:' + spell)?.readyTick,
     npc,
@@ -213,7 +217,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     wardens,
     db: ctx.db,
     /** Teaches a spell out of a book. */
-    know: (spell: string) => saveSpell({ id: `caster:${spell}`, identity: owner as never, spell, learned: true, slot: -1, readyTick: 0n, cooldownTicks: 0 }),
+    know: (spell: string) => saveSpell({ id: `caster:${spell}`, identity: owner as never, spell, learned: true, slot: -1, readyTick: 0n, cooldownTicks: 0, castsLeft: 0 }),
     soil,
     crop,
     collision,
@@ -512,6 +516,46 @@ it('takes the items a spell costs at the release, and none when it is broken off
   const held: number[] = []; f.wrote(row => { const cell = f.bag.find(entry => entry.index === row.index)!; Object.assign(cell, row); held.push(row.quantity); });
   f.send('aimed'); f.send('cancel'); f.step(20); expect(held).toEqual([]);
   f.send('aimed'); f.step(26); expect(held).toEqual([0, 3]);
+});
+
+it('opens an ingredient when the spell goes off, and it lasts for its number of casts', () => {
+  const f = fixture({ aimed: 1 }, [aimed({ kind: 'self' }, { price: { manaCenti: 100, ingredient: { item: 'item:storm_glass', casts: 3 } } })]);
+  const pile = f.supplies.find(({ itemKind }) => itemKind === 'storm_glass')!.index;
+  const state = () => [f.supplies[pile]!.quantity, f.spellRows.get('caster:aimed')?.castsLeft ?? 0];
+  const cast = () => { f.send('aimed'); f.step(Number(f.clock.authorityTick) + 60); return state(); };
+  f.supplies[pile] = { ...f.supplies[pile]!, quantity: 2 };
+  // Broken off by the caster, by a step and by a hit.
+  f.send('aimed'); f.send('cancel'); f.step(20); expect(state()).toEqual([2, 0]);
+  f.send('aimed'); f.p.x += 1; f.step(40); expect(state()).toEqual([2, 0]);
+  f.send('aimed'); f.stats.healthCenti -= 1; f.step(60); expect(state()).toEqual([2, 0]);
+  expect(f.stats.manaCenti).toBe(5000);
+  expect([cast(), cast(), cast(), cast()]).toEqual([[1, 2], [1, 1], [1, 0], [0, 2]]);
+  // The open one goes on with none carried; after it there is nothing to cast with, and no Mana is taken for it.
+  expect([cast(), cast()]).toEqual([[0, 1], [0, 0]]);
+  const mana = f.stats.manaCenti;
+  expect(() => f.send('aimed')).toThrow('Wisp Light needs Storm Glass');
+  // One that is given away during the charge breaks the spell off.
+  f.supplies[pile] = { ...f.supplies[pile]!, itemKind: 'storm_glass', quantity: 1 };
+  f.send('aimed'); f.supplies[pile] = { ...f.supplies[pile]!, quantity: 0 }; f.step(Number(f.clock.authorityTick) + 60);
+  expect([f.stats.manaCenti, ...state()]).toEqual([mana, 0, 0]);
+});
+it('asks for no ingredient and opens none in a delve or from a scroll', () => {
+  const row = (scroll: string) => aimed({ kind: 'self' }, { price: { manaCenti: 100, ingredient: { item: 'item:storm_glass', casts: 3 } }, scroll: scroll as never });
+  const f = fixture({ aimed: 1 }, [row('item:none')]); f.supplies.length = 0; f.delve.caster = { id: 3n };
+  f.send('aimed'); f.step(20); expect(f.casts.get(1n)?.release).toBe(16n); expect(f.spellRows.get('caster:aimed')?.castsLeft).toBe(0);
+  const s = fixture({}, [row('item:storm_scroll')]); s.supplies.length = 0; Object.assign(s.slot, { itemKind: 'storm_scroll', container: 'hotbar', index: 0 });
+  s.send('scroll'); s.step(20); expect([s.casts.get(1n)?.release, s.slot.quantity]).toEqual([16n, 0]);
+});
+it('has the ingredient and its casts of the list for each spell, and leaves the first spells and travel without', () => {
+  const rows = [...bootstrapContentRegistry().spells.values()], of = (row: SpellContentDefinition) => row.id.slice('spell:'.length);
+  expect(Object.fromEntries(rows.flatMap(row => row.price.ingredient ? [[of(row), [row.price.ingredient.item.slice('item:'.length), row.price.ingredient.casts]]] : []))).toEqual({
+    frost_shard: ['charged_dust', 20], charge: ['charged_dust', 1], ice_path: ['charged_dust', 1],
+    ward: ['moon_powder', 1], root_snare: ['moon_powder', 20], thunderclap: ['storm_glass', 20], chain_lightning: ['storm_glass', 20],
+    flame_burst: ['ember_phial', 20], flame_wall: ['ember_phial', 20], daybreak: ['moon_oil', 10],
+    thunderhead: ['bottled_storm', 10], ember_storm: ['cinder_heart', 10], harvest_moon: ['full_moon_draught', 1],
+  });
+  expect(rows.filter(row => !row.price.ingredient).map(of).sort()).toEqual(['blink', 'fire', 'hearth_recall', 'kindle', 'mark', 'mend', 'portal',
+    'quicken_growth', 'rain', 'recall', 'spark', 'wisp']);
 });
 
 it('hurts nobody in Willowharbour and still lights the way there', () => {

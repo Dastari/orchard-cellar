@@ -238,6 +238,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'encounter': return definition.reward.drops.map(({ item }) => item);
     case 'spell': return [
       ...(definition.price.items ?? []).map(({ item }) => item),
+      ...(definition.price.ingredient === undefined ? [] : [definition.price.ingredient.item]),
       ...(definition.learn.primer === undefined ? [] : [definition.learn.primer]),
       ...(definition.scroll === undefined ? [] : [definition.scroll]),
     ];

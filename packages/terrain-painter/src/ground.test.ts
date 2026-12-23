@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { run, type GoldenGround } from './ground/golden.mjs';
 import { groundSquare, NEAR, SIDE } from './ground/square.mjs';
-import { GROUND_KINDS, GROUND_OF_BIOME, groundSquareKey, paintGroundSquare, type GroundSquareInput } from './index.js';
+import { GROUND_KINDS, GROUND_OF_BIOME, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround } from './index.js';
 
 const golden = JSON.parse(readFileSync(new URL('./ground/data/golden.json', import.meta.url), 'utf8')) as readonly GoldenGround[];
 
@@ -81,5 +81,42 @@ describe('ground painter', () => {
     expect(() => groundSquareKey({ ...square, kind: () => 'marble' })).toThrow('unknown_ground:marble');
     expect(GROUND_KINDS).toEqual(expect.arrayContaining(['grass', 'shade', 'sunny', 'lawn', 'sand', 'sea', 'path', 'field']));
     for (const ground of Object.values(GROUND_OF_BIOME)) expect(GROUND_KINDS).toContain(ground);
+  });
+
+  describe('on hills', () => {
+    /** A grass hill, two steps high, that stands on sand. */
+    const hill = (x: number, y: number): number => x >= 5 && x < 11 && y >= 5 && y < 11 ? (x >= 7 && x < 9 && y >= 7 && y < 9 ? 2 : 1) : 0;
+    const soil = (x: number, y: number): string => hill(x, y) > 0 ? 'grass' : 'sand';
+    const bare: GroundSquareInput = { x0: 0, y0: 0, kind: soil };
+    const tile = (painted: PaintedGround, x: number, y: number): Buffer => {
+      const piece = painted.pieces.find(one => x >= one.x && y >= one.y && x < one.x + one.w && y < one.y + one.h)!;
+      const left = (piece.sheetX + x - piece.x) * 32, top = (piece.sheetY + y - piece.y) * 32, bytes: Buffer[] = [];
+      for (let j = 0; j < 32; j++) bytes.push(Buffer.from(painted.data.buffer, ((top + j) * painted.width + left) * 4, 128));
+      return Buffer.concat(bytes);
+    };
+
+    it('changes neither name nor picture where every height has the same ground', () => {
+      expect(groundSquareKey({ ...bare, kind: () => 'grass', level: hill })).toBe(groundSquareKey({ ...bare, kind: () => 'grass' }));
+      expect(groundSquareKey({ ...bare, level: () => 3 })).toBe(groundSquareKey(bare));
+    });
+
+    it('keeps the ground of one height off the other', () => {
+      const flat = paintGroundSquare(bare)!, raised = paintGroundSquare({ ...bare, level: hill })!;
+      const grass = paintGroundSquare({ ...bare, kind: () => 'grass' })!, sand = paintGroundSquare({ ...bare, kind: () => 'sand' })!;
+      expect(raised.key).not.toBe(flat.key);
+      expect(raised.key).toBe(groundSquareKey({ ...bare, level: hill }));
+      let mixed = 0;
+      for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) {
+        expect(tile(raised, x, y).equals(tile(hill(x, y) > 0 ? grass : sand, x, y)), `${x},${y}`).toBe(true);
+        if (!tile(flat, x, y).equals(tile(raised, x, y))) mixed++;
+      }
+      expect(mixed).toBeGreaterThan(20);
+    });
+
+    it('names a square by the heights near it', () => {
+      const steps = (at: number): string | null => groundSquareKey({ ...bare, level: x => x < at ? 1 : 0, kind: x => x < 4 ? 'grass' : 'sand' });
+      expect(steps(4)).not.toBe(steps(6));
+      expect(steps(-NEAR * 2 - 1)).toBe(groundSquareKey({ ...bare, kind: x => x < 4 ? 'grass' : 'sand' }));
+    });
   });
 });
