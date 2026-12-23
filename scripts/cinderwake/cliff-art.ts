@@ -15,7 +15,7 @@ const noise = (x: number, y: number): number => { let n = Math.imul(x + 471, 374
 /** Basalt columns, lit from the left: where each begins, and its tones from left to right. The same on every tile, so a column runs down the whole wall. */
 const COLUMNS = [[0, 'cfedb'], [5, 'dfeddb'], [11, 'cfedb']] as const;
 const columnAt = (x: number) => { const [from, tones] = COLUMNS.findLast(([start]) => start <= x)!; return { from, tone: tones[x - from]! }; };
-const DARKER: Readonly<Record<string, string>> = { f: 'e', e: 'd', d: 'c', c: 'b', b: 'a', a: 'a' };
+const DARKER: Readonly<Record<string, string>> = { i: 'h', h: 'f', f: 'e', e: 'd', d: 'c', c: 'b', b: 'a', a: 'a' };
 function rock(x: number, y: number, course: number): string {
   const { from, tone } = columnAt(x), crack = 3 + Math.floor(noise(from, course) * 11);
   if (tone === 'b') return 'a';
@@ -100,6 +100,8 @@ export const MORE_TONES: Readonly<Record<string, string>> = { g: '#706070ff', R:
 const PATH = new URL('../../packages/assets/tiles/tile_cf_cinder_escarpment.tile.json', import.meta.url);
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const sheet = JSON.parse(readFileSync(PATH, 'utf8')) as { frames: { base: string[][] }; sourcePalette: Record<string, string> };
-  sheet.frames.base = sheetFrames(); sheet.sourcePalette = { ...sheet.sourcePalette, ...MORE_TONES };
+  sheet.frames.base = sheetFrames(); const drawn = new Set(sheet.frames.base.flat().join(''));
+  if (sheet.frames.base.some(frame => frame.length !== SIZE || frame.some(row => row.length !== SIZE))) throw new Error('a tile is not 16 by 16');
+  sheet.sourcePalette = Object.fromEntries(Object.entries({ ...sheet.sourcePalette, ...MORE_TONES }).filter(([tone]) => drawn.has(tone)));
   writeFileSync(PATH, `${JSON.stringify(sheet, null, 2)}\n`); console.log(`${sheet.frames.base.length} tiles`);
 }

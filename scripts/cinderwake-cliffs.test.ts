@@ -63,3 +63,10 @@ describe('the cliffs of Cinderwake', () => {
     expect(parseOptions([...words, 'cinderwake'])).toMatchObject({ change: 'cinderwake', mode: 'publish' }); expect(() => parseOptions([...words, 'toString'])).toThrow('unknown change');
   });
 });
+
+it('draws every tile of the cliffs whole, and the sheet is what the program draws', () => {
+  const frames = sheetFrames(), sheet = JSON.parse(readFileSync(new URL('../packages/assets/tiles/tile_cf_cinder_escarpment.tile.json', import.meta.url), 'utf8')) as { frames: { base: string[][] }; sourcePalette: Record<string, string> };
+  expect(frames.flatMap((frame, i) => frame.length === 16 && frame.every(row => row.length === 16) ? [] : [i])).toEqual([]);
+  expect(sheet.frames.base).toEqual(frames);
+  expect(Object.keys(sheet.sourcePalette).sort()).toEqual([...new Set(frames.flat().join('').replaceAll('.', ''))].sort());
+});

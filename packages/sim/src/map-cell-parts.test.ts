@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   cellPartExactAssetName,
   cellPartForTerrainAsset,
+  cellPartIsPainted,
   cellPartToTerrainOverride,
   effectiveCellParts,
   parseCellPart,
   parseCellParts,
   revertCellPartExact,
+  solidPartBoxes,
+  solidPartFamily,
   terrainOverrideToCellPart,
   upsertCellPart,
   type CellPart,
@@ -74,11 +77,45 @@ describe('cell part parsing', () => {
     ]) expect(parseCellPart(value)).toBeNull();
   });
 
+  it('takes the parts of painted terrain: order, layers, paths and forest, always with a family and never with a frame', () => {
+    const parts: readonly CellPart[] = [{ slot: 'ground', family: 'snow_deep' }, { slot: 'order', family: 'under' }, { slot: 'layer:snow_thin', family: 'plain' }, { slot: 'layer:moss', family: 'plain' },
+      { slot: 'path:brick', family: 'snow' }, { slot: 'forest', family: 'pine' }];
+    expect(parseCellParts(parts)).toEqual(parts);
+    expect(parts.map(({ slot }) => cellPartIsPainted(slot))).toEqual(parts.map(() => true));
+    expect(['surface', 'path', 'contour:1', 'fringe:grass_2', 'layer:', 'path:Brick'].some(cellPartIsPainted)).toBe(false);
+    for (const value of [{ slot: 'order', family: 'beside' }, { slot: 'order' }, { slot: 'forest' }, { slot: 'layer:moss', exact: { frame: 1 } }, { slot: 'path:brick', family: 'mossy', exact: { frame: 1 } },
+      { slot: 'layer:', family: 'plain' }, { slot: 'layer:Moss', family: 'plain' }]) expect(parseCellPart(value)).toBeNull();
+  });
+
+  it('states what is blocked of an open tile in quarter tiles', () => {
+    const trunk = solidPartFamily(['....', '.##.', '.##.', '####']);
+    expect(trunk).toBe('066f');
+    expect(parseCellParts([{ slot: 'forest', family: 'pine' }, { slot: 'solid', family: trunk }])).toHaveLength(2);
+    expect(solidPartBoxes(trunk)).toEqual([[1, 1, 2, 3], [0, 3, 1, 1], [3, 3, 1, 1]]);
+    expect(solidPartBoxes('ffff')).toEqual([[0, 0, 4, 4]]);
+    for (const family of ['0000', '06f', '066ff', '066F', '06xf']) {
+      expect(parseCellPart({ slot: 'solid', family })).toBeNull();
+      expect(solidPartBoxes(family)).toEqual([]);
+    }
+    // Every shape is covered once, by boxes that do not overlap.
+    for (let bits = 1; bits < 0x10000; bits += 1) {
+      let covered = 0;
+      for (const [x, y, width, height] of solidPartBoxes(bits.toString(16).padStart(4, '0'))) {
+        for (let row = y; row < y + height; row += 1) for (let column = x; column < x + width; column += 1) {
+          const bit = 0x8000 >> (row * 4 + column);
+          if ((covered & bit) !== 0) throw new Error(`overlap in ${bits}`);
+          covered |= bit;
+        }
+      }
+      if (covered !== bits) throw new Error(`${bits} covers ${covered}`);
+    }
+  });
+
   it('bounds the stack, keeps slots unique and allows one contour part', () => {
     const path: CellPart = { slot: 'path', exact: { frame: 1 } };
     expect(parseCellParts([path])).toEqual([path]);
     expect(parseCellParts([path, path])).toBeNull();
-    expect(parseCellParts(Array.from({ length: 9 }, (_, index) => ({ slot: `fringe:f${index}`, exact: { frame: 1 } })))).toBeNull();
+    expect(parseCellParts(Array.from({ length: 17 }, (_, index) => ({ slot: `fringe:f${index}`, exact: { frame: 1 } })))).toBeNull();
     expect(parseCellParts([
       { slot: 'contour:1', exact: { frame: 1 } }, { slot: 'contour:2', exact: { frame: 1 } },
     ])).toBeNull();
