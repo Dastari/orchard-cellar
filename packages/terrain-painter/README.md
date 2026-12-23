@@ -5,9 +5,14 @@ browser and in Node. It runs where the map is made (Studio, the publisher), neve
 
 - `src/cliffs/*.mjs` come unchanged from the art workshop. Fix a painter there, then copy the files again.
 - `src/index.ts` is the only door. A new painter gets its own folder, `.d.mts` types, golden squares and an export here.
-- `src/cliffs/data/golden.json` holds eight squares and the hash of their pictures. A change of a pixel needs a
+- `src/cliffs/data/golden.json` holds nine squares and the hash of their pictures. A change of a pixel needs a
   higher `VERSION` in `square.mjs` (it is part of a picture's name) and new hashes:
   `node packages/terrain-painter/src/cliffs/golden.mjs --write` in the workshop, where its test map lies.
+
+Where lands meet, `kind` answers with shares instead of a name: `meetLands(...).mix` with the rock of each land added,
+`[{ land: 'green', share: 0.7, rock: 'layers' }, { land: 'snow', share: 0.3 }]`. Rim, foot and plants follow the ground
+through the same `tileLand`, so give the names of `LAND_TABLE`; the open wall changes block by block. No pair is
+mentioned anywhere. `rock-meets-*.test.ts` try every pair of rocks and some threes: a third of them on every pull request, the rest every night.
 
 ## Ground
 
@@ -36,6 +41,7 @@ lies alone on a single tile. Lava makes its own bank in every land, and where it
 meets other water it ends in black pillows, foam and steam. No pair is mentioned anywhere, so a new land is one more row. `meet-pairs.test.ts` tries every pair, `meet-triples.test.ts` every third group of three.
 A land marked `draft` waits for the owner's yes and does not belong on a map that players see.
 
+Open green land, beach and desert show the same things in the same places with both painters.
 One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both: their shores differ.
 
 After a change in the workshop raise `VERSION` in `layer-square.mjs`, run `node families/ground/layer-golden.mjs --write`

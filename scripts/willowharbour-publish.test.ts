@@ -1,5 +1,10 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runtimeChunkFixture } from '../packages/sim/src/chunk-runtime.fixture.js';
 import { createLiveIslandMapDocument, bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
+import { savePublishedChunks } from './ground-pictures/published.js';
 import { leftOut, outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
 
 const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token'];
@@ -68,5 +73,25 @@ describe('publishing the village', () => {
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX + 9, tileY: minY, spaceId: 0 }] })).not.toBe(key);
+  });
+});
+
+describe('the painted ground of the world', () => {
+  const { blobs, manifest } = runtimeChunkFixture([[-1, 0], [0, 0]]);
+  const saved = async (serve: (index: number) => Uint8Array): Promise<Record<string, Uint8Array>> => {
+    const directory = await mkdtemp(join(tmpdir(), 'published-chunks-')), folder = join(directory, 'published-chunks');
+    try {
+      await mkdir(folder); await writeFile(join(folder, 'of-an-earlier-try.bin'), 'old');
+      const readWorldChunkBlob = async ({ cx, cy }: { cx: number; cy: number }) => serve(manifest.chunks.findIndex(head => head.cx === cx && head.cy === cy));
+      expect(await savePublishedChunks({ connection: { procedures: { readWorldChunkBlob } } } as never, JSON.stringify(manifest), directory)).toBe(2);
+      return Object.fromEntries(await Promise.all((await readdir(folder)).map(async name => [name, new Uint8Array(await readFile(join(folder, name)))] as const)));
+    } finally { await rm(directory, { recursive: true, force: true }); }
+  };
+
+  it('is saved whole for the next publication, without files of an earlier try', async () => {
+    expect(await saved(index => blobs[index]!)).toEqual(Object.fromEntries(manifest.chunks.map((head, index) => [`${head.contentHash}.bin`, new Uint8Array(blobs[index]!)])));
+  });
+  it('stops the publication when the world hands out another chunk', async () => {
+    await expect(saved(() => blobs[0]!)).rejects.toThrow();
   });
 });
