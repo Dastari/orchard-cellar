@@ -17,6 +17,9 @@ export const QUEST_CONDITIONS_TODAY: Readonly<Record<ConditionWord, boolean>> = 
   memory: false, guild: false, standing: false, wears: false, weather: false, moon: false, partySizeAtLeast: false, inPlace: false,
 };
 
+/** Counters the content names and nothing in the world raises yet: a goal on one of these would never be done. */
+export const QUEST_COUNTERS_ASLEEP: ReadonlySet<string> = new Set(['enemies_defeated', 'damage_taken']);
+
 /** Everything in a quest that the game cannot play yet, in words for its author. Empty: it can go in. */
 export function questBeyondToday(graph: QuestGraph): readonly string[] {
   const found = new Set<string>();
