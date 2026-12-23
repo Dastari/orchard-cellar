@@ -1193,8 +1193,10 @@ export class GroundChunkCache {
           return true;
         };
         if (onPicture) {
-          const water = painted.open(localX, localY) ? waterUnder(terrain, tileX, tileY) : null;
-          if (water === 'fresh') drawGroundAsset(context, art.freshwater, localX, localY, 4);
+          const gaps = painted.open(localX, localY), water = gaps && biome !== 'paving' ? waterUnder(terrain, tileX, tileY) : null;
+          // A quay stands in the sea: its own ground fills what the picture leaves open, and its stones or planks follow below.
+          if (gaps && biome === 'paving') drawGroundAsset(context, base, localX, localY, baseFrame);
+          else if (water === 'fresh') drawGroundAsset(context, art.freshwater, localX, localY, 4);
           else if (water === 'sea') {
             const sea = groundAssetForTile(art, terrain, tileX, tileY, 'water');
             drawGroundAsset(context, sea, localX, localY, sea === art.water ? 0 : cinderwakeGroundFrame('water', tileX, tileY) ?? 0);
