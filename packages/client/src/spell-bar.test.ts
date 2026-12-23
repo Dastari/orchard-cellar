@@ -23,6 +23,14 @@ describe('spell bar entries', () => {
     const staff = { ...wand, itemKind: 'ash_staff' };
     expect(spellBarEntries([row('wisp')], { ...state, carried: [staff], offHand: { itemKind: 'torch', quantity: 1 } }, book)[0]!.lack).toBe('tool');
   });
+  it('counts the casts in the open ingredient and in those carried, and marks a spell that has none', () => {
+    const dust = (quantity: number, container = 'hotbar') => ({ container, index: 3, itemKind: 'charged_dust', quantity, durability: 0 });
+    const frost = (carried: readonly typeof wand[], more = {}) => spellBarEntries([row('frost_shard')], { ...state, manaCenti: 9000, carried: [wand, ...carried], itemName: () => 'Charged Dust', ...more }, book)[0]!;
+    expect(frost([dust(2)], { opened: new Map([['frost_shard', 7]]) })).toMatchObject({ lack: null, uses: 47, ingredient: 'Charged Dust' });
+    expect(frost([], { opened: new Map([['frost_shard', 1]]) })).toMatchObject({ lack: null, uses: 1 });
+    expect(frost([])).toMatchObject({ lack: 'item', uses: 0 });
+    expect(frost([], { delve: true })).toEqual({ spell: 'frost_shard', row: of('frost_shard'), slot: 0, lack: null, cooldown: null });
+  });
 });
 
 describe('SpellCaster', () => {
@@ -45,10 +53,11 @@ describe('SpellCaster', () => {
     f.charge('wisp'); f.caster.press('wisp'); expect(f.cancel).toHaveBeenCalledOnce(); expect(f.cast).toHaveBeenCalledOnce();
   });
   it('says what is missing instead of casting', () => {
-    const f = fixture([{ spell: 'fire', row: of('fire'), slot: 0, lack: 'tool' }, { spell: 'rain', row: of('rain'), slot: 1, lack: 'mana' }, { spell: 'wisp', row: of('wisp'), slot: 2, cooldown: { fraction: 1, seconds: 1 } }]);
-    for (const spell of ['fire', 'rain', 'wisp'] as const) f.caster.press(spell);
+    const f = fixture([{ spell: 'fire', row: of('fire'), slot: 0, lack: 'tool' }, { spell: 'rain', row: of('rain'), slot: 1, lack: 'mana' }, { spell: 'wisp', row: of('wisp'), slot: 2, cooldown: { fraction: 1, seconds: 1 } },
+      { spell: 'charge', row: of('charge'), slot: 3, lack: 'item', uses: 0, ingredient: 'Charged Dust' }]);
+    for (const spell of ['fire', 'rain', 'wisp', 'charge'] as const) f.caster.press(spell);
     expect(f.tell.mock.calls.map(([message]) => message)).toEqual([
-      'You need a staff or wand. A staff also needs an empty off hand', 'Not enough Mana for Summon Rain', 'Wisp Light is not ready yet']);
+      'You need a staff or wand. A staff also needs an empty off hand', 'Not enough Mana for Summon Rain', 'Wisp Light is not ready yet', `${of('charge').name} needs Charged Dust`]);
     expect(f.caster.armed).toBeNull(); expect(f.cast).not.toHaveBeenCalled();
   });
   it('keeps a touch to the arming it began with (BUG-114)', () => {

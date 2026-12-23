@@ -1,4 +1,5 @@
 import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/appearance';
+import type { NpcOutfitContentDefinition } from '@orchard/sim';
 import type { WornSlot } from './catalogue.js';
 
 export interface WornChoice { readonly piece: string; /** Other colours than the design's own. */ readonly way?: string }
@@ -25,4 +26,15 @@ export function personLook(appearance: StoredAppearance): WardrobeLook {
   const { hairKind, hairColour: colour, skin, eyes, beard, shirtKind, pantsKind, shoesKind } = settledAppearance(appearance);
   return { skin, ...(eyes === 'natural' ? {} : { eyes }), hair: hairKind === 'bald' ? null : { style: hairKind, colour },
     beard: beard === 'none' ? null : { style: beard, colour }, shirt: shirtKind, pants: pantsKind, shoes: shoesKind };
+}
+const outfits = new WeakMap<object, WardrobeLook>();
+/** The outfit that content gives a person. The same outfit always gives the same look. */
+export function outfitLook(outfit: NpcOutfitContentDefinition): WardrobeLook {
+  let look = outfits.get(outfit);
+  if (look === undefined) {
+    const { looks, wears, holds } = outfit;
+    look = { ...personLook(looks), ...(wears ? { worn: wears } : {}), ...(holds ? { held: { design: holds.piece, ...(holds.way === undefined ? {} : { way: holds.way }) } } : {}) };
+    outfits.set(outfit, look);
+  }
+  return look;
 }

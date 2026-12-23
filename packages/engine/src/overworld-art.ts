@@ -654,6 +654,8 @@ export const MAP_EDITOR_ASSET_NAMES = {
   rogueVolcanicLava: 'tile_cf_rogue_volcanic_lava',
   rogueDungeonFloor: 'tile_cf_rogue_dungeon_floor',
   rogueDungeonWall: 'tile_cf_rogue_dungeon_wall',
+  rogueCaveDoorway: 'prop_cf_cave_doorway',
+  hearthDescentDoor: 'prop_cf_dungeon_door_closed',
   grass: 'tile_cf_grass',
   stoneCliffInverseOverlay: 'tile_cf_stone_cliff_inverse_overlay',
   dirtTerrace: 'tile_cf_path',

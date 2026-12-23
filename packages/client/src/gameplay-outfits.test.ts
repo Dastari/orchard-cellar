@@ -1,9 +1,9 @@
 import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { bootstrapContentRegistry, type NpcContentDefinition } from '@orchard/sim';
-import { lookSheets, wardrobeArt, type WardrobeLook } from '@orchard/ui/wardrobe';
+import { lookSheets, outfitLook, wardrobeArt, type WardrobeLook } from '@orchard/ui/wardrobe';
 import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { drawResidentPortrait, drawTuckedResident, drawWorldResident, npcLook, npcOutfit } from './gameplay-residents.js';
+import { drawResidentPortrait, drawTuckedResident, drawWorldResident, npcLook } from './gameplay-residents.js';
 
 const registry = bootstrapContentRegistry(), smith = registry.npcs.get('npc:willow_smith')!;
 const outfit: NonNullable<NpcContentDefinition['outfit']> = {
@@ -19,10 +19,10 @@ beforeAll(async () => { vi.stubGlobal('fetch', await wardrobeFetch()); vi.stubGl
 afterAll(() => vi.unstubAllGlobals());
 
 it('dresses a person like a player from their own data', () => {
-  expect(npcLook(mage, 'working')).toEqual({ figure: npcOutfit(mage) });
-  expect(npcOutfit(mage)).toMatchObject({ skin: 'light', hair: { style: 'long', colour: 'grey' }, beard: { style: 'long_braided' }, worn: outfit.wears, held: { design: 'staff_orb' } });
+  expect(npcLook(mage, 'working')).toEqual({ figure: outfitLook(mage.outfit!) });
+  expect(outfitLook(mage.outfit!)).toMatchObject({ skin: 'light', hair: { style: 'long', colour: 'grey' }, beard: { style: 'long_braided' }, worn: outfit.wears, held: { design: 'staff_orb' } });
   // One definition, one look: the finished figures are found again by it.
-  expect(npcOutfit(mage)).toBe(npcOutfit({ ...mage }));
+  expect(outfitLook(mage.outfit!)).toBe(outfitLook({ ...mage }.outfit!));
   expect(npcLook(smith, 'working')).toHaveProperty('dress');
 });
 it('puts hat, robe and staff away for the night', () => {
