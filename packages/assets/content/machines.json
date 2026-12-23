@@ -984,7 +984,7 @@
     "engine": {
       "type": "shaft",
       "speed": 1,
-      "carries": 6
+      "carries": 24
     },
     "look": {
       "asset": "automation_rope_drive",
