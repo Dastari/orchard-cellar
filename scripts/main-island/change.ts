@@ -1,6 +1,6 @@
 /** The whole change of the main island, made from the map and the rows of the day. Pure: reads and writes nothing. */
 import { normalizeMapDocumentV3, TILE_SIZE_FIXED, type MapDocumentV3, type MapPrefabDocumentV2, type MapResourcePlacement, type TerrainFault } from '../../packages/sim/src/index.js';
-import { boatsIn, isWildAnimal, rowPlaces, solidTiles, tileOf } from '../map-change-room.js';
+import { boatsIn, isWildAnimal, rowPlaces, solidTiles, takenTiles, tileOf } from '../map-change-room.js';
 import type { Row, RowTables } from '../map-change-rows.js';
 export { solidTiles } from '../map-change-room.js';
 import { type Ground, GroundPlan, inMainIsland, key } from './ground.js';
@@ -38,7 +38,7 @@ function withFall(map: MapDocumentV3, art: ArtEntry, assetRegistryRevision: stri
 
 /** Wild trees that would stand in water, under a rock, in a cliff, on a ledge nobody can climb or, but for palms, on sand go to the nearest free ground of their own kind. */
 function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan, tables: RowTables): MovedTree[] {
-  const was = solidTiles(before), solid = solidTiles(after), taken = new Set<string>(), moved: MovedTree[] = [];
+  const was = solidTiles(before), solid = solidTiles(after), taken = new Set<string>(takenTiles(tables)), moved: MovedTree[] = [];
   for (const { tileX, tileY } of rowPlaces(tables)) taken.add(key(tileX, tileY));
   const stairs = after.transitions.map(({ lowerTileX, lowerTileY }) => [lowerTileX, lowerTileY] as const);
   const slope = (x: number, y: number) => AREA.slice(0, 25).some(([dx, dy]) => plan.level(x + dx, y + dy) !== plan.level(x, y));

@@ -30,7 +30,7 @@ import { gunzipSync } from 'node:zlib';
 import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
-import { boatLine, boatsIn, isBoat, isWildAnimal, type HarmedBoat, type RoomReport } from '../map-change-room.js';
+import { boatLine, boatsIn, isBoat, isWildAnimal, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_ISLAND } from '../main-island/ground.js';
@@ -102,9 +102,13 @@ export function expectWorld(live: Live, target: { readonly host: string; readonl
   return seen;
 }
 
-/** The map of an undo, but for trees that are gone from the world since: the world moves no row that it lacks, so the map keeps naming their last place. */
+/** The map of an undo, but for trees that cannot go back. The world moves no row that it lacks, so the map keeps naming the last place of trees that are gone.
+ * And it plants none where a player stands or something was put down since: that tree stays where it is now, if the old ground has room for it there. */
 export function withoutGoneTrees(live: MapDocumentV3, back: MapDocumentV3, tables: RowTables): MapDocumentV3 {
-  const there = new Set((tables.world_resource ?? []).map(row => String(row.id))), gone = (live.resourcePlacements ?? []).filter(({ id }) => !there.has(id));
+  const there = new Set((tables.world_resource ?? []).map(row => String(row.id))), placed = live.resourcePlacements ?? [], later = new Map((back.resourcePlacements ?? []).map(placement => [placement.id, placement]));
+  const goal = (tree: (typeof placed)[number]) => { const to = later.get(tree.id); return to === undefined ? `${tree.originTileX},${tree.originTileY}` : `${to.tileX},${to.tileY}`; };
+  const goals = new Set(placed.map(goal)), taken = takenTiles(tables, new Set(placed.map(({ id }) => id))), stuck = placed.filter(tree => taken.has(goal(tree))), solid = stuck.length > 0 ? solidTiles(back) : () => true;
+  const stay = new Set(stuck.filter(({ tileX, tileY }) => !goals.has(`${tileX},${tileY}`) && !taken.has(`${tileX},${tileY}`) && !solid(tileX, tileY)).map(({ id }) => id)), gone = placed.filter(({ id }) => !there.has(id) || stay.has(id));
   if (gone.length === 0) return back;
   const ids = new Set(gone.map(({ id }) => id));
   return normalizeMapDocumentV3({ ...back, resourcePlacements: [...(back.resourcePlacements ?? []).filter(({ id }) => !ids.has(id)), ...gone] });
@@ -249,6 +253,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       // The world looks for itself (packages/world/src/map-change-check.ts). Whoever only stands in the way walks on; anything else needs a decision.
       const harmed = readMapChangeRefusal(refusal), onlyWalkers = harmed !== null && harmed.rows.length === harmed.total && harmed.rows.every(walksOn);
       if (/^[a-z][a-z0-9_]+(?::.*)?$/u.test(refusal) && !refusal.includes('destination_blocked') && !onlyWalkers) throw new Error(harmed !== null ? `the world refused, ${harmed.total} things are in the way: ${harmed.rows.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}` : `the world refused: ${refusal}`);
+      if (refusal.includes('destination_blocked') && made <= 3) { say(`somebody stands where a tree should go (${refusal}); making the map again`); await again(); attempt--; continue; }
       await wait(attempt, `the world refused (${refusal || 'no reason'})`);
     }
     if (mode === 'dry-run') { await save(at('dry-run.json'), seen); say(`dry run: revision ${predicted.revision} (${predicted.contentHash}) would be published. Nothing was written to the world.`); return; }
