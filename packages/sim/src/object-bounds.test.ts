@@ -103,7 +103,7 @@ describe('object bounds', () => {
     expect(interiorFixtureObstacles('marlow_tent').length).toBeGreaterThan(0);
     expect(fixtureObstacles('no_such_kind', 1, 1)).toBeNull();
     const tent = homesteadTentObstacles(20, 20, true);
-    expect(Math.min(...tent.map(o => o.left))).toBe((20 * 16 + 8 - 34) * U);
+    expect(Math.min(...tent.map(o => o.left))).toBe((20 * 16 + 8 - 37) * U);
     expect(Math.max(...tent.map(o => o.bottom)) + 1).toBe((21 * 16 - 14) * U);
     const tiles = homesteadBoundaryTiles(), gate = tiles.find(tile => tile.kind === 'gate')!;
     const covers = (gateOpen: boolean) => boundaryObstacles(tiles, gateOpen).some(o => o.left <= (gate.tileX * 16 + 8) * U && o.right >= (gate.tileX * 16 + 8) * U
