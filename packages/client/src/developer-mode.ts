@@ -1,0 +1,131 @@
+import type { DbConnection } from '@orchard/world-bindings';
+import type { TalkHost, EmbeddedTool } from '@orchard/engine/developer-mode';
+import { canAdministerWorld } from '@orchard/sim';
+import type { OverworldView } from './net/overworld-connection.js';
+
+interface TalkModule { openTalk(host: TalkHost): EmbeddedTool }
+interface Game {
+  canvas: HTMLCanvasElement;
+  art: TalkHost['art'];
+  dialogueAt: TalkHost['dialogueAt'];
+  ready(): boolean;
+  connection(): DbConnection | null;
+  view(): OverworldView;
+  suspend(): void;
+  notice(words: string): void;
+}
+
+export function admin(view: Pick<OverworldView, 'membership'>): boolean {
+  const member = view.membership;
+  return !!member && !member.blocked && member.revokedAt === undefined && canAdministerWorld(member.role);
+}
+
+// The two argument-free reducers exist only in the disposable module. No editor schema
+// in the production bindings, and an ordinary server refusing the call fails closed.
+export async function enterTrial(connection: Pick<DbConnection, 'callReducer'>, current: () => boolean,
+  load: () => Promise<unknown>): Promise<void> {
+  await connection.callReducer('begin_developer_mode', new Uint8Array());
+  try {
+    if (current()) await load();
+  } catch (error) {
+    await leaveTrial(connection);
+    throw error;
+  }
+}
+const leaveTrial = (connection: Pick<DbConnection, 'callReducer'>) =>
+  connection.callReducer('end_developer_mode', new Uint8Array());
+
+export function installDeveloperMode(game: Game) {
+  const listeners = new AbortController(), { signal } = listeners;
+  let session: DbConnection | null = null, editor: EmbeddedTool | null = null, closing = false;
+  function reset() {
+    editor?.dispose(); editor = null; session = null; closing = false;
+  }
+  async function back() {
+    if (!session || closing) return;
+    const connection = session;
+    closing = true;
+    try { await leaveTrial(connection); }
+    catch { game.notice('Could not return. Reconnect to the private world.'); }
+    finally { if (session === connection) reset(); }
+  }
+  async function open(connection: DbConnection) {
+    const current = () => session === connection && game.connection() === connection && !signal.aborted;
+    session = connection;
+    game.suspend();
+    try {
+      await enterTrial(connection, current, async () => {
+        const path = '/__private-tools/talk.js';
+        const { openTalk }: TalkModule = await import(/* @vite-ignore */ path);
+        if (!current()) return;
+        const view = game.view(), content = view.content;
+        if (!admin(view) || content.status !== 'ready' || content.source !== 'live' || !content.head) throw new Error('not_ready');
+        const here = view.identityHex && view.players.get(view.identityHex);
+        if (!here) throw new Error('no_position');
+        const distances = [...view.npcs].flatMap(npc => {
+          const merchant = view.merchants.get(npc.id);
+          if (!merchant || npc.spaceId !== here.spaceId) return [];
+          return [{ name: npc.displayName, dialogue: merchant.dialogueId, distance: Math.hypot(npc.x - here.x, npc.y - here.y) }];
+        }).sort((a, b) => a.distance - b.distance);
+        editor = openTalk({
+          art: game.art, canvas: game.canvas, dialogueAt: game.dialogueAt, people: distances, head: content.head,
+          rows: [...connection.db.runtimeContentDefinitions.iter()],
+          publish: async request => {
+            if (!current() || !admin(game.view())) throw new Error('access_changed');
+            await connection.reducers.publishContentChangeSet(request);
+          },
+          live: () => {
+            const state = game.view().content;
+            return state.status === 'ready' && state.source === 'live' && state.head
+              ? { revision: state.head.revision, dialogues: state.registry.dialogues } : null;
+          },
+          back: () => { void back(); },
+        });
+      });
+    } catch {
+      if (current()) { reset(); game.notice('Cannot edit here. Check your rights and stand safely ashore.'); }
+    }
+  }
+
+  window.addEventListener('keydown', event => {
+    if (event.code === 'F4' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      if (!session && (!game.ready() || !admin(game.view()))) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (event.repeat) return;
+      if (session) { editor?.back(); return; }
+      const connection = game.connection();
+      if (connection) void open(connection);
+    } else if (session && event.target !== editor?.input) {
+      event.stopImmediatePropagation();
+      if (editor?.key(event)) event.preventDefault();
+    }
+  }, { capture: true, signal });
+  for (const type of ['down', 'up', 'move', 'cancel'] as const) {
+    window.addEventListener(`pointer${type}` as const, event => {
+      if (!session) return;
+      event.stopImmediatePropagation(); event.preventDefault();
+      if (!closing) editor?.pointer(type, event);
+    }, { capture: true, signal });
+  }
+  window.addEventListener('wheel', event => {
+    if (!session) return;
+    event.stopImmediatePropagation(); event.preventDefault();
+    editor?.wheel(event);
+  }, { capture: true, passive: false, signal });
+  for (const type of ['keyup', 'click', 'contextmenu'] as const) {
+    window.addEventListener(type, event => {
+      if (session) { event.stopImmediatePropagation(); event.preventDefault(); }
+    }, { capture: true, passive: false, signal });
+  }
+  return {
+    get active() {
+      if (session && session !== game.connection()) reset();
+      if (session && editor && !admin(game.view())) void back();
+      return session !== null;
+    },
+    draw(context: CanvasRenderingContext2D, width: number, height: number, scale: number) {
+      editor?.draw(context, width, height, scale);
+    },
+    dispose() { listeners.abort(); if (session) void back(); reset(); },
+  };
+}
