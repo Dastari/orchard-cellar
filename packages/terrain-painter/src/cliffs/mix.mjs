@@ -26,9 +26,10 @@ export const beltShare = (d, belt) => belt <= 0 ? (d >= 0 ? 1 : 0) : clamp(d / b
  * kinds: what every tile of the window says (w * h). origin: art px of its corner on the map.
  * rise: for every tile of the picture, how many rows further south its map tile lies (raised ground is drawn higher up).
  * map(x, y): the same for any tile of the MAP; a land never shows on one tile alone, and for that the neighbours on the map count, not those on the picture. up: by how many rows the map was lifted for a hollow.
+ * high: the height a tile of the picture shows, lip and wall under it included. The wavy edge between two lands never reaches from one height to another, or a rim would show the land of the ground below it.
  * -> null when every tile has one and the same land. at(x, y, grain): { i: number of the land in names, seam: px to the next patch of another land (99 = far), above: that one lies above }.
  */
-export function mixer(kinds, w, h, [ox, oy], rise = null, map = null, up = 0) {
+export function mixer(kinds, w, h, [ox, oy], rise = null, map = null, up = 0, high = null) {
   const names = []; for (const k of kinds) for (const e of sharesOf(k)) if (!names.includes(nameOf(e, 'rock'))) names.push(nameOf(e, 'rock')); if (!kinds.some(k => typeof k !== 'string')) return null; names.sort();
   const n = names.length, S = new Float32Array(w * h * n); kinds.forEach((k, t) => { for (const e of sharesOf(k)) S[t * n + names.indexOf(nameOf(e, 'rock'))] += e.share; });
   // a tile whose neighbours all say the same single land needs no question
@@ -41,6 +42,12 @@ export function mixer(kinds, w, h, [ox, oy], rise = null, map = null, up = 0) {
   grain('block', 25, 14, 501);
   // a patch of ground: the tile's own land, with a wavy edge
   const [tx0, ty0] = [Math.round(ox / 32), Math.round(oy / 32)], TL = new Int16Array(w * h).fill(-1), around = map ? (x, y) => map(x, y + up) : (x, y) => kinds[clamp(y + up - ty0, 0, h - 1) * w + clamp(x - tx0, 0, w - 1)], known = new Map(), first = (x, y) => { const k = x * 65536 + y; let v = known.get(k); if (v === undefined) known.set(k, v = tileLand(around(x, y), x, y)); return v; }, tileRock = (k, x, y) => { if (typeof k === 'string') return k; const L = settledLand(around, x, y, first); return nameOf(k.find(e => e.land === L) ?? { land: L }, 'rock'); }, tile = (x, y) => { const i = clamp(x - tx0, 0, w - 1), j = clamp(y - ty0, 0, h - 1), t = j * w + i; if (TL[t] < 0) TL[t] = names.indexOf(tileRock(kinds[t], i + tx0, j + ty0 + (rise?.[t] ?? 0) - up)); return TL[t]; };
-  grains.set('patch', { at: (x, y) => ({ i: tile(Math.floor((x + (pnoise(x / 13, y / 13, 65536, 505) - .5) * 26) / 32), Math.floor((y + (pnoise(x / 13, y / 13, 65536, 507) - .5) * 26) / 32)), seam: 99, above: false }) });
-  return { names, one, tile, at: (x, y, g) => { const q = one[clamp(y - oy >> 5, 0, h - 1) * w + clamp(x - ox >> 5, 0, w - 1)]; return q >= 0 ? { i: q, seam: 99, above: false } : grains.get(g).at(x, y); }, shares };
+  // l: the height the asked stone or turf belongs to. Where it bulges over a neighbour of another height, the nearest tile of its own height speaks.
+  const spot = (x, y) => clamp(y - ty0, 0, h - 1) * w + clamp(x - tx0, 0, w - 1), tall = (a, b, l) => !high || high[spot(a, b)] === l, near = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+  const home = (x, y, l) => { const X = Math.floor(x / 32), Y = Math.floor(y / 32); if (l === undefined || tall(X, Y, l)) return [X, Y]; let best = 1e9, A = X, B = Y; for (const [a, b] of near) { if (!tall(X + a, Y + b, l)) continue; const p = (a < 0 ? x - X * 32 + 1 : a > 0 ? X * 32 + 32 - x : 0) + (b < 0 ? y - Y * 32 + 1 : b > 0 ? Y * 32 + 32 - y : 0); if (p < best) { best = p; A = X + a; B = Y + b; } } return [A, B]; };
+  const wave = (v, x, y, size, seed) => Math.floor((v + (pnoise(x / size, y / size, 65536, seed) - .5) * 26) / 32), of = (a, b) => ({ i: tile(a, b), seam: 99, above: false });
+  grains.set('patch', { at: (x, y, l) => { const [X, Y] = home(x, y, l), a = wave(x, x, y, 13, 505), b = wave(y, x, y, 13, 507); return high && high[spot(a, b)] !== high[spot(X, Y)] ? of(X, Y) : of(a, b); } });
+  // the kerb on the sides and the back of raised ground: a gentle wave, and only along the wall, so that no crumb of rock stands alone
+  grains.set('rim', { at: (x, y, l) => { const [X, Y] = home(x, y, l), a = tall(X - 1, Y, l) && tall(X + 1, Y, l) ? clamp(wave(x, x, y, 44, 505), X - 1, X + 1) : X, b = tall(X, Y - 1, l) && tall(X, Y + 1, l) ? clamp(wave(y, x, y, 44, 507), Y - 1, Y + 1) : Y; return tall(a, b, l) ? of(a, b) : of(X, Y); } });
+  return { names, one, tile, at: (x, y, g, l) => { const q = one[clamp(y - oy >> 5, 0, h - 1) * w + clamp(x - ox >> 5, 0, w - 1)]; return q >= 0 ? { i: q, seam: 99, above: false } : grains.get(g).at(x, y, l); }, shares };
 }
