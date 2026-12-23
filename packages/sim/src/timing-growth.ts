@@ -1,4 +1,4 @@
-import { cropGrowthAt, CROP_STAGE_COUNT, type CropDefinition } from './crops.js';
+import { cropGrowthAt, CROP_STAGE_COUNT, ticksUntilMoonlit, type CropDefinition } from './crops.js';
 import { treeRegrowthProgressAtSweep, treeGrowthStageForProgress, TREE_REGROWTH_PROGRESS_MAX,
   TREE_REGROWTH_SWEEP_TICKS } from './tree-regrowth.js';
 import { orchardFruitStatus, type OrchardHarvestResource } from './orchard-harvest.js';
@@ -39,18 +39,20 @@ function cropAt(source: CropTimingSource, tick: bigint) {
 export function projectGrowthTiming(source: GrowthTimingSource, now: bigint): TimingProjection {
   if (source.kind === 'crop') {
     const growth = cropAt(source, now);
-    const paused = !growth.inSeason || !growth.watered;
-    const finish = now + growth.remainingTicks;
+    const paused = !growth.inSeason || !growth.watered || growth.asleep;
+    // A night crop needs as much moonlight as it has growth left, so its clock runs through the days between.
+    const wait = (ticks: bigint) => (source.definition.grows === 'night' ? ticksUntilMoonlit(now + source.calendarOffsetTicks, ticks) : ticks);
+    const remaining = wait(growth.remainingTicks), finish = now + remaining;
     // A remaining active-growth budget is an ETA only if existing water and
     // seasonal conditions cover it. Future rain/player watering is not assumed.
     const exact = growth.mature || (!paused && cropAt(source, finish).mature);
     const threshold = (source.definition.growthTicks * BigInt(growth.stage + 1)
       + BigInt(CROP_STAGE_COUNT - 1)) / BigInt(CROP_STAGE_COUNT);
-    const stageTick = now + (threshold > growth.growthTicks ? threshold - growth.growthTicks : 0n);
+    const stageTick = now + wait(threshold > growth.growthTicks ? threshold - growth.growthTicks : 0n);
     const stageCovered = !paused && cropAt(source, stageTick).growthTicks >= threshold;
     return { status: growth.mature ? 'ready' : paused ? 'paused' : 'running',
-      reason: growth.mature ? 'harvest' : !growth.inSeason ? 'dormant' : !growth.watered ? 'dry' : 'active-growth',
-      stage: growth.stage, progress: growth.progress, remainingActiveTicks: growth.remainingTicks,
+      reason: growth.mature ? 'harvest' : !growth.inSeason ? 'dormant' : !growth.watered ? 'dry' : growth.asleep ? 'daylight' : 'active-growth',
+      stage: growth.stage, progress: growth.progress, remainingActiveTicks: remaining,
       nextTransitionTick: growth.mature || !stageCovered ? null : stageTick,
       confidence: exact ? 'exact' : 'estimated' };
   }

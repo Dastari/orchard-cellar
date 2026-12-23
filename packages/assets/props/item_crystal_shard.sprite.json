@@ -1,0 +1,61 @@
+{
+  "name": "item_crystal_shard",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "............0...",
+        "...........00...",
+        ".........00240..",
+        "........022440..",
+        ".......0222440..",
+        ".....0.0221110..",
+        "....020021110...",
+        "..00266221110...",
+        ".05523311110....",
+        ".0551330033000..",
+        ".051130.0222440.",
+        ".02113002213330.",
+        ".00000001113300.",
+        "...0244001130...",
+        "...01140.000....",
+        "....000........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0c1438",
+    "1": "#3050a8",
+    "2": "#f4fcff",
+    "3": "#1c2a6c",
+    "4": "#4c80d8",
+    "5": "#b8e0ff",
+    "6": "#7cb4f4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_crystal_shard.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_crystal_shard.hd2.png"
+}

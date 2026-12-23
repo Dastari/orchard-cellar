@@ -94,6 +94,23 @@
     "harvestSellPriceBronze": 9
   },
   {
+    "id": "crop:fireleaf",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 22,
+    "displayName": "Fireleaf",
+    "seedItem": "item:fireleaf_seeds",
+    "harvestItem": "item:fireleaf",
+    "asset": "crop_cf_fireleaf",
+    "growthTicks": "14400",
+    "harvestQuantity": 4,
+    "seedBuyPriceBronze": 10,
+    "harvestSellPriceBronze": 3,
+    "tags": [
+      "crop.herb"
+    ]
+  },
+  {
     "id": "crop:garlic",
     "kind": "crop",
     "schemaVersion": 1,
@@ -122,6 +139,24 @@
     "harvestQuantity": 3,
     "seedBuyPriceBronze": 40,
     "harvestSellPriceBronze": 15
+  },
+  {
+    "id": "crop:graveroot",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 24,
+    "displayName": "Graveroot",
+    "seedItem": "item:graveroot_seeds",
+    "harvestItem": "item:graveroot",
+    "asset": "crop_cf_graveroot",
+    "growthTicks": "18000",
+    "harvestQuantity": 4,
+    "seedBuyPriceBronze": 10,
+    "harvestSellPriceBronze": 3,
+    "grows": "dark",
+    "tags": [
+      "crop.herb"
+    ]
   },
   {
     "id": "crop:green_pepper",
@@ -167,6 +202,24 @@
     "harvestQuantity": 2,
     "seedBuyPriceBronze": 24,
     "harvestSellPriceBronze": 11
+  },
+  {
+    "id": "crop:moonwort",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 23,
+    "displayName": "Moonwort",
+    "seedItem": "item:moonwort_seeds",
+    "harvestItem": "item:moonwort",
+    "asset": "crop_cf_moonwort",
+    "growthTicks": "6000",
+    "harvestQuantity": 4,
+    "seedBuyPriceBronze": 10,
+    "harvestSellPriceBronze": 3,
+    "grows": "night",
+    "tags": [
+      "crop.herb"
+    ]
   },
   {
     "id": "crop:onion",

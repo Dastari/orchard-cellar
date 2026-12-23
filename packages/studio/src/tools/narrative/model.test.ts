@@ -28,8 +28,12 @@ const quest = {
   id: 'quest:sage_apple', kind: 'quest', schemaVersion: 1,
   title: 'An Apple for the Sage', summary: 'Bring one apple to the Orchard Sage.',
   giver: npc.id,
-  objectives: [{ id: 'apple', kind: 'collect', label: 'Bring an apple', items: [{ item: 'item:apple', count: 1 }], consumeOnTurnIn: true }],
-  rewards: { bronze: 12, experience: [{ skill: 'farming', amount: 3 }], items: [] },
+  start: 'bring',
+  stages: [{
+    id: 'bring', goals: [{ id: 'apple', kind: 'collect', label: 'Bring an apple', items: [{ item: 'item:apple', count: 1 }] }],
+    lines: [{ id: 'hand_in', to: 'thanks', trigger: { kind: 'handIn' }, effects: [{ kind: 'takeItems', items: [{ item: 'item:apple', count: 1 }] }] }],
+  }],
+  endings: [{ id: 'thanks', outcome: 'success', reward: { bronze: 12, experience: [{ skill: 'farming', amount: 3 }], items: [] } }],
 } satisfies QuestContentDefinition;
 
 const dialogue = {
@@ -50,10 +54,10 @@ const dialogue = {
 describe('NarrativeWorkspaceModel', () => {
   it('previews equipment and furnishing objectives without treating them as locations', () => {
     const model = createNarrativeWorkspace({ access: 'anonymous' });
-    model.upsertDefinitions([shop, npc, dialogue, { ...quest, objectives: [
+    model.upsertDefinitions([shop, npc, dialogue, { ...quest, stages: [{ ...quest.stages[0]!, goals: [
       { id: 'weapon', kind: 'equipment', label: 'Equip a weapon', category: 'weapon' },
       { id: 'lamp', kind: 'furnishing', label: 'Place a lamp', category: 'lamp' },
-    ] }]);
+    ] }] }]);
     expect(model.questPreview(quest.id).objectives.map(({ current, required }) => ({ current, required })))
       .toEqual([{ current: 0, required: 1 }, { current: 0, required: 1 }]);
     expect(model.questPreview(quest.id, { equipment: { body: true }, furnishings: { rug: 2 } }).complete).toBe(false);

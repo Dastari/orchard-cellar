@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { movePlayer } from './movement.js';
+import { TILE_SIZE_FIXED, type PlayerState } from './state.js';
 import {
   applyMapEdit,
   commitMapEdit,
@@ -366,11 +368,27 @@ describe('MapDocumentV2 editor foundation', () => {
     );
     const stride = width * height;
     expect(collision[0 * stride + 5 * width + 2]).toBe(1);
-    expect(collision[1 * stride + 4 * width + 2]).toBe(1);
-    expect(collision[2 * stride + 3 * width + 2]).toBe(1);
+    // The picture lifts the higher walls, and whoever would stand on those levels just as far: the same row on every plane (BUG-162).
+    expect(collision[1 * stride + 5 * width + 2]).toBe(1);
+    expect(collision[2 * stride + 5 * width + 2]).toBe(1);
   });
 
-  it('does not wrap a south-edge pit face into the next collision plane', () => {
+  it('stops the feet at the same place at every step of a hill (BUG-162)', () => {
+    const width = 9, height = 24, elevations = new Int16Array(width * height);
+    // Terraces of five rows: level 3 at the top, level 0 at the bottom.
+    for (let tileY = 0; tileY < height; tileY += 1) elevations.fill(Math.max(0, 3 - Math.floor(tileY / 5)), tileY * width, (tileY + 1) * width);
+    const map = { width, height, blocked: new Uint8Array(width * height), elevations, terrainMinimumElevation: 0, terrainTransitions: [],
+      terrainPlaneBlocked: terrainPlaneCollisionBytesForElevationGrid(width, height, elevations, [], 'stone_1') };
+    const stops = [1, 2, 3].map((step) => {
+      const foot = (3 - step) * 5 + 5; // the first row of the terrace below this step
+      let player: PlayerState = { position: { x: 4 * TILE_SIZE_FIXED + 128, y: (foot + 2) * TILE_SIZE_FIXED }, facing: 'up', moving: false, location: 'estate' };
+      for (let walk = 0; walk < 80; walk += 1) player = movePlayer(player, 'up', map);
+      return player.position.y - foot * TILE_SIZE_FIXED;
+    });
+    expect(stops).toEqual([stops[0], stops[0], stops[0]]);
+  });
+
+  it('closes the ground behind the wall of a pit and leaves the floor in front of it open', () => {
     const width = 3;
     const height = 3;
     const elevations = Int16Array.from([
@@ -381,11 +399,9 @@ describe('MapDocumentV2 editor foundation', () => {
     const collision = terrainPlaneCollisionBytesForElevationGrid(
       width, height, elevations, [], 'stone_1',
     );
-    const stride = width * height;
-    // The projected L-1 face below the south edge lies at y=3 and must be
-    // discarded. Without the upper bound it aliases plane L-1, tile (0,0).
-    expect(collision[1 * stride + 0]).toBe(0);
-    expect(collision[1 * stride + 1]).toBe(1);
+    const floor = (tileX: number, tileY: number) => collision[tileY * width + tileX];
+    expect([floor(0, 1), floor(1, 1)]).toEqual([1, 1]);
+    expect([floor(0, 2), floor(1, 2), floor(2, 0)]).toEqual([0, 0, 0]);
   });
 
   it('draws the capped cave face below a rounded turn without blocking the floor under it', () => {

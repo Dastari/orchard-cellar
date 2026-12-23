@@ -28,7 +28,8 @@ export interface LightTargetSink {
   close(): void;
   beforeWrite(entry: TextureEntry): void;
 }
-const TARGET_LIMIT = 8, STAMP_LIMIT = 64, STAMP_IDLE_FRAMES = 60;
+/** Levels kept on the GPU: a mountain of sixteen steps in one view. More are still drawn right, but uploaded again. */
+const TARGET_LIMIT = 16, STAMP_LIMIT = 64, STAMP_IDLE_FRAMES = 60;
 
 /** One texture per lit terrain level holds everything that darkens or colours
  * its ground. Ground art then needs one lookup instead of a tinted copy. */

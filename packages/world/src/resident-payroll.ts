@@ -47,8 +47,10 @@ export function sampleResidentShifts(
   islandAvailable: boolean,
 ): ShiftSample {
   const workers = new Map<string, bigint>();
+  const villagers = payrollOf(registry).members;
   for (const p of residentRoster(registry)) {
-    if (piecework.has(p.role)) continue;
+    // People of other houses, such as a guild, are not on the books of the inn.
+    if (piecework.has(p.role) || !villagers.has(p.id)) continue;
     // Fin's casting loop uses fishing activities in place of 'working'.
     const worker =
       p.role === 'fisherman_fin' && residentAttending(ctx, registry, p.id, calendar)
@@ -110,6 +112,12 @@ function payrollRoster(registry: ContentRegistry) {
     posts: shifts,
     suppliers: residentRoster(registry).filter((p) => piecework.has(p.role)),
   };
+}
+
+function payrollOf(registry: ContentRegistry) {
+  const roster = rosters.get(registry) ?? payrollRoster(registry);
+  rosters.set(registry, roster);
+  return roster;
 }
 
 function open(s: InnState, roles: string[]): ResidentPayroll {
@@ -209,8 +217,7 @@ export function settleResidentShifts(s: InnState, registry: ContentRegistry, sam
   const slot = Number(sample.calendar / BigInt(AUTHORITY_HZ));
   if (!Number.isSafeInteger(slot)) throw Error('Invalid payroll clock');
   if (e.payroll && slot <= e.payroll.lastSlot) return;
-  const roster = rosters.get(registry) ?? payrollRoster(registry);
-  rosters.set(registry, roster);
+  const roster = payrollOf(registry);
   if (!roster.posts.length) return;
   const payroll = (e.payroll ??= open(
     s,

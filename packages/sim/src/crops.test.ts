@@ -9,6 +9,9 @@ import {
   cropDefinitionForSeed,
   cropStoredKindForSeed,
   cropGrowthAt,
+  cropPlantingRefusal,
+  moonIsUpAt,
+  ticksUntilMoonlit,
   cropSeasonalGrowthBetween,
   emptySoilDecayAtTick,
   emptySoilDecayDue,
@@ -115,7 +118,7 @@ describe('crop catalogue', () => {
     expect(cropDefinitionForSeed(seedItemKind)).toBe(definition);
     expect(cropStoredKindForSeed(seedItemKind, definition)).toBe(definition.kind);
     expect(cropDefinition(definition.kind)).toStrictEqual(definition);
-    expect(AUTHORED_CROP_DEFINITIONS).toHaveLength(23);
+    expect(AUTHORED_CROP_DEFINITIONS).toHaveLength(26);
     expect(isCropKind(definition.kind)).toBe(false);
     expect(isCropSeedKind(seedItemKind)).toBe(false);
   });
@@ -229,6 +232,38 @@ describe('season-gated crop growth', () => {
     expect(cropGrowthAt(
       definition, 0n, plantedTick, plantedTick, plantedTick + 200n,
     )).toMatchObject({ growthTicks: 200n, inSeason: true });
+  });
+});
+
+describe('the herbs for spells', () => {
+  const registry = bootstrapContentRegistry(), day = BigInt(AUTHORITY_TICKS_PER_DAY);
+  const herb = (kind: string) => runtimeCropDefinition(registry, kind)!;
+  const grown = (kind: string, from: bigint, to: bigint) => cropGrowthAt(herb(kind), 0n, from, from, to, false, true, 0n);
+  it('knows the moon from 21:00 to 5:00', () => {
+    const at = (hour: number) => (day * BigInt((hour + 18) % 24)) / 24n;
+    expect([at(6), at(20), at(21), at(0), at(4), at(5)].map(moonIsUpAt)).toEqual([false, false, true, true, true, false]);
+  });
+  it('lets Moonwort grow in moonlight only, one night from seed to harvest', () => {
+    expect(grown('moonwort', 0n, day / 2n)).toMatchObject({ growthTicks: 0n, asleep: true, mature: false });
+    expect(grown('moonwort', 0n, day * 20n / 24n)).toMatchObject({ asleep: false, mature: false, stage: 2 });
+    expect(grown('moonwort', 0n, day)).toMatchObject({ mature: true });
+    // By day the same time brings a Fireleaf nearly to its harvest.
+    expect(grown('fireleaf', 0n, day / 2n).growthTicks).toBe(day / 2n);
+  });
+  it.each([[0n, 1n], [0n, 6_000n], [0n, 6_001n], [day * 22n / 24n, 750n], [day * 22n / 24n, 751n], [day - 1n, 13_000n]])('finds the hour at which so much moonlight has passed (%s, %s)', (from, ticks) => {
+    const wait = ticksUntilMoonlit(from, ticks);
+    expect(cropSeasonalGrowthBetween(from, from + wait, true, true)).toBe(ticks);
+    expect(cropSeasonalGrowthBetween(from, from + wait - 1n, true, true)).toBe(ticks - 1n);
+  });
+  it('wants Graveroot in the cellar and everything else in daylight', () => {
+    expect([cropPlantingRefusal(herb('graveroot'), true), cropPlantingRefusal(herb('graveroot'), false)]).toEqual([null, 'crop_needs_darkness']);
+    for (const other of [herb('moonwort'), herb('wheat'), null]) expect([cropPlantingRefusal(other, false), cropPlantingRefusal(other, true)]).toEqual([null, 'crop_needs_daylight']);
+  });
+  it('makes no money with a herb beyond the work: seeds cost 10, a harvest brings 12', () => {
+    for (const kind of ['fireleaf', 'moonwort', 'graveroot']) {
+      const { harvestQuantity, harvestSellPriceBronze, seedBuyPriceBronze } = herb(kind);
+      expect([seedBuyPriceBronze, harvestQuantity * harvestSellPriceBronze]).toEqual([10, 12]);
+    }
   });
 });
 

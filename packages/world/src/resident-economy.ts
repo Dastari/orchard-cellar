@@ -101,6 +101,8 @@ export function tickResidentEconomy(
   const scheduled = stop && !(stop === 'kitchen' && outside) ? duty(registry, stop) : registry;
   const homes = households(registry);
   const member = (id: bigint) => homes.assignments.find((a) => a.runtimeId === String(id));
+  // Whoever is not of the village eats at their own table: no purse of the village pays for it.
+  const boards = (id: bigint) => homes.others.some((a) => a.runtimeId === String(id));
   let sample = !state.economy || tick % AUTHORITY_HZ === 0;
   const hooks: ResidentHooks = {
     raining,
@@ -120,13 +122,14 @@ export function tickResidentEconomy(
     },
     canBuy: (id, activity) => {
       const household = member(id)?.household;
-      return (
+      return boards(id) || (
         !!household &&
         (canBuyStaple(state.economy, household, activity) ||
           canBuyProvision(state, registry, household, activity))
       );
     },
     consume: ({ npcId, tick: at, activity, destination }) => {
+      if (boards(npcId)) return { consumed: true, receipt: 'own table' };
       const assignment = member(npcId);
       const household = assignment?.household;
       const npc = ctx.db.world_npc.id.find(npcId);

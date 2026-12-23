@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 26,
-  "bundleSha256": "267808db9bb483075abc7b94901eaf4f28ec39da098dc467b6a58440d9c2d50b",
+  "revision": 29,
+  "bundleSha256": "31604dbbee3092da7b6a8fc4659e9250ed8f2b41f9fa622acbf1e6646ea3fc65",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -308,6 +308,15 @@
       ]
     },
     {
+      "itemId": "item:cauldron",
+      "event": "onUse",
+      "id": "item:cauldron.place",
+      "prompt": "PLACE CAULDRON",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:cellar_supper",
       "event": "onUse",
       "id": "item:cellar_supper.on_use",
@@ -545,6 +554,15 @@
       ]
     },
     {
+      "itemId": "item:crystal_bed",
+      "event": "onUse",
+      "id": "item:crystal_bed.place",
+      "prompt": "PLACE CRYSTAL BED",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:cucumber",
       "event": "onUse",
       "id": "item:cucumber.on_use",
@@ -605,6 +623,15 @@
       "event": "onUse",
       "id": "item:fermentation_cask.place",
       "prompt": "PLACE FERMENTATION CASK",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:fireleaf_seeds",
+      "event": "onUse",
+      "id": "item.fireleaf-seeds.on-use",
+      "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
       ]
@@ -778,6 +805,15 @@
       "itemId": "item:grape_seeds",
       "event": "onUse",
       "id": "item.grape-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:graveroot_seeds",
+      "event": "onUse",
+      "id": "item.graveroot-seeds.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
@@ -1167,6 +1203,15 @@
       ]
     },
     {
+      "itemId": "item:moonwort_seeds",
+      "event": "onUse",
+      "id": "item.moonwort-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:morning_star",
       "event": "onUse",
       "id": "item:morning_star.on_use",
@@ -1210,6 +1255,15 @@
       "prompt": "DRINK ORCHARD TEA",
       "triggers": [
         "secondary"
+      ]
+    },
+    {
+      "itemId": "item:ore_mortar",
+      "event": "onUse",
+      "id": "item:ore_mortar.place",
+      "prompt": "PLACE ORE MORTAR",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -1627,6 +1681,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:sawbench",
+      "event": "onUse",
+      "id": "item:sawbench.place",
+      "prompt": "PLACE SAWBENCH",
+      "triggers": [
+        "place"
       ]
     },
     {

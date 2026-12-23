@@ -5,6 +5,7 @@ import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObj
 import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
+import { crystalBedPieces } from '@orchard/sim/farming-skills';
 import { objectSmelts, runtimeObjectDamageable, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { runtimeSpaceSurfaceDefinition } from '@orchard/sim/content/runtime';
 import { runtimePlaceableDefinition, placeableObjectDefinition } from '@orchard/sim/crafting';
@@ -25,6 +26,12 @@ type Inputs = Pick<GameplayPainterInputs,
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
+/** Empty just after the harvest, then with small crystals, then full. */
+function crystalBedLook(bed: Parameters<typeof crystalBedPieces>[0], fillingSinceTick: bigint | undefined, tick: bigint): 'idle' | 'running' | 'ready' {
+  const { pieces, capacity } = crystalBedPieces(bed, fillingSinceTick ?? tick, tick);
+  return pieces >= capacity ? 'ready' : pieces > 0 ? 'running' : 'idle';
+}
+
 function buildEnqueueGameplayPlaceables(input: Inputs) {
   const {
     snapshot, debugEntitiesHidden, visible, enqueueWorldDepth, drawSouthFacingReceiver,
@@ -231,8 +238,10 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
             if (authoredDefinition !== null) {
               const authoredSprite = presentation.authored ? presentation.sprite : null;
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
+              const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, authoredSprite.animation,
+                context, authoredSprite.asset, crystalBed === undefined ? authoredSprite.animation
+                  : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),
                 x, y, cameraX, cameraY,

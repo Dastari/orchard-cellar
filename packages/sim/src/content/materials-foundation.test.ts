@@ -30,11 +30,10 @@ describe('materials foundation', () => {
     for (const process of registry.processes.values()) for (const input of [process.input, ...(process.moreInputs ?? [])]) used.add(input.item);
     for (const machine of registry.machines.values()) if (machine.item !== undefined) used.add(machine.item);
     const unused = items.filter((item) => item.tags.includes('material.pending_source') && !used.has(item.id)).map((item) => item.id);
-    // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees), and the first
-    // parts of the supply chain, which its next step uses.
+    // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees).
     expect(unused.sort()).toEqual([
-      'item:beam', 'item:chitin', 'item:cut_stone',
-      'item:salt', 'item:scale', 'item:shell', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
+      'item:black_candle', 'item:chitin', 'item:ichor_vial', 'item:salt', 'item:scale', 'item:shell', 'item:sinew',
+      'item:slime_gel', 'item:warden_heartstone',
     ]);
   });
 
