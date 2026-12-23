@@ -22,6 +22,8 @@ export interface HeroFacts {
   readonly swaps: readonly { readonly was: string; readonly at: Tile; readonly art: string; readonly to?: Tile }[];
   readonly gone: readonly { readonly was: string; readonly at: Tile }[];
   readonly moved: readonly { readonly was: string; readonly at: Tile; readonly to: Tile }[];
+  /** `prop_willow_lighthouse_lamp` is the light of the tower: a light sits at most 48 px above its piece (the reach of the chunk windows), so it stands
+   * 5 tiles behind the door, on ground of the same height, hidden by the tower. Move the two together. */
   readonly things: readonly { readonly art: string; readonly at: Tile }[];
   /** Places somebody must be able to walk to: doors, stalls, stairs. */
   readonly goals: Readonly<Record<string, Tile>>;
@@ -54,9 +56,12 @@ function prefabOf(art: HeroArt, assetRegistryRevision: string): MapPrefabDocumen
   };
 }
 
+/** Every new drawing a place needs. */
+export const heroPieces = ({ swaps, things }: Pick<HeroFacts, 'swaps' | 'things'>): readonly string[] => [...new Set([...swaps, ...things].map(({ art }) => art))];
+
 export function buildHero(map: MapDocumentV3, facts: HeroFacts, art: readonly HeroArt[], assetRegistryRevision: string): HeroChange {
   const refuse = (why: string): never => { throw new Error(`${facts.label}: ${why}`); }, [minX, minY, maxX, maxY] = facts.window, inside = ([x, y]: Tile) => x >= minX && x <= maxX && y >= minY && y <= maxY;
-  const drawn = new Map(map.prefabs.map(prefab => [prefab.id, prefab.placements[0]?.assetName ?? ''])), pieces = [...new Set([...facts.swaps, ...facts.things].map(({ art: name }) => name))];
+  const drawn = new Map(map.prefabs.map(prefab => [prefab.id, prefab.placements[0]?.assetName ?? ''])), pieces = heroPieces(facts);
   if (facts.swaps.some(({ art: name, at, to = at }) => map.objects.some(object => object.tileX === to[0] && object.tileY === to[1] && drawn.get(object.prefabId) === name))) refuse('is already built');
   const mark = groundMark(map, facts); if (mark !== facts.ground) refuse(`the ground is not the one it was drawn on (${mark}, expected ${facts.ground})`);
   for (const tile of [...facts.swaps, ...facts.gone, ...facts.moved, ...facts.things].flatMap(entry => [entry.at, ...('to' in entry && entry.to !== undefined ? [entry.to] : [])])) if (!inside(tile)) refuse(`${tile.join(',')} lies outside its window`);

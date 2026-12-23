@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, createEmptyMapDocument, HEARTH_ISLANDS, isClockLampAsset, migrateMapDocumentV2, normalizeMapDocumentV3, objectBounds, surveyMapDocument, terrainPlacementRefusal, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
-import { buildHero, groundMark, type HeroArt, type HeroFacts } from './willowharbour-village/heroes.js';
+import { bootstrapContentRegistry, createEmptyMapDocument, HEARTH_ISLANDS, isClockLampAsset, mapObjectCollisionObstacles, migrateMapDocumentV2, normalizeMapDocumentV3, objectBounds, surveyMapDocument, terrainPlacementRefusal, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
+import { chunkMapRecordsReach } from '../packages/engine/src/chunk-map-records.js';
+import { buildHero, groundMark, heroPieces, type HeroArt, type HeroFacts } from './willowharbour-village/heroes.js';
 import { CHANGES, parseOptions } from './willowharbour-village/publish.js';
 
 const PLACES = ['green', 'harbour'] as const, facts = Object.fromEntries(PLACES.map(place => [place, JSON.parse(readFileSync(new URL(`./willowharbour-village/heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts])) as Record<(typeof PLACES)[number], HeroFacts>;
@@ -16,12 +17,12 @@ function village(place: HeroFacts): MapDocumentV3 {
   const base = place.heights[0]![3] - 1, ground = base === 0 ? {} : Object.fromEntries(Array.from({ length: 24 * 24 }, (_, i) => [`${200 + i % 24},${366 + Math.floor(i / 24)}`, { elevation: base, surface: 'grass' as const, biome: 'meadow' as const, cliffFamily: 'stone_1' as const }]));
   return normalizeMapDocumentV3({ ...empty, cells: ground, prefabs: names.map(old), objects: [...pieces.map(({ was, at: [tileX, tileY] }) => ({ was, tileX, tileY })), { was: 'prop_village_bench_north', tileX: x, tileY: y }].map(({ was, tileX, tileY }, i) => ({ id: `thing-${i}`, prefabId: old(was).id, prefabRevision: 1, tileX, tileY, elevation: 0, layer: 'objects' as const, quarterTurns: 0 as const, flipX: false, enabled: true })) });
 }
-const art: HeroArt[] = [...new Set(PLACES.flatMap(place => [...facts[place].swaps, ...facts[place].things].map(({ art: name }) => name)))].map((name, i) => ({ assetId: i + 1, name, states: ['base'], animations: name === 'prop_willow_fountain' ? { base: [] } : {}, variants: {} }));
+const art: HeroArt[] = [...new Set(PLACES.flatMap(place => heroPieces(facts[place])))].map((name, i) => ({ assetId: i + 1, name, states: ['base'], animations: name === 'prop_willow_fountain' ? { base: [] } : {}, variants: {} }));
 
 describe('the hero places of Willowharbour', () => {
   it('names only pieces that the content knows, with feet, and lamps that follow the clock', () => {
     const known = new Map([...bootstrapContentRegistry().objects.values()].map(object => [object.components.sprite?.asset, object]));
-    for (const { name } of art) { expect(known.has(name), name).toBe(true); if (name !== 'prop_willow_black_boat') expect(objectBounds(name)?.feet.length, name).toBeGreaterThan(0); if (name.includes('_willow_')) expect(isClockLampAsset(name), name).toBe(known.get(name)!.components.light !== undefined); }
+    for (const { name } of art) { expect(known.has(name), name).toBe(true); if (!['prop_willow_black_boat', 'prop_willow_lighthouse_lamp'].includes(name)) expect(objectBounds(name)?.feet.length, name).toBeGreaterThan(0); if (name.includes('_willow_')) expect(isClockLampAsset(name), name).toBe(known.get(name)!.components.states?.['lit'] !== undefined); }
   });
 
   it.each(PLACES)('builds %s: swapped pieces keep their id, the ground rises and what stands on it goes along', place => {
@@ -31,6 +32,10 @@ describe('the hero places of Willowharbour', () => {
     drawn.gone.forEach((_, i) => expect(after.has(`thing-${drawn.swaps.length + i}`)).toBe(false));
     const [y, x, , level] = drawn.heights[4]!; expect(document.cells[`${x},${y}`]).toMatchObject({ elevation: level }); expect(after.get(`thing-${drawn.swaps.length + drawn.gone.length + drawn.moved.length}`)!.elevation).toBe(level);
     for (const object of document.objects) expect(object.elevation, object.id).toBe(rose(drawn, object.tileX, object.tileY) ?? object.elevation);
+    // Every new piece blocks just its own feet.
+    for (const object of document.objects.filter(({ prefabId }) => prefabId.startsWith('village-willow-'))) expect(mapObjectCollisionObstacles(document, object).length, object.prefabId).toBe(objectBounds(names.get(object.prefabId)!)?.feet.length ?? 0);
+    // The widest prefab of the live map reaches 13 tiles, the painters 4 more: a light that is too high or too wide keeps the whole map from being published.
+    const reach = chunkMapRecordsReach(document.prefabs, bootstrapContentRegistry(), 4); expect(reach.fits).toBe(true); expect(reach.prefabTiles).toBeLessThanOrEqual(13); expect(13 + reach.lightTiles + 4).toBeLessThanOrEqual(reach.marginTiles);
     expect(terrainPlacementRefusal(map, document)).toBeNull(); expect(terrainPlacementRefusal(document, map)).toBeNull();
     expect(surveyMapDocument(document).filter(({ kind }) => kind.startsWith('stair'))).toEqual([]);
     const { minX, minY, maxX, maxY } = HEARTH_ISLANDS.willowharbour, [left, top, right, bottom] = drawn.window; expect(left >= minX && top >= minY && right <= maxX && bottom <= maxY).toBe(true);

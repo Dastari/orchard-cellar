@@ -13,7 +13,7 @@ import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, c
 import { boatLine, boatsUnderMapChange, solidTiles } from '../map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
-import { buildHero, type HeroArt, type HeroFacts } from './heroes.js';
+import { buildHero, heroPieces, type HeroArt, type HeroFacts } from './heroes.js';
 
 const words = process.argv.slice(2), directory = resolve(words[0] ?? ''), option = (name: string) => { const at = words.indexOf(name); if (at < 0 || words[at + 1] === undefined) throw new Error(`${name} is missing`); return words[at + 1]!; };
 const rowsAt = option('--rows'), place = option('--place'); if (!/^[a-z]+$/u.test(place)) throw new Error(`unknown place ${place}`);
@@ -21,7 +21,7 @@ const facts = JSON.parse(readFileSync(new URL(`./heroes/${place}.json`, import.m
 const state = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] };
 const { tables } = JSON.parse(readFileSync(resolve(rowsAt), 'utf8')) as { tables: RowTables };
 const { registry, report } = buildContentRegistry([...state.contentRows]); if (!report.valid) throw new Error('the live content is not valid');
-const drawn = new Set([...registry.objects.values()].map(object => object.components.sprite?.asset)), absent = [...new Set([...facts.swaps, ...facts.things].map(({ art }) => art))].filter(name => !drawn.has(name));
+const drawn = new Set([...registry.objects.values()].map(object => object.components.sprite?.asset)), absent = heroPieces(facts).filter(name => !drawn.has(name));
 if (absent.length > 0) throw new Error(`publish the content of this release first: ${absent.length} pieces of ${facts.label} are unknown to the live world, such as ${absent.slice(0, 3).join(', ')}`);
 const art = JSON.parse(readFileSync(new URL('../../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: HeroArt[] };
 const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks);

@@ -73,6 +73,7 @@
   { "art": "prop_willow_fish_rack", "at": [192, 386] },
   { "art": "prop_willow_fish_rack", "at": [192, 388] },
   { "art": "prop_willow_cargo", "at": [204, 397] },
+  { "art": "prop_willow_lighthouse_lamp", "at": [212, 373] },
   { "art": "prop_willow_black_boat", "at": [214, 405] },
   { "art": "prop_village_bench_north", "at": [189, 402] }
  ],
