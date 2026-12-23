@@ -2942,6 +2942,9 @@ function update(): void {
     helmExplained = true;
     setToast(touchControls.available ? 'Push up or down to set the sails, left or right to steer' : 'W and S set the sails, A and D steer', 'info', 360);
   }
+  if (vessel !== null && shipHelm.tiedUp()) {
+    showResult(network.interactEntity('npc', vessel.id, 'use'), 'Left boat', undefined, [['no_safe_dismount_position', 'Too far from land to step off here']]);
+  }
   if (sailed?.corrected != null) {
     const { from, to } = sailed.corrected;
     if (previous !== null) previous = { ...previous, position: rebaseInterpolationPosition(previous.position, from, to) };
@@ -4777,7 +4780,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     }
     case 'boat': {
       const dismounting = runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter === 'boat';
-      if (dismounting && shipHelm.underWay()) { shipHelm.furl(); setToast('Lowering the sails. Step off when the ship lies still'); return; }
+      if (dismounting && shipHelm.underWay()) { shipHelm.tieUp(); setToast('Lowering the sails to tie up'); return; }
       showResult(network.interactEntity('npc', target.npc.id, 'use'), dismounting ? 'Left boat' : 'Boarded boat');
       return;
     }

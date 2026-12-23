@@ -38,7 +38,7 @@ export class ShipHelm {
   private quiet = 0; private asked = 0;
   private seen = ''; private manned = false;
   private wasUp = false; private wasDown = false; private pushing = false;
-  private taps = 0; private wantsAnchor: Helm = 0;
+  private taps = 0; private wantsAnchor: Helm = 0; private tying = false;
   private sea: HelmSea | null = null;
 
   constructor(private readonly send: SendHelm) {}
@@ -57,7 +57,10 @@ export class ShipHelm {
     if (refusal === null) this.wantsAnchor = 1;
     return refusal;
   }
-  furl(): void { const { state, ship } = this; if (state !== null && ship !== null) this.taps = -state.throttle; }
+  /** Lowers the sails for somebody who wants to get off. Setting a sail again takes that back. */
+  tieUp(): void { this.tying = true; }
+  /** True once: the ship lies still and its pilot still wants to get off. */
+  tiedUp(): boolean { if (!this.tying || this.state === null || this.state.speed !== 0) return false; this.tying = false; return true; }
   underWay(): boolean { const { state, ship } = this; return state !== null && ship !== null && Math.abs(state.speed) > ship.poleSpeed; }
 
   /** One sixtieth of a second. `null` when nobody sails here: on foot, on a horse, in a rowing boat. */
@@ -75,7 +78,7 @@ export class ShipHelm {
 
   private leave(): void {
     this.prediction = new HelmPrediction(); this.boatId = null; this.sea = null; this.last = null; this.manned = false;
-    this.sequence = 0; this.asked = 0; this.quiet = 0; this.seen = ''; this.taps = 0; this.wantsAnchor = 0; this.pushing = false;
+    this.sequence = 0; this.asked = 0; this.quiet = 0; this.seen = ''; this.taps = 0; this.wantsAnchor = 0; this.pushing = false; this.tying = false;
   }
   private hear({ row, mine, direction }: HelmView, sea: HelmSea): Correction | null {
     if (row === null || !mine) { if (this.manned) { this.manned = false; this.prediction = new HelmPrediction(); this.asked = 0; } return null; }
@@ -98,6 +101,7 @@ export class ShipHelm {
     let presses = this.taps;
     if (presses === 0) presses = (up && !this.wasUp ? 1 : 0) - (down && !this.wasDown ? 1 : 0);
     this.taps = 0;
+    if (presses > 0) this.tying = false; else if (this.tying) presses = ship.neutral - state.throttle;
     // The pole only for a press that began with the sails down, or lowering the sail for a moment too long would push the ship astern.
     if (!down) this.pushing = false; else if (!this.wasDown) this.pushing = state.throttle === ship.neutral;
     this.wasUp = up; this.wasDown = down;

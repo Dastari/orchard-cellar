@@ -107,6 +107,25 @@ describe('the helm under the keys', () => {
     expect(man.helm.state!.anchor).toBe('raising');
     expect(man.helm.anchor()).toBe('busy');
   });
+  it('ties up: lowers all sails, waits until the ship lies still and says so once', () => {
+    const man = helmsman();
+    man.hold('idle', 2); man.helm.tap('up'); man.hold('idle', 1); man.helm.tap('up'); man.hold('idle', 60);
+    expect([man.helm.underWay(), man.helm.tiedUp()]).toEqual([true, false]);
+    man.helm.tieUp();
+    expect(man.hold('idle', 2)!.throttle).toBe(0);
+    expect(man.helm.tiedUp()).toBe(false);
+    man.world = row({ sequence: 9, authorityTick: 500n });
+    man.hold('idle', 2);
+    expect([man.helm.tiedUp(), man.helm.tiedUp()]).toEqual([true, false]);
+  });
+  it('sails on when the player sets a sail again while tying up', () => {
+    const man = helmsman();
+    man.hold('idle', 2); man.helm.tap('up'); man.hold('idle', 30); man.helm.tieUp(); man.hold('idle', 2); man.helm.tap('up');
+    expect(man.hold('idle', 30)!.throttle).toBe(1);
+    man.world = row({ sequence: 9, authorityTick: 500n });
+    man.hold('idle', 2);
+    expect(man.helm.tiedUp()).toBe(false);
+  });
   it('has nothing to do with rowing boats, horses and land', () => {
     const { helm, sent } = helmsman();
     expect(helm.update({ boatId: 100n, kind: 'boat', row: null, mine: false, direction: 'up', water, keepOpen: [], weather })).toBeNull();
