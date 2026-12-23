@@ -13,6 +13,10 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - All three also grow wild: Fireleaf in the calm places of Cinderwake, Moonwort in the southern forest and Graveroot in the south-western desert. The last two open only at night. A picked herb is back after a day.
 - New to build at the workbench: the **Crystal Bed**. In your cellar it grows a crystal shard every minute and a half, up to twenty.
 
+## Root 0.102.2 / Game 0.74.2 / UI 0.67.2 — The redrawn world for everyone
+
+- **World scale** in the video settings now starts at 2x. At 1x the redrawn world art was hidden and the old coarse tiles showed. Who picked 1x keeps it.
+
 ## Root 0.102.1 / Game 0.74.1 / UI 0.67.1 — After the fifteen spells
 
 - A second click on **Put away** or **Quench** at the anvil no longer reaches **Make all**, which stood under the pointer the moment the list came back and used up all the metal in the bag.
