@@ -972,8 +972,8 @@ export function enqueueRaisedTerrainDepth(
   let submitted = 0;
   const painted = terrain.paintedTerrain;
   if (painted !== undefined) submitted += enqueuePaintedTerrain(target, context, painted, cameraX, cameraY, scale,
-    { left: viewLeft, top: viewTop, right: viewRight, bottom: viewBottom }, circle, (receiver, { tileX, row, mapY, lightLevel, face }, paint) => drawTerrainReceiver(
-      receiver, cutawayFocus !== undefined && terrainCutawayOverlapsTile(cutawayFocus, tileX, row, 0),
+    { left: viewLeft, top: viewTop, right: viewRight, bottom: viewBottom }, circle, (receiver, { tileX, mapY, lightLevel, face, left, top, right, bottom }, paint) => drawTerrainReceiver(
+      receiver, cutawayFocus !== undefined && terrainCutawayOverlapsRect(cutawayFocus, { left, top, right, bottom }),
       () => lightReceiver(tileX * 16 + 8, mapY * 16 + 8, lightLevel, face, paint)));
   for (let chunkY = startChunkY; chunkY <= endChunkY; chunkY += 1) {
     for (let chunkX = startChunkX; chunkX <= endChunkX; chunkX += 1) {

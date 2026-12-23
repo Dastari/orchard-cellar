@@ -324,8 +324,9 @@ export class WorldLightingRenderer {
         renderOperationCounters.groundSourceOperations++;
       }
     } finally {context.restore();}
-    context.globalCompositeOperation = 'destination-in'; context.imageSmoothingEnabled = false;
-    copyArt(context, source, art, source.width, source.height, 0, 0, density);
+    context.imageSmoothingEnabled = false;
+    // Art without holes needs no cutting out again.
+    if (source.solid !== true) { context.globalCompositeOperation = 'destination-in'; copyArt(context, source, art, source.width, source.height, 0, 0, density); }
     context.globalCompositeOperation = 'source-over';
     // Restore native emission inside the source surface before the painter
     // applies item alpha, cutaways or depth coverage to the finished sprite.

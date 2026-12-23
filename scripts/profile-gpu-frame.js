@@ -258,10 +258,10 @@ async function loadNativeFixture(islandId) {
 /** Painted hills in place of cliff tiles: a folder with `painted.json` and its sheets, as the painter script writes them. */
 async function loadPaintedTerrain() {
   const list = await (await fetch('/painted/painted.json')).json(), squares = new Map();
-  for (const { squareX, squareY, file, cells } of list) {
+  for (const { squareX, squareY, file, pieces } of list) {
     const image = await createImageBitmap(await (await fetch(`/painted/${file}`)).blob());
     markCanvasDensity(image, 2);
-    squares.set(`${squareX},${squareY}`, { image, cells });
+    squares.set(`${squareX},${squareY}`, { image, pieces });
   }
   return { square: (x, y) => squares.get(`${x},${y}`) };
 }
