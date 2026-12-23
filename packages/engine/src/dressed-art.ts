@@ -71,9 +71,10 @@ export function shiningSpans({ width, height, data }: Pixels): readonly number[]
   return spans;
 }
 
-/** A bent picture ends at its `foot`, the row it is anchored by. */
-interface Dress { readonly style: ArtStyle; readonly bend?: Bend; readonly foot: number }
-export function dress({ width, height, data }: Pixels, { style, bend, foot }: Dress, density: number): { readonly pixels: Pixels; readonly spans: readonly number[] } {
+/** A bent picture ends at its `foot`, the row it is anchored by. `tall` is the room above that row: a wall hides what is taller. */
+interface Dress { readonly style: ArtStyle; readonly bend?: Bend; readonly foot: number; readonly tall?: number }
+export function dress({ width, height, data: whole }: Pixels, { style, bend, foot, tall }: Dress, density: number): { readonly pixels: Pixels; readonly spans: readonly number[] } {
+  const over = tall === undefined ? 0 : Math.max(0, (foot - tall) * density) * width * 4, data = over === 0 ? whole : whole.slice().fill(0, 0, over);
   // Which pixels shine is asked before the colours change.
   // An ImageData has no fields of its own, so it is taken apart by name.
   const shaped = bend === undefined ? { width, height, data } : bendPixels({ width, height: Math.min(height, foot * density), data }, bend, density), spans = density === 1 ? shiningSpans(shaped) : [];
@@ -111,14 +112,15 @@ function dressFrame(asset: LoadedAsset, frame: AtlasFrame, how: Dress): LoadedAs
 }
 
 const dressed = new WeakMap<LoadedAsset, Map<string, readonly LoadedAsset[]>>();
-/** The frames of an animation, each a picture of its own whose only frame is `base`. The asset itself when nothing has to change. */
-export function dressedArt(asset: LoadedAsset, animation: string, style: ArtStyle = 'tower', bend?: Bend): readonly LoadedAsset[] | null {
-  if (isLoadingArt(asset) || (style === 'tower' && bend === undefined)) return null;
-  const key = `${animation}:${style}${bend === undefined ? '' : `:${bend.radius}:${bend.offset}:${bend.middleY % 1}:${bend.behind?.key ?? ''}`}`;
+/** The frames of an animation, each a picture of its own whose only frame is `base`. The asset itself when nothing has to change. `room` is how much wall there is above the point it hangs from. */
+export function dressedArt(asset: LoadedAsset, animation: string, style: ArtStyle = 'tower', bend?: Bend, room = Infinity): readonly LoadedAsset[] | null {
+  const foot = asset.anchor[1], cut = room < foot;
+  if (isLoadingArt(asset) || (style === 'tower' && bend === undefined && !cut)) return null;
+  const key = `${animation}:${style}${bend === undefined ? '' : `:${bend.radius}:${bend.offset}:${bend.middleY % 1}:${bend.behind?.key ?? ''}`}${cut ? `:${room}` : ''}`;
   let known = dressed.get(asset);
   if (known === undefined) dressed.set(asset, known = new Map());
   let frames = known.get(key);
-  if (frames === undefined) known.set(key, frames = atlasFrames(asset.metadata, animation).map(frame => dressFrame(asset, frame, bend === undefined ? { style, foot: asset.anchor[1] } : { style, foot: asset.anchor[1], bend: { ...bend, middleY: bend.middleY % 1 } })));
+  if (frames === undefined) known.set(key, frames = atlasFrames(asset.metadata, animation).map(frame => dressFrame(asset, frame, { style, foot, ...(cut ? { tall: room } : {}), ...(bend === undefined ? {} : { bend: { ...bend, middleY: bend.middleY % 1 } }) })));
   return frames;
 }
 
