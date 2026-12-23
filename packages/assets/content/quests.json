@@ -470,10 +470,7 @@
             "id": "reach_harbour",
             "label": "Visit the Willowharbour landing",
             "kind": "location",
-            "spaceId": 0,
-            "x": 53632,
-            "y": 102528,
-            "radiusFixed": 2048
+            "place": "place:willowharbour_landing"
           },
           {
             "id": "meet_pip",

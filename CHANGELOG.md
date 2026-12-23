@@ -21,6 +21,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Fell a fruit tree, or shake it with **Thunderclap**, and the fruit that hangs on it drops to the ground around the trunk. **Grafting** gives one more for every second fruit.
 - Quests can now branch: they have stages, choices, talk that belongs to a stage, and more than one ending. The ten quests of today play as before and your progress is kept.
 - On hills your feet stop at the foot of the wall at every step, not only at the lowest.
+- Behind a tree, a house or a hill you still see yourself: a small see-through circle opens around you.
 - Cinderwake: cliffs, coasts and lava rivers join without gaps.
 - The world refuses to take away the definition of anything a player still carries, stores or has built, and of a quest somebody is in the middle of. It says what is in use and how many.
 - Studio: a quest board where quests are drawn as cards and lines and can be played through before they go live, and a page for a person's working hours, bed and outfit.

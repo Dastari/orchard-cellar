@@ -4,6 +4,7 @@ import {
   contentDefinitionsHash,
   definitionSlug,
   parseContentDefinition,
+  placeContains,
   type ContentValidationReport,
   type DialogueContentDefinition,
   type NpcContentDefinition,
@@ -14,6 +15,7 @@ import {
   type ShopContentDefinition,
   type SupportedContentDefinition,
 } from '@orchard/sim';
+import { contentPlaces } from '@orchard/sim/quest-engine';
 import type {
   ContentRevisionPreview,
   ContentRevisionRecord,
@@ -436,8 +438,10 @@ export class NarrativeWorkspaceModel {
       else if (objective.kind === 'condition' || objective.kind === 'days') current = 0;
       else if (objective.kind === 'equipment') current = fixture.equipment?.[objective.category] ? 1 : 0;
       else if (objective.kind === 'furnishing') current = fixture.furnishings?.[objective.category] ?? 0;
-      else current = fixture.locations?.some((point) => point.spaceId === objective.spaceId
-        && Math.hypot(point.x - objective.x, point.y - objective.y) <= objective.radiusFixed) ? 1 : 0;
+      else {
+        const area = 'place' in objective ? contentPlaces(new Map(this.#present.map((entry) => [entry.id, entry])))(objective.place) : objective;
+        current = area !== undefined && fixture.locations?.some((point) => placeContains(area, point)) ? 1 : 0;
+      }
       current = Math.min(current, required);
       return Object.freeze({ id: objective.id, label: objective.label, current, required, complete: current >= required });
     });

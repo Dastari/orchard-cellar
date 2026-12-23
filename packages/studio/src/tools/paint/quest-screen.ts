@@ -77,8 +77,9 @@ export class QuestScreen implements ContentPage {
   }
   #face(id: string): UiStudioPictureSource { return () => { const npc = this.#shown?.definitions.get(id); return npc?.kind === 'npc' ? this.app.pictures.person(npc.actorAsset) : undefined; }; }
   #places(): readonly NamedPlace[] {
-    const people = [...this.#shown?.definitions.values() ?? []].filter((entry): entry is NpcContentDefinition => entry.kind === 'npc' && entry.retired !== true).map(({ displayName, home }): NamedPlace => ({ name: `the home of ${displayName}`, words: 'Where this person lives', ...home }));
-    return [...this.app.map?.places().map(({ name, words, at }): NamedPlace => ({ name, words, spaceId: 0, ...at })) ?? [], ...people];
+    const all = this.session?.definitions, people = [...all?.values() ?? []].filter((entry): entry is NpcContentDefinition => entry.kind === 'npc' && entry.retired !== true).map(({ displayName, home }): NamedPlace => ({ name: `the home of ${displayName}`, words: 'Where this person lives', ...home }));
+    const named = [...all?.values() ?? []].flatMap((entry): NamedPlace[] => { if (entry.kind !== 'place' || entry.retired === true) return []; const space = all!.get(entry.space); return space?.kind === 'space' ? [{ id: entry.id, name: entry.name, words: entry.words ?? 'A place with a name', spaceId: space.spaceId, ...entry.at }] : []; }).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+    return [...named, ...this.app.map?.places().map(({ name, words, at }): NamedPlace => ({ name, words, spaceId: 0, ...at })) ?? [], ...people];
   }
 
   // ---------- the page ----------

@@ -1,5 +1,6 @@
 import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints, hangPlaces, type HangPoint } from './hanging-fruit.js';
 import { hangingFruit } from '@orchard/sim/orchard-harvest';
+import { spriteCover } from '@orchard/engine/player-cover';
 import { resourceVisualState } from './resource-visual-state.js';
 import { MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -218,6 +219,11 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     enqueueWorldDepth(resourceX, resourceY, {
       footY: resourceY,
       tie: `resource:${resource.id}`,
+      // The same picture as `draw` below. A tree with several shapes gives the frame of its shape instead of 'base'.
+      ...(definition.visual.kind !== 'fish' && { cover: () => {
+        const drawn = authoredResourceVisual(art, resolvedVisual, 'mature', miningClassFromWire(resource.miningClass, resource.spaceId), resource.richness);
+        return drawn === null ? undefined : spriteCover(drawn.asset, shape, 0, resourceX, resourceY, visualScale);
+      } }),
       draw: () => {
         if (object !== undefined && snapshot.content.registry.definitions.has(objectId)) {
           const stage = object.components.states?.stage;
