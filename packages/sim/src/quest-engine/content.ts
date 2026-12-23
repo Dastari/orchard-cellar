@@ -49,6 +49,7 @@ function goal(written: QuestGoalContent, people: QuestPeople, places: QuestPlace
     case 'location': { if (!('place' in written)) return written; const { place, ...rest } = written; return { ...rest, ...places(place) ?? NOWHERE }; }
     case 'collect': return { ...written, items: written.items.map(amount) };
     case 'talk': { const { npcs, ...rest } = written; return { ...rest, npcIds: npcs.map(people) }; }
+    case 'give': { const { npcs, item, ...rest } = written; return { ...rest, npcIds: npcs.map(people), itemKind: kindOf(item) }; }
     case 'condition': return { ...written, when: condition(written.when) };
     case 'statistic': {
       const { ownResource, count, ...rest } = written;

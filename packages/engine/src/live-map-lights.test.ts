@@ -86,6 +86,9 @@ it('lights village lamps by the clock on the map itself, also where town lamps a
     await preloadLiveMapObjectAssets(document);
     expect(liveMapObjectPointLights(document,registry,0n),assetName).toEqual([]);
     expect(liveMapObjectPointLights(document,registry,9000n,true),assetName).toHaveLength(1);
+    // The time of day counts, not the age of the world.
+    expect(mapObjectPointLights(document,registry,0n,true,undefined,9000n),assetName).toHaveLength(1);
+    expect(mapObjectPointLights(document,registry,9000n,true,undefined,0n),assetName).toEqual([]);
   }
 });
 

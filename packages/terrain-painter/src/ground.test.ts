@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { run, type GoldenGround } from './ground/golden.mjs';
 import { groundSquare, NEAR, SIDE } from './ground/square.mjs';
-import { GROUND_KINDS, GROUND_OF_BIOME, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround } from './index.js';
+import { GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround } from './index.js';
 
 const golden = JSON.parse(readFileSync(new URL('./ground/data/golden.json', import.meta.url), 'utf8')) as readonly GoldenGround[];
 
@@ -38,6 +38,8 @@ describe('ground painter', () => {
       groundSquareKey({ ...square, kind: (x, y) => x === atX && y === atY ? 'dirt' : shore(x, y) });
     expect(name).toMatch(/^[0-9a-f]{16}$/);
     expect(groundSquareKey({ ...square })).toBe(name);
+    // The name an older painter gave to the same map.
+    expect([groundSquareKey(square, GROUND_PAINTER_VERSION), groundSquareKey(square, GROUND_PAINTER_VERSION - 1) === name]).toEqual([name, false]);
     expect(change(-NEAR, -NEAR)).not.toBe(name);
     expect(change(SIDE + NEAR - 1, 4)).not.toBe(name);
     expect(change(-NEAR - 1, 4)).toBe(name);
@@ -81,6 +83,21 @@ describe('ground painter', () => {
     expect(() => groundSquareKey({ ...square, kind: () => 'marble' })).toThrow('unknown_ground:marble');
     expect(GROUND_KINDS).toEqual(expect.arrayContaining(['grass', 'shade', 'sunny', 'lawn', 'sand', 'sea', 'path', 'field']));
     for (const ground of Object.values(GROUND_OF_BIOME)) expect(GROUND_KINDS).toContain(ground);
+  });
+
+  it.each([
+    ['south', (_x: number, y: number) => y - 10], ['north', (_x: number, y: number) => 5 - y],
+    ['east', (x: number) => x - 10], ['west', (x: number) => 5 - x],
+  ] as const)('draws no line and no bank where a river runs %s into the sea', (way, out) => {
+    const across = (x: number, y: number): number => way === 'south' || way === 'north' ? x : y;
+    const kind = (x: number, y: number): string => out(x, y) >= 0 ? 'sea' : across(x, y) > 5 && across(x, y) < 10 ? 'fresh' : out(x, y) > -3 ? 'sand' : 'grass';
+    const data = groundSquare(kind, 0, 0), painted: string[] = [];
+    // The middle of the water, 60 px wide, two tiles up the river and two out to sea: all of it open, so that the game's moving water shows.
+    for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) {
+      const tiles = out(x / 32, y / 32);
+      if (Math.abs(across(x, y) - 255.5) < 30 && tiles > -3 && tiles < 2 && data[(y * 512 + x) * 4 + 3] !== 0) painted.push(`${x},${y}`);
+    }
+    expect(painted).toEqual([]);
   });
 
   describe('on hills', () => {

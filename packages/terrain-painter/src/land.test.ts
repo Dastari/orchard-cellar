@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { run, SQUARES } from './ground/layer-golden.mjs';
+import { groundSquare } from './ground/square.mjs';
 import { layerSquare, NEAR, PATH_NEAR, SIDE } from './ground/layer-square.mjs';
 import {
   LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PATHS, LAND_WATERS, landCarries, landSquareKey, paintLandSquare, type LandSquareInput, type PaintedGround,
@@ -96,6 +97,13 @@ describe('land painter', () => {
     expect(landSquareKey({ ...pier, path: (_x, y) => y === SIDE + 1 ? 'green.boards' : null })).toBeNull();
     expect(landSquareKey({ ...pier, path: () => 'green.cobble' })).toBeNull();
     expect([['sea', 'green.boards'], ['sea', 'green.cobble'], ['bog', null], [null, null]].map(([water, path]) => landCarries({ water: water!, path: path! }))).toEqual([true, false, false, true]);
+  });
+
+  it.each(['grass', 'lush', 'dry', 'forest', 'desert'])('gives open %s the same things in the same places as the painter of today', name => {
+    const now = groundSquare(() => name, 320, 480), next = layerSquare({ ground: () => name }, 320, 480);
+    let other = 0;
+    for (let i = 0; i < now.length; i += 4) if (now[i] !== next[i] || now[i + 1] !== next[i + 1] || now[i + 2] !== next[i + 2]) other++;
+    expect(other / (now.length / 4)).toBeLessThan(.002);
   });
 
   it('refuses names it does not know', () => {

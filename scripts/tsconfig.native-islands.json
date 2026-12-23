@@ -39,6 +39,9 @@
     "native-island-publication.ts",
     "main-island/apply.ts",
     "main-island.test.ts",
+    "main-island/places.ts",
+    "main-island/place.ts",
+    "main-island-places.test.ts",
     "cinderwake/apply.ts",
     "cinderwake/cliff-art.ts",
     "cinderwake-cliffs.test.ts"

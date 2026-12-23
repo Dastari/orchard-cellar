@@ -127,6 +127,26 @@ For declared unchanged content, check the resulting head equals the live head an
 there are no unintended definition upserts/deletions. Bundled content can differ
 from live despite a code-only PR; equality must be verified, not assumed.
 
+This repository is public, so `quests.json` holds quests with talks of their own only
+sealed: marks stand where the words were. The whole quests are in the folder `quests/`
+of the private wiki repository. When the candidate has such a quest among its upserts,
+set `QUEST_LETTERS_DIR` to that folder for `apply` and `assert-current`; both stop with
+`quest_words_missing` when the words do not fit. `scripts/quest-letters.ts seal|check
+<folder>` puts them into the pack or compares. Never copy that folder into this repository.
+
+A quest written in Studio is only in the world at first. `assert-current` and `apply` stop
+with `quest_words_not_kept` when the world, or the candidate, has words that were never
+pushed from that folder. Pull the wiki clone, copy the quests, look at the difference there,
+commit and push it:
+
+```sh
+npx tsx scripts/quest-letters-world.ts copy "$QUEST_LETTERS_DIR" <label>
+```
+
+It needs `WORLD_REJOIN_TOKENS_FILE` and the label of somebody who may write quests, prints
+names and no words, refuses this repository, and leaves a file alone that is newer than the
+world. `check` in the place of `copy` only looks.
+
 The routine entrypoint requires these existing inputs:
 
 - `WORLD_ROUTINE_RELEASE_DIRECTORY`: new absolute private evidence directory.

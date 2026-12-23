@@ -74,6 +74,18 @@ describe('lands that meet', () => {
     }
   });
 
+  it('carries a ground that the map sets over the border', () => {
+    const met = meetLands({ land: x => x < 0 ? 'green' : 'desert', ground: x => x < 0 ? 'dry' : 'desert' }), seen = new Set<string>();
+    let over = 0;
+    for (let y = 0; y < 60; y++) for (let x = -6; x < 6; x++) {
+      const tile = met.tile(x, y);
+      seen.add(`${tile.land} ${tile.ground}`);
+      if ((tile.land === 'green') !== x < 0) over++;
+    }
+    expect([...seen].sort()).toEqual(['desert desert', 'green dry']);
+    expect(over).toBeGreaterThan(30);
+  });
+
   it('gives the same answer whoever asks, and keeps what was set by hand', () => {
     const map = { land: (x: number, y: number) => (x + y) % 9 < 4 ? 'swamp' : 'desert', ground: (x: number) => x === 3 ? 'gravel' : null, path: (_x: number, y: number) => y === 2 ? 'brick' : y === 4 ? 'green.paved' : null };
     const a = meetLands(map), b = meetLands(map), tiles = Array.from({ length: 144 }, (_, i) => [i % 12, Math.floor(i / 12)] as const);

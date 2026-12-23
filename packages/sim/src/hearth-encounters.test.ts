@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {activeHearthEncounterDefinitions,HEARTH_ENCOUNTERS,
-  runtimeHearthEncounterDefinition,runtimeHearthEnemyDefinition,runtimeRogueEnemyAttackPattern} from './hearth-encounters.js';
+  runtimeHearthEncounterDefinition,runtimeHearthEnemyDefinition,runtimeRogueEnemyAttackPattern,runtimeRogueEnemyKind} from './hearth-encounters.js';
 import {loadBootstrapPackDefinitions} from './content/bootstrap-pack-loader.js';
 import {bootstrapContentRows} from './content/bootstrap-registry.js';
 import {buildContentRegistry} from './content/registry.js';
@@ -76,6 +76,16 @@ describe('reviewed Cinderwake encounter sites',()=>{
     expect(runtimeRogueEnemyAttackPattern(registry,'slime_big','melee')).toBe('pulse');
     expect(runtimeRogueEnemyAttackPattern(registry,'skeleton','melee')).toBe('burst');
     expect(runtimeRogueEnemyAttackPattern(registry,'skeleton_bowman','ranged')).toBe('bolt');
+  });
+  it('tells which enemy every creature of the Delve is, also where two share a picture',()=>{
+    const registry=buildContentRegistry(bootstrapContentRows()).registry;
+    const pools=[...registry.enemies.values()].flatMap(definition=>definition.delvePools??[]).flatMap(([,entries])=>entries);
+    expect(Object.fromEntries(pools.map(([kind])=>[kind,runtimeRogueEnemyKind(registry,kind)]))).toEqual({
+      skeleton:'rogue_skeleton',skeleton_swordman:'rogue_skeleton',skeleton_bowman:'cowling_pyromancer',skeleton_mage:'cowling_pyromancer',
+      slime_small:'ember_slime',slime_big:'ember_slime',cowling:'ember_cowling',cowling_mage:'cowling_pyromancer',flying_skull:'cinder_skull'});
+    expect(runtimeRogueEnemyKind(registry,'unregistered')).toBeNull();
+    const twin={...registry.enemies.get('enemy:cinder_skull')!,id:'enemy:other_skull' as const,runtimeKind:'other_skull'};
+    expect(runtimeRogueEnemyKind({...registry,enemies:new Map(registry.enemies).set(twin.id,twin)},'flying_skull')).toBeNull();
   });
   it('follows renamed NPC kinds and enemy definition ids',()=>{
     const registry=buildContentRegistry(bootstrapContentRows()).registry;

@@ -9,7 +9,7 @@ import { PLAYS_HITS } from './actor-tags.js';
 import { loadAuthoredNpcArt } from './authored-npc-art.js';
 import {
   authoredWildlifeAnimationName, avatarAnimationForDirection, capybaraVisualAtFrame,
-  drawAuthoredOverworldWildlife, drawOverworldMerchant, idleAvatarAnimationForDirection, type OverworldArt,
+  drawAuthoredOverworldWildlife, drawOverworldMerchant, drawOverworldSleeper, idleAvatarAnimationForDirection, type OverworldArt,
 } from './overworld-art.js';
 
 interface Strip {
@@ -228,5 +228,19 @@ describe('somebody with a trade', () => {
 
   it('stands at their place without pictures of the work', async () => {
     expect(await show(strip('clerk', { frames: standing }), 'working', 'down', 5)).toEqual({ group: 'idle_down', picture: 1 });
+  });
+
+  it('has a head for the pillow only with a picture of it, and it breathes at its own speed', async () => {
+    const asleep = strip('sleeper', { frames: { ...standing, sleep_down: 2 }, fps: { sleep_down: .5 } });
+    const inBed = async (asset: LoadedAsset, clock: number): Promise<boolean> => {
+      await loadAuthoredNpcArt(art, [person], async () => asset);
+      return drawOverworldSleeper(context, art, 'made_up_smith', 40, 40, clock, 0, 0, 1);
+    };
+    expect([await inBed(asleep, 0), await inBed(smith, 0)]).toEqual([true, false]);
+    expect(drawOverworldSleeper(context, art, 'nobody', 40, 40, 0, 0, 0, 1)).toBe(false);
+    await inBed(asleep, 0);
+    expect([0, 15, 16, 31, 32].map((clock) => shown(asleep, (on) => drawOverworldSleeper(on, art, 'made_up_smith', 40, 40, clock, 0, 0, 1))))
+      .toEqual([0, 0, 1, 1, 0].map((picture) => ({ group: 'sleep_down', picture })));
+    expect((await show(asleep, 'sleep', 'down')).group).toBe('idle_down');
   });
 });
