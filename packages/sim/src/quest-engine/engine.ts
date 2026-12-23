@@ -29,6 +29,8 @@ export interface QuestRun {
   readonly goals: Readonly<Record<string, QuestGoalRun>>;
   /** Counters of the "something happened" lines when the stage began. */
   readonly watch: Readonly<Record<string, bigint>>;
+  /** Answers of this stage that did something and are gone now. */
+  readonly said?: readonly string[];
   /** Every line taken, oldest first: the road the log shows. */
   readonly road: readonly string[];
   readonly ending?: string;
@@ -172,7 +174,7 @@ function look(graph: QuestGraph, run: QuestRun, facts: QuestFacts, tick: bigint,
   // A clock added to a stage later starts now; one that was removed is gone.
   const clock = stage.clockTicks === undefined ? undefined : run.clock ?? { dueTick: tick + BigInt(stage.clockTicks) };
   const next: QuestRun = {
-    questId: run.questId, run: run.run, startedTick: run.startedTick, stage: run.stage, enteredTick: run.enteredTick, road: run.road, goals, watch,
+    questId: run.questId, run: run.run, startedTick: run.startedTick, stage: run.stage, enteredTick: run.enteredTick, road: run.road, goals, watch, ...(run.said === undefined ? {} : { said: run.said }),
     ...(met ? { readyTick: run.readyTick ?? tick } : {}), ...(clock === undefined ? {} : { clock }),
   };
   return { stage, next, changes, met };
@@ -226,6 +228,9 @@ export function openQuestChoices(graph: QuestGraph, run: QuestRun, facts: QuestF
     trigger.kind === 'choice' && (trigger.needsGoals !== true || seen.met) && questConditionsMet(conditions, facts) ? [trigger.choiceId] : []
   ));
 }
+
+/** Whether the goals of the stage are met now. */
+export const questGoalsMet = (graph: QuestGraph, run: QuestRun, facts: QuestFacts): boolean => run.ending === undefined && look(graph, run, facts, run.enteredTick)?.met === true;
 
 function answer(graph: QuestGraph, run: QuestRun, facts: QuestFacts, tick: bigint, matches: (line: QuestLine) => boolean, option?: string): QuestAnswer {
   if (run.ending !== undefined) return { ok: false, reason: 'quest_ended' };

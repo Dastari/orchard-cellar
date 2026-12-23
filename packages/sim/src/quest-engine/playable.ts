@@ -1,4 +1,4 @@
-import type { QuestCondition, QuestEffect, QuestGoal, QuestGraph, QuestLine } from './model.js';
+import type { QuestCondition, QuestEffect, QuestGoal, QuestGraph, QuestLine, QuestStage, QuestTalk } from './model.js';
 
 /**
  * What the game can play today. The drawing knows more words than the world, the talk and the quest log do; until they
@@ -17,6 +17,9 @@ export const QUEST_CONDITIONS_TODAY: Readonly<Record<ConditionWord, boolean>> = 
   memory: false, guild: false, standing: false, wears: false, weather: false, moon: false, partySizeAtLeast: false, inPlace: false,
 };
 
+/** Whether somebody in the talk of this stage takes what is handed in. */
+export const handsInByItself = ({ talks = [] }: QuestStage): boolean => talks.some(({ pages }) => pages.some(({ answers }) => answers.some(({ pulls }) => pulls?.kind === 'handIn')));
+
 /** Counters the content names and nothing in the world raises yet: a goal on one of these would never be done. */
 export const QUEST_COUNTERS_ASLEEP: ReadonlySet<string> = new Set(['enemies_defeated', 'damage_taken']);
 
@@ -34,19 +37,22 @@ export function questBeyondToday(graph: QuestGraph): readonly string[] {
     if (entry.kind === 'condition' || entry.kind === 'days') found.add(`a goal of the kind "${entry.kind}"`);
     if (entry.optional === true || entry.hidden === true) found.add('optional and hidden goals');
   };
-  const line = ({ trigger, conditions, effects }: QuestLine): void => {
-    if (trigger.kind === 'choice') found.add('a choice');
-    conditions?.forEach(asks); does(effects);
+  const line = ({ conditions, effects }: Pick<QuestLine, 'conditions' | 'effects'>): void => { conditions?.forEach(asks); does(effects); };
+  const talk = ({ conditions, pages }: QuestTalk): void => {
+    conditions?.forEach(asks);
+    for (const { variants, answers } of pages) { variants?.forEach((words) => words.conditions.forEach(asks)); answers.forEach(line); }
   };
   if (graph.repeat !== undefined) found.add('a quest that repeats');
   graph.offerWhen?.forEach(asks); does(graph.onStart); does(graph.onAbandon);
+  if (graph.offer !== undefined) talk(graph.offer);
   for (const stage of graph.stages) {
     if (stage.clockTicks !== undefined) found.add('a clock');
     if (stage.ordered === true || stage.need !== undefined) found.add('goals in order, and "some of these goals"');
-    stage.goals.forEach(goal); stage.lines.forEach(line); does(stage.onEnter); stage.moments?.forEach(({ effects }) => does(effects));
+    stage.goals.forEach(goal); stage.lines.forEach(line); does(stage.onEnter); stage.moments?.forEach(({ effects }) => does(effects)); stage.talks?.forEach(talk);
   }
-  // An answer that hands in does not say yet for which stage, so there can be only one stage that waits for it.
-  if (graph.stages.filter(({ lines }) => lines.some(({ trigger }) => trigger.kind === 'handIn')).length > 1) found.add('handing in at more than one stage');
+  // An answer in a person's own talk does not say for which stage it hands in. The talk of a stage does.
+  const handsIn = graph.stages.filter(({ lines }) => lines.some(({ trigger }) => trigger.kind === 'handIn'));
+  if (handsIn.length > 1 && !handsIn.every(handsInByItself)) found.add('handing in at more than one stage, without a talk of its own at each');
   for (const ending of graph.endings) { does(ending.effects); if (ending.chooseOne !== undefined) found.add('a choice of rewards'); }
   return [...found];
 }

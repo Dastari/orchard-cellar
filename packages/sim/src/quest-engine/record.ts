@@ -1,6 +1,6 @@
 import type { ContentRegistry } from '../content/registry.js';
 import { questAcceptBaselines, questGraph, type QuestProgressSource, type QuestState } from '../quests.js';
-import type { QuestRun } from './engine.js';
+import type { QuestGoalRun, QuestRun } from './engine.js';
 import { questEnding, questStage, type QuestGoal, type QuestGraph } from './model.js';
 
 /** A quest as the world kept it before there were stages, and still keeps it beside them: one word and the starting counts. */
@@ -23,6 +23,25 @@ export function runtimeQuestGraph(registry: Pick<ContentRegistry, 'npcs' | 'ques
   }
   return graph;
 }
+
+/** A run as a row of the world. */
+export interface QuestRunRow {
+  readonly questId: string; readonly run: number; readonly startedTick: bigint; readonly stage: string; readonly enteredTick: bigint; readonly readyTick?: bigint | undefined;
+  readonly clockDueTick?: bigint | undefined; readonly clockRemainingTicks?: bigint | undefined;
+  readonly goals: readonly { readonly goalId: string; readonly baseline: bigint; readonly doneTick?: bigint | undefined; readonly days?: QuestGoalRun['days'] | undefined }[];
+  readonly watch: readonly { readonly lineId: string; readonly value: bigint }[]; readonly road: readonly string[]; readonly said: readonly string[];
+  readonly ending?: string | undefined; readonly endedTick?: bigint | undefined;
+}
+export const questRunFromRow = (row: QuestRunRow): QuestRun => ({
+  questId: row.questId, run: row.run, startedTick: row.startedTick, stage: row.stage, enteredTick: row.enteredTick,
+  ...(row.readyTick === undefined ? {} : { readyTick: row.readyTick }),
+  ...(row.clockDueTick !== undefined ? { clock: { dueTick: row.clockDueTick } } : row.clockRemainingTicks !== undefined ? { clock: { remainingTicks: row.clockRemainingTicks } } : {}),
+  goals: Object.fromEntries(row.goals.map(({ goalId, baseline, doneTick, days }) => [goalId, {
+    baseline, ...(doneTick === undefined ? {} : { doneTick }), ...(days === undefined ? {} : { days }),
+  }])),
+  watch: Object.fromEntries(row.watch.map(({ lineId, value }) => [lineId, value])), road: row.road, ...(row.said.length === 0 ? {} : { said: row.said }),
+  ...(row.ending === undefined ? {} : { ending: row.ending }), ...(row.endedTick === undefined ? {} : { endedTick: row.endedTick }),
+});
 
 /** The goals of the stage the player is in, once they are open. */
 export const openQuestGoals = (graph: QuestGraph, run: QuestRun): readonly QuestGoal[] => (

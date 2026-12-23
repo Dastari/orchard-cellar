@@ -7,6 +7,10 @@ export const MAX_QUEST_STAGES = 40;
 export const MAX_QUEST_GOALS_PER_STAGE = 8;
 export const MAX_QUEST_LINES_PER_STAGE = 8;
 export const MAX_QUEST_EFFECTS_PER_STEP = 64;
+export const MAX_QUEST_TALKS_PER_STAGE = 8;
+export const MAX_QUEST_PAGES_PER_TALK = 24;
+/** A player picks an answer with one key. */
+export const MAX_QUEST_ANSWERS_PER_PAGE = 8;
 /** How many stages one event may pass before the rest waits for the next look at the quest. */
 export const MAX_QUEST_STEPS_PER_EVENT = 8;
 
@@ -112,6 +116,51 @@ export interface QuestLine {
   readonly effects?: readonly QuestEffect[];
 }
 
+/** What an answer does beyond leading to another page. */
+export type QuestAnswerPull =
+  /** Takes the quest. Only in its offer. */
+  | { readonly kind: 'accept' }
+  | { readonly kind: 'handIn' }
+  | { readonly kind: 'choice'; readonly choiceId: string };
+
+export interface QuestTalkAnswer {
+  readonly id: string;
+  readonly label: string;
+  /** The next page, or `QUEST_TALK_MENU`. Absent: the talk ends. */
+  readonly to?: string;
+  readonly tone?: 'accept' | 'decline';
+  readonly conditions?: readonly QuestCondition[];
+  /** What the player reads beside an answer they cannot give yet. Absent: they do not see the answer. */
+  readonly lacks?: string;
+  /** Once for each time the stage begins; then the answer is gone. */
+  readonly effects?: readonly QuestEffect[];
+  readonly pulls?: QuestAnswerPull;
+}
+export interface QuestTalkPage {
+  readonly id: string;
+  /** Absent: the name of the person. */
+  readonly speaker?: string;
+  readonly body: string;
+  /** Other words for some players: the first whose conditions are true. */
+  readonly variants?: readonly { readonly conditions: readonly QuestCondition[]; readonly body: string }[];
+  readonly answers: readonly QuestTalkAnswer[];
+}
+/** What one person has to say in a stage. It stands in their own menu while the stage lasts. */
+export interface QuestTalk {
+  /** One name in the whole quest. */
+  readonly id: string;
+  readonly npcId: bigint;
+  /** What the player picks to begin it. Absent: the title of the quest. */
+  readonly label?: string;
+  /** Only while the goals are still open, or only once they are met. Absent: both. */
+  readonly goals?: 'open' | 'done';
+  readonly conditions?: readonly QuestCondition[];
+  /** The first one is said first. */
+  readonly pages: readonly QuestTalkPage[];
+}
+/** Leads back to the person's own menu. No page has this name. */
+export const QUEST_TALK_MENU = 'menu';
+
 export interface QuestStage {
   readonly id: string;
   readonly title: string;
@@ -124,6 +173,7 @@ export interface QuestStage {
   readonly clockTicks?: number;
   readonly onEnter?: readonly QuestEffect[];
   readonly moments?: readonly QuestMoment[];
+  readonly talks?: readonly QuestTalk[];
   /** Tried from top to bottom; the first that fits is taken. */
   readonly lines: readonly QuestLine[];
 }
@@ -151,6 +201,8 @@ export interface QuestGraph {
   readonly giverNpcId: bigint;
   readonly prerequisiteQuestIds?: readonly string[];
   readonly offerWhen?: readonly QuestCondition[];
+  /** How the quest is offered. Absent: the person's own talk does it. */
+  readonly offer?: QuestTalk;
   readonly repeat?: QuestRepeat;
   readonly start: string;
   readonly onStart?: readonly QuestEffect[];

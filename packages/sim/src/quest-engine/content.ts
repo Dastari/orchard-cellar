@@ -1,8 +1,8 @@
 import type {
-  QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestLineContent, QuestRewardContent, QuestStageContent,
+  QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestLineContent, QuestRewardContent, QuestStageContent, QuestTalkContent,
 } from '../content/quest-definition.js';
 import type { QuestItemRequirement, QuestRewardDefinition } from '../quests.js';
-import type { QuestCondition, QuestEffect, QuestGoal, QuestGraph, QuestLine, QuestLineTrigger, QuestStage } from './model.js';
+import type { QuestCondition, QuestEffect, QuestGoal, QuestGraph, QuestLine, QuestLineTrigger, QuestStage, QuestTalk } from './model.js';
 
 /** Who a written person is in the world. */
 export type QuestPeople = (npcId: string) => bigint;
@@ -61,12 +61,22 @@ const trigger = (written: QuestLineContent['trigger']): QuestLineTrigger => (
 const line = ({ id, to, trigger: pulled, conditions, effects }: QuestLineContent): QuestLine => ({
   id, to, trigger: trigger(pulled), ...(conditions === undefined ? {} : { conditions: conditions.map(condition) }), ...(effects === undefined ? {} : { effects: effects.map(effect) }),
 });
+const talk = ({ npc, conditions, pages, ...rest }: QuestTalkContent, people: QuestPeople): QuestTalk => ({
+  ...rest, npcId: people(npc), ...(conditions === undefined ? {} : { conditions: conditions.map(condition) }),
+  pages: pages.map(({ variants, answers = [], ...page }) => ({
+    ...page, ...(variants === undefined ? {} : { variants: variants.map(({ conditions: when, body }) => ({ conditions: when.map(condition), body })) }),
+    answers: answers.map(({ conditions: when, effects, pulls, ...answer }) => ({
+      ...answer, ...(when === undefined ? {} : { conditions: when.map(condition) }), ...(effects === undefined ? {} : { effects: effects.map(effect) }),
+      ...(pulls === undefined ? {} : { pulls: pulls.kind === 'choice' ? { kind: pulls.kind, choiceId: pulls.choice } : pulls }),
+    })),
+  })),
+});
 function stage(written: QuestStageContent, quest: QuestContentDefinition, people: QuestPeople): QuestStage {
-  const { goals, onEnter, moments, lines, title = quest.title, text, ...rest } = written, words = text ?? (written.title === undefined ? quest.summary : undefined);
+  const { goals, onEnter, moments, talks, lines, title = quest.title, text, ...rest } = written, words = text ?? (written.title === undefined ? quest.summary : undefined);
   return {
     ...rest, title, ...(words === undefined ? {} : { text: words }), goals: goals.map((entry) => goal(entry, people)),
     ...(onEnter === undefined ? {} : { onEnter: onEnter.map(effect) }), ...(moments === undefined ? {} : { moments: moments.map((moment) => ({ ...moment, effects: moment.effects.map(effect) })) }),
-    lines: lines.map(line),
+    ...(talks === undefined ? {} : { talks: talks.map((entry) => talk(entry, people)) }), lines: lines.map(line),
   };
 }
 
@@ -75,7 +85,7 @@ export function questGraphFromContent(quest: QuestContentDefinition, people: Que
   return {
     id: questOf(quest.id), title: quest.title, summary: quest.summary, giverNpcId: people(quest.giver),
     ...(quest.prerequisites === undefined ? {} : { prerequisiteQuestIds: quest.prerequisites.map(questOf) }),
-    ...(quest.offerWhen === undefined ? {} : { offerWhen: quest.offerWhen.map(condition) }), ...(quest.repeat === undefined ? {} : { repeat: quest.repeat }),
+    ...(quest.offerWhen === undefined ? {} : { offerWhen: quest.offerWhen.map(condition) }), ...(quest.offer === undefined ? {} : { offer: talk(quest.offer, people) }), ...(quest.repeat === undefined ? {} : { repeat: quest.repeat }),
     start: quest.start, ...(quest.onStart === undefined ? {} : { onStart: quest.onStart.map(effect) }), ...(quest.onAbandon === undefined ? {} : { onAbandon: quest.onAbandon.map(effect) }),
     stages: quest.stages.map((entry) => stage(entry, quest, people)),
     endings: quest.endings.map(({ title = quest.title, reward: pays, chooseOne, effects, ...rest }) => ({

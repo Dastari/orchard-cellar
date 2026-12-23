@@ -1,3 +1,4 @@
+import { QUEST_TALK_MENU } from '../quest-engine/model.js';
 import { HEARTH_FURNISHING_CATEGORIES, type HearthFurnishingCategory } from '../hearth-furnishing-categories.js';
 
 /**
@@ -109,6 +110,43 @@ export interface QuestMomentContent {
   readonly effects: readonly QuestEffectContent[];
 }
 
+export type QuestAnswerPullContent = { readonly kind: 'accept' } | { readonly kind: 'handIn' } | { readonly kind: 'choice'; readonly choice: string };
+export interface QuestTalkAnswerContent {
+  readonly id: string;
+  readonly label: string;
+  /** The next page, or `menu` for the person's own menu. Absent: the talk ends. */
+  readonly to?: string;
+  readonly tone?: 'accept' | 'decline';
+  readonly conditions?: readonly QuestConditionContent[];
+  /** What the player reads beside an answer they cannot give yet. Absent: they do not see the answer. */
+  readonly lacks?: string;
+  /** Once for each time the stage begins. */
+  readonly effects?: readonly QuestEffectContent[];
+  readonly pulls?: QuestAnswerPullContent;
+}
+export interface QuestTalkPageContent {
+  readonly id: string;
+  /** Absent: the name of the person. */
+  readonly speaker?: string;
+  readonly body: string;
+  /** Other words for some players: the first whose conditions are true. */
+  readonly variants?: readonly { readonly conditions: readonly QuestConditionContent[]; readonly body: string }[];
+  /** Absent: the player can only end the talk. */
+  readonly answers?: readonly QuestTalkAnswerContent[];
+}
+/** What one person has to say in a stage. The game puts it into their own menu. */
+export interface QuestTalkContent {
+  readonly id: string;
+  readonly npc: `npc:${string}`;
+  /** Absent: the title of the quest. */
+  readonly label?: string;
+  /** Only while the goals are still open, or only once they are met. */
+  readonly goals?: 'open' | 'done';
+  readonly conditions?: readonly QuestConditionContent[];
+  /** The first one is said first. */
+  readonly pages: readonly QuestTalkPageContent[];
+}
+
 export interface QuestStageContent {
   readonly id: string;
   /** Absent: the title and the summary of the quest. */
@@ -122,6 +160,7 @@ export interface QuestStageContent {
   readonly clockTicks?: number;
   readonly onEnter?: readonly QuestEffectContent[];
   readonly moments?: readonly QuestMomentContent[];
+  readonly talks?: readonly QuestTalkContent[];
   /** Tried from top to bottom; the first that fits is taken. */
   readonly lines: readonly QuestLineContent[];
 }
@@ -148,6 +187,8 @@ export interface QuestContentDefinition {
   readonly giver: `npc:${string}`;
   readonly prerequisites?: readonly QuestDefinitionId[];
   readonly offerWhen?: readonly QuestConditionContent[];
+  /** How the quest is offered. Absent: the person's own talk does it. */
+  readonly offer?: QuestTalkContent;
   readonly repeat?: { readonly kind: 'afterTicks'; readonly ticks: number } | { readonly kind: 'day' };
   readonly start: string;
   readonly onStart?: readonly QuestEffectContent[];
@@ -169,6 +210,8 @@ class Reader {
   raw(key: string): unknown { this.#read.add(key); return this.#source[key]; }
   at(key: string): string { return `${this.path}.${key}`; }
   text(key: string): string { const value = this.raw(key); return typeof value === 'string' && value.length > 0 ? value : fail(this.at(key), 'expected non-empty string'); }
+  /** A name that goes between the game and the world, as part of a longer one. */
+  slug(key: string): string { const value = this.raw(key); return typeof value === 'string' && /^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(value) ? value : fail(this.at(key), 'expected slug'); }
   /** Text that may be empty: a counter without a subject. */
   subject(key: string): string { const value = this.raw(key); return value === undefined ? '' : typeof value === 'string' ? value : fail(this.at(key), 'expected string'); }
   integer(key: string, minimum = 0): number { const value = this.raw(key); return Number.isSafeInteger(value) && (value as number) >= minimum ? value as number : fail(this.at(key), `expected safe integer >= ${minimum}`); }
@@ -299,13 +342,37 @@ function parseMoment(value: unknown, path: string): QuestMomentContent {
   const source = new Reader(value, path);
   return source.end({ id: source.text('id'), event: source.one('event', ['water_crop']), subjectKind: source.text('subjectKind'), effects: source.list('effects', parseEffect) });
 }
+function parseAnswer(value: unknown, path: string): QuestTalkAnswerContent {
+  const source = new Reader(value, path);
+  const pull = (part: Reader): QuestAnswerPullContent => { const kind = part.one('kind', ['accept', 'handIn', 'choice']); return part.end(kind === 'choice' ? { kind, choice: part.text('choice') } : { kind }); };
+  return source.end({
+    id: source.slug('id'), label: source.text('label'), ...source.maybe('to', (key) => source.slug(key)), ...source.maybe('tone', (key) => source.one(key, ['accept', 'decline'])),
+    ...source.maybe('conditions', (key) => source.list(key, parseCondition)), ...source.maybe('lacks', (key) => source.text(key)),
+    ...source.maybe('effects', (key) => source.list(key, parseEffect)), ...source.maybe('pulls', (key) => pull(source.object(key))),
+  });
+}
+function parsePage(value: unknown, path: string): QuestTalkPageContent {
+  const source = new Reader(value, path), id = source.slug('id');
+  return source.end({
+    id: id === QUEST_TALK_MENU ? fail(source.at('id'), 'is the name of the menu') : id, ...source.maybe('speaker', (key) => source.text(key)), body: source.text('body'),
+    ...source.maybe('variants', (key) => source.list(key, (entry, at) => { const part = new Reader(entry, at); return part.end({ conditions: part.list('conditions', parseCondition), body: part.text('body') }); })),
+    ...source.maybe('answers', (key) => source.list(key, parseAnswer)),
+  });
+}
+function parseTalk(value: unknown, path: string): QuestTalkContent {
+  const source = new Reader(value, path), pages = source.list('pages', parsePage);
+  return source.end({
+    id: source.slug('id'), npc: source.id('npc', 'npc'), ...source.maybe('label', (key) => source.text(key)), ...source.maybe('goals', (key) => source.one(key, ['open', 'done'])),
+    ...source.maybe('conditions', (key) => source.list(key, parseCondition)), pages: pages.length > 0 ? pages : fail(source.at('pages'), 'expected at least one page'),
+  });
+}
 function parseStage(value: unknown, path: string): QuestStageContent {
   const source = new Reader(value, path);
   return source.end({
     id: source.text('id'), ...source.maybe('title', (key) => source.text(key)), ...source.maybe('text', (key) => source.text(key)),
     goals: source.list('goals', parseGoal), ...source.maybe('need', (key) => source.integer(key)), ...source.maybe('ordered', (key) => source.flag(key)),
     ...source.maybe('clockTicks', (key) => source.integer(key, 1)), ...source.maybe('onEnter', (key) => source.list(key, parseEffect)),
-    ...source.maybe('moments', (key) => source.list(key, parseMoment)), lines: source.list('lines', parseLine),
+    ...source.maybe('moments', (key) => source.list(key, parseMoment)), ...source.maybe('talks', (key) => source.list(key, parseTalk)), lines: source.list('lines', parseLine),
   });
 }
 function parseEnding(value: unknown, path: string): QuestEndingContent {
@@ -368,12 +435,18 @@ export function parseQuestDefinition(value: string | unknown): QuestContentDefin
     ...source.maybe('retired', (key) => source.flag(key) ? true as const : fail(source.at(key), 'expected true')), ...source.maybe('replacement', (key) => source.id(key, 'quest')),
     title: source.text('title'), summary: source.text('summary'), giver: source.id('giver', 'npc'),
     ...source.maybe('prerequisites', (key) => source.list(key, (entry, at) => reference(entry, 'quest', at))), ...source.maybe('offerWhen', (key) => source.list(key, parseCondition)),
+    ...source.maybe('offer', (key) => parseTalk(source.raw(key), source.at(key))),
     ...source.maybe('repeat', (key) => parseRepeat(source.object(key))), start: source.text('start'),
     ...source.maybe('onStart', (key) => source.list(key, parseEffect)), ...source.maybe('onAbandon', (key) => source.list(key, parseEffect)),
     stages: source.list('stages', parseStage), endings: source.list('endings', parseEnding),
   });
 }
 
+/** Everything that is said in a quest, with the place it is written at. The offer has no stage. */
+export const questContentTalks = (quest: QuestContentDefinition): readonly { readonly talk: QuestTalkContent; readonly path: string; readonly stage?: string }[] => [
+  ...quest.offer === undefined ? [] : [{ talk: quest.offer, path: 'offer' }],
+  ...quest.stages.flatMap((stage, s) => (stage.talks ?? []).map((talk, t) => ({ talk, path: `stages[${s}].talks[${t}]`, stage: stage.id }))),
+];
 /** Every effect of a quest with the place it is written at. */
 export function questContentEffects(quest: QuestContentDefinition): readonly { readonly effect: QuestEffectContent; readonly path: string }[] {
   const at = (path: string, effects: readonly QuestEffectContent[] | undefined) => (effects ?? []).map((effect, index) => ({ effect, path: `${path}[${index}]` }));
@@ -384,6 +457,7 @@ export function questContentEffects(quest: QuestContentDefinition): readonly { r
       ...stage.lines.flatMap((line, l) => at(`stages[${s}].lines[${l}].effects`, line.effects)),
     ]),
     ...quest.endings.flatMap((ending, e) => at(`endings[${e}].effects`, ending.effects)),
+    ...questContentTalks(quest).flatMap(({ talk, path }) => talk.pages.flatMap((page, p) => (page.answers ?? []).flatMap((answer, a) => at(`${path}.pages[${p}].answers[${a}].effects`, answer.effects)))),
   ];
 }
 /** Every goal of every stage. */
