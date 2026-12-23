@@ -160,7 +160,7 @@ function take(graph: QuestGraph, run: QuestRun, line: QuestLine, facts: QuestFac
   };
 }
 
-/** Looks at the current stage. Null when the content no longer has it: the caller asks for a mapping. */
+/** Looks at the current stage. Null when the content no longer has it. */
 function look(graph: QuestGraph, run: QuestRun, facts: QuestFacts, tick: bigint, speakerNpcId?: bigint) {
   const stage = questStage(graph, run.stage);
   if (stage === undefined) return null;
@@ -185,6 +185,16 @@ const sameLook = (a: QuestRun, b: QuestRun): boolean => {
     && lines.every((id) => a.watch[id] !== undefined);
 };
 
+/** The author took away the stage this player was in: they go on from the last stage of their road that is still there, or from the first. Nothing is given or taken again. */
+function backOnTheRoad(graph: QuestGraph, run: QuestRun, facts: QuestFacts, tick: bigint): QuestStep | null {
+  const lines = new Map(graph.stages.flatMap((entry) => entry.lines).map(({ id, to }) => [id, to]));
+  const been = [graph.start, ...run.road.map((id) => lines.get(id) ?? '')].reverse(), stage = been.map((id) => questStage(graph, id)).find((entry) => entry !== undefined);
+  return stage === undefined ? null : {
+    run: { questId: run.questId, run: run.run, startedTick: run.startedTick, road: run.road, ...enter(graph, stage, facts, tick) },
+    changes: [{ kind: 'stage', from: run.stage, to: stage.id, line: run.road.at(-1) ?? '' }], effects: [], again: true,
+  };
+}
+
 /**
  * Looks at a running quest after something changed, and takes at most one line. Goals added to a live quest count from
  * now; goals removed from it are forgotten.
@@ -193,7 +203,7 @@ export function refreshQuest(graph: QuestGraph, run: QuestRun, facts: QuestFacts
   const still: QuestStep = { run, changes: [], effects: [], again: false };
   if (run.ending !== undefined) return still;
   const seen = look(graph, run, facts, tick);
-  if (seen === null) return still;
+  if (seen === null) return backOnTheRoad(graph, run, facts, tick) ?? still;
   const { stage, next, changes, met } = seen;
   const line = stage.lines.find(({ id, trigger, conditions }) => {
     const pulled = trigger.kind === 'done' ? met
@@ -300,7 +310,9 @@ export function questGoalViews(graph: QuestGraph, run: QuestRun, facts: QuestFac
  */
 export function questTopics(graph: QuestGraph, run: QuestRun): readonly string[] {
   const stage = questStage(graph, run.stage);
-  if (stage === undefined || run.ending !== undefined) return [];
+  if (run.ending !== undefined) return [];
+  // Its stage was taken away: anything at all brings it back on its road.
+  if (stage === undefined) return ['stage'];
   const topics = new Set<string>(), counter = (kind: string, subject: string) => topics.add(`statistic:${kind}:${subject}`);
   const facts = (condition: QuestCondition): void => {
     if ('allOf' in condition) condition.allOf.forEach(facts);
