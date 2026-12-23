@@ -13,7 +13,7 @@ vi.mock('@orchard/engine/overworld-art', async importOriginal => ({ ...await imp
 const tick = (hour: number) => BigInt(Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY)), registry = bootstrapContentRegistry();
 const barn = { id: 7n, kind: 'barn', definitionId: 'object:barn', stateJson: '{}', tileX: 5, tileY: 6, spaceId: 9, open: false, lit: false };
 const house = { id: 3, kind: 'farm_house', tileX: 8, tileY: 9, variant: 0, animationOffset: 0 };
-/** The age of the world says noon all the time; only the time of day moves. */
+/** The farmhouse gets the hour and picks its drawing itself. The age of the world says noon all the time; only the time of day moves. */
 function paint(hour: number, over: object = {}) {
   const pointLights: PointLight[] = [], queue: WorldDepthItem[] = [], placeables = Object.assign([barn], { get: () => barn });
   drawn.landmark.mockClear(); drawn.building.mockClear();
@@ -39,12 +39,13 @@ function paint(hour: number, over: object = {}) {
 
 it.each([[12, false], [17, false], [18, true], [23, true], [5, true], [6, false]] as const)('at %i:00 the windows of the farmhouse and the lantern of a barn burn: %s', (hour, lit) => {
   const picture = paint(hour);
-  expect([picture.house, picture.barn]).toEqual([[lit], [lit ? 'on' : 'base']]);
+  expect(picture.house).toHaveLength(1); expect(picture.house[0]).toBeCloseTo(hour, 1); expect(picture.barn).toEqual([lit ? 'on' : 'base']);
   // Four lights for the farmhouse at 8,9 and one for the barn at 5,6; the front of each house takes them.
   expect(picture.lights.map(light => light.receiverDirectionWorldY).sort()).toEqual(lit ? [112, 160, 160, 160, 160] : []);
 });
 
 it('gives no light where lights are not collected, but still draws the lit windows', () => {
   const picture = paint(22, { collectLights: false });
-  expect([picture.lights, picture.house, picture.barn]).toEqual([[], [true], ['on']]);
+  expect(picture.house).toHaveLength(1); expect(picture.house[0]).toBeCloseTo(22, 1);
+  expect([picture.lights, picture.barn]).toEqual([[], ['on']]);
 });

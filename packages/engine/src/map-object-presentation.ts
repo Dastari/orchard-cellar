@@ -32,6 +32,7 @@ import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab 
 import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
+import { litHouseLights, litHousePicture, windowHour } from './window-lights.js';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
@@ -309,7 +310,8 @@ function updateStampExtents(index: StampSpatialIndex): void {
     const aligned = objectScale === 1 && !object.flipX && !placement.flipX
       && object.quarterTurns === 0 && placement.quarterTurns === 0;
     const visual = placement.visual;
-    const lamp = isClockLampAsset(placement.assetName);
+    // Both drawings of a lamp, and of a house whose windows are lit in the evening.
+    const lamp = isClockLampAsset(placement.assetName) || litHousePicture(placement.assetName, 12) !== null;
     const frames: AtlasFrame[] = [];
     if (lamp) {
       const base = selectAtlasFrame(asset.metadata, 'base', visual.frameIndex);
@@ -468,9 +470,10 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   if (asset === null) return null;
   const lamp = isClockLampAsset(placement.assetName);
   if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
+  const windows = lamp || placement.visual.name !== 'base' ? null : litHousePicture(placement.assetName, windowHour(options.calendarTick ?? 0n));
   const visual = lamp
     ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
-    : placement.visual;
+    : windows === 'on' ? { ...placement.visual, name: windows } : placement.visual;
   const frame = visualFrame(asset, visual, options.timeMs);
   if (frame === null) return null;
   // Ground tile stamps cover their logical cell. Sprite feet anchors
@@ -491,7 +494,7 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
     minLocalX: local.minLocalX, maxLocalX: local.maxLocalX,
     minLocalY: local.minLocalY, maxLocalY: local.maxLocalY,
   };
-  if (!lamp && visual.kind !== 'animation') stamp.fixed = result;
+  if (!lamp && windows === null && visual.kind !== 'animation') stamp.fixed = result;
   return result;
 }
 
@@ -736,10 +739,15 @@ interface MapEmitter extends AnimatedVisual {
   readonly placement: MapPrefabDocumentV2['placements'][number];
   readonly object: MapObjectInstance;
 }
+/** From the foot point of a house to the end of the light in its last window, in pixels. */
+const HOUSE_LIGHT_REACH = 120;
+/** A house of the map with a lamp behind its windows in the evening. */
+interface MapHouse { readonly assetName: string; readonly x: number; readonly y: number; readonly scale: number; readonly flipX: boolean }
 interface MapLightingIndex {
   readonly registry: ContentRegistry;
   readonly readiness: number;
   readonly emitters: MapEmitter[];
+  readonly houses: MapHouse[];
   readonly emitterCells: Map<number, MapEmitter[]>;
   minEmitterCellX: number;
   maxEmitterCellX: number;
@@ -763,7 +771,7 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
   if (previous?.registry === registry && previous.readiness === readiness) return previous;
 
   const index: MapLightingIndex = {
-    registry, readiness, emitters: [], emitterCells: new Map(),
+    registry, readiness, emitters: [], houses: [], emitterCells: new Map(),
     minEmitterCellX: Number.POSITIVE_INFINITY, maxEmitterCellX: Number.NEGATIVE_INFINITY,
     minEmitterCellY: Number.POSITIVE_INFINITY, maxEmitterCellY: Number.NEGATIVE_INFINITY,
     maxEmitterReachPx: 0, animations: [], casters: [],
@@ -784,6 +792,11 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       const { visual, assetName } = placement;
       const asset = loadedAsset(assetName);
       if (!asset) continue;
+      if (object.quarterTurns === 0 && placement.quarterTurns === 0 && litHousePicture(assetName, 12) !== null) {
+        const { tileX, tileY } = transformedDelta(placement.tileX, placement.tileY, prefab, object);
+        index.houses.push({ assetName, x: (object.tileX + tileX) * 16 + 8, y: (object.tileY + tileY + 1) * 16,
+          scale: (object.scale ?? 1) * scalePermille / 1000, flipX: object.flipX !== placement.flipX });
+      }
       const binding = boundMapAppearance(registry, assetName, visual.name, object.state);
       const appearance = binding?.appearance;
       if (!ground && placement.layer !== 'ground' && visual.kind === 'animation') {
@@ -855,7 +868,18 @@ export function mapObjectPointLights(
 ): MapObjectPointLight[] {
   if (!records) return [];
   const index = mapLightingIndex(records, registry);
-  if (index.emitters.length === 0) return [];
+  const lights: MapObjectPointLight[] = [];
+  if (index.houses.length > 0) {
+    const hour = windowHour(calendarTick);
+    for (const { assetName, x, y, scale, flipX } of index.houses) {
+      if (visibleBounds !== undefined && (x < visibleBounds.left - HOUSE_LIGHT_REACH || x > visibleBounds.right + HOUSE_LIGHT_REACH
+        || y < visibleBounds.top - HOUSE_LIGHT_REACH || y > visibleBounds.bottom + HOUSE_LIGHT_REACH * 2)) continue;
+      for (const light of litHouseLights(assetName, 0, 0, hour, flipX)) {
+        lights.push({ ...light, worldX: x + light.worldX * scale, worldY: y + light.worldY * scale, receiverDirectionWorldY: y, terrainContactX: x });
+      }
+    }
+  }
+  if (index.emitters.length === 0) return lights;
   const candidates = visibleBounds === undefined
     ? index.emitters
     : querySpatialBuckets(
@@ -867,8 +891,7 @@ export function mapObjectPointLights(
       visibleBounds.right + index.maxEmitterReachPx,
       visibleBounds.bottom + index.maxEmitterReachPx,
     );
-  if (candidates.length === 0) return [];
-  const lights: MapObjectPointLight[] = [];
+  if (candidates.length === 0) return lights;
   const timeMs = Number(authorityTick % 1_000_000n) * 50;
   const lampsLit = streetlampState('{}', calendarTick).lit;
   for (const source of candidates) {
