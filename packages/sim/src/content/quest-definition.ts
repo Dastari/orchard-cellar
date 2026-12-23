@@ -77,7 +77,8 @@ export type QuestGoalContent = QuestGoalBase & (
   | { readonly kind: 'equipment'; readonly category: 'weapon' | 'body' }
   | { readonly kind: 'furnishing'; readonly category: HearthFurnishingCategory }
   | { readonly kind: 'collect'; readonly items: readonly QuestItemAmountContent[] }
-  | { readonly kind: 'statistic'; readonly statisticKind: string; readonly subjectKind: string; readonly count: number; readonly ownResource?: QuestOwnResourceContent }
+  | { readonly kind: 'statistic'; readonly statisticKind: string; readonly subjectKind: string; readonly count: number; readonly ownResource?: QuestOwnResourceContent; readonly anySubject?: true; readonly place?: `place:${string}` }
+  | { readonly kind: 'give'; readonly npcs: readonly `npc:${string}`[]; readonly item: `item:${string}`; readonly count: number }
   | { readonly kind: 'action'; readonly actionKind: string; readonly count: number }
   /** A named place, or a spot on the map for a goal that no named place fits. */
   | { readonly kind: 'location'; readonly place: `place:${string}` }
@@ -318,7 +319,9 @@ function readGoal(source: Reader): QuestGoalContent {
     case 'equipment': return { ...shared, kind, category: source.one('category', ['weapon', 'body']) };
     case 'furnishing': return { ...shared, kind, category: source.one('category', HEARTH_FURNISHING_CATEGORIES) };
     case 'collect': return { ...shared, kind, items: source.list('items', itemAmount) };
-    case 'statistic': return { ...shared, kind, statisticKind: source.text('statisticKind'), subjectKind: source.subject('subjectKind'), count: source.integer('count', 1), ...source.maybe('ownResource', (key) => parseOwnResource(source.raw(key), source.at(key))) };
+    case 'statistic': return { ...shared, kind, statisticKind: source.text('statisticKind'), subjectKind: source.subject('subjectKind'), count: source.integer('count', 1), ...source.maybe('ownResource', (key) => parseOwnResource(source.raw(key), source.at(key))),
+      ...(source.has('anySubject') ? { anySubject: source.flag('anySubject') || fail(source.at('anySubject'), 'is true or not there') } as { anySubject: true } : {}), ...source.maybe('place', (key) => source.id(key, 'place')) };
+    case 'give': return { ...shared, kind, npcs: source.list('npcs', (entry, at) => reference(entry, 'npc', at)), item: source.id('item', 'item'), count: source.integer('count', 1) };
     case 'action': return { ...shared, kind, actionKind: source.text('actionKind'), count: source.integer('count', 1) };
     case 'location': return source.has('place') ? { ...shared, kind, place: source.id('place', 'place') } : { ...shared, kind, spaceId: source.integer('spaceId'), x: source.integer('x', Number.MIN_SAFE_INTEGER), y: source.integer('y', Number.MIN_SAFE_INTEGER), radiusFixed: source.integer('radiusFixed', 1) };
     case 'talk': return { ...shared, kind, npcs: source.list('npcs', (entry, at) => reference(entry, 'npc', at)), count: source.integer('count', 1) };

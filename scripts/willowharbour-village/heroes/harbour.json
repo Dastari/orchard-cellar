@@ -1,0 +1,80 @@
+{
+ "id": "harbour",
+ "label": "the harbour",
+ "window": [184, 366, 222, 412],
+ "ground": "409a1993ec0d",
+ "heights": [
+  [372, 209, 211, 2], [373, 207, 213, 2], [374, 205, 214, 2], [375, 205, 214, 2], [376, 205, 215, 2], [377, 205, 216, 2],
+  [378, 205, 217, 2], [379, 205, 217, 2], [380, 206, 217, 2], [381, 208, 215, 2]
+ ],
+ "stairs": [
+  { "level": 2, "left": 210, "width": 3, "upper": 381 }
+ ],
+ "paving": [
+  [381, 208, 214, null], [382, 207, 214, null], [383, 206, 208, null], [379, 210, 212, "village_worn"], [380, 210, 212, "village_worn"], [381, 210, 212, "village_worn"],
+  [382, 210, 212, "village_worn"], [383, 210, 212, "village_worn"], [384, 205, 212, "village_worn"], [385, 205, 212, "village_worn"], [386, 205, 207, "village_worn"], [387, 205, 207, "village_worn"],
+  [388, 205, 207, "village_worn"], [389, 205, 207, "village_worn"], [390, 205, 208, "village_worn"]
+ ],
+ "swaps": [
+  { "was": "structure_village_lighthouse", "at": [212, 379], "art": "building_willow_lighthouse", "to": [212, 378] },
+  { "was": "building_cf_fisherman_hut", "at": [188, 391], "art": "building_willow_fisher_house", "to": [187, 390] },
+  { "was": "building_cf_shed", "at": [200, 394], "art": "building_willow_net_shed", "to": [200, 393] },
+  { "was": "building_cf_hearth_general_store", "at": [191, 401], "art": "building_willow_provisions" },
+  { "was": "scenery_village_cargo_crane", "at": [210, 406], "art": "prop_willow_crane" },
+  { "was": "prop_cf_quay_freight", "at": [205, 404], "art": "prop_willow_cargo", "to": [203, 405] },
+  { "was": "prop_cf_hearth_streetlamp", "at": [194, 407], "art": "prop_willow_street_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [204, 385], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [209, 384], "art": "prop_willow_quay_lamp", "to": [213, 384] },
+  { "was": "prop_village_lamp_quay", "at": [193, 389], "art": "prop_willow_quay_lamp", "to": [194, 389] },
+  { "was": "prop_village_lamp_quay", "at": [219, 391], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [208, 392], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [195, 393], "art": "prop_willow_quay_lamp", "to": [194, 393] },
+  { "was": "prop_village_lamp_quay", "at": [187, 394], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [213, 395], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [200, 396], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [219, 397], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [208, 399], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [208, 403], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [200, 404], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [214, 407], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [200, 411], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [208, 411], "art": "prop_willow_quay_lamp" },
+  { "was": "prop_village_lamp_quay", "at": [218, 403], "art": "prop_willow_crook_lamp", "to": [218, 401] },
+  { "was": "prop_village_bollard", "at": [211, 392], "art": "prop_willow_dolphin" },
+  { "was": "prop_village_bollard", "at": [220, 392], "art": "prop_willow_dolphin" },
+  { "was": "prop_village_bollard", "at": [211, 397], "art": "prop_willow_dolphin" },
+  { "was": "prop_village_bollard", "at": [220, 397], "art": "prop_willow_dolphin" },
+  { "was": "prop_village_bollard", "at": [211, 404], "art": "prop_willow_dolphin" },
+  { "was": "prop_village_bollard", "at": [214, 408], "art": "prop_willow_dolphin" },
+  { "was": "prop_village_bollard", "at": [211, 410], "art": "prop_willow_dolphin" },
+  { "was": "prop_village_bollard", "at": [206, 411], "art": "prop_willow_dolphin" }
+ ],
+ "gone": [
+  { "was": "nature_village_rock_c", "at": [207, 374] },
+  { "was": "prop_cf_quay_freight", "at": [205, 405] },
+  { "was": "prop_village_flower_box", "at": [194, 402] }
+ ],
+ "moved": [
+  { "was": "prop_village_woodpile", "at": [208, 378], "to": [206, 381] },
+  { "was": "prop_cf_barrel", "at": [214, 379], "to": [215, 376] },
+  { "was": "nature_village_rock_b", "at": [211, 385], "to": [209, 386] },
+  { "was": "prop_cf_barrel", "at": [190, 391], "to": [191, 390] },
+  { "was": "prop_village_lobster_pots", "at": [191, 389], "to": [190, 392] },
+  { "was": "prop_village_net_rack", "at": [184, 390], "to": [185, 393] },
+  { "was": "prop_village_handcart", "at": [188, 401], "to": [186, 401] },
+  { "was": "prop_village_bench_east", "at": [205, 398], "to": [206, 399] }
+ ],
+ "things": [
+  { "art": "prop_willow_mast", "at": [216, 379] },
+  { "art": "prop_willow_stones", "at": [208, 383] },
+  { "art": "prop_willow_coil", "at": [209, 380] },
+  { "art": "prop_willow_coil", "at": [202, 395] },
+  { "art": "prop_willow_coil", "at": [210, 402] },
+  { "art": "prop_willow_fish_rack", "at": [192, 386] },
+  { "art": "prop_willow_fish_rack", "at": [192, 388] },
+  { "art": "prop_willow_cargo", "at": [204, 397] },
+  { "art": "prop_willow_black_boat", "at": [214, 405] },
+  { "art": "prop_village_bench_north", "at": [189, 402] }
+ ],
+ "goals": {"door of the lighthouse": [212, 379], "door of the fisher house": [187, 391], "net shed": [200, 394], "door of the provisions": [191, 402], "grave stones": [208, 384], "bench on the headland": [214, 383], "fish stall": [196, 392], "landing": [204, 400], "ferry": [209, 400], "Pip at work": [207, 397], "cart unloading": [199, 406], "north pier": [220, 393], "end of the mole": [217, 401], "crane": [209, 408], "old trail": [195, 388]}
+}

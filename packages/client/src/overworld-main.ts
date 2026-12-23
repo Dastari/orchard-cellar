@@ -5550,6 +5550,7 @@ function renderFrame(alpha = 1): void {
             ? [
                 ...survivalLandmarkPathTiles(
                   activeTopsideLandmarks(snapshot), 'automated_campfire',
+                  (tileX, tileY) => terrainBiomeAt(terrain, tileX, tileY) === 'dirt_terrace',
                 ),
                 ...[...snapshot.homesteads].map((home) => ({
                   tileX: home.overworldTileX, tileY: home.overworldTileY + 1,

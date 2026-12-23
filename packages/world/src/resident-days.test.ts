@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED, dayProgressAtClockTime, hearthInteriorCollision, runtimeSpacePortalPlans, type ContentRegistry, type NpcContentDefinition } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED, dayProgressAtClockTime, hearthInteriorCollision, runtimeLandmarkCampfirePlans, runtimeSpacePortalPlans, type ContentRegistry, type NpcContentDefinition } from '@orchard/sim';
 import { villageHousing } from '@orchard/sim/living/harbour';
 import { requireHomes, settlePeople } from './content/people-places.js';
 import { newRoutine, residentRoster, residentStep } from './residents.js';
@@ -27,6 +27,10 @@ describe('hours of a person\'s own', () => {
   });
   it('leaves the hours of a fire to the fire', () => {
     expect(planOf(withPeople({ ...person('npc:marlow'), day: { hours: { from: 10, to: 12 } } }), 'npc:marlow')).toMatchObject({ start: at(6), end: at(19) });
+  });
+  it('stands beside the fire, never in front of it', () => {
+    const fire = runtimeLandmarkCampfirePlans(registry).find(({ automation }) => automation?.actor === 'npc:marlow')!, { post } = planOf(registry, 'npc:marlow');
+    expect(post).toEqual(site(fire.spaceId, fire.tileX + 1, fire.tileY));
   });
 });
 

@@ -26,15 +26,15 @@ export function addTalk(quest: Quest, stage: string, npc: QuestTalkContent['npc'
   const id = freeName(quest, `${stage}_${npc.slice('npc:'.length)}`), talk: QuestTalkContent = { pages: [{ id: 'first', body: 'What do they say?' }], ...facts, id, npc };
   return { id, quest: changeStage(quest, stage, was => ({ ...was, talks: [...was.talks ?? [], talk] })) };
 }
-/** A letter that this answer leads to. */
+/** A letter that this answer leads to. Its name can be read by everybody, so it is not made from what is said. */
 export function addPage(quest: Quest, place: TalkAnswerPlace): { readonly quest: Quest; readonly id: string } {
-  const talk = ownTalk(quest, place.talk)!.talk, id = free(talk.pages.map(page => page.id), answersOf(talk).find(({ id: answer }) => answer === place.answer)?.label ?? 'letter');
+  const talk = ownTalk(quest, place.talk)!.talk, id = free(talk.pages.map(page => page.id), 'letter');
   return { id, quest: changeAnswerOf(changeTalk(quest, place.talk, was => ({ ...was, pages: [...was.pages, { id, body: 'What do they say then?' }] })), place, was => ({ ...was, to: id })) };
 }
 /** Answers that led to it end the talk. The first letter goes only with the whole talk. */
 export const removePage = (quest: Quest, talk: string, page: string): Quest => changeTalk(quest, talk, was => was.pages[0]!.id === page ? was : { ...was, pages: was.pages.filter(({ id }) => id !== page).map(entry => entry.answers === undefined ? entry : { ...entry, answers: entry.answers.map(answer => answer.to === page ? tidy({ ...answer, to: undefined as never }) : answer) }) });
 export function addAnswer(quest: Quest, talk: string, page: string, label: string): { readonly quest: Quest; readonly id: string } {
-  const old = ownTalk(quest, talk)!.talk.pages.find(({ id }) => id === page)?.answers ?? [], id = free(old.map(answer => answer.id), label);
+  const old = ownTalk(quest, talk)!.talk.pages.find(({ id }) => id === page)?.answers ?? [], id = free(old.map(answer => answer.id), 'answer');
   return { id, quest: changePage(quest, talk, page, was => ({ ...was, answers: [...was.answers ?? [], { id, label }] })) };
 }
 export const removeAnswer = (quest: Quest, { talk, page, answer }: TalkAnswerPlace): Quest => changePage(quest, talk, page, was => ({ ...was, answers: was.answers?.filter(({ id }) => id !== answer) ?? [] }));
