@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { ROOM_FLOORS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, type RoomInlay, type RoomPlan } from '@orchard/sim/room-plan';
 import { roomPlanCollisionForSpace, roomPlanForSpace } from '@orchard/sim/room-plan-space';
-import { nativeRoomPicture, paintRoomPlan } from './room-plan-painter.js';
+import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
+import { nativeRoomPicture, paintRoomPlan, paintRoomPlanChunk } from './room-plan-painter.js';
 import { spaceTerrain } from './space-terrain.js';
 
 const OUTSIDE = 0x13101a;
@@ -47,6 +48,15 @@ describe('painted rooms', () => {
     const native = nativeRoomPicture(paintRoomPlan(small(), 0, 0, 320, 320));
     expect([native.width, native.height, native.pixels.length]).toEqual([160, 160, 25_600]);
     expect(native.pixels[0]).toBe(OUTSIDE);
+  });
+
+  it('is black outside the walls, which no light can change, up to the edge of the map and past it', () => {
+    let given: Uint8ClampedArray = new Uint8ClampedArray(0);
+    const context = { createImageData: (width: number, height: number) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }), putImageData: ({ data }: ImageData) => { given = data; } } as unknown as CanvasRenderingContext2D;
+    const plan = small(), size = SURVIVAL_CHUNK_TILES * 32, { pixels } = paintRoomPlan(plan, 0, 0, size, size);
+    paintRoomPlanChunk(context, plan, 0, 0, 2);
+    const wrong = pixels.findIndex((colour, index) => (given[index * 4]! << 16 | given[index * 4 + 1]! << 8 | given[index * 4 + 2]!) !== (colour === OUTSIDE ? 0 : colour) || given[index * 4 + 3] !== 255);
+    expect(wrong).toBe(-1); expect(pixels).toContain(OUTSIDE);
   });
 
   it('shows the very walls the server blocks', () => {
