@@ -165,6 +165,11 @@ function darkGrassBiome(biome: SurvivalBiome): boolean {
   );
 }
 
+/** Drawn with the olive dry grass, so both take the same edges against their neighbours. */
+function dryGrassBiome(biome: SurvivalBiome): boolean {
+  return biome === "savanna" || biome === "oasis";
+}
+
 function desertGroundBiome(biome: SurvivalBiome): boolean {
   return (
     biome === "desert" || biome === "desert_shore" || biome === "desert_ridge"
@@ -172,7 +177,8 @@ function desertGroundBiome(biome: SurvivalBiome): boolean {
 }
 
 /** The authored 47-frame fringe is drawn on sandy cells, but ocean counts as
- * part of the mask so the grass fringe is emitted only along landward edges. */
+ * part of the mask so the grass fringe is emitted only along landward edges.
+ * Dry grass brings its own olive edge (`desertGrassEdgeFrameIndexAt`). */
 export function grassSandTransitionFrameIndexAt(
   terrain: TerrainArray,
   tileX: number,
@@ -181,7 +187,7 @@ export function grassSandTransitionFrameIndexAt(
   if (terrainBiomeAt(terrain, tileX, tileY) !== "beach") return null;
   const frame = blob47FrameIndexFor(
     (offsetX, offsetY) =>
-      !vegetatedBiome(
+      !darkGrassBiome(
         terrainBiomeAt(terrain, tileX + offsetX, tileY + offsetY),
       ),
   );
@@ -203,7 +209,7 @@ export function savannaGrassTransitionFrameIndexAt(
   tileX: number,
   tileY: number,
 ): number | null {
-  if (terrainBiomeAt(terrain, tileX, tileY) !== "savanna") return null;
+  if (!dryGrassBiome(terrainBiomeAt(terrain, tileX, tileY))) return null;
   const frame = blob47FrameIndexFor(
     (offsetX, offsetY) =>
       !darkGrassBiome(
@@ -213,16 +219,24 @@ export function savannaGrassTransitionFrameIndexAt(
   return frame === 46 ? null : frame;
 }
 
+/** Grass that reaches onto a sandy cell with the olive edge: all of it on desert, only dry grass on a beach. */
+function oliveFringeOnto(biome: SurvivalBiome): ((neighbour: SurvivalBiome) => boolean) | null {
+  return desertGroundBiome(biome) ? vegetatedBiome : biome === "beach" ? dryGrassBiome : null;
+}
+
 /** The desert pack supplies its own olive grass fringe as a 3x3 edge set. */
 export function desertGrassEdgeFrameIndexAt(
   terrain: TerrainArray,
   tileX: number,
   tileY: number,
 ): number | null {
-  if (!desertGroundBiome(terrainBiomeAt(terrain, tileX, tileY))) return null;
+  const olive = oliveFringeOnto(terrainBiomeAt(terrain, tileX, tileY));
+  if (olive === null) return null;
   const grass = (offsetX: number, offsetY: number): boolean =>
-    vegetatedBiome(terrainBiomeAt(terrain, tileX + offsetX, tileY + offsetY));
-  return edgeFrameIndex(grass(0, -1), grass(1, 0), grass(0, 1), grass(-1, 0));
+    olive(terrainBiomeAt(terrain, tileX + offsetX, tileY + offsetY));
+  const frame = edgeFrameIndex(grass(0, -1), grass(1, 0), grass(0, 1), grass(-1, 0));
+  // The middle frame is empty; a wide beach need not draw it on every cell.
+  return frame === 4 && olive === dryGrassBiome ? null : frame;
 }
 
 export function desertGrassInsetFrameIndicesAt(
@@ -230,9 +244,10 @@ export function desertGrassInsetFrameIndicesAt(
   tileX: number,
   tileY: number,
 ): readonly number[] {
-  if (!desertGroundBiome(terrainBiomeAt(terrain, tileX, tileY))) return [];
+  const olive = oliveFringeOnto(terrainBiomeAt(terrain, tileX, tileY));
+  if (olive === null) return [];
   const grass = (offsetX: number, offsetY: number): boolean =>
-    vegetatedBiome(terrainBiomeAt(terrain, tileX + offsetX, tileY + offsetY));
+    olive(terrainBiomeAt(terrain, tileX + offsetX, tileY + offsetY));
   const north = grass(0, -1);
   const east = grass(1, 0);
   const south = grass(0, 1);

@@ -401,6 +401,25 @@ describe("shared client terrain array", () => {
     expect(grassSandTransitionFrameIndexAt(terrain, 2, 2)).toBeNull();
   });
 
+  it("edges dry grass in olive on a beach and in green against humid grass, on savanna and oasis alike", () => {
+    const at = (biome: (typeof SURVIVAL_BIOMES)[number]) => SURVIVAL_BIOMES.indexOf(biome);
+    for (const dry of ["savanna", "oasis"] as const) {
+      const beach = terrainFixture(5, 5, at("beach"));
+      expect(desertGrassEdgeFrameIndexAt(beach, 2, 2)).toBeNull();
+      beach.biomes[2 * beach.width + 3] = at(dry);
+      expect(grassSandTransitionFrameIndexAt(beach, 2, 2)).toBeNull();
+      expect(desertGrassEdgeFrameIndexAt(beach, 2, 2)).toBe(5);
+      expect(desertGrassInsetFrameIndicesAt(beach, 2, 1)).toEqual([0]);
+      beach.biomes[2 * beach.width + 3] = at("meadow");
+      expect(grassSandTransitionFrameIndexAt(beach, 2, 2)).not.toBeNull();
+      expect(desertGrassEdgeFrameIndexAt(beach, 2, 2)).toBeNull();
+      const ground = terrainFixture(5, 5, at(dry));
+      expect(savannaGrassTransitionFrameIndexAt(ground, 2, 2)).toBeNull();
+      ground.biomes[2 * ground.width + 3] = at("plains");
+      expect(savannaGrassTransitionFrameIndexAt(ground, 2, 2)).not.toBeNull();
+    }
+  });
+
   it('frames paving edges and diagonal grass notches without fringing bridge water',()=>{
     const terrain=terrainFixture(3,3,SURVIVAL_BIOMES.indexOf('paving'));
     expect(pavingGrassTransitionFrameIndexAt(terrain,1,1)).toBeNull();
