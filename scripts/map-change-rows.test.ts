@@ -30,6 +30,14 @@ describe('what players own on ground a new map changes', () => {
     expect(report.rows[0]).toMatchObject({ what: 'chest', owner: '0xabc', tileX: 108, tileY: 105 });
   });
 
+  it('judges a tree where the map puts it, and at its first place when the map lets go of it', () => {
+    const moved = { ...changed, resourcePlacements: [{ id: '1', originTileX: 108, originTileY: 105, tileX: 105, tileY: 107 }] }, fate = (before: MapDocumentV3, after: MapDocumentV3, x: number, y: number) =>
+      rowsUnderMapChange(before, after, { world_resource: [place(1, x, y, { kind: 'tree_oak' })] }, box, start).rows.map(row => row.fate);
+    expect(fate(island(), moved, 108, 105)).toEqual(['stays']);
+    expect(fate(moved, island(), 105, 107)).toEqual(['stays']);
+    expect(fate(moved, changed, 105, 107)).toEqual(['blocked']);
+  });
+
   it('says which tables it was not given instead of calling them empty', () => {
     const { missingTables, rows } = rowsUnderMapChange(island(), changed, { worldPlaceable: [], worldChest: [] }, box, start);
     expect(rows).toEqual([]);

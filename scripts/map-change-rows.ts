@@ -98,6 +98,8 @@ const near = (reached: ReadonlySet<string>, x: number, y: number) =>
 export function rowsUnderMapChange(before: MapDocumentV3, after: MapDocumentV3, tables: RowTables, box: TileBox, start: readonly [number, number]): MapChangeReport {
   const old = ground(before, box), next = ground(after, box), oldReach = old.reach([start]), nextReach = next.reach([start]);
   const lamps = new Map(mapStreetlampPlans(after).map(plan => [String(plan.id), plan]));
+  // A map may move wild trees; they are judged where they come to stand. A tree the new map no longer names goes back to its first place.
+  const placed = new Map([...(before.resourcePlacements ?? []).map(({ id, originTileX, originTileY }) => [id, [originTileX, originTileY] as const] as const), ...(after.resourcePlacements ?? []).map(({ id, tileX, tileY }) => [id, [tileX, tileY] as const] as const)]);
   const given = normalise(tables), rows: RowReport[] = [], missingTables: string[] = [];
   for (const [table, place] of Object.entries(TABLES) as [TableName, { x: string; y: string; label: string; fixed?: true; field?: true; space?: null }][]) {
     const list = given.get(camel(table));
@@ -108,11 +110,12 @@ export function rowsUnderMapChange(before: MapDocumentV3, after: MapDocumentV3, 
       if (!Number.isInteger(tileX) || !Number.isInteger(tileY)) throw new Error(`${table}: a row without a place (${place.x}, ${place.y})`);
       const lamp = table === 'world_placeable' && row.definitionId !== STREETLAMP_DEFINITION ? lamps.get(String(row.id)) : undefined;
       if (lamp === undefined && (tileX < box.minX || tileX > box.maxX || tileY < box.minY || tileY > box.maxY)) continue;
-      const was = old.blocked(tileX, tileY), is = next.blocked(tileX, tileY), oldKind = old.kind(tileX, tileY), nextKind = next.kind(tileX, tileY);
+      const [toX, toY] = (table === 'world_resource' ? placed.get(String(row.id)) : undefined) ?? [tileX, tileY];
+      const was = old.blocked(tileX, tileY), is = next.blocked(toX, toY), oldKind = old.kind(tileX, tileY), nextKind = next.kind(tileX, tileY);
       const [fate, because]: [RowFate, string] = lamp !== undefined ? ['number', `the new street lamp at ${lamp.tileX},${lamp.tileY} has the same number`]
         : is && !was ? ['blocked', is]
         : place.field && oldKind !== nextKind ? ['ground', `${oldKind} is now ${nextKind}`]
-          : near(oldReach, tileX, tileY) && !near(nextReach, tileX, tileY) ? ['cut-off', 'no way there on foot'] : ['stays', ''];
+          : near(oldReach, tileX, tileY) && !near(nextReach, toX, toY) ? ['cut-off', 'no way there on foot'] : ['stays', ''];
       rows.push({ table, label: place.label, key: first(row, 'id', 'identity', 'npcId', 'spaceId', 'claimKey') || `${tileX},${tileY}`,
         what: first(row, 'definitionId', 'kind', 'itemKind', 'cropKind', 'resourceKind', 'name', 'npcKind'), owner: first(row, 'owner', 'placedBy', 'identity', 'ownerName'),
         tileX, tileY, fate, because });

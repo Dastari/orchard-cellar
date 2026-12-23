@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
-import { expectWorld, parseOptions, thingsKey, walkersOn } from './willowharbour-village/publish.js';
+import { createLiveIslandMapDocument, bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
+import { outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
 
 const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token'];
 const registry = bootstrapContentRegistry(), target = { host: 'http://127.0.0.1:38461', database: 'orchard-test' };
@@ -36,11 +36,24 @@ describe('publishing the village', () => {
     expect(() => expectWorld(world(), target, { ...wants, content: 'cccc3333' })).toThrow('not cccc3333');
   });
 
+  it('lets an undo put a pool out of reach again, and nothing of a player', () => {
+    expect(outOfReachAgain({ table: 'world_resource', fate: 'cut-off' })).toBe(true);
+    for (const row of [{ table: 'world_resource', fate: 'blocked' }, { table: 'world_chest', fate: 'cut-off' }] as const) expect(outOfReachAgain(row)).toBe(false);
+  });
+
+  it('lets an undo leave out the trees that are gone since', () => {
+    const map = createLiveIslandMapDocument(), tree = (id: string) => ({ id, originTileX: 300, originTileY: 300 + Number(id), tileX: 302, tileY: 300 + Number(id) }), live = { ...map, resourcePlacements: [tree('1'), tree('2')] };
+    expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }, { id: 2 }] })).toBe(map);
+    expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }] }).resourcePlacements).toEqual([tree('2')]);
+  });
+
   it('waits for walkers and notices when something is put down', () => {
     const { minX, minY } = HEARTH_ISLANDS.willowharbour, half = TILE_SIZE_FIXED / 2, feet = (x: number, y: number, spaceId = 0) => ({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId });
     const solid = new Set([`${minX + 5},${minY + 5}`]);
     const tables = { player_position: [feet(minX + 5, minY + 5), feet(minX + 6, minY + 5), feet(minX + 5, minY + 5, 9)], world_npc: [feet(minX + 5, minY + 5)], world_placeable: [{ id: 1, tileX: minX, tileY: minY, spaceId: 0 }] };
     expect(walkersOn(tables, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`, `a person, animal or boat at ${minX + 5},${minY + 5}`]);
+    // A duck is at home on the water that comes back under it.
+    expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'duck' }] }, solid)).toEqual([]);
     const key = thingsKey(tables);
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);
