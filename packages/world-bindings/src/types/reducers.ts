@@ -55,6 +55,7 @@ import AdminSetEntityStateReducer from "../admin_set_entity_state_reducer";
 import AdminSetLegacyFarmRetirementPhaseReducer from "../admin_set_legacy_farm_retirement_phase_reducer";
 import AdminSetMotdReducer from "../admin_set_motd_reducer";
 import AdminSetQuestStateReducer from "../admin_set_quest_state_reducer";
+import AdminSetSkillLevelReducer from "../admin_set_skill_level_reducer";
 import AdminSetSlotReducer from "../admin_set_slot_reducer";
 import AdminSetSpaceFlagsReducer from "../admin_set_space_flags_reducer";
 import AdminSetSpawnReducer from "../admin_set_spawn_reducer";
@@ -266,6 +267,7 @@ export type AdminSetEntityStateParams = __Infer<typeof AdminSetEntityStateReduce
 export type AdminSetLegacyFarmRetirementPhaseParams = __Infer<typeof AdminSetLegacyFarmRetirementPhaseReducer>;
 export type AdminSetMotdParams = __Infer<typeof AdminSetMotdReducer>;
 export type AdminSetQuestStateParams = __Infer<typeof AdminSetQuestStateReducer>;
+export type AdminSetSkillLevelParams = __Infer<typeof AdminSetSkillLevelReducer>;
 export type AdminSetSlotParams = __Infer<typeof AdminSetSlotReducer>;
 export type AdminSetSpaceFlagsParams = __Infer<typeof AdminSetSpaceFlagsReducer>;
 export type AdminSetSpawnParams = __Infer<typeof AdminSetSpawnReducer>;

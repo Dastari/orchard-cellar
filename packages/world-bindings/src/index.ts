@@ -83,6 +83,7 @@ import AdminSetEntityStateReducer from "./admin_set_entity_state_reducer";
 import AdminSetLegacyFarmRetirementPhaseReducer from "./admin_set_legacy_farm_retirement_phase_reducer";
 import AdminSetMotdReducer from "./admin_set_motd_reducer";
 import AdminSetQuestStateReducer from "./admin_set_quest_state_reducer";
+import AdminSetSkillLevelReducer from "./admin_set_skill_level_reducer";
 import AdminSetSlotReducer from "./admin_set_slot_reducer";
 import AdminSetSpaceFlagsReducer from "./admin_set_space_flags_reducer";
 import AdminSetSpawnReducer from "./admin_set_spawn_reducer";
@@ -1785,6 +1786,7 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_set_legacy_farm_retirement_phase", AdminSetLegacyFarmRetirementPhaseReducer),
   __reducerSchema("admin_set_motd", AdminSetMotdReducer),
   __reducerSchema("admin_set_quest_state", AdminSetQuestStateReducer),
+  __reducerSchema("admin_set_skill_level", AdminSetSkillLevelReducer),
   __reducerSchema("admin_set_slot", AdminSetSlotReducer),
   __reducerSchema("admin_set_space_flags", AdminSetSpaceFlagsReducer),
   __reducerSchema("admin_set_spawn", AdminSetSpawnReducer),

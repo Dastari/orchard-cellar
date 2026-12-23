@@ -16115,6 +16115,7 @@ function executeAdminProgressionMutation(
   if (role === null) throw new SenderError('admin_role_forbidden');
   const loaded = loadAdminProgressionState(ctx, target);
   const caps = resolveSupportCaps(contentRegistry(ctx).balances.values());
+  const progression = runtimeProgression(contentRegistry(ctx));
   try {
     requireAdminProgressionAuthority(
       role,
@@ -16122,6 +16123,7 @@ function executeAdminProgressionMutation(
       loaded,
       caps,
       { mutationsInLastHour: role === 'support' ? supportAdminMutationCountInLastHour(ctx) : 0 },
+      progression,
     );
   } catch (error) {
     if (error instanceof AdminProgressionError) throw new SenderError(error.code);
@@ -16147,6 +16149,7 @@ function executeAdminProgressionMutation(
         minimum: characterBalance.minimumAttribute,
         maximum: characterBalance.maximumAttribute,
       },
+      progression,
     });
   } catch (error) {
     if (error instanceof AdminProgressionError) throw new SenderError(error.code);
@@ -16217,6 +16220,14 @@ export const adminGrantSkillPoints = spacetimedb.reducer(
   accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
     ...adminProgressionMutationBase(input), operation: 'grant_skill_points',
     track: input.track, points: input.points,
+  }, input.expectedBaseVersion, input.previewFingerprint)),
+);
+
+export const adminSetSkillLevel = spacetimedb.reducer(
+  { ...adminInventoryMutationEnvelope, track: t.string(), level: t.u16() },
+  accountOnly((ctx, input) => executeAdminProgressionMutation(ctx, {
+    ...adminProgressionMutationBase(input), operation: 'set_skill_level',
+    track: input.track, level: input.level,
   }, input.expectedBaseVersion, input.previewFingerprint)),
 );
 

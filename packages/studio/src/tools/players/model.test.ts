@@ -22,8 +22,8 @@ describe('Player Manager model', () => {
       'position', 'inventory', 'wallet_stats', 'vitals_effects', 'skills', 'quests',
       'statistics', 'membership_connections', 'notices',
     ]);
-    expect(PLAYER_MANAGER_OPERATIONS).toHaveLength(19);
-    expect(new Set(PLAYER_MANAGER_OPERATIONS).size).toBe(19);
+    expect(PLAYER_MANAGER_OPERATIONS).toHaveLength(20);
+    expect(new Set(PLAYER_MANAGER_OPERATIONS).size).toBe(20);
   });
 
   it('applies operation-level role restrictions instead of route-only authority', () => {
