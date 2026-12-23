@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { parseSpaceContentDefinition } from './content/world-definition.js';
 import { positionCollides } from './movement.js';
-import { curveBoxes, roomPlanCollision, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanProblems, roomPlanRescueTile, roomPlanShapes, roomShapeDistance, type RoomPlan } from './room-plan.js';
+import { curveBoxes, roomPlanCollision, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanProblems, roomPlanRescueTile, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, type RoomPlan } from './room-plan.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap } from './state.js';
 
 const TOWER = 65_518;
@@ -120,5 +120,19 @@ describe('the ground floor of the mage tower', () => {
     expect(roomPlanRescueTile(registry, at(30, 30))).toEqual({ tileX: 21, tileY: 15 });
     expect(roomPlanRescueTile(registry, at(128, 176))).toBeNull();
     expect(roomPlanRescueTile(registry, { ...at(30, 30), spaceId: 0 })).toBeNull();
+  });
+});
+
+describe('solid parts and posts', () => {
+  const inside = (boxes: ReturnType<typeof roomPlanWallBoxes>, x: number, y: number) => boxes.some(([left, top, right, bottom]) => x >= left && x < right && y >= top && y < bottom);
+  const room = { id: 'room', shapes: [[32, 80, 160, 208]] as const, solid: [[64, 128, 128, 144]] as const, height: 48, wall: 'stone', floor: 'slate' } as const;
+  it('blocks a pillar in a room and leaves the floor round it open', () => {
+    const boxes = roomPlanWallBoxes({ arrival: [3, 6], exit: [3, 6], rooms: [room], doors: [] });
+    expect(inside(boxes, 96, 136)).toBe(true);
+    for (const [x, y] of [[96, 120], [96, 150], [60, 136], [132, 136]] as const) expect(inside(boxes, x, y)).toBe(false);
+  });
+  it('leads a doorway through a solid part, between its posts', () => {
+    const boxes = roomPlanWallBoxes({ arrival: [3, 6], exit: [3, 6], rooms: [room], doors: [{ bounds: [80, 128, 112, 144], floor: 'slate', posts: 'front' }] });
+    expect(inside(boxes, 96, 136)).toBe(false); expect(inside(boxes, 82, 136)).toBe(true); expect(inside(boxes, 110, 136)).toBe(true);
   });
 });

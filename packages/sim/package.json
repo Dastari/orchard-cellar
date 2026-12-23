@@ -48,6 +48,7 @@
     "./content/bootstrap-registry": "./src/content/bootstrap-registry.ts",
     "./hearth-architecture-state": "./src/hearth-architecture-state.ts",
     "./hearth-interiors": "./src/hearth-interiors.ts",
+    "./art-styles": "./src/art-styles.ts",
     "./room-plan": "./src/room-plan.ts",
     "./hearth-lobby": "./src/hearth-lobby.ts",
     "./roguelike": "./src/roguelike.ts",
