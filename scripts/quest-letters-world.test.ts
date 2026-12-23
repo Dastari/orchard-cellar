@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseQuestDefinition } from '@orchard/sim';
 import { sealQuest, type QuestLetters } from '@orchard/sim/quest-engine';
-import { assertQuestsKept, privateFolder, questsNotKept, readQuestFolder } from './quest-letters.js';
+import { assertQuestsKept, privateFolder, questsNotKept, questWordsFrom, readQuestFolder } from './quest-letters.js';
 import { copyQuests } from './quest-letters-world.js';
 
 const made: string[] = [];
@@ -66,6 +66,15 @@ describe('quests changed in Studio', () => {
     await expect(copyQuests(rows, ask, here)).rejects.toThrow('quest_folder_in_public_repository');
     await symlink(here, join(quests, 'link')); await expect(privateFolder(join(quests, 'link'))).rejects.toThrow('quest_folder_in_public_repository');
     git(quests, 'remote', 'add', 'public', 'https://github.com/sample/orchard-cellar.git'); await expect(privateFolder(quests)).rejects.toThrow('quest_folder_in_public_repository');
+  });
+
+  it('stop a release when the folder is missing, empty, or pushed nowhere', async () => {
+    const { rows } = world(quest('A made-up secret')), { quests } = await repository(), gone = join(quests, 'gone');
+    await expect(questWordsFrom(gone)).rejects.toThrow(`quest_folder_missing:${gone}`); await expect(assertQuestsKept(rows, gone)).rejects.toThrow('quest_folder_missing');
+    await expect(assertQuestsKept(rows, '')).rejects.toThrow('quest_words_not_kept:quest:sample_letter (set QUEST_LETTERS_DIR'); await expect(assertQuestsKept(rows, quests)).rejects.toThrow('quest_words_not_kept');
+    const plainFolder = await mkdtemp(join(tmpdir(), 'orchard-quest-copy-')); made.push(plainFolder); await writeFile(join(plainFolder, 'a.json'), JSON.stringify(quest('A made-up secret')));
+    await expect(assertQuestsKept(rows, plainFolder)).rejects.toThrow('quest_folder_is_not_pushed_anywhere');
+    for (const folder of [undefined, '', gone]) await expect(assertQuestsKept(world(plain).rows, folder)).resolves.toBeUndefined();
   });
 
   it('are never quoted, also when a file is broken', async () => {
