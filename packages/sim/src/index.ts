@@ -74,6 +74,7 @@ export * from './growth.js';
 export * from './crops.js';
 export * from './abilities.js';
 export * from './terrain-elevation.js';
+export * from './way-up.js';
 export * from './terrain-survey.js';
 export * from './terrain-paint.js';
 export { clearWildGrowth, wildKindOf, type ClearedGround, type ClosedGround, type WildKind, type WildRow } from './wild-growth.js';
