@@ -1,14 +1,41 @@
 import { describe, expect, it } from 'vitest';
+import before from '../content/fixtures/quests-before-stages.json' with { type: 'json' };
 import { bootstrapDefinitionsOfKind } from '../content/bootstrap-pack-loader.js';
 import {
-  QUEST_DEFINITIONS, questAcceptBaselines, questCounterKey, questIsComplete, questObjectiveProgress,
-  type QuestDefinition, type QuestItemRequirement, type QuestState,
+  QUEST_DEFINITIONS, questAcceptBaselines, questGraph, questCounterKey, questIsComplete, questObjectiveProgress,
+  type QuestDefinition, type QuestItemRequirement, type QuestObjectiveDefinition, type QuestState,
 } from '../quests.js';
-import { checkQuestGraph } from './check.js';
+import { parseQuestDefinition, type QuestContentDefinition } from '../content/quest-definition.js';
+import { checkQuestGraph, questRoads } from './check.js';
 import type { QuestFacts } from './conditions.js';
 import { abandonQuestEffects, handInQuest, questGoalViews, questTopics, refreshQuest, settleQuest, startQuest, type QuestRun, type QuestStep } from './engine.js';
-import { questGraphFromDefinition } from './flat.js';
+import { questFitsOneList, questGraphFromDefinition } from './flat.js';
 import type { QuestEffect } from './model.js';
+import { playQuestRoad } from './play.js';
+
+const people = new Map(bootstrapDefinitionsOfKind('npc').map((npc) => [npc.id as string, npc]));
+const npcId = (id: string) => BigInt(people.get(id)?.runtimeId ?? 0);
+const things = (list: readonly { item: string; count: number }[]) => list.map(({ item, count }) => ({ itemKind: item.slice(5), count }));
+/** The quests as they were before the stages, read the way the game read them then. A quest that is changed on purpose is changed here too. */
+const asItWas = Object.fromEntries((before as unknown as readonly any[]).map((row): [string, QuestDefinition] => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { id, title, summary, giver, prerequisites, objectives, acceptItems, rewards, abandonRemovesItems, world } = row;
+  const own = world?.personalResource;
+  return [id.slice(6), {
+    id: id.slice(6), title, summary, giverNpcId: npcId(giver), ...(prerequisites && { prerequisiteQuestIds: prerequisites.map((quest: string) => quest.slice(6)) }),
+    objectives: objectives.map(({ items, npcs, ...goal }: any): QuestObjectiveDefinition => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+      ...goal, ...(items && { items: things(items) }), ...(npcs && { npcIds: npcs.map(npcId) }), ...(goal.kind === 'statistic' && { count: BigInt(goal.count) }),
+    })),
+    ...(acceptItems && { acceptItems: things(acceptItems) }), ...(abandonRemovesItems && { abandonRemovesItems: things(abandonRemovesItems) }),
+    rewards: { bronze: BigInt(rewards.bronze), experience: rewards.experience.map(({ skill, amount }: any) => ({ track: skill, amount: BigInt(amount) })), items: things(rewards.items) }, // eslint-disable-line @typescript-eslint/no-explicit-any
+    ...(world && { world: {
+      ...(world.surfaceItemsOnAccept && { surfaceItemsOnAccept: world.surfaceItemsOnAccept.map(({ item, surfaceId, ...rest }: any) => ({ ...rest, surfaceId: BigInt(surfaceId), itemKind: item.slice(5) })) }), // eslint-disable-line @typescript-eslint/no-explicit-any
+      ...(own && { personalResource: { objectiveId: own.objectiveId, resourceId: BigInt(own.resourceId), resourceKind: own.resourceKind, spaceId: own.spaceId, tileX: own.tileX, tileY: own.tileY, itemKind: own.item.slice(5) } }),
+      ...(world.narrativeTriggers && { narrativeTriggers: world.narrativeTriggers }),
+    } }),
+  }];
+}));
+const written = new Map(bootstrapDefinitionsOfKind('quest').map((quest) => [quest.id.slice(6), quest as QuestContentDefinition]));
+const graphOf = (id: string) => questGraph({ npcs: people } as Parameters<typeof questGraph>[0], written.get(id)!);
 
 /** One player's things and counters, changed the way the world changes them. */
 class Player {
@@ -68,7 +95,7 @@ class Drawn {
   tick = 0n;
   readonly moves: string[] = [];
   readonly graph;
-  constructor(quest: QuestDefinition, readonly player: Player) { this.graph = questGraphFromDefinition(quest); }
+  constructor(quest: QuestDefinition, readonly player: Player) { this.graph = graphOf(quest.id); }
   get state(): QuestState | null { return this.run === null ? null : this.run.ending !== undefined ? 'turned_in' : this.run.readyTick !== undefined ? 'complete' : 'active'; }
   private readonly apply = (step: QuestStep): void => {
     this.run = step.run;
@@ -114,15 +141,32 @@ function pokes(quest: QuestDefinition): ((player: Player, amount: number) => voi
 const random = (seed: number) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 describe('the ten quests of today on the new engine', () => {
-  const ids = bootstrapDefinitionsOfKind('quest').map(({ id }) => id.slice('quest:'.length));
-  it('covers every quest in the content', () => { expect(Object.keys(QUEST_DEFINITIONS).sort()).toEqual([...ids].sort()); expect(ids.length).toBeGreaterThanOrEqual(10); });
+  const ids = Object.keys(asItWas);
+  it('are the ten there were', () => { expect(ids).toHaveLength(10); expect([...written.keys()]).toEqual(expect.arrayContaining(ids)); });
 
-  it.each(ids)('%s reads as a drawing without a fault', (id) => {
-    expect(checkQuestGraph(questGraphFromDefinition(QUEST_DEFINITIONS[id]!))).toEqual([]);
+  it.each(ids)('%s keeps every word, goal, thing and reward', (id) => {
+    expect(QUEST_DEFINITIONS[id]).toEqual(asItWas[id]);
+    expect(graphOf(id)).toEqual(questGraphFromDefinition(asItWas[id]!));
+    expect(questFitsOneList(graphOf(id))).toBe(true);
+    expect(checkQuestGraph(graphOf(id))).toEqual([]);
+    // The rows that still lie in the live world read as the same quest.
+    expect(parseQuestDefinition(before.find((row) => row.id === `quest:${id}`))).toEqual(written.get(id));
+  });
+
+  it.each(ids)('%s is played through and pays what it always paid', (id) => {
+    const { roads, complete } = questRoads(graphOf(id)), was = asItWas[id]!;
+    expect(complete).toBe(true); expect(roads.map(({ ending }) => ending)).toEqual(['turned_in']);
+    const { player, run, stuckAt } = playQuestRoad(graphOf(id), roads[0]!);
+    expect(stuckAt).toBeUndefined(); expect(run.ending).toBe('turned_in');
+    expect(player.paid).toEqual([
+      ...was.acceptItems === undefined ? [] : [{ kind: 'giveItems', items: was.acceptItems }],
+      ...(was.world?.surfaceItemsOnAccept ?? []).map(({ objectiveId, ...item }) => ({ kind: 'placeSurfaceItem', goalId: objectiveId, ...item })),
+      { kind: 'reward', reward: was.rewards },
+    ]);
   });
 
   it.each(ids)('%s does the same at every step of 60 random lives', (id) => {
-    const quest = QUEST_DEFINITIONS[id]!, actions = pokes(quest);
+    const quest = asItWas[id]!, actions = pokes(quest);
     let finished = 0, refused = 0;
     for (let life = 0; life < 60; life += 1) {
       const next = random(life * 7919 + id.length), before = new Player(), after = new Player();
@@ -152,7 +196,7 @@ describe('the ten quests of today on the new engine', () => {
   });
 
   it.each(ids)('%s listens to everything that can move it', (id) => {
-    const quest = QUEST_DEFINITIONS[id]!, player = new Player(), drawn = new Drawn(quest, player);
+    const quest = asItWas[id]!, player = new Player(), drawn = new Drawn(quest, player);
     drawn.accept();
     const topics = questTopics(drawn.graph, drawn.run!);
     for (const objective of quest.objectives) {

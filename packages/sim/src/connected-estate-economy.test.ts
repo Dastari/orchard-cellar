@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { questContentRewards } from './content/quest-definition.js';
 import { hearthResidenceExpansionQuote } from './hearth-residence-expansion.js';
 import { estateVintageTier } from './homestead-upgrades.js';
 
@@ -14,9 +15,9 @@ describe('live estate economy: Systems/Economy housing amendment', () => {
     expect(hearthResidenceExpansionQuote(1)).toEqual({rank: 2, name: 'South room', costBronze: 180000n});
     expect(hearthResidenceExpansionQuote(0)!.costBronze + hearthResidenceExpansionQuote(1)!.costBronze).toBe(240000n);
     expect(hearthResidenceExpansionQuote(2)).toBeNull();
-    const quest = registry.quests.get('quest:marlow_first_bottle')!;
-    expect(quest.rewards.bronze).toBe(50000);
-    expect(BigInt(quest.rewards.bronze + bottle.economy.sell)).toBeLessThan(hearthResidenceExpansionQuote(0)!.costBronze);
-    expect(BigInt(quest.rewards.bronze + 2 * bottle.economy.sell)).toBe(hearthResidenceExpansionQuote(0)!.costBronze);
+    const [pays] = questContentRewards(registry.quests.get('quest:marlow_first_bottle')!), bronze = pays!.bronze;
+    expect(bronze).toBe(50000);
+    expect(BigInt(bronze + bottle.economy.sell)).toBeLessThan(hearthResidenceExpansionQuote(0)!.costBronze);
+    expect(BigInt(bronze + 2 * bottle.economy.sell)).toBe(hearthResidenceExpansionQuote(0)!.costBronze);
   });
 });

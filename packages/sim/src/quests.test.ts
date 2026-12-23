@@ -128,15 +128,8 @@ describe('quest definitions and progress', () => {
       ...content,
       id: 'quest:harbour_lesson' as const,
       giver: 'npc:fisherman_fin' as const,
-      world: {
-        ...content.world,
-        personalResource: {
-          ...content.world!.personalResource!,
-          resourceId: '987654321',
-          tileX: 401,
-          tileY: 302,
-        },
-      },
+      stages: content.stages.map((stage) => ({ ...stage, goals: stage.goals.map((goal) => goal.kind !== 'statistic' || goal.ownResource === undefined ? goal
+        : { ...goal, ownResource: { ...goal.ownResource, resourceId: '987654321', tileX: 401, tileY: 302 } }) })),
     };
     const projected = questDefinitionFromContent(registry, renamed);
     expect(projected).toMatchObject({
@@ -233,8 +226,8 @@ describe('From Orchard to Cellar guidance', () => {
   });
 
   it('offers both buyers that count, and does not make Marlow the only one (BUG-096)', () => {
-    const sale = registry.quests.get('quest:marlow_first_bottle')!.objectives.find(({ id }) => id === 'sell_bottle')!;
-    expect(sale).toMatchObject({ kind: 'statistic', statisticKind: 'items_sold', subjectKind: 'bottles', count: 1 });
+    const sale = runtimeQuestDefinition(registry, 'marlow_first_bottle')!.objectives.find(({ id }) => id === 'sell_bottle')!;
+    expect(sale).toMatchObject({ kind: 'statistic', statisticKind: 'items_sold', subjectKind: 'bottles', count: 1n });
     expect(sale.label).toBe('Sell 1 Bottle to a buyer such as Marlow');
     for (const id of ['bottle_accepted', 'bottle_reminder']) {
       expect(line(id)).toContain('marlow');

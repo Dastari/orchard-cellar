@@ -1,9 +1,13 @@
-import {HEARTH_FURNISHING_CATEGORIES,type HearthFurnishingCategory} from './hearth-furnishing-categories.js';
+import type { HearthFurnishingCategory } from './hearth-furnishing-categories.js';
 import { isUniqueQuestItemKind, itemDefinition } from './item-containers.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
-import type { QuestContentDefinition } from './content/npc-definition.js';
+import type { QuestContentDefinition } from './content/quest-definition.js';
 import type { ContentRegistry } from './content/registry.js';
+import { questGraphFromContent } from './quest-engine/content.js';
+import { questDefinitionFromGraph } from './quest-engine/flat.js';
+import type { QuestGraph } from './quest-engine/model.js';
+import { validateItemRequirements, validateQuestObjective } from './quest-objective-rules.js';
 
 export type QuestState = 'active' | 'complete' | 'turned_in';
 
@@ -109,48 +113,14 @@ export interface QuestObjectiveProgress {
   readonly components: readonly QuestObjectiveComponentProgress[];
 }
 
-const legacyItems = (values: readonly { readonly item: string; readonly count: number }[]) =>
-  values.map(({ item, count }) => ({ itemKind: item.slice('item:'.length), count }));
-
+export function questGraph(registry: Pick<ContentRegistry, 'npcs'>, definition: QuestContentDefinition): QuestGraph {
+  return questGraphFromContent(definition, (id) => BigInt(registry.npcs.get(id)?.runtimeId ?? 0));
+}
 export function questDefinitionFromContent(
   registry: Pick<ContentRegistry, 'npcs'>,
   definition: QuestContentDefinition,
 ): QuestDefinition {
-  const npcId = (id: string): bigint => BigInt(registry.npcs.get(id)?.runtimeId ?? 0);
-  return {
-    id: definition.id.slice('quest:'.length), title: definition.title, summary: definition.summary,
-    giverNpcId: npcId(definition.giver),
-    ...(definition.prerequisites === undefined ? {} : { prerequisiteQuestIds: definition.prerequisites.map((id) => id.slice('quest:'.length)) }),
-    objectives: definition.objectives.map((objective): QuestObjectiveDefinition => {
-      if (objective.kind === 'collect') return { ...objective, items: legacyItems(objective.items) };
-      if (objective.kind === 'talk') return { ...objective, npcIds: objective.npcs.map(npcId) };
-      if (objective.kind === 'statistic') return { ...objective, count: BigInt(objective.count) };
-      return objective;
-    }),
-    ...(definition.acceptItems === undefined ? {} : { acceptItems: legacyItems(definition.acceptItems) }),
-    rewards: { bronze: BigInt(definition.rewards.bronze), experience: definition.rewards.experience.map(({ skill, amount }) => ({ track: skill, amount: BigInt(amount) })), items: legacyItems(definition.rewards.items), ...(definition.rewards.homesteadSizeTier === undefined ? {} : { homesteadSizeTier: definition.rewards.homesteadSizeTier }) },
-    ...(definition.abandonRemovesItems === undefined ? {} : { abandonRemovesItems: legacyItems(definition.abandonRemovesItems) }),
-    ...(definition.world === undefined ? {} : { world: {
-      ...(definition.world.surfaceItemsOnAccept === undefined ? {} : {
-        surfaceItemsOnAccept: definition.world.surfaceItemsOnAccept.map((item) => ({
-          objectiveId: item.objectiveId, surfaceId: BigInt(item.surfaceId), slot: item.slot,
-          itemKind: item.item.slice('item:'.length),
-        })),
-      }),
-      ...(definition.world.personalResource === undefined ? {} : { personalResource: {
-        objectiveId: definition.world.personalResource.objectiveId,
-        resourceId: BigInt(definition.world.personalResource.resourceId),
-        resourceKind: definition.world.personalResource.resourceKind,
-        spaceId: definition.world.personalResource.spaceId,
-        tileX: definition.world.personalResource.tileX,
-        tileY: definition.world.personalResource.tileY,
-        itemKind: definition.world.personalResource.item.slice('item:'.length),
-      } }),
-      ...(definition.world.narrativeTriggers === undefined ? {} : {
-        narrativeTriggers: definition.world.narrativeTriggers,
-      }),
-    } }),
-  };
+  return questDefinitionFromGraph(questGraph(registry, definition));
 }
 
 const bootstrapQuestNpcs = new Map(bootstrapDefinitionsOfKind('npc').map((definition) => [definition.id, definition]));
@@ -163,25 +133,6 @@ export const QUEST_DEFINITIONS: Readonly<Record<string, QuestDefinition>> = Obje
 );
 
 export type QuestId = keyof typeof QUEST_DEFINITIONS;
-
-function validateItemRequirements(
-  requirements: readonly QuestItemRequirement[],
-  path: string,
-): string[] {
-  const errors: string[] = [];
-  if (requirements.length === 0) errors.push(`${path} must contain at least one item`);
-  const kinds = new Set<string>();
-  for (const [index, requirement] of requirements.entries()) {
-    const itemPath = `${path}[${index}]`;
-    if (requirement.itemKind.trim().length === 0) errors.push(`${itemPath}.itemKind must not be empty`);
-    if (!Number.isSafeInteger(requirement.count) || requirement.count <= 0) {
-      errors.push(`${itemPath}.count must be a positive safe integer`);
-    }
-    if (kinds.has(requirement.itemKind)) errors.push(`${path} repeats item ${requirement.itemKind}`);
-    kinds.add(requirement.itemKind);
-  }
-  return errors;
-}
 
 /** Definition-time guard used by registry tests so adding content cannot weaken
  * the authoritative quest contract with malformed counts or ambiguous ids. */
@@ -207,42 +158,7 @@ export function validateQuestDefinition(definition: QuestDefinition): readonly s
     if (objective.id.trim().length === 0) errors.push(`${path} id must not be empty`);
     if (objectiveIds.has(objective.id)) errors.push(`duplicate objective id ${objective.id}`);
     objectiveIds.add(objective.id);
-    if (objective.label.trim().length === 0) errors.push(`${path} label must not be empty`);
-    if (objective.kind === 'collect') {
-      errors.push(...validateItemRequirements(objective.items, `${path}.items`));
-    } else if (objective.kind === 'equipment') {
-      if(!['weapon','body'].includes(objective.category))errors.push(`${path}.category is invalid`);
-    } else if (objective.kind === 'furnishing') {
-      if(!HEARTH_FURNISHING_CATEGORIES.includes(objective.category))errors.push(`${path}.category is invalid`);
-    } else if (objective.kind === 'location') {
-      if (!Number.isInteger(objective.spaceId) || objective.spaceId < 0 || objective.spaceId > 0xffff) {
-        errors.push(`${path}.spaceId must be a u16`);
-      }
-      if (![objective.x, objective.y].every(Number.isSafeInteger)) {
-        errors.push(`${path} position must use safe fixed-point integers`);
-      }
-      if (!Number.isSafeInteger(objective.radiusFixed) || objective.radiusFixed <= 0) {
-        errors.push(`${path}.radiusFixed must be a positive safe integer`);
-      }
-    } else if (objective.kind === 'talk') {
-      if (objective.npcIds.length === 0 || objective.npcIds.some((npcId) => npcId <= 0n)) {
-        errors.push(`${path}.npcIds must contain positive NPC ids`);
-      }
-      if (new Set(objective.npcIds).size !== objective.npcIds.length) {
-        errors.push(`${path}.npcIds must not contain duplicates`);
-      }
-      if (!Number.isSafeInteger(objective.count) || objective.count <= 0) {
-        errors.push(`${path}.count must be a positive safe integer`);
-      }
-    } else if (objective.kind === 'action') {
-      if (objective.actionKind.trim().length === 0) errors.push(`${path}.actionKind must not be empty`);
-      if (!Number.isSafeInteger(objective.count) || objective.count <= 0) {
-        errors.push(`${path}.count must be a positive safe integer`);
-      }
-    } else {
-      if (objective.statisticKind.trim().length === 0) errors.push(`${path}.statisticKind must not be empty`);
-      if (objective.count <= 0n) errors.push(`${path}.count must be positive`);
-    }
+    errors.push(...validateQuestObjective(objective));
   }
   if (definition.rewards.bronze < 0n) errors.push('rewards.bronze must not be negative');
   if (definition.rewards.homesteadSizeTier !== undefined
