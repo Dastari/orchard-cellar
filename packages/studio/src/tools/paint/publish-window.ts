@@ -18,7 +18,7 @@ export function publishWindow(screen: MapScreen): UiElement {
   const window = (children: UiElement[]) => ui.window({ id: 'map.publish', title: 'Publish', frame: 'notice', onClose: () => screen.togglePanel('publish'), layout: { width: uiFixed(WIDE), gap: 6 }, children });
   if (goLive.sending) return window([ui.heading('Going live'), ui.text(goLive.sending.words, { wrap: true, layout: wide }), ui.progressBar({ id: 'map.publish.way', label: 'How far it is', value: () => goLive.way.share, tone: 'success', layout: wide }), studio.quiet(goLive.way.words, { layout: wide }),
     ui.text('It takes about a minute. Go on painting: what you do now waits for the next time.', { wrap: true, layout: wide })]);
-  if (goLive.overtaken) return window([ui.heading('Somebody else went live first'), ui.text(`Map ${revision} is live now. Your ${count(many, 'change is', 'changes are')} safe here. Put them on top of the new map, look, and go live.`, { wrap: true, layout: wide }), ...(goLive.error ? [bad(goLive.error)] : []),
+  if (goLive.overtaken) return window([ui.heading('Somebody else went live first'), ui.text(`Map ${revision} is live now. Your ${count(many, 'change is', 'changes are')} safe here. Put ${many === 1 ? 'it' : 'them'} on top of the new map, look, and go live.`, { wrap: true, layout: wide }), ...(goLive.error ? [bad(goLive.error)] : []),
     ui.button({ id: 'map.publish.top', label: goLive.working ?? 'Put mine on top', tone: 'success', size: 'lg', layout: wide, disabled: goLive.working !== null, onPress: () => { void goLive.putOnTop(); } }), throwAway(screen)]);
   goLive.look(); const gate = goLive.words(), { harmed } = goLive, wrong = goLive.wrong?.length ?? 0, shown = harmed.length > 0 ? 3 : 4, waits = goLive.sure && gate.open;
   return window([
