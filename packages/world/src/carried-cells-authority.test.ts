@@ -49,7 +49,7 @@ function fixture(cells: readonly FixtureCellRow[], options: { protocol?: number;
   };
   const api = authority([
     'inventoryContainerCapacity', 'accessibleInventoryContainerCapacity', 'equippedInventoryCapacity', 'deepPocketsRank', 'playerSkillRanks', 'carriedInventoryFor',
-    'carriedAmmunitionRows', 'expeditionPreparationFor', 'behaviourItemSnapshot', 'selectedBehaviourItem', 'equipmentBehaviourItem',
+    'carriedAmmunitionRows', 'quiverAmmunition', 'expeditionPreparationFor', 'behaviourItemSnapshot', 'selectedBehaviourItem', 'equipmentBehaviourItem',
     'requireInventoryProtocol', 'requirePersistentInventoryAvailable', 'rogueRunForIdentity', ...PLAYER_CELL_HELPER_NAMES,
   ], {
     ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => content,

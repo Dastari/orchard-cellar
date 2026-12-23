@@ -20,7 +20,7 @@ it('actual private view reads only caller equipment and reflects breakage away f
   const call=declaration.declarationList.declarations[0]!.initializer as ts.CallExpression;
   const dependencies={...sim,...playerCellDependencies,runtimeQuestGraph,contentRegistry:()=>registry,residenceFurnishingFor:()=>{throw new Error('unexpected home scan');},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY};
   // Readiness reads carried cells as the bow does (BUG-068): the same capacity helpers run here.
-  const helpers=['inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','playerSkillRanks','carriedInventoryFor','expeditionPreparationFor'];
+  const helpers=['inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','playerSkillRanks','carriedInventoryFor','quiverAmmunition','expeditionPreparationFor'];
   const code=ts.transpile(helpers.map(fn).join(';\n')+';return '+call.arguments[2]!.getText(source)+';',{target:ts.ScriptTarget.ES2022});
   const view=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown)=>Array<{currentValue?:bigint}>;
   expect(view(ctx).map(row=>row.currentValue)).toEqual([1n,1n]);expect(lookup).toHaveBeenCalledExactlyOnceWith(owner);

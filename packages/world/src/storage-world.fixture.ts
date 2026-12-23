@@ -86,6 +86,7 @@ export function storageWorld({ ship = false, aboard = ship }: { readonly ship?: 
     'stashOverflow', 'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'putInventoryCell', 'writeInventorySlot', 'selectedInventorySlot',
     'hotbarAndBackpackCells', 'carriedCellsInSlotOrder', 'removePlayerCarriedItem', 'removePlayerBuildItem', 'carriedPickupContainer', 'insertPlayerCarriedItem',
     'setTradeOfferItem', 'insertEscrowStacksIntoInventory', 'tradeStack', 'tradeOfferId', 'carriedPlaceableFor',
+    'carriedInventoryFor', 'carriedAmmunitionRows', 'quiverAmmunition', 'spendAmmunition',
     'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
   ], {
     ...sim, ...cells, ...filled, ownHold, SenderError: Error, contentRegistry: () => registry, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest,

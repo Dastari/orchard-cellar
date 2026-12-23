@@ -174,6 +174,12 @@ export type ItemSalePremium = 'estate_vintage';
 export interface ItemHolds extends GoodsRule {
   /** Only for a pouch. The places of something that stands in the world belong to its object. */
   readonly places?: number;
+  /** How many places lie side by side in the window of a pouch, and how many rows show before it scrolls. Missing: what
+   * suits the number of places. */
+  readonly columns?: number;
+  readonly rows?: number;
+  /** What it takes, in a few words for the player, such as "Arrows, bolts". Missing: made from the tags. */
+  readonly words?: string;
 }
 
 export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefinitionId> {
@@ -608,6 +614,9 @@ function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
   if (takes?.length === 0) fail('invalid_type', '$.holds.takes', 'a container that takes nothing is of no use');
   return {
     ...(source.places === undefined ? {} : { places: integer(source.places, '$.holds.places', 1, MAX_CONTAINER_CAPACITY) }),
+    ...(source.columns === undefined ? {} : { columns: integer(source.columns, '$.holds.columns', 1, 10) }),
+    ...(source.rows === undefined ? {} : { rows: integer(source.rows, '$.holds.rows', 1, 12) }),
+    ...(source.words === undefined ? {} : { words: stringValue(source.words, '$.holds.words') }),
     ...(takes === undefined ? {} : { takes }),
     ...(refuses === undefined ? {} : { refuses }),
   };
@@ -667,8 +676,10 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   }
   const holds = source.holds === undefined ? undefined : parseItemHolds(record(source.holds, '$.holds'));
   if (holds !== undefined && containerSize === undefined) fail('invalid_type', '$.holds', 'only a container holds things');
-  if (holds?.places !== undefined && containerSize !== 'small') {
-    fail('invalid_type', '$.holds.places', 'the places of a container that stands in the world belong to its object');
+  if (containerSize !== 'small') {
+    for (const field of ['places', 'columns', 'rows'] as const) {
+      if (holds?.[field] !== undefined) fail('invalid_type', `$.holds.${field}`, 'the places of a container that stands in the world belong to its object');
+    }
   }
   const onUse = source.onUse === undefined ? [] : array(source.onUse, '$.onUse')
     .map((entry, index) => parseInteractionDefinition({

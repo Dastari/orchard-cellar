@@ -1,4 +1,4 @@
-import { BASE_BACKPACK_CAPACITY, accessibleBackpackCapacity, pocketedBagCapacity, runtimeItemInventoryCapacity, type ContentRegistry, type PlayerContainerCellRef } from '@orchard/sim';
+import { BASE_BACKPACK_CAPACITY, accessibleBackpackCapacity, pocketedBagCapacity, runtimeItemContainerSize, runtimeItemInventoryCapacity, type ContentRegistry, type PlayerContainerCellRef } from '@orchard/sim';
 import { BACKPACK_EQUIPMENT_INDEX, isAccessibleCarriedCell } from '@orchard/ui';
 
 /** The equipped bag's authored capacity: the base 8 with no bag, a retired bag or a bag without an authored capacity.
@@ -30,4 +30,15 @@ export function reachableCarriedRows<T extends PlayerContainerCellRef & { readon
   const all = [...rows];
   const capacity = clientBackpackSlotCapacity(registry, equippedBackpackRow(all), debugBackpackSlots, deepPockets);
   return all.filter(row => isAccessibleCarriedCell(row, capacity));
+}
+
+/** The stacks a bow may shoot from: the loose ones within reach and what lies in the quivers worn or within reach, as in
+ * the world (`quiverAmmunition`). */
+export function ammunitionInReach<T extends PlayerContainerCellRef & { readonly itemKind: string; readonly quantity: number; readonly contents?: bigint | undefined }>(
+  registry: ContentRegistry, rows: Iterable<T>, filled: { get(contents: bigint): readonly { readonly itemKind: string; readonly quantity: number }[] | undefined } | undefined,
+  debugBackpackSlots = 0, deepPockets = 0,
+): readonly { readonly itemKind: string; readonly quantity: number }[] {
+  const all = [...rows], loose = reachableCarriedRows(registry, all, debugBackpackSlots, deepPockets);
+  return [...loose, ...[...all.filter(row => row.container === 'equipment'), ...loose].flatMap(row => (
+    row.contents === undefined || runtimeItemContainerSize(registry, row.itemKind) !== 'small' ? [] : filled?.get(row.contents) ?? []))];
 }

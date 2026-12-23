@@ -64,7 +64,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s58": {"type":"literal","value":"small"},
     "s59": {"type":"literal","value":"large"},
     "s60": {"type":"literal","value":"vehicle"},
-    "s61": {"type":"object","fields":{"places":{"schema":"s9","optional":true,"help":"Only for a pouch. The places of something that stands in the world belong to its object."},"takes":{"schema":"s10","optional":true,"help":"Any one of these is enough. Missing: everything that is not refused."},"refuses":{"schema":"s10","optional":true}}},
+    "s61": {"type":"object","fields":{"places":{"schema":"s9","optional":true,"help":"Only for a pouch. The places of something that stands in the world belong to its object."},"columns":{"schema":"s9","optional":true,"help":"How many places lie side by side in the window of a pouch, and how many rows show before it scrolls. Missing: what\nsuits the number of places."},"rows":{"schema":"s9","optional":true},"words":{"schema":"s1","optional":true,"help":"What it takes, in a few words for the player, such as \"Arrows, bolts\". Missing: made from the tags."},"takes":{"schema":"s10","optional":true,"help":"Any one of these is enough. Missing: everything that is not refused."},"refuses":{"schema":"s10","optional":true}}},
     "s62": {"type":"boolean"},
     "s63": {"type":"object","fields":{"max":{"schema":"s9"},"repairMaterial":{"schema":"s64"},"repairCost":{"schema":"s9"}}},
     "s64": {"type":"string","reference":"item"},

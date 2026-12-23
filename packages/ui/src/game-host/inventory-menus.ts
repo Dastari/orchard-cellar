@@ -103,8 +103,19 @@ export interface InventoryMenuAuthority {
 class MenuSlotController extends UiSlotController {
   mode: 'Stack' | 'Split' | 'Move' | 'Open' = 'Stack';
 
+  private tapped: UiInventorySlotRef | null = null;
+
   override pointer(event: UiElementPointer, ref: UiInventorySlotRef): boolean {
     if (event.pointerType !== 'touch' || this.mode === 'Stack') return super.pointer(event, ref);
+    if (this.mode === 'Open' && this.gestures.source.cursor() === null) {
+      // A tap opens a pouch and leaves every other stack as it is.
+      if (event.type === 'down') { this.tapped = ref; event.capture(); return true; }
+      if (event.type === 'move') return true;
+      const at = this.tapped, over = this.slotElementAt(event.point)?.props['binding'] as UiInventorySlotRef | undefined;
+      this.tapped = null; event.release();
+      if (event.type === 'up' && at && over?.container === at.container && over.index === at.index) this.gestures.authority.open?.(at);
+      return true;
+    }
     return super.pointer({ ...event, button: this.mode === 'Split' ? 2 : 0, shiftKey: this.mode === 'Move' }, ref);
   }
 }

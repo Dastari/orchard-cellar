@@ -208,6 +208,30 @@ export function settlePouches(
   return next;
 }
 
+/** One kind of goods in the pouches among `rows`, pouch by pouch: what somebody can use up without opening them, such as
+ * the arrows for a bow. */
+export function pouchGoods<Row extends { readonly itemKind: string; readonly contents?: bigint | undefined }>(
+  db: Pick<SightDb, 'placeable_container_cell'>, registry: ContentRegistry, rows: Iterable<Row>, itemKind: string,
+): { readonly pouch: Row; readonly cell: PlaceableCellRow }[] {
+  const goods: { readonly pouch: Row; readonly cell: PlaceableCellRow }[] = [];
+  for (const pouch of rows) {
+    if (pouch.contents === undefined || runtimeItemContainerSize(registry, pouch.itemKind) !== 'small') continue;
+    const cells = [...db.placeable_container_cell.by_placeable.filter(pouch.contents)].sort((left, right) => left.index - right.index);
+    for (const cell of cells) if (cell.itemKind === itemKind && cell.quantity > 0) goods.push({ pouch, cell });
+  }
+  return goods;
+}
+
+/** Uses up some of the goods in a pouch. True when that was the last of them: then the number is gone, and the caller
+ * takes it off the pouch. */
+export function useFromPouch(db: Pick<Db, 'container' | 'placeable_container_cell'>, cell: PlaceableCellRow, quantity: number): boolean {
+  if (quantity > cell.quantity) fail('insufficient_items');
+  putPlaceableCell(db, cell.placeableId, cell.index, quantity === cell.quantity ? null : { ...cell, quantity: cell.quantity - quantity });
+  if (placeableCellRows(db, cell.placeableId).length > 0) return false;
+  endContainer(db, cell.placeableId);
+  return true;
+}
+
 // --- holds ---
 
 type HoldDb = Pick<Db, 'ship_hold' | 'container' | 'placeable_container_cell' | 'inventory_overflow' | 'inventory_overflow_retry'>;
@@ -382,7 +406,7 @@ export function* cellsInside(
 type Filled = { readonly contents: bigint | undefined };
 interface Listed<Key, Row> { filter(key: Key): Iterable<Row> }
 /** The tables a player's own containers are found in. Views read them, so this asks for no more than finding. */
-interface SightDb {
+export interface SightDb {
   readonly placeable_container_cell: { readonly by_placeable: Listed<bigint, PlaceableCellRow> };
   readonly player_container_cell: { readonly by_identity: Listed<Identity, Filled> };
   readonly inventory_overflow: { readonly by_identity: Listed<Identity, Filled> };

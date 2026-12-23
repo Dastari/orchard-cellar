@@ -61,7 +61,7 @@ import {
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
 import {
-  containerClaims, filledCellsInSight, loadPouch, packObject, pouchPlace, readHoldCells, settlePouches, stowInWagon, takeFromWagon,
+  containerClaims, filledCellsInSight, loadPouch, packObject, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
@@ -960,6 +960,33 @@ function carriedAmmunitionRows(ctx: CarriedInventoryReadContext, identity: World
   const { cells, backpackCapacity } = carriedInventoryFor(ctx, identity);
   return cells.filter(row => row.itemKind === itemKind && row.quantity > 0 && isAccessibleCarriedCell(row, backpackCapacity))
     .sort((left, right) => left.container === right.container ? left.index - right.index : left.container === 'hotbar' ? -1 : 1);
+}
+
+/** The ammunition in the quivers within reach: worn first, then on the hotbar and in the backpack. A bow takes it when
+ * no loose arrows are left, so the arrows picked up on the way are used before the quiver is emptied. */
+function quiverAmmunition(ctx: CarriedInventoryReadContext & { readonly db: Pick<SightDb, 'placeable_container_cell'> }, identity: WorldReducerContext['sender'], itemKind: string) {
+  const { cells, backpackCapacity } = carriedInventoryFor(ctx, identity);
+  const reach = ['equipment', 'hotbar', 'backpack'];
+  return pouchGoods(ctx.db, contentRegistry(ctx), cells
+    .filter(row => row.container === 'equipment' || isAccessibleCarriedCell(row, backpackCapacity))
+    .sort((left, right) => reach.indexOf(left.container) - reach.indexOf(right.container) || left.index - right.index), itemKind);
+}
+
+/** Takes shot ammunition from the loose stacks and then from the quivers. */
+function spendAmmunition(ctx: WorldReducerContext, itemKind: string, amount: number): void {
+  let owed = amount;
+  for (const arrow of carriedAmmunitionRows(ctx, ctx.sender, itemKind)) {
+    const used = Math.min(owed, arrow.quantity);
+    if (used === 0) return;
+    putInventoryCell(ctx, { ...arrow, itemKind: arrow.quantity === used ? 'empty' : itemKind, quantity: arrow.quantity - used });
+    owed -= used;
+  }
+  for (const { pouch, cell } of quiverAmmunition(ctx, ctx.sender, itemKind)) {
+    const used = Math.min(owed, cell.quantity);
+    if (used === 0) return;
+    if (withSenderErrors(() => useFromPouch(ctx.db, cell, used))) putInventoryCell(ctx, { ...pouch, contents: undefined });
+    owed -= used;
+  }
 }
 
 function facingTile(x: number, y: number, facing: string): { readonly tileX: number; readonly tileY: number } {
@@ -5865,9 +5892,9 @@ function residenceFurnishingFor(ctx:ContentReadContext & {readonly db:{
       .filter(row=>resolvePlaceableObject(contentRegistry(ctx),row).stateJsonValid));
 }
 
-function expeditionPreparationFor(ctx:CarriedInventoryReadContext,identity:WorldReducerContext['sender']){
+function expeditionPreparationFor(ctx:Parameters<typeof quiverAmmunition>[0],identity:WorldReducerContext['sender']){
   const carried=carriedInventoryFor(ctx,identity);
-  return hearthExpeditionPreparation(contentRegistry(ctx),carried.cells,carried.backpackCapacity);
+  return hearthExpeditionPreparation(contentRegistry(ctx),carried.cells,carried.backpackCapacity,itemKind=>quiverAmmunition(ctx,identity,itemKind).reduce((sum,{cell})=>sum+cell.quantity,0));
 }
 
 /** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
@@ -26185,7 +26212,8 @@ function applyBowBeginLifecycle(ctx: WorldReducerContext, mutate = true): void {
     throw new SenderError('weapon_damage_not_authored');
   }
   requireUsableTool(ctx, selected);
-  const hasArrow = carriedAmmunitionRows(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0;
+  const hasArrow = carriedAmmunitionRows(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0
+    || quiverAmmunition(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0;
   if (!hasArrow && rogueRunForIdentity(ctx, ctx.sender) === null) throw new SenderError('out_of_arrows');
   const vigour = runtimeVigourDefinition(registry, selected.itemKind);
   if (vigour === null) throw new SenderError('tool_vigour_not_authored');
@@ -26298,7 +26326,8 @@ function applyBowFireLifecycle(
     requireUsableTool(ctx, selected);
     const rogueRun = rogueRunForIdentity(ctx, ctx.sender);
     const arrows = carriedAmmunitionRows(ctx, ctx.sender, ranged.ammunitionItemKind);
-    if (arrows.length === 0 && rogueRun === null) throw new SenderError('out_of_arrows');
+    const quivers = quiverAmmunition(ctx, ctx.sender, ranged.ammunitionItemKind);
+    if (arrows.length === 0 && quivers.length === 0 && rogueRun === null) throw new SenderError('out_of_arrows');
     const charge = ctx.db.bow_charge.identity.find(ctx.sender);
     if (charge === null || charge.itemKind !== selected.itemKind) throw new SenderError('bow_not_charged');
     const vigour = runtimeVigourDefinition(registry, selected.itemKind);
@@ -26318,7 +26347,7 @@ function applyBowFireLifecycle(
     const drawCostCenti = bowChargeVigourCostCenti(authoritativeChargeMs, vigour.costCenti);
     const volley = resolveBowVolley({
       chargeMs: authoritativeChargeMs, skills,
-      ammunition: rogueRun === null ? arrows.reduce((total, row) => total + row.quantity, 0) : 3,
+      ammunition: rogueRun === null ? [...arrows, ...quivers.map(({ cell }) => cell)].reduce((total, row) => total + row.quantity, 0) : 3,
       affordsMultishot: skills.multishot
         && previewPlayerStats(ctx, ctx.sender, clock.authorityTick, true).vigourCenti >= resolveModifierTarget(
           'toolVigourCost', Math.ceil(drawCostCenti * MULTISHOT_VIGOUR_PERCENT / 100),
@@ -26350,17 +26379,7 @@ function applyBowFireLifecycle(
     clearBowCharge(ctx, ctx.sender, true);
     if (rogueRun === null) {
       wearInventoryTool(ctx, selected);
-      let owed = volley.ammunition;
-      for (const arrow of arrows) {
-        const used = Math.min(owed, arrow.quantity);
-        if (used === 0) break;
-        putInventoryCell(ctx, {
-          ...arrow,
-          itemKind: arrow.quantity === used ? 'empty' : ranged.ammunitionItemKind,
-          quantity: arrow.quantity - used,
-        });
-        owed -= used;
-      }
+      spendAmmunition(ctx, ranged.ammunitionItemKind, volley.ammunition);
     }
     const origin = bowProjectileOrigin(position, aim, mount !== undefined);
     const { x, y } = origin;

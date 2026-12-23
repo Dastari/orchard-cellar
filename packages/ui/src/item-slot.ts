@@ -1,4 +1,4 @@
-import type { ContainerSnapshot, ItemContainerContentResolver, ItemStack, SlotRestriction } from '@orchard/sim';
+import type { ContainerSnapshot, GoodsRule, ItemContainerContentResolver, ItemStack, SlotRestriction } from '@orchard/sim';
 import { EQUIPMENT_SLOT_COUNT, EQUIPMENT_SLOT_RESTRICTIONS as SHARED_EQUIPMENT_SLOT_RESTRICTIONS } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, slotAcceptsItem } from '@orchard/sim/item-containers';
 import type { UiRect } from './geometry.js';
@@ -38,6 +38,8 @@ export class ItemSlot {
   }
 
   restriction?: SlotRestriction;
+  /** The goods its container takes: those of the open pouch. */
+  goods?: GoodsRule;
 
   get bounds(): UiRect { return this.node.bounds; }
   get enabled(): boolean { return this.node.enabled; }
@@ -54,11 +56,11 @@ export class ItemSlot {
     if (!this.enabled) return false;
     // The rule reads the slot's index, capacity and restriction, not its contents; the one-slot container is kept
     // until the restriction changes, so a check allocates nothing.
-    if (this.acceptContainer === null || this.acceptContainerRestriction !== this.restriction) {
+    if (this.acceptContainer === null || this.acceptContainerRestriction !== this.restriction || this.acceptContainer.goods !== this.goods) {
       this.acceptContainerRestriction = this.restriction;
       this.acceptContainer = {
         id: this.containerId, capacity: this.index + 1, slots: [],
-        ...(this.restriction ? { restrictions: { [this.index]: this.restriction } } : {}),
+        ...(this.restriction ? { restrictions: { [this.index]: this.restriction } } : {}), ...(this.goods ? { goods: this.goods } : {}),
       };
     }
     return slotAcceptsItem(this.acceptContainer, this.index, itemKind, this.contentResolver);

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import * as sim from '@orchard/sim';
 import { FREIGHT_PLACES, type Car } from '@orchard/sim/railway';
 import { CONTAINER_NUMBER_BASE, filledCellsInSight, stowInWagon, takeFromWagon } from './filled-containers.js';
 import { alice, BOAT, bob, CHEST, row, storageWorld, type Row, type Stack, type StorageWorld } from './storage-world.fixture.js';
@@ -88,6 +89,18 @@ describe('a pouch', () => {
     w.call(bob, 'moveOpenMenuItem', move('pouch:chest:0', 0, 'hotbar', 0, 20));
     expect([w.goods(), w.faults()]).toEqual([['arrowx20', 'quiver_hunterx1'], []]);
   });
+  it('gives its arrows to a bow, the loose ones first, and loses its number with the last', () => {
+    const w = storageWorld(); w.give(alice, 'hotbar', 1, arrows(2)); w.give(alice, 'crafting', 0, arrows(9));
+    w.give(alice, 'equipment', sim.EQUIPMENT_SLOTS.find(({ id }) => id === 'off_hand')!.index, w.filled('quiver_hunter', 900n, [arrows(3), { itemKind: 'arrow', quantity: 1 }]));
+    w.give(alice, 'backpack', 2, w.filled('quiver_basket', 901n, [arrows(5)])); w.give(alice, 'backpack', 90, w.filled('quiver_basket', 902n, [arrows(7)]));
+    w.call(alice, 'spendAmmunition', 'arrow', 3);
+    expect([inside(w, 900n), inside(w, 901n), w.faults()]).toEqual([['0:arrowx2', '1:arrowx1'], ['0:arrowx5'], []]);
+    w.call(alice, 'spendAmmunition', 'arrow', 4);
+    // The worn quiver is empty and an ordinary item again. One past the end of the bag is out of reach.
+    expect([inside(w, 901n), w.goods(), w.faults()]).toEqual([['0:arrowx4'],
+      ['arrowx4', 'arrowx7', 'arrowx9', 'quiver_basketx1#901', 'quiver_basketx1#902', 'quiver_hunterx1'], []]);
+  });
+
   it('that has moved away in the meantime is not filled by mistake', () => {
     const w = storageWorld(); w.open(alice, CHEST); w.open(bob, CHEST);
     w.put(CHEST, 0, w.filled('quiver_hunter', 1n, [arrows(20)])); w.give(bob, 'hotbar', 0, arrows(5));

@@ -20695,6 +20695,8 @@
     "containerSize": "small",
     "holds": {
       "places": 4,
+      "columns": 2,
+      "words": "Arrows, bolts",
       "takes": [
         "ammo.arrow",
         "ammo.bolt"
@@ -20742,6 +20744,8 @@
     "containerSize": "small",
     "holds": {
       "places": 8,
+      "columns": 4,
+      "words": "Arrows, bolts",
       "takes": [
         "ammo.arrow",
         "ammo.bolt"
@@ -20781,6 +20785,8 @@
     "containerSize": "small",
     "holds": {
       "places": 6,
+      "columns": 3,
+      "words": "Arrows, bolts",
       "takes": [
         "ammo.arrow",
         "ammo.bolt"

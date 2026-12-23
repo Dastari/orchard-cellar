@@ -75,6 +75,7 @@
     "./character-animation": "./src/character-animation.ts",
     "./content/runtime": "./src/content/runtime.ts",
     "./item-containers": "./src/item-containers.ts",
+    "./container-sizes": "./src/container-sizes.ts",
     "./mining": "./src/mining.ts",
     "./npc": "./src/npc.ts",
     "./account-characters": "./src/account-characters.ts",
