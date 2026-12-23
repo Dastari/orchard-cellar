@@ -15,7 +15,10 @@ export interface WallSquareInput {
   readonly y0: number;
   /** Height of a map tile, 0..15. */
   readonly level: (x: number, y: number) => number;
-  /** Rock of a map tile, a name of `STYLES`; where lands meet, how much of the tile belongs to each. */
+  /**
+   * Rock of a map tile, a name of `STYLES`; where lands meet, how much of the tile belongs to each.
+   * On a map with several lands give the shares for EVERY tile, those of one land too (`meetLands(...).mix` does): a bare name counts as a land of that name, and `layers` is not `green`.
+   */
   readonly kind: (x: number, y: number) => string | readonly MeetingLand[];
   /** Every stair up to 12 tiles round the square. */
   readonly stairs?: readonly WallStair[];
