@@ -31,7 +31,7 @@ export interface OidcSession {
   readonly issuer: string;
 }
 
-interface OidcPending {
+export interface OidcPending {
   readonly state: string;
   readonly nonce: string;
   readonly verifier: string;
@@ -97,13 +97,12 @@ function randomValue(bytes = 32): string {
   return encodeBase64Url(value);
 }
 
+export function newOidcPending(prefix: string, redirectUri: string): OidcPending {
+  return { state: `${prefix}${randomValue()}`, nonce: randomValue(), verifier: randomValue(48), redirectUri };
+}
+
 function createPending(storage: StorageLike, popup: boolean): OidcPending {
-  const pending: OidcPending = {
-    state: `${popup ? POPUP_STATE_PREFIX : ''}${randomValue()}`,
-    nonce: randomValue(),
-    verifier: randomValue(48),
-    redirectUri: oidcRedirectUri(),
-  };
+  const pending = newOidcPending(popup ? POPUP_STATE_PREFIX : '', oidcRedirectUri());
   storage.setItem(PENDING_KEY, JSON.stringify(pending));
   return pending;
 }
@@ -177,7 +176,7 @@ async function sessionForToken(
   };
 }
 
-function readRawSession(storage = browserSessionStorage()): OidcSession | null {
+export function readRawSession(storage = browserSessionStorage()): OidcSession | null {
   if (!storage) return null;
   try {
     const parsed = JSON.parse(storage.getItem(SESSION_KEY) ?? 'null') as Partial<OidcSession> | null;
@@ -193,13 +192,19 @@ function readRawSession(storage = browserSessionStorage()): OidcSession | null {
   }
 }
 
-function writeSession(session: OidcSession, storage = browserSessionStorage()): void {
+export function writeSession(session: OidcSession, storage = browserSessionStorage()): void {
   storage?.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
 export function readOidcSession(storage = browserSessionStorage(), now = Date.now()): OidcSession | null {
   const session = readRawSession(storage);
   return session !== null && session.expiresAt > now + EXPIRY_SKEW_MS ? session : null;
+}
+
+/** The address this account signs in with, for a form that asks for it again. */
+export function oidcAccountEmail(session: OidcSession): string | undefined {
+  const email = decodeJwtClaims(session.idToken)?.email;
+  return typeof email === 'string' && email !== '' ? email : undefined;
 }
 
 /** Accept only a still-valid session from another same-origin tab. Refresh
@@ -330,7 +335,7 @@ export function oidcEntryEndpoint(authorizationEndpoint: string, intent: OidcEnt
   return url;
 }
 
-async function authorizationUrl(pending: OidcPending, intent: OidcEntryIntent): Promise<URL> {
+export async function authorizationUrl(pending: OidcPending, intent: OidcEntryIntent, silent = false): Promise<URL> {
   const discovery = await oidcDiscovery();
   const url = oidcEntryEndpoint(discovery.authorization_endpoint, intent);
   const parameters = new URLSearchParams({
@@ -344,6 +349,7 @@ async function authorizationUrl(pending: OidcPending, intent: OidcEntryIntent): 
     code_challenge_method: 'S256',
   });
   if (intent === 'register') parameters.set('prompt', 'create');
+  if (silent) parameters.set('prompt', 'none');
   url.search = parameters.toString();
   return url;
 }
@@ -485,18 +491,31 @@ export function hasOidcCallback(search = location.search): boolean {
   return parameters.has('code') || parameters.has('error');
 }
 
+/** Whether the answer in the address belongs to a question this tab has asked. The button in a letter opens a tab that
+ * never asked anything: the account server has signed the player in there, but its answer is for the tab with the card. */
+export function oidcCallbackIsOurs(search = location.search, storage = browserSessionStorage()): boolean {
+  const state = new URLSearchParams(search).get('state');
+  if (state === null || storage === null) return false;
+  try { return (JSON.parse(storage.getItem(PENDING_KEY) ?? 'null') as Partial<OidcPending> | null)?.state === state; } catch { return false; }
+}
+
 export async function completeOidcCallback(
   search = location.search,
   storage = browserSessionStorage(),
 ): Promise<OidcSession> {
   if (!oidcConfigured || !storage) throw new Error('Account login is not configured.');
-  const parameters = new URLSearchParams(search);
-  if (parameters.has('error')) throw new Error('Login was cancelled or rejected.');
-  const code = parameters.get('code');
-  const state = parameters.get('state');
+  if (new URLSearchParams(search).has('error')) throw new Error('Login was cancelled or rejected.');
   let pending: OidcPending | null;
   try { pending = JSON.parse(storage.getItem(PENDING_KEY) ?? 'null') as OidcPending | null; } catch { pending = null; }
   storage.removeItem(PENDING_KEY);
+  const session = await exchangeOidcCode(search, pending);
+  writeSession(session, storage);
+  return session;
+}
+
+/** Checks that the answer belongs to this very request and trades its code for the account's tokens. */
+export async function exchangeOidcCode(search: string, pending: OidcPending | null): Promise<OidcSession> {
+  const parameters = new URLSearchParams(search), code = parameters.get('code'), state = parameters.get('state');
   if (!code || !state || !pending || state !== pending.state || !pending.verifier || !pending.nonce) {
     throw new Error('The login response did not match the request. Please try again.');
   }
@@ -509,14 +528,17 @@ export async function completeOidcCallback(
     code_verifier: pending.verifier,
   }));
   if (typeof result.id_token !== 'string') throw new Error('The account service did not return an identity token.');
-  const session = await sessionForToken(
+  return sessionForToken(
     result.id_token,
     typeof result.refresh_token === 'string' ? result.refresh_token : null,
     pending.nonce,
   );
-  writeSession(session, storage);
-  return session;
 }
+
+/** Asks the account server for a new session without the player, while its own cookie still knows them. */
+type OidcRenewal = () => Promise<OidcSession | null>;
+let renewal: OidcRenewal | null = null;
+export function setOidcRenewal(renew: OidcRenewal | null): void { renewal = renew; }
 
 const sessionRefreshes = new WeakMap<StorageLike, Promise<OidcSession | null>>();
 
@@ -537,7 +559,7 @@ async function refreshOidcSession(storage: StorageLike): Promise<OidcSession | n
   const expired = readRawSession(storage);
   if (!oidcConfigured || !storage || !expired?.refreshToken) {
     clearOidcSession(storage);
-    return null;
+    return expired === null ? null : renewed(expired, storage);
   }
   let recoverySession = expired;
   const stillCurrent = (): boolean => {
@@ -572,8 +594,17 @@ async function refreshOidcSession(storage: StorageLike): Promise<OidcSession | n
     if (!stillCurrent()) return readOidcSession(storage);
     if (error instanceof OidcSessionRecoveryError) throw error;
     clearOidcSession(storage);
-    return null;
+    return renewed(expired, storage);
   }
+}
+
+/** The tab's own tokens are at their end. Whoever chose to stay signed in goes on, but only as the same account: another
+ * one that has signed in meanwhile must not take over a running game. */
+async function renewed(expired: OidcSession, storage: StorageLike): Promise<OidcSession | null> {
+  const session = await renewal?.() ?? null;
+  if (session === null || session.subject !== expired.subject || session.issuer !== expired.issuer) return null;
+  writeSession(session, storage);
+  return session;
 }
 
 export async function signOutOidc(storage = browserSessionStorage()): Promise<void> {

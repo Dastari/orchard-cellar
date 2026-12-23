@@ -8,7 +8,7 @@ import { uiFixed } from '../layout/box.js';
 import { UiElement, type UiElementKey } from '../runtime/element.js';
 import { UiRoot } from '../runtime/root.js';
 import { UiTextBridge } from '../runtime/text-bridge.js';
-import { textPens } from './brush.js';
+import { campCanvas, textPens, type CampCanvas } from './brush.js';
 import type { CampArt } from './figure.js';
 import { fieldText } from './parts.js';
 import type { CampPictures } from './pictures.js';
@@ -48,14 +48,23 @@ export function campSize(cssWidth: number, cssHeight: number, dpr: number): Camp
 type PagePointer = Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId' | 'button' | 'pointerType' | 'isPrimary' | 'shiftKey'>;
 type Kind = 'press' | 'write' | 'slot';
 interface Part { readonly id: string; readonly kind: Kind; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly disabled: boolean; readonly press?: CampPress; readonly write?: CampWriting; readonly slot?: CampSlot }
+/** How long one screen takes to become the next. */
+export const FADE_MS = 420;
 const BLINK = 530, TURN = 26, SLOT = { width: 28, height: 31 };
 const nothing = (): void => undefined;
+function copyOf(canvas: HTMLCanvasElement): CampCanvas {
+  const copy = campCanvas(canvas.width, canvas.height);
+  copy.context.drawImage(canvas, 0, 0);
+  return copy.canvas;
+}
 const slotKey = (slot: CampSlot): string => `${slot.stack?.itemKind ?? ''}:${slot.stack?.quantity ?? ''}:${slot.placeholder ?? ''}`;
 
 export class CampHost {
   readonly root: UiRoot;
   readonly scene: CampScene;
   frame = 0;
+  /** One screen becomes the next instead of jumping: only where the canvas keeps what was drawn before. */
+  fade = false;
   private wrote = false;
   private size: CampSize = { width: 1280, height: 720, density: 1 };
   private screen: CampScreen | null = null;
@@ -66,6 +75,9 @@ export class CampHost {
   private readonly dummy: CanvasRenderingContext2D;
   private readonly stopDetail: () => void;
   private revision = pixelTextRevision();
+  /** What was on the canvas when another screen came: it fades away over the new one. */
+  private leaving: { readonly picture: CampCanvas; readonly since: number } | null = null;
+  private painted = '';
   constructor(private readonly options: CampHostOptions) {
     this.root = new UiRoot({ scale: 2, label: 'Orchard & Cellar', onInvalidate: options.onInvalidate, reducedMotion: options.reducedMotion });
     this.scene = new CampScene(options.pictures, options.art);
@@ -127,7 +139,18 @@ export class CampHost {
     // the kit's own letters (on item slots) follow the same screen pixels
     if (this.revision !== pixelTextRevision()) this.revision = pixelTextRevision();
     setPixelTextDensity(2, this.size.density); this.root.art = this.options.kitArt?.();
+    const next = this.screen?.name ?? '';
+    if (next !== this.painted) {
+      // the camp is the same picture before and after, so only what stands in it is seen to change
+      if (this.painted !== '' && this.fade && !this.root.reducedMotion) this.leaving = { picture: copyOf(context.canvas), since: now };
+      this.painted = next;
+    }
     this.root.draw(context, now, false);
+    if (this.leaving === null) return;
+    const rest = 1 - (now - this.leaving.since) / FADE_MS, { width, height } = context.canvas;
+    if (rest <= 0 || this.leaving.picture.width !== width || this.leaving.picture.height !== height) { this.leaving = null; return; }
+    context.save(); context.setTransform(1, 0, 0, 1, 0, 0); context.globalAlpha = rest * rest * (3 - 2 * rest); context.drawImage(this.leaving.picture, 0, 0); context.restore();
+    this.root.invalidate();
   }
   /** The next of the camp's pictures. */
   tick(): void { if (this.root.reducedMotion) { if (this.writing) this.root.invalidate(); return; } this.frame += 1; this.root.invalidate(); }

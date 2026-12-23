@@ -13,9 +13,6 @@ const ADDRESSES = {
   'flat-dawn': () => new URL('./pictures/flat-dawn.png', import.meta.url).href,
   'flat-low': () => new URL('./pictures/flat-low.png', import.meta.url).href,
   moving: () => new URL('./pictures/moving.png', import.meta.url).href,
-  'signin-wide': () => new URL('./pictures/signin-wide.png', import.meta.url).href,
-  'signin-tall': () => new URL('./pictures/signin-tall.png', import.meta.url).href,
-  'signin-low': () => new URL('./pictures/signin-low.png', import.meta.url).href,
   wordmark: () => new URL('./pictures/wordmark.png', import.meta.url).href,
 } as const;
 export type CampPictureName = keyof typeof ADDRESSES;
