@@ -1,0 +1,127 @@
+import { TILE_SIZE_PIXELS } from '@orchard/sim';
+import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPicturePiece } from '@orchard/sim/terrain-pictures';
+import { groundPicturesVersion, pictureImages, terrainPictureKey } from './ground-pictures.js';
+import type { TerrainArray } from './terrain-array.js';
+import { terrainBaseDatum, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
+import type { WorldDepthItem } from './renderer.js';
+import { denseCanvas, worldDetailScale } from './world-detail.js';
+
+/**
+ * Painted cliffs (wiki: Roadmap/Cliffs). A square of 16 x 16 screen tiles may carry a finished picture of every wall, rim, stair and stone in it. While
+ * that picture is here, raised-terrain-depth.ts draws it in place of the cliff tiles, in the same painter order. Without one the square shows its tiles.
+ */
+const WALL_PAINTER = 'wall';
+export const isWallPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => painter === WALL_PAINTER;
+
+/** What a strip is, from below to above within one row: ground at the foot of a wall, the rim of the high ground, rock, steps, and what stands on the edge. */
+type WallLayer = 'foot' | 'cap' | 'face' | 'stair' | 'stand';
+const ORDER: Readonly<Record<WallLayer, number>> = { foot: 0, cap: 1, face: 2, stair: 3, stand: 4 };
+const isWallLayer = (layer: string): layer is WallLayer => Object.hasOwn(ORDER, layer);
+
+/** A part of the picture that takes one place in the painter order. Pixels are native ones of the world. */
+export interface WallStrip {
+  readonly layer: WallLayer;
+  /** The wall between this height and the one below it. */
+  readonly level: number;
+  readonly image: number;
+  readonly sourceX: number; readonly sourceY: number;
+  /** Place on the screen grid: ground on level l lies l rows further north than on the map. */
+  readonly left: number; readonly top: number; readonly width: number; readonly height: number;
+  /** The height whose people it can cover, and its place among them. */
+  readonly elevationLayer: number;
+  readonly depthPhase: NonNullable<WorldDepthItem['depthPhase']>;
+  readonly footY: number;
+  /** Breaks ties within one row of one height. */
+  readonly rank: number;
+}
+
+const tileKey = (level: number, x: number, y: number): number => (level + 128) * 256 + y * TERRAIN_PICTURE_SQUARE + x;
+interface Tile { readonly piece: TerrainPicturePiece; readonly layer: WallLayer; readonly x: number; readonly y: number; readonly underStair: boolean }
+
+/** The painter order of a picture's pieces. Exported for tests. */
+export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' | 'density' | 'pieces'>): readonly WallStrip[] {
+  const left = picture.squareX * TERRAIN_PICTURE_SQUARE, top = picture.squareY * TERRAIN_PICTURE_SQUARE, size = TILE_SIZE_PIXELS;
+  // Steps lie on the ground below them and nobody is ever behind them. Rock and rim in the same tile go below the steps, or they would cover them.
+  const stairs = new Set<number>();
+  for (const { layer, level, x, y, w, h } of picture.pieces) {
+    if (layer === 'stair') for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) stairs.add(tileKey(level, i, j));
+  }
+  const strips: WallStrip[] = [];
+  const add = ({ piece, layer, x, y, underStair }: Tile, w: number, h: number): void => {
+    const { level } = piece, high = (layer === 'cap' && !underStair) || layer === 'stand', bottom = (top + y + h) * size;
+    strips.push({ layer, level, image: piece.image ?? 0, sourceX: (piece.sheetX + x - piece.x) * size, sourceY: (piece.sheetY + y - piece.y) * size,
+      left: (left + x) * size, top: (top + y) * size, width: w * size, height: h * size,
+      elevationLayer: high ? level : level - 1,
+      depthPhase: layer === 'stand' ? 'entity' : layer === 'face' && !underStair ? 'boundary' : 'surface',
+      footY: layer === 'stand' && piece.foot !== undefined ? top * size + piece.foot * size / picture.density : bottom,
+      // The rim of a hill lies below the foot of the next wall on it. Rock leaves the place above itself to falling water.
+      rank: high || (layer === 'face' && !underStair) ? 0 : 1 + ORDER[layer] });
+  };
+  for (const piece of picture.pieces) {
+    const { layer, x, y, w, h, level } = piece;
+    if (!isWallLayer(layer)) continue;
+    if (layer === 'stand') { add({ piece, layer, x, y, underStair: false }, w, h); continue; }
+    for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w;) {
+      const underStair = layer !== 'stair' && stairs.has(tileKey(level, i, j));
+      let end = i + 1;
+      // Rock takes one light for each tile; everything else lies flat and may be one long strip.
+      if (layer !== 'face') while (end < x + w && (layer !== 'stair' && stairs.has(tileKey(level, end, j))) === underStair) end += 1;
+      add({ piece, layer, x: i, y: j, underStair }, end - i, 1);
+      i = end;
+    }
+  }
+  return strips;
+}
+
+export class PaintedWallSquare {
+  readonly strips: readonly WallStrip[];
+  readonly #caps = new Set<number>();
+  readonly #sheets: readonly HTMLCanvasElement[];
+  readonly #native: HTMLCanvasElement[] = [];
+  constructor(readonly picture: TerrainPicture, images: readonly CanvasImageSource[], private readonly createCanvas: () => HTMLCanvasElement) {
+    this.strips = wallStrips(picture);
+    for (const { layer, level, x, y, w, h } of picture.pieces) {
+      if (layer === 'cap') for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) this.#caps.add(tileKey(level, i, j));
+    }
+    this.#sheets = images.map((image, at) => this.#copy(image, picture.images[at]!.width, picture.images[at]!.height, 1));
+    for (const sheet of this.#sheets) denseCanvas(sheet, this.#density);
+  }
+  get #density(): number { return this.picture.density / TILE_SIZE_PIXELS; }
+  #copy(image: CanvasImageSource, width: number, height: number, part: number): HTMLCanvasElement {
+    const canvas = this.createCanvas(); canvas.width = width * part; canvas.height = height * part;
+    const context = canvas.getContext('2d');
+    if (context === null) throw new Error('wall_picture_surface_unavailable');
+    context.imageSmoothingEnabled = part !== 1; context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+  /** The picture holds the high ground of this tile of the square, with its rim: the game leaves out its own. */
+  hasCap(level: number, x: number, y: number): boolean { return this.#caps.has(tileKey(level, x, y)); }
+  /** The picture for a world pass: as painted, or averaged for one that shows a single pixel for each native one. */
+  sheet(context: CanvasRenderingContext2D, image: number): HTMLCanvasElement {
+    if (this.#density === 1 || worldDetailScale(context) > 1) return this.#sheets[image]!;
+    const { width, height } = this.picture.images[image]!;
+    return this.#native[image] ??= this.#copy(this.#sheets[image]!, width, height, 1 / this.#density);
+  }
+}
+
+interface Ready { readonly version: number; readonly square: PaintedWallSquare }
+/** Pictures live as long as the chunk that names them, so a moving window does not build them again. */
+const ready = new WeakMap<TerrainPicture, Ready>();
+
+/** Heights must be drawn one row a level, as the painter draws them. */
+export const wallPicturesFit = (terrain: TerrainArray): boolean => terrain.wallPictures !== undefined && terrain.wallPictures.size > 0
+  && terrainVisualProjectionRowsPerLevel(terrain) === 1 && terrainBaseDatum(terrain) === 0;
+
+/** Null while there is no picture, or while it is on its way: the square then shows its tiles. */
+export function wallPictureAt(terrain: Pick<TerrainArray, 'wallPictures'>, squareX: number, squareY: number,
+  createCanvas: () => HTMLCanvasElement = () => document.createElement('canvas')): PaintedWallSquare | null {
+  const picture = terrain.wallPictures?.get(terrainPictureKey(squareX, squareY));
+  if (picture === undefined) return null;
+  const known = ready.get(picture), version = groundPicturesVersion();
+  if (known !== undefined && known.version === version) return known.square;
+  const images = pictureImages(picture);
+  if (images === null || images === 'pending') return null;
+  const square = new PaintedWallSquare(picture, images, createCanvas);
+  ready.set(picture, { version, square });
+  return square;
+}
