@@ -90,7 +90,7 @@ function createState(context: StudioCanvasToolContext): WorldCanvasState {
     query: new CanvasTextEditor({ maxLength: 120 }),
     note: new CanvasTextEditor({ maxLength: 500 }),
     definition: new CanvasTextEditor({ maxLength: 64_000, multiline: true }),
-    pack: new CanvasTextEditor({ maxLength: 2_000_000, multiline: true }),
+    pack: new CanvasTextEditor({ maxLength: 8_000_000, multiline: true }),
     targetPlayer: new CanvasTextEditor({ maxLength: 128 }),
     spaceId,
     tileX: new CanvasTextEditor({ maxLength: 7 }),
