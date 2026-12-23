@@ -9,6 +9,9 @@ export interface WorldItemIdentity {
   readonly kind: WorldItemKind;
   order: number;
   seen: number;
+  /** How far the cover round the player is open, and since when; see player-cover.ts. */
+  opened?: number;
+  openedAt?: number;
 }
 const kinds: Readonly<Record<string, WorldItemKind>> = {
   player: WorldItemKind.Player, npc: WorldItemKind.Npc, merchant: WorldItemKind.Merchant,

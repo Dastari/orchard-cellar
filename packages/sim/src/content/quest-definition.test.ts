@@ -65,6 +65,16 @@ describe('a quest as it is written', () => {
     expect(graph.stages[0]).toMatchObject({ title: 'Q', text: 'S', need: 1, ordered: true, goals: [goals[0]] });
   });
 
+  it('sends a player to a named place, wherever that place is now', () => {
+    const go = { id: 'go', kind: 'location', label: 'Go to the bridge', place: 'place:bridge' }, quest = parseQuestDefinition(simple({}, { goals: [go] })), area = { spaceId: 0, x: 5, y: 6, radiusFixed: 7 };
+    expect(quest).toEqual(simple({}, { goals: [go] }));
+    expect(questGraphFromContent(quest, () => 1n, (id) => id === 'place:bridge' ? area : undefined).stages[0]!.goals).toEqual([{ id: 'go', kind: 'location', label: 'Go to the bridge', ...area }]);
+    expect(() => parseQuestDefinition(simple({}, { goals: [{ ...go, x: 5 }] }))).toThrow('$.stages[0].goals[0].x: is not known here');
+    const errors = (place: string) => validateContentDefinitions([...bootstrapContentDefinitions(), parseQuestDefinition(simple({ offerWhen: [{ inPlace: place }] }, { goals: [{ ...go, place }] }))], { authoredIds: 'all' }).errors.filter(({ definitionId }) => definitionId === 'quest:q').map(({ code, path }) => [code, path]);
+    expect(errors('place:bob_farm')).toEqual([]);
+    expect(errors('place:bridge')).toEqual(expect.arrayContaining([['unresolved_reference', 'stages[0].goals[0].place']]));
+  });
+
   it('refuses what it does not know instead of losing it', () => {
     expect(() => parseQuestDefinition(simple({ rewards: { bronze: 5 } }))).toThrow('$.rewards: is not known here');
     expect(() => parseQuestDefinition(simple({}, { lines: [{ id: 'l', to: 'end', trigger: { kind: 'handIn' }, condition: [] }] }))).toThrow('$.stages[0].lines[0].condition');

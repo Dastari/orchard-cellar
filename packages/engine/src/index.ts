@@ -31,6 +31,7 @@ export * from './render-benchmark.js';
 export * from './renderer.js';
 export * from './stone-palette.js';
 export * from './terrain-cutaway.js';
+export * from './player-cover.js';
 export * from './terrain-inspector.js';
 export * from './terrain.js';
 export * from './tilemap.js';
