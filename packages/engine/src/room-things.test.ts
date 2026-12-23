@@ -44,14 +44,14 @@ describe('what stands in planned rooms', () => {
   it('lets a piece fade as it covers somebody behind it, and only then', () => {
     // A cupboard, 20 wide and 30 high.
     const cupboard = { width: 20, height: 31, anchor: [10, 30], solid: new Uint8Array(20 * 31).fill(1, 0, 600) } as const;
-    expect(coveredShare(cupboard, 0, -8)).toBe(1);
-    expect(coveredShare(cupboard, 10, -8)).toBe(.5);
-    expect(coveredShare(cupboard, 0, -20)).toBe(.5);
-    for (const [x, y] of [[0, 0], [0, 6], [20, -8], [0, -30]] as const) expect(coveredShare(cupboard, x, y)).toBe(0);
+    expect(coveredShare(cupboard, 0, -4)).toBe(1);
+    expect(coveredShare(cupboard, 10, -4)).toBe(.5);
+    expect(coveredShare(cupboard, 0, -14)).toBe(.5);
+    for (const [x, y] of [[0, 0], [0, 6], [20, -4], [0, -24]] as const) expect(coveredShare(cupboard, x, y)).toBe(0);
     expect(coverOpacity(0)).toBe(1); expect(coverOpacity(.6)).toBe(1); expect(coverOpacity(1)).toBe(.45);
     expect(coverOpacity(.8)).toBeLessThan(.7);
     // A piece that hangs higher than its foot line covers who stands behind that line.
-    expect(coveredShare(cupboard, 0, 12, -8)).toBe(.4);
+    expect(coveredShare(cupboard, 0, 12, -4)).toBe(.7);
   });
   it('gives a lamp the colour of its style', () => {
     const plan = roomPlanForSpace(bootstrapContentRegistry(), 65518)!.plan, lamp = { at: [128, 176], radius: 64, light: 'warm' } as const;

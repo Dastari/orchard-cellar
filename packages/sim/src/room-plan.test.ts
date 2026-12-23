@@ -3,7 +3,7 @@ import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { parseSpaceContentDefinition } from './content/world-definition.js';
 import { positionCollides } from './movement.js';
 import { curveBoxes, roomPlanCollision, roomPlanProblems, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, type RoomPlan } from './room-plan.js';
-import { roomPlanCollisionForSpace, roomPlanForSpace, roomPlanRescueTile } from './room-plan-space.js';
+import { roomGapBoxes, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanRescueTile } from './room-plan-space.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap } from './state.js';
 
 const TOWER = 65_518;
@@ -133,6 +133,15 @@ describe('solid parts and posts', () => {
     const boxes = roomPlanWallBoxes({ arrival: [3, 6], exit: [3, 6], rooms: [room], doors: [] });
     expect(inside(boxes, 96, 136)).toBe(true);
     for (const [x, y] of [[96, 120], [96, 150], [60, 136], [132, 136]] as const) expect(inside(boxes, x, y)).toBe(false);
+  });
+  it('closes floor beside and behind a thing only where feet would get caught', () => {
+    // A thing 20 wide and 10 deep, and a wall to its left and behind it.
+    const closed = (left: number, behind: number) => roomGapBoxes([[100, 100, 120, 110]], (x, y) => x < 100 - left || y < 100 - behind || (x >= 100 && x < 120 && y >= 100 && y < 110));
+    expect(closed(11, 40)).toEqual([[89, 100, 100, 110]]);
+    expect(closed(12, 40)).toEqual([]);
+    expect(closed(40, 9)).toEqual([[100, 91, 120, 100]]);
+    // Its height covers this floor, but the way stays open up to its back.
+    expect(closed(40, 10)).toEqual([]);
   });
   it('leads a doorway through a solid part, between its posts', () => {
     const boxes = roomPlanWallBoxes({ arrival: [3, 6], exit: [3, 6], rooms: [room], doors: [{ bounds: [80, 128, 112, 144], floor: 'slate', posts: 'front' }] });
