@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { farmLandTones } from '@orchard/engine/farm-land-picture';
 import { farmLandRule } from '@orchard/sim/farm-land-rules';
 import { LAND_GROUNDS, LAND_PATHS, LAND_WATERS, landCarries } from '@orchard/terrain-painter';
 
@@ -8,6 +9,8 @@ describe('farm land rules and the terrain painter', () => {
     const kinds = [...LAND_GROUNDS.map(name => `ground:${name}`), ...LAND_WATERS.map(name => `water:${name}`), ...LAND_PATHS.map(name => `path:${name}`)];
     expect(kinds.length).toBeGreaterThan(100);
     expect(kinds.filter(kind => farmLandRule(kind) === null)).toEqual([]);
+    // The deed's picture has a list of colours of its own, in packages/engine/src/farm-land-picture.ts.
+    expect(kinds.filter(kind => farmLandTones(kind) === null)).toEqual([]);
   });
   it('agrees with the painter on where one can walk', () => {
     for (const water of LAND_WATERS) expect(farmLandRule(`water:${water}`)!.walk, water).toBe(landCarries({ water, path: null }));

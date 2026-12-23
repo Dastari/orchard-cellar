@@ -14,7 +14,7 @@ export interface FarmGround extends FarmIsland, PlotIsland {
   readonly places: readonly IslandTile[];
 }
 
-/** So many island tiles round a plot decide what its farm looks like, and which ways lead past it. */
+/** So many island tiles round a plot decide what its farm looks like. */
 export const FARM_LAND_REACH = 12;
 
 /** Drawings of what grew or lies there by itself. Anything else was put there, so a drawing nobody thought of keeps farms away and does no harm. */

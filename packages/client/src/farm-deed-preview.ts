@@ -1,7 +1,7 @@
 import { farmLand, FARM_BLOCK, type FarmLand } from '@orchard/sim/farm-land';
 import { farmGroundFromChunks, type FarmChunkSource, type FarmGround } from '@orchard/sim/farm-land-chunks';
 import { farmPlotNotes } from '@orchard/sim/farm-land-notes';
-import { FARM_PLOT, farmPlotAt, type FarmPlotPlace, type IslandTile, type TakenPlot } from '@orchard/sim/farm-land-plots';
+import { FARM_PLOT, farmPlotRefusal, type FarmPlotPlace, type IslandTile } from '@orchard/sim/farm-land-plots';
 import { FARM_LAND_TREE_CELL, paintFarmLand, type FarmLandTree } from '@orchard/engine/farm-land-picture';
 import { shrinkForMiniature, type MiniaturePicture, type MiniatureSource } from '@orchard/engine/farm-miniature-pixels';
 import { treeArtName } from '@orchard/engine/tree-art';
@@ -10,19 +10,19 @@ import type { FarmDeedCardModel as UiFarmDeedModel, FarmDeedCardPicture as UiFar
 import { farmPlotWords, farmRefusalWords } from './farm-deed-words.js';
 
 /**
- * What the deed in the hand shows: whether a farm can lie under the pointer, the ways it would leave open, and its land in small. Whether a place is allowed is
+ * What the deed in the hand shows: whether a farm can lie under the pointer, and its land in small. Whether a place is allowed is
  * known at once. The land takes longer to work out, so it follows when the pointer has come to rest, in steps of one a frame.
  */
 export const FARM_DEED_REST_MS = 140;
 const STAGE = { mature: 'big', young: 'medium', sapling: 'small' } as const;
 const KEPT = 24;
 
-export interface FarmDeedAim { readonly plot: FarmPlotPlace; readonly allowed: boolean; readonly lane: readonly IslandTile[]; readonly card: UiFarmDeedModel }
+export interface FarmDeedAim { readonly plot: FarmPlotPlace; readonly allowed: boolean; readonly card: UiFarmDeedModel }
 export interface FarmDeedWorld {
   readonly source: FarmChunkSource;
   /** Doors and ferries that only the world knows of, beside what stands on the map. */
   readonly doors: readonly IslandTile[];
-  readonly taken: readonly TakenPlot[];
+  readonly taken: readonly FarmPlotPlace[];
 }
 type Read = (asset: LoadedAsset) => MiniatureSource | null;
 interface Entry { readonly aim: FarmDeedAim; readonly ground: FarmGround; readonly since: number; land: FarmLand | null; card: UiFarmDeedModel | null }
@@ -46,9 +46,9 @@ export class FarmDeedPreview {
     if (entry === undefined) {
       const ground = farmGroundFromChunks(world.source, plot);
       if (ground === null) return null;
-      const place = farmPlotAt(ground, plot, [...ground.places, ...world.doors], world.taken), refused = place.refused !== null;
-      entry = { ground, since: now, land: null, card: null, aim: { plot, allowed: !refused, lane: refused ? [] : place.lane,
-        card: refused ? { title: 'No farm here', lines: [farmRefusalWords(place.refused)], refused, picture: null } : { title: 'A farm here', lines: ['Looking at the land...'], refused, picture: null } } };
+      const refusal = farmPlotRefusal(ground, plot, [...ground.places, ...world.doors], world.taken), refused = refusal !== null;
+      entry = { ground, since: now, land: null, card: null, aim: { plot, allowed: !refused,
+        card: refused ? { title: 'No farm here', lines: [farmRefusalWords(refusal)], refused, picture: null } : { title: 'A farm here', lines: ['Looking at the land...'], refused, picture: null } } };
       this.#entries.set(key, entry);
       if (this.#entries.size > KEPT) this.#entries.delete(this.#entries.keys().next().value!);
       return entry.aim;
@@ -58,7 +58,7 @@ export class FarmDeedPreview {
   }
 
   #step(entry: Entry): void {
-    const { plot, lane } = entry.aim;
+    const { plot } = entry.aim;
     if (entry.land === null) { entry.land = farmLand(entry.ground, plot.tileX * FARM_BLOCK - 1, plot.tileY * FARM_BLOCK - 1, FARM_PLOT * FARM_BLOCK + 2, FARM_PLOT * FARM_BLOCK + 2); return; }
     const trees: FarmLandTree[] = [];
     let waiting = false;
@@ -68,7 +68,7 @@ export class FarmDeedPreview {
     }
     if (waiting) return;
     const { rgba, width, height } = paintFarmLand(entry.land, plot, trees);
-    entry.card = { title: entry.aim.card.title, lines: farmPlotWords(farmPlotNotes(entry.land, plot, lane)), refused: false, picture: this.canvas(rgba, width, height) };
+    entry.card = { title: entry.aim.card.title, lines: farmPlotWords(farmPlotNotes(entry.land, plot, entry.ground)), refused: false, picture: this.canvas(rgba, width, height) };
   }
   /** Undefined while it loads, null when there is no such drawing. */
   #tree(name: string): MiniaturePicture | null | undefined {
@@ -91,22 +91,27 @@ export function farmDeedWorld(source: FarmChunkSource, portals: Iterable<{ reado
 }
 
 const TILE = 16;
-/** The line round the plot, and the ways through it that stay open for others. Each piece lies on the ground of its own tile, so the line climbs with a cliff. */
-export function drawFarmPlot(context: CanvasRenderingContext2D, { plot, allowed, lane }: FarmDeedAim, projection: (tileX: number, tileY: number) => number, cameraX: number, cameraY: number, scale: number): void {
+/** The line round the plot. Each piece lies on the ground of its own tile, and a side that climbs a cliff goes on over the rock. */
+export function drawFarmPlot(context: CanvasRenderingContext2D, { plot, allowed }: Pick<FarmDeedAim, 'plot' | 'allowed'>, projection: (tileX: number, tileY: number) => number, cameraX: number, cameraY: number, scale: number): void {
   const at = (tileX: number, tileY: number): readonly [number, number] => [Math.round((tileX * TILE - cameraX) * scale), Math.round((tileY * TILE - projection(tileX, tileY) - cameraY) * scale)];
   const size = Math.round(TILE * scale), thick = Math.max(1, Math.round(scale));
   context.save();
-  context.fillStyle = 'rgba(126, 200, 255, 0.34)';
-  for (const { tileX, tileY } of lane) { const [x, y] = at(tileX, tileY); context.fillRect(x, y, size, size); }
   for (const [colour, width] of [['rgba(20, 14, 22, 0.55)', thick * 3], [allowed ? '#fff3c4' : '#ff6b5a', thick]] as const) {
     context.fillStyle = colour;
     const inset = (thick * 3 - width) / 2;
+    const last = FARM_PLOT - 1;
     for (let n = 0; n < FARM_PLOT; n += 1) {
-      const [top, topY] = at(plot.tileX + n, plot.tileY), [bottom, bottomY] = at(plot.tileX + n, plot.tileY + FARM_PLOT - 1), [left, leftY] = at(plot.tileX, plot.tileY + n), [right, rightY] = at(plot.tileX + FARM_PLOT - 1, plot.tileY + n);
-      context.fillRect(top, topY + inset, size, width);
-      context.fillRect(bottom, bottomY + size - width - inset, size, width);
-      context.fillRect(left + inset, leftY, width, size);
-      context.fillRect(right + size - width - inset, rightY, width, size);
+      for (const [row, down] of [[0, inset], [last, size - width - inset]] as const) {
+        const [x, y] = at(plot.tileX + n, plot.tileY + row);
+        context.fillRect(x, y + down, size, width);
+        if (n === last) continue;
+        const next = at(plot.tileX + n + 1, plot.tileY + row)[1];
+        if (next !== y) context.fillRect(x + size - (width >> 1), Math.min(y, next) + down, width, Math.abs(next - y) + width);
+      }
+      for (const [column, along] of [[0, inset], [last, size - width - inset]] as const) {
+        const [x, y] = at(plot.tileX + column, plot.tileY + n), end = n === last ? y + size : at(plot.tileX + column, plot.tileY + n + 1)[1];
+        if (end > y) context.fillRect(x + along, y, width, end - y);
+      }
     }
   }
   context.restore();

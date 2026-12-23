@@ -116,7 +116,12 @@ export function farmFreeStrip(plots: readonly FarmPlotPlace[], x: number, y: num
   return false;
 }
 
-export type FarmBuildRefusal = /** Not your land. */ 'line' | /** The strip along the line stays free. */ 'strip' | 'water' | 'lava' | 'ice' | /** A cliff runs through it. */ 'edge' | 'stair';
+export type FarmBuildRefusal = /** Not your land. */ 'line' | /** The strip along the line stays free. */ 'strip' | 'water' | 'lava' | 'ice' | /** A cliff runs through it. */ 'edge' | 'stair' | /** Stony ground right at a cliff. */ 'foot';
+/** The row of ground at the foot of a cliff, on every side where rock rises. Houses and fields stay off it; stairs, chutes and doors into the rock may stand there. */
+export const farmAtCliffFoot = (land: FarmLand, x: number, y: number): boolean => SIDES.some(([dx, dy]) => {
+  const nx = x + dx, ny = y + dy;
+  return nx >= land.x && ny >= land.y && nx < land.x + land.width && ny < land.y + land.height && farmLevelAt(land, nx, ny) > farmLevelAt(land, x, y);
+});
 /** Why nothing can be built on these farm tiles, or null. What stands there already is asked elsewhere. */
 export function farmBuildRefusal(land: FarmLand, plots: readonly FarmPlotPlace[], tiles: readonly { readonly x: number; readonly y: number }[]): FarmBuildRefusal | null {
   const stairs = new Set(land.stairs.flatMap(s => [name(s.lowerTileX, s.lowerTileY), name(s.upperTileX, s.upperTileY)]));
@@ -129,6 +134,7 @@ export function farmBuildRefusal(land: FarmLand, plots: readonly FarmPlotPlace[]
     if (!rule.build) return 'ice';
     if (stairs.has(name(x, y))) return 'stair';
     if (level !== null && farmLevelAt(land, x, y) !== level) return 'edge';
+    if (farmAtCliffFoot(land, x, y)) return 'foot';
     level = farmLevelAt(land, x, y);
   }
   return null;

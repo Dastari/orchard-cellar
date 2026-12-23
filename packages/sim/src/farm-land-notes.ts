@@ -2,23 +2,21 @@
  * What the deed says about a place: which waters, woods and cliffs the farm would have and where, how much of it can be built on and what grows in its ground
  * (wiki: Roadmap/Farms From the Land). Facts only; the words are made where they are shown.
  */
-import { FARM_BLOCK, farmEdgeSides, farmKindAt, type FarmLand } from './farm-land.js';
-import { FARM_FREE_STRIP, FARM_PLOT, farmBuildRefusal, type FarmPlotPlace, type IslandTile } from './farm-land-plots.js';
+import { FARM_BLOCK, farmEdgeSides, farmKindAt, type FarmIsland, type FarmLand } from './farm-land.js';
+import { FARM_FREE_STRIP, FARM_PLOT, farmBuildRefusal, type FarmPlotPlace } from './farm-land-plots.js';
 import { farmLandRule } from './farm-land-rules.js';
 
 export type FarmSide = 'north' | 'north_east' | 'east' | 'south_east' | 'south' | 'south_west' | 'west' | 'north_west' | 'middle' | 'scattered' | 'everywhere';
 export type FarmFeature = 'river' | 'lake' | 'sea' | 'lava' | 'wood' | 'cliff' | 'stair';
 export interface FarmNote { readonly feature: FarmFeature; readonly side: FarmSide }
 export interface FarmPlotNotes {
-  /** Water first, then woods, cliffs and the ways of others. */
+  /** Water first, then woods and cliffs. */
   readonly notes: readonly FarmNote[];
   /** Tiles one can build on, and how many there would be on open land. */
   readonly free: number; readonly most: number;
   /** Of the free tiles: crops grow in the ground itself. The rest wants beds or a greenhouse. */
   readonly soil: number;
   readonly trees: number;
-  /** Where others may walk through on the island, or null. */
-  readonly lane: FarmSide | null;
 }
 
 const SIZE = FARM_PLOT * FARM_BLOCK;
@@ -41,10 +39,10 @@ export function farmSideOf(points: readonly { readonly x: number; readonly y: nu
   return (across !== '' && along !== '' ? `${along}_${across}` : `${along}${across}`) as FarmSide;
 }
 
-/** `land` is the land of the plot, or more. */
-export function farmPlotNotes(land: FarmLand, plot: FarmPlotPlace, lane: readonly IslandTile[]): FarmPlotNotes {
+/** `land` is the land of the plot, or more. The island tells how wide a water is that goes on beyond the line. */
+export function farmPlotNotes(land: FarmLand, plot: FarmPlotPlace, island: Pick<FarmIsland, 'kind'>): FarmPlotNotes {
   const left = plot.tileX * FARM_BLOCK, top = plot.tileY * FARM_BLOCK, found: Record<'fresh' | 'sea' | 'lava' | 'cliff', { x: number; y: number }[]> = { fresh: [], sea: [], lava: [], cliff: [] };
-  const fresh = (x: number, y: number): boolean => { const kind = farmKindAt(land, left + x, top + y); return farmLandRule(kind)!.over === 'water' && !SEA.has(kind); };
+  const isFresh = (kind: string): boolean => farmLandRule(kind)!.over === 'water' && !SEA.has(kind), beyond = (x: number, y: number): boolean => isFresh(island.kind(plot.tileX + Math.floor(x / FARM_BLOCK), plot.tileY + Math.floor(y / FARM_BLOCK)));
   let free = 0, soil = 0;
   for (let y = 0; y < SIZE; y += 1) for (let x = 0; x < SIZE; x += 1) {
     const kind = farmKindAt(land, left + x, top + y), rule = farmLandRule(kind)!;
@@ -54,7 +52,7 @@ export function farmPlotNotes(land: FarmLand, plot: FarmPlotPlace, lane: readonl
     if (farmBuildRefusal(land, [plot], [{ x: left + x, y: top + y }]) === null) { free += 1; if (rule.plough === 'soil') soil += 1; }
   }
   const notes: FarmNote[] = [], add = (feature: FarmFeature, points: readonly { readonly x: number; readonly y: number }[], least: number): void => { if (points.length >= least) notes.push({ feature, side: farmSideOf(points, SIZE) }); };
-  add(riverLike(found.fresh, fresh) ? 'river' : 'lake', found.fresh, LEAST_TILES);
+  add(riverLike(found.fresh, (x, y) => isFresh(farmKindAt(land, left + x, top + y)), beyond) ? 'river' : 'lake', found.fresh, LEAST_TILES);
   add('sea', found.sea, LEAST_TILES);
   add('lava', found.lava, LEAST_TILES);
   const trees = land.trees.map(({ x, y }) => ({ x: x - left, y: y - top })).filter(({ x, y }) => x >= 0 && y >= 0 && x < SIZE && y < SIZE);
@@ -62,17 +60,24 @@ export function farmPlotNotes(land: FarmLand, plot: FarmPlotPlace, lane: readonl
   add('cliff', found.cliff, LEAST_EDGE);
   const stairs = land.stairs.map(({ lowerTileX, lowerTileY }) => ({ x: lowerTileX - left, y: lowerTileY - top })).filter(({ x, y }) => x >= 0 && y >= 0 && x < SIZE && y < SIZE);
   add('stair', stairs, 1);
-  return { notes, free, most: (SIZE - 2 * FARM_FREE_STRIP) ** 2, soil, trees: trees.length, lane: lane.length === 0 ? null : farmSideOf(lane.map(({ tileX, tileY }) => ({ x: tileX - plot.tileX, y: tileY - plot.tileY })), FARM_PLOT) };
+  return { notes, free, most: (SIZE - 2 * FARM_FREE_STRIP) ** 2, soil, trees: trees.length };
 }
-/** Running water is narrow one way: most of its tiles lie in a short row or a short column of water. Water that ends at the line in both ways counts as wide. */
-function riverLike(tiles: readonly { readonly x: number; readonly y: number }[], fresh: (x: number, y: number) => boolean): boolean {
-  const wet = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < SIZE && y < SIZE && fresh(x, y);
+/** Running water is narrow one way and goes on over the line the other way. */
+function riverLike(tiles: readonly { readonly x: number; readonly y: number }[], fresh: (x: number, y: number) => boolean, beyond: (x: number, y: number) => boolean): boolean {
+  const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < SIZE && y < SIZE;
   const run = (x: number, y: number, dx: number, dy: number): { readonly long: number; readonly cut: boolean } => {
     let long = 1, cut = false;
-    for (const turn of [1, -1]) { let i = turn; while (wet(x + dx * i, y + dy * i)) i += turn; long += Math.abs(i) - 1; cut ||= x + dx * i < 0 || y + dy * i < 0 || x + dx * i >= SIZE || y + dy * i >= SIZE; }
+    for (const turn of [1, -1]) {
+      let i = turn;
+      while (inside(x + dx * i, y + dy * i) && fresh(x + dx * i, y + dy * i)) i += turn;
+      long += Math.abs(i) - 1;
+      if (inside(x + dx * i, y + dy * i)) continue;
+      cut = true;
+      for (let far = 0; far < RIVER_WIDE && beyond(x + dx * (i + turn * far), y + dy * (i + turn * far)); far += FARM_BLOCK) long += FARM_BLOCK;
+    }
     return { long, cut };
   };
   let narrow = 0;
-  for (const { x, y } of tiles) { const row = run(x, y, 1, 0), column = run(x, y, 0, 1); if (row.long <= RIVER_WIDE && column.cut && column.long > row.long || column.long <= RIVER_WIDE && row.cut && row.long > column.long) narrow += 1; }
+  for (const { x, y } of tiles) { const row = run(x, y, 1, 0), column = run(x, y, 0, 1); if ((row.long <= RIVER_WIDE && column.cut && column.long > row.long) || (column.long <= RIVER_WIDE && row.cut && row.long > column.long)) narrow += 1; }
   return narrow * 2 > tiles.length;
 }
