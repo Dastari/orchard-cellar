@@ -6,6 +6,7 @@ import { decodeFarmSnapshot } from '@orchard/sim/farm-snapshot';
 import type { ResourceVisualState } from '@orchard/sim/resource-visual-state';
 import type { Rail } from '@orchard/sim/railway';
 import type { MiniatureRole } from '@orchard/engine/farm-miniature-pixels';
+import { treeArtName } from '@orchard/engine/tree-art';
 import machineMapping from '../../assets/props/automation_mapping.json' with { type: 'json' };
 import { trackGroup } from './rail-render.js';
 
@@ -95,7 +96,7 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, res
 }
 function resourceAsset(visual: { readonly asset: string; readonly states?: Readonly<Partial<Record<'small' | 'medium' | 'depleted' | 'depletedSmall' | 'depletedMedium', readonly [string, number]>>> }, state: ResourceVisualState, art: (asset: string) => string | null): string | null {
   const named = (asset: string) => RESOURCE_ART[asset] ?? art(asset);
-  if (state === 'fruitless' && FRUIT.has(visual.asset)) return 'tree_cf_fruit_mature';
+  if (state === 'fruitless' && FRUIT.has(visual.asset)) return treeArtName(visual.asset, 'big');
   if (state === 'mature' || state === 'fruitless') return named(visual.asset);
   const { states } = visual, chosen = state === 'small' ? states?.small : state === 'medium' ? states?.medium
     : state === 'depleted_small' ? states?.depletedSmall ?? states?.depleted : state === 'depleted_medium' ? states?.depletedMedium ?? states?.depleted : states?.depleted;

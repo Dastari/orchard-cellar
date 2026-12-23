@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, runtimeResourceDefinition } from '@orchard/sim';
+import { bootstrapContentRegistry, objectBounds, runtimeResourceDefinition } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { TREE_ART_NAMES } from '@orchard/engine/tree-art';
@@ -24,14 +24,18 @@ const fruits = ['apple', 'pear', 'peach', 'cherry'] as const;
 const art = {
   fruitTrees: Object.fromEntries(fruits.map(fruit => [`tree_${fruit}`, nativeAsset(`tree_cf_${fruit}_fruiting`)])),
   trees: Object.fromEntries(TREE_ART_NAMES.map(name => [name, nativeAsset(name)])),
+  fruits: Object.fromEntries(fruits.map(fruit => [fruit, { image: { name: fruit }, anchor: [6, 3],
+    metadata: { animations: { ripe: [{ x: 0, y: 0, width: 12, height: 15, durationTicks: 1 }] } } }])),
   treeOak: nativeAsset('tree_cf_oak_mature'),
-  hearthResources: {}, poiDecorations: {}, natureDecorations: {},
+  itemIcons: {},
+  groundItems: {}, hearthResources: {}, poiDecorations: {}, natureDecorations: {},
 };
 const registry = bootstrapContentRegistry();
 const ripe = { id: 1n, kind: 'tree_apple', tileX: 10, tileY: 10, spaceId: 0,
-  depleted: false, growthStage: 3, fruitReadyAtTick: 0n };
+  depleted: false, health: 3, growthStage: 3, fruitReadyAtTick: 0n };
 type TestResource = Omit<typeof ripe, 'fruitReadyAtTick'> & { readonly fruitReadyAtTick?: bigint };
-function render(resource: TestResource = ripe, tick = 10n, sway = [0, 0]) {
+/** The draws of a tree: the tree itself first, then its fruit. */
+function render(resource: TestResource = ripe, tick = 10n, sway = [0, 0], hangs = 0) {
   weather.sway = sway;
   const queued: WorldDepthItem[] = [];
   const context = { drawImage: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), transform: vi.fn() };
@@ -47,53 +51,54 @@ function render(resource: TestResource = ripe, tick = 10n, sway = [0, 0]) {
   expect(queued).toHaveLength(1);
   expect(queued[0]).toMatchObject({ footY: 176, tie: 'resource:1' });
   queued[0]!.draw();
-  expect(context.drawImage).toHaveBeenCalledOnce();
+  expect(context.drawImage).toHaveBeenCalledTimes(1 + hangs);
+  for (const [image] of context.drawImage.mock.calls.slice(1)) expect(image).toBe(art.fruits[resource.kind.slice('tree_'.length)]!.image);
   return context;
 }
 describe('authoritative fruit tree rendering', () => {
-  it.each(fruits)('removes %s after picking, including reconnect snapshots, and restores at expiry', fruit => {
+  it.each(fruits)('draws each %s that hangs there and takes one away at each pick, also after a reconnect', fruit => {
     const resource = { ...ripe, kind: `tree_${fruit}` }, bare = art.trees[`tree_cf_${fruit}_mature`]!;
-    const { width, height } = bare.metadata.animations['base']![0]!;
-    const picked = { ...resource, fruitReadyAtTick: 20n };
-    expect(render(resource).drawImage.mock.calls[0]![0]).toBe(art.fruitTrees[resource.kind]!.image);
-    for (const tick of [10n, 19n]) {
-      const draw = render(picked, tick).drawImage.mock.calls[0]!;
-      expect(draw[0]).toBe(bare.image);
-      expect(draw.slice(1, 5)).toEqual([0, 0, width, height]);
-      expect(draw.slice(5)).toEqual([(168 - 7 - bare.anchor[0]) * 2, (176 - 9 - bare.anchor[1]) * 2, width * 2, height * 2]);
+    const { width, height } = bare.metadata.animations['base']![0]!, hang = objectBounds(`tree_cf_${fruit}_mature`)!.hang!['base']!;
+    for (let picked = 0; picked <= 6; picked++) {
+      const draws = render({ ...resource, fruitReadyAtTick: 10n + BigInt(picked) * 9_000n }, 10n, [0, 0], 6 - picked).drawImage.mock.calls;
+      expect(draws[0]![0]).toBe(bare.image);
+      expect(draws[0]!.slice(1, 5)).toEqual([0, 0, width, height]);
+      expect(draws[0]!.slice(5)).toEqual([(168 - 7 - bare.anchor[0]) * 2, (176 - 9 - bare.anchor[1]) * 2, width * 2, height * 2]);
+      // The stalk of each fruit is where the drawing of the tree says.
+      expect(draws.slice(1).map(draw => draw.slice(5, 7))).toEqual(hang.slice(0, 6 - picked).map(([x, y]) => [(168 + x - 7 - 6) * 2, (176 + y - 9 - 3) * 2]));
     }
-    for (const tick of [20n, 21n]) expect(render(picked, tick).drawImage.mock.calls[0]![0])
-      .toBe(art.fruitTrees[resource.kind]!.image);
-    const definition = runtimeResourceDefinition(registry, picked)!;
-    const visual = authoredResourceVisual(art as unknown as OverworldArt, definition.visual, resourceVisualState(picked, definition, 19n));
-    expect(visual?.asset).toBe(bare);
+    render({ ...resource, fruitReadyAtTick: 20n }, 19n, [0, 0], 5);
+    render({ ...resource, fruitReadyAtTick: 20n }, 20n, [0, 0], 6);
+    const definition = runtimeResourceDefinition(registry, resource)!;
+    expect(authoredResourceVisual(art as unknown as OverworldArt, definition.visual, resourceVisualState(resource, definition))?.asset).toBe(bare);
   });
   it('preserves legacy ripe snapshots and non-fruit trees', () => {
     const legacy: Omit<typeof ripe, 'fruitReadyAtTick'> & { fruitReadyAtTick?: bigint } = { ...ripe };
     delete legacy.fruitReadyAtTick;
-    expect(render(legacy).drawImage.mock.calls[0]![0]).toBe(art.fruitTrees.tree_apple!.image);
+    render(legacy, 10n, [0, 0], 6);
     expect(render({ ...ripe, kind: 'tree_oak', fruitReadyAtTick: 20n }).drawImage.mock.calls[0]![0]).toBe(art.treeOak.image);
   });
   it('preserves immature trees and chopped stumps during the fruit cooldown', () => {
     for (const fruit of fruits) for (let growthStage = 1; growthStage <= 3; growthStage++) {
       const resource = { ...ripe, kind: `tree_${fruit}`, fruitReadyAtTick: 20n, growthStage };
       const stage = ['sapling', 'young', 'mature'][growthStage - 1]!, stump = ['stump_small', 'stump_medium', 'stump'][growthStage - 1]!;
-      expect(render(resource).drawImage.mock.calls[0]![0]).toBe(art.trees[`tree_cf_${fruit}_${stage}`]!.image);
+      expect(render(resource, 10n, [0, 0], growthStage === 3 ? 5 : 0).drawImage.mock.calls[0]![0]).toBe(art.trees[`tree_cf_${fruit}_${stage}`]!.image);
       expect(render({ ...resource, depleted: true }).drawImage.mock.calls[0]![0]).toBe(art.trees[`tree_cf_${fruit}_${stump}`]!.image);
     }
   });
   it('does not bend a stump in the wind', () => {
     expect(render({ ...ripe, depleted: true }, 10n, [2, 1]).transform).not.toHaveBeenCalled();
   });
-  it('keeps the foot anchored and the same single-draw sway when fruit is absent', () => {
-    const full = render(ripe, 10n, [2, 1]);
-    const empty = render({ ...ripe, fruitReadyAtTick: 20n }, 10n, [2, 1]);
+  it('bends the tree the same with and without fruit', () => {
+    const full = render(ripe, 10n, [2, 1], 6);
+    const empty = render({ ...ripe, fruitReadyAtTick: 10n + 54_000n }, 10n, [2, 1]);
     expect(empty.transform.mock.calls).toEqual(full.transform.mock.calls);
     expect(empty.translate.mock.calls).toEqual(full.translate.mock.calls);
     expect(empty.transform).toHaveBeenCalledOnce();
-    const a = full.drawImage.mock.calls[0]!, b = empty.drawImage.mock.calls[0]!;
-    expect(Number(a[5]) + art.fruitTrees.tree_apple!.anchor[0] * 2).toBe(Number(b[5]) + art.trees['tree_cf_apple_mature']!.anchor[0] * 2);
-    expect(a[6]).toBe(b[6]);
+    expect(full.drawImage.mock.calls[0]).toEqual(empty.drawImage.mock.calls[0]);
+  });
+  it('draws no fruit on trees that only fill the surroundings', () => {
+    render({ ...ripe, ambientOnly: true } as TestResource);
   });
   it('retains unrelated authored mature art when no matching fruitless sprite exists', () => {
     expect(authoredResourceVisual(art as unknown as OverworldArt, registry.resources.get('resource:tree_oak')!.visual, 'fruitless')?.asset)

@@ -20,14 +20,14 @@ interface Tile { readonly tileX: number; readonly tileY: number }
 export interface FarmLayoutRows {
   readonly placeables: Iterable<Tile & { readonly kind: string; readonly definitionId?: string; readonly lit: boolean; readonly carriedBy?: unknown }>;
   readonly chests: Iterable<Tile & { readonly carriedBy?: unknown }>;
-  readonly resources: Iterable<Tile & { readonly kind: string; readonly definitionId: string; readonly growthStage: number; readonly depleted: boolean; readonly fruitReadyAtTick: bigint }>;
+  readonly resources: Iterable<Tile & { readonly kind: string; readonly definitionId: string; readonly growthStage: number; readonly depleted: boolean }>;
   readonly soil: Iterable<Tile>;
   /** Crops with the stage they have reached. */
   readonly crops: Iterable<Tile & { readonly cropKind: string; readonly stage: number }>;
   readonly machines: Iterable<Tile & { readonly kind: string; readonly direction: string }>;
   readonly rails: Iterable<Tile & { readonly links: readonly string[]; readonly branch: number }>;
 }
-export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick: bigint): string {
+export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows): string {
   const things: FarmSnapshotThing[] = [];
   const put = (look: string, { tileX, tileY }: Tile): void => { const thing = farmSnapshotThing(look, tileX, tileY); if (thing !== null) things.push(thing); };
   for (const row of rows.soil) put('soil', row);
@@ -39,7 +39,7 @@ export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick
   for (const row of rows.chests) if (row.carriedBy === undefined) put('object:chest', row);
   for (const row of rows.resources) {
     const definition = runtimeResourceDefinition(registry, row);
-    if (definition !== null) put(`${definition.id}/${resourceVisualState(row, definition, tick)}`, row);
+    if (definition !== null) put(`${definition.id}/${resourceVisualState(row, definition)}`, row);
   }
   for (const row of rows.machines) put(`machine:${row.kind}/${row.direction}`, row);
   for (const row of rows.rails) put(`rail/${[...row.links].sort().join('-') || 'east'}${row.branch ? '/1' : ''}`, row);

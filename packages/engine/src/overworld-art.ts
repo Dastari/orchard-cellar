@@ -201,6 +201,8 @@ export interface OverworldArt {
   readonly treeFruiting: LoadedAsset;
   readonly treeMature: LoadedAsset;
   readonly fruitTrees: Readonly<Record<string, LoadedAsset>>;
+  /** One fruit as it hangs on the tree, by item kind; `groundItems` has the one on the ground. */
+  readonly fruits: Readonly<Record<string, LoadedAsset>>;
   readonly treeOak: LoadedAsset;
   readonly treeBirch: LoadedAsset;
   readonly treeSpruce: LoadedAsset;
@@ -777,6 +779,7 @@ export async function loadMapEditorArt(
     natureDecorations,
     oceanSurfaceDecorations,
     fruitTrees,
+    fruits: {},
     itemIcons,
     crops,
     oreNodes,
@@ -1064,14 +1067,15 @@ function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGam
     }))),
     itemIcons: lazyContentArt(content.items),
     crops: lazyContentArt(content.crops),
-    groundItems: lazyAssetRecord(Object.fromEntries(GROUND_DROP_PROP_ITEMS.map(kind => [kind, `item_cf_${kind}`]))),
+    groundItems: lazyAssetRecord(Object.fromEntries(GROUND_DROP_PROP_ITEMS.map(kind => [kind,
+      (FRUIT_TREE_KINDS as readonly string[]).includes(kind) ? `fruit_cf_${kind}_fallen` : `item_cf_${kind}`]))),
   };
   for (const [key, name] of Object.entries(GAMEPLAY_ART_ASSET_NAMES)) defineLazyAsset(art, key, name);
   return art as unknown as Omit<OverworldArt, LazyWorldArtKey>;
 }
 
 type LazyWorldArtKey = keyof typeof WORLD_ART_ASSET_NAMES | 'terrainAssets' | 'poiDecorations' | 'natureDecorations'
-  | 'oceanSurfaceDecorations' | 'fruitTrees' | 'trees' | 'oreNodes';
+  | 'oceanSurfaceDecorations' | 'fruitTrees' | 'fruits' | 'trees' | 'oreNodes';
 
 /** Adds the lazily loaded world art to the eagerly loaded rest. */
 function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): OverworldArt {
@@ -1082,6 +1086,7 @@ function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): Overworld
     natureDecorations: lazyNatureDecorationArt(),
     oceanSurfaceDecorations: lazyAssetList(['nature_cf_ocean_surface_01', 'nature_cf_ocean_surface_02']),
     fruitTrees: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]))),
+    fruits: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [kind, `fruit_cf_${kind}`]))),
     trees: lazyTreeArt(),
     oreNodes: lazyAssetRecord(oreNodeAssetNames()),
   };
@@ -2049,6 +2054,19 @@ export function drawOverworldItem(
     false,
     !lit,
   );
+}
+
+/** How large the picture of an item hangs in a tree that has no picture of a hanging fruit yet. */
+const HANGING_ITEM_SCALE = 0.45;
+/** One fruit on a tree; x and y are where its stalk is fixed. */
+export function drawHangingFruit(
+  context: CanvasRenderingContext2D, art: OverworldArt, itemKind: string, x: number, y: number,
+  cameraX: number, cameraY: number, zoom: number,
+): void {
+  const fruit = art.fruits[itemKind];
+  if (fruit !== undefined) { drawAnchored(context, fruit, 'ripe', 0, x, y, cameraX, cameraY, zoom); return; }
+  const asset = art.groundItems[itemKind] ?? art.itemIcons[itemKind] ?? art.missingItem;
+  drawAnchoredScaled(context, asset, x, y + asset.anchor[1] * HANGING_ITEM_SCALE, cameraX, cameraY, zoom, HANGING_ITEM_SCALE);
 }
 
 export function drawOverworldPlaceable(

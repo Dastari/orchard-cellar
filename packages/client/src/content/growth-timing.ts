@@ -46,8 +46,7 @@ export function projectResourceTiming(registry: ContentRegistry, row: WorldResou
   const timing = definition?.regrowth && growing
     ? projectTiming({ kind: 'tree', progress: row.regrowthProgress, depleted: row.depleted,
       health: row.health, raining, phaseSeed: Number(row.id & 0xffffffffn) }, tick)
-    : definition?.fruitHarvest ? projectTiming({ kind: 'fruit', resource: row,
-      durationTicks: BigInt(definition.fruitHarvest.cooldownTicks) }, tick)
+    : definition?.fruitHarvest ? projectTiming({ kind: 'fruit', resource: row, harvest: definition.fruitHarvest }, tick)
       : definition?.regrowth ? projectTiming({ kind: 'tree', progress: row.regrowthProgress,
         depleted: row.depleted, health: row.health, raining, phaseSeed: Number(row.id & 0xffffffffn) }, tick) : null;
   projectedResources.set(row, { registry, tick, raining, timing });

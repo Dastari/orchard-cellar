@@ -17,7 +17,7 @@ describe('which drawings stand in the small picture of a farm', () => {
     expect(pieces).toContainEqual(expect.objectContaining({ asset: 'crop_cf_tomato', frame: 2, role: 'crop', x: 3, y: 20 }));
     expect(pieces).toContainEqual(expect.objectContaining({ role: 'building', x: 25, y: 7 }));
     expect(pieces).toContainEqual(expect.objectContaining({ asset: 'tree_cf_apple_fruiting', role: 'tree' }));
-    expect(pieces).toContainEqual(expect.objectContaining({ asset: 'tree_cf_fruit_mature', role: 'tree' }));
+    expect(pieces).toContainEqual(expect.objectContaining({ asset: 'tree_cf_apple_mature', role: 'tree' }));
     expect(pieces.some(piece => piece.x === 19 && piece.y === 22 && piece.anchor !== undefined)).toBe(true);
     expect(pieces.some(piece => piece.x === FARM_TENT.x && piece.asset.includes('homestead_tent'))).toBe(true);
     expect([...soil]).toEqual([20 * 32 + 3]);
