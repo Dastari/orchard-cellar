@@ -57,8 +57,9 @@ function fixture() {
       insert: (row: Row & { id: string }) => { if (knowledge.has(row.id)) throw Error('duplicate'); knowledge.set(row.id, row); } },
     player_statistic: { id: { find: (id: string) => statistics.get(id) ?? null } },
   } };
+  let essence = 0; const kept: [string, string, number][] = [];
   const api = load({ ...sim, contentRegistry: () => registry,
-    clearRogueRoomRows: () => { cleaned++; }, takeDelveEssence: () => 0,
+    clearRogueRoomRows: () => { cleaned++; }, takeDelveEssence: () => essence, stashOverflow: (_ctx: unknown, id: typeof identity, stack: { itemKind: string; quantity: number }) => { kept.push([id.toHexString(), stack.itemKind, stack.quantity]); },
     teleportPlayer: (_ctx: unknown, row: { identity: typeof identity; facing: string }, spaceId: number) => positions.set(row.identity.toHexString(), { ...row, spaceId }),
     recordPlayerStatistic: (_ctx: unknown, id: typeof identity, kind: string, delta: bigint) => {
       const key = JSON.stringify([id.toHexString(), kind, '']);
@@ -67,6 +68,7 @@ function fixture() {
   });
   return { run, receipt, records, wins, knowledge, statistics, members, upgrades, stats, survival, positions,
     get cleaned() { return cleaned; },
+    kept, findEssence: (amount: number) => { essence = amount; },
     finish: (patch = {}, fall?: { left?: boolean; by?: string }) => api.finishRogueRun(ctx, { ...run, ...patch }, fall),
     reconnect: () => api.syncDelveCompletionKeepsake(ctx, identity, 200n),
     stat: (kind: string) => statistics.get(JSON.stringify(['player', kind, '']))?.value ?? 0n,
@@ -76,6 +78,10 @@ function fixture() {
 }
 
 describe('Delve completion return-home reward', () => {
+  it('keeps the essence for whoever found it, and drops nothing for others to take', () => {
+    const f = fixture(); f.finish(); expect(f.kept).toEqual([]);
+    const other = fixture(); other.findEssence(7); other.finish(); expect(other.kept).toEqual([['player', 'arcane_essence', 7], ['partner', 'arcane_essence', 7]]);
+  });
   it('retains the lifetime receipt while the production quest-reset block clears quest flags', () => {
     let block: ts.Statement | undefined;
     const visit = (node: ts.Node) => {

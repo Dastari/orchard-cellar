@@ -4915,7 +4915,8 @@ function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow, fall: RogueR
     ctx.db.bow_charge.identity.delete(member.identity);
     ctx.db.rogue_run_member.identity.delete(member.identity);
     const essence = takeDelveEssence(ctx, member.identity);
-    if (essence > 0) dropWorldItemStack(ctx, { itemKind: 'arcane_essence', quantity: essence, durability: 0, droppedAtTick: authorityTick, x: member.returnX, y: member.returnY, spaceId: member.returnSpaceId });
+    // Into the bag within a second, or kept for them until there is room or they are back.
+    if (essence > 0) stashOverflow(ctx, member.identity, { itemKind: 'arcane_essence', quantity: essence });
   }
   ctx.db.rogue_run.id.delete(run.id);
 }
@@ -5195,6 +5196,14 @@ function mutableFarmTileAuthorized(
       tileY,
       activeSpaceDefinition(ctx, position.spaceId, home)?.sizeTiles,
     );
+}
+
+/** Fires stand on the farm and in its house, where there is no soil to ask for. */
+function fireAuthorized(ctx: WorldReducerContext, position: PlayerPositionRow, tileX: number, tileY: number): boolean {
+  const home = homesteadForSpace(ctx, position.spaceId);
+  return home !== null && home.spaceId !== position.spaceId
+    ? homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')
+    : mutableFarmTileAuthorized(ctx, position, tileX, tileY);
 }
 
 /** What holds for everybody who changes something, whoever the land belongs to. */
@@ -28545,11 +28554,16 @@ export const auditChunkAuthority = spacetimedb.procedure(
 const magicServices = {
   playerSkillRanks, contentRegistry, grantSkillExperience,
   wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
-  tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized,
+  tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized, fireAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
   outdoorEnemyDamageAllowed, damageOutdoorEnemy, rogueRunForIdentity, damageRogueEnemy, combatRecovery,
   // Journeys, by spell or by lodestone.
   liveIslandCombatPolicy, activeItemContainerContent, clearBowCharge, teleportPlayer, homesteadForOwner, landIsOpen,
+  /** The crafting grid and what is in the hand go along too. */
+  everythingCarried: (ctx: WorldReducerContext, identity: WorldReducerContext['sender']) => {
+    const hand = ctx.db.inventory_cursor.identity.find(identity);
+    return [...carriedCellsInSlotOrder(ctx, identity), ...(hand === null ? [] : [hand])];
+  },
   spaceIsDelve: (ctx: WorldReducerContext, spaceId: number) => activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId))?.generator === 'roguelike',
   bondedFreight: (ctx: WorldReducerContext, identity: WorldReducerContext['sender']) => shipmentFor(ctx.db, identity) !== null,
   itemName: (ctx: WorldReducerContext, itemKind: string) => runtimeItemDefinition(contentRegistry(ctx), itemKind)?.displayName ?? itemKind.replaceAll('_', ' '),

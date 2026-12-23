@@ -79,6 +79,11 @@ describe('blink', () => {
     const near = blinkTarget(start, tileAnchor(3, 2), brook(9)); if (near !== null) expect(positionCollides(near, brook(9))).toBe(false);
   });
   it('does not go over water to a place one could not walk to', () => { expect(blinkTarget(start, tileAnchor(8, 2), brook())).toBeNull(); });
+  it('looks for the way round once, however many places lie behind the water', () => {
+    const wet = new Uint8Array(100 * 100); for (let y = 0; y < 100; y += 1) wet[y * 100 + 51] = 1; let steps = 0;
+    const endless: CollisionMap = { ...open(100), blocked: wet, horseJumpableTerrain: wet, clearance: () => { steps += 1; return true; } };
+    expect(blinkTarget(tileAnchor(50, 50), tileAnchor(60, 50), endless, 4)).toBeNull(); expect(steps).toBeLessThan(10_000);
+  });
   it('goes over a stump that it knows as one, but not over a crate of the same size', () => {
     const stump = { left: 3 * T + 2, right: 4 * T - 2, top: 2 * T, bottom: 3 * T }, field = { ...open(12), obstacles: [stump] };
     expect(blinkTarget(start, tileAnchor(8, 2), field, 3, [{ ...stump }])!.x).toBe(start.x + 3 * T); expect(blinkTarget(start, tileAnchor(8, 2), field)).toBeNull();

@@ -871,7 +871,8 @@ travel.stage.sound = (name, x, y) => {
 function travelView(snapshot: OverworldView, tick: number): TravelView {
   const { registry } = snapshot.content;
   return { registry, spaceId: activeSpaceDefinition.spaceId, own: snapshot.identityHex, tick,
-    carried: () => reachableCarriedRows(registry, snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets),
+    carried: () => [...reachableCarriedRows(registry, snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets),
+      ...(snapshot.inventoryCursor === null ? [] : [snapshot.inventoryCursor])],
     content: () => itemContainerContentResolver(registry), itemName: kind => liveItemLabel(snapshot, kind) };
 }
 const NPC_HIT_FLASH_MS = 140;

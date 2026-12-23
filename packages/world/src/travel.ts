@@ -129,7 +129,7 @@ export function refuseJourney(ctx: Context, s: TravelServices, p: Traveller, tic
   if (fight > tick) return `Not in a fight. Wait ${seconds(fight - tick)}`;
   if (rests && rest > tick) return `You have just travelled. Wait ${seconds(rest - tick)}`;
   if (s.bondedFreight(ctx, p.identity)) return 'Hand over your freight order first. Bonded goods go by ship';
-  const content = s.activeItemContainerContent(ctx), load = refuseFreight(s.hotbarAndBackpackCells(ctx, p.identity), content);
+  const content = s.activeItemContainerContent(ctx), load = refuseFreight(s.everythingCarried(ctx, p.identity), content);
   if (load !== null) { const name = s.itemName(ctx, load.itemKind); return load.reason === 'cargo' ? `${name} cannot come along. Leave it behind` : `Too much to carry. Leave ${load.leave} ${name} behind`; }
   return null;
 }
