@@ -29529,6 +29529,7 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
           else if (!insertPlayerCarriedItem(ctx, itemKind, 1)) throw new SenderError('inventory_full');
         },
         land: (p) => railPosition(ctx, position, p.tileX + 0.5, p.tileY + 0.5),
+        name: (item) => contentRegistry(ctx).items.get(`item:${item}`)?.displayName ?? item,
       },
       q,
     );

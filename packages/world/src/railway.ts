@@ -4,6 +4,7 @@ import {
   Railway,
   key,
   valid,
+  tidy,
   toward,
   allowed,
   type Transfer,
@@ -35,6 +36,7 @@ export interface RailCommand {
     | 'schedule'
     | 'load'
     | 'unload'
+    | 'sort'
     | 'stow'
     | 'unstow';
   workshopRevision?: number;
@@ -100,6 +102,8 @@ export interface RailAuthority {
   stow(car: Car): void;
   unstow(car: Car, place: number): void;
   land(p: Tile): void;
+  /** What a player reads for a kind of goods. */
+  name(item: string): string;
 }
 export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand): boolean {
   const { actor, from } = a;
@@ -156,12 +160,16 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
   const engine = t.cars[0]!;
   const driver = engine.seats.includes(actor);
   if (a.riding && !driver) return false;
-  if (q.op === 'load' || q.op === 'unload' || q.op === 'stow' || q.op === 'unstow') {
+  if (q.op === 'load' || q.op === 'unload' || q.op === 'sort' || q.op === 'stow' || q.op === 'unstow') {
     // Whoever loads from the south has their feet on the edge of the car's tile. Only others are in the way.
     const open = (t: Tile) => valid(t) && allowed(rail.world, actor, t) && a.portClear(t) && a.reach(t);
     if (a.riding || !car || !open(car.at) || !a.portClear(from)) return false;
     const direction = toward(from, car.at);
     if (!direction) return false;
+    if (q.op === 'sort') {
+      const wagon = rail.freightCar(actor, t.id, q.car, { ...from, direction });
+      return !!wagon && tidy(wagon.cargo, a.name);
+    }
     if (q.op === 'stow' || q.op === 'unstow') {
       const wagon = rail.freightCar(actor, t.id, q.car, { ...from, direction });
       if (!wagon) return false;

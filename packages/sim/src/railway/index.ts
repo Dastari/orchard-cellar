@@ -17,7 +17,7 @@ import {
 } from './track.js';
 import { FREIGHT_PLACES, move, type Stock, type Transfer } from './freight.js';
 export * from './track.js';
-export { FREIGHT_GOODS, FREIGHT_PLACES, type Stack, type Stock, type Transfer } from './freight.js';
+export { FREIGHT_GOODS, FREIGHT_PLACES, tidy, type Stack, type Stock, type Transfer } from './freight.js';
 
 export type Vehicle = 'minecart' | 'locomotive' | 'passenger_car' | 'freight_car';
 export interface Car {
