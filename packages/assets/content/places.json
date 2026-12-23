@@ -6,7 +6,10 @@
     "name": "Farmer Bob's farm",
     "words": "The yard between the house, the crops and the gate.",
     "space": "space:island",
-    "at": { "tileX": 382, "tileY": 379 },
+    "at": {
+      "tileX": 382,
+      "tileY": 379
+    },
     "radius": 8,
     "shown": "always"
   },
@@ -17,7 +20,10 @@
     "name": "Fin's dock",
     "words": "The shore of the lake where Fin fishes and the ferry leaves.",
     "space": "space:island",
-    "at": { "tileX": 407, "tileY": 317 },
+    "at": {
+      "tileX": 407,
+      "tileY": 317
+    },
     "radius": 6,
     "shown": "always"
   },
@@ -28,7 +34,10 @@
     "name": "The Half-Buried Stone",
     "words": "A travel stone in the sand of the south-west.",
     "space": "space:island",
-    "at": { "tileX": 292, "tileY": 453 },
+    "at": {
+      "tileX": 292,
+      "tileY": 453
+    },
     "radius": 4,
     "shown": "always"
   },
@@ -39,7 +48,10 @@
     "name": "Marlow's camp",
     "words": "The tent and the fire where Marlow sells tools.",
     "space": "space:island",
-    "at": { "tileX": 338, "tileY": 361 },
+    "at": {
+      "tileX": 338,
+      "tileY": 361
+    },
     "radius": 7,
     "shown": "always"
   },
@@ -50,7 +62,10 @@
     "name": "The Middle Stone",
     "words": "The travel stone where the roads of the island meet.",
     "space": "space:island",
-    "at": { "tileX": 386, "tileY": 399 },
+    "at": {
+      "tileX": 386,
+      "tileY": 399
+    },
     "radius": 4,
     "shown": "always"
   },
@@ -61,7 +76,10 @@
     "name": "The Moss Stone",
     "words": "A travel stone in the southern forest.",
     "space": "space:island",
-    "at": { "tileX": 478, "tileY": 517 },
+    "at": {
+      "tileX": 478,
+      "tileY": 517
+    },
     "radius": 4,
     "shown": "always"
   },
@@ -72,7 +90,10 @@
     "name": "Willowharbour landing",
     "words": "Where the ferry puts in, at the quay of the harbour town.",
     "space": "space:island",
-    "at": { "tileX": 209, "tileY": 400 },
+    "at": {
+      "tileX": 209,
+      "tileY": 400
+    },
     "radius": 8,
     "shown": "always"
   }
