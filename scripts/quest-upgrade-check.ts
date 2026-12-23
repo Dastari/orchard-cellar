@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join as pathOf } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { tables } from '@orchard/world-bindings';
 import { buildContentRegistry, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, type ContentRegistry } from '../packages/sim/src/index.js';
@@ -132,7 +132,7 @@ async function takeBook(i: number): Promise<void> {
   await goTo(i, spaceId, table.tileX, table.tileY); await act(i).pickupQuestWorldItem({ itemId: item()!.id }); await until('the book in the bag', () => quest(i, BOOK)?.state === 'complete');
 }
 const HARBOUR = { spaceId: 0, tileX: Math.floor(53_632 / TILE_SIZE_FIXED), tileY: Math.floor(102_528 / TILE_SIZE_FIXED) };
-const states = (i: number) => Object.fromEntries([...db(i).ownPlayerQuests.iter()].map(row => [row.questId, [row.state, String(row.acceptedTick), String(row.completedTick ?? ''), String(row.turnedInTick ?? ''), row.pinned]]).sort(([a], [b]) => String(a) < String(b) ? -1 : 1));
+const states = (i: number): Readonly<Record<string, readonly unknown[]>> => Object.fromEntries([...db(i).ownPlayerQuests.iter()].map(row => [row.questId, [row.state, String(row.acceptedTick), String(row.completedTick ?? ''), String(row.turnedInTick ?? ''), row.pinned]]).sort(([a], [b]) => String(a) < String(b) ? -1 : 1));
 const keep = (name: string, value: unknown) => writeFileSync(`${name}.json`, JSON.stringify(value)), kept = (name: string) => JSON.parse(readFileSync(`${name}.json`, 'utf8')) as never;
 const refused = (words: RegExp, doing: Promise<unknown>) => assert.rejects(doing, (error: unknown) => words.test(String(error)));
 
@@ -231,12 +231,12 @@ async function letters(): Promise<void> {
   const said = async (): Promise<string> => (await open(PLAYER, 'npc:marlow', SAMPLE)).body;
   assert.equal(await said(), first); assert.doesNotMatch(holds(), /comes later/u, 'the next letter was sent too early');
   // What was written on the world is copied whole into a private folder, and until that is pushed a release would stop.
-  const { copyQuests } = await import('./quest-letters-world.js'), { questsNotKept } = await import('./quest-letters.js'), place = mkdtempSync(join(tmpdir(), 'orchard-quest-copy-')), folder = join(place, 'clone');
+  const { copyQuests } = await import('./quest-letters-world.js'), { questsNotKept } = await import('./quest-letters.js'), place = mkdtempSync(pathOf(tmpdir(), 'orchard-quest-copy-')), folder = pathOf(place, 'clone');
   try {
     const git = (...args: string[]) => execFileSync('git', ['-C', place, '-c', 'user.name=Sample', '-c', 'user.email=sample@example.invalid', '-c', 'commit.gpgsign=false', ...args], { stdio: 'pipe' }), live = () => [...db(OWNER).contentDefinition.iter()];
     git('init', '-q', '--bare', '-b', 'main', 'far'); git('clone', '-q', 'far', 'clone'); git('-C', folder, 'commit', '-q', '--allow-empty', '-m', 'Empty'); git('-C', folder, 'push', '-q', '-u', 'origin', 'HEAD:main');
     await assert.rejects(copyQuests([...db(PLAYER).contentDefinition.iter()], seals => words(PLAYER, seals), folder), /studio_scope_required/u);
-    assert.deepEqual(await copyQuests(live(), seals => words(OWNER, seals), folder), { written: [SAMPLE], same: [], ahead: [] }); assert(readFileSync(join(folder, `${short(SAMPLE)}.json`), 'utf8').includes(first));
+    assert.deepEqual(await copyQuests(live(), seals => words(OWNER, seals), folder), { written: [SAMPLE], same: [], ahead: [] }); assert(readFileSync(pathOf(folder, `${short(SAMPLE)}.json`), 'utf8').includes(first));
     assert.deepEqual(await questsNotKept(live(), folder), [SAMPLE]); git('-C', folder, 'add', '-A'); git('-C', folder, 'commit', '-qm', 'Quests'); git('-C', folder, 'push', '-q'); assert.deepEqual(await questsNotKept(live(), folder), []);
   } finally { rmSync(place, { recursive: true }); }
   // Somebody changes one text and sends the marks of the others back, then takes that back.

@@ -37,7 +37,7 @@ mkdir packages scripts node_modules node_modules/@orchard
 for dep in "$deps"/*; do
   [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
 done
-for name in world sim lifecycle-authoring world-bindings studio engine ui; do
+for name in world sim lifecycle-authoring world-bindings studio engine ui terrain-painter; do
   ln -s "$work/packages/$name" node_modules/@orchard/
 done
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
@@ -70,10 +70,10 @@ publish() {
   echo "Publishing $1"
   rm -rf "$work/packages"
   # What the module of before may not have yet.
-  local letters
-  letters=$(git -C "$root" ls-tree --name-only "$1" -- scripts/quest-letters.ts scripts/quest-letters-world.ts)
+  local newer
+  newer=$(git -C "$root" ls-tree --name-only "$1" -- scripts/quest-letters.ts scripts/quest-letters-world.ts packages/terrain-painter/src packages/terrain-painter/package.json)
   # shellcheck disable=SC2086
-  git -C "$root" archive "$1" $letters package.json scripts/chunk-authority-live-rows.ts scripts/content-head-release.ts scripts/world-rejoin-credentials.ts scripts/cooking-content-continuity.ts \
+  git -C "$root" archive "$1" $newer package.json scripts/chunk-authority-live-rows.ts scripts/content-head-release.ts scripts/world-rejoin-credentials.ts scripts/cooking-content-continuity.ts \
     scripts/chunk-fixture-publication.ts scripts/materialize-world-chunks.ts \
     packages/{world,sim,lifecycle-authoring,world-bindings,studio,engine,ui}/{src,package.json} \
     packages/lifecycle-authoring/{generated,source} packages/world/tsconfig.json \

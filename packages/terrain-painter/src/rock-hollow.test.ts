@@ -35,6 +35,21 @@ describe('walls below level 0', () => {
     expect(Buffer.compare(Buffer.from(beside.data), Buffer.from(plain.data))).toBe(0);
   });
 
+  // The edge of raised ground is not quite straight and bulges over the tile beside it, which lies lower.
+  it('keeps the rock of the ground above on its side walls, whatever land the floor is', () => {
+    const land = (floor: string): WallSquareInput['kind'] => (x, y) => [{ land: pit(x, y) < 0 ? floor : 'layers', share: 0.9 }, { land: 'crag', share: 0.1 }];
+    const sides = (floor: string): string[] => {
+      const { cells, data } = wallSquare({ ...square, level: pit, kind: land(floor) });
+      return cells.filter(cell => (cell.layer === 'cap' || cell.layer === 'face') && cell.level === 0 && cell.y > 7 && cell.y < 11).map(cell => {
+        const rows: string[] = [];
+        for (let j = 0; j < 32; j++) { const at = (((cell.at >> 4) * 32 + j) * 512 + cell.at % 16 * 32) * 4; rows.push(Buffer.from(data.subarray(at, at + 128)).toString('hex')); }
+        return `${cell.x},${cell.y},${cell.layer},${rows.join('')}`;
+      });
+    };
+    expect(sides('layers').length).toBeGreaterThan(5);
+    expect(sides('snow')).toEqual(sides('layers'));
+  });
+
   it('gives a hollow another name than the same shape higher up', () => {
     const low = { ...square, level: pit, kind: () => 'layers' };
     const high = { ...square, level: (x: number, y: number) => pit(x, y - 3) + 3, kind: () => 'layers' };

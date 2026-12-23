@@ -2628,6 +2628,25 @@ describe('overworld inventory and system menu', () => {
     expect(internal.recipeBookEntries().map((entry) => entry.recipeId)).toEqual(['sticks']);
   });
 
+  it('tells the workbench every known recipe while the recipe book is searched (BUG-181)', () => {
+    const ui = new OverworldUi({} as UiSkin, {} as PixelUi, {} as OverworldUiItemArt, callbacks());
+    const update = vi.fn(), internal = ui as unknown as { recipeFilterText: string; retainedMenus: unknown };
+    ui.openWindow = 'crafting';
+    internal.retainedMenus = { update };
+    internal.recipeFilterText = 'stick';
+    ui.update({
+      width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
+      inventory: [], hasBackpack: false, nearbyCraftingStations: [], contentRegistry: bootstrapContentRegistry(),
+      knownRecipeIds: ['planks', 'sticks', 'workbench'],
+      audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
+      raining: false, weatherMode: 'auto', prompt: null, toast: null,
+    });
+    const shown = update.mock.lastCall![0] as { recipeFilter: string; crafting: { recipes: readonly { id: string }[] } };
+    expect(shown.recipeFilter).toBe('stick');
+    expect(shown.crafting.recipes.map(recipe => recipe.id).sort()).toEqual(['planks', 'sticks', 'workbench']);
+  });
+
   it('starts even distribution from an already-held cursor stack without Shift', () => {
     const handlers = callbacks();
     const ui = new OverworldUi({} as UiSkin, {} as PixelUi, {} as OverworldUiItemArt, handlers);

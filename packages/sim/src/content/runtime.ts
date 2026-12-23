@@ -1,4 +1,5 @@
 import { BRONZE_PER_GOLD, type ItemEconomyDefinition } from '../commerce.js';
+import type { ContainerSize } from '../container-sizes.js';
 import type { CropDefinition } from '../crops.js';
 import type { EffectDefinition } from '../effects.js';
 import {
@@ -432,6 +433,17 @@ export function runtimeItemIsDroppable(registry: ContentRegistry, itemKind: stri
  * an item happens to use the back slot or carries a backpack-looking tag. */
 export function runtimeItemInventoryCapacity(registry: ContentRegistry, itemKind: string): number | null {
   return activeItemContentDefinition(registry, itemKind)?.equip?.inventoryCapacity ?? null;
+}
+
+/** The size of a container item (Craft-D5), or null for anything without one. */
+export function runtimeItemContainerSize(registry: ContentRegistry, itemKind: string): ContainerSize | null {
+  return activeItemContentDefinition(registry, itemKind)?.containerSize ?? null;
+}
+
+/** The size of a placed container is that of the item it was placed from. An oven or a press has none. */
+export function runtimeObjectContainerSize(registry: ContentRegistry, object: ObjectContentDefinition | null): ContainerSize | null {
+  const item = object?.components.container === undefined ? undefined : object.components.placement?.item;
+  return item === undefined ? null : runtimeItemContainerSize(registry, item.slice('item:'.length));
 }
 
 export function runtimeFoodRestoreCenti(registry: ContentRegistry, itemKind: string): number | null {

@@ -188,6 +188,8 @@ export interface MapObjectRenderOptions {
   readonly scale: number;
   readonly timeMs: number;
   readonly visible: (worldX: number, worldY: number) => boolean;
+  /** Objects of the map that something else shows now. */
+  readonly replaced?: (assetName: string, tileX: number, tileY: number) => boolean;
   readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
 }
 
@@ -544,6 +546,7 @@ export function enqueueMapObjects(
   let count = 0;
   for (const stamp of candidates) {
     const { worldX, worldFootY, object } = stamp;
+    if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY)) continue;
     const connection = connections.get(object.id);
     if (!cullBeforeEnqueue || connection !== undefined) {
       if (!options.visible(worldX, worldFootY)) continue;
