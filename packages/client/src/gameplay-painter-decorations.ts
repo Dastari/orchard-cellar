@@ -14,6 +14,8 @@ import { lunarNightWeightAtProgress, unifiedDecorationLightReceiver } from '@orc
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
+import { litHouseLights, windowsLitAt } from '@orchard/engine/window-lights';
+import { LEGACY_LANDMARK_ASSET_NAMES } from '@orchard/engine/legacy-landmark-assets';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
 import { drawFarmMiniature, farmGroundTiles } from './farm-miniature.js';
@@ -189,6 +191,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     cameraX, cameraY, scale, visualTickClock, renderWeather,
     frameLightingModel, drawSouthFacingReceiver, farmMiniature,
   } = input;
+  const windowsLit = windowsLitAt(calendarTickForSnapshot(snapshot));
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='residence'&&activeSpaceDefinition.residenceArchitectureJson!==undefined){
     const state=parseHearthArchitectureState(activeSpaceDefinition.residenceArchitectureJson);
     if(state)enqueueHearthArchitectureFeatures(context,art,state.cells,cameraX,cameraY,scale,
@@ -254,7 +257,10 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       ? presentation.light === null ? null
         : placeablePointLight(placeable, snapshot.clock?.authorityTick ?? 0n, presentation.light)
       : placeablePointLight(placeable, snapshot.clock?.authorityTick ?? 0n);
-    if (light === null) continue;
+    if (light === null) {
+      for (const glow of litHouseLights(presentation.sprite?.asset?.name, coarseX, coarseY, windowsLit)) pointLights.push(projectedLight(glow, coarseY));
+      continue;
+    }
     let contactY: number | undefined;
     if (hearthFurnitureShapeForPlaceable(snapshot.content.registry, placeable) !== null) {
       furnitureScene ??= hearthFurnitureScene(snapshot.content.registry, snapshot.placeables);
@@ -300,6 +306,11 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       && campfirePlan.tileY === decoration.tileY) continue;
     if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       && survivalDecorationResource(decoration, snapshot.content.registry) !== null) continue;
+    if (collectLights && !decoration.landmark?.quarterTurns) {
+      for (const glow of litHouseLights((LEGACY_LANDMARK_ASSET_NAMES as Readonly<Record<string, string>>)[decoration.kind], decorationX, decorationY, windowsLit, decoration.landmark?.flipX)) {
+        pointLights.push(projectedLight(glow, decorationY));
+      }
+    }
     enqueueWorldDepth(decorationX, decorationY, {
       footY: overworldPoiDecorationDepthY(decoration.kind, decorationY),
       tie: decoration.landmark === undefined
@@ -334,6 +345,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
           frameLightingModel === 'unified' && decoration.kind === 'camp_pond'
             ? pondShimmerFrameAtTick(visualTickClock.renderTick)
             : null,
+          windowsLit,
         );
         const drawDecoration = (): void => {
           const landmark = decoration.landmark;
