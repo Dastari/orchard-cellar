@@ -76,6 +76,7 @@ import {planLiveMapEntityStates} from './live-map-entity-state.js';
 import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
@@ -10928,8 +10929,10 @@ function commitContentPublication(
       ...plan.deletes.map(id => ctx.db.content_definition.id.find(id)?.kind ?? id.split(':')[0]!),
     ]);
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'studio_scope_required'); }
+  const contentBefore = contentRegistry(ctx);
   // A definition stays as long as somebody has the thing (BUG-161), for a change and for taking one back.
-  requireContentUnused(ctx.db, contentRegistry(ctx), plan.registry, message => new SenderError(message));
+  requireContentUnused(ctx.db, contentBefore, plan.registry, message => new SenderError(message));
+  requireHomes(contentBefore, plan.registry, message => new SenderError(message));
   for (const id of plan.deletes) {
     if (ctx.db.content_definition.id.find(id) !== null) ctx.db.content_definition.id.delete(id);
   }
@@ -10972,6 +10975,7 @@ function commitContentPublication(
   invalidateContentRegistryCache();
   const published = contentRegistryForRows(nextHead, plan.definitions);
   materializeAuthoredNpcs(ctx, published.registry.npcs.values());
+  settlePeople(ctx.db, contentBefore, published.registry, row => updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) }));
 }
 // --- end authoring lane 55-C publication kernel ---
 

@@ -1,6 +1,7 @@
 import { parseTraversalAbilities } from './traversal-definition.js';
 import type { QuestDefinitionId } from './quest-definition.js';
 export * from './quest-definition.js';
+import type { PlayerAppearanceSelection } from '../appearance.js';
 
 export type NpcDefinitionId = `npc:${string}`;
 export type DialogueDefinitionId = `dialogue:${string}`;
@@ -77,6 +78,54 @@ export type NpcMountContentDefinition =
   | NpcBoatMountContentDefinition
   | NpcHorseMountContentDefinition;
 
+/** The same names as `APPEARANCE_FIELDS`, which cannot be read here: its file reads the content itself. */
+export const NPC_LOOKS = ['hairKind', 'shirtKind', 'pantsKind', 'shoesKind', 'hairColour', 'skin', 'eyes', 'beard'] as const satisfies readonly (keyof PlayerAppearanceSelection)[];
+/** The places of a person's clothes. A shield is for fighting and stays with the players. */
+export const NPC_OUTFIT_PLACES = ['head', 'body', 'cloak', 'legs', 'feet', 'hands'] as const;
+export type NpcOutfitPlace = typeof NPC_OUTFIT_PLACES[number];
+/** The full hours a shift can have: people sleep from 22 to 6. */
+export const NPC_DAY_HOURS = { first: 6, last: 22, shortest: 2 } as const;
+
+export interface NpcOutfitPieceContentDefinition {
+  /** A design of the wardrobe. A name that the game does not know is left out of the picture. */
+  readonly piece: string;
+  /** Four colours in place of the design's own, such as `cloth.blue/cloth.purple/metal.gold/-`. */
+  readonly way?: string;
+}
+
+/** A person put together from the wardrobe instead of one drawing. */
+export interface NpcOutfitContentDefinition {
+  readonly looks: PlayerAppearanceSelection;
+  readonly wears?: {
+    readonly head?: NpcOutfitPieceContentDefinition;
+    readonly body?: NpcOutfitPieceContentDefinition;
+    readonly cloak?: NpcOutfitPieceContentDefinition;
+    readonly legs?: NpcOutfitPieceContentDefinition;
+    readonly feet?: NpcOutfitPieceContentDefinition;
+    readonly hands?: NpcOutfitPieceContentDefinition;
+  };
+  readonly holds?: NpcOutfitPieceContentDefinition;
+}
+
+/** What a person does with their day. What is left out stays as the village keeps it. */
+export interface NpcDayContentDefinition {
+  /** Full hours at their place. Whoever looks after a landmark fire keeps the hours of the fire. */
+  readonly hours?: {
+    readonly from: number;
+    readonly to: number;
+    /** The hour in which the break of half an hour begins. Left out: the middle of the shift. */
+    readonly rest?: number;
+  };
+  /** Whoever has a bed walks between bed and place by themselves. */
+  readonly bed?: {
+    readonly spaceId: number;
+    readonly tileX: number;
+    readonly tileY: number;
+    /** Their own cupboard or wardrobe in the same house. */
+    readonly cupboard?: { readonly tileX: number; readonly tileY: number };
+  };
+}
+
 interface AuthoredBase<K extends 'npc' | 'dialogue', I extends string> {
   readonly id: I;
   readonly kind: K;
@@ -117,6 +166,8 @@ export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionI
     readonly villageOrders?: readonly NpcVillageOrderContentDefinition[];
     readonly recipeExchange?: NpcRecipeExchangeContentDefinition;
   };
+  readonly day?: NpcDayContentDefinition;
+  readonly outfit?: NpcOutfitContentDefinition;
 }
 
 export interface DialogueChoiceContentDefinition {
@@ -200,6 +251,54 @@ const common = <K extends 'npc' | 'dialogue'>(source: Record<string, unknown>, k
     }),
   };
 };
+const COLOUR_WAY = /^(?:-|[a-z]+\.[a-z][a-z0-9_]*)(?:\/(?:-|[a-z]+\.[a-z][a-z0-9_]*)){3}$/u;
+const outfitPiece = (value: unknown, path: string): NpcOutfitPieceContentDefinition => {
+  const source = object(value, path);
+  const way = source.way === undefined ? undefined : string(source.way, `${path}.way`);
+  if (way !== undefined && !COLOUR_WAY.test(way)) throw new Error(`${path}.way: expected four colours`);
+  return { piece: stableName(source.piece, `${path}.piece`), ...(way === undefined ? {} : { way }) };
+};
+const outfit = (value: unknown): NpcOutfitContentDefinition => {
+  const source = object(value, '$.outfit');
+  const looks = object(source.looks, '$.outfit.looks');
+  const wears = source.wears === undefined ? undefined : object(source.wears, '$.outfit.wears');
+  const strange = Object.keys(wears ?? {}).find((place) => !(NPC_OUTFIT_PLACES as readonly string[]).includes(place));
+  if (strange !== undefined) throw new Error(`$.outfit.wears.${strange}: unknown place`);
+  return {
+    looks: Object.fromEntries(NPC_LOOKS.map((field) => (
+      [field, stableName(looks[field], `$.outfit.looks.${field}`)]))) as unknown as PlayerAppearanceSelection,
+    ...(wears === undefined ? {} : { wears: Object.fromEntries(NPC_OUTFIT_PLACES.flatMap((place) => (
+      wears[place] === undefined ? [] : [[place, outfitPiece(wears[place], `$.outfit.wears.${place}`)]]))) }),
+    ...(source.holds === undefined ? {} : { holds: outfitPiece(source.holds, '$.outfit.holds') }),
+  };
+};
+const personDay = (value: unknown): NpcDayContentDefinition => {
+  const source = object(value, '$.day');
+  const hours = source.hours === undefined ? undefined : (() => {
+    const shift = object(source.hours, '$.day.hours');
+    const from = boundedInteger(shift.from, '$.day.hours.from', NPC_DAY_HOURS.first, NPC_DAY_HOURS.last);
+    const to = boundedInteger(shift.to, '$.day.hours.to', NPC_DAY_HOURS.first, NPC_DAY_HOURS.last);
+    if (to - from < NPC_DAY_HOURS.shortest) throw new Error(`$.day.hours: expected at least ${NPC_DAY_HOURS.shortest} hours`);
+    return { from, to, ...(shift.rest === undefined ? {} : {
+      rest: boundedInteger(shift.rest, '$.day.hours.rest', from + 1, to - 1),
+    }) };
+  })();
+  const bed = source.bed === undefined ? undefined : (() => {
+    const place = object(source.bed, '$.day.bed');
+    const cupboard = place.cupboard === undefined ? undefined : object(place.cupboard, '$.day.bed.cupboard');
+    return {
+      spaceId: integer(place.spaceId, '$.day.bed.spaceId'),
+      tileX: integer(place.tileX, '$.day.bed.tileX'),
+      tileY: integer(place.tileY, '$.day.bed.tileY'),
+      ...(cupboard === undefined ? {} : { cupboard: {
+        tileX: integer(cupboard.tileX, '$.day.bed.cupboard.tileX'),
+        tileY: integer(cupboard.tileY, '$.day.bed.cupboard.tileY'),
+      } }),
+    };
+  })();
+  return { ...(hours === undefined ? {} : { hours }), ...(bed === undefined ? {} : { bed }) };
+};
+
 export function parseNpcDefinition(value: string | unknown): NpcContentDefinition {
   const source = object(decoded(value), '$');
   const home = object(source.home, '$.home');
@@ -378,6 +477,8 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
       ...(villageOrders === undefined ? {} : { villageOrders }),
       ...(recipeExchange === undefined ? {} : { recipeExchange }),
     } }),
+    ...(source.day === undefined ? {} : { day: personDay(source.day) }),
+    ...(source.outfit === undefined ? {} : { outfit: outfit(source.outfit) }),
   };
 }
 
