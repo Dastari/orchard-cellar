@@ -1664,7 +1664,8 @@ export class OverworldUi {
       selectedHotbar: this.shownSelectedSlot(),
       ...(this.openWindowValue === 'inventory' ? { spells: this.spellHand.known().length } : {}),
       ...(this.openWindowValue === 'crafting' ? { crafting: {
-        recipes: this.recipeBookEntries().map(entry => ({ id: entry.recipeId,
+        // All of them: the book shortens its own list, and the bench counts what the player knows (BUG-181).
+        recipes: this.knownRecipeEntries().map(entry => ({ id: entry.recipeId,
           label: this.itemDefinition(entry.outputKind)?.displayName ?? entry.outputKind,
           detail: entry.requiredStation === null ? undefined : this.craftingStationLabel(entry.requiredStation),
           output: { itemKind: entry.outputKind, quantity: entry.outputQuantity },
@@ -4522,8 +4523,8 @@ export class OverworldUi {
     return `Requires ${/^[aeiou]/iu.test(label) ? 'an' : 'a'} ${label} within 2 tiles`;
   }
 
-  private recipeBookEntries() {
-    const entries = craftingRecipeBookEntries(
+  private knownRecipeEntries() {
+    return craftingRecipeBookEntries(
       this.model.nearbyCraftingStations ?? [],
       this.model.inventory,
       modelBackpackCapacity(this.model),
@@ -4531,7 +4532,11 @@ export class OverworldUi {
       this.model.contentRegistry,
       this.recipeSkillRanks(),
     );
-    const query = this.recipeFilterText.trim().toLowerCase();
+  }
+
+  /** The known recipes that match the search. */
+  private recipeBookEntries() {
+    const entries = this.knownRecipeEntries(), query = this.recipeFilterText.trim().toLowerCase();
     if (!query) return entries;
     return entries.filter((entry) => {
       const definition = this.itemDefinition(entry.outputKind);

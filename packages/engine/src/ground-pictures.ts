@@ -28,15 +28,21 @@ export function groundPictureArrivals(): number { return arrived; }
 export const terrainPictureKey = (squareX: number, squareY: number): string => `${squareX},${squareY}`;
 export const isGroundPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => GROUND_PAINTERS.has(painter);
 
-/** `pending`: the square has a picture that is still on its way. */
-export function groundPictureAt(terrain: Pick<TerrainArray, 'groundPictures'>, squareX: number, squareY: number): PaintedGroundSquare | 'pending' | null {
+/** The images of a picture once all of them are here; null when one cannot be had or pictures are off. */
+export function pictureImages(picture: Pick<TerrainPicture, 'images'>): readonly CanvasImageSource[] | 'pending' | null {
   if (store === null) return null;
-  const picture = terrain.groundPictures?.get(terrainPictureKey(squareX, squareY));
-  if (picture === undefined) return null;
   // Every picture is asked for at once, so that the second does not wait for the first.
   const images = picture.images.map(({ hash }) => store!.image(hash));
   if (images.includes(null)) return null;
-  return images.includes('pending') ? 'pending' : new PaintedGroundSquare(picture, images as CanvasImageSource[]);
+  return images.includes('pending') ? 'pending' : images as CanvasImageSource[];
+}
+
+/** `pending`: the square has a picture that is still on its way. */
+export function groundPictureAt(terrain: Pick<TerrainArray, 'groundPictures'>, squareX: number, squareY: number): PaintedGroundSquare | 'pending' | null {
+  const picture = terrain.groundPictures?.get(terrainPictureKey(squareX, squareY));
+  if (picture === undefined) return null;
+  const images = pictureImages(picture);
+  return images === null || images === 'pending' ? images : new PaintedGroundSquare(picture, images);
 }
 
 export class PaintedGroundSquare {

@@ -16,6 +16,8 @@ import { drawAuthoredOverworldObject, drawOverworldChest, drawOverworldHive, dra
 import { placedPicture } from '@orchard/engine/dressed-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
+import { litHousePicture, windowsLitAt } from '@orchard/engine/window-lights';
+import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -43,6 +45,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     animatedOpenChestId, closingChestId, chestAnimationStartedAtMs,
   } = input;
   const nowMs = performance.now();
+  const windowsLit = windowsLitAt(calendarTickForSnapshot(snapshot));
   const activeChestId = snapshot.activeChest?.id ?? null;
   if (activeChestId !== animatedOpenChestId) {
     if (animatedOpenChestId !== null) closingChestId = animatedOpenChestId;
@@ -241,7 +244,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
               const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, crystalBed === undefined ? authoredSprite.animation
+                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, windowsLit) ?? authoredSprite.animation
                   : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),

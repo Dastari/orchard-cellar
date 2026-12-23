@@ -8,6 +8,7 @@ import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js'
 import { parseProgressionDefinition, type ProgressionContentDefinition, type ProgressionDefinitionId } from './progression-definition.js';
 import { CONTENT_DEFINITION_ID_PATTERN as ID_PATTERN } from './definition-id.js';
 export { definitionSlug } from './definition-id.js';
+import { CONTAINER_SIZES, isContainerSize, type ContainerSize } from '../container-sizes.js';
 import type { Modifier } from '../modifiers.js';
 import { BLOWS, blowTotal, type BlowCounts } from '../smithing.js';
 import {
@@ -193,6 +194,9 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
     /** Selects a bounded engine-owned sale calculation; base valuation remains generic. */
     readonly salePremium?: ItemSalePremium;
   };
+  /** For something that holds things: a bag is small, a chest large, a boat or a cart a vehicle. With things in it, it
+   * only goes into a bigger one. */
+  readonly containerSize?: ContainerSize;
   /** Omitted means ordinary world dropping is allowed. */
   readonly droppable?: boolean;
   readonly durability?: {
@@ -638,6 +642,10 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   if (inventoryCapacity !== undefined && equip?.slot !== 'back') {
     fail('invalid_type', '$.equip.inventoryCapacity', 'inventory capacity requires the back equipment slot');
   }
+  const containerSize = source.containerSize === undefined ? undefined : stringValue(source.containerSize, '$.containerSize');
+  if (containerSize !== undefined && !isContainerSize(containerSize)) {
+    fail('invalid_type', '$.containerSize', `expected one of ${CONTAINER_SIZES.join(', ')}`);
+  }
   const onUse = source.onUse === undefined ? [] : array(source.onUse, '$.onUse')
     .map((entry, index) => parseInteractionDefinition({
       ...record(entry, `$.onUse[${index}]`),
@@ -687,6 +695,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       ...(purchaseGrant === undefined ? {} : { purchaseGrant: purchaseGrant as ItemPurchaseGrant }),
       ...(salePremium === undefined ? {} : { salePremium: salePremium as ItemSalePremium }),
     },
+    ...(containerSize === undefined ? {} : { containerSize }),
     ...(source.droppable === undefined ? {} : { droppable: booleanValue(source.droppable, '$.droppable') }),
     ...(durability === undefined ? {} : { durability: {
       max: integer(durability.max, '$.durability.max', 1),
