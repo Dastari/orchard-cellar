@@ -127,7 +127,7 @@ export function rowQueries(): readonly { readonly table: TableName; readonly sql
 }
 
 interface SqlResult { readonly schema: { readonly elements: readonly { readonly name: { readonly some?: string } | string | null }[] }; readonly rows: readonly (readonly unknown[])[] }
-async function read(host: string, database: string, token: string | null): Promise<{ tables: Record<string, Row[]>; refused: string[] }> {
+export async function readRows(host: string, database: string, token: string | null): Promise<{ tables: Record<string, Row[]>; refused: string[] }> {
   const tables: Record<string, Row[]> = {}, refused: string[] = [];
   for (const { table, sql } of rowQueries()) {
     const response = await fetch(new URL(`/v1/database/${encodeURIComponent(database)}/sql`, host),
@@ -149,7 +149,7 @@ async function main(): Promise<void> {
   const option = (name: string) => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1]; };
   const need = (name: string) => { const value = option(name); if (value === undefined) throw new Error(`--${name} is missing`); return value; };
   if (option('read') !== undefined) {
-    const tokenFile = option('token-file'), { tables, refused } = await read(need('read'), need('database'), tokenFile === undefined ? null : await readTokenFile(tokenFile));
+    const tokenFile = option('token-file'), { tables, refused } = await readRows(need('read'), need('database'), tokenFile === undefined ? null : await readTokenFile(tokenFile));
     writeFileSync(need('out'), JSON.stringify({ capturedAt: new Date().toISOString(), tables }, (_, value) => typeof value === 'bigint' ? value.toString() : value as unknown), { mode: 0o600 });
     for (const [table, rows] of Object.entries(tables)) console.log(`${table}: ${rows.length} rows`);
     if (refused.length > 0) console.log(`not readable with this token: ${refused.join(', ')}`);
