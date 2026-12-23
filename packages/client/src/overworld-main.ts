@@ -308,6 +308,7 @@ import {
 import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
+import { groundPicturesWanted, startGroundPictures } from './terrain-picture-loader.js';
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
 if (canvasElement === null) throw new Error('Missing overworld canvas');
@@ -389,6 +390,7 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+startGroundPictures(groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage), hash => network.readTerrainPicture(hash));
 function returnToCamp(arrival: CampArrival): void {
   rememberPlaying(false);
   saveGatewayHandoff(canvas);
@@ -5550,6 +5552,7 @@ function renderFrame(alpha = 1): void {
             ? [
                 ...survivalLandmarkPathTiles(
                   activeTopsideLandmarks(snapshot), 'automated_campfire',
+                  (tileX, tileY) => terrainBiomeAt(terrain, tileX, tileY) === 'dirt_terrace',
                 ),
                 ...[...snapshot.homesteads].map((home) => ({
                   tileX: home.overworldTileX, tileY: home.overworldTileY + 1,
