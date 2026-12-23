@@ -4,7 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
-- Six more spells to learn in the skill window, for those who go further along the roads:
+- More spells to learn in the skill window, for those who go further along the roads:
   - **Flame Burst** (Fire, level 18) opens a ring of fire where you aim and burns up to four enemies.
   - **Ember Storm** (Fire, level 28) lets burning stones fall. Each shows its shadow before it lands, and an enemy that has moved on is not hit.
   - **Thunderclap** (Storm, level 18) throws back everyone close to you, fells those who are wet and shakes ripe fruit from the trees.
