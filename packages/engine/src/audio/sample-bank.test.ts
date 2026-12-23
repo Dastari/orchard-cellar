@@ -46,9 +46,13 @@ it('fetches only the requested zone, shares decodes and retries failed requests'
     const bank = new SampleBank();
     const song = compileSong(source);
     await expect(bank.prepare(context, song)).rejects.toThrow('Missing sample');
+    const voice = { channel: song.channels[0]!, note: song.notes[0]!, start: 2, duration: 1, velocity: 0.6, resumed: false };
+    expect(bank.play(context, voice, {} as AudioNode, new Set())).toBe(2);
+    expect(bank.dropped).toBe(1);
     await Promise.all([bank.prepare(context, song), bank.prepare(context, song)]);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(fetcher).toHaveBeenCalledWith('/generated/music/upright_60_soft.mp3');
+    expect(fetcher).toHaveBeenCalledWith('/generated/music/upright_60_soft.mp3',
+      { signal: expect.any(AbortSignal) });
     expect(bank.decodedBytes).toBe(12);
   } finally { vi.unstubAllGlobals(); }
 });

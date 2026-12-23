@@ -260,3 +260,16 @@ it('never assigns a metal part to an ordinary or hard fight, even across the Del
     }
   }
 });
+
+it('returns to sparse local music on leaving danger and avoids recent fragments', () => {
+  const d = new MusicDirector(shipped, seededRandom(48));
+  const heard = new Set<string>();
+  for (let t = 0; t < 100; t += 20) {
+    d.update(world({ biome: 'forest', combat: true }), t);
+    const reply = d.update(world({ biome: 'forest' }), t + 10);
+    const song = reply.find(cmd => cmd.type === 'play')?.song;
+    expect(song).toMatch(/^fragment_pine_/u);
+    heard.add(song!);
+  }
+  expect(heard.size).toBe(5);
+});

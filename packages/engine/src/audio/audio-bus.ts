@@ -10,7 +10,7 @@ import { MusicMixer, type MusicDeck } from './music-synth.js';
 import { arrangeForDevice, compileSong, Sequencer, type CompiledSong } from './sequencer.js';
 import { guardianPeak, StemDeck, type GuardianManifest } from './music-stems.js';
 import { bridge, inKey, markers, planJoin, RecoveryMusic, withTension } from './transitions.js';
-import { RecordedSounds, type WorldSound } from './recorded.js';
+import { RecordedSounds, takes, type Recording, type WorldSound } from './recorded.js';
 import { playSynthSfx } from './sfx.js';
 import type { AmbienceTime, SfxSource, SongSource } from './types.js';
 
@@ -218,7 +218,7 @@ function loadSettings(): AudioSettings {
 }
 
 async function loadJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error(`Unable to load audio source ${url}: ${response.status}`);
   return await response.json() as T;
 }
@@ -439,6 +439,11 @@ export class AudioBus implements GameAudio {
   async playSfx(name: string, gain = 1): Promise<void> {
     if (document.hidden && !this.settings.soundsInBackground) return;
     if (!this.context || !this.sfx || !this.reverb || this.context.state !== 'running') return;
+    const take = /^recording:([a-z_]+)_(\d+)$/u.exec(name);
+    if (take && Object.hasOwn(takes, take[1]!)) {
+      await this.recorded?.play({ action: 'detail', recording: take[1] as Recording, take: Number(take[2]), gain });
+      return;
+    }
     const source = await this.loadSfx(name);
     if (document.hidden && !this.settings.soundsInBackground) return;
     const output = source.bus === 'ambience' && this.ambience ? this.ambience : this.sfx;
@@ -673,7 +678,16 @@ export class AudioBus implements GameAudio {
     if (!this.context || !this.mixer) return;
     this.pausedMusic = null;
     const generation = ++this.musicTransitionGeneration;
-    const cue = await this.relatedCue(song, tonic);
+    const cue = await this.relatedCue(song, tonic).catch((error: unknown) => {
+      // A failed zone must release its director slot, even on a looping rule.
+      // Ignore stale requests so they cannot end a newer successful transition.
+      if (rule && generation === this.musicTransitionGeneration) {
+        this.director?.pieceEnded(this.musicNow());
+        if (this.activePlayback) this.retirePlayback(this.activePlayback, 0.6);
+        this.activePlayback = null;
+      }
+      throw error;
+    });
     const compiled = rule && rule !== 'title' ? withTension(cue) : cue;
     if (generation !== this.musicTransitionGeneration || !this.context || !this.mixer) return;
     const previous = this.activePlayback;
@@ -749,6 +763,7 @@ export class AudioBus implements GameAudio {
     let promise = this.sfxCache.get(name);
     if (!promise) {
       promise = loadJson<SfxSource>(`/generated/sfx/${name}.sfx.json`);
+      promise.catch(() => this.sfxCache.delete(name));
       this.sfxCache.set(name, promise);
     }
     return promise;

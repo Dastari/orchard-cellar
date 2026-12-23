@@ -1,3 +1,4 @@
+import { decodeClip } from './decode.js';
 import { compileSong } from './sequencer.js';
 import type { SongSource } from './types.js';
 
@@ -103,7 +104,7 @@ export class StemDeck {
       if (!file) return;
       const bytes = await this.read(file, signal);
       signal.throwIfAborted();
-      const buf = await this.context.decodeAudioData(bytes);
+      const buf = await decodeClip(this.context, bytes);
       signal.throwIfAborted();
       if (buf.numberOfChannels !== 2 || Math.abs(buf.length - frames * buf.sampleRate / rate) > (buf.sampleRate === rate ? 1 : 2)) {
         throw new Error('Stem length or channel mismatch: ' + file + ' got ' + buf.length + ' expected ' + frames * buf.sampleRate / rate);

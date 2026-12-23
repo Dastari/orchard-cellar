@@ -1,4 +1,6 @@
-import { clockMinutesAtDayProgress, TILE_SIZE_FIXED } from '@orchard/sim';
+import { spellAccent } from '@orchard/engine/audio/sound-palette';
+import type { SpellView } from '@orchard/engine/spell-effects';
+import { clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { WorldSound, Recording } from '@orchard/engine/audio/recorded';
 
 type Point = { readonly x: number; readonly y: number };
@@ -18,6 +20,16 @@ interface Scene {
   readonly combat?: boolean;
   readonly chest?: bigint | undefined;
   readonly npcs: Iterable<Actor>;
+  readonly voiceOf?: (id: bigint) => string | undefined;
+  readonly hostile?: (id: bigint) => boolean;
+  readonly rail?: boolean;
+  readonly fishing?: bigint | undefined;
+  readonly cursor?: string | undefined;
+  readonly equipped?: string | undefined;
+  readonly works?: readonly {
+    readonly tileX: number; readonly tileY: number; readonly spaceId: number;
+    readonly kind: string; readonly state: string; readonly enabled: boolean; readonly power: number;
+  }[] | undefined;
   readonly machines: Iterable<{
     readonly id: bigint; readonly spaceId: number; readonly tileX: number; readonly tileY: number;
     readonly kind: string; readonly open: boolean; readonly lit: boolean; readonly carriedBy?: unknown;
@@ -52,10 +64,32 @@ export class GameAudioEvents {
   private nextActorCheck = 0;
   private doors = new Map<bigint, boolean>();
   private readonly health = new Map<bigint, number>();
+  private readonly alerted = new Set<bigint>();
   private villageDistance = Infinity;
   private hour = -1;
+  private readonly phases = new WeakMap<SpellView, { id: number; start: number; tick: number }>();
+  private nextWorks = 0;
+  private nextTrain = 0;
+  private machineIndex = 0;
 
   constructor(private readonly emit: (event: WorldSound) => void, private readonly random = Math.random) {}
+
+  /** Small events without a position share the same routing and voice budget. */
+  interact(kind: string): void {
+    if (/gate|door|chest/u.test(kind)) return; // Heard when the open state actually changes.
+    const recording = /torch|fire|lantern|furnace|brazier/u.test(kind) ? 'coals'
+      : /bell/u.test(kind) ? 'bell' : /book|sign|notice|map/u.test(kind) ? 'page'
+      : /switch|lever|gear/u.test(kind) ? 'click' : /anvil|smith/u.test(kind) ? 'hammer'
+      : /pump|well|trough/u.test(kind) ? 'splash' : 'wood_hit';
+    this.emit({ action: 'swing', recording, gain: 0.36 });
+  }
+
+  action(kind: 'craft' | 'repair' | 'pickup' | 'drop' | 'read' | 'learn' | 'reward' | 'reel' | 'quest'): void {
+    const recording = { craft: 'wood_hit', repair: 'hammer', pickup: 'cloth', drop: 'wood_hit',
+      read: 'page', learn: 'chime', reward: 'bell', reel: 'splash', quest: 'page' } as const;
+    this.emit({ action: kind === 'read' || kind === 'quest' ? 'page' : kind === 'learn' || kind === 'reward' ? 'arrival' : 'swing',
+      recording: recording[kind], gain: 0.43, pitch: kind === 'reward' ? 1.23 : kind === 'reel' ? 1.13 : 1 });
+  }
 
   at(event: WorldSound, point: Point, space: number): void {
     const player = this.listener;
@@ -66,11 +100,53 @@ export class GameAudioEvents {
     this.emit({ ...event, x, y, cave: this.scene.cave, occluded: behindWall(player, point, this.scene.walls) });
   }
 
+  /** The painter owns the lifecycle. Observe it once per frame, including
+   * cancellations and persistent states. A late join never replays old phases. */
+  spells(views: Iterable<SpellView>, space: number, ground: (x: number, y: number) => string): void {
+    for (const view of views) {
+      const last = this.phases.get(view);
+      const previous = last && last.id === view.id && last.start === view.start ? last.tick : view.tick - 1;
+      if (view.tick <= previous) continue;
+      this.phases.set(view, { id: view.id, start: view.start, tick: view.tick });
+      const began = (tick: number) => tick >= 0 && previous < tick && tick <= view.tick && view.tick - tick < 4;
+      const { caster, aim, head } = view.places;
+      const play = (cue: WorldSound, point: Point) => this.at(cue, { x: point.x * FIXED_UNITS_PER_PIXEL, y: point.y * FIXED_UNITS_PER_PIXEL }, space);
+      const id = view.effect.id;
+      if (began(view.cancelled)) { play(spellAccent(id, 'cancel'), caster); continue; }
+      if (view.cancelled >= 0) continue;
+      if (began(view.start) && view.release !== view.start) play(spellAccent(id, 'charge'), caster);
+      if (began(view.release)) play(spellAccent(id, 'release'), caster);
+      if (view.effect.path !== 'none' && view.release >= 0 && began(view.release + 2)
+        && (view.impact < 0 || view.impact > view.tick)) play(spellAccent(id, 'flight'), head);
+      if (began(view.impact)) {
+        play(spellAccent(id, 'impact'), aim);
+        let material = ground(aim.x, aim.y);
+        for (const actor of this.scene?.npcs ?? []) {
+          if (actor.spaceId === space && Math.hypot(actor.x / FIXED_UNITS_PER_PIXEL - aim.x,
+            actor.y / FIXED_UNITS_PER_PIXEL - aim.y) < 14) { material = 'body'; break; }
+        }
+        if (material) play({ ...spellAccent(id, 'impact', material), delay: 0.036 }, aim);
+      }
+      if (began(view.ended)) play(spellAccent(id, 'end'), aim);
+      else if (view.ended < 0 && view.impact >= 0 && view.tick > view.impact &&
+        Math.floor((view.tick - view.impact) / 86) > Math.max(0, Math.floor((previous - view.impact) / 86))) {
+        play(spellAccent(id, 'linger'), aim);
+      }
+    }
+  }
+
   observe(now: number, player: Point, scene: Scene): void {
     const old = this.scene;
     const last = this.listener;
     this.scene = scene;
     this.listener = player;
+    if (old && old.space === scene.space) {
+      if (scene.fishing !== undefined && scene.fishing !== old.fishing) this.emit({ action: 'step', recording: 'splash' });
+      if (scene.cursor !== old.cursor && scene.cursor) this.action('pickup');
+      if (scene.equipped !== old.equipped && scene.equipped) this.emit({ action: 'swing', kind: scene.equipped, gain: 0.33 });
+      if (old.mount !== scene.mount) this.emit({ action: 'step',
+        recording: (scene.mount ?? old.mount) === 'horse' ? 'keys' : 'splash', gain: 0.47 });
+    }
     if (old && old.space === scene.space && old.health !== undefined && scene.health !== undefined && scene.health < old.health) {
       this.emit({ action: 'hurt', kind: 'player', gain: 0.57 });
     }
@@ -84,6 +160,7 @@ export class GameAudioEvents {
       if (old) this.emit({ action: 'open', kind: 'door', gain: 0.55 });
       this.stride = 0;
       this.health.clear();
+      this.alerted.clear();
       this.doors.clear();
       this.nextDetail = now + 1500;
       this.nextNeighbour = now + 3000;
@@ -113,6 +190,22 @@ export class GameAudioEvents {
       this.nextActorCheck = now + 450;
       this.neighbours(now, scene);
     }
+    if (scene.rail && now >= this.nextTrain) {
+      this.emit({ action: 'machine', kind: 'train', gain: 0.52 });
+      this.emit({ action: 'machine', recording: 'metal_hit', gain: 0.31, pitch: 0.82, delay: 0.12 });
+      this.nextTrain = now + 2300;
+    }
+    if (scene.works?.length && now >= this.nextWorks) {
+      this.nextWorks = now + 1700 + 3300 * this.random();
+      for (let index = 0; index < scene.works.length; index++) {
+        const machine = scene.works[this.machineIndex++ % scene.works.length]!;
+        if (machine.spaceId !== scene.space || !machine.enabled || (machine.state !== 'working' && !machine.power)) continue;
+        const point = { x: (machine.tileX + 0.5) * TILE_SIZE_FIXED, y: (machine.tileY + 0.5) * TILE_SIZE_FIXED };
+        if (Math.hypot(point.x - player.x, point.y - player.y) > 13 * TILE_SIZE_FIXED) continue;
+        this.at({ action: 'machine', kind: machine.kind, pitch: 0.86, gain: 0.64 }, point, scene.space);
+        break;
+      }
+    }
     const hour = Math.floor(clockMinutesAtDayProgress(scene.day) / 60);
     const nearTown = Math.max(0, 1 - this.villageDistance / 18);
     if (nearTown && hour !== this.hour && this.hour >= 0 && hour >= 7 && hour <= 20) {
@@ -128,7 +221,9 @@ export class GameAudioEvents {
     if (now < this.nextDetail) return;
     this.nextDetail = now + 5200 + this.random() * 12800;
     const night = hour >= 20 || hour < 6;
-    const choices: Recording[] = /cinder|caldera|volcan|lava/.test(scene.biome) ? ['coals', 'coals', 'steam', 'pop']
+    const choices: Recording[] = /waterfall/.test(scene.biome) ? ['river', 'splash', 'river']
+      : /desert|ridge|highland/.test(scene.biome) ? ['gust', 'sand', 'gust', 'call']
+      : /cinder|caldera|volcan|lava/.test(scene.biome) ? ['coals', 'coals', 'steam', 'pop']
       : scene.cave ? ['drip', 'river', 'drip']
       : scene.indoor ? ['wood_cracking', 'cloth']
       : /pine|dark|forest/.test(scene.biome) ? ['bough', 'gust', 'call', 'leaves']
@@ -151,16 +246,21 @@ export class GameAudioEvents {
       if (distance >= 18) continue;
       if (/willow|fisherman|smith|merchant|innkeeper/.test(actor.kind)) this.villageDistance = Math.min(this.villageDistance, distance);
       seen.add(actor.id);
-      if ((this.health.get(actor.id) ?? 0) > 0 && actor.health <= 0) this.at({ action: 'fall', kind: actor.kind }, actor, actor.spaceId);
+      const kind = scene.voiceOf?.(actor.id) ?? actor.kind;
+      if (scene.combat && distance <= 6 && actor.health > 0 && scene.hostile?.(actor.id)) {
+        if (!this.alerted.has(actor.id)) this.at({ action: 'alert', kind, gain: 0.52, pitch: 1.08 }, actor, scene.space);
+        this.alerted.add(actor.id);
+      } else this.alerted.delete(actor.id);
+      if ((this.health.get(actor.id) ?? 0) > 0 && actor.health <= 0) this.at({ action: 'fall', kind }, actor, actor.spaceId);
       this.health.set(actor.id, actor.health);
       if (actor.health > 0 && (!candidate || this.random() < 0.23)) candidate = actor;
     }
-    for (const id of this.health.keys()) if (!seen.has(id)) this.health.delete(id);
+    for (const id of this.health.keys()) if (!seen.has(id)) { this.health.delete(id); this.alerted.delete(id); }
     const doors = new Map<bigint, boolean>();
     let machinery = now >= this.nextNeighbour;
     if (machinery) {
       this.nextNeighbour = now + 6500 + 9000 * this.random();
-      if (candidate) this.at({ action: 'idle', kind: candidate.kind }, candidate, scene.space);
+      if (candidate) this.at({ action: 'idle', kind: scene.voiceOf?.(candidate.id) ?? candidate.kind }, candidate, scene.space);
     }
     for (const machine of scene.machines) {
       if (machine.spaceId !== scene.space || machine.carriedBy !== undefined) continue;

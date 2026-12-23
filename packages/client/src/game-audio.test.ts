@@ -50,3 +50,16 @@ it('does not sound already-open gates or cold furnaces on arrival', () => {
   expect(sounds.filter(event => event.kind === 'gate').map(event => event.action)).toEqual(['close']);
   expect(sounds.filter(event => event.kind === 'furnace').map(event => event.action)).toEqual(['machine']);
 });
+
+it('plays one accent per spell phase, with a second quieter hit for the surface', () => {
+  const sounds: WorldSound[] = [];
+  const events = new GameAudioEvents(event => sounds.push(event));
+  events.observe(0, origin, scene);
+  const view = { id: 1, start: 6, release: 13, impact: 20, tick: 6, ended: -1, cancelled: -1,
+    effect: { id: 'fire', path: 'arc' }, places: { caster: origin, aim: origin, head: origin } };
+  for (const tick of [6, 6, 13, 15, 20, 20, 106]) {
+    view.tick = tick;
+    events.spells([view as unknown as import('@orchard/engine/spell-effects').SpellView], 0, () => 'wood');
+  }
+  expect(sounds.map(sound => sound.recording ?? sound.material)).toEqual(['coals', 'blade', 'sweep', 'pop', 'wood', 'coals']);
+});

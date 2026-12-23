@@ -1,3 +1,4 @@
+import { decodeClip } from './decode.js';
 import type { CompiledSong, ScheduledVoice } from './sequencer.js';
 import { measurements } from './sample-measurements.js';
 import type { SampleName } from './types.js';
@@ -102,9 +103,9 @@ export class SampleBank {
       for (let file = queue.pop(); file; file = queue.pop()) {
         if (this.decoded.has(file)) continue;
         const key = file;
-        const pending = this.loading.get(key) ?? fetch(base + key).then(async response => {
+        const pending = this.loading.get(key) ?? fetch(base + key, { signal: AbortSignal.timeout(12_000) }).then(async response => {
           if (!response.ok) throw new Error('Missing sample ' + key);
-          const raw = await context.decodeAudioData(await response.arrayBuffer());
+          const raw = await decodeClip(context, await response.arrayBuffer());
           const frames = (this.needed.get(key) ?? Infinity) * context.sampleRate;
           if (frames < raw.length) {
             const trimmed = context.createBuffer(raw.numberOfChannels, frames, context.sampleRate);
@@ -125,7 +126,7 @@ export class SampleBank {
     const { note, start, duration, velocity } = voice;
     const { instrument, root, file, offset } = sampleZone(voice.channel.sample!, note.midi, note.velocity, note.take);
     const buffer = this.decoded.get(file);
-    if (!buffer) throw new Error('Sample was not prepared ' + file);
+    if (!buffer) { this.dropped++; return start; }
     // Use audio time, not onended, since the offline renderer schedules ahead.
     this.voices = this.voices.filter(v => v.stop > start);
     const group = voice.channel.chokeGroup;

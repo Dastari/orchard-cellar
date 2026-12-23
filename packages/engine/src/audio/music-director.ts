@@ -70,6 +70,8 @@ export interface MusicRule {
   readonly when: MusicRuleWhen;
   readonly mode: MusicRuleMode;
   /** Songs to choose from. An empty list means the rule is deliberately silent. */
+  /** Quiet answers after a fight and between much rarer statements of the theme. */
+  readonly fragments?: readonly string[];
   readonly cues: readonly (string | MusicCueChoice)[];
   /** Quiet interval after a piece ends (sparse rules). */
   readonly silenceSeconds?: readonly [number, number];
@@ -140,7 +142,7 @@ export function selectMusicRule(assignment: AudioAssignment, context: MusicConte
 }
 
 export function ruleSongs(rule: MusicRule): readonly string[] {
-  return rule.cues.map((cue) => typeof cue === 'string' ? cue : cue.song);
+  return rule.cues.map((cue) => typeof cue === 'string' ? cue : cue.song).concat(rule.fragments ?? []);
 }
 
 /** Deterministic PRNG (mulberry32) for reproducible silence lengths and cue picks. */
@@ -163,6 +165,7 @@ export class MusicDirector {
   private candidate: MusicRule | null = null;
   private since = 0;
   private lastCombatAt = Number.NEGATIVE_INFINITY;
+  private readonly recent = new Map<string, string[]>();
   private readonly lastSongByRule = new Map<string, string>();
   private readonly lastStingAt = new Map<string, number>();
 
@@ -248,6 +251,11 @@ export class MusicDirector {
       this.startPiece(next, commands);
       return;
     }
+    if (leavingCombat && next?.fragments?.length) {
+      commands.push({ type: 'stop', fadeSeconds: previous.fadeOutSeconds ?? this.assignment.defaults.fadeOutSeconds });
+      this.startPiece(next, commands, true);
+      return;
+    }
     if (leavingCombat) {
       commands.push({ type: 'stop', fadeSeconds: previous.fadeOutSeconds ?? this.assignment.defaults.fadeOutSeconds });
       if (previous.exitStinger) this.sting(previous.exitStinger, now, commands);
@@ -290,8 +298,13 @@ export class MusicDirector {
     this.gapEndsAt = now + range[0] + this.random() * Math.max(0, range[1] - range[0]);
   }
 
-  private startPiece(rule: MusicRule, commands: MusicCommand[]): void {
-    const song = this.pick(rule);
+  private startPiece(rule: MusicRule, commands: MusicCommand[], answer = false): void {
+    const history = this.recent.get(rule.id) ?? [];
+    const fragments = rule.fragments ?? [];
+    const available = fragments.filter(id => !history.includes(id));
+    const quiet = available.length && (answer || (this.lastSongByRule.has(rule.id) && this.random() < 0.86));
+    const song = quiet ? available[Math.floor(this.random() * available.length)]! : this.pick(rule);
+    if (quiet && song && fragments.length > 1) this.recent.set(rule.id, [...history, song].slice(-Math.min(4, fragments.length - 1)));
     if (song === null) {
       if (this.phase === 'playing') commands.push({ type: 'stop', fadeSeconds: rule.fadeOutSeconds ?? this.assignment.defaults.fadeOutSeconds });
       this.phase = 'idle';
@@ -368,6 +381,10 @@ export function validateAudioAssignment(value: unknown, knownSongs: ReadonlySet<
     for (const key of ['biome', 'tags', 'anyTags']) if (when[key] !== undefined && !list(when[key])) errors.push(`${label}: ${key} must be a string list`);
     if (when['combat'] !== undefined && typeof when['combat'] !== 'boolean') errors.push(`${label}: combat must be true or false`);
     if (!Array.isArray(rule['cues'])) { errors.push(`${label}: cues must be a list`); continue; }
+    const fragments = rule['fragments'];
+    if (fragments !== undefined && (!Array.isArray(fragments) || !list(fragments) || fragments.some(id => !knownSongs.has(id)))) {
+      errors.push(`${label}: invalid or unknown fragments`);
+    }
     for (const cue of rule['cues']) {
       const song = typeof cue === 'string' ? cue : record(cue) ? cue['song'] : undefined;
       if (typeof song !== 'string' || !knownSongs.has(song)) errors.push(`${label}: unknown cue ${String(song)}`);

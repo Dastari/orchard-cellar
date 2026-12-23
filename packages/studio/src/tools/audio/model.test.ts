@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameAudio } from '@orchard/engine/audio/audio-bus';
 import { AUDIO_PREVIEW_SFX, AUDIO_PREVIEW_SONGS, AudioPreviewModel, audioCueNames } from './model.js';
@@ -26,6 +27,9 @@ describe('Audio Preview model', () => {
     expect(AUDIO_PREVIEW_SONGS).toEqual(expect.arrayContaining(['theme_night', 'theme_spring', 'piece_dew', 'combat_skirmish', 'sting_combat_start']));
     expect(AUDIO_PREVIEW_SFX).toContain('footstep_cellar'); expect(AUDIO_PREVIEW_SFX).toContain('wind_gust');
     expect(AUDIO_PREVIEW_SFX).toContain('tool_swing');
+    for (const file of readdirSync(new URL('../../../../assets/sfx/recordings/', import.meta.url))) {
+      if (file.endsWith('.mp3')) expect(AUDIO_PREVIEW_SFX).toContain('recording:' + file.slice(0, -4));
+    }
     expect(audioCueNames(['/a/music/theme_b.song.json', '/a/music/theme_a.song.json', '/a/music/readme.md'], '.song.json'))
       .toEqual(['theme_a', 'theme_b']);
   });

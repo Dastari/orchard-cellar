@@ -1,0 +1,191 @@
+{
+ "markers": {
+  "tonic": 4,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "name": "draft_cinderwake",
+ "bpm": 63,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 12,
+ "kind": "piece",
+ "loop": false,
+ "masterGainDb": -1,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.45,
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "vol": 0.51,
+   "pan": 0,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.32,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "breath0"
+   ]
+  },
+  {
+   "sample": "cellos",
+   "patch": "strings",
+   "vol": 0.32,
+   "pan": 0.13,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.28,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "breath1"
+   ]
+  },
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "vol": 0.26,
+   "pan": -0.23,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.28,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "breath2"
+   ]
+  },
+  {
+   "sample": "flute",
+   "patch": "flute",
+   "vol": 0.19,
+   "pan": 0.18,
+   "layer": 0,
+   "sends": {
+    "reverb": 0.28,
+    "chorus": 0,
+    "delay": 0
+   },
+   "patterns": [
+    "breath3"
+   ]
+  }
+ ],
+ "patterns": {
+  "breath0": {
+   "steps": 192,
+   "notes": [
+    [0, "E2", 17, 0.58, {
+      "endVolume": 0.75
+     }],
+    [20, "G3", 7, 0.38, {
+      "endVolume": 0.75
+     }],
+    [30, "B3", 14, 0.31, {
+      "endVolume": 0.75
+     }],
+    [84, "F#3", 18, 0.43, {
+      "endVolume": 0.75
+     }],
+    [116, "D3", 9, 0.47, {
+      "endVolume": 0.75
+     }],
+    [120, "B2", 22, 0.49, {
+      "endVolume": 0.75
+     }],
+    [166, "E3", 15, 0.36, {
+      "endVolume": 0.75
+     }]
+   ]
+  },
+  "breath1": {
+   "steps": 192,
+   "notes": [
+    [8, "B2", 35, 0.41, {
+      "endVolume": 0.39
+     }],
+    [74, "E3", 36, 0.38, {
+      "endVolume": 0.39
+     }],
+    [135, "G3", 42, 0.42, {
+      "endVolume": 0.39
+     }]
+   ]
+  },
+  "breath2": {
+   "steps": 192,
+   "notes": [
+    [44, "F#5", 7, 0.45, {
+      "endVolume": 0.39
+     }],
+    [52, "E5", 9, 0.32, {
+      "endVolume": 0.39
+     }],
+    [93, "B4", 13, 0.44, {
+      "endVolume": 0.39
+     }],
+    [148, "D5", 9, 0.35, {
+      "endVolume": 0.39
+     }],
+    [156, "E5", 11, 0.29, {
+      "endVolume": 0.39
+     }]
+   ]
+  },
+  "breath3": {
+   "steps": 192,
+   "notes": [
+    [32, "G4", 9, 0.42, {
+      "endVolume": 0.39
+     }],
+    [42, "F#4", 14, 0.36, {
+      "endVolume": 0.39
+     }],
+    [104, "A4", 9, 0.41, {
+      "endVolume": 0.39
+     }],
+    [112, "B4", 17, 0.38, {
+      "endVolume": 0.39
+     }],
+    [176, "F#4", 13, 0.32, {
+      "endVolume": 0.39
+     }]
+   ]
+  }
+ },
+ "character": "dark",
+ "pedal": [
+  [
+   0,
+   "half"
+  ],
+  [
+   32,
+   "half"
+  ],
+  [
+   64,
+   "half"
+  ],
+  [
+   96,
+   "half"
+  ],
+  [
+   128,
+   "half"
+  ],
+  [
+   160,
+   "half"
+  ]
+ ]
+}

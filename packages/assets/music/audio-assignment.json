@@ -1,9 +1,15 @@
 {
  "format": "orchard-audio-assignment-v1",
- "description": "Context → music rules for the music director (wiki: Systems/Audio & Music, Music director). Future Studio Audio tool content kind: audio_assignment (wiki: Roadmap/Studio Tool Coverage).",
+ "description": "Context \u2192 music rules for the music director (wiki: Systems/Audio & Music, Music director). Future Studio Audio tool content kind: audio_assignment (wiki: Roadmap/Studio Tool Coverage).",
  "defaults": {
-  "silenceSeconds": [150, 360],
-  "entrySilenceSeconds": [20, 60],
+  "silenceSeconds": [
+   150,
+   360
+  ],
+  "entrySilenceSeconds": [
+   20,
+   60
+  ],
   "fadeInSeconds": 3,
   "fadeOutSeconds": 6,
   "stingerCooldownSeconds": 25,
@@ -15,9 +21,15 @@
    "id": "title",
    "description": "Account and title screens: the signature theme loops.",
    "priority": 1000,
-   "when": { "scene": ["title"] },
+   "when": {
+    "scene": [
+     "title"
+    ]
+   },
    "mode": "continuous",
-   "cues": ["audition_camp"],
+   "cues": [
+    "audition_camp"
+   ],
    "fadeInSeconds": 2.5
   },
   {
@@ -330,81 +342,389 @@
    ]
   },
   {
+   "id": "willowharbour",
+   "description": "Exploration with long rests and quiet replies.",
+   "priority": 380,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "tags": [
+     "willowharbour"
+    ],
+    "time": [
+     "day",
+     "dawn"
+    ]
+   },
+   "mode": "sparse",
+   "silenceSeconds": [
+    92,
+    258
+   ],
+   "entrySilenceSeconds": [
+    8,
+    30
+   ],
+   "cues": [
+    "draft_willowharbour"
+   ],
+   "fragments": [
+    "fragment_willow_1",
+    "fragment_willow_2",
+    "fragment_willow_3",
+    "fragment_willow_4",
+    "fragment_willow_5",
+    "fragment_willow_6",
+    "fragment_willow_7",
+    "fragment_willow_8"
+   ]
+  },
+  {
+   "id": "home",
+   "description": "Exploration with long rests and quiet replies.",
+   "priority": 340,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "homestead"
+    ],
+    "time": [
+     "day",
+     "dawn"
+    ]
+   },
+   "mode": "sparse",
+   "silenceSeconds": [
+    92,
+    258
+   ],
+   "entrySilenceSeconds": [
+    8,
+    30
+   ],
+   "cues": [
+    "draft_farm"
+   ]
+  },
+  {
+   "id": "pines",
+   "description": "Exploration with long rests and quiet replies.",
+   "priority": 460,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "biome": [
+     "forest",
+     "pine_forest",
+     "dark_forest"
+    ]
+   },
+   "mode": "sparse",
+   "silenceSeconds": [
+    92,
+    258
+   ],
+   "entrySilenceSeconds": [
+    8,
+    30
+   ],
+   "cues": [
+    "draft_pine"
+   ],
+   "fragments": [
+    "fragment_pine_1",
+    "fragment_pine_2",
+    "fragment_pine_3",
+    "fragment_pine_4",
+    "fragment_pine_5",
+    "fragment_pine_6",
+    "fragment_pine_7",
+    "fragment_pine_8"
+   ]
+  },
+  {
+   "id": "delve_cave",
+   "description": "Exploration with long rests and quiet replies.",
+   "priority": 590,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "delve"
+    ],
+    "tags": [
+     "delve:cave"
+    ]
+   },
+   "mode": "sparse",
+   "silenceSeconds": [
+    92,
+    258
+   ],
+   "entrySilenceSeconds": [
+    8,
+    30
+   ],
+   "cues": [
+    "draft_delve_cavern"
+   ],
+   "fragments": [
+    "draft_delve_cavern_air_1",
+    "draft_delve_cavern_air_2",
+    "draft_delve_cavern_air_3",
+    "draft_delve_cavern_air_4"
+   ]
+  },
+  {
+   "id": "delve_crypt",
+   "description": "Exploration with long rests and quiet replies.",
+   "priority": 590,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "delve"
+    ],
+    "tags": [
+     "delve:dungeon"
+    ]
+   },
+   "mode": "sparse",
+   "silenceSeconds": [
+    92,
+    258
+   ],
+   "entrySilenceSeconds": [
+    8,
+    30
+   ],
+   "cues": [
+    "draft_ichor"
+   ],
+   "fragments": [
+    "draft_ichor_air_1",
+    "draft_ichor_air_2",
+    "draft_ichor_air_3",
+    "draft_ichor_air_4"
+   ]
+  },
+  {
    "id": "delve_volcanic",
    "description": "Volcanic Delve rooms.",
    "priority": 600,
-   "when": { "scene": ["world"], "zone": ["delve"], "tags": ["delve:volcanic"] },
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "delve"
+    ],
+    "tags": [
+     "delve:volcanic"
+    ]
+   },
    "mode": "sparse",
-   "cues": ["piece_ember", "piece_cellar"],
-   "silenceSeconds": [60, 180],
-   "entrySilenceSeconds": [8, 30]
+   "cues": [
+    "draft_cinderwake"
+   ],
+   "silenceSeconds": [
+    60,
+    180
+   ],
+   "entrySilenceSeconds": [
+    8,
+    30
+   ],
+   "fragments": [
+    "draft_cinderwake_air_1",
+    "draft_cinderwake_air_2",
+    "draft_cinderwake_air_3",
+    "draft_cinderwake_air_4"
+   ]
   },
   {
    "id": "delve",
    "description": "Delve lobby and cave/dungeon rooms.",
    "priority": 500,
-   "when": { "scene": ["world"], "zone": ["delve"] },
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "delve"
+    ]
+   },
    "mode": "sparse",
-   "cues": ["piece_cellar"],
-   "silenceSeconds": [60, 180],
-   "entrySilenceSeconds": [8, 30]
+   "cues": [
+    "piece_cellar"
+   ],
+   "silenceSeconds": [
+    60,
+    180
+   ],
+   "entrySilenceSeconds": [
+    8,
+    30
+   ]
   },
   {
    "id": "volcanic",
    "description": "Outdoors on volcanic ash or near lava.",
    "priority": 450,
-   "when": { "scene": ["world"], "biome": ["volcanic_ash", "lava"] },
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "biome": [
+     "volcanic_ash",
+     "lava"
+    ]
+   },
    "mode": "sparse",
-   "cues": ["piece_ember"],
-   "silenceSeconds": [90, 240],
-   "entrySilenceSeconds": [10, 40]
+   "cues": [
+    "draft_cinderwake"
+   ],
+   "silenceSeconds": [
+    90,
+    240
+   ],
+   "entrySilenceSeconds": [
+    10,
+    40
+   ],
+   "fragments": [
+    "draft_cinderwake_air_1",
+    "draft_cinderwake_air_2",
+    "draft_cinderwake_air_3",
+    "draft_cinderwake_air_4"
+   ]
   },
   {
    "id": "cellar",
    "description": "Homestead cellars.",
    "priority": 400,
-   "when": { "scene": ["world"], "zone": ["cellar"] },
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "cellar"
+    ]
+   },
    "mode": "sparse",
-   "cues": ["piece_cellar"],
-   "silenceSeconds": [120, 300],
-   "entrySilenceSeconds": [10, 40]
+   "cues": [
+    "piece_cellar"
+   ],
+   "silenceSeconds": [
+    120,
+    300
+   ],
+   "entrySilenceSeconds": [
+    10,
+    40
+   ]
   },
   {
    "id": "interior",
    "description": "Village buildings, tents and homes.",
    "priority": 400,
-   "when": { "scene": ["world"], "zone": ["interior"] },
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "interior"
+    ]
+   },
    "mode": "sparse",
-   "cues": ["piece_hearth"],
-   "silenceSeconds": [120, 300],
-   "entrySilenceSeconds": [10, 40]
+   "cues": [
+    "piece_hearth"
+   ],
+   "silenceSeconds": [
+    120,
+    300
+   ],
+   "entrySilenceSeconds": [
+    10,
+    40
+   ]
   },
   {
    "id": "rain",
    "description": "Rain outdoors, any time of day.",
    "priority": 300,
-   "when": { "scene": ["world"], "zone": ["overworld", "homestead"], "weather": ["rain"] },
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "overworld",
+     "homestead"
+    ],
+    "weather": [
+     "rain"
+    ]
+   },
    "mode": "sparse",
-   "cues": ["piece_rain", { "song": "piece_lantern", "weight": 0.5 }],
-   "silenceSeconds": [150, 360]
+   "cues": [
+    "piece_rain",
+    {
+     "song": "piece_lantern",
+     "weight": 0.5
+    }
+   ],
+   "silenceSeconds": [
+    150,
+    360
+   ]
   },
   {
    "id": "night",
    "description": "Dusk and night outdoors.",
    "priority": 200,
-   "when": { "scene": ["world"], "time": ["dusk", "night"] },
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "time": [
+     "dusk",
+     "night"
+    ]
+   },
    "mode": "sparse",
-   "cues": ["piece_lantern", "theme_night"],
-   "silenceSeconds": [150, 360]
+   "cues": [
+    "piece_lantern",
+    "theme_night"
+   ],
+   "silenceSeconds": [
+    150,
+    360
+   ]
   },
   {
    "id": "day",
    "description": "Dawn and daytime outdoors; also the fallback for anything unmatched.",
    "priority": 100,
-   "when": { "scene": ["world"] },
+   "when": {
+    "scene": [
+     "world"
+    ]
+   },
    "mode": "sparse",
-   "cues": ["audition_day", "audition_crossing"],
-   "silenceSeconds": [150, 360]
+   "cues": [
+    "audition_day",
+    "audition_crossing"
+   ],
+   "silenceSeconds": [
+    150,
+    360
+   ]
   }
  ]
 }

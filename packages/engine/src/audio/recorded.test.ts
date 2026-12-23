@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { machines, spellSounds, spellAccent, spellPhases, toolVoice } from './sound-palette.js';
 import { expect, it } from 'vitest';
 import { chooseTake, soundFor, soundMix, takes, type SoundAction } from './recorded.js';
 
@@ -52,4 +53,21 @@ it('separates the sliders and makes distant or obstructed sounds quieter', () =>
   expect(soundMix({ action: 'button' }).bus).toBe('interface');
   expect(soundMix({ action: 'idle' }).bus).toBe('ambience');
   expect(soundMix({ action: 'block' }).priority).toBeGreaterThan(near.priority);
+});
+
+it('requires explicit coverage before shipping a tool, machine or spell', () => {
+  const rows = (table: string) => JSON.parse(readFileSync(new URL('content/' + table + '.json', assets), 'utf8')) as
+    { id: string; tool?: unknown; effect: string }[];
+  const missing = [
+    ...rows('items').filter(row => row.tool && !toolVoice(row.id)),
+    ...rows('machines').filter(row => !Object.hasOwn(machines, row.id.replace(/^machine:/u, ''))),
+    ...rows('spells').filter(row => !Object.hasOwn(spellSounds, row.id.replace(/^spell:/u, '')) || !Object.hasOwn(spellSounds, row.effect)),
+  ].map(row => row.id);
+  expect(missing).toEqual([]);
+  for (const id of Object.keys(spellSounds)) {
+    for (const phase of spellPhases) expect(takes[soundFor(spellAccent(id, phase))]).toBeGreaterThan(0);
+    for (const material of ['soil', 'wood', 'stone', 'water', 'body']) {
+      expect(takes[soundFor(spellAccent(id, 'impact', material))]).toBeGreaterThan(0);
+    }
+  }
 });

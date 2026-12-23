@@ -1,0 +1,83 @@
+{
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "name": "draft_ichor_air_3",
+ "bpm": 48,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 4,
+ "kind": "sting",
+ "loop": false,
+ "masterGainDb": -7,
+ "quotesMotif": "orchard_home",
+ "humanize": 0.63,
+ "channels": [
+  {
+   "sample": "violins",
+   "patch": "strings",
+   "vol": 0.22,
+   "pan": 0.1,
+   "patterns": [
+    "veil2",
+    "veil1",
+    "veil4",
+    "veil1"
+   ],
+   "layer": 0,
+   "sends": {
+    "reverb": 0.8,
+    "chorus": 0,
+    "delay": 0
+   }
+  }
+ ],
+ "patterns": {
+  "veil2": {
+   "steps": 16,
+   "notes": [
+    [
+     2,
+     "G5",
+     10,
+     0.38,
+     {
+      "slideCents": -90,
+      "endVolume": 0.24,
+      "vibratoCents": 9
+     }
+    ]
+   ]
+  },
+  "veil1": {
+   "steps": 16,
+   "notes": []
+  },
+  "veil4": {
+   "steps": 16,
+   "notes": [
+    [
+     0,
+     "E6",
+     11,
+     0.38,
+     {
+      "slideCents": -57,
+      "endVolume": 0.24,
+      "vibratoCents": 9
+     }
+    ]
+   ]
+  }
+ },
+ "character": "dark",
+ "fragment": {
+  "zone": "ichor",
+  "affinity": "dark"
+ }
+}

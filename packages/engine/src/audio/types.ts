@@ -180,6 +180,7 @@ export interface SongSource {
   readonly pedal?: readonly (readonly [step: number, depth: 'down' | 'half' | 'up'])[];
   readonly articulation?: 'flowing' | 'tight';
   readonly markers?: import('./transitions.js').CueMarkers;
+  readonly fragment?: { readonly zone: string; readonly affinity: string; readonly reply?: number };
   readonly character?: 'dark' | 'boss' | 'combat';
   /** Optional 'linear' interpolates BPM in score space from the previous point. */
   readonly tempo?: readonly (readonly [step: number, bpm: number, curve?: 'linear'])[];

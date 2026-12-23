@@ -1,3 +1,6 @@
+import { decodeClip } from './decode.js';
+import { machines, toolVoice } from './sound-palette.js';
+
 /** Short local recordings. Every take is listed in sfx/recordings/rights.json. */
 export const takes = {
   bell: 3, birds: 3, blade: 4, bough: 3, call: 1,
@@ -14,7 +17,7 @@ export const takes = {
 
 export type Recording = keyof typeof takes;
 export type SoundBus = 'ambience' | 'interface' | 'sfx';
-export type SoundAction = 'step' | 'swing' | 'strike' | 'fall' | 'idle' | 'alert' | 'hurt' | 'block'
+export type SoundAction = 'spell' | 'step' | 'swing' | 'strike' | 'fall' | 'idle' | 'alert' | 'hurt' | 'block'
   | 'machine' | 'open' | 'close' | 'trade' | 'button' | 'page' | 'arrival' | 'detail';
 
 export interface WorldSound {
@@ -22,6 +25,7 @@ export interface WorldSound {
   readonly kind?: string;
   readonly material?: string;
   readonly recording?: Recording;
+  readonly take?: number;
   /** Relative position in tiles. */
   readonly x?: number;
   readonly y?: number;
@@ -43,17 +47,10 @@ export function soundFor(event: WorldSound): Recording {
       if (/snow|ice|frost/.test(material)) return 'snow';
       if (/sand|path|beach|dirt|shore/.test(material)) return 'sand';
       if (/wood|plank|bridge|indoor|floor/.test(material)) return 'wood_hit';
-      if (/cave|cellar|delve|stone|rock|pavement|volcan|cinder|basalt/.test(material)) return 'stone';
+      if (/cave|cellar|delve|stone|rock|pavement|paving|volcan|cinder|basalt/.test(material)) return 'stone';
       return 'leaves';
-    case 'swing':
-      if (/book|scroll|paper/.test(kind)) return 'page';
-      if (/shear|scissor/.test(kind)) return 'click';
-      if (/water|fish|bucket/.test(kind)) return 'splash';
-      if (/sword|blade|sabre|dagger|scythe/.test(kind)) return 'blade';
-      if (/bow|arrow|crossbow/.test(kind)) return 'bough';
-      if (/hoe|shovel|spade/.test(kind)) return 'sand';
-      if (/armour|armor|cloth|boot|glove|leather/.test(kind)) return 'cloth';
-      return 'sweep';
+    case 'swing': return toolVoice(kind) ?? 'sweep';
+    case 'spell': return 'chime';
     case 'strike':
       if (/tree|wood|pine|log|timber|oak|stump|branch/.test(material)) return 'wood_hit';
       if (/ore|metal|iron|copper|crystal|silver|gold|tin|armour/.test(material)) return 'metal_hit';
@@ -69,6 +66,14 @@ export function soundFor(event: WorldSound): Recording {
       return 'cloth';
     case 'hurt': case 'alert': case 'idle':
       if (/bee|wasp|fly|beetle|insect/.test(kind)) return 'insect';
+      if (/camel|cow$|pig|capybara/.test(kind)) return 'grunt';
+      if (/horse|pony/.test(kind)) return 'bough';
+      if (/chicken|rooster|duck|goose|swan|vulture/.test(kind)) return 'call';
+      if (/snail|butterfly/.test(kind)) return 'leaves';
+      if (/scarab/.test(kind)) return 'insect';
+      if (/skeleton|skull/.test(kind)) return 'keys';
+      if (/smith|carpenter/.test(kind)) return 'hammer';
+      if (/willow|merchant|farmer|quartermaster|marlow|fisherman/.test(kind)) return 'town';
       if (/cat|kitten/.test(kind)) return 'cat';
       if (/dog|hound/.test(kind)) return 'dog';
       if (/sheep|lamb|goat/.test(kind)) return 'sheep';
@@ -76,14 +81,17 @@ export function soundFor(event: WorldSound): Recording {
       if (/bird|gull|crow|owl|bat/.test(kind)) return 'call';
       if (/rat|mouse|rabbit|chick|hen|slime|frog/.test(kind)) return 'small';
       if (/bear|boar|guardian|warden|drake|ogre/.test(kind)) return 'roar';
-      if (/boat|fish/.test(kind)) return 'splash';
+      if (/boat|sloop|fish/.test(kind)) return 'splash';
       return event.action === 'idle' ? 'cloth' : 'grunt';
-    case 'machine':
+    case 'machine': {
+      const key = kind.replace(/^machine:/u, '');
+      if (Object.hasOwn(machines, key)) return machines[key]!;
       if (/forge|furnace|kiln|burn/.test(kind)) return 'coals';
       if (/steam|boiler|train/.test(kind)) return 'steam';
       if (/wheel|water|pump/.test(kind)) return 'river';
       if (/press|crane|crusher|hammer/.test(kind)) return 'hammer';
       return 'keys';
+    }
     case 'open': return /door|chest|gate/.test(kind) ? 'door' : 'page';
     case 'close': return /door|chest|gate/.test(kind) ? 'shut' : 'cloth';
     case 'page': return 'page';
@@ -154,9 +162,9 @@ export class RecordedSounds {
       this.cache.set(file, cached);
       return cached;
     }
-    const promise = fetch('/generated/sfx/recordings/' + file).then(async response => {
+    const promise = fetch('/generated/sfx/recordings/' + file, { signal: AbortSignal.timeout(12_000) }).then(async response => {
       if (!response.ok) throw new Error('Unavailable recording ' + file);
-      return this.context.decodeAudioData(await response.arrayBuffer());
+      return decodeClip(this.context, await response.arrayBuffer());
     });
     this.cache.set(file, promise);
     if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value!);
@@ -170,7 +178,8 @@ export class RecordedSounds {
     const now = context.currentTime;
     if (now - (this.recent.get(clip) ?? -1) < (priority === 0 ? 0.5 : 0.035)) return;
     this.recent.set(clip, now);
-    const take = chooseTake(takes[clip], this.last.get(clip), this.random());
+    const take = event.take ?? chooseTake(takes[clip], this.last.get(clip), this.random());
+    if (!Number.isInteger(take) || take < 1 || take > takes[clip]) return;
     this.last.set(clip, take);
     const file = clip + '_' + take + '.mp3';
     const epoch = this.epoch;

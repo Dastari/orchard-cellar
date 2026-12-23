@@ -181,6 +181,8 @@ import {
   type FullscreenControl,
 } from './fullscreen.js';
 import { titleMusic } from './title-music.js';
+import { isProtectedPlace } from '@orchard/sim';
+import { spellAccent } from '@orchard/engine/audio/sound-palette';
 import { GameAudioEvents } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
 import { localProfilesEnabled, readOidcSession } from '@orchard/auth';
@@ -448,7 +450,10 @@ function castSpellAtPointer(spell: Spell): void {
 function liveSpellBook() { return spellBook(latestSnapshot.content.registry); }
 function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, done?: () => void): void {
   if (!latestSnapshot.clock) return;
-  network.castSpellAt({ spell, observed: latestSnapshot.clock.authorityTick, ...at }).then(done, setFailureToast);
+  network.castSpellAt({ spell, observed: latestSnapshot.clock.authorityTick, ...at }).then(done, error => {
+    audio.emit(spellAccent(spell, /mana/iu.test(String(error)) ? 'mana' : 'cancel'));
+    setFailureToast(error);
+  });
 }
 function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
   return spellBarEntries(network.ownSpells(), {
@@ -459,7 +464,10 @@ function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
 }
 const spellCaster = new SpellCaster({
   cast: castSpellAtPointer, cancel: () => sendMagic('cancel'),
-  tell: message => setToast(message, 'failure'),
+  tell: message => {
+    audio.emit(spellAccent('spell', /mana/iu.test(message) ? 'mana' : 'cancel'));
+    setToast(message, 'failure');
+  },
   entries: () => ownSpellEntries(latestSnapshot),
   charging: () => chargingSpell(network.magicCasts(), latestSnapshot.identityHex),
 });
@@ -467,13 +475,22 @@ const spellCaster = new SpellCaster({
 function pressHotbarSlot(slot: number): void {
   const spell = overworldUi.barSpell(slot);
   if (spell === null) selectSlotOptimistically(slot);
-  else if (!touchControlsBlocked() && !industry.targeting) spellCaster.press(spell);
+  else if (!touchControlsBlocked() && !industry.targeting) {
+    spellCaster.press(spell);
+    if (spellCaster.armed) audio.emit(spellAccent(spell, 'aim'));
+  }
 }
 /** F with a primer or a scroll selected reads it. */
 function readMagicItem(itemKind: string): boolean {
   const request = magicItemRequest(itemKind, liveSpellBook());
   if (request === null) return false;
-  sendMagic(request, undefined, () => { if (request === 'learn') setToast('Spells learned. Find them on your hotbar', 'success', 180); });
+  worldSounds.action('read');
+  sendMagic(request, undefined, () => {
+    if (request === 'learn') {
+      worldSounds.action('learn');
+      setToast('Spells learned. Find them on your hotbar', 'success', 180);
+    }
+  });
   return true;
 }
 /** Topside terrain source: the legacy whole map, or the chunk window in chunk mode `on` (S4c). */
@@ -664,6 +681,7 @@ function updateSkillPointNotice(snapshot: OverworldView): void {
   }
   if (snapshot.identityHex !== null) {
     for (const notice of skillPointNoticeTracker.observe(snapshot.skillTracks, runtimeProgression(snapshot.content.registry))) {
+      worldSounds.action('learn');
       if (skillPointNotice?.track === notice.track) {
         skillPointNotice = { track: notice.track, points: skillPointNotice.points + notice.points };
         skillPointNoticeTicks = SKILL_POINT_NOTICE_TICKS;
@@ -1082,7 +1100,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     setToast(`Cellar ore veins ${cellarOrePreview ? 'shown' : 'hidden'}`);
   },
   setQuestPinned: (questId, pinned) => showResult(
-    network.setQuestPinned(questId, pinned), pinned ? 'Quest tracked' : 'Quest untracked',
+    network.setQuestPinned(questId, pinned).then(() => worldSounds.action('quest')), pinned ? 'Quest tracked' : 'Quest untracked',
   ),
   travelHearthFerry:(from,to)=>network.travelHearthFerry(from,to),
   claimOutdoorReward: (id) => network.claimOutdoorReward(id),
@@ -1142,7 +1160,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     network.throwMenuItem(inventoryAddress(container), index, wholeStack), 'Item dropped',
   ),
   returnInventoryCursor: () => { void network.returnInventoryCursor().catch(() => undefined); },
-  craftInventoryRecipe: (recipeId, craftAll) => showResult(network.craftInventoryRecipe(recipeId, craftAll), craftAll ? 'Stack crafted' : 'Item crafted'),
+  craftInventoryRecipe: (recipeId, craftAll) => showResult(network.craftInventoryRecipe(recipeId, craftAll).then(() => worldSounds.action('craft')), craftAll ? 'Stack crafted' : 'Item crafted'),
   makeAtStation: (recipeId, pieces) => showResult(network.makeAtStation(recipeId, pieces), null, undefined, BENCH_FAILURES),
   ghostFillCraftingRecipe: (recipeId) => showPredictedInventoryResult(
     network.fillCraftingRecipe(recipeId), 'Recipe pattern loaded', RECIPE_PLACE_FAILURES,
@@ -1982,9 +2000,12 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
       && [...snapshot.effects].some(effect => effect.effectKind === 'winded'),
   });
   musicStruckEnemy = false;
+  if (live.defeated) musicCombat.reset();
+  const harbour = player && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
+    snapshot.content.registry, TOPSIDE_SPACE_ID, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
   const context = worldMusicContext({ space: activeSpaceDefinition, biome, raining, combat: live.level >= 2 });
   audio.observeEncounter(live);
-  audio.setMusicContext({ ...context, tags: [...context.tags ?? [], ...live.tags] });
+  audio.setMusicContext({ ...context, tags: [...context.tags ?? [], ...live.tags, ...(harbour ? ['willowharbour'] : [])] });
   return live.active;
 }
 
@@ -2631,6 +2652,7 @@ function update(): void {
   if (snapshot.connected && snapshot.identityHex !== null) {
     const count = snapshot.outdoorRewards?.size ?? 0;
     if (count > outdoorRewardNoticeCount) {
+      worldSounds.action('reward');
       setToast(touchControls.available ? 'Tap rewards to collect' : 'Expedition rewards ready [O]', 'success', 240);
     }
     outdoorRewardNoticeCount = count;
@@ -2642,7 +2664,7 @@ function update(): void {
       const key = `${snapshot.identityHex}:${snapshot.fishingCast.poolId}:${snapshot.fishingCast.startedTick}`;
       const request = fishingReelLifecycleRequest(snapshot.fishingCast, fishingAction.reelActionId);
       void fishingReelGate.request(key, performance.now(), () => network.useSelected(request.verb, request.options))
-        ?.catch((error: unknown) => setFailureToast(error));
+        ?.then(() => worldSounds.action('reel')).catch((error: unknown) => setFailureToast(error));
     }
   }
   if (homesteadBuildMode && !canUseHomesteadBuildMode(snapshot)) homesteadBuildMode = false;
@@ -2746,7 +2768,10 @@ function update(): void {
       mount: !ride ? null : runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'boat' ? 'boat' : 'horse',
       window: overworldUi.openWindow, balance: snapshot.wallet?.balanceBronze, chest: snapshot.activeChest?.id,
       health: snapshot.stats?.healthCenti, combat: inCombat,
-      npcs: snapshot.npcs, machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
+      fishing: snapshot.fishingCast?.startedTick, cursor: snapshot.inventoryCursor?.itemKind, equipped: selectedItem(snapshot),
+      voiceOf: id => snapshot.wildlifeProfiles.get(id)?.species ?? snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind,
+      hostile: id => !!(snapshot.outdoorEnemyProfiles?.get(id) ?? snapshot.rogueEnemyProfiles.get(id)),
+      npcs: snapshot.npcs, works: industry.audibleMachines, rail: industry.riding(), machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
     });
   }
   if (observedResourceRevision !== network.resourceRevision) {
@@ -2959,7 +2984,8 @@ function update(): void {
       const target = snapshot.npcs.get(commit.targetId);
       if (target) {
         worldSounds.at({ action: 'strike', material: 'body' }, target, target.spaceId);
-        worldSounds.at({ action: 'hurt', kind: target.kind, gain: 0.72, delay: 0.055 }, target, target.spaceId);
+        worldSounds.at({ action: 'hurt',
+          kind: snapshot.wildlifeProfiles.get(target.id)?.species ?? snapshot.outdoorEnemyProfiles?.get(target.id)?.enemyKind ?? target.kind, gain: 0.72, delay: 0.055 }, target, target.spaceId);
       }
     }
     if (commit.targetKind === 'npc' && (snapshot.rogueEnemyProfiles.get(commit.targetId) ?? snapshot.outdoorEnemyProfiles?.get(commit.targetId)) !== undefined) musicStruckEnemy = true;
@@ -4592,7 +4618,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       workbenchCrafting.interacted(snapshot.content.registry, target.placeable);
       tradeBench.interacted(snapshot.content.registry, target.placeable);
       showResult(
-        network.interactEntity('placeable', target.placeable.id, 'use'),
+        network.interactEntity('placeable', target.placeable.id, 'use').then(() => worldSounds.interact(target.placeable.kind)),
         target.presentation?.feedback === undefined ? null : authoredWording(target.presentation.feedback, snapshot, target.placeable),
       );
       return;
@@ -5603,6 +5629,11 @@ function renderFrame(alpha = 1): void {
       const at = display === undefined ? npc : interpolateFixedPosition(previousNpcDisplay.get(id) ?? display, display, alpha);
       return { x: at.x / FIXED_UNITS_PER_PIXEL, y: at.y / FIXED_UNITS_PER_PIXEL };
     } });
+  worldSounds.spells(spellStage.views(), activeSpaceDefinition.spaceId, (x, y) => {
+    const ground = terrainBiomeAt(terrain, Math.floor(x / 16), Math.floor(y / 16));
+    return /water/u.test(ground) ? 'water' : /paving|ridge|volcan/u.test(ground) ? 'stone'
+      : activeSpaceDefinition.environment === 'indoor' ? 'wood' : 'soil';
+  });
   spellStage.pushLights(pointLights);
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   const journeys = travelView(snapshot, renderTickClock.renderTick);
@@ -7016,6 +7047,7 @@ function selectSlotOptimistically(slot: number): void {
 }
 
 function startPredictedAction(kind: string, elapsedMs = 0): number {
+  if (kind === 'pickup' || kind === 'drop') worldSounds.action(kind);
   const authority = network.ownPosition();
   return localActionPresentation.start(kind, performance.now() - Math.max(0, elapsedMs), {
     kind: authority?.actionKind ?? 'none', startedTick: authority?.actionStartedTick ?? 0n,
@@ -7566,7 +7598,7 @@ window.addEventListener('keydown', (event) => {
     if (actionPlaceable !== null
       && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
       && selectedItemLifecycleAction(selectedUseDefinition, 'useWith') !== null) {
-      showResult(network.useSelected('use_with', { targetKind: 'placeable', entityId: actionPlaceable.id }), 'Tool repaired', undefined, ANVIL_FAILURES);
+      showResult(network.useSelected('use_with', { targetKind: 'placeable', entityId: actionPlaceable.id }).then(() => worldSounds.action('repair')), 'Tool repaired', undefined, ANVIL_FAILURES);
       event.preventDefault();
       return;
     }
