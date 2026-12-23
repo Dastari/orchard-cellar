@@ -710,7 +710,7 @@
         {
           "object": "object:furniture_tower_web_right",
           "at": [
-            182,
+            185,
             170
           ],
           "up": 24
@@ -811,7 +811,7 @@
         {
           "object": "object:furniture_tower_web_left",
           "at": [
-            259,
+            256,
             104
           ],
           "up": 34
@@ -819,7 +819,7 @@
         {
           "object": "object:furniture_tower_web_right",
           "at": [
-            445,
+            448,
             104
           ],
           "up": 34
@@ -1860,7 +1860,7 @@
         {
           "object": "object:furniture_tower_web_right",
           "at": [
-            182,
+            185,
             170
           ],
           "up": 24
@@ -1961,7 +1961,7 @@
         {
           "object": "object:furniture_tower_web_left",
           "at": [
-            259,
+            256,
             104
           ],
           "up": 34
@@ -1969,7 +1969,7 @@
         {
           "object": "object:furniture_tower_web_right",
           "at": [
-            445,
+            448,
             104
           ],
           "up": 34

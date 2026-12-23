@@ -7,7 +7,7 @@ import type { OverworldArt } from './overworld-art.js';
 import { enqueueRaisedTerrainDepth } from './raised-terrain-depth.js';
 import { sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
-import { wallPictureAt, wallStrips } from './wall-pictures.js';
+import { underPaintedFall, wallPictureAt, wallStrips } from './wall-pictures.js';
 
 const piece = (layer: string, x: number, y: number, w = 1, h = 1, more: Partial<TerrainPicturePiece> = {}): TerrainPicturePiece => ({ layer, level: 1, x, y, w, h, sheetX: x, sheetY: y, ...more });
 const pictureOf = (pieces: readonly TerrainPicturePiece[]): TerrainPicture =>
@@ -68,6 +68,12 @@ describe('falling water', () => {
       ['fall', 0, 8, 2, 'surface'], ['fall', 16, 8, 1, 'boundary'], ['fall', 32, 8, 0, 'boundary'], ['fall', 48, 8, 0, 'boundary']]);
     for (const wall of strips.filter(({ layer }) => layer !== 'fall')) expect(strips.find(({ layer, top }) => layer === 'fall' && top === wall.top)!.order).toBeGreaterThan(wall.order);
   });
+
+  it('falls over the rock of a wall that stands on the rim of the next one', () => {
+    const strips = wallStrips(pictureOf([piece('face', 3, 0, 1, 1, { level: 2 }), piece('cap', 3, 0), piece('foot', 3, 0, 1, 1, { level: 2 }), piece('fall', 3, 0, 1, 1, { frames: 6 })])), fall = strips.find(({ layer }) => layer === 'fall')!;
+    expect([fall.elevationLayer, fall.depthPhase]).toEqual([1, 'boundary']);
+    for (const wall of strips.filter(({ layer }) => layer !== 'fall')) expect(fall.order).toBeGreaterThan(wall.order);
+  });
 });
 
 describe('a hill with a painted wall', () => {
@@ -107,5 +113,17 @@ describe('a hill with a painted wall', () => {
     expect(wallPictureAt(terrain, 1, 0, canvas)).toBeNull();
     setGroundPictures(null);
     expect(wallPictureAt(terrain, 0, 0, canvas)).toBeNull();
+  });
+});
+
+describe('an old fall that stands on the map as an object', () => {
+  it('makes way for a painted fall in its place, only while the picture shows, and nothing else does', () => {
+    const terrain = { wallPictures: new Map([['0,0', pictureOf([piece('face', 2, 9, 5), piece('fall', 3, 8, 1, 4, { frames: 6 })])]]) }, old = 'prop_cf_willow_waterfall';
+    globalThis.document = { createElement: canvas } as unknown as Document;
+    expect(underPaintedFall(terrain, old, 3, 13)).toBe(false);
+    setGroundPictures({ image: () => image });
+    expect([[3, 13], [3, 4], [3, 16], [2, 10], [3, 40]].map(([x, y]) => underPaintedFall(terrain, old, x!, y!))).toEqual([true, true, false, false, false]);
+    expect(underPaintedFall(terrain, 'prop_cf_cinder_lavafall_flow', 3, 10)).toBe(false);
+    expect(underPaintedFall({}, old, 3, 10)).toBe(false);
   });
 });
