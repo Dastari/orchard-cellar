@@ -79,7 +79,7 @@ export function clearWildGrowth(document: MapDocumentV3, { before, closed, drain
     const to = objects.get(object.id);
     next.push(to === undefined ? object : { ...object, ...to, elevation: resolvedMapCellAt(terrain, to.tileX, to.tileY).elevation });
   }
-  const { resourcePlacements: _placements, ...rest } = document;
+  const rest: { -readonly [K in keyof MapDocumentV3]: MapDocumentV3[K] } = { ...document }; delete rest.resourcePlacements;
   return {
     document: { ...rest, objects: gone.size > 0 || objects.size > 0 ? next : document.objects, ...(placed.size > 0 ? { resourcePlacements: [...placed.values()].sort((a, b) => a.id < b.id ? -1 : 1) } : {}) },
     moved, cleared: gone.size, left,

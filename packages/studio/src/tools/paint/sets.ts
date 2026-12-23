@@ -24,17 +24,17 @@ export const PAINT_SHAPES = [
 export type PaintShape = typeof PAINT_SHAPES[number]['id'];
 
 export interface PaintSet { readonly id: string; readonly job: PaintJob; readonly name: string; /** For the name of a step: "Undo river". */ readonly noun: string; readonly words: string; readonly sample: TerrainSample;
-  /** What a stroke does; land that is made level takes the height it began on. */ readonly paint: (startElevation: number) => TerrainPaint }
+  /** What a stroke does; land that is made level takes the height it began on. */ readonly lay: (startElevation: number) => TerrainPaint }
 
 const rect = (x: number, y: number, width: number, height: number): MapPoint[] => Array.from({ length: width * height }, (_, index) => ({ tileX: x + index % width, tileY: y + Math.floor(index / width) }));
-const always = (paint: TerrainPaint) => () => paint;
+const always = (lay: TerrainPaint) => () => lay;
 const short = (id: string): string => id.split('_').at(-1)!;
 const VIEW = { x: 6, y: 6, width: 4, height: 3 };
-const ground = (id: string, name: string, words: string, paint: Extract<TerrainPaint, { kind: 'ground' }>): PaintSet => ({ id, job: 'ground', name, noun: name.toLowerCase(), words, paint: always(paint),
-  sample: { id, view: VIEW, strokes: [{ paint: { kind: 'ground', biome: 'beach', surface: 'sand' } as TerrainPaint, tiles: rect(0, 0, 16, 16) }, { paint, tiles: rect(7, 0, 9, 8) }].slice(paint.surface === 'sand' ? 1 : 0) } });
-const water = (id: string, name: string, words: string, biome: 'freshwater' | 'water', tiles: MapPoint[]): PaintSet => ({ id, job: 'water', name, noun: name.toLowerCase(), words, paint: always({ kind: 'water', biome }), sample: { id, view: VIEW, strokes: [{ paint: { kind: 'water', biome }, tiles }] } });
+const ground = (id: string, name: string, words: string, lay: Extract<TerrainPaint, { kind: 'ground' }>): PaintSet => ({ id, job: 'ground', name, noun: name.toLowerCase(), words, lay: always(lay),
+  sample: { id, view: VIEW, strokes: [{ lay: { kind: 'ground', biome: 'beach', surface: 'sand' } as TerrainPaint, tiles: rect(0, 0, 16, 16) }, { lay, tiles: rect(7, 0, 9, 8) }].slice(lay.surface === 'sand' ? 1 : 0) } });
+const water = (id: string, name: string, words: string, biome: 'freshwater' | 'water', tiles: MapPoint[]): PaintSet => ({ id, job: 'water', name, noun: name.toLowerCase(), words, lay: always({ kind: 'water', biome }), sample: { id, view: VIEW, strokes: [{ lay: { kind: 'water', biome }, tiles }] } });
 const hill = rect(5, 3, 7, 5);
-const height = (id: string, name: string, words: string, paint: PaintSet['paint'], sample: TerrainPaint, tiles = hill, view: TerrainSample['view'] = { x: 6, y: 5, width: 4, height: 3 }): PaintSet => ({ id, job: 'height', name, noun: name.toLowerCase(), words, paint, sample: { id, view, strokes: [{ paint: sample, tiles }] } });
+const height = (id: string, name: string, words: string, lay: PaintSet['lay'], sample: TerrainPaint, tiles = hill, view: TerrainSample['view'] = { x: 6, y: 5, width: 4, height: 3 }): PaintSet => ({ id, job: 'height', name, noun: name.toLowerCase(), words, lay, sample: { id, view, strokes: [{ lay: sample, tiles }] } });
 
 export const PAINT_SETS: readonly PaintSet[] = [
   ground('meadow', 'Meadow', 'The grass of the main island', { kind: 'ground', biome: 'meadow', surface: 'grass' }),
@@ -50,7 +50,7 @@ export const PAINT_SETS: readonly PaintSet[] = [
   water('river', 'River', 'Fresh water. Its banks come by themselves, and a waterfall where it leaves high ground', 'freshwater', rect(5, 7, 11, 4)),
   water('sea', 'Sea', 'Salt water. A beach comes by itself', 'water', rect(7, 0, 9, 16)),
   ...PAVING_FAMILIES.map((family): PaintSet => ({ id: short(family.id), job: 'path', name: ({ trail: 'Trail', crag: 'Crag path', mown: 'Mown', yard: 'Earth yard', worn: 'Quay', brick: 'Brick', setts: 'Setts', deck: 'Planks' } as Readonly<Record<string, string>>)[short(family.id)] ?? family.label, noun: family.label.toLowerCase(),
-    words: family.label, paint: always({ kind: 'path', family: family.id }), sample: { id: short(family.id), view: VIEW, strokes: [{ paint: { kind: 'path', family: family.id }, tiles: rect(5, 7, 11, 5) }] } })),
+    words: family.label, lay: always({ kind: 'path', family: family.id }), sample: { id: short(family.id), view: VIEW, strokes: [{ lay: { kind: 'path', family: family.id }, tiles: rect(5, 7, 11, 5) }] } })),
   height('raise', 'Raise', 'One step up', always({ kind: 'height', change: 1 }), { kind: 'height', change: 1 }),
   height('lower', 'Lower', 'One step down', always({ kind: 'height', change: -1 }), { kind: 'height', change: -1 }, rect(6, 5, 4, 5), { x: 6, y: 4, width: 4, height: 3 }),
   height('level', 'Level', 'As high as where the stroke begins', elevation => ({ kind: 'level', elevation }), { kind: 'height', change: 1 }, rect(3, 5, 12, 3), { x: 6, y: 4, width: 4, height: 3 }),
@@ -60,14 +60,14 @@ export const paintSetsOf = (job: PaintJob): readonly PaintSet[] => PAINT_SETS.fi
 export const paintSet = (id: string): PaintSet => PAINT_SETS.find(set => set.id === id)!;
 
 const flight = (kind: 'stairs' | 'slope'): readonly TerrainTransition[] => [0, 1].map(lane => ({ contourLevel: 1, kind, direction: 'up' as const, lowerTileX: 8 + lane, lowerTileY: 8, upperTileX: 8 + lane, upperTileY: 7 }));
-const cliffs = [{ paint: { kind: 'height', change: 1 } as const, tiles: rect(1, 0, 15, 8) }];
+const cliffs = [{ lay: { kind: 'height', change: 1 } as const, tiles: rect(1, 0, 15, 8) }];
 /** The only flight that has drawings today: two tiles or wider, one height, climbing north. */
 export const STEPS_SAMPLE: TerrainSample = { id: 'steps', view: { x: 7, y: 5, width: 4, height: 3 }, strokes: cliffs, transitions: flight('slope') };
 /** The picture of a job, where it is a piece of terrain. */
 export const JOB_SAMPLES: Partial<Readonly<Record<MapJob, TerrainSample>>> = {
-  ground: { id: 'job-ground', view: { x: 6, y: 6, width: 2, height: 2 }, strokes: [{ paint: { kind: 'ground', biome: 'beach', surface: 'sand' }, tiles: rect(0, 0, 16, 16) }, { paint: { kind: 'ground', biome: 'meadow', surface: 'grass' }, tiles: rect(7, 7, 9, 9) }] },
-  water: { id: 'job-water', view: { x: 6, y: 8, width: 2, height: 2 }, strokes: [{ paint: { kind: 'water', biome: 'freshwater' }, tiles: rect(7, 0, 9, 16) }] },
-  path: { id: 'job-path', view: { x: 6, y: 6, width: 2, height: 2 }, strokes: [{ paint: { kind: 'path', family: PAVING_FAMILIES.find(({ id }) => short(id) === 'setts')!.id }, tiles: rect(7, 7, 9, 9) }] },
-  height: { id: 'job-height', view: { x: 7, y: 5, width: 2, height: 2 }, strokes: [{ paint: { kind: 'height', change: 1 }, tiles: hill }] },
+  ground: { id: 'job-ground', view: { x: 6, y: 6, width: 2, height: 2 }, strokes: [{ lay: { kind: 'ground', biome: 'beach', surface: 'sand' }, tiles: rect(0, 0, 16, 16) }, { lay: { kind: 'ground', biome: 'meadow', surface: 'grass' }, tiles: rect(7, 7, 9, 9) }] },
+  water: { id: 'job-water', view: { x: 6, y: 8, width: 2, height: 2 }, strokes: [{ lay: { kind: 'water', biome: 'freshwater' }, tiles: rect(7, 0, 9, 16) }] },
+  path: { id: 'job-path', view: { x: 6, y: 6, width: 2, height: 2 }, strokes: [{ lay: { kind: 'path', family: PAVING_FAMILIES.find(({ id }) => short(id) === 'setts')!.id }, tiles: rect(7, 7, 9, 9) }] },
+  height: { id: 'job-height', view: { x: 7, y: 5, width: 2, height: 2 }, strokes: [{ lay: { kind: 'height', change: 1 }, tiles: hill }] },
   stairs: { id: 'job-stairs', view: { x: 8, y: 5, width: 2, height: 2 }, strokes: cliffs, transitions: flight('slope') },
 };

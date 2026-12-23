@@ -13,7 +13,7 @@ const ROWS = [1, 2, 3, 3, 4], COLUMNS = [0, 1, 2];
 const native = JSON.parse(readFileSync(at(`props/${FROM}.sprite.json`), 'utf8'));
 const cuts = native.frames.flow.flatMap((frame, moment) => ROWS.flatMap(row => COLUMNS.map(column => ({ frame, moment, row, column }))));
 const base = cuts.map(({ frame, row, column }) => frame.slice(row * TILE, (row + 1) * TILE).map(line => line.slice(column * TILE, (column + 1) * TILE)));
-const { frames: _frames, frameKinds: _kinds, fps: _fps, ...sheet } = native;
+const sheet = { ...native }; for (const key of ['frames', 'frameKinds', 'fps']) delete sheet[key];
 writeFileSync(at(`tiles/${NAME}.tile.json`), JSON.stringify({ ...sheet, name: NAME, category: 'tiles', size: [TILE, TILE], anchor: [8, 15], frames: { base } }, null, 2) + '\n');
 
 const detail = readPng(at(`detail/structures/${FROM}.hd2.png`)), size = TILE * 2, width = size * cuts.length, data = new Uint8Array(width * size * 4);

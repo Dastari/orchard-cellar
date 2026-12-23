@@ -81,7 +81,9 @@ export class StudioFrameApp {
   #show(page: UiElement): void { const old = this.#mounted, session = this.map?.session, hover = session?.hover ?? null; this.root.mount(page); this.#mounted = page; if (old) { this.root.unmount(old); old.dispose(); } if (session && this.screen === 'map') session.hover = hover; this.root.invalidate(true); }
   #openMap(): void {
     const { controller } = this, redraw = () => this.root.invalidate();
-    const model = new MapEditorModel('live-island', { selection: controller.selection, inspector: controller.inspector, validation: controller.validation, notifications: controller.notifications, live: () => controller.liveAdapter() });
+    const model = new MapEditorModel('live-island', { selection: controller.selection, inspector: controller.inspector, validation: controller.validation, notifications: controller.notifications, live: () => controller.liveAdapter() },
+      // No draft is kept: the map editor of today publishes the draft it finds by itself, and a trial stroke must never get there.
+      null);
     model.reconcileLiveHead(); const palette = liveTerrainAuthoringPalette([...(this.registry?.tilesets.values() ?? [])], this.#contentKey || 'none');
     const interaction = new MapEditorController(model, redraw, palette), renderer = new MapEditorRenderer(redraw, palette);
     interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());

@@ -8,7 +8,6 @@ import {
   mapDocumentSemanticHash,
   applyMapDocumentDelta,
   parseMapDocumentV3,
-  terrainDocumentForMapV3,
   type MapDocumentV3,
 } from "../packages/sim/src/index.js";
 import { createIslandWalker } from "../packages/engine/src/island-walker.js";
