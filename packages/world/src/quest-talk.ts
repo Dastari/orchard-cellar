@@ -1,7 +1,8 @@
 import { SenderError, t } from 'spacetimedb/server';
+import { calendarAtTick, type ContentRegistry } from '@orchard/sim';
 import {
-  answerInQuestTalk, openQuestTalks, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
-  type QuestTalkOpening, type QuestTalkPlace,
+  answerInQuestTalk, openQuestTalks, questConditionMet, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
+  type QuestCondition, type QuestTalkOpening, type QuestTalkPlace,
 } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
 import { acceptQuest, creditQuestSpeaker, moveQuest, questFacts, questRefusal, questRunOf, running, type QuestServices } from './quest-runs.js';
@@ -47,7 +48,7 @@ export function questMenu(ctx: Context, s: QuestServices, npcId: bigint, tick: (
   return found.sort((a, b) => rank(a) - rank(b));
 }
 
-/** What the player who speaks with somebody sees of their quests. The clock is read only when a quest waits for it. */
+/** What the player who speaks with somebody sees of their quests. `tick` is when this is judged; the view must not read the clock. */
 export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }: Speaking, inMenu: boolean, tick: () => bigint) {
   const at = readQuestTalkNode(nodeId);
   if (at === null) return { npcId, nodeId, page: undefined, menu: !inMenu ? [] : questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })) };
@@ -58,6 +59,38 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
     speaker: page?.speaker ?? name, body: page?.body ?? 'There is nothing more to say about this.',
     answers: (page?.answers ?? []).map(({ id, label, tone, lacks, final }) => ({ id, label, tone: tone as string | undefined, lacks, final: final === true })),
   } };
+}
+
+const clocks = new WeakMap<ContentRegistry, readonly QuestCondition[]>();
+/** Everything the quests of this content ask of the clock. */
+function questClocks(registry: ContentRegistry): readonly QuestCondition[] {
+  let known = clocks.get(registry);
+  if (known === undefined) {
+    const found = new Map<string, QuestCondition>();
+    const look = (part: unknown): void => {
+      if (typeof part !== 'object' || part === null) return;
+      if (!Array.isArray(part) && ('timeOfDay' in part || 'season' in part)) found.set(JSON.stringify(part), part as QuestCondition);
+      Object.values(part).forEach(look);
+    };
+    for (const quest of registry.quests.values()) if (quest.retired !== true) look(quest);
+    clocks.set(registry, known = [...found.values()]);
+  }
+  return known;
+}
+
+/**
+ * A talk that lies open is judged at the tick it was opened or last answered, so that nothing is worked out again while
+ * the clock merely runs. When an hour or a season comes that a quest asks about, the talks that are open move on.
+ */
+export function keepQuestTalksOnTime(ctx: Context, registry: ContentRegistry, tick: bigint, calendarOffset: bigint): void {
+  const asked = questClocks(registry);
+  if (asked.length === 0) return;
+  const said = (at: bigint): string => {
+    const { hour, minute, season } = calendarAtTick(Number(at + calendarOffset)), facts = { minuteOfDay: hour * 60 + minute, season, statistic: () => 0n, itemCount: () => 0 };
+    return asked.map((condition) => questConditionMet(condition, facts) ? 1 : 0).join('');
+  };
+  const now = said(tick);
+  for (const talk of [...ctx.db.active_dialogue.iter()]) if (said(talk.judgedTick) !== now) ctx.db.active_dialogue.identity.update({ ...talk, judgedTick: tick });
 }
 
 /** The player picks a talk in the menu, or an answer in a talk. Says where the talk is then: null when it is over. */

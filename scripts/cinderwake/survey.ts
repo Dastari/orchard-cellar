@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { activeSurvivalLandmarks, bootstrapContentRegistry, collisionMapForCompiledMapDocument, compileMapDocument, createTileWalker, parseMapDocumentV3, surveyMapDocument, terrainDocumentForMapV3, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { cinderwakeSeaField } from '../../packages/engine/src/cinderwake-sea.js';
 import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-map-runtime.js';
-import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isLava, isOldWall, key, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SIDES, SPAN, tileOf, type CinderGround, type Laid, type Tile } from './ground.js';
+import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isLava, isLooseKerb, isOldWall, key, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SIDES, SPAN, tileOf, type CinderGround, type Laid, type Tile } from './ground.js';
 
 /** `root`: what has to be mended, the map, the rule that chooses the tiles, or the picture. */
 export const CINDER_FAULTS = {
@@ -31,6 +31,7 @@ export const CINDER_FAULTS = {
   river_off_bridge: { root: 'map', words: 'The river comes out from under the bridge at another place than it went in' },
   lava_under_road: { root: 'map', words: 'Lava runs under the paving of a road, which closes the road' },
   road_into_rail: { root: 'map', words: 'A road ends at the railing of a bridge' },
+  kerb_loose: { root: 'map', words: 'A kerb lies on the ash without its road' },
   stairs_covered: { root: 'map', words: 'Paving lies over the steps' },
   sea_over_land: { root: 'map', words: 'Surf is laid behind high ground and shows on top of it' },
   foam_on_land: { root: 'map', words: 'Surf washes around rocks that stand on dry land' },
@@ -134,6 +135,7 @@ export function surveyCinderwake(map: MapDocumentV3, cliffSheet?: Parameters<typ
     }
     if (here.some(({ asset, frame }) => asset === PAVING && frame === 0) && [-1, 1].some(dy => laid(x, y + dy).some(({ asset }) => asset === RAIL))) mark('road_into_rail', `level ${high}`, x, y);
     // 4. Stairs: the steps of a flight fill the rows between the two heights.
+    if (here.some(one => isLooseKerb(one, x, y, (nx, ny) => stairs.has(key(nx, ny)) || laid(nx, ny).some(({ asset }) => asset === PAVING || asset.startsWith('tile_cf_quay_'))))) mark('kerb_loose', `level ${high}`, x, y);
     if (stairs.has(key(x, y)) && here.some(({ asset }) => asset === PAVING) && level(x, y + 1) < high) mark('stairs_covered', `level ${high}`, x, y);
   }
 

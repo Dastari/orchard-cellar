@@ -6,7 +6,7 @@ import { FITTING_SHADOW, fittingPaint } from '@orchard/engine/room-fitting-paint
 import { coveredShare, coverOpacity, PERSON, type Silhouette } from '@orchard/engine/person-cover';
 import type { SpritePixels } from './pixels.js';
 
-const HALF = PERSON.width / 2, TALL = PERSON.height;
+const HALF = PERSON.width / 2, TALL = PERSON.height, SOLE = PERSON.sole;
 /** Stretches of floor this narrow, or narrower, look open but lead nowhere. */
 const SLIT = 3;
 export const PLACE = { blocked: 1, reached: 2, shut: 3 } as const;
@@ -63,9 +63,9 @@ export function roomCheck(registry: ContentRegistry, spaceId: number, pictures: 
   }
   const hidden = new Uint8Array(size * size), shown = new Uint8Array(size * size).fill(100), slits: [number, number][] = [];
   const open = (x: number, y: number) => place[y * size + x] === PLACE.reached;
-  for (let y = TALL; y < size; y++) for (let x = HALF; x < size - HALF; x++) if (open(x, y)) {
+  for (let y = TALL + SOLE; y < size; y++) for (let x = HALF; x < size - HALF; x++) if (open(x, y)) {
     let behind = 0, benches = 0, share = 0;
-    for (let j = y - TALL; j < y; j++) for (let i = x - HALF; i < x + HALF; i++) { if (front[j * size + i]! > y) behind++; if (bench[j * size + i]! > y) benches++; }
+    for (let j = y - SOLE - TALL; j < y - SOLE; j++) for (let i = x - HALF; i < x + HALF; i++) { if (front[j * size + i]! > y) behind++; if (bench[j * size + i]! > y) benches++; }
     if (behind === 0) continue;
     const all = HALF * 2 * TALL;
     hidden[y * size + x] = Math.round(behind / all * 100);
@@ -84,16 +84,15 @@ export function roomCheck(registry: ContentRegistry, spaceId: number, pictures: 
   return { size, place, hidden, shown, pieces, front, slits };
 }
 
-/** A place on each side of every piece where somebody can stand: behind it where it covers them most, then beside it and before it. */
-export function standingPlaces({ size, place, hidden, pieces }: RoomCheck): readonly { readonly object: string; readonly side: 'north' | 'east' | 'south' | 'west'; readonly x: number; readonly y: number }[] {
+/** A place on each side of every piece where somebody can stand: as far as they can walk to its foot from behind, from both sides and from before it. */
+export function standingPlaces({ size, place, pieces }: RoomCheck): readonly { readonly object: string; readonly side: 'north' | 'east' | 'south' | 'west'; readonly x: number; readonly y: number }[] {
   const places: { object: string; side: 'north' | 'east' | 'south' | 'west'; x: number; y: number }[] = [];
   for (const { object, foot, feet: [box] } of pieces) if (box !== undefined) {
     const [left, top, right] = box, middle = Math.round((left + right) / 2), across = Array.from({ length: right - left }, (_, at) => left + at).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle));
     const free = (px: number, py: number) => place[py * size + px] === PLACE.reached;
-    const north = Array.from({ length: 6 }, (_, up) => across.map(px => [px, top + 6 - up] as const)).flat().filter(([px, py]) => free(px, py)).sort((a, b) => hidden[b[1] * size + b[0]]! - hidden[a[1] * size + a[0]]!)[0];
-    const near = (points: readonly (readonly [number, number])[]) => points.find(([px, py]) => free(px, py));
+        const near = (points: readonly (readonly [number, number])[]) => points.find(([px, py]) => free(px, py));
     const down = Array.from({ length: 12 }, (_, at) => foot + 9 - at), out = Array.from({ length: 6 }, (_, at) => at);
-    const sides = { north, west: near(out.flatMap(far => down.map(py => [left - 4 - far, py] as const))), east: near(out.flatMap(far => down.map(py => [right + 4 + far, py] as const))), south: near(out.flatMap(far => across.map(px => [px, foot + 12 + far] as const))) };
+    const sides = { north: near(out.flatMap(far => across.map(px => [px, top + 6 - far] as const))), west: near(out.flatMap(far => down.map(py => [left - 4 - far, py] as const))), east: near(out.flatMap(far => down.map(py => [right + 4 + far, py] as const))), south: near(out.flatMap(far => across.map(px => [px, foot + 12 + far] as const))) };
     for (const [side, point] of Object.entries(sides) as [keyof typeof sides, readonly [number, number] | undefined][]) if (point !== undefined) places.push({ object, side, x: point[0], y: point[1] });
   }
   return places;

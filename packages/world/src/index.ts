@@ -40,7 +40,7 @@ import {
   character_spell, ensureLearnedSpells, learnSpells, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
-import { chooseInQuestTalk, questTalkRow, questTalkShown } from './quest-talk.js';
+import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
@@ -3045,6 +3045,8 @@ const active_dialogue = table(
     dialogueId: t.string(),
     nodeId: t.string(),
     socialGreeting: t.string().default(''),
+    /** The tick that what quests say here is judged at: `keepQuestTalksOnTime`. A view that read the clock would run at every tick. */
+    judgedTick: t.u64().default(0n),
   },
 );
 
@@ -8624,7 +8626,8 @@ export const ownQuestTalk = spacetimedb.view(
     const active = view.db.active_dialogue.identity.find(view.sender), ctx = view as unknown as WorldReducerContext;
     if (active === null) return [];
     const inMenu = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId)?.initialNodeId === active.nodeId;
-    return [questTalkShown(ctx, questServices, active, inMenu, () => ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n)];
+    const offset = ctx.db.world_environment.id.find(0)?.cropCalendarOffset ?? 0n;
+    return [questTalkShown(ctx, { ...questServices, calendarTick: () => active.judgedTick + offset }, active, inMenu, () => active.judgedTick)];
   },
 );
 
@@ -21697,6 +21700,7 @@ export const interactNpc = spacetimedb.reducer(
       socialGreeting: rememberInteraction(ctx, cropCalendarTick(ctx), {
         kind: 'dialogue_open', npcId, dialogueId: merchant.dialogueId,
       }),
+      judgedTick: authorityTick,
     };
     if (current === null) ctx.db.active_dialogue.insert(next);
     else ctx.db.active_dialogue.identity.update(next);
@@ -21728,7 +21732,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
         kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId, nodeId: active.nodeId, choiceId, ...(questAction && { questAction }),
       });
       if (nodeId === null) ctx.db.active_dialogue.identity.delete(ctx.sender);
-      else ctx.db.active_dialogue.identity.update({ ...active, nodeId, socialGreeting: '' });
+      else ctx.db.active_dialogue.identity.update({ ...active, nodeId, socialGreeting: '', judgedTick: authorityTick });
       recordPlayerStatistic(ctx, ctx.sender, 'dialogue_choices', 1n, authorityTick);
       return;
     }
@@ -21756,7 +21760,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
       );
       return;
     }
-    ctx.db.active_dialogue.identity.update({ ...active, nodeId: choice.nextNodeId, socialGreeting: '' });
+    ctx.db.active_dialogue.identity.update({ ...active, nodeId: choice.nextNodeId, socialGreeting: '', judgedTick: authorityTick });
     recordPlayerStatistic(
       ctx, ctx.sender, 'dialogue_choices', 1n,
       authorityTick,
@@ -26978,6 +26982,7 @@ export const stepWorld = spacetimedb.reducer(
     ctx.db.world_clock.id.update({ ...clock, authorityTick });
     const calendarTick = authorityTick + calendarOffset;
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
+    if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);
     respawnMiningResources(ctx, authorityTick);
     stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
