@@ -2,13 +2,20 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
+import { oreGroundOpen } from './content/ore-ground.js';
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const declaration = source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'respawnMiningResources');
 if (!declaration) throw new Error('missing production respawn controller');
 const code = ts.transpileModule(`${declaration.getText(source)}\nreturn respawnMiningResources;`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-function fixture(id: bigint, spaceId = 0) {
-  let row = { id, kind: 'ore_iron', spaceId, tileX: 725, tileY: 169, depleted: true,
-    respawnAtTick: 100n, activationOrdinal: 2, spawnSiteId: 99n, miningClass: 'pure', richness: 0,
+/** An open island, but for the given tiles. */
+function island(...closed: readonly (readonly [number, number])[]): sim.CollisionMap {
+  const blocked = new Uint8Array(832 * 832);
+  for (const [x, y] of closed) blocked[y * 832 + x] = 1;
+  return { width: 832, height: 832, blocked };
+}
+function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = island(), standing = false) {
+  let row = { id, kind: 'ore_iron', spaceId, tileX: 725, tileY: 169, depleted: !standing,
+    respawnAtTick: standing ? 0n : 100n, activationOrdinal: 2, spawnSiteId: 99n, miningClass: 'pure', richness: 0,
     maximumRichness: 2, health: 0, yieldProgress: 0, yieldsProduced: 2, producedOre: true };
   const updates: typeof row[] = [], replacement = { ...row, tileX: 400, tileY: 400, depleted: false };
   // An authored node may carry a spawn-site value matching a legacy candidate;
@@ -26,12 +33,12 @@ function fixture(id: bigint, spaceId = 0) {
   } };
   const dependencies = { ...sim, MINING_RESPAWN_SWEEP_TICKS: 100n, TOPSIDE_SPACE_ID: 0,
     contentRegistry: () => sim.bootstrapContentRegistry(),
-    miningClassForResource: () => 'pure', surfaceOreRespawnCandidates: candidates,
+    oreGroundOpen, miningClassForResource: () => 'pure', surfaceOreRespawnCandidates: candidates,
     surfaceOreRespawnTileBlocked: () => false, surfaceOreResourceAtSite: () => replacement,
     generatedWorldResourceRow: (value: typeof row) => value,
   };
   const run = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
-  return { candidates, deleteClaim, updates, row: () => row, run: () => run(ctx, 100n) };
+  return { candidates, deleteClaim, updates, row: () => row, run: () => run(ctx, 100n, ground ?? undefined) };
 }
 describe('Orchard rotating ore and authored island resource partition', () => {
   it('recognizes only the original 48 same-space legacy-kind slots', () => {
@@ -64,5 +71,25 @@ describe('Orchard rotating ore and authored island resource partition', () => {
     expect(legacy.candidates).toHaveBeenCalledOnce(); expect(legacy.row()).toMatchObject({ tileX: 400, tileY: 400 });
     const interior = fixture(BigInt(sim.ORE_RESOURCE_ID_BASE), 5); interior.run();
     expect(interior.candidates).not.toHaveBeenCalled(); expect(interior.row()).toMatchObject({ tileX: 725, tileY: 169 });
+  });
+  it('brings surface ore back on open ground only', () => {
+    const buried = fixture(BigInt(sim.ORE_RESOURCE_ID_BASE), 0, island([400, 400])); buried.run();
+    expect(buried.candidates).toHaveBeenCalledOnce(); expect(buried.updates).toEqual([]);
+    expect(buried.row()).toMatchObject({ depleted: true, respawnAtTick: 100n });
+  });
+  it('moves standing ore that a new map has buried, and leaves all other standing ore alone', () => {
+    const buried = fixture(BigInt(sim.ORE_RESOURCE_ID_BASE), 0, island([725, 169]), true); buried.run();
+    expect(buried.row()).toMatchObject({ tileX: 400, tileY: 400, depleted: false }); expect(buried.deleteClaim).toHaveBeenCalledOnce();
+    buried.run(); expect(buried.updates).toHaveLength(1);
+    const open = fixture(BigInt(sim.ORE_RESOURCE_ID_BASE), 0, island(), true); open.run();
+    expect(open.updates).toEqual([]); expect(open.deleteClaim).not.toHaveBeenCalled();
+    const authored = fixture(8_000_000_000n, 0, island([725, 169]), true); authored.run();
+    expect(authored.updates).toEqual([]);
+  });
+  it('waits without a verified island', () => {
+    for (const standing of [false, true]) {
+      const f = fixture(BigInt(sim.ORE_RESOURCE_ID_BASE), 0, null, standing); f.run();
+      expect(f.updates).toEqual([]);
+    }
   });
 });

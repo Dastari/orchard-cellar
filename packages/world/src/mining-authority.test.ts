@@ -47,6 +47,7 @@ describe('authoritative repeatable mining', () => {
     const respawn = sourceBetween('function respawnMiningResources(', 'export const ownSurvival =');
     expect(respawn).toContain('surfaceOreRespawnCandidates(');
     expect(respawn).toContain('surfaceOreRespawnTileBlocked(');
+    expect(respawn).toContain('oreGroundOpen(ground, candidate.tileX, candidate.tileY)');
     expect(respawn).toContain('surfaceOreResourceAtSite(');
     expect(respawn).toContain("'mining.respawn_richness'");
     expect(respawn).not.toContain('world_resource.clear()');

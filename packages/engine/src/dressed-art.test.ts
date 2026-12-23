@@ -52,6 +52,15 @@ describe('dressed pictures', () => {
     expect(pixels).toEqual(bendPixels({ width: 8, height: 5, data: plain.data }, bend, 1));
     expect(dress(new Given(), { style: 'tower', foot: 5 }, 1).pixels.width).toBe(8);
   });
+  it('cuts off what is taller than the wall it hangs on, and leaves the drawing itself alone', () => {
+    const plain = picture(4, 12, () => 0x808080), rows = ({ height, ...rest }: Pixels) => Array.from({ length: height }, (_, y) => filled({ height, ...rest }, 1, y));
+    for (const density of [1, 2]) {
+      const { pixels } = dress(plain, { style: 'tower', foot: 10 / density, tall: 7 / density }, density);
+      expect(rows(pixels)).toEqual(Array.from({ length: 12 }, (_, y) => y >= 3));
+    }
+    expect(rows(plain)).not.toContain(false);
+    expect(dress(plain, { style: 'tower', foot: 10, tall: 11 }, 1).pixels.data).toBe(plain.data);
+  });
   it('keeps the pace of the drawing for a placed piece, and draws it untouched where its row says no style', () => {
     const asset = (fps?: number) => ({ metadata: { animationMeta: fps === undefined ? {} : { base: { fps } } } }) as unknown as LoadedAsset, slow = asset(2);
     for (const style of [undefined, 'tower ', 'pink']) expect(placedPicture(slow, 'base', style, 1600)).toEqual({ asset: slow, animation: 'base', frame: 3 });
