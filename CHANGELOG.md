@@ -4,6 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- The numbers of turning power are four times what they were, so that weaker and stronger shafts have room between them. A water wheel gives 16, a steam engine 32 and a storm jar 8; a mill, sawmill and press need 8. The crusher asks for only 10, so more of them run on one engine. No workshop gets slower.
 - Turning power crosses water now. A shaft trestle carries it over a brook of up to four tiles, and a rowing boat passes below. A Rope Drive carries it up to 24 tiles at any angle, over rivers, paths and fields. Choose one end and then the other.
 - The two basins of Willowharbour's harbour open to the sea, once their map change is published: the pier no longer runs down to the stone pier, and the rocks and fish traps leave the fairway. Every moored boat gets out, and you can row in and tie up.
 - The village's handcart, hay cart, flower barrow, bird bath and bean rows are drawn anew, and so are the things on the quay: rowing boats, nets, lobster pots, anchor, net winch, lifebuoy, signs and crates.

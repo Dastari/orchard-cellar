@@ -17,17 +17,17 @@ const row = (id: string, rest: object) => parseContentDefinition('machine', {
 const base = bootstrapContentRegistry(), mill = base.machines.get('machine:mill')!;
 const rows = [
   row('test_rope', {
-    facings: ['east'], shaft: both('north', 'east', 'south', 'west'), engine: { type: 'shaft', speed: 1, carries: 24 },
+    facings: ['east'], shaft: both('north', 'east', 'south', 'west'), engine: { type: 'shaft', speed: 1, carries: 96 },
     span: { kind: 'rope', reach: 24, cost: { tiles: 4, items: [{ item: 'item:rope', count: 1 }] } },
   }),
-  row('test_thin_rope', { facings: ['east'], shaft: both('north', 'east', 'south', 'west'), engine: { type: 'shaft', speed: 1, carries: 5 }, span: { kind: 'rope', reach: 24 } }),
+  row('test_thin_rope', { facings: ['east'], shaft: both('north', 'east', 'south', 'west'), engine: { type: 'shaft', speed: 1, carries: 20 }, span: { kind: 'rope', reach: 24 } }),
   row('test_trestle', {
     shaft: both('west'), engine: { type: 'shaft', speed: 1 },
     span: { kind: 'trestle', reach: 4, cost: { tiles: 1, items: [{ item: 'item:wood', count: 1 }] } },
   }),
-  row('test_weak', { shaft: { ports: [{ side: 'west', x: 0, y: 0, flow: 'in' }, { side: 'east', x: 0, y: 0, flow: 'out' }] }, engine: { type: 'shaft', speed: 1, carries: 3 } }),
-  row('test_wheel', { shaft: { ports: [{ side: 'east', x: 0, y: 0, flow: 'out' }] }, engine: { type: 'jar', gives: 60, holdsTicks: 100_000 } }),
-  row('test_hungry', { ...structuredClone(mill), id: 'machine:test_hungry', power: { need: 16 } }),
+  row('test_weak', { shaft: { ports: [{ side: 'west', x: 0, y: 0, flow: 'in' }, { side: 'east', x: 0, y: 0, flow: 'out' }] }, engine: { type: 'shaft', speed: 1, carries: 12 } }),
+  row('test_wheel', { shaft: { ports: [{ side: 'east', x: 0, y: 0, flow: 'out' }] }, engine: { type: 'jar', gives: 240, holdsTicks: 100_000 } }),
+  row('test_hungry', { ...structuredClone(mill), id: 'machine:test_hungry', power: { need: 64 } }),
 ];
 const machines = machineCatalogue({ ...base, machines: new Map([...base.machines, ...rows.map((r) => [r.id, r] as const)]) });
 const site = (terrain: (x: number, y: number) => Ground = () => 'floor', rest: Partial<Site> = {}): Site => ({
@@ -62,8 +62,8 @@ describe('turning power over a distance', () => {
     for (const [x, y] of [[20, 0], [-14, 9], [0, -24], [3, 17], [-2, 0]] as const) for (const back of [false, true]) {
       const at: Row = back ? rope(30 + x, 30 + y, 30, 30) : rope(30, 30, 30 + x, 30 + y);
       const works = after(build(['test_wheel', 30, 31, 'north'], at, ['mill', 30 + x, 29 + y]));
-      expect(powers(works, 'mill'), `${x}, ${y}`).toEqual([2]);
-      expect(one(works, 'test_rope')).toMatchObject({ state: 'working', power: 2 });
+      expect(powers(works, 'mill'), `${x}, ${y}`).toEqual([8]);
+      expect(one(works, 'test_rope')).toMatchObject({ state: 'working', power: 8 });
     }
   });
   it('goes over a trestle in all four directions, and from either bank', () => {
@@ -72,23 +72,23 @@ describe('turning power over a distance', () => {
       const far: [number, number] = [20 + dx * 5, 20 + dy * 5];
       const at: Row = back ? ['test_trestle', ...far, turned[direction], [20, 20]] : ['test_trestle', 20, 20, direction, far];
       const works = after(build(['test_wheel', 20 - dx, 20 - dy, direction], at, ['mill', far[0] + dx, far[1] + dy]));
-      expect(powers(works, 'mill'), direction).toEqual([2]);
+      expect(powers(works, 'mill'), direction).toEqual([8]);
     }
   });
   it('goes on through several, one behind the other, and through shafts and gears between them', () => {
     const works = after(build(['test_wheel', 0, 0], ['shaft', 1, 0], rope(2, 0, 10, 6), ['gearbox', 11, 6], ['test_trestle', 12, 6, 'east', [15, 6]], ['mill', 16, 6]));
     expect(works.machines.map((m) => m.state)).toEqual(Array(6).fill('working'));
-    expect(powers(works, 'mill')).toEqual([4]);
+    expect(powers(works, 'mill')).toEqual([16]);
   });
   it('is shared once, however many ropes and sources there are', () => {
-    // Two wheels of 4 on two lines that meet over two ropes: 8 for a need of 16.
+    // Two wheels of 16 on two lines that meet over two ropes: 32 for a need of 64.
     const wet = site((x) => (x === 0 ? 'water' : 'floor'));
     const works = after(build(
       ['waterwheel', 1, 0], rope(2, 0, 10, 0), ['waterwheel', 1, 4], rope(2, 4, 10, 4), ['shaft', 10, 1, 'south'], ['test_hungry', 10, 2],
       ['shaft', 10, 3, 'north'],
     ), 1, wet);
-    expect(powers(works, 'waterwheel')).toEqual([4, 4]);
-    expect(powers(works, 'test_hungry')).toEqual([8]);
+    expect(powers(works, 'waterwheel')).toEqual([16, 16]);
+    expect(powers(works, 'test_hungry')).toEqual([32]);
   });
   it('drives nothing by itself, also in a ring', () => {
     const ring = build(rope(0, 0, 10, 0), ['shaft', 10, 1, 'south'], rope(10, 2, 0, 2), ['shaft', 0, 1, 'north'], ['mill', 11, 0]);
@@ -97,7 +97,7 @@ describe('turning power over a distance', () => {
     expect(one(still, 'mill').state).toBe('no_power');
     // With a wheel in it the ring turns, and gives the machine exactly what it needs.
     const turning = after(build(['test_wheel', -1, 0], rope(0, 0, 10, 0), ['shaft', 10, 1, 'south'], rope(10, 2, 0, 2), ['shaft', 0, 1, 'north'], ['mill', 11, 0]));
-    expect([one(turning, 'test_wheel').power, one(turning, 'mill').power]).toEqual([2, 2]);
+    expect([one(turning, 'test_wheel').power, one(turning, 'mill').power]).toEqual([8, 8]);
   });
   it('stops when it is turned off, taken down, or loses the ground below either foot', () => {
     const works = build(['test_wheel', 0, 0], rope(1, 0, 12, 0), ['mill', 13, 0]);
@@ -128,44 +128,44 @@ describe('the most a piece carries', () => {
       ['test_wheel', 0, 0], ['gearbox', 1, 0], ...ropes, ['gearbox', 9, 0, 'west'], ['test_hungry', 9, 1], ['test_hungry', 9, -1],
       ['test_hungry', 1, -1],
     ));
-    // Behind a gearbox every machine needs twice as much: 32 for each.
+    // Behind a gearbox every machine needs twice as much: 128 for each.
     const single = line(rope(2, 0, 10, 0));
-    expect(powers(single, 'test_hungry')).toEqual([12, 12, 32]);
-    expect(one(single, 'test_rope')).toMatchObject({ state: 'overloaded', power: 24 });
-    expect(powers(single, 'test_wheel')).toEqual([56]);
+    expect(powers(single, 'test_hungry')).toEqual([48, 48, 128]);
+    expect(one(single, 'test_rope')).toMatchObject({ state: 'overloaded', power: 96 });
+    expect(powers(single, 'test_wheel')).toEqual([224]);
     const pair = after(build(
       ['test_wheel', 0, 0], ['gearbox', 1, 0], rope(2, 0, 10, 0), ['shaft', 1, 1, 'south'], rope(1, 2, 10, 2), ['shaft', 10, 1, 'north'],
       ['gearbox', 9, 0, 'west'], ['test_hungry', 8, 0], ['test_hungry', 9, 1],
     ));
-    // The wheel gives 60 and both ropes 48: the ropes are the limit now.
-    expect(powers(pair, 'test_hungry')).toEqual([24, 24]);
-    expect(pair.machines.filter((m) => m.kind === 'test_rope').map((m) => [m.state, m.power])).toEqual([['overloaded', 24], ['overloaded', 24]]);
+    // The wheel gives 240 and both ropes 192: the ropes are the limit now.
+    expect(powers(pair, 'test_hungry')).toEqual([96, 96]);
+    expect(pair.machines.filter((m) => m.kind === 'test_rope').map((m) => [m.state, m.power])).toEqual([['overloaded', 96], ['overloaded', 96]]);
   });
   it('is a number any shaft may have: the weakest piece on the way counts for what lies behind it', () => {
     const works = after(build(
       ['test_wheel', 0, 0], ['gearbox', 1, 0], ['test_hungry', 1, 1], ['shaft', 2, 0], rope(3, 0, 9, 0), ['test_weak', 10, 0], ['test_hungry', 11, 0],
     ));
-    expect(powers(works, 'test_hungry')).toEqual([32, 3]);
+    expect(powers(works, 'test_hungry')).toEqual([128, 12]);
     expect([one(works, 'test_weak').state, one(works, 'test_rope').state, one(works, 'shaft').state]).toEqual(['overloaded', 'working', 'working']);
-    expect(one(works, 'test_rope').power).toBe(3);
+    expect(one(works, 'test_rope').power).toBe(12);
     // The weak piece in front of the rope is the same limit.
     const front = after(build(['test_wheel', 0, 0], ['test_weak', 1, 0], rope(2, 0, 9, 0), ['test_hungry', 10, 0]));
-    expect(powers(front, 'test_hungry')).toEqual([3]);
+    expect(powers(front, 'test_hungry')).toEqual([12]);
   });
   it('counts for all sources together, and only for what goes over', () => {
     const jars = after(build(['storm_jar', 1, 0], ['storm_jar', 1, 1], ['test_weak', 2, 0], ['test_weak', 2, 1], ['test_hungry', 3, 0], ['mill', 3, 1]));
-    expect(powers(jars, 'test_hungry')).toEqual([2]);
+    expect(powers(jars, 'test_hungry')).toEqual([8]);
     const shared = after(build(['storm_jar', 1, 0], rope(2, 0, 9, 0), ['storm_jar', 2, 1], ['test_weak', 10, 0], ['test_hungry', 11, 0]));
-    expect(powers(shared, 'test_hungry')).toEqual([3]);
-    expect(powers(shared, 'storm_jar')).toEqual([2, 1]);
+    expect(powers(shared, 'test_hungry')).toEqual([12]);
+    expect(powers(shared, 'storm_jar')).toEqual([8, 4]);
     // What leaves by the first wheel again never was on the rope.
     const before = after(build(['test_wheel', 0, 0], rope(1, 0, 9, 0), ['test_hungry', 1, 1], ['test_hungry', 1, -1], ['mill', 10, 0]));
-    expect(powers(before, 'test_hungry')).toEqual([16, 16]);
-    expect(one(before, 'test_rope')).toMatchObject({ state: 'working', power: 2 });
+    expect(powers(before, 'test_hungry')).toEqual([64, 64]);
+    expect(one(before, 'test_rope')).toMatchObject({ state: 'working', power: 8 });
   });
   it('leaves everything without that number as it was', () => {
     const works = after(build(['test_wheel', 0, 0], ['shaft', 1, 0], ['test_trestle', 2, 0, 'east', [5, 0]], ['gearbox', 6, 0], ['test_hungry', 7, 0]));
-    expect(powers(works, 'test_hungry')).toEqual([32]);
+    expect(powers(works, 'test_hungry')).toEqual([128]);
   });
 });
 
@@ -303,9 +303,9 @@ describe('the two machines of the game', () => {
   it('carry a water wheel over four tiles of water, and over a whole farm by rope', () => {
     const trestle: Row[] = [['waterwheel', 1, 5], ['shaft_trestle', 2, 5, 'east', [7, 5]], ['mill', 8, 5]];
     const where = site((x) => (x === 0 || x >= 3 && x <= 6 ? 'water' : 'floor'));
-    expect(powers(after(build(...trestle), 1, where), 'mill')).toEqual([2]);
+    expect(powers(after(build(...trestle), 1, where), 'mill')).toEqual([8]);
     const rope: Row[] = [['waterwheel', 1, 5], ['rope_drive', 2, 5, 'east', [20, 17]], ['mill', 21, 17]];
-    expect(powers(after(build(...rope), 1, where), 'mill')).toEqual([2]);
+    expect(powers(after(build(...rope), 1, where), 'mill')).toEqual([8]);
   });
   it('cost what the plan says', () => {
     const price = (kind: string, end: [number, number]) => Object.fromEntries(priceOf({ kind, spaceId: 1, tileX: 2, tileY: 5, direction: 'east', end }, machines).map((s) => [s.kind, s.count]));
