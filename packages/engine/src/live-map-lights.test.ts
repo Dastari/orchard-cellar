@@ -2,6 +2,7 @@ import {expect,it,vi} from 'vitest';
 import {clearMapObjectShadowCaches,mapObjectLightFrameKey,mapObjectPointLights} from './map-object-presentation.js';
 import {bootstrapContentRegistry,createLiveIslandMapDocument,createMapPrefabDocument,type MapObjectInstance} from '@orchard/sim';
 import {liveMapObjectPointLights,preloadLiveMapObjectAssets} from './live-map-runtime.js';
+import {chunkMapRecordsReach} from './chunk-map-records.js';
 import {projectPointLightToTerrain} from './light-projection.js';
 import type {TerrainArray} from './terrain.js';
 vi.mock('@orchard/ui',async importOriginal=>({...await importOriginal<typeof import('@orchard/ui')>(),
@@ -86,6 +87,19 @@ it('lights village lamps by the clock on the map itself, also where town lamps a
     await preloadLiveMapObjectAssets(document);
     expect(liveMapObjectPointLights(document,registry,0n),assetName).toEqual([]);
     expect(liveMapObjectPointLights(document,registry,9000n,true),assetName).toHaveLength(1);
+  }
+});
+
+it('keeps the fires of Cinderwake alight by day and by night, within the reach of the loaded ground',async()=>{
+  const base=fixture(),fires=[...registry.objects.values()].filter(({id,components})=>id.startsWith('object:cinder_')&&components.light!==undefined);
+  expect(fires.map(({id})=>id.slice('object:cinder_'.length)).sort()).toEqual(['basalt_pillar_1','basalt_pillar_2','brazier','crucible','founder_statue','founders_keep','iron_post','key_mould','ledger']);
+  for(const {id,components} of fires){
+    const name=components.sprite!.animationByState!.default!,document={...base,prefabs:[{...base.prefabs[0]!,placements:[{
+      ...base.prefabs[0]!.placements[0]!,assetName:components.sprite!.asset,visual:{kind:name==='burn'?'animation' as const:'state' as const,name,frameIndex:0},
+    }]}]};
+    await preloadLiveMapObjectAssets(document);
+    for(const tick of [0n,9000n])expect(liveMapObjectPointLights(document,registry,tick,true),id).toHaveLength(1);
+    expect(chunkMapRecordsReach(document.prefabs,registry,4).fits,id).toBe(true);
   }
 });
 
