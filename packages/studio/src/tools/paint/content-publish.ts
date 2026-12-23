@@ -10,7 +10,8 @@ const REFUSED: readonly (readonly [RegExp, string])[] = [
   [/validation_failed/u, 'The world would not read it. Check says what is wrong.'], [/not connected|connection|closed/iu, 'The world did not answer. Try again.'],
 ];
 /** Why the world did not take it, in words. */
-export const contentRefusal = (error: unknown): string => { const said = error instanceof Error ? error.message : String(error); return REFUSED.find(([code]) => code.test(said))?.[1] ?? said; };
+export const contentRefusal = (error: unknown): string => { const said = error instanceof Error ? error.message : String(error); const held = /content_in_use: (.*)/su.exec(said)?.[1];
+  return held !== undefined ? `Players still have it. ${held}.` : REFUSED.find(([code]) => code.test(said))?.[1] ?? said; };
 
 /** What a change is about: the thing or the person itself, or what a recipe makes and a talk belongs to. */
 export function changeSubject(session: ContentSession, diff: DefinitionDiff): { readonly id: string; readonly kind: 'item' | 'person' | 'other'; readonly name: string } {
@@ -60,7 +61,7 @@ export class ContentGoLive {
   }
 }
 
-/** Things that taking a change back would wipe out. Players may carry them, so that is refused: the world does not look for them. */
+/** Things that taking a change back would wipe out. Players may carry them, so that is refused here at once. The world looks for them too, from 0.103.0 on. */
 export const wipedOut = (diffs: readonly DefinitionDiff[]): readonly string[] => diffs.flatMap(diff => diff.kind === 'delete' && diff.before?.kind === 'item' ? [diff.before.displayName] : []);
 
 const count = (many: number, one: string, more: string): string => `${many} ${many === 1 ? one : more}`;
