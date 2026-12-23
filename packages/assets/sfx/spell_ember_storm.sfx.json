@@ -1,0 +1,37 @@
+{
+  "name": "spell_ember_storm",
+  "category": "world",
+  "bus": "sfx",
+  "gainDb": -14,
+  "polyphony": 2,
+  "synth": {
+    "wave": "triangle",
+    "frequencyHz": 92,
+    "attackMs": 40,
+    "decayMs": 900,
+    "sustain": 0.14,
+    "releaseMs": 700,
+    "slideHzPerSecond": -24,
+    "noiseMix": 0.82,
+    "filter": {
+      "type": "lowpass",
+      "frequencyHz": 1100,
+      "q": 0.8
+    },
+    "reverbSend": 0.24
+  },
+  "jitter": {
+    "pitch": [
+      -0.05,
+      0.05
+    ],
+    "decay": [
+      -0.1,
+      0.1
+    ],
+    "gainDb": [
+      -1.2,
+      0.6
+    ]
+  }
+}

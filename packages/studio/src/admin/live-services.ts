@@ -580,6 +580,7 @@ export class StudioLiveAdminServices implements AdminApi, AdminObjectsApi, Membe
         hungerCenti: typeof mutation.patch['hungerCenti'] === 'number' ? mutation.patch['hungerCenti'] : undefined,
       } }); break;
       case 'grant_skill_points': await connection.reducers.adminGrantSkillPoints({ ...common, identity: identity!, track: mutation.track, points: mutation.points }); break;
+      case 'set_skill_level': await connection.reducers.adminSetSkillLevel({ ...common, identity: identity!, track: mutation.track, level: mutation.level }); break;
       case 'reset_skill_tree': await connection.reducers.adminResetSkillTree({ ...common, identity: identity!, track: mutation.track }); break;
       case 'set_quest_state': await connection.reducers.adminSetQuestState({ ...common, identity: identity!, questId: mutation.questId, state: mutation.state }); break;
       case 'reset_quests': await connection.reducers.adminResetQuests({ ...common, identity: identity! }); break;

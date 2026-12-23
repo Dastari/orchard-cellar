@@ -1,10 +1,14 @@
 import {
   ATTRIBUTE_IDS,
+  availableSkillPoints,
   HUNGER_MAX_CENTI,
   adminPreviewHasChanges,
   diffAdminValues,
   isSkillTrack,
+  skillExperienceForLevel,
+  skillLevelForExperience,
   type AdminJsonObject,
+  type ProgressionContentDefinition,
   type SkillTrack,
 } from '@orchard/sim';
 import { adminRoleCanMutate, type AdminEffectiveRole } from './auth-policy.js';
@@ -27,6 +31,7 @@ export type AdminProgressionOperation =
   | 'set_stats'
   | 'set_vitals'
   | 'grant_skill_points'
+  | 'set_skill_level'
   | 'reset_skill_tree'
   | 'set_quest_state'
   | 'reset_quests';
@@ -112,6 +117,7 @@ export interface AdminProgressionPlanRequest {
     readonly minimum: number;
     readonly maximum: number;
   };
+  readonly progression: ProgressionContentDefinition;
 }
 
 export interface AdminProgressionPlan {
@@ -222,6 +228,7 @@ function applyMutation(
   authorityTick: bigint,
   questObjectiveIds: ReadonlyMap<string, readonly string[]>,
   attributeBounds: AdminProgressionPlanRequest['attributeBounds'],
+  progression: ProgressionContentDefinition,
 ): AdminProgressionState {
   switch (mutation.operation) {
     case 'set_wallet': {
@@ -256,6 +263,17 @@ function applyMutation(
       return { ...state, skillTracks: state.skillTracks.map((row) => row.track === mutation.track
         ? { ...row, bonusPoints: row.bonusPoints + mutation.points }
         : row) };
+    }
+    // Points follow from the level, so the experience is all there is to set.
+    case 'set_skill_level': {
+      const { track, level } = mutation;
+      const row = state.skillTracks.find((entry) => entry.track === track);
+      if (row === undefined || !Number.isSafeInteger(level) || level < 0 || level > progression.levelCap) {
+        return fail('admin_payload_invalid');
+      }
+      if (level + row.bonusPoints < row.spentPoints) fail('admin_skill_points_spent');
+      const experience = skillExperienceForLevel(level, progression);
+      return { ...state, skillTracks: state.skillTracks.map((entry) => entry === row ? { ...entry, experience } : entry) };
     }
     case 'reset_skill_tree': {
       if (mutation.track !== undefined && !isSkillTrack(mutation.track)) fail('admin_payload_invalid');
@@ -340,12 +358,23 @@ function changedVitalMagnitude(before: AdminVitalState, patch: AdminJsonObject):
   )));
 }
 
+function levelsGained(
+  state: AdminProgressionState,
+  { track, level }: { readonly track: string; readonly level: number },
+  progression: ProgressionContentDefinition,
+): number | null {
+  const before = state.skillTracks.find((row) => row.track === track)?.experience ?? 0n;
+  const after = skillExperienceForLevel(level, progression);
+  return after < before ? null : skillLevelForExperience(after, progression) - skillLevelForExperience(before, progression);
+}
+
 export function requireAdminProgressionAuthority(
   role: AdminEffectiveRole,
   mutation: AdminProgressionMutation,
   state: AdminProgressionState,
   caps: SupportCaps,
   context: SupportMutationContext,
+  progression: ProgressionContentDefinition,
 ): void {
   if (!adminRoleCanMutate(role, mutation.operation)) fail('admin_role_forbidden');
   if (role !== 'support') return;
@@ -355,7 +384,8 @@ export function requireAdminProgressionAuthority(
         typeof value === 'number' ? value - (state.stats[key as keyof AdminAttributeState] ?? 0) : value,
       ])) }
     : mutation;
-  try { requireSupportMutationWithinCaps(capMutation, caps, context); }
+  const skillLevelsGained = mutation.operation === 'set_skill_level' ? levelsGained(state, mutation, progression) : null;
+  try { requireSupportMutationWithinCaps(capMutation, caps, { ...context, skillLevelsGained }); }
   catch (error) {
     if (error instanceof Error && (error.message === 'admin_support_cap_exceeded'
       || error.message === 'admin_rate_limited')) fail(error.message);
@@ -365,6 +395,21 @@ export function requireAdminProgressionAuthority(
     && changedVitalMagnitude(state.vitals, mutation.patch) > caps.statDeltaPerMutation) {
     fail('admin_support_cap_exceeded');
   }
+}
+
+/** What a new level means for the character, for whoever reviews the preview. */
+function levelChange(
+  before: AdminProgressionState,
+  after: AdminProgressionState,
+  { mutation, progression }: AdminProgressionPlanRequest,
+): readonly string[] {
+  if (mutation.operation !== 'set_skill_level') return [];
+  const [from, to] = [before, after].map(({ skillTracks }) => {
+    const row = skillTracks.find(({ track }) => track === mutation.track)!;
+    return { level: skillLevelForExperience(row.experience, progression),
+      points: availableSkillPoints(row.experience, row.spentPoints, row.bonusPoints, progression) };
+  }) as [{ level: number; points: number }, { level: number; points: number }];
+  return [`Level ${from.level} becomes ${to.level}; points to spend: ${from.points} becomes ${to.points}.`];
 }
 
 export function planAdminProgressionMutation(
@@ -380,7 +425,7 @@ export function planAdminProgressionMutation(
   if (request.expectedBaseVersion !== baseVersion) fail('admin_preview_stale');
   const after = cloneState(applyMutation(
     before, request.mutation, request.authorityTick, request.questObjectiveIds,
-    request.attributeBounds,
+    request.attributeBounds, request.progression,
   ));
   const diff = diffAdminValues(adminProgressionDocument(before), adminProgressionDocument(after));
   if (!adminPreviewHasChanges(diff)) fail('admin_no_changes');
@@ -394,7 +439,7 @@ export function planAdminProgressionMutation(
     target: { kind: 'player' as const, identity: request.mutation.targetIdentity },
     baseVersion,
     preview: diff,
-    warnings: Object.freeze(['The affected online player will receive a notice.']),
+    warnings: Object.freeze(['The affected online player will receive a notice.', ...levelChange(before, after, request)]),
     expiresAtMicros: (request.nowMicros + 60_000_000n).toString(),
   });
   const audit: AdminAuditPayloadV1 = Object.freeze({

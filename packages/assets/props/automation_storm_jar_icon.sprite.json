@@ -1,0 +1,87 @@
+{
+  "name": "automation_storm_jar_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......n8.......",
+        "......8ns8......",
+        "......8qp8......",
+        "....77lccl77....",
+        "...7aaaccaar7...",
+        "...5333ii3335...",
+        "..52o442244oh5..",
+        "..5244222244h5..",
+        "..5244222242h5..",
+        "..5e3e333343e5..",
+        "..16mmbbb66691..",
+        "..d0000000000d..",
+        "..dgggfffkkjjd..",
+        "..100000000001..",
+        "..19bb66699901..",
+        "...1111111111..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#3d1426",
+    "1": "#2a0d1c",
+    "2": "#effcff",
+    "3": "#1c1a52",
+    "4": "#3fc0ff",
+    "5": "#102350",
+    "6": "#dd7a42",
+    "7": "#160916",
+    "8": "#3a1018",
+    "9": "#b04a30",
+    "a": "#763f38",
+    "b": "#f7ab6a",
+    "c": "#1e0d1c",
+    "d": "#120f1f",
+    "e": "#17346e",
+    "f": "#62677f",
+    "g": "#8b91a1",
+    "h": "#5cc0f7",
+    "i": "#381a28",
+    "j": "#17162a",
+    "k": "#2b2c46",
+    "l": "#bd7d58",
+    "m": "#ffdca6",
+    "n": "#fffbe0",
+    "o": "#1c8cf0",
+    "p": "#d9690c",
+    "q": "#f99c1c",
+    "r": "#552a30",
+    "s": "#ffec86"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "automation_storm_jar_icon.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/automation_storm_jar_icon.hd2.png"
+}

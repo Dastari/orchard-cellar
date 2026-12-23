@@ -73,6 +73,28 @@ describe('Operate and Observe kit tools', () => {
     } finally { pages.mockRestore(); }
   });
 
+  it('previews a level for a chosen skill track, and says in words why one is refused', async () => {
+    const preview = vi.spyOn(PlayerManagerModel.prototype, 'preview');
+    try {
+      const { enter, press, node, render, options } = fixture('players');
+      await press('players-find');
+      await press('players-results-table:rows');
+      chooseKit(render(), 'players-tab', 'skills');
+      chooseKit(render(), 'players-action-track', 'magic');
+      enter('players-reason', 'Spell test for 0.102.0');
+      enter('players-action-level', '30');
+      await press('players-preview-set_skill_level');
+      expect(preview).toHaveBeenLastCalledWith({ operation: 'set_skill_level', track: 'magic', level: 30 });
+      expect(node('players-preview')?.label).toContain('set skill level');
+      const push = vi.spyOn(options.controller.notifications, 'push');
+      preview.mockRejectedValueOnce(new Error('admin_skill_points_spent'));
+      enter('players-action-level', '0');
+      await press('players-preview-set_skill_level');
+      expect(push).toHaveBeenCalledWith('error', 'Preview skill level failed',
+        'This character has spent more points than that level gives. Reset the skill tree first.');
+    } finally { preview.mockRestore(); }
+  });
+
   it.each([160, 300])('keeps operator actions within a %i px drawer', async width => {
     for (const [id, select] of [
       ['objects', 'objects-results-table:rows'], ['membership', 'membership-results-table:rows'],

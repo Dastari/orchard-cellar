@@ -92,6 +92,12 @@
           "chanceBasisPoints": 10000
         },
         {
+          "item": "item:flame_wall_book",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 5000
+        },
+        {
           "item": "item:ember_essence",
           "minimum": 2,
           "maximum": 3,
@@ -143,6 +149,12 @@
           "minimum": 2,
           "maximum": 2,
           "chanceBasisPoints": 10000
+        },
+        {
+          "item": "item:thunderhead_book",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 2500
         },
         {
           "item": "item:ember_essence",

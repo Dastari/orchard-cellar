@@ -5,8 +5,9 @@ import { SpellLights } from '@orchard/engine/spell-lights';
 import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
 import type { PointLight, RgbColor } from '@orchard/engine/lighting';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import { FIXED_UNITS_PER_PIXEL as U, type SpellBook, type SpellContentDefinition, type SpellSoundPhase } from '@orchard/sim';
-import { focuses, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
+import { FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED, type SpellBook, type SpellContentDefinition, type SpellSoundPhase } from '@orchard/sim';
+import { readIce } from '@orchard/sim/spell-ice';
+import { focuses, readStrikes, wallPlaces, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
 
 /** Projected world pixels. `holding`: the staff or wand is already part of the drawn character. */
@@ -30,7 +31,7 @@ export interface SpellSceneInput {
   /** Where a creature is now, unprojected. `fallen`: also when it has just been defeated. */
   readonly target?: (id: bigint, fallen?: boolean) => Point | undefined;
   /** Further places that a spell touches, in projected pixels: for drawings that are only tried out. */
-  readonly points?: (id: bigint) => readonly Point[] | undefined;
+  readonly points?: (id: bigint) => readonly (Point & { readonly at?: number })[] | undefined;
   /** Hidden casts are neither drawn nor lit. */
   readonly visible?: (x: number, y: number) => boolean;
   readonly own?: string | undefined;
@@ -46,7 +47,7 @@ export interface SpellSceneInput {
 }
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 interface Slot {
-  key: bigint | string; used: boolean; /** Of a state; a cast has none. */ subject: string | null; seen: number; owner: string; focus: string; scroll: boolean; sounds: SpellContentDefinition['sounds']; hidden: boolean; space: number;
+  key: bigint | string; used: boolean; /** Of a state; a cast has none. */ subject: string | null; seen: number; owner: string; focus: string; scroll: boolean; sounds: StageSounds | undefined; /** What a state counted last. */ amount: number; hidden: boolean; space: number;
   /** Foot of the caster at the cast, its last anchor, and the tip relative to that anchor, projected. */
   readonly foot: SpellPoint; readonly tipOffset: SpellPoint; tipKnown: boolean; actor: MagicAnchor | undefined;
   readonly view: SpellView;
@@ -91,7 +92,7 @@ export class SpellStage {
     this.options.calm = input.calm; this.options.motes = SPELL_MOTE_BUDGET;
     for (const row of input.rows) {
       const spell = row.spaceId === input.space ? input.book.spells.get(row.spell) : undefined, effect = spell && this.effects.get(spell.effect); if (effect === undefined) continue;
-      const slot = this.slot(row, effect, spell!.sounds, input.book.scrolls.has(row.focus)); if (slot !== undefined) this.follow(slot, row, input);
+      const slot = this.slot(row, effect, spell!, input.book.scrolls.has(row.focus)); if (slot !== undefined) this.follow(slot, row, input, spell!.numbers.warnTicks ?? 0);
     }
     if (input.states !== undefined) for (const row of input.states) {
       const effect = row.spaceId === input.space ? SPELL_STATE_EFFECTS.get(row.kind) : undefined; if (effect === undefined || input.tick >= Number(row.until)) continue;
@@ -104,7 +105,7 @@ export class SpellStage {
       if (slot.seen !== this.frame) this.lost(slot, input);
       if (!slot.used) continue;
       this.place(slot, input);
-      const done = view.cancelled >= 0 ? view.tick - view.cancelled > SPELL_END_TICKS : view.ended >= 0 ? view.tick - view.ended > SPELL_END_TICKS : view.impact >= 0 && view.tick - view.impact > effect.after;
+      const done = view.cancelled >= 0 ? view.tick - view.cancelled > SPELL_END_TICKS : view.ended >= 0 ? view.tick - view.ended > SPELL_END_TICKS : view.impact >= 0 && view.tick - view.impact > effect.after + view.stay;
       if (done) { if (slot.seen !== this.frame) slot.used = false; continue; }
       if (slot.hidden) continue;
       const { shine } = this; shine.calm = input.calm || input.reducedFlashes === true; shine.centreX = input.centreX; shine.centreY = input.centreY; shine.own = slot.owner === input.own; shine.elevation = spellPhaseTime(view, 'impact') >= 0 && effect.path !== 'none' ? slot.targetLevel : slot.casterLevel;
@@ -118,10 +119,10 @@ export class SpellStage {
       }
     }
   }
-  private slot(row: MagicCast, effect: SpellEffect, sounds: Slot['sounds'], scroll: boolean): Slot | undefined {
+  private slot(row: MagicCast, effect: SpellEffect, spell: SpellContentDefinition, scroll: boolean): Slot | undefined {
     // A row that is new to us but long over has nothing left to show.
     const over = row.expires && this.tick >= Number(row.expires), slot = this.claim(row.id, effect, !over); if (slot === undefined || slot.view.start >= 0) return slot;
-    slot.owner = row.owner.toHexString(); slot.focus = row.focus; slot.scroll = scroll; slot.sounds = sounds; slot.space = row.spaceId; slot.view.id = Number(row.id % 65536n); slot.view.start = Number(row.start);
+    slot.owner = row.owner.toHexString(); slot.focus = row.focus; slot.scroll = scroll; slot.sounds = spell.sounds; slot.space = row.spaceId; slot.view.charge = spell.castTicks || SPELL_CHARGE_TICKS; slot.view.reach = spell.numbers.reachPixels ?? (spell.numbers.radiusTiles ?? 0) * 16 + 8; slot.view.id = Number(row.id % 65536n); slot.view.start = Number(row.start);
     return slot;
   }
   /** The slot of a row, or a fresh one whose view has not started. */
@@ -134,16 +135,19 @@ export class SpellStage {
       else { let oldest: Slot | undefined; for (const slot of this.slots) if (slot.seen !== this.frame && (oldest === undefined || slot.view.start < oldest.view.start)) oldest = slot; if (oldest === undefined) return undefined; free = oldest; }
     }
     const { view } = free;
-    free.used = true; free.key = key; free.subject = null; free.sounds = undefined; free.tipKnown = false; free.actor = undefined;
-    view.effect = effect; view.start = view.release = view.impact = view.cancelled = view.ended = -1; view.wide = false; view.cellCount = 0;
+    free.used = true; free.key = key; free.subject = null; free.sounds = undefined; free.amount = 0; free.tipKnown = false; free.actor = undefined;
+    view.effect = effect; view.start = view.release = view.impact = view.cancelled = view.ended = view.hit = -1; view.charge = SPELL_CHARGE_TICKS; view.stay = view.reach = 0; view.wide = false; view.cellCount = 0;
     view.places.follower.x = view.places.origin.x = Number.NaN;
     return free;
   }
   /** Keeps a state on the one who has it. */
   private attend(slot: Slot, row: SpellState, input: SpellSceneInput): void {
-    const { view } = slot;
-    slot.seen = this.frame; slot.subject = row.subject; slot.space = row.spaceId; view.start = view.release = view.impact = Number(row.since);
-    view.id = Number(row.since % 65536n); this.stand(slot, input);
+    const { view } = slot, since = Number(row.since);
+    // The same state anew begins again; less of it than before is a blow.
+    if (view.start !== since) { view.hit = -1; slot.sounds = STATE_SOUNDS[row.kind]; } else if (row.amount < slot.amount) view.hit = input.tick;
+    slot.amount = row.amount; view.ended = -1;
+    slot.seen = this.frame; slot.subject = row.subject; slot.space = row.spaceId; view.start = view.release = view.impact = since;
+    view.id = since % 65536; this.stand(slot, input);
   }
   private stand(slot: Slot, input: SpellSceneInput): void {
     const subject = slot.subject!, name = subject.slice(subject.indexOf(':') + 1), { places } = slot.view;
@@ -157,13 +161,13 @@ export class SpellStage {
     places.caster.x = slot.foot.x; places.caster.y = slot.foot.y - SHOES;
   }
   /** Takes over what the row says. */
-  private follow(slot: Slot, row: MagicCast, input: SpellSceneInput): void {
+  private follow(slot: Slot, row: MagicCast, input: SpellSceneInput, warn: number): void {
     const { view } = slot, { places, effect } = view, x = row.x / U, y = row.y / U, aimX = row.aimX / U, aimY = row.aimY / U;
     slot.seen = this.frame; slot.hidden = input.visible !== undefined && !input.visible(x, y);
     slot.foot.x = x; slot.foot.y = y - input.project(x, y); slot.casterX = x; slot.casterY = y; slot.targetX = aimX; slot.targetY = aimY; slot.side = aimX < x ? -1 : 1;
     slot.casterLevel = input.elevationAt?.(x, y) ?? 0; slot.targetLevel = input.elevationAt?.(aimX, aimY) ?? 0;
     places.aim.x = places.ground.x = aimX; places.ground.y = aimY - input.project(aimX, aimY); places.aim.y = places.ground.y - effect.aimLift;
-    if (row.release) { view.release = Number(row.release); view.impact = Number(row.impact); }
+    if (row.release) { view.release = Number(row.release); view.impact = Number(row.impact); view.stay = effect.stays ? Math.max(0, Number(row.expires) - view.impact) : 0; }
     view.wide = row.cells === WIDE_RAIN; view.cellCount = 0;
     if (effect.aim === 'area') {
       const mask = view.wide ? row.power : row.cells, radius = view.wide ? 2 : 1, width = radius * 2 + 1;
@@ -172,16 +176,24 @@ export class SpellStage {
         view.cells[view.cellCount * 2] = cellX; view.cells[view.cellCount * 2 + 1] = cellY - input.project(cellX, cellY); view.cellCount += 1;
       }
     }
+    if (effect.path === 'none' && effect.tiles) for (const { x: tileX, y: tileY } of readIce(row.subject)) this.cell(view, tileX * 16 + 8, tileY * 16 + 8, input);
+    if (effect.aim === 'line') for (const place of wallPlaces(row, { x: row.aimX, y: row.aimY }, TILE_SIZE_FIXED)) this.cell(view, place.x / U, place.y / U, input);
+    // Each strike is told `warn` ticks before it falls, and its drawings begin then.
+    if (effect.strikes && view.impact >= 0) for (const strike of readStrikes(row.subject)) this.cell(view, strike.x, strike.y, input, strike.tick - warn - view.impact);
     // The first one struck is the target itself.
     if (effect.jumps && view.impact >= 0 && row.subject !== '') for (const id of row.subject.split(',').slice(1)) {
-      const at = input.target?.(BigInt(id), true); if (at === undefined || view.cellCount >= MAX_SPELL_CELLS) continue;
-      view.cells[view.cellCount * 2] = at.x; view.cells[view.cellCount * 2 + 1] = at.y - input.project(at.x, at.y); view.cellCount += 1;
+      const at = input.target?.(BigInt(id), true); if (at !== undefined) this.cell(view, at.x, at.y, input);
     }
     const points = input.points?.(row.id);
-    if (points !== undefined) for (const point of points) if (view.cellCount < MAX_SPELL_CELLS) { view.cells[view.cellCount * 2] = point.x; view.cells[view.cellCount * 2 + 1] = point.y; view.cellCount += 1; }
+    if (points !== undefined) for (const point of points) if (view.cellCount < MAX_SPELL_CELLS) { view.cells[view.cellCount * 2] = point.x; view.cells[view.cellCount * 2 + 1] = point.y; view.cellAt[view.cellCount] = point.at ?? 0; view.cellCount += 1; }
     const actor = input.anchors.get(slot.owner); slot.actor = actor;
     const target = input.target?.(row.target);
     if (target !== undefined && Math.hypot(target.x - aimX, target.y - aimY) < 64) { places.target.x = target.x; places.target.y = target.y - input.project(target.x, target.y); } else { places.target.x = places.ground.x; places.target.y = places.ground.y; }
+  }
+  /** One more place that the spell touches. */
+  private cell(view: SpellView, x: number, y: number, input: SpellSceneInput, at = 0): void {
+    const n = view.cellCount; if (n >= MAX_SPELL_CELLS) return;
+    view.cells[n * 2] = x; view.cells[n * 2 + 1] = y - input.project(x, y); view.cellAt[n] = at; view.cellCount = n + 1;
   }
   /** The row is gone: a charge was broken off, a wisp was let go, anything else simply burns out. */
   private lost(slot: Slot, input: SpellSceneInput): void {
@@ -229,7 +241,7 @@ export class SpellStage {
       const { view } = slot, { places } = view, hit = spellPhaseTime(view, 'impact') >= 0 && view.effect.path !== 'none', flying = spellPhaseTime(view, 'flight') >= 0 && view.effect.path !== 'none';
       const p = flying && view.impact > view.release ? (view.tick - view.release) / (view.impact - view.release) : 0;
       // The row on which it stands: the caster, the ground below the bolt, or what was hit.
-      const centre = hit ? places.ground.y : flying ? places.caster.y + SHOES + (places.ground.y - places.caster.y - SHOES) * p : places.caster.y + SHOES, level = hit || p > .5 ? slot.targetLevel : slot.casterLevel, area = hit && view.effect.aim === 'area' ? view.wide ? 40 : 24 : 0;
+      const centre = hit ? places.ground.y : flying ? places.caster.y + SHOES + (places.ground.y - places.caster.y - SHOES) * p : places.caster.y + SHOES, level = hit || p > .5 ? slot.targetLevel : slot.casterLevel, area = !hit ? 0 : view.effect.aim === 'area' ? view.wide ? 40 : 24 : view.effect.aim === 'ring' && !view.effect.strikes ? view.reach * .45 : 0;
       for (let i = 0; i < DEPTHS.length; i += 1) {
         const depth = DEPTHS[i]!; if (!this.painter.has(view, depth, false, this.options) && !this.painter.has(view, depth, true, this.options) && !(depth === 'front' && spellPhaseTime(view, 'charge') >= 0)) continue;
         const item = slot.items[i]!;
@@ -245,7 +257,7 @@ export class SpellStage {
       const item: Mutable<WorldDepthItem> = { footY: 0, tie: TIES[index * 3 + i]!, elevationLayer: 0, depthPhase: depth === 'ground' ? 'surface' : 'entity', draw: () => this.draw(slot, depth) };
       indices.set(item, index * 3 + i); return item;
     });
-    const slot: Slot = { key: 0n, used: false, subject: null, seen: 0, owner: '', focus: '', scroll: false, sounds: undefined, hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, actor: undefined,
+    const slot: Slot = { key: 0n, used: false, subject: null, seen: 0, amount: 0, owner: '', focus: '', scroll: false, sounds: undefined, hidden: false, space: 0, foot: { x: 0, y: 0 }, tipOffset: { x: 0, y: 0 }, tipKnown: false, actor: undefined,
       view: createSpellView(SPELL_EFFECTS.values().next().value!), casterX: 0, casterY: 0, targetY: 0, targetX: 0, casterLevel: 0, targetLevel: 0, side: 1, items };
     return slot;
   }
@@ -269,12 +281,13 @@ export class SpellStage {
   }
   /** Corners round the ground that will be touched; they close in while the spell gathers. */
   private marker(context: CanvasRenderingContext2D, view: SpellView): void {
-    const { scale } = this.camera, { ground } = view.places, area = view.effect.aim === 'area', t = spellPhaseTime(view, 'charge'), unit = scale > 1 ? scale / 2 : 1;
-    const half = Math.round((area ? 24 : 8) + (this.calm ? 0 : Math.max(0, 1 - t / 4) * 5)), arm = area ? 6 : 4, x = Math.round(ground.x * scale) - Math.round(this.camera.x * scale), y = Math.round(ground.y * scale) - Math.round(this.camera.y * scale), flat = area ? 1 : .55;
+    const { scale } = this.camera, { ground } = view.places, { aim } = view.effect, area = aim !== 'point', ring = aim === 'ring' && view.reach > 0, line = aim === 'line' && view.cellCount > 1, t = spellPhaseTime(view, 'charge'), unit = scale > 1 ? scale / 2 : 1;
+    const wide = line ? Math.abs(view.cells[view.cellCount * 2 - 2]! - view.cells[0]!) / 2 + 8 : ring ? view.reach : area ? 24 : 8, tall = line ? Math.abs(view.cells[view.cellCount * 2 - 1]! - view.cells[1]!) / 2 + 8 : wide;
+    const closing = this.calm ? 0 : Math.max(0, 1 - t / 4) * 5, half = Math.round(wide + closing), high = Math.round(tall + closing), arm = area ? 6 : 4, x = Math.round(ground.x * scale) - Math.round(this.camera.x * scale), y = Math.round(ground.y * scale) - Math.round(this.camera.y * scale), flat = area ? 1 : .55;
     for (const [grow, colour] of [[unit, view.effect.ramp[0]!], [0, view.effect.ramp[view.effect.ramp.length - 3]!]] as const) {
       context.fillStyle = colour;
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-        const cx = x + sx * half * scale, cy = y + Math.round(sy * half * flat * scale);
+        const cx = x + sx * half * scale, cy = y + Math.round(sy * high * flat * scale);
         box(context, sx > 0 ? cx - arm * scale : cx, cy - (sy > 0 ? scale : 0), arm * scale, scale, grow);
         box(context, sx > 0 ? cx - scale : cx, sy > 0 ? cy - arm * scale * flat : cy, scale, arm * scale * flat, grow);
       }
@@ -303,7 +316,10 @@ const SHOES = 8;
 /** What is hit stands inside the blast: a figure's anchor may lie a little in front of the point. */
 const BLAST = 10;
 const DEPTHS: readonly SpellDepth[] = ['ground', 'behind', 'front'];
-const PHASES: readonly SpellSoundPhase[] = ['charge', 'cancel', 'release', 'impact', 'end'];
+type StageSounds = Readonly<Partial<Record<SpellSoundPhase | 'hit', string>>>;
+const PHASES: readonly (SpellSoundPhase | 'hit')[] = ['charge', 'cancel', 'release', 'impact', 'hit', 'end'];
+/** States that can be heard. */
+const STATE_SOUNDS: Readonly<Record<string, StageSounds>> = { warded: { hit: 'spell_ward_hit', end: 'spell_ward_break' } };
 /** Pixels from the middle of the view. */
 const HEARD = 190;
 const TIES: readonly string[] = Array.from({ length: MAX_STAGED_SPELLS * 3 }, (_, index) => `spell:${index}`);
@@ -313,4 +329,11 @@ function box(context: CanvasRenderingContext2D, x: number, y: number, w: number,
 function focusTip(slot: { side: number; focus: string; scroll: boolean }, hand: Point, lift: number): Point {
   const { scroll } = slot;
   return { x: hand.x + slot.side * (scroll ? 1 : 3 + lift * 4), y: hand.y - (scroll ? 5 : isStaff(slot.focus) ? 15 : 8) };
+}
+
+/** The paths of ice in this place that still carry somebody, each as its list of tiles. */
+export function frozenPaths(states: Iterable<{ readonly kind: string; readonly subject: string; readonly spaceId: number; readonly until: bigint }>, space: number, tick: bigint): string[] {
+  const paths: string[] = [];
+  for (const row of states) if (row.kind === 'ice' && row.spaceId === space && row.until > tick) paths.push(row.subject.slice('ice:'.length));
+  return paths;
 }

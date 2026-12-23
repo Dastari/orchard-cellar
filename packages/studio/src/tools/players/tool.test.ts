@@ -20,7 +20,7 @@ describe('Player Manager registration and view surface', () => {
     expect(registration).toContain("import('../tools/operate-canvas.js')");
     expect(canvas).toContain('PLAYER_MANAGER_TABS');
     expect(PLAYER_MANAGER_TABS).toHaveLength(9);
-    expect(PLAYER_MANAGER_OPERATIONS).toHaveLength(19);
+    expect(PLAYER_MANAGER_OPERATIONS).toHaveLength(20);
     for (const operation of PLAYER_MANAGER_OPERATIONS) expect(canvas).toContain(`operation: '${operation}'`);
     expect(canvas).toContain('state.pendingPreview === null');
     expect(canvas).toContain("ui.field('players-reason', 'Audited reason'");

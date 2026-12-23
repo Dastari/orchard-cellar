@@ -773,6 +773,24 @@
     }
   },
   {
+    "id": "item:bellows",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bellows",
+    "icon": {
+      "asset": "item_bellows"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 37
+    }
+  },
+  {
     "id": "item:boat",
     "kind": "item",
     "schemaVersion": 1,
@@ -3587,6 +3605,24 @@
     }
   },
   {
+    "id": "item:daybreak_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The First Light",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:delver_memorial_planter",
     "kind": "item",
     "schemaVersion": 1,
@@ -4147,6 +4183,24 @@
     }
   },
   {
+    "id": "item:flame_wall_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Standing Flame",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:flanged_mace",
     "kind": "item",
     "schemaVersion": 1,
@@ -4252,6 +4306,26 @@
     "equip": {
       "slot": "head",
       "itemLevel": 2
+    }
+  },
+  {
+    "id": "item:forge_hearth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Forge Hearth",
+    "icon": {
+      "asset": "automation_forge_hearth",
+      "animation": "idle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.forge_hearth"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 49
     }
   },
   {
@@ -15884,6 +15958,180 @@
     ]
   },
   {
+    "id": "item:memory_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone",
+    "icon": {
+      "asset": "icon_memory_stone_empty"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 10,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_ash",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Ash",
+    "icon": {
+      "asset": "icon_memory_stone_ash"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_desert",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Desert",
+    "icon": {
+      "asset": "icon_memory_stone_desert"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_falls",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Falls",
+    "icon": {
+      "asset": "icon_memory_stone_falls"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_forest",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Forest",
+    "icon": {
+      "asset": "icon_memory_stone_forest"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_home",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Meadow",
+    "icon": {
+      "asset": "icon_memory_stone_home"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
+    "id": "item:memory_stone_worn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Memory Stone · Faded",
+    "icon": {
+      "asset": "icon_memory_stone_worn"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "magic.memory_stone",
+      "magic.marked_stone"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    },
+    "durability": {
+      "max": 60000,
+      "repairMaterial": "item:arcane_essence",
+      "repairCost": 5
+    }
+  },
+  {
     "id": "item:miners_helmet",
     "kind": "item",
     "schemaVersion": 1,
@@ -18471,6 +18719,26 @@
     ],
     "economy": {
       "buy": 42,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:quench_trough",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quench Trough",
+    "icon": {
+      "asset": "automation_quench_trough",
+      "animation": "idle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.quench_trough"
+    ],
+    "economy": {
+      "buy": null,
       "sell": 10
     }
   },
@@ -21301,6 +21569,24 @@
     "equip": {
       "slot": "hand",
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:thunderhead_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Of Black Clouds",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {

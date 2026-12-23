@@ -127,6 +127,7 @@ export const UI_KIT_PIECES: Readonly<Record<string, UiSkinEntry>> = {
   ...piece('value', [12, 14], [3, 3, 3, 3], { base: 'value' }),
   ...piece('hero_furnace', [40, 80], null, { off: ['hero.furnace.off', 1], ember: ['hero.furnace.ember', 1], burn: ['hero.furnace.burn', 5] }),
   ...piece('hero_crucible', [80, 100], null, { idle: ['hero.crucible.idle', 1], run: ['hero.crucible.run', 8], done: ['hero.crucible.done', 1] }),
+  ...piece('hero_forging', [100, 100], null, { empty: ['hero.forging.empty', 1], dark: ['hero.forging.dark', 1], red: ['hero.forging.red', 1], bright: ['hero.forging.bright', 1], strike_red: ['hero.forging.strike_red', 6], strike_bright: ['hero.forging.strike_bright', 6], done: ['hero.forging.done', 1] }),
   ...piece('hero_campfire', [40, 80], null, { off: ['hero.campfire.off', 1], ember: ['hero.campfire.ember', 1], burn: ['hero.campfire.burn', 8] }),
   ...piece('hero_campfire_spit', [80, 80], null, { base: ['hero.campfire_spit.base', 1] }),
   ...piece('hero_cooking_fire', [64, 88], null, { off: ['hero.cooking_fire.off', 1], burn: ['hero.cooking_fire.burn', 8] }),

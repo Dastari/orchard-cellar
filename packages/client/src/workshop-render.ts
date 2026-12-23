@@ -1,3 +1,4 @@
+import type { PointLight } from '@orchard/engine/lighting';
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import {
   footprint,
@@ -115,19 +116,21 @@ function sprite(
 }
 
 const POSES: Partial<Record<MachineState, string>> = {
-  working: 'run', low_power: 'run', output_full: 'blocked', no_power: 'unpowered', no_fuel: 'unpowered', no_water: 'unpowered',
+  working: 'run', low_power: 'run', output_full: 'blocked', no_power: 'unpowered', no_fuel: 'unpowered', no_water: 'unpowered', no_charge: 'unpowered',
 };
+/** A storm jar that holds nothing. One that is turned off says so only by what it holds. */
+const emptyJar = (catalogue: MachineCatalogue, m?: Machine): boolean => m !== undefined && catalogue.machines.get(m.kind)?.engine.type === 'jar' && (m.state === 'no_charge' || m.state === 'off' && !m.burning);
 /** The animation of a machine with a `look`. One that is drawn for each direction has it at the end of the name. */
-export function machinePose(p: Plan, asset: LoadedAsset, m?: Machine): string {
+export function machinePose(p: Plan, asset: LoadedAsset, m?: Machine, empty = false): string {
   const made = m !== undefined && m.state !== 'off' && m.output.length > 0;
-  const pose = (m && POSES[m.state]) ?? (made ? 'done' : 'idle');
+  const pose = empty ? 'unpowered' : (m && POSES[m.state]) ?? (made ? 'done' : 'idle');
   return [`${pose}_${p.direction}`, pose, `idle_${p.direction}`].find((name) => selectAtlasFrame(asset.metadata, name)) ?? 'idle';
 }
 
 /** A machine as it stands in the world, for its window. Belts and shafts are laid in lines, so theirs is one. */
 export function machineLook(works: Works, m: Machine, machines: MachineCatalogue, art: WorkshopArt): UiMachineWorldPicture | null {
   const spec = machines.machines.get(m.kind), asset = spec?.definition.look && art[spec.definition.look.asset];
-  if (asset) return { asset, animation: machinePose(m, asset, m) };
+  if (asset) return { asset, animation: machinePose(m, asset, m, emptyJar(machines, m)) };
   const frame = workshopFrame(m, machineGrid(works.machines, machines), machines), drawn = frame && art[frame.asset];
   if (!frame || !drawn) return null;
   const lies = m.kind === machines.belts.straight || (spec?.engine.type === 'shaft' && spec.at[m.direction].shaftOut.length === 1);
@@ -146,6 +149,15 @@ export function drawWorkshopIcon(ctx: CanvasRenderingContext2D, art: WorkshopArt
 export function machineFootLine(p: Plan, machines: MachineCatalogue): number | null {
   const bounds = machineBounds(p, machines);
   return bounds === null ? null : machineAnchor(p, machines).bottom + bounds.line;
+}
+
+const STORM_LIGHT = { r: 158, g: 192, b: 255 };
+/** The light of the storm in every full jar, in world pixels. */
+export function workshopLights(works: Works, spaceId: number, catalogue: MachineCatalogue): PointLight[] {
+  return works.machines.filter((m) => m.spaceId === spaceId && catalogue.machines.get(m.kind)?.engine.type === 'jar' && !emptyJar(catalogue, m)).map((m) => {
+    const { middle, bottom } = machineAnchor(m, catalogue);
+    return { worldX: middle, worldY: bottom - 14, receiverDirectionWorldY: bottom, radiusTiles: 3.4, color: STORM_LIGHT, strengthPerMille: 1000, profile: 'steady', elevationLayer: 0 };
+  });
 }
 
 export interface WorkshopDepthItem {
@@ -179,7 +191,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
     const spec = catalogue.machines.get(p.kind), look = spec?.definition.look && art[spec.definition.look.asset];
     if (look) {
       const { middle, bottom } = machineAnchor(p, catalogue);
-      sprite(ctx, look, machinePose(p, look, m), ms, x(middle - look.anchor[0]), y(bottom - 1 - look.anchor[1]), scale);
+      sprite(ctx, look, machinePose(p, look, m, emptyJar(catalogue, m)), ms, x(middle - look.anchor[0]), y(bottom - 1 - look.anchor[1]), scale);
       return;
     }
     const row = workshopFrame(p, grid, catalogue, input);

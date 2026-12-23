@@ -4,12 +4,15 @@ import {
   type SpellContentDefinition, type SpellKind, type SpellNumbers,
 } from '@orchard/sim';
 import { distance, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
+import { readIce, writeIce } from '@orchard/sim/spell-ice';
 import { sameAccount } from './account-characters.js';
 import type { MagicServices, WorldReducerContext as Context } from './index.js';
 import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
+import { burst, douseWalls, snare, storm, wall, ward } from './spell-fields.js';
 import { npcSubject, objectSubject, playerSubject, setSpellState, spellState } from './spell-state.js';
-import { enemiesNear, enemyAllowed, friendOf, strikeEnemy, type Refusal } from './spell-targets.js';
-import { blink, home } from './travel-spells.js';
+import { enemiesNear, enemyAllowed, friendOf, hitCenti, isWet, strikeEnemy, WET, type Refusal, type SpellAim } from './spell-targets.js';
+import { mark, recall } from './memory-stones.js';
+import { blink, home, portal } from './travel-spells.js';
 
 export type SpellCast = NonNullable<ReturnType<Context['db']['magic_cast']['id']['find']>>;
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
@@ -30,6 +33,8 @@ export interface SpellMoment {
   readonly practise: (targets?: readonly string[]) => void;
   /** Whether this may still happen today, whoever casts; `mark` says that it happens now. */
   readonly onceToday: (name: string, mark: boolean) => boolean;
+  /** The same for a season, and for this caster. */
+  readonly onceASeason: (name: string, mark: boolean) => boolean;
 }
 export interface SpellRelease {
   /** How long the spell stays after its impact. */
@@ -41,6 +46,9 @@ export interface SpellRelease {
 }
 /** What a kind of spell does. The common path (`overworld-magic.ts`) has checked the caster, the price and the aim. */
 export interface SpellBehaviour {
+  /** Where it comes to stand, for a kind that finds its own place: this is then its aim. Asked before `refuse`. A
+   * `subject` in the answer takes the place of the one asked for, when the cast begins. */
+  readonly place?: (moment: SpellMoment) => SpellAim | Refusal;
   /** Why it cannot be cast now. Asked when the cast begins and again before the price is paid. */
   readonly refuse?: (moment: SpellMoment) => Refusal | null;
   /** Lets it go: the price is paid. */
@@ -52,15 +60,6 @@ export interface SpellBehaviour {
 }
 
 const aimOf = (cast: SpellCast): Point => ({ x: cast.aimX, y: cast.aimY });
-
-/** The one hit with the caster's Intelligence at the release. */
-const hitCenti = ({ ctx, s, tick, cast, numbers }: SpellMoment) => numbers.damageCenti + numbers.damagePerIntCenti
-  * (numbers.damagePerIntCenti ? s.resolvedStatsForRow(ctx, s.advancePlayerStats(ctx, cast.owner, tick), cast.owner, tick).attributes.int : 0);
-
-/** Water on an enemy: it burns no more, cold slows it further and a spark jumps twice as far to it. */
-export const WET = { ticks: 200n, slowPercent: 30, reach: 2 } as const;
-export const isWet = ({ ctx, s, cast, tick }: SpellMoment, npcId: bigint): boolean =>
-  spellState(ctx.db, npcSubject(npcId), 'wet', tick) !== null || s.rainFallsIn(ctx, cast.spaceId);
 
 const bolt: SpellBehaviour = {
   release: moment => ({ stayTicks: moment.numbers.burns * moment.numbers.burnEveryTicks + 2, power: hitCenti(moment) }),
@@ -152,6 +151,7 @@ const rain: SpellBehaviour = {
     if (tick !== cast.impact) return;
     const wide = cast.cells === WIDE_RAIN, radius = wide ? 2 : 1, mask = water(moment, radius, true);
     douseFires(moment, aimOf(cast), radius, true);
+    douseWalls(moment, aimOf(cast), radius * T + T / 2);
     for (const npc of rainedOn(moment, radius)) setSpellState(ctx.db, {
       subject: npcSubject(npc.id), kind: 'wet', spaceId: cast.spaceId, owner: cast.owner, amount: 0, since: tick, until: tick + WET.ticks,
     });
@@ -279,5 +279,66 @@ const growth: SpellBehaviour = {
   },
 };
 
+const charge: SpellBehaviour = {
+  refuse(moment) {
+    const { standing, filled } = moment.s.chargeJars(moment.ctx, moment.player, aimOf(moment.cast), 0, moment.numbers, false);
+    return standing === 0 ? 'Aim at a storm jar' : filled.length === 0 ? 'This jar is full' : null;
+  },
+  release: () => ({ stayTicks: 2, flightTicks: 1 }),
+  tick(moment) {
+    const { ctx, s, tick, cast, player, numbers, practise } = moment;
+    if (tick === cast.impact) practise(s.chargeJars(ctx, player, aimOf(cast), 0, numbers, true).filled.map(id => `jar:${cast.spaceId}:${id}`));
+  },
+};
+
+/** The caster's own crops round them, or those of a farm they may work on. */
+function field({ ctx, s, player, cast, numbers }: SpellMoment): string[] {
+  const middleX = Math.floor(player.x / T), middleY = Math.floor(player.y / T), found: string[] = [];
+  for (let y = -numbers.radiusTiles; y <= numbers.radiusTiles; y += 1) for (let x = -numbers.radiusTiles; x <= numbers.radiusTiles; x += 1) {
+    const id = s.worldSoilId(cast.spaceId, middleX + x, middleY + y), crop = ctx.db.world_crop.id.find(id);
+    if (crop && s.mutableFarmTileAuthorized(ctx, player, middleX + x, middleY + y) && (cast.spaceId !== TOPSIDE_SPACE_ID || sameAccount(crop.owner, player.identity))) found.push(id);
+  }
+  return found;
+}
+const moon: SpellBehaviour = {
+  refuse(moment) {
+    if (!moment.s.moonIsUp(moment.ctx)) return 'The moon is not up. Cast it by night';
+    if (field(moment).length === 0) return 'No crops of yours grow here';
+    return moment.onceASeason('harvest_moon', false) ? null : 'Your Harvest Moon shines once a season';
+  },
+  release: moment => ({ flightTicks: 1, stayTicks: 160, cells: Math.min(65535, field(moment).length) }),
+  tick(moment) {
+    const { ctx, tick, cast, player, numbers, practise } = moment;
+    if (tick !== cast.impact || !moment.onceASeason('harvest_moon', true)) return;
+    setSpellState(ctx.db, { subject: `field:${cast.spaceId}:${Math.floor(player.x / T)}:${Math.floor(player.y / T)}`, kind: 'moonlit', spaceId: cast.spaceId, owner: cast.owner,
+      amount: numbers.radiusTiles, since: tick, until: tick + BigInt(numbers.durationTicks) });
+    practise();
+  },
+};
+
+const ice: SpellBehaviour = {
+  refuse: moment => moment.s.iceTiles(moment.ctx, moment.cast, aimOf(moment.cast), moment.numbers.targets).length ? null : 'No river or lake lies there',
+  release: ({ numbers }) => ({ flightTicks: 2, stayTicks: numbers.durationTicks }),
+  tick(moment) {
+    const { ctx, s, tick, cast, numbers, practise } = moment;
+    if (tick !== cast.impact) return;
+    const subject = writeIce(s.iceTiles(ctx, cast, aimOf(cast), numbers.targets));
+    if (subject === '') { ctx.db.magic_cast.id.update({ ...cast, expires: tick + 1n }); return; }
+    // The state carries people, also after its caster has gone; the cast is what is seen.
+    setSpellState(ctx.db, { subject: `ice:${subject}`, kind: 'ice', spaceId: cast.spaceId, owner: cast.owner, amount: 0, since: tick, until: cast.expires });
+    ctx.db.magic_cast.id.update({ ...cast, subject });
+    practise(['path']);
+  },
+};
+/** Ice that is over goes, and whoever still stood on it swims to the nearest bank. */
+export function meltIce(ctx: Context, s: MagicServices, tick: bigint): void {
+  for (const row of [...ctx.db.spell_state.iter()]) if (row.kind === 'ice' && row.until <= tick) {
+    ctx.db.spell_state.id.delete(row.id);
+    s.swimAshore(ctx, row.spaceId, readIce(row.subject.slice('ice:'.length)));
+  }
+}
+
 /** One behaviour for each kind in `SPELL_KINDS`. */
-export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = { bolt, rain, light, kindle, mend, arc, growth, blink, home };
+export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = {
+  bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, charge, moon, ice, blink, home, portal, mark, recall,
+};

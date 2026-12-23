@@ -18,9 +18,9 @@ export class LodestoneWindowHost {
     this.overlay.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); this.close(); } });
   }
   get isOpen(): boolean { return this.window !== null; }
-  open(stone: string, model: GameLodestoneModel, onTravel: (to: string) => void): void {
+  open(stone: string, model: GameLodestoneModel, onTravel: (to: string) => void, onTend?: (cell: string, wipe: boolean) => void): void {
     this.close(); this.stone = stone;
-    const window = this.window = new GameLodestoneWindow({ model, ...(this.art === undefined ? {} : { art: this.art }), pictures: this.pictures()!, onTravel, onClose: () => this.close() });
+    const window = this.window = new GameLodestoneWindow({ model, ...(this.art === undefined ? {} : { art: this.art }), pictures: this.pictures()!, onTravel, ...(onTend === undefined ? {} : { onTend }), onClose: () => this.close() });
     this.overlay.setAttribute('aria-label', model.title); this.overlay.hidden = false;
     const unbind = window.root.bindCanvas(this.canvas), fit = (): void => {
       const width = Math.max(320, globalThis.innerWidth), height = Math.max(240, globalThis.innerHeight);

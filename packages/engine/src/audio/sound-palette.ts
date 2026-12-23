@@ -2,10 +2,10 @@ import type { Recording, WorldSound } from './recorded.js';
 
 export const spellSounds = {
   fire: 'fire', flame_wall: 'fire', flame_burst: 'fire', kindle: 'fire', ember_storm: 'fire',
-  chain_lightning: 'storm', spark: 'storm', thunderhead: 'storm', thunderclap: 'storm',
-  rain: 'rain', frost_shard: 'ice', root_snare: 'earth', quicken: 'earth', quicken_growth: 'earth',
-  daybreak: 'light', mend: 'light', ward: 'light', wisp: 'light',
-  blink: 'ways', hearth: 'ways', hearth_recall: 'ways', lodestone: 'ways', portal: 'ways',
+  chain_lightning: 'storm', spark: 'storm', thunderhead: 'storm', thunderclap: 'storm', charge: 'storm',
+  rain: 'rain', frost_shard: 'ice', ice_path: 'ice', root_snare: 'earth', quicken: 'earth', quicken_growth: 'earth',
+  daybreak: 'light', mend: 'light', ward: 'light', wisp: 'light', harvest_moon: 'light',
+  blink: 'ways', hearth: 'ways', hearth_recall: 'ways', lodestone: 'ways', portal: 'ways', mark: 'ways', recall: 'ways',
   ichor_bolt: 'ichor', bone_armour: 'death', wraith_step: 'death', raise_dead: 'death', ichor: 'ichor',
 } as const;
 type School = typeof spellSounds[keyof typeof spellSounds];
@@ -40,7 +40,7 @@ export function spellAccent(id: string, phase: SoundPhase, material?: string): W
 export const machines: Readonly<Record<string, Recording>> = {
   belt_corner: 'keys', belt_straight: 'keys', bin: 'wood_hit', boiler: 'steam', crusher: 'hammer',
   gearbox: 'metal_hit', hand_mill: 'stone', hopper: 'metal_hit', loader: 'wood_hit', merger: 'keys',
-  mill: 'wood_cracking', press: 'hammer', sawmill: 'wood_cracking', shaft: 'bough', splitter: 'click',
+  mill: 'wood_cracking', press: 'hammer', sawmill: 'wood_cracking', shaft: 'bough', splitter: 'click', storm_jar: 'chime',
   steam_engine: 'steam', waterwheel: 'river', furnace: 'coals', crane: 'keys', train: 'steam',
 };
 

@@ -58,19 +58,23 @@ export class SpellLights {
     const { lights } = view.effect;
     for (let i = 0; i < lights.length; i += 1) {
       const light = lights[i]!, t = spellPhaseTime(view, light.phase); if (t < 0) continue;
-      let strength = spellCurve(light.curve, t); if (strength <= .02) continue;
-      // Without its flash a light still answers the hit, but only as bright as a torch and rising over a few ticks.
-      if (light.flash && (options.calm || !this.gate.allows(view.id * 16 + i, view.tick - t))) strength = Math.min(strength, .8) * Math.min(1, (t + 1) / 4);
-      if (light.flicker && !options.calm) strength *= 1 - light.flicker * spellChance(view.id, Math.floor(view.tick / 2), i);
-      const place = view.places[light.at], { cell } = light; if (cell !== undefined && cell >= view.cellCount) continue;
-      const x = (cell === undefined ? place.x : view.cells[cell * 2]!) + (light.dx ?? 0), y = (cell === undefined ? place.y : view.cells[cell * 2 + 1]!) + (light.dy ?? 0); this.wanted += 1;
-      // The row on which the light stands. What stands there or behind it is lit from the front: the caster by the staff, the victim by the blast.
-      const { caster, ground } = view.places, p = light.at === 'head' && view.impact > view.release ? Math.max(0, Math.min(1, (view.tick - view.release) / (view.impact - view.release))) : light.at === 'aim' || light.at === 'ground' || light.at === 'target' ? 1 : 0;
-      const row = Math.round(cell === undefined ? caster.y + (ground.y - caster.y) * p : view.cells[cell * 2 + 1]!) + (p === 1 && view.effect.aim === 'area' ? view.wide ? 44 : 28 : 12);
-      // Whole pixels: a light that hovers in place leaves the prepared light field alone.
-      const far = Math.hypot(x - options.centreX, y - options.centreY) / 16;
-      this.offer(light, Math.round(x), Math.round(y), row, strength, (options.own ? 100 : 0) + (light.flash ? 3 : 0) + light.tiles * Math.min(1.3, strength) - far * .35, options);
+      if (light.strikes) for (let cell = 0; cell < view.cellCount; cell += 1) this.shine(view, light, i, t - view.cellAt[cell]!, cell, options);
+      else this.shine(view, light, i, light.span === 'goes' ? t - view.stay : light.span === 'stays' && t < view.stay ? Math.min(t, light.curve[light.curve.length - 2]!) : t, light.cell, options);
     }
+  }
+  private shine(view: SpellView, light: SpellLight, i: number, t: number, cell: number | undefined, options: SpellLightOptions): void {
+    let strength = spellCurve(light.curve, t); if (strength <= .02) return;
+    // Without its flash a light still answers the hit, but only as bright as a torch and rising over a few ticks.
+    if (light.flash && (options.calm || !this.gate.allows(view.id * 1024 + (light.strikes ? cell! + 1 : 0) * 32 + i, view.tick - t))) strength = Math.min(strength, .8) * Math.min(1, (t + 1) / 4);
+    if (light.flicker && !options.calm) strength *= 1 - light.flicker * spellChance(view.id, Math.floor(view.tick / 2), i);
+    const place = view.places[light.at]; if (cell !== undefined && cell >= view.cellCount) return;
+    const x = (cell === undefined ? place.x : view.cells[cell * 2]!) + (light.dx ?? 0), y = (cell === undefined ? place.y : view.cells[cell * 2 + 1]!) + (light.dy ?? 0); this.wanted += 1;
+    // The row on which the light stands. What stands there or behind it is lit from the front: the caster by the staff, the victim by the blast.
+    const { caster, ground } = view.places, p = light.at === 'head' && view.impact > view.release ? Math.max(0, Math.min(1, (view.tick - view.release) / (view.impact - view.release))) : light.at === 'aim' || light.at === 'ground' || light.at === 'target' ? 1 : 0;
+    const row = Math.round(cell === undefined ? caster.y + (ground.y - caster.y) * p : view.cells[cell * 2 + 1]!) + (p === 1 && view.effect.aim === 'area' ? view.wide ? 44 : 28 : 12);
+    // Whole pixels: a light that hovers in place leaves the prepared light field alone.
+    const far = Math.hypot(x - options.centreX, y - options.centreY) / 16;
+    this.offer(light, Math.round(x), Math.round(y), row, strength, (options.own ? 100 : 0) + (light.flash ? 3 : 0) + light.tiles * Math.min(1.3, strength) - far * .35, options);
   }
   private offer(light: SpellLight, x: number, y: number, row: number, strength: number, rank: number, options: SpellLightOptions): void {
     const dark = light.dark === true, first = dark ? MAX_SPELL_LIGHTS : 0, used = dark ? this.shades : this.count, room = dark ? MAX_SPELL_SHADES : MAX_SPELL_LIGHTS;

@@ -1,5 +1,6 @@
 import { AUTHORITY_HZ } from '../net-timing.js';
 import type { Modifier } from '../modifiers.js';
+import type { BlowCounts } from '../smithing.js';
 import type { ItemContentDefinition, ProcessContentDefinition, RecipeContentDefinition, ShopContentDefinition, TradeId } from './definitions.js';
 import {
   compiledCreatureProjection, compiledCropProjection, compiledSpaceProjection,
@@ -59,6 +60,7 @@ interface CompiledRecipeBase {
   readonly station?: string;
   readonly trade?: TradeId;
   readonly experience?: number;
+  readonly blows?: BlowCounts;
   readonly requiresKnowledge?: boolean;
 }
 
@@ -103,6 +105,7 @@ function legacyRecipe(definition: RecipeContentDefinition): CompiledRecipeDefini
     output: { itemKind: slug(definition.output.item), quantity: definition.output.count },
     ...(definition.trade === undefined ? {} : { trade: definition.trade }),
     ...(definition.experience === undefined ? {} : { experience: definition.experience }),
+    ...(definition.blows === undefined ? {} : { blows: definition.blows }),
     ...(station === undefined ? {} : { station }),
   };
   return definition.recipeKind === 'shaped'
