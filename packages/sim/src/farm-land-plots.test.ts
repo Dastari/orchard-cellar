@@ -1,112 +1,64 @@
 import { describe, expect, it } from 'vitest';
-import { FARM_BLOCK as B, farmLand } from './farm-land.js';
+import { FARM_BLOCK as B, farmLand, farmLevelAt, type FarmIsland } from './farm-land.js';
 import { drawnIsland, liveIsland, northStair } from './farm-land-island.fixture.js';
-import { FARM_PLOT, farmBuildRefusal, farmFreeStrip, farmPlotAt, farmPlotLanes, type IslandTile, type PlotIsland, type TakenPlot } from './farm-land-plots.js';
-import { farmLandRule } from './farm-land-rules.js';
-import { terrainTransitionConnects } from './terrain-elevation.js';
+import { FARM_PLOT, farmBuildRefusal, farmFreeStrip, farmPlotOver, farmPlotRefusal, islandTileOpen, type FarmPlotPlace, type IslandTile, type PlotIsland } from './farm-land-plots.js';
+import { terrainTransitionConnects, type TerrainTransition } from './terrain-elevation.js';
 
 const names = { g: 'meadow', w: 'freshwater', r: 'paving', s: 'water', i: 'ground:ice' };
 const rows = (row: string, n = 24): string[] => Array.from({ length: n }, () => row);
 const meadow = rows('g'.repeat(24));
-const key = (x: number, y: number): string => `${x},${y}`;
-const covers = (plot: { tileX: number; tileY: number }, x: number, y: number): boolean => x >= plot.tileX && y >= plot.tileY && x < plot.tileX + FARM_PLOT && y < plot.tileY + FARM_PLOT;
 
-/** Where people get to on the island from a tile, with these farms on it. */
-function walk(island: PlotIsland, start: readonly [number, number], taken: readonly TakenPlot[], box: readonly [number, number, number, number], swims = false): ReadonlySet<string> {
-  const open = (x: number, y: number): boolean => x >= box[0] && y >= box[1] && x < box[2] && y < box[3] && !island.fixed?.(x, y)
-    && (swims ? farmLandRule(island.kind(x, y))!.over === 'water' : farmLandRule(island.kind(x, y))!.walk)
-    && taken.every(plot => !covers(plot, x, y) || (plot.lane ?? []).some(tile => tile.tileX === x && tile.tileY === y));
-  const seen = new Set<string>();
-  if (!open(...start)) return seen;
-  seen.add(key(...start));
-  for (const queue = [start]; queue.length > 0;) {
-    const [x, y] = queue.pop()!, from = island.level(x, y);
-    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
-      const nx = x + dx, ny = y + dy, to = island.level(nx, ny);
-      if (seen.has(key(nx, ny)) || !open(nx, ny)) continue;
-      if (from !== to && (swims || !island.stairs.some(stair => terrainTransitionConnects(stair, x, y, from, nx, ny, to)))) continue;
-      seen.add(key(nx, ny)); queue.push([nx, ny]);
-    }
-  }
-  return seen;
-}
-
-describe('ways across a plot', () => {
-  it('leaves an open meadow whole', () => {
-    expect(farmPlotLanes(drawnIsland(meadow, names), { tileX: 10, tileY: 10 })).toEqual({ land: [], water: [] });
-  });
-
-  const live = liveIsland();
-  it('keeps every stair of the live island open, whichever way a plot is laid over it', () => {
-    let plots = 0, lanes = 0;
-    for (const stair of live.stairs) for (const [dx, dy] of [[-2, -2], [-4, -3], [0, -1], [-1, -4]] as const) {
-      const plot = { tileX: stair.lowerTileX + dx, tileY: stair.lowerTileY + dy }, found = farmPlotAt(live, plot, []);
-      if (found.refused !== null) continue;
-      plots += 1;
-      if (found.lane.length > 0) lanes += 1;
-      const box = [plot.tileX - 12, plot.tileY - 12, plot.tileX + 17, plot.tileY + 17] as const, x = plot.tileX, y = plot.tileY;
-      for (const at of [[x - 1, y], [x - 1, y + 4], [x + 5, y], [x + 5, y + 4], [x, y - 1], [x + 4, y - 1], [x, y + 5], [x + 4, y + 5]] as const) {
-        const taken = [{ ...plot, lane: found.lane }], before = walk(live, at, [], box), after = walk(live, at, taken, box);
-        if (after.size <= 4) continue;
-        for (const tile of before) {
-          const [tx, ty] = tile.split(',').map(Number) as [number, number];
-          // Two or three tiles between plot and water lead nowhere.
-          if (!covers(plot, tx, ty) && !after.has(tile)) expect(walk(live, [tx, ty], taken, box).size, `plot ${key(x, y)}: from ${key(...at)} to ${tile}`).toBeLessThan(4);
+describe('walking over farms on the island', () => {
+  it('is as free with a plot over every stair of the map as without, on foot and by boat', () => {
+    const island = liveIsland(), { width, height } = island, bare = { ...island, tree: () => null }, plots = island.stairs.map(({ lowerTileX, lowerTileY }, n) => ({ tileX: lowerTileX - n % FARM_PLOT, tileY: lowerTileY - n % 4 }));
+    const ends = new Map<number, TerrainTransition[]>();
+    for (const stair of island.stairs) for (const at of [stair.lowerTileY * width + stair.lowerTileX, stair.upperTileY * width + stair.upperTileX]) ends.set(at, [...ends.get(at) ?? [], stair]);
+    // Plots that hold the middle of a stair, found by place: a search through all of them for each tile would take long.
+    const near = new Map<number, FarmPlotPlace[]>(), cell = (x: number, y: number): number => Math.floor(y / FARM_PLOT) * width + Math.floor(x / FARM_PLOT);
+    for (const plot of plots) for (const at of new Set([0, FARM_PLOT - 1].flatMap(j => [0, FARM_PLOT - 1].map(i => cell(plot.tileX + i, plot.tileY + j))))) near.set(at, [...near.get(at) ?? [], plot]);
+    /** Every tile with the number of the part of the island it can be reached from; 0 where nobody can stand. */
+    const reach = (land: FarmIsland, farms: boolean, boat: boolean): Int32Array => {
+      const part = new Int32Array(width * height), open = Uint8Array.from(part, (_, i) => { const x = i % width, y = Math.floor(i / width); return Number(islandTileOpen(land, farms ? near.get(cell(x, y)) ?? [] : [], x, y, boat)); });
+      let n = 0;
+      for (let start = 0; start < part.length; start += 1) {
+        if (open[start] === 0 || part[start] !== 0) continue;
+        part[start] = n += 1;
+        for (const queue = [start]; queue.length > 0;) {
+          const at = queue.pop()!, x = at % width, y = Math.floor(at / width), level = land.level(x, y);
+          for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+            const nx = x + dx, ny = y + dy, next = ny * width + nx;
+            if (nx < 0 || ny < 0 || nx >= width || ny >= height || open[next] === 0 || part[next] !== 0) continue;
+            const to = land.level(nx, ny);
+            if (level !== to && (boat || !(ends.get(at) ?? []).some(stair => terrainTransitionConnects(stair, x, y, level, nx, ny, to)))) continue;
+            part[next] = n; queue.push(next);
+          }
         }
       }
+      return part;
+    };
+    for (const boat of [false, true]) {
+      const without = reach(bare, false, boat);
+      expect(reach(bare, true, boat).every((part, i) => part === without[i]), boat ? 'by boat' : 'on foot').toBe(true);
     }
-    expect(plots).toBeGreaterThan(100);
-    expect(lanes).toBeGreaterThan(80);
+    // With its trees the island only gets more open: whatever was joined stays joined.
+    const before = reach(island, false, false), after = reach(island, true, false), now = new Map<number, number>();
+    let closed = 0, opened = 0;
+    before.forEach((part, i) => {
+      if (part === 0) { if (after[i] !== 0) opened += 1; return; }
+      if (after[i] === 0 || (now.get(part) ?? after[i]) !== after[i]) closed += 1;
+      now.set(part, after[i]!);
+    });
+    expect(closed).toBe(0);
+    expect(opened).toBeGreaterThan(20);
   });
-
-  const high = rows('', 24).map((_, y) => y < 12 ? '1'.repeat(24) : '.'.repeat(24)), hill = drawnIsland(meadow, names, high, northStair(1, 11, 12));
-  it('runs over a stair, two tiles wide', () => {
-    const lanes = farmPlotLanes(hill, { tileX: 9, tileY: 9 })!;
-    for (const tileX of [11, 12]) for (const tileY of [11, 12]) expect(lanes.land).toContainEqual({ tileX, tileY });
-    expect(lanes.land.length).toBeLessThanOrEqual(12);
-    expect(lanes.land.length).toBeGreaterThanOrEqual(8);
-  });
-  it('is not needed where another stair is near', () => {
-    expect(farmPlotLanes(drawnIsland(meadow, names, high, [...northStair(1, 11, 12), ...northStair(1, 16, 12)]), { tileX: 9, tileY: 9 })!.land).toEqual([]);
-  });
-  it('stays open when four farms lie round one stair', () => {
-    const box = [0, 0, 24, 24] as const;
-    for (const order of [[0, 1, 2, 3], [3, 1, 0, 2], [2, 0, 3, 1]]) {
-      // They meet at the stair (11 and 12): two above the cliff, two below it.
-      const corners = [{ tileX: 7, tileY: 7 }, { tileX: 12, tileY: 7 }, { tileX: 7, tileY: 12 }, { tileX: 12, tileY: 12 }], taken: TakenPlot[] = [];
-      for (const at of order) {
-        const plot = corners[at]!, found = farmPlotAt(hill, plot, [], taken);
-        expect(found.refused).toBeNull();
-        taken.push({ ...plot, lane: found.refused === null ? found.lane : [] });
-        expect(walk(hill, [1, 1], taken, box).has('1,22'), `${order.join('')} after ${taken.length}`).toBe(true);
-      }
-    }
-  });
-  it('keeps the gap between a cliff and the water, and the water between two shores', () => {
-    // Cliff to the west, a river to the east, five tiles of land between them; then the river itself, three wide between rocks.
-    const gap = drawnIsland(rows('gggggggggwwwwwwwwwwwwwww'), names, rows('1111....................'));
-    const lane = farmPlotLanes(gap, { tileX: 4, tileY: 9 })!;
-    expect(lane.land).toHaveLength(10);
-    expect(new Set(lane.land.map(({ tileY }) => tileY)).size).toBe(5);
-    const river = drawnIsland(rows('ggggggggggwwwggggggggggg'), names), over = farmPlotLanes(river, { tileX: 9, tileY: 9 })!;
-    expect(over.land).toEqual([]);
-    expect(new Set(over.water.map(({ tileY }) => tileY))).toEqual(new Set([9, 10, 11, 12, 13]));
-    const taken = [{ tileX: 9, tileY: 9, lane: over.water }];
-    expect(walk(river, [11, 2], taken, [0, 0, 24, 24], true).has('11,20')).toBe(true);
-  });
-  it('is asked again for the plot that closes the last way', () => {
-    // A strip of land eleven wide between two waters. One plot leaves room beside it; the second would close the strip.
-    const strip = drawnIsland(rows('wwwwwwgggggggggggwwwwwww'), names), box = [0, 0, 24, 24] as const, first = { tileX: 6, tileY: 9 }, second = { tileX: 12, tileY: 9 };
-    expect(farmPlotLanes(strip, first)!.land).toEqual([]);
-    expect(farmPlotLanes(strip, second, [first])!.land).toEqual([]);
-    const third = { tileX: 11, tileY: 14 }, lane: readonly IslandTile[] = farmPlotLanes(strip, third, [first, second])!.land;
-    expect(lane.length).toBeGreaterThan(0);
-    expect(walk(strip, [8, 1], [first, second, { ...third, lane }], box).has('8,22')).toBe(true);
+  it('knows the farm one stands on', () => {
+    const plots = [{ tileX: 10, tileY: 10, who: 'a' }, { tileX: 15, tileY: 10, who: 'b' }];
+    expect([[9, 10], [10, 10], [14, 14], [15, 14], [15, 15]].map(([x, y]) => farmPlotOver(plots, x!, y!)?.who ?? null)).toEqual([null, 'a', 'a', 'b', null]);
   });
 });
 
 describe('where a plot may lie', () => {
-  const at = (island: PlotIsland, tileX = 10, tileY = 10, places: readonly IslandTile[] = [], taken: readonly TakenPlot[] = []): string | null => farmPlotAt(island, { tileX, tileY }, places, taken).refused;
+  const at = (island: PlotIsland, tileX = 10, tileY = 10, places: readonly IslandTile[] = [], taken: readonly FarmPlotPlace[] = []): string | null => farmPlotRefusal(island, { tileX, tileY }, places, taken);
   it('says why not', () => {
     const land = drawnIsland(meadow, names);
     expect(at(land)).toBeNull();
@@ -135,6 +87,33 @@ describe('building on a farm', () => {
     let room = 0;
     for (let y = 0; y < 40; y += 1) for (let x = 0; x < 40; x += 1) if (!farmFreeStrip([plot], X + x, Y + y)) room += 1;
     expect(room).toBe(38 * 38);
+  });
+  it('has 40 x 40 tiles of ground whatever cliff lies in it, and the rock takes none of them', () => {
+    const wide = rows('g'.repeat(64), 64);
+    for (const south of [false, true]) for (const step of [1, 2, 3]) {
+      let high = 0, columns = 0;
+      for (let tileY = 12; tileY < 50; tileY += 9) for (let tileX = 6; tileX < 56; tileX += 9) {
+        // Two rows of the island on one side of the cliff, three on the other.
+        const heights = wide.map((_, y) => (y < tileY + 2 === south ? '.' : String(step)).repeat(64)), land = farmLand(drawnIsland(wide, names, heights), tileX * B, tileY * B, 40, 40), where = `${south ? 'south' : 'north'} ${step} at ${tileX},${tileY}`;
+        expect(land.levels, where).toHaveLength(1600);
+        let free = 0;
+        for (let x = land.x; x < land.x + 40; x += 1) {
+          let behind = 0;
+          for (let y = land.y; y < land.y + 40; y += 1) {
+            const level = farmLevelAt(land, x, y);
+            expect(level === 0 || level === step, where).toBe(true);
+            if (level === (south ? 0 : step)) behind += 1;
+            if (farmBuildRefusal(land, [{ tileX, tileY }], [{ x, y }]) === null) free += 1;
+          }
+          // The edge bends, so a column has a few rows more or less than two times eight.
+          expect(Math.abs(behind - 2 * B), where).toBeLessThanOrEqual(5);
+          high += behind; columns += 1;
+        }
+        // The rows that a rise in the south hides from the eye are land like any other.
+        expect(free, where).toBe(38 * 38);
+      }
+      expect(Math.abs(high / columns - 2 * B)).toBeLessThan(1);
+    }
   });
   it('is refused over an edge, on a stair, in water and at the line, each with its reason', () => {
     expect(farmBuildRefusal(cliff, [plot], foot(X + 30, Y + 5))).toBeNull();
