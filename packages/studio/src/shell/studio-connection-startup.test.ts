@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Identity, Timestamp } from 'spacetimedb';
-import { bootstrapContentRows, contentDefinitionRowsHash } from '@orchard/sim';
+import { bootstrapContentRows, contentDefinitionRowsHash, parseQuestDefinition } from '@orchard/sim';
+import { sealQuest, type QuestLetters } from '@orchard/sim/quest-engine';
 import { DbConnection } from '@orchard/world-bindings';
 import { chunkHistoryFixture } from '../../../world/src/live-map-chunk-history.fixture.js';
 import { StudioConnection } from './studio-connection.js';
@@ -8,8 +9,8 @@ import { studioLiveContentSnapshot } from './live-content-readiness.js';
 
 vi.mock('@orchard/auth', () => ({ localProfilesEnabled: true, oidcConfigured: false, readOidcSession: () => null }));
 
-function connectFixture(manifest = chunkHistoryFixture()) {
-  const source = bootstrapContentRows();
+function connectFixture(manifest = chunkHistoryFixture(), more: ReturnType<typeof bootstrapContentRows> = [], readQuestLetters = vi.fn(async (): Promise<QuestLetters[]> => [])) {
+  const source = [...bootstrapContentRows(), ...more];
   const metadata = { updatedBy: Identity.fromString('01'.repeat(32)), updatedAt: new Timestamp(0n) };
   const rows = source.map(row => ({ ...row, slug: row.id.split(':')[1]!, revision: 7n, hash: contentDefinitionRowsHash([row]), ...metadata }));
   let shadow = { revision: 7n, contentHash: manifest.head.contentHash, manifestJson: manifest.manifestJson };
@@ -23,6 +24,7 @@ function connectFixture(manifest = chunkHistoryFixture()) {
   };
   const subscriptions: { applied?: () => void; error?: () => void }[] = [];
   const connection = {
+    procedures: { readQuestLetters },
     db: new Proxy(data, { get(target, key: string) { return target[key] ??= table(); } }),
     disconnect: vi.fn(),
     subscriptionBuilder: () => {
@@ -65,6 +67,23 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('Studio startup authority isolation', () => {
+  it('works with whole quests, and asks once for the words the world keeps back', async () => {
+    const open = parseQuestDefinition({
+      id: 'quest:sample_letter', kind: 'quest', schemaVersion: 1, title: 'A sample quest', summary: 'Everybody sees this.', giver: 'npc:marlow', start: 'a',
+      stages: [{ id: 'a', goals: [], talks: [{ id: 't', npc: 'npc:marlow', pages: [{ id: 'one', body: 'A made-up secret', answers: [{ id: 'yes', label: 'Sample yes', pulls: { kind: 'handIn' } }] }] }], lines: [{ id: 'l', to: 'end', trigger: { kind: 'handIn' } }] }],
+      endings: [{ id: 'end', outcome: 'success' }],
+    }), { quest, letters } = sealQuest(open)!, row = { id: quest.id, kind: 'quest', json: JSON.stringify(quest) };
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    const shown = (adapter: StudioConnection) => studioLiveContentSnapshot(adapter).definitions?.find(({ id }) => id === quest.id);
+    const told = vi.fn(async () => [letters]), known = connectFixture(undefined, [row], told).adapter;
+    expect(shown(known)).toEqual(quest); await flush();
+    expect(shown(known)).toEqual(open); expect(told.mock.calls).toEqual([[{ seals: [letters.seal] }]]);
+    known.disconnect(); expect(known.view()).toMatchObject({ contentHead: null, contentDefinitions: [] });
+    // Somebody who may not write quests keeps the marks, and is not asked about them again.
+    const refused = vi.fn(async (): Promise<QuestLetters[]> => { throw new Error('studio_scope_required:narrative'); }), other = connectFixture(undefined, [row], refused).adapter;
+    await flush(); expect(shown(other)).toEqual(quest); expect(refused).toHaveBeenCalledTimes(1); other.disconnect();
+  });
+
   it('keeps verified content usable through map failure and bounded automatic recovery', async () => {
     const fixture = chunkHistoryFixture();
     const fetcher = vi.fn().mockResolvedValueOnce(new Response(null, { status: 429 }))

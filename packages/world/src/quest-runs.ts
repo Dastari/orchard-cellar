@@ -1,9 +1,9 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import { calendarAtTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
-  abandonQuestEffects, creditQuestTalk, handInQuest, openQuestGoals, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
+  abandonQuestEffects, creditQuestTalk, handInQuest, openQuestGoals, openQuestText, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
-  type QuestEffect, type QuestFacts, type QuestGoal, type QuestGraph, type QuestOwnResource, type QuestRecord, type QuestRun, type QuestStep,
+  type QuestEffect, type QuestFacts, type QuestGoal, type QuestGraph, type QuestOwnResource, type QuestRecord, type QuestRun, type QuestStep, type QuestWords,
 } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -47,6 +47,8 @@ type Place = { readonly identity: Identity; readonly spaceId: number; readonly x
 /** What the rest of the world does for a quest. */
 export interface QuestServices {
   readonly registry: (ctx: Context) => ContentRegistry;
+  /** The texts that stand as marks in the content. */
+  readonly words: (ctx: Context) => QuestWords;
   readonly statisticValue: (ctx: Context, identity: Identity, kind: string, subject: string) => bigint;
   /** What is carried, and what is counted at home or on the body. Looked up only when a goal asks. */
   readonly counts: (ctx: Context, identity: Identity) => Omit<QuestProgressSource, 'statistic'>;
@@ -70,6 +72,9 @@ export interface QuestServices {
   readonly learnRecipe: (ctx: Context, identity: Identity, recipe: string, tick: bigint) => void;
   readonly think: (ctx: Context, identity: Identity, thought: { readonly body: string; readonly tone: string; readonly durationTicks: number }, tick: bigint) => void;
 }
+
+/** A text of a quest as the player reads it. */
+export const questText = (ctx: Context, s: QuestServices, text: string): string => openQuestText(text, s.words(ctx)) ?? QUEST_WORDS_LOST;
 
 export const questRowId = (identity: Identity, questId: string): string => JSON.stringify([identity.toHexString(), questId]);
 export const questGoalRowId = (identity: Identity, questId: string, goalId: string): string => JSON.stringify([identity.toHexString(), questId, goalId]);
@@ -182,7 +187,7 @@ function carryOut(ctx: Context, s: QuestServices, { identity, graph, tick, asked
       if (homesteadSizeTier !== undefined && !s.growHomestead(ctx, identity, homesteadSizeTier) && asked !== undefined) throw new SenderError('homestead_required');
       return;
     }
-    case 'say': s.think(ctx, identity, effect, tick); return;
+    case 'say': s.think(ctx, identity, { ...effect, body: questText(ctx, s, effect.body) }, tick); return;
     case 'learnSpell': s.learnSpell(ctx, identity, effect.spellId); return;
     case 'learnRecipe': s.learnRecipe(ctx, identity, effect.recipeId, tick); return;
     // `questBeyondToday` keeps these out of the content until the world has a place for them.

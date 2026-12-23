@@ -14,6 +14,7 @@ import { DbConnection, tables } from '@orchard/world-bindings';
 import { CONTENT_ENGINE_VERSION } from '../packages/world/src/content/version.js';
 import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
 import { assertCookingRegistryCompatibility } from './cooking-content-continuity.js';
+import { questWordsFrom, withQuestWords } from './quest-letters.js';
 
 export const CONTENT_HEAD_CAPTURE_FORMAT = 'orchard.content-head-capture.v1';
 export const CONTENT_HEAD_CANDIDATE_FORMAT = 'orchard.content-head-candidate.v1';
@@ -700,6 +701,8 @@ async function main(): Promise<void> {
         preserved: candidate.preservedCustomIds.length + candidate.retainedRemovedBootstrapIds.length })}\n`);
       return;
     }
+    // The candidate has marks where the repository keeps the words of a quest back. The world is given the words, and gives out the marks.
+    const upserts = withQuestWords(candidate.upserts, await questWordsFrom(process.env['QUEST_LETTERS_DIR']));
     const state = await remoteState(candidate, third);
     try {
       assertCapturedState(state.capture, candidate);
@@ -712,7 +715,7 @@ async function main(): Promise<void> {
           packId: LIVE_PACK,
           expectedRevision: BigInt(candidate.expectedHead.revision),
           clientMutationId: candidate.clientMutationId,
-          upserts: JSON.stringify(candidate.upserts),
+          upserts: JSON.stringify(upserts),
           deletes: '[]',
           note: candidate.note,
         }));

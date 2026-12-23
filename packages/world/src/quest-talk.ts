@@ -5,7 +5,7 @@ import {
   type QuestCondition, type QuestTalkOpening, type QuestTalkPlace,
 } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
-import { acceptQuest, creditQuestSpeaker, moveQuest, questFacts, questRefusal, questRunOf, running, type QuestServices } from './quest-runs.js';
+import { acceptQuest, creditQuestSpeaker, moveQuest, questFacts, questRefusal, questRunOf, questText, running, type QuestServices } from './quest-runs.js';
 
 /**
  * What people say for a quest. Design: wiki `Roadmap/Quest System`, "Talk".
@@ -36,7 +36,7 @@ const rank = ({ talk, sign }: QuestTalkOpening): number => sign === 'offer' ? 3 
 /** The talks of all quests that this person has for the player now. */
 export function questMenu(ctx: Context, s: QuestServices, npcId: bigint, tick: () => bigint): readonly (QuestTalkOpening & { readonly questId: string })[] {
   const facts = questFacts(ctx, s, ctx.sender), registry = s.registry(ctx), found: (QuestTalkOpening & { questId: string })[] = [];
-  const add = (place: QuestTalkPlace): void => { for (const opening of openQuestTalks(place, facts, npcId)) found.push({ ...opening, questId: place.graph.id }); };
+  const add = (place: QuestTalkPlace): void => { for (const opening of openQuestTalks(place, facts, npcId)) found.push({ ...opening, label: questText(ctx, s, opening.label), questId: place.graph.id }); };
   for (const { graph, run } of running(ctx, s, ctx.sender, ({ stages }) => stages.some(({ talks }) => talks?.some((talk) => talk.npcId === npcId)))) add({ graph, run, offered: false });
   for (const { id, offer, retired } of registry.quests.values()) {
     if (offer === undefined || retired === true) continue;
@@ -66,11 +66,11 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
     ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })),
   ] };
   const place = placeOf(ctx, s, at.questId, tick), page = place && questTalkPage(place, at.talkId, at.pageId ?? '', questFacts(ctx, s, ctx.sender));
-  const name = [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '';
+  const name = [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '', read = (text: string): string => questText(ctx, s, text);
   return { npcId, nodeId, menu: [], page: {
     // The quest can be changed while somebody is in the middle of this talk.
-    speaker: page?.speaker ?? name, body: page?.body ?? 'There is nothing more to say about this.',
-    answers: (page?.answers ?? []).map(({ id, label, tone, lacks, final }) => ({ id, label, tone: tone as string | undefined, lacks, final: final === true })),
+    speaker: page?.speaker === undefined ? name : read(page.speaker), body: page === null ? 'There is nothing more to say about this.' : read(page.body),
+    answers: (page?.answers ?? []).map(({ id, label, tone, lacks, final }) => ({ id, label: read(label), tone: tone as string | undefined, lacks: lacks === undefined ? undefined : read(lacks), final: final === true })),
   } };
 }
 

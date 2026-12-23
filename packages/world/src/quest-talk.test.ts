@@ -2,7 +2,7 @@ vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
 import { calendarAtTick, parseContentDefinition, parseQuestDefinition, type ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
-import { readQuestTalkNode } from '@orchard/sim/quest-engine';
+import { QUEST_WORDS_LOST, readQuestTalkNode, sealQuest } from '@orchard/sim/quest-engine';
 import { sealedLetter } from '../../sim/src/quest-engine/talk.fixture.js';
 import { acceptQuest, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
@@ -49,6 +49,24 @@ describe('quest talk in the world', () => {
     expect(speaker.world.quest('letter')).toMatchObject({ state: 'active' });
     expect(speaker.world.run('letter')).toMatchObject({ stage: 'bring', said: [] });
     expect(speaker.to(bram).menu).toEqual(['I have a letter (complete)']);
+  });
+
+  it('reads the same when the words are kept back, and says so when they are lost', () => {
+    const whole = parseQuestDefinition({ ...letter, onStart: [{ kind: 'say', body: 'It is heavy.', tone: 'calm', durationTicks: 40 }] }), { quest, letters } = sealQuest(whole)!;
+    const [spoken, sealed] = [whole, quest].map((entry) => ({ ...registry, quests: new Map([...registry.quests, [quest.id, entry]]) } as ContentRegistry));
+    expect(JSON.stringify(quest)).not.toMatch(/Would you take|Do not read|I have a letter|heavy/u);
+    const road = (speaker: Speaker) => {
+      const seen: unknown[] = [];
+      for (const [npc, ...choices] of [[ada, 'quest/letter/ask', 'yes'], [bram, 'menu', 'coins', 'sealed'], [bram]] as const) {
+        speaker.to(npc); seen.push(speaker.shown);
+        for (const choice of choices) { speaker.say(choice === 'menu' ? speaker.shown.menu[0]!.id : choice); seen.push(speaker.shown); }
+      }
+      const { stage, road: way, said } = speaker.world.run('letter')!, [thought] = [...speaker.world.db['player_thought']!.rows.values()]; return { seen, stage, way, said, thought: thought?.['body'] };
+    };
+    const open = road(new Speaker(spoken)), kept = new Speaker(sealed), lost = new Speaker(sealed).to(ada);
+    kept.world.letters.set(letters.seal, letters.words);
+    expect(road(kept)).toEqual(open); expect(open).toMatchObject({ thought: 'It is heavy.', seen: { 2: { page: { body: 'Do not read it.' } } } });
+    lost.pick('The Letter'); expect(lost.shown.page).toMatchObject({ body: QUEST_WORDS_LOST, answers: [{ id: 'yes', label: QUEST_WORDS_LOST }, { id: 'no' }] });
   });
 
   it('gives once, keeps that through a new talk, and refuses it when there is no room', () => {
