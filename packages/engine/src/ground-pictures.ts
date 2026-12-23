@@ -1,0 +1,77 @@
+import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPicturePiece } from '@orchard/sim/terrain-pictures';
+import type { TerrainArray } from './terrain-array.js';
+import { terrainBiomeAt } from './terrain-sampling.js';
+
+/**
+ * Painted ground (wiki: Roadmap/Cliffs). A map square of 16 x 16 tiles may carry a finished picture of its ground, with banks and seams. The ground
+ * cache bakes it into its chunk in place of the ground tiles: water below, then the picture, then paths, fields and paving as before. Raised ground
+ * lifts the same baked tiles. Without a picture, or while it is on its way, the square shows its tiles.
+ */
+export interface GroundPictureStore {
+  /** The picture with this name; asking for it starts loading it. Null when it cannot be had: the square then keeps its tiles. */
+  image(hash: string): CanvasImageSource | 'pending' | null;
+}
+/** Painters whose picture shows the whole ground of a square. */
+const GROUND_PAINTERS: ReadonlySet<string> = new Set(['ground', 'land']);
+
+let store: GroundPictureStore | null = null, version = 0;
+/** Null is the switch back to tiles: every picture of the map is ignored. */
+export function setGroundPictures(next: GroundPictureStore | null): void { if (next !== store) { store = next; version += 1; } }
+export function groundPicturesOn(): boolean { return store !== null; }
+/** Goes up when pictures are switched on or off: baked ground is then out of date. */
+export function groundPicturesVersion(): number { return version; }
+let arrived = 0;
+/** The store calls this for every picture that has come or has failed. */
+export function groundPictureArrived(): void { arrived += 1; }
+export function groundPictureArrivals(): number { return arrived; }
+
+export const terrainPictureKey = (squareX: number, squareY: number): string => `${squareX},${squareY}`;
+export const isGroundPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => GROUND_PAINTERS.has(painter);
+
+/** `pending`: the square has a picture that is still on its way. */
+export function groundPictureAt(terrain: Pick<TerrainArray, 'groundPictures'>, squareX: number, squareY: number): PaintedGroundSquare | 'pending' | null {
+  if (store === null) return null;
+  const picture = terrain.groundPictures?.get(terrainPictureKey(squareX, squareY));
+  if (picture === undefined) return null;
+  // Every picture is asked for at once, so that the second does not wait for the first.
+  const images = picture.images.map(({ hash }) => store!.image(hash));
+  if (images.includes(null)) return null;
+  return images.includes('pending') ? 'pending' : new PaintedGroundSquare(picture, images as CanvasImageSource[]);
+}
+
+export class PaintedGroundSquare {
+  readonly #pieces = new Map<number, TerrainPicturePiece[]>();
+  constructor(readonly picture: TerrainPicture, readonly images: readonly CanvasImageSource[]) {
+    for (const piece of picture.pieces) for (let y = piece.y; y < piece.y + piece.h; y += 1) for (let x = piece.x; x < piece.x + piece.w; x += 1) {
+      const at = y * TERRAIN_PICTURE_SQUARE + x, here = this.#pieces.get(at);
+      if (here === undefined) this.#pieces.set(at, [piece]); else here.push(piece);
+    }
+  }
+  has(x: number, y: number): boolean { return this.#pieces.has(y * TERRAIN_PICTURE_SQUARE + x); }
+  /** Water shows through: there is no picture on this tile, or one with gaps. */
+  open(x: number, y: number): boolean { return this.#pieces.get(y * TERRAIN_PICTURE_SQUARE + x)?.some(({ solid }) => solid === true) !== true; }
+  /** Draws one tile of the square at native place `x, y` of the canvas. `shown` is the number of canvas pixels in a native one. */
+  drawTile(context: CanvasRenderingContext2D, x: number, y: number, tileSize: number, shown: number): void {
+    const pieces = this.#pieces.get(y * TERRAIN_PICTURE_SQUARE + x);
+    if (pieces === undefined) return;
+    const { density } = this.picture, smooth = context.imageSmoothingEnabled;
+    // Fewer pixels than the picture has: average them, rather than dropping every other one.
+    context.imageSmoothingEnabled = density > tileSize * shown;
+    for (const piece of pieces) {
+      context.drawImage(this.images[piece.image ?? 0]!, (piece.sheetX + x - piece.x) * density, (piece.sheetY + y - piece.y) * density, density, density,
+        x * tileSize, y * tileSize, tileSize, tileSize);
+    }
+    context.imageSmoothingEnabled = smooth;
+  }
+}
+
+const WATERS: ReadonlySet<string> = new Set(['water', 'freshwater', 'waterfall', 'oasis_water']);
+const AROUND = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+/** The water under a tile of a painted square: its own, or for a bank with gaps that of the nearest tile. Null on dry land. */
+export function waterUnder(terrain: TerrainArray, tileX: number, tileY: number): 'sea' | 'fresh' | null {
+  for (const [x, y] of AROUND) {
+    const biome = terrainBiomeAt(terrain, tileX + x, tileY + y);
+    if (WATERS.has(biome)) return biome === 'water' ? 'sea' : 'fresh';
+  }
+  return null;
+}
