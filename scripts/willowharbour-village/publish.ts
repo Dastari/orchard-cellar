@@ -2,11 +2,11 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | cinderwake | marlow] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | cinderwake | marlow | bob] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change cinderwake` with the mended cliffs, coasts and rivers of Cinderwake (scripts/cinderwake/apply.ts),
- * `--change marlow` with Marlow's camp, the first place of the story of the main island (scripts/main-island/place.ts).
+ * `--change marlow` and `--change bob` with Marlow's camp and Bob's farm, the first places of the story of the main island (scripts/main-island/place.ts).
  * Run it from the checkout of the release that is live, after its world, content and chunks are published. An Admin token is enough.
  *   1. Reads the map (`readLiveMapPublicationBase`, the private read for owner and Admins), the content and the chunk publication,
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
@@ -41,7 +41,7 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'cinderwake' | 'marlow';
+type Change = 'village' | 'main-island' | 'cinderwake' | 'marlow' | 'bob';
 // Everybody on the main island arrives below the travel stone at 386,398.
 const MAIN_PLACE = { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } };
 /** A place of the main island as a change of its own, with the pieces it stands on. */
@@ -57,6 +57,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'main-island': { place: MAIN_PLACE, make: ['scripts/main-island/apply.ts'], mutation: 'main-island', pieces: async () => new Set() },
   cinderwake: { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/apply.ts'], mutation: 'cinderwake', pieces: async () => new Set() },
   marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
+  bob: { place: MAIN_PLACE, ...storyPlace('bob') },
 };
 
 const isChange = (word: string): word is Change => Object.hasOwn(CHANGES, word);

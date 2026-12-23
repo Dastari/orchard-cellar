@@ -797,8 +797,8 @@
             "layer": "objects",
             "kind": "point",
             "decorationKind": "farm_hay_stack",
-            "tileX": 374,
-            "tileY": 371,
+            "tileX": 373,
+            "tileY": 373,
             "roles": [
               "wildlife_feed"
             ]
@@ -817,8 +817,8 @@
             "layer": "objects",
             "kind": "point",
             "decorationKind": "farm_hay_bale",
-            "tileX": 374,
-            "tileY": 373,
+            "tileX": 372,
+            "tileY": 374,
             "roles": [
               "wildlife_feed"
             ]

@@ -98,7 +98,7 @@ export function buildPlace(map: MapDocumentV3, facts: PlaceFacts, tables: RowTab
   for (const [x, y] of tilesOf(facts.falls)) plan.set(x, y, 'waterfall');
   for (const [x, y] of tilesOf(facts.planks)) plan.set(x, y, 'paving');
   plan.transitions = [...map.transitions, ...facts.stairs.flatMap(({ level, left, width, upper }) => Array.from({ length: width }, (_, i) => ({ contourLevel: level, kind: 'slope' as const, direction: 'up' as const, lowerTileX: left + i, lowerTileY: upper + 1, upperTileX: left + i, upperTileY: upper })))];
-  for (const [x, y] of tilesOf(facts.paths)) if (plan.ground(x, y) === 'grass' && plan.level(x, y) === 0) plan.set(x, y, 'dirt_terrace');
+  for (const [x, y] of tilesOf(facts.paths)) if (plan.ground(x, y) === 'grass') plan.become(x, y, 'dirt');
   const ground = plan.document(), cells = { ...ground.cells };
   for (const [x, y] of tilesOf(facts.planks)) cells[key(x, y)] = { ...cells[key(x, y)], surface: 'stone' };
 

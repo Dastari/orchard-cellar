@@ -21,6 +21,8 @@ export const ISLAND_PIECES: Readonly<Record<string, string>> = {
   boundary_stone_1: 'boundary stone 1', boundary_stone_2: 'boundary stone 2', ruin_2: 'broken wall, 2 tiles', ruin_4: 'broken wall, 4 tiles', ruin_5: 'broken wall, 5 tiles',
   bush: 'bush-small', bush_violet: 'bush-small-violet', bush_red: 'bush-small-red', bush_wide: 'bush-wide', bush_wide_violet: 'bush-wide-violet', bush_wide_red: 'bush-wide-red',
   plot_sold: 'pegged plot 5 x 6, sold', plot_sale: 'pegged plot 3 x 6, for sale',
+  mug_table: 'mugTable', root_cellar: 'rootCellar', washing: 'washing', farm_gate: 'farmGate', milk_cart: 'milkCart', hen_house: 'henHouse', hives: 'hives', grave_lamp: 'grave-lamp',
+  garden_fence_2: 'garden-fence-2', garden_fence_3: 'garden-fence-3',
 };
 
 const [given, ...only] = process.argv.slice(2);
