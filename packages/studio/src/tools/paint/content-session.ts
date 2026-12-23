@@ -64,7 +64,7 @@ export function freshWord(name: string, taken: (word: string) => boolean, before
   for (let more = 2; taken(word); more++) word = `${first}_${more}`; return `${before}${word}`;
 }
 const FACTS: Readonly<Record<string, string>> = {
-  displayName: 'Name', 'icon.asset': 'Picture', 'icon.animation': 'Picture', quality: 'Rarity', maxStack: 'Stack', 'economy.buy': 'Price', 'economy.sell': 'Pays', 'durability.max': 'Uses', 'vigour.costCenti': 'Strength', 'tool.tier': 'Quality',
+  displayName: 'Name', quality: 'Rarity', maxStack: 'Stack', 'economy.buy': 'Price', 'economy.sell': 'Pays', 'durability.max': 'Uses', 'vigour.costCenti': 'Strength', 'tool.tier': 'Quality',
   'combat.baseDamageCenti': 'Harm', 'food.restoreCenti': 'Food', 'fuel.smelts': 'Fuel', 'equip.itemLevel': 'Level', 'equip.inventoryCapacity': 'Room', 'light.radiusTiles': 'Light', pattern: 'Things on the grid', inputs: 'Things on the grid', recipeKind: 'Places',
   'output.count': 'How many', 'stationRequirement.objectTag': 'Where', trade: 'Trade', experience: 'Points', offers: 'What is sold', food: 'Food', fuel: 'Fuel', stationRequirement: 'Where', droppable: 'Dropping',
 };
@@ -82,7 +82,7 @@ export function changeWords(diff: DefinitionDiff): string {
   if (diff.before?.kind === 'dialogue' && diff.after?.kind === 'dialogue') return talkWords(diff.before, diff.after);
   if (diff.kind === 'create') return 'New'; if (diff.kind === 'delete') return 'Taken away';
   const words = new Set(diff.changedPaths.map(full => {
-    const path = full.replace(/^\$\.?/u, ''), name = FACTS[path] ?? 'Other facts', now = say(at(diff.after, path), path), was = say(at(diff.before, path), path);
+    const path = full.replace(/^\$\.?/u, ''), name = path.startsWith('icon') ? 'Picture' : FACTS[path] ?? 'Other facts', now = say(at(diff.after, path), path), was = say(at(diff.before, path), path);
     return FACTS[path] && now !== null && was !== null ? `${name} ${now}, was ${was}` : name;
   }));
   return [...words].join('. ');

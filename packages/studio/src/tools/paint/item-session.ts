@@ -9,6 +9,8 @@ export class ItemSession extends ContentSession {
   recipeOf(id: string): RecipeContentDefinition | null { return this.all().list.find((entry): entry is RecipeContentDefinition => entry.kind === 'recipe' && entry.retired !== true && entry.output.item === id) ?? null; }
 }
 
+/** The name of the picture an item has. Only its name: pictures are shown by the slots. */
+export const pictureName = (item: ItemContentDefinition): string => item.icon.asset;
 /** The same thing without some of its facts. */
 export const without = (value: object, ...facts: readonly string[]): Record<string, unknown> => Object.fromEntries(Object.entries(value).filter(([key]) => !facts.includes(key)));
 
