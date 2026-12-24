@@ -69,8 +69,11 @@ export interface MusicRule {
   readonly priority: number;
   readonly when: MusicRuleWhen;
   readonly mode: MusicRuleMode;
-  /** Songs to choose from. An empty list means the rule is deliberately silent. */
-  /** Quiet answers after a fight and between much rarer statements of the theme. */
+  /** Variants of one place share its clock, including across a reload. */
+  readonly silenceGroup?: string;
+  /** Only places with an authored reply may bypass the post-fight rest. */
+  readonly answerCombat?: boolean;
+  /** Quiet alternatives at the same scheduled opportunities as the main piece. */
   readonly fragments?: readonly string[];
   readonly cues: readonly (string | MusicCueChoice)[];
   /** Quiet interval after a piece ends (sparse rules). */
@@ -145,6 +148,10 @@ export function ruleSongs(rule: MusicRule): readonly string[] {
   return rule.cues.map((cue) => typeof cue === 'string' ? cue : cue.song).concat(rule.fragments ?? []);
 }
 
+function sharesClock(a: MusicRule, b: MusicRule): boolean {
+  return a.mode === 'sparse' && b.mode === 'sparse' && (a.silenceGroup ?? a.id) === (b.silenceGroup ?? b.id);
+}
+
 /** Deterministic PRNG (mulberry32) for reproducible silence lengths and cue picks. */
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;
@@ -187,6 +194,10 @@ export class MusicDirector {
   restore(state: MusicDirectorState, now: number): void {
     const rule = this.assignment.rules.find((candidate) => candidate.id === state.rule) ?? null;
     if (rule === null || rule.mode === 'combat') return;
+    // Retired songs must never reach the loader. Leave the rule unset so the
+    // next context update schedules a fresh entry, including its usual rest.
+    if (state.phase === 'playing' && !this.assignment.rules.some(candidate =>
+      (rule === candidate || sharesClock(rule, candidate)) && state.song !== null && ruleSongs(candidate).includes(state.song))) return;
     this.rule = rule;
     if (state.phase === 'playing' && state.song !== null) {
       this.phase = 'playing';
@@ -245,13 +256,16 @@ export class MusicDirector {
   private enterRule(next: MusicRule | null, now: number, commands: MusicCommand[]): void {
     const previous = this.rule;
     this.rule = next;
+    // A change of colour (e.g. dusk to night) used to be one rule. Finish
+    // the current phrase or rest before choosing from the new pool.
+    if (previous && next && sharesClock(previous, next) && this.phase !== 'idle') return;
     const leavingCombat = previous?.mode === 'combat' && next?.mode !== 'combat';
     if (next?.mode === 'combat') {
       if (next.enterStinger) this.sting(next.enterStinger, now, commands);
       this.startPiece(next, commands);
       return;
     }
-    if (leavingCombat && next?.fragments?.length) {
+    if (leavingCombat && next?.answerCombat && next.fragments?.length) {
       commands.push({ type: 'stop', fadeSeconds: previous.fadeOutSeconds ?? this.assignment.defaults.fadeOutSeconds });
       this.startPiece(next, commands, true);
       return;
@@ -381,7 +395,15 @@ export function validateAudioAssignment(value: unknown, knownSongs: ReadonlySet<
     for (const key of ['biome', 'tags', 'anyTags']) if (when[key] !== undefined && !list(when[key])) errors.push(`${label}: ${key} must be a string list`);
     if (when['combat'] !== undefined && typeof when['combat'] !== 'boolean') errors.push(`${label}: combat must be true or false`);
     if (!Array.isArray(rule['cues'])) { errors.push(`${label}: cues must be a list`); continue; }
+    if (!rule['cues'].some(cue => typeof cue === 'string' || (record(cue) && (cue['weight'] === undefined ||
+      (typeof cue['weight'] === 'number' && cue['weight'] > 0))))) errors.push(`${label}: no playable main cue`);
+    if (rule['silenceGroup'] !== undefined && (rule['mode'] !== 'sparse' || !value['rules'].some(other =>
+      record(other) && other['mode'] === 'sparse' && other['id'] === rule['silenceGroup'] && other['silenceGroup'] === undefined))) {
+      errors.push(`${label}: invalid silence group`);
+    }
     const fragments = rule['fragments'];
+    if (rule['answerCombat'] !== undefined && (typeof rule['answerCombat'] !== 'boolean'
+      || (rule['answerCombat'] && (!Array.isArray(fragments) || !fragments.length)))) errors.push(`${label}: invalid combat reply`);
     if (fragments !== undefined && (!Array.isArray(fragments) || !list(fragments) || fragments.some(id => !knownSongs.has(id)))) {
       errors.push(`${label}: invalid or unknown fragments`);
     }

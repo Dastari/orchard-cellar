@@ -6,6 +6,7 @@ import type { AtlasFrame, AtlasMetadata } from './sprite.js';
 import { assetRequestQueue } from './asset-request-queue.js';
 import { loadAtlasPage } from './atlas-page-loader.js';
 import { attachAtlasDetail } from './atlas-detail.js';
+import { releaseFile } from './release-file.js';
 import { applyMarkerOverrides, type MarkerPixel } from './atlas-marker-overrides.js';
 import { AtlasVariantLoadError, worldAtlasVariants } from './atlas-variant-cohort.js';
 export { AtlasVariantCohort, AtlasVariantLoadError, worldAtlasVariants } from './atlas-variant-cohort.js';
@@ -201,13 +202,9 @@ function packDeliveryEnabled(): boolean {
 /** Whether atlas pack delivery is enabled for this page (the opt-in rollout flag).
  * The chunk runtime loads the pinned chunks' packs only then (static world S4f). */
 export function atlasPackDeliveryEnabled(): boolean { return packDeliveryEnabled(); }
-/** Old controlling workers cache static requests by full URL, even with no-store.
- * Tie mutable indexes to the new client build before loading revisioned children.
- * Studio has no game worker/build ID and keeps its existing request path. */
+/** The indexes keep their names, so they carry the build (see `releaseFile`); what they name carries a hash or `?rev=`. */
 export function atlasIndexUrl(filename: string): string {
-  const buildId = import.meta.env?.VITE_PWA_BUILD_ID;
-  const path = `/generated/${filename}`;
-  return buildId ? `${path}?build=${encodeURIComponent(buildId)}` : path;
+  return releaseFile(`/generated/${filename}`);
 }
 
 async function loadPackIndex(): Promise<BuiltAtlasManifest> {

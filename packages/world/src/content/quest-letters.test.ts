@@ -1,11 +1,11 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { readFileSync } from 'node:fs';
-import { bootstrapContentRows, parseQuestDefinition } from '@orchard/sim';
+import { bootstrapContentRegistry, bootstrapContentRows, parseQuestDefinition } from '@orchard/sim';
 import { openQuestRows, questSeals } from '@orchard/sim/quest-engine';
 import { describe, expect, it, vi } from 'vitest';
 import { planContentPublication, type StoredContentDefinition } from './contracts.js';
 import { bootstrapContentSeedPlan } from './seed.js';
-import { keepQuestLetters, questWordsOf } from './quest-letters.js';
+import { keepQuestLetters, questsWithLostNames, questWordsOf, shownQuestWords } from './quest-letters.js';
 
 type Row = { seal: string; quest: string; words: string[] };
 const world = () => {
@@ -39,6 +39,15 @@ describe('the words of quests in the world', () => {
     expect(keepQuestLetters(db, sealed)).toBe(sealed); expect(() => keepQuestLetters(world(), sealed)).toThrow('quest_words_unknown');
     const broken = change({ ...quest(), giver: 7 } as never); expect(keepQuestLetters(db, broken)).toBe(broken); expect(() => plan(bootstrapContentSeedPlan().definitions, broken)).toThrow('content_validation_failed');
     const untouched = JSON.stringify(bootstrapContentRows().slice(0, 3).map(({ id, kind, json }) => ({ id, kind, json: JSON.stringify(json) }))); expect(keepQuestLetters(db, untouched)).toBe(untouched); expect(db.rows.size).toBe(1);
+  });
+
+  it('says the name somebody has now, and names a quest whose words point at nobody', () => {
+    const db = world(), registry = bootstrapContentRegistry(), marlow = registry.npcs.get('npc:marlow')!.displayName;
+    const seal = (body: string) => { const rows = JSON.parse(keepQuestLetters(db, change(quest(body)))) as { kind: string; json: string }[]; return { rows, seal: questSeals(parseQuestDefinition(rows[0]!.json))[0]! }; };
+    const good = seal('{first:npc:marlow} sent me.'), lost = seal('{name:npc:nobody_here} sent me.'), plain = seal('Nobody sent me.'), words = questWordsOf(db), shown = shownQuestWords(words, registry);
+    expect(words(good.seal)![0]).toBe('{first:npc:marlow} sent me.'); expect(shown(good.seal)![0]).toBe(`${marlow} sent me.`); expect(shown(good.seal)).toBe(shown(good.seal));
+    expect(shown(lost.seal)![0]).toBe('Nobody Here sent me.'); expect(shown(plain.seal)).toBe(words(plain.seal)); expect(shown('0000000000000000')).toBeUndefined();
+    expect(questsWithLostNames([...good.rows, ...plain.rows], words, registry)).toEqual([]); expect(questsWithLostNames(lost.rows, words, registry)).toEqual(['quest:sample_letter']);
   });
 
   it('is a private table that only somebody who writes quests can ask', () => {

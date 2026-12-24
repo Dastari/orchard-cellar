@@ -2,7 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT } from '@orchard/sim';
-import { GameHud, gameHudArrangement, gameHudCharacterTop, type GameHudModel, type GameHudSurface } from './hud.js';
+import { GameHud, gameHudArrangement, gameHudCharacterTop, gameHudFramesTop, type GameHudModel, type GameHudSurface } from './hud.js';
+import { uiArrivalStrength } from '../kit/components/hud-chrome.js';
 import { uiPurseWidth } from '../kit/components/purse.js';
 import { touchControlLayout } from '../touch-control-layout.js';
 import { TouchControls } from '../touch-controls.js';
@@ -11,6 +12,7 @@ import { scrollUiElement } from '../kit/layout/scroll.js';
 import { GameUiRuntime } from './runtime.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
+import type { UiUnitFrameElement } from '../kit/components/unit-frame.js';
 import type { UiElement } from '../kit/runtime/element.js';
 let art: UiKitArt;
 beforeAll(async () => { art = await uiTestArt(); });
@@ -32,9 +34,25 @@ function fixture(width = 320, height = 180) {
   const node = (surface: GameHudSurface, id: string) => { host.roots[surface].arrange(); const entry = host.roots[surface].entries().find(row => row.element.id === id); expect(entry, id).toBeDefined(); return entry!.element; };
   const point = (element: UiElement) => ({ x: element.clip.x + element.clip.width / 2, y: element.clip.y + element.clip.height / 2 });
   const click = (surface: GameHudSurface, id: string, pointerId = 1) => { const p = point(node(surface, id)), root = host.roots[surface]; root.pointer({ type: 'down', point: p, pointerId, button: 0 }); root.pointer({ type: 'up', point: p, pointerId, button: 0 }); };
-  return { host, callbacks, painters, node, point, click };
+  const target = () => node('targetEffects', 'game.hud.target') as UiUnitFrameElement;
+  return { host, callbacks, painters, node, point, click, target };
 }
 describe('production shared HUD compositions', () => {
+  it('shows the name of the land one walks into for a few seconds, clear of the flag and the map, and never takes a click', () => {
+    for (const [width, height] of [[320, 180], [480, 270], [640, 360]] as const) {
+      const f = fixture(width, height), at = performance.now(); f.host.update({ ...model(), arrival: { title: 'The Home Meadows', above: 'An island', at } });
+      const name = f.node('zoneMinimap', 'hud.arrival'), flag = f.node('zoneMinimap', 'hud.zone'); expect(name.rect.y, `${height}`).toBeGreaterThanOrEqual(flag.rect.y + flag.rect.height);
+      expect(f.host.roots.zoneMinimap.pointer({ type: 'down', point: { x: width / 2, y: name.rect.y + 10 }, pointerId: 1, button: 0 })).toBe(false);
+    }
+    expect([0, 700, 3000, 4800].map(uiArrivalStrength)).toEqual([0, 1, 1, 0]);
+  });
+  it('shows no flag where the land has no name; the moon and the players online move to its place', () => {
+    const f = fixture(), ids = () => { f.host.roots.zoneMinimap.arrange(); return f.host.roots.zoneMinimap.entries().map(({ element }) => element.id); };
+    const named = f.node('zoneMinimap', 'hud.online-players').rect.x; expect(ids()).toContain('hud.zone');
+    f.host.update({ ...model(), zone: { ...model().zone, title: '' } });
+    expect(ids()).not.toContain('hud.zone'); expect(f.node('zoneMinimap', 'hud.online-players').rect.x).toBeLessThan(named - 90);
+    f.host.update(model()); expect(ids()).toContain('hud.zone');
+  });
   it('routes one selection command and displays only the supplied optimistic/authoritative selection, including rejection', () => {
     const f = fixture(), root = f.host.roots.hotbarVitals;
     f.click('hotbarVitals', 'game.hud.hotbar.slot.2'); expect(f.callbacks.selectHotbar).toHaveBeenCalledExactlyOnceWith(2);
@@ -49,12 +67,25 @@ describe('production shared HUD compositions', () => {
     // The weapon disc selects the Main Hand by its stored selected-slot name, never by a global slot number.
     f.click('hotbarVitals', 'game.hud.weapon'); expect(f.callbacks.selectHotbar).toHaveBeenLastCalledWith(MAIN_HAND_SELECTED_SLOT);
   });
-  it('shows the classic target frame without a clear button; its name sits just above the frame', () => {
+  it('shows the target in a mirrored frame without a clear button, with its name over its health', () => {
     const f = fixture(640, 360), root = f.host.roots.targetEffects; root.arrange();
     expect(root.entries().some(row => row.element.id === 'game.hud.clear-target')).toBe(false);
-    const frame = f.node('targetEffects', 'game.hud.target'), name = f.node('targetEffects', 'game.hud.target-name');
-    expect(name.rect.y + name.rect.height).toBeLessThanOrEqual(frame.rect.y); expect(frame.rect.y - (name.rect.y + name.rect.height)).toBeLessThanOrEqual(2);
-    expect(name.rect.x + name.rect.width).toBe(frame.rect.x + frame.rect.width);
+    const { frame } = f.target(), name = f.node('targetEffects', 'game.hud.target:name').rect, health = f.node('targetEffects', 'game.hud.target:health').rect;
+    expect(name.y).toBe(frame.y); expect(name.y + name.height).toBe(health.y); expect([name.x, health.x]).toEqual([frame.x, frame.x]);
+    expect(root.entries().filter(row => row.element.focusable && row.element.visible).map(row => row.element.id).filter(id => id.startsWith('game.hud.target'))).toEqual(['game.hud.target:name', 'game.hud.target:health']);
+  });
+  it('shows no bar where the game does not know the health, and for a friend or an animal only once it is hurt', () => {
+    const f = fixture(640, 360), health = (): boolean => { f.host.roots.targetEffects.arrange(); return f.host.roots.targetEffects.entries().some(({ element }) => element.id === 'game.hud.target:health' && element.parent!.visible); };
+    const show = (target: Partial<NonNullable<GameHudModel['target']>>): boolean => { f.host.update({ ...model(), target: { id: 'other', name: 'Fin', values: { health: 100, maxHealth: 100 }, ...target } }); return health(); };
+    expect(show({})).toBe(true); expect(show({ kind: 'thing' })).toBe(true); expect(show({ kind: 'person', healthHidden: true, values: { health: 40, maxHealth: 100 } })).toBe(false);
+    for (const kind of ['person', 'animal'] as const) { expect(show({ kind })).toBe(false); expect(show({ kind, values: { health: 99, maxHealth: 100 } })).toBe(true); }
+  });
+  it('never moves the player\'s frame when a target or an effect comes and goes', () => {
+    for (const [width, height, touch] of [[390, 844, true], [360, 740, true], [400, 300, false], [640, 360, false]] as const) {
+      const f = fixture(width, height), base: GameHudModel = { ...model(), ...(touch ? { touchControls: { enabled: true, preferences: { swapped: false, bottomOffset: 0 } } } : {}) }; f.host.update(base);
+      const before = { ...f.node('hotbarVitals', 'game.hud.character').rect }, alone: { -readonly [K in keyof GameHudModel]: GameHudModel[K] } = { ...base, effects: [] }; delete alone.target; f.host.update(alone);
+      expect(f.node('hotbarVitals', 'game.hud.character').rect, `${width}`).toEqual(before);
+    }
   });
   it('retains map focus and zoom on harmless snapshots, clamps endpoints, and scopes collapse/online commands', () => {
     const f = fixture(), root = f.host.roots.zoneMinimap, zoom = f.node('zoneMinimap', 'hud.minimap.zoom-in');
@@ -80,7 +111,7 @@ describe('production shared HUD compositions', () => {
     f.host.draw(createCanvas(320, 180).getContext('2d') as unknown as CanvasRenderingContext2D); expect(f.painters.drawPlayerHead).toHaveBeenCalled(); runtime.dispose();
   });
   it('scrolls long effect strips by touch and wheel without changing authority, with secondary touches isolated', () => {
-    const f = fixture(), root = f.host.roots.targetEffects, effects = Array.from({ length: 12 }, (_, index) => ({ ...model().effects[0]!, id: `effect-${index}` }));
+    const f = fixture(), root = f.host.roots.targetEffects, effects = Array.from({ length: 20 }, (_, index) => ({ ...model().effects[0]!, id: `effect-${index}` }));
     f.host.update({ ...model(), effects, zone: { ...model().zone, watch: { time: '06:00', date: 'Spring 1', moon: 'Full' } } });
     const strip = f.node('targetEffects', 'game.hud.effect-scroll'), start = { x: strip.rect.x + 60, y: strip.rect.y + 10 };
     expect(strip.scroll.maxX).toBeGreaterThan(100);
@@ -167,7 +198,7 @@ describe('production shared HUD compositions', () => {
   it('keeps compact target actions clear of the map, currency and shortcuts with a watch equipped', () => {
     const f = fixture(); f.host.update({ ...model(), zone: { ...model().zone, watch: { time: '06:00', date: 'Spring 1', moon: 'Full moon' } } });
     const intersects = (a: UiElement, b: UiElement) => a.rect.x < b.rect.x + b.rect.width && a.rect.x + a.rect.width > b.rect.x && a.rect.y < b.rect.y + b.rect.height && a.rect.y + a.rect.height > b.rect.y;
-    const target = ['game.hud.target-name', 'game.hud.target'].map(id => f.node('targetEffects', id));
+    const target = ['game.hud.target:name', 'game.hud.target:health'].map(id => f.node('targetEffects', id));
     const shortcuts = ['game.hud.weapon', 'game.hud.crafting', 'game.hud.build', 'game.hud.system', 'game.hud.purse'].map(id => f.node('hotbarVitals', id));
     for (const name of target) for (const button of shortcuts) expect(intersects(name, button), `${name.id}/${button.id}`).toBe(false);
     const root = f.host.roots.targetEffects; root.focus.set(target[0]!); root.arrange();
@@ -203,14 +234,14 @@ describe('desktop HUD arrangement', () => {
     const intersects = (a: UiElement, b: UiElement) => a.rect.x < b.rect.x + b.rect.width && a.rect.x + a.rect.width > b.rect.x && a.rect.y < b.rect.y + b.rect.height && a.rect.y + a.rect.height > b.rect.y;
     for (const id of ['game.hud.character', 'game.hud.purse']) for (const control of [system, crafting, slot, weapon]) expect(intersects(node(id), control), `${id}/${control.id}`).toBe(false);
   });
-  it.each([[480, 270], [640, 360], [960, 540]])('keeps the classic placement at %sx%s: cards over the hotbar ends, purse in the corner', (width, height) => {
+  it.each([[480, 270], [640, 360], [960, 540]])('stands the frames over the ends of the hotbar at %sx%s, with the purse in the corner', (width, height) => {
     const f = fixture(width, height), node = (id: string) => f.node('hotbarVitals', id);
     f.host.update({ ...model(), inventory: { ...model().inventory, balanceBronze: 33_912n } });
     const first = node('game.hud.hotbar.slot.0'), last = node('game.hud.hotbar.slot.9');
-    const card = node('game.hud.character'), target = f.node('targetEffects', 'game.hud.target'), purse = node('game.hud.purse');
-    // Player card directly above the hotbar's left end, target card level with it above the right end.
+    const card = node('game.hud.character'), target = { id: 'target', rect: f.target().frame }, purse = node('game.hud.purse');
+    // The player directly above the hotbar's left end, the target level with it above the right end.
     expect(card.rect.x).toBe(first.rect.x); expect(card.rect.y + card.rect.height).toBe(first.rect.y - 4);
-    expect([card.rect.width, card.rect.height, target.rect.width, target.rect.height]).toEqual([72, 29, 72, 29]);
+    expect([card.rect.width, card.rect.height, target.rect.width, target.rect.height]).toEqual([146, 50, 146, 50]);
     expect(target.rect.y).toBe(card.rect.y); expect(target.rect.x + target.rect.width).toBeLessThanOrEqual(last.rect.x + last.rect.width);
     expect(target.rect.x).toBeGreaterThanOrEqual(card.rect.x + card.rect.width);
     // Purse and bag button hug the right edge with every coin shown; it only rises above the row when the corner is too narrow.
@@ -219,15 +250,27 @@ describe('desktop HUD arrangement', () => {
     else expect(purse.rect.y + purse.rect.height).toBeLessThanOrEqual(first.rect.y - 6);
     for (const other of [card, target, first, last]) expect(purse.rect.x >= other.rect.x + other.rect.width || purse.rect.y >= other.rect.y + other.rect.height || purse.rect.y + purse.rect.height <= other.rect.y, other.id).toBe(true);
   });
-  it.each([[320, 180], [400, 225], [480, 270], [640, 360]])('tells the chat where the hunger strip really starts at %sx%s, in both arrangements', (width, height) => {
-    const f = fixture(width, height), hunger = f.node('hotbarVitals', 'game.hud.hunger'), card = f.node('hotbarVitals', 'game.hud.character');
+  it.each([[320, 180], [400, 225], [480, 270], [640, 360]])('tells the chat and the workshop menus where the frames really start at %sx%s, in both arrangements', (width, height) => {
+    const f = fixture(width, height), effects = f.node('targetEffects', 'game.hud.effect-scroll'), card = f.node('hotbarVitals', 'game.hud.character');
     expect(gameHudArrangement(width, false)).toBe(width < 480 ? 'stacked' : 'row');
-    // The chat stands on the hunger strip, not 37px higher where the shortcuts used to sit.
-    expect(gameHudCharacterTop(width, height)).toBe(hunger.rect.y); expect(hunger.rect.y + 10).toBe(card.rect.y);
+    // The chat keeps clear of the effects, whether there are any or not.
+    expect(gameHudFramesTop(width, height)).toBe(card.rect.y); expect(gameHudCharacterTop(width, height)).toBe(effects.rect.y);
+    expect(effects.rect.y + effects.rect.height + 2).toBe(card.rect.y); expect(effects.rect.x).toBe(card.rect.x - 2);
+  });
+  it('gives messages over the middle a line above the frames, and above the effects once they reach that far', () => {
+    const f = fixture(640, 360), top = f.node('hotbarVitals', 'game.hud.character').rect.y; expect(f.host.messageBottom).toBe(top - 4);
+    f.host.update({ ...model(), effects: Array.from({ length: 6 }, (_, index) => ({ ...model().effects[0]!, id: `effect-${index}` })) });
+    expect(f.host.messageBottom).toBe(f.node('targetEffects', 'game.hud.effect-scroll').rect.y - 4);
+    f.host.update(null); expect(f.host.messageBottom).toBeNull();
+  });
+  it('tells the chat on touch where the player\'s frame begins', () => {
+    const desk = fixture(640, 360); expect(desk.host.touchFramesTop).toBeNull();
+    const phone = fixture(390, 844); phone.host.update({ ...model(), touchControls: { enabled: true } } as GameHudModel);
+    expect(phone.host.touchFramesTop).toBe(phone.node('hotbarVitals', 'game.hud.character').rect.y);
   });
   it('caps a huge balance at a plate that still clears the target card', () => {
-    const f = fixture(480, 270), purse = f.node('hotbarVitals', 'game.hud.purse'), target = f.node('targetEffects', 'game.hud.target');
-    expect(purse.rect.x + purse.rect.width).toBe(472); expect(purse.rect.x).toBeGreaterThanOrEqual(target.rect.x + target.rect.width);
+    const f = fixture(480, 270), purse = f.node('hotbarVitals', 'game.hud.purse'), target = f.target().frame;
+    expect(purse.rect.x + purse.rect.width).toBe(472); expect(purse.rect.y + purse.rect.height).toBeLessThanOrEqual(target.y - 6);
   });
   it('keeps the one-row HUD for touch when it fits between the thumb banks, and two rows on a narrow phone', () => {
     const touch = { ...model(), touchControls: { enabled: true, preferences: { swapped: false, bottomOffset: 0 } } };
@@ -244,8 +287,9 @@ describe('desktop HUD arrangement', () => {
     const phone = fixture(390, 844); phone.host.update(touch);
     const first = phone.node('hotbarVitals', 'game.hud.hotbar.slot.0'), sixth = phone.node('hotbarVitals', 'game.hud.hotbar.slot.5');
     expect(sixth.rect.x).toBe(first.rect.x); expect(sixth.rect.y).toBeGreaterThan(first.rect.y);
-    // The frames stand over the rows' ends and the purse sits beside the second row, whole.
-    expect(phone.node('hotbarVitals', 'game.hud.character').rect.x).toBe(first.rect.x);
+    // The small frames share a lane over the middle of the rows and the purse sits beside the second row, whole.
+    const player = phone.node('hotbarVitals', 'game.hud.character').rect, target = phone.target().frame; expect([player.height, target.height]).toEqual([37, 37]);
+    expect(target.y).toBe(player.y); expect(target.x).toBeGreaterThanOrEqual(player.x + player.width + 4); expect(player.x).toBeGreaterThanOrEqual(4); expect(target.x + target.width).toBeLessThanOrEqual(386);
     const purse = phone.node('hotbarVitals', 'game.hud.purse');
     expect(purse.rect.y + purse.rect.height).toBe(838); expect(purse.rect.x).toBeGreaterThanOrEqual(phone.node('hotbarVitals', 'game.hud.hotbar.slot.9').rect.x + 28);
   });
@@ -323,7 +367,7 @@ describe('BUG-029 combined compact touch and HUD', () => {
  it('scrolls every full-size utility/status control into view without firing down actions, and preserves focus/scroll on echoes',()=>{
   const f=fixture();f.host.update(touchModel()); const root=f.host.roots.hotbarVitals;
   const area=f.node('hotbarVitals','game.hud.compact.you'); expect(area.scroll.maxY).toBeGreaterThan(50);
-  const character=f.node('hotbarVitals','game.hud.character'); expect(character.rect.width).toBe(72);expect(character.rect.height).toBe(29);
+  const character=f.node('hotbarVitals','game.hud.character'); expect(character.rect.width).toBe(86);expect(character.rect.height).toBe(37);
   const show=(surface:GameHudSurface,id:string,area:UiElement)=>{const element=f.node(surface,id); f.host.roots[surface].focus.set(element,'keyboard');f.host.roots[surface].arrange();expect(element.clip.height).toBeGreaterThanOrEqual(Math.min(element.rect.height,area.contentRect.height));return element;};
   const purse=show('hotbarVitals','game.hud.purse:button',area),start=f.point(purse);
   root.pointer({type:'down',point:start,pointerId:1,button:0,pointerType:'touch',isPrimary:true});expect(f.callbacks.toggleInventory).not.toHaveBeenCalled();
@@ -331,8 +375,8 @@ describe('BUG-029 combined compact touch and HUD', () => {
   const tap=f.point(show('hotbarVitals','game.hud.purse:button',area));root.pointer({type:'down',point:tap,pointerId:2,button:0,pointerType:'touch',isPrimary:true});expect(f.callbacks.toggleInventory).not.toHaveBeenCalled();root.pointer({type:'up',point:tap,pointerId:2,button:0,pointerType:'touch',isPrimary:true});expect(f.callbacks.toggleInventory).toHaveBeenCalledOnce();
   const saved=area.scroll.y,focused=root.focus.current;f.host.update({...touchModel(),inventory:{...model().inventory,balanceBronze:12n}});expect(area.scroll.y).toBe(saved);expect(root.focus.current).toBe(focused);
   for(const id of ['game.hud.weapon','game.hud.crafting','game.hud.build','game.hud.system']) show('hotbarVitals',id,area);
-  f.click('zoneMinimap','game.hud.compact.tab.status');const status=f.node('targetEffects','game.hud.compact.status');expect(status.scroll.maxY).toBeGreaterThan(0);show('targetEffects','game.hud.target-name',status);
-  scrollUiElement(status,0,status.scroll.maxY);f.host.roots.targetEffects.arrange();const effects=f.node('targetEffects','game.hud.effect-scroll');expect(effects.clip.height).toBe(28);
+  f.click('zoneMinimap','game.hud.compact.tab.status');const status=f.node('targetEffects','game.hud.compact.status');expect(status.scroll.maxY).toBeGreaterThan(0);show('targetEffects','game.hud.target:name',status);
+  scrollUiElement(status,0,status.scroll.maxY);f.host.roots.targetEffects.arrange();const effects=f.node('targetEffects','game.hud.effect-scroll');expect(effects.clip.height).toBe(31);
  });
 
  it.each([[844,390],[390,844]])('keeps real noncompact touch status and hotbar clear at%s×%s', (width,height)=>{
@@ -342,7 +386,7 @@ describe('BUG-029 combined compact touch and HUD', () => {
    const layout=touchControlLayout(width,height,{swapped,bottomOffset}),r=layout.joystickRadius+8;
    const thumbs=[{x:layout.joystickCenter.x-r,y:layout.joystickCenter.y-r,width:r*2,height:r*2},layout.blockButton,layout.dodgeButton,layout.interactButton,layout.jumpButton,layout.secondaryButton];
    for(const surface of Object.keys(f.host.roots) as GameHudSurface[]) for(const {element} of f.host.roots[surface].entries()) if(element.focusable) for(const thumb of thumbs) expect(intersects(element.clip,thumb),`${width}×${height} ${element.id}`).toBe(false);
-   for(const [surface,id] of [['hotbarVitals','game.hud.character'],['hotbarVitals','game.hud.hotbar.slot.0'],['hotbarVitals','game.hud.hotbar.slot.9'],['targetEffects','game.hud.target'],['targetEffects','game.hud.target-name']] as const){const element=f.node(surface,id);for(const thumb of thumbs)expect(intersects(element.clip,thumb),`${width}×${height} swap=${swapped} offset=${bottomOffset}: ${id}`).toBe(false);}
+   for(const [surface,id] of [['hotbarVitals','game.hud.character'],['hotbarVitals','game.hud.hotbar.slot.0'],['hotbarVitals','game.hud.hotbar.slot.9'],['targetEffects','game.hud.target:health'],['targetEffects','game.hud.target:name']] as const){const element=f.node(surface,id);for(const thumb of thumbs)expect(intersects(element.clip,thumb),`${width}×${height} swap=${swapped} offset=${bottomOffset}: ${id}`).toBe(false);}
    const controls=new TouchControls(art,vi.fn(),true),tracker=new QuestTracker(art,vi.fn(),null);try{controls.setBounds(width,height);controls.setPreferences({swapped,bottomOffset});tracker.update({width,height,layoutRegion:f.host.questTrackerRegion,anchorRect:f.host.minimapBounds,entries:[{id:'q0',title:'Pinned quest',complete:false,objectives:['Read the full objective']}]});for(const thumb of thumbs)expect(intersects(tracker.currentBounds,thumb)).toBe(false);
     for(const scale of [1,2,3]){const canvas=createCanvas(Math.round(width*scale*1.25),Math.round(height*scale*1.25)),ctx=canvas.getContext('2d');ctx.scale(scale*1.25,scale*1.25);controls.draw(ctx as unknown as CanvasRenderingContext2D);f.host.draw(ctx as unknown as CanvasRenderingContext2D);tracker.draw(ctx as unknown as CanvasRenderingContext2D,1000);expect(ctx.getImageData(0,0,canvas.width,canvas.height).data.some(v=>v!==0)).toBe(true);const evidence=process.env['ORCHARD_TOUCH_HUD_EVIDENCE'];if(evidence){mkdirSync(evidence,{recursive:true});writeFileSync(`${evidence}/touch-${width}x${height}-swap${swapped}-offset${bottomOffset}-scale${scale}-dpr1.25.png`,canvas.toBuffer('image/png'));}}
    }finally{controls.dispose();tracker.dispose();}
@@ -355,7 +399,7 @@ describe('BUG-029 combined compact touch and HUD', () => {
    const layout=touchControlLayout(width,height,{swapped,bottomOffset}),r=layout.joystickRadius+8,thumbs=[{x:layout.joystickCenter.x-r,y:layout.joystickCenter.y-r,width:r*2,height:r*2},layout.blockButton,layout.dodgeButton,layout.interactButton,layout.jumpButton,layout.secondaryButton];
    for(const surface of Object.keys(f.host.roots) as GameHudSurface[])for(const {element} of f.host.roots[surface].entries())if(element.focusable)for(const thumb of thumbs)expect(intersects(element.clip,thumb),`${width}×${height} swap${swapped} offset${bottomOffset}: ${element.id}`).toBe(false);
    const zoneNodes=f.host.roots.zoneMinimap.entries().filter(({element})=>['hud.zone','hud.online-players','hud.minimap','hud.minimap.expand'].includes(element.id));
-   for(const [surface,id] of [['hotbarVitals','game.hud.character'],['hotbarVitals','game.hud.hunger'],['targetEffects','game.hud.target'],['targetEffects','game.hud.target-name']] as const){const element=f.host.roots[surface].entries().find(row=>row.element.id===id)?.element;if(element)for(const zone of zoneNodes)expect(intersects(element.clip,zone.element.clip),`${id} versus ${zone.element.id}`).toBe(false);}
+   for(const [surface,id] of [['hotbarVitals','game.hud.character'],['targetEffects','game.hud.target:health'],['targetEffects','game.hud.target:name']] as const){const element=f.host.roots[surface].entries().find(row=>row.element.id===id)?.element;if(element)for(const zone of zoneNodes)expect(intersects(element.clip,zone.element.clip),`${id} versus ${zone.element.id}`).toBe(false);}
    quest.update({width,height,anchorRect:f.host.minimapBounds,layoutRegion:f.host.questTrackerRegion,visible:f.host.questTrackerVisible,entries:[{id:'q0',title:'Boundary quest',complete:false,objectives:['Reach every line']}]});
    for(const thumb of thumbs)expect(intersects(quest.currentBounds,thumb)).toBe(false);
   }}finally{quest.dispose();}
@@ -367,8 +411,8 @@ describe('BUG-029 combined compact touch and HUD', () => {
    const status=f.point(f.node('zoneMinimap','game.hud.compact.tab.status'));
    runtime.pointer({type:'down',point:status,pointerId:1,button:0,pointerType:'mouse'});runtime.pointer({type:'up',point:status,pointerId:1,button:0,pointerType:'mouse'});
    expect(f.callbacks.focusSurface).toHaveBeenLastCalledWith('targetEffects');
-   for(let i=0;i<12&&runtime.focusedElement?.id!=='game.hud.target-name';i++)runtime.key({key:'Tab'});
-   expect(runtime.focusedElement?.id).toBe('game.hud.target-name');
+   for(let i=0;i<12&&runtime.focusedElement?.id!=='game.hud.target:name';i++)runtime.key({key:'Tab'});
+   expect(runtime.focusedElement?.id).toBe('game.hud.target:name');
    expect(runtime.key({key:'Escape'})).toBe(true);expect(runtime.focusedElement?.id).toBe('game.hud.compact.tab.status');
    runtime.key({key:'Tab',shiftKey:true});expect(runtime.focusedElement?.id).toBe('game.hud.compact.tab.you');runtime.key({key:'Enter'});expect(f.callbacks.focusSurface).toHaveBeenLastCalledWith('hotbarVitals');
    for(let i=0;i<16&&runtime.focusedElement?.id!=='game.hud.purse:button';i++)runtime.key({key:'Tab'});

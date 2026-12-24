@@ -8,10 +8,11 @@ import { uiFixed } from '../kit/layout/box.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { UI_GROUNDS } from '../kit/skin/grounds.js';
+import { releaseFile } from '../release-file.js';
 import { inventoryMenuZoom } from './inventory-menus.js';
 
 /** The pictures of the lands stand side by side in one strip: with the stone awake first, then the same without. */
-export const FAR_LANDS = { source: '/ui/travel/far-lands.png', width: 128, height: 122, order: ['grass', 'sand', 'fern', 'falls', 'ash'] } as const;
+export const FAR_LANDS = { source: releaseFile('/ui/travel/far-lands.png'), width: 128, height: 122, order: ['grass', 'sand', 'fern', 'falls', 'ash'] } as const;
 export type FarLandLook = typeof FAR_LANDS['order'][number];
 export interface GameLodestoneRow {
   readonly id: string; readonly name: string; readonly look: FarLandLook;
