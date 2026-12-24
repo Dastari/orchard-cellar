@@ -157,6 +157,25 @@ describe('defensive runtime contracts', () => {
     root.unmount(second); root.arrange(); expect(root.focus.current).toBe(firstButton);
     root.unmount(first); root.arrange(); expect(root.focus.current).toBe(base);
   });
+  it('does not scroll a scrolled modal container on automatic fallback focus, but reveals on keyboard focus', () => {
+    const root = new UiRoot({ scale: 1 }); root.resize(120, 60);
+    const first = control('first'), second = control('second'), third = control('third'), fourth = control('fourth');
+    for (const item of [first, second, third, fourth]) item.setStyle({ width: uiFixed(100), height: uiFixed(40), shrink: 0 });
+    const scroller = new UiElement({ style: { display: 'flex', direction: 'column', overflow: 'scroll-y', width: uiFixed(120), height: uiFixed(50) },
+      children: [first, second, third, fourth] });
+    const modal = new UiElement({ style: { zLayer: 'modal', width: uiFixed(120), height: uiFixed(50) }, children: [scroller] });
+    root.mount(modal); root.arrange();
+    root.focus.set(fourth, 'pointer'); root.arrange();
+    expect(scroller.scroll.y).toBe(110);
+    // Removing the focused child triggers automatic fallback focus to `first` without yanking scroll back to 0.
+    scroller.remove(fourth); root.arrange();
+    expect(root.focus.current).toBe(first);
+    expect(scroller.scroll.y).toBe(70);
+    // Explicit keyboard navigation still reveals the focused control.
+    root.key({ key: 'Tab' }); root.arrange();
+    expect(root.focus.current).toBe(second);
+    expect(scroller.scroll.y).toBe(40);
+  });
   it('does not charge a newly started animation for time spent idle', () => {
     const animation = new UiAnimations(), update = vi.fn();
     animation.tick(0); animation.tick(1000);
