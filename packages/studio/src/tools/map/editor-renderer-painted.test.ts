@@ -32,3 +32,11 @@ it('shows tiles where the hand digs, keeps the picture under a painted land, and
   expect(renderer.beginTerrainStroke(now)).toBe(true); renderer.cancelTerrainStroke(); expect(told).toEqual(['cover']);
   told.length = 0; renderer.dispose(); expect(told).toEqual(['stop']);
 });
+
+it('shows no more painted than players see, but never a painted land without its picture', () => {
+  const renderer = new MapEditorRenderer(() => undefined);
+  const inside = renderer as unknown as { paintedLayers(document: MapDocumentV3): readonly string[] }, plain = map(), stroke = new TerrainStroke(plain, SNOW); stroke.add([{ tileX: 20, tileY: 20 }]);
+  expect(inside.paintedLayers(plain)).toEqual([]);
+  renderer.asLive({ painted: ['sea'] }); expect(inside.paintedLayers(plain)).toEqual(['sea']); expect(inside.paintedLayers(stroke.finish())).toEqual(['ground', 'wall', 'sea']);
+  renderer.dispose();
+});

@@ -44,6 +44,14 @@ describe('semantic atlas packs', () => {
     expect(semanticAtlasPack({ category: 'props', name: 'prop_tower_orrery' })).toBe('props-tower');
     expect(semanticAtlasPack({ category: 'props', name: 'prop_cf_towel' })).not.toBe('props-tower');
   });
+  it('fetches the roofs of a painted house by colour and pitch, and its walls by their stone', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    for (const sheet of ['roof_low_cut_edge', 'slates_low_5']) expect(pack(`prop_house_pale_${sheet}`), sheet).toBe('props-house-pale-roof-low');
+    for (const sheet of ['wall', 'gable_steep', 'parapet']) expect(pack(`prop_house_later_${sheet}`), sheet).toBe('props-house-later-wall');
+    for (const sheet of ['window', 'dormer_low', 'chimney']) expect(pack(`prop_house_old_${sheet}`), sheet).toBe('props-house-old-parts');
+    expect(pack('prop_house_plant')).toBe(pack('prop_bench'));
+  });
+
   it('keeps the walls of each stone apart from the other stone and from everything else', () => {
     const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
     for (const wall of ['garden_wall', 'garden_low_wall', 'garden_wall_pier_lamp']) expect(pack(`prop_${wall}`), wall).toBe('props-garden-wall');

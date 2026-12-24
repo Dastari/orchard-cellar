@@ -4,6 +4,7 @@ import { invalidateTerrainElevationCaches } from '@orchard/engine/terrain';
 import { masonryStampTiles } from '@orchard/engine/cinderwake-terrain';
 import { cliffStampTiles } from '@orchard/engine/cinderwake-sea';
 import type { PaintedMap, PaintedMapHost } from '../../world-chunks/painted-map.js';
+import type { PaintedLayer } from '../../world-chunks/map-head.js';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
 import { terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
@@ -26,6 +27,7 @@ import {
   runtimeResourceDefinition,
   type CollisionObstacle,
   type ContentRegistry,
+  type GrownPlant,
   type MiningNodeClass,
   type MapDocumentV3,
   type MapDocumentV3CellOverride,
@@ -57,6 +59,7 @@ import {
   enqueueRaisedTerrainDepth,
   liveMapObjectAssetsReady,
   loadMapEditorArt,
+  natureDecorationFrame,
   overworldPoiDecorationDepthY,
   preloadLiveMapObjectAssets,
   sortWorldDepthItems,
@@ -91,6 +94,8 @@ import {
 } from './editor-viewport.js';
 import type { MapEditorModel } from './model.js';
 import { buildMapEditorTerrain } from './editor-terrain-build.js';
+import type { StudioMapHead } from '../../shell/studio-connection.js';
+import { GeneratedPlants, type GeneratedPlant } from './generated-plants.js';
 import { MapEditorTerrainLoader } from './editor-terrain-loader.js';
 import {
   buildMapEditorTerrainDerivatives, mapTerrainOverrideInfluenceRuns,
@@ -400,6 +405,8 @@ export const MAX_EDITOR_DETAILED_TILES = 20_000;
 export const EDITOR_ART_RETRY_INITIAL_MS = 1_000;
 export const EDITOR_ART_RETRY_MAXIMUM_MS = 60_000;
 const REDRAWN_ART_AGAIN_MS = 2_000;
+const NO_PLANTS: readonly GeneratedPlant[] = [];
+const PAINTED_LAYERS: readonly PaintedLayer[] = ['ground', 'wall', 'sea'];
 
 /** Keep tree/resource markers visible at overview zoom; only flat surfaces collapse. */
 export function mapEditorOverviewLiveMarkerVisible(
@@ -514,11 +521,15 @@ export class MapEditorRenderer {
   #redrawnTimer: ReturnType<typeof setTimeout> | null = null;
   readonly #stopWatchingArt: () => void;
   readonly #terrainLoader = new MapEditorTerrainLoader();
+  /** Flowers, mushrooms and lilies that the island grows by itself. */
+  readonly #plants = new GeneratedPlants();
   readonly #overlayCache: MapEditorOverlayCache;
   readonly #overviewCache: IncrementalMapOverviewCache<HTMLCanvasElement>;
   #terrainPalette: TerrainAuthoringPalette;
   /** Paints the map as the game shows it. Without one it shows its tiles. */
   #painted: PaintedMap | null = null;
+  #livePainted: readonly PaintedLayer[] = [];
+  readonly #lands = new WeakMap<MapDocumentV3, boolean>();
 
   constructor(
     private readonly invalidate: () => void = () => undefined,
@@ -575,6 +586,20 @@ export class MapEditorRenderer {
       this.invalidate();
     } });
     if (this.#painted !== null && this.#terrain !== null && this.#terrainDocument !== null && this.#strokeBase === null) { this.#terrain = this.paintedFrom(this.#terrain, this.#terrainDocument); this.#groundCache = new GroundChunkCache(); }
+  }
+  /** Everything the island grows by itself, for a stroke that closes its ground. */
+  grownPlants(): readonly GrownPlant[] { return this.#plants.wild(this.#liveRegistry); }
+  /** What players see on the live map beside its own lines: its plants, and the layers that are painted. The editor paints no more than those, or a place
+   * would look different here and in the game. */
+  asLive(head: Pick<StudioMapHead, 'painted' | 'plants'> | null | undefined): void {
+    const layers = head?.painted ?? [], painted = layers.join() !== this.#livePainted.join(); this.#livePainted = layers;
+    if (this.#plants.set(head?.plants ?? NO_PLANTS) || painted) this.invalidate();
+  }
+  /** Lands have no tiles: a map with one can only be seen painted, and only goes live painted. */
+  private paintedLayers(document: MapDocumentV3): readonly PaintedLayer[] {
+    let lands = this.#lands.get(document);
+    if (lands === undefined) { lands = Object.values(document.cells).some(({ parts }) => parts?.some(({ slot }) => slot === 'land') ?? false); this.#lands.set(document, lands); }
+    return lands ? PAINTED_LAYERS : this.#livePainted;
   }
   /** Squares in view whose picture is still being painted. */
   get squaresToPaint(): number { return this.#painted?.missing ?? 0; }
@@ -761,6 +786,7 @@ export class MapEditorRenderer {
       }
     }
     const range = visibleMapTileRange(document, viewport, camera);
+    if (terrainMode === 'detail') this.#painted?.show(this.paintedLayers(document));
     if (terrainMode === 'detail') this.#painted?.look({ left: range.minimumX, top: range.minimumY, right: range.maximumX - 1, bottom: range.maximumY - 1 });
     context.save();
     context.imageSmoothingEnabled = false;
@@ -1363,6 +1389,13 @@ export class MapEditorRenderer {
           context.restore();
         },
       });
+    }
+
+    if (model.isLayerVisible('generated_base')) for (const plant of this.#plants.standing(this.#liveRegistry, mapDocument.generatedSuppressions)) {
+      const worldX = plant.tileX * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2, worldY = (plant.tileY + 1) * TILE_SIZE_PIXELS;
+      if (!pointInsideCull(cull, worldX, worldY)) continue;
+      enqueueProjected(worldX, worldY, { footY: overworldPoiDecorationDepthY(plant.kind, worldY), depthPhase: 'entity', tie: `decoration:${plant.id}`,
+        draw: () => drawOverworldPoiDecoration(context, art, plant.kind, worldX, worldY, camera.x, camera.y, camera.zoom, plant.variant, natureDecorationFrame(plant.kind, performance.now() / 50, plant.animationOffset, 0)) });
     }
 
     if (drawLiveArtwork) {
