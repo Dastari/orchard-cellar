@@ -1009,10 +1009,7 @@ it('a house painted tile by tile is drawn as one house, throws one shadow for ea
   const casters = mapObjectLightOccluders(records, { version: 1 } as TerrainArray, directSampler, registry, 0);
   expect(casters).toHaveLength(15 + mapObjectLightOccluders({ ...records, objects: records.objects.slice(-1) }, { version: 1 } as TerrainArray, directSampler, registry, 0).length);
 
-  const base = registry.objects.get('object:garden_wall_pier_lamp')!;
-  const lamp = { ...base, id: 'object:house_old_lamp' as const, components: { ...base.components, sprite: { ...base.components.sprite!, asset: 'prop_house_old_lamp' } } };
-  const lit = { ...registry, objects: new Map([...registry.objects, [lamp.id, lamp] as const]) } as typeof registry;
-  const light = (storey: number) => mapObjectPointLights({ ...map(storey), objects: map(storey).objects.slice(0, -1) }, lit, tick(22), false, undefined, tick(22));
+  const light = (storey: number) => mapObjectPointLights({ ...map(storey), objects: map(storey).objects.slice(0, -1) }, registry, tick(22), false, undefined, tick(22));
   expect(light(1)).toHaveLength(1);
   expect(light(2)[0]).toMatchObject({ worldX: light(1)[0]!.worldX, worldY: light(1)[0]!.worldY - HOUSE_STOREY });
 });

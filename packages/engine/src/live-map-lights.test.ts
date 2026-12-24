@@ -81,7 +81,7 @@ it('lights the native streetlamp from its lantern and rejects mismatched or reti
 
 it('lights village lamps by the clock on the map itself, also where town lamps are world rows',async()=>{
   const base=fixture();
-  for(const assetName of ['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse']){
+  for(const assetName of ['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse','prop_house_old_lamp','prop_house_pale_lamp']){
     const document={...base,prefabs:[{...base.prefabs[0]!,placements:[{
       ...base.prefabs[0]!.placements[0]!,assetName,visual:{kind:'state' as const,name:'base',frameIndex:0},
     }]}]};
