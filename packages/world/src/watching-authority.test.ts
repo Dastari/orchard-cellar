@@ -11,7 +11,7 @@ const shy = { sightTiles: 6, sightDegrees: 240, hearingPermille: 1_500 };
 const DAY = skyRadiance(authorityTickAtDayProgress(0n, .25));
 
 /** A flat square of grass with the tables the watching reads, and a count of everything it writes. */
-function field({ radiance = DAY, blocked = [] as readonly number[], raining = false } = {}) {
+function field({ radiance = DAY, blocked = [] as readonly number[], raining = false, map = null as WatchedPlace['map'] } = {}) {
   const writes = vi.fn();
   const table = <Row extends object>(key: (row: Row) => string, rows: Row[] = []) => {
     const held = new Map(rows.map(row => [key(row), row]));
@@ -34,7 +34,7 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   } } as never;
   const grid = new Uint8Array(32 * 32);
   for (const tile of blocked) grid[tile] = 1;
-  const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid }, radiance, raining, lampsLit: true, map: null, biomeAt: () => 'meadow' };
+  const place: WatchedPlace = { collision: { width: 32, height: 32, blocked: grid }, radiance, raining, lampsLit: true, map, biomeAt: () => 'meadow' };
   const add = (name: string, x: number, y: number, more: Record<string, unknown> = {}) => {
     const identity = { toString: () => name, toHexString: () => name };
     position.held.set(name, { identity, x: tiles(x), y: tiles(y), chunkX: 0, chunkY: 0, spaceId: 0, moving: false, low: false, shroud: 0,
@@ -77,6 +77,22 @@ describe('the cover of a player', () => {
     expect(night.cover.get('far')).toMatchObject({ cover: 50 });
     expect(night.cover.get('bearer')).toMatchObject({ cover: 0 });
   });
+  it('grows in a bush, and in tall grass only for the low; the leaves rustle on the way in and out', () => {
+    const grown = (assetName: string): WatchedPlace['map'] => ({
+      objects: [{ id: 'plant', prefabId: 'p', prefabRevision: 1, tileX: 8, tileY: 8, elevation: 0, layer: 'object', quarterTurns: 0, flipX: false, enabled: true }],
+      prefabs: [{ id: 'p', revision: 1, pivot: { tileX: 0, tileY: 1 }, placements: [{ id: 'front', assetName, tileX: 0, tileY: 1, visual: { kind: 'state', name: 'base', frameIndex: 0 } }] }],
+    }) as never;
+    const bush = field({ map: grown('prop_hide_bush_berries_front') });
+    bush.add('in', 8.5, 8.7); bush.add('north', 8.5, 7.9); bush.add('south', 8.5, 9.1); bush.tick(1n);
+    expect(['in', 'north', 'south'].map(name => bush.cover.get(name)!['cover'])).toEqual([40, 0, 0]);
+    expect(bush.cover.get('in')).toMatchObject({ plant: 1, rustlesUntil: 0n });
+    const inside = bush.position.get('in')!;
+    bush.position.set('in', { ...inside, y: tiles(9.4), moving: true, low: true }); bush.tick(2n);
+    expect(bush.cover.get('in')).toMatchObject({ plant: 0, rustlesUntil: 12n });
+    const grass = field({ map: grown('prop_hide_grass_green_front') });
+    grass.add('low', 8.5, 8.7, { low: true }); grass.add('upright', 8.5, 8.7); grass.tick(0n);
+    expect([grass.cover.get('low')!['cover'], grass.cover.get('upright')!['cover']]).toEqual([50, 0]);
+  });
   it('is written only when it changes', () => {
     const world = field(); world.add('a', 8, 8);
     for (let tick = 0n; tick < 60n; tick += 1n) world.tick(tick);
@@ -112,6 +128,12 @@ describe('a shy animal', () => {
     expect(ticksUntilSure(world)).toBeNull();
     const low = field(); low.add('a', 8, 5, { moving: true, low: true });
     expect(low.tick(0n, {})).toEqual({ mood: 'calm' });
+  });
+  it('hears somebody low go into the leaves two tiles behind it', () => {
+    const world = field(); world.add('a', 8, 5.6, { moving: true, low: true }); world.tick(0n);
+    expect(world.tick(5n, {})).toEqual({ mood: 'calm' });
+    world.cover.set('a', { ...world.cover.get('a')!, rustlesUntil: 20n });
+    expect(world.tick(10n, {})).toMatchObject({ mood: 'doubt' });
   });
   it('keeps no row while all is quiet, and writes nothing while it goes on doubting', () => {
     const world = field(); world.tick(0n, {});

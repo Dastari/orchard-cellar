@@ -1,7 +1,7 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  brightnessOf, coverOf, hearsNoise, lookAgain, looksAtTick, mapLamps, mapLampsNear, noiseReach, placedLamp, radiance, shroudStep, sightLines,
-  sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type Gait, type MapLampSource,
+  brightnessOf, coverOf, hearsNoise, lookAgain, looksAtTick, mapLamps, mapLampsNear, noiseReach, placedLamp, plantAt, radiance, RUSTLE_TICKS, shroudStep,
+  sightLines, sightShare, STILL_TICKS, tileLight, type CollisionMap, type ContentRegistry, type CreatureSenses, type Gait, type MapLampSource,
   type NoiseKind, type RgbColor, type SightLines, type StepGround, type TileLamp, type WatcherFacing,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -12,6 +12,10 @@ export const player_cover = table({ name: 'player_cover' }, {
   cover: t.u8(),
   /** Since when the player has been standing still; 0 while walking. */
   stillSince: t.u64(),
+  /** The plant the player stands in: 0 none, 1 a bush, 2 tall grass. */
+  plant: t.u8(),
+  /** Until when the leaves can still be heard after they went in or out. */
+  rustlesUntil: t.u64(),
 });
 /** A watcher in doubt. No row means calm, so a quiet island holds none. */
 export const npc_doubt = table({ name: 'npc_doubt' }, {
@@ -39,6 +43,7 @@ export interface WatchedPlace {
 }
 export const roomRadiance = (ambient: RgbColor): number => radiance(ambient);
 
+const PLANTS = [undefined, 'bush', 'tall_grass'] as const;
 const HARD_GROUND: ReadonlySet<string> = new Set(['paving', 'highland', 'ridge', 'coastal_cliff', 'dirt_ridge']);
 const HUSHED_GROUND: ReadonlySet<string> = new Set(['beach', 'desert', 'desert_shore', 'oasis', 'volcanic_ash']);
 export function stepGround(place: Pick<WatchedPlace, 'biomeAt'>, tileX: number, tileY: number): StepGround {
@@ -110,13 +115,13 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     let seen = known.get(key);
     if (seen === undefined) {
       const place = at(player.spaceId)?.place, input = ctx.db.player_input.identity.find(player.identity);
+      const hidden = ctx.db.player_cover.identity.find(player.identity), rain = place?.raining === true;
+      const steps = noiseReach(noiseOf(player, input?.sprinting === true), {
+        ground: place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256)), rain,
+      });
       known.set(key, seen = {
-        cover: ctx.db.player_cover.identity.find(player.identity)?.cover ?? 0,
-        lit: carriesLight(player),
-        noise: noiseReach(noiseOf(player, input?.sprinting === true), {
-          ground: place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256)),
-          rain: place?.raining === true,
-        }),
+        cover: hidden?.cover ?? 0, lit: carriesLight(player),
+        noise: hidden !== null && tick < hidden.rustlesUntil ? Math.max(steps, noiseReach('rustle', { rain })) : steps,
       });
     }
     return seen;
@@ -128,13 +133,17 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
         // Whoever walks on or stops is looked at once more straight away: that is when the shroud should answer.
         const still = !player.moving, changed = before === null || still !== (before.stillSince !== 0n);
         if (!changed && !looksAtTick(BigInt(index), tick)) continue;
-        const stillSince = !still ? 0n : changed ? tick : before.stillSince;
+        const stillSince = !still ? 0n : before === null || changed ? tick : before.stillSince;
+        const map = at(player.spaceId)?.place.map ?? null, plant = map === null ? null : plantAt(map, player);
+        const planted = plant === null ? 0 : PLANTS.indexOf(plant);
+        const rustlesUntil = before !== null && before.plant !== planted ? tick + BigInt(RUSTLE_TICKS) : before?.rustlesUntil ?? 0n;
         const cover = coverOf({
           light: lightAt(player), low: player.low, still: still && tick >= stillSince + BigInt(STILL_TICKS),
-          wet: at(player.spaceId)?.place.raining === true,
+          wet: at(player.spaceId)?.place.raining === true, ...(plant === null ? {} : { plant }),
         });
-        if (before === null) ctx.db.player_cover.insert({ identity: player.identity, cover, stillSince });
-        else if (before.cover !== cover || before.stillSince !== stillSince) ctx.db.player_cover.identity.update({ ...before, cover, stillSince });
+        const next = { identity: player.identity, cover, stillSince, plant: planted, rustlesUntil };
+        if (before === null) ctx.db.player_cover.insert(next);
+        else if (before.cover !== cover || before.stillSince !== stillSince || before.plant !== planted) ctx.db.player_cover.identity.update(next);
         const shroud = player.low ? shroudStep(cover) : 0;
         if (player.shroud !== shroud) ctx.db.player_position.identity.update({ ...player, shroud });
       }

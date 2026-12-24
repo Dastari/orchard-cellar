@@ -39,6 +39,7 @@
     "./celestial-lighting": "./src/celestial-lighting.ts",
     "./map-appearance": "./src/content/map-appearance.ts",
     "./tile-light": "./src/tile-light.ts",
+    "./hiding-places": "./src/hiding-places.ts",
     "./watching": "./src/watching.ts",
     "./state": "./src/state.ts",
     "./cell-flags": "./src/cell-flags.ts",

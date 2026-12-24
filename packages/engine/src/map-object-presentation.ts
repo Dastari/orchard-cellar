@@ -31,6 +31,7 @@ import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-a
 import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab } from '@orchard/sim/map-object-records';
 import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
+import { standIn } from '@orchard/sim/hiding-places';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
@@ -634,8 +635,8 @@ export function enqueueMapObjects(
       records, object.layer, 'object', object.id, stamp.appearance.placement.id,
     );
     const depthPhase = object.layer === 'ground' ? 'surface' : 'entity';
-    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist.
-    const cover = depthPhase === 'surface' || connection !== undefined
+    // What lies flat or on its side hides nobody, a fence or hedge reaches to the waist, and who stands in a bush wants to be covered.
+    const cover = depthPhase === 'surface' || connection !== undefined || standIn(sprite.asset.name) !== null
       || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
       asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
       scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,

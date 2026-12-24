@@ -234,6 +234,7 @@ export * from './turf-bank.js';
 export * from './streetlamp.js';
 export * from './sight-lines.js';
 export * from './tile-light.js';
+export * from './hiding-places.js';
 export * from './watching.js';
 export * from './map-object-occupancy.js';
 export * from './object-presentation.js';
