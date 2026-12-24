@@ -30,8 +30,8 @@ function song(overrides: Partial<SongSource> = {}): SongSource {
     masterGainDb: 0,
     humanize: 0,
     channels: [
-      { patch: 'bass', vol: 1, patterns: ['A'] },
-      { patch: 'bells', vol: 0.5, patterns: ['B'] },
+      { patch: 'strings', vol: 1, patterns: ['A'] },
+      { patch: 'pluck', vol: 0.5, patterns: ['B'] },
     ],
     patterns: {
       A: { steps: 16, notes: [[0, 'C3', 8], [8, 'G2', 8, 0.5]] },
@@ -71,20 +71,20 @@ describe('tracker song compilation', () => {
     expect(swung.velocity).toBe(0.8);
     expect(compiled.notes.find((note) => note.step === 8)!.velocity).toBe(0.5);
     expect(compiled.channels[0]!.level).toBeCloseTo(0.501, 2);
-    expect(compiled.channels[1]!.pan).toBe(PATCHES.bells.pan);
+    expect(compiled.channels[1]!.pan).toBe(PATCHES.pluck.pan);
     expect(compiled.notes.map((note) => note.startSeconds)).toEqual([...compiled.notes.map((note) => note.startSeconds)].sort((a, b) => a - b));
   });
 
   it('applies additive channel overrides without mutating the closed patch set', () => {
     const compiled = compileSong(song({
-      channels: [{ patch: 'bass', vol: 1, patterns: ['A'], pan: -0.4, sends: { reverb: 0.5 }, instrument: { amp: { release: 2 }, filter: { cutoffHz: 400 } } }],
+      channels: [{ patch: 'strings', vol: 1, patterns: ['A'], pan: -0.4, sends: { reverb: 0.5 }, instrument: { amp: { release: 2 }, filter: { cutoffHz: 400 } } }],
     }));
     const channel = compiled.channels[0]!;
     expect(channel.pan).toBe(-0.4);
-    expect(channel.sends).toEqual({ ...PATCHES.bass.sends, reverb: 0.5 });
-    expect(channel.instrument.amp).toEqual({ ...PATCHES.bass.amp, release: 2 });
+    expect(channel.sends).toEqual({ ...PATCHES.strings.sends, reverb: 0.5 });
+    expect(channel.instrument.amp).toEqual({ ...PATCHES.strings.amp, release: 2 });
     expect(channel.instrument.filter.cutoffHz).toBe(400);
-    expect(PATCHES.bass.amp.release).not.toBe(2);
+    expect(PATCHES.strings.amp.release).not.toBe(2);
     expect(mergeInstrument(PATCHES.flute, undefined)).toBe(PATCHES.flute);
   });
 
@@ -108,7 +108,7 @@ describe('tracker song compilation', () => {
 
   it('keeps every shipped song valid, in range, and on the closed patch set', () => {
     const songs = loadSongs();
-    expect(songs.map((entry) => entry.name)).toEqual(expect.arrayContaining(['theme_night', 'theme_spring', 'theme_title']));
+    expect(songs.map((entry) => entry.name)).toEqual(expect.arrayContaining(['the_well_star', 'audition_day', 'audition_camp']));
     for (const source of songs) {
       const compiled = compileSong(source);
       const kind = (source as SongSource & { kind?: string }).kind ?? 'theme';
@@ -129,7 +129,10 @@ describe('tracker song compilation', () => {
       for (const note of compiled.notes) {
         if (source.channels[note.channel]!.patch !== 'strings') expect(note.durationSeconds).toBeLessThan(8);
       }
-      for (const channel of source.channels) expect(Object.keys(PATCHES)).toContain(channel.patch);
+      for (const channel of source.channels) {
+        expect(Object.keys(PATCHES)).toContain(channel.patch);
+        expect(channel.sample, source.name).toBeTruthy();
+      }
       for (const note of compiled.notes) {
         expect(note.midi).toBeGreaterThanOrEqual(noteMidi(source.channels[note.channel]!.sample === 'picked' ? 'E1' : 'C2'));
         expect(note.midi).toBeLessThanOrEqual(noteMidi('C7'));
@@ -192,7 +195,7 @@ describe('look-ahead sequencer', () => {
     const host = new FakeHost();
     host.time = 10;
     const sequencer = new Sequencer(host, 1, 250);
-    // Step 4 is inside the bass note that started on step 0 and after the bell on step 3.
+    // Step 4 is inside the strings note that started on step 0 and after the bell on step 3.
     sequencer.start(compileSong(song()), { at: 10, fromStep: 4, loop: false });
     const resumed = host.voices.filter((voice) => voice.resumed);
     expect(resumed).toHaveLength(1);

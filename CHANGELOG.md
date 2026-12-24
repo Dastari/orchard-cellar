@@ -6,6 +6,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 - The Wall Clock and the Grandfather Clock are useful now: they tell time, date and season to everyone in their room, guests too, in the same line as a worn Watch. Their hands show the time of day. The clocks in Willowharbour's inn, at the carpenter's and at the furnisher's do the same.
 - How long a crop, a fruit tree or a machine still takes is now shown to whoever wears a Watch, and in a room with a clock. Without one you still see that it grows, works or is ready, the stage and the bar. On open ground, in the garden and in the cellar only the Watch counts. Soil Whisperer without a Watch tells how wet the soil is as a share.
+- New piano and string pieces for dusk, night, rain, houses, the inn, cellars, the Delve lobby and the desert replace the last synth music. Short, quiet variations also reach home and the open land. The long pauses stay the same.
 
 ## Root 0.105.0 / Game 0.77.0 / World 0.52.0 / Sim 0.55.0 / Engine 0.46.0 / Assets 0.44.0 / UI 0.69.0 / Studio 0.31.0 — New cliffs, painted ground, one rowing boat
 
