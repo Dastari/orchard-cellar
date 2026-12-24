@@ -53,7 +53,7 @@ function woodRows(picture: TerrainPicture, sheets: readonly WoodSheet[]): readon
 
 /** The same picture in many squares is one sheet: one texture, read once. */
 const sheets = new Map<string, WeakRef<WoodSheet>>();
-function sheetOf({ hash, width, height, outline }: TerrainPicture['images'][number] & { readonly outline?: unknown }, image: CanvasImageSource, density: number): WoodSheet {
+function sheetOf({ hash, width, height, outline }: TerrainPicture['images'][number], image: CanvasImageSource, density: number): WoodSheet {
   const known = sheets.get(hash)?.deref();
   if (known !== undefined) return known;
   for (const [name, sheet] of sheets) if (sheet.deref() === undefined) sheets.delete(name);

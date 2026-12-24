@@ -152,5 +152,17 @@ describe('painted forest in the painter order', () => {
     frame({ ...night, r: 120 }); expect(made.length).toBe(before + 1);
   });
 
+  it('never shows two far lights side by side, however many pictures wait for theirs', () => {
+    let made = 0;
+    globalThis.document = { createElement: () => { made += 1; const own = { width: 0, height: 0, getContext: (): unknown => new Proxy({ canvas: own }, { get: (target, key) => (target as Record<PropertyKey, unknown>)[key] ?? (() => undefined), set: () => true }) }; return own; } } as unknown as Document;
+    setGroundPictures({ image: () => here });
+    const lands = ['one', 'two', 'three', 'four', 'five'].map(name => landOf(pictureOf([tree(0, 0, 16, 1, 160)], 0, 0, `leap-${name}`)));
+    const frame = (red: number): number => { const before = made; const { view } = viewOf({ light: { ground: () => undefined, at: () => ({ r: red, g: red, b: 200 }) } });
+      for (const land of lands) { const items: WorldDepthItem[] = []; enqueueWoodPictures(items, land, view); for (const item of items) item.draw(); } return made - before; };
+    expect(frame(200)).toBeGreaterThanOrEqual(5);
+    expect(frame(100)).toBeGreaterThanOrEqual(5);
+    expect(frame(100)).toBe(0);
+  });
+
   it('knows its own pictures', () => { expect([{ painter: 'wood' }, { painter: 'wall' }].map(isWoodPicture)).toEqual([true, false]); });
 });
