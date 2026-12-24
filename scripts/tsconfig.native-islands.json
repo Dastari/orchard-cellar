@@ -45,6 +45,8 @@
     "main-island-places.test.ts",
     "main-island/plants.ts",
     "main-island-plants.test.ts",
+    "main-island/hides.ts",
+    "main-island-hides.test.ts",
     "cinderwake/apply.ts",
     "cinderwake/cliff-art.ts",
     "cinderwake-cliffs.test.ts",

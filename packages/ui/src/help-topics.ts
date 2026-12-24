@@ -13,6 +13,7 @@ export interface HelpTopic {
 export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Movement', touchEntries: [
     'Drag the thumb pad to move. Lift to stop.',
+    'Tap the middle of the thumb pad to walk low, tap it again to stand up. Low, you are half as fast, but quieter and harder to see.',
     'Pinch the world with two fingers to zoom.',
     'Tap a hotbar slot to select an item or use a spell.',
     'Once you know a spell, tap the arrows beside the bar to turn to your spell bars.',
@@ -20,6 +21,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], entries: [
     'WASD or arrows: move in eight directions. On touch devices, drag the left thumb pad.',
     'Hold Shift while moving to sprint. Sprinting spends Vigour; pause to recover when you run low.',
+    'T: walk low. Tap to switch it, or hold it for as long as you like. Low, you are half as fast, but quieter and harder to see. Darkness and rain hide you too.',
     '1-0: select the item or use the spell on that hotbar slot; 0 is the tenth slot.',
     'Once you know a spell, three spell bars stand behind the hotbar. Click the arrows beside it, hold Ctrl and turn the wheel, or press the key left of 1. The number keys work on the bar you see.',
     '- / + or the world mouse wheel: change world zoom. Shift - / + changes interface scale.',

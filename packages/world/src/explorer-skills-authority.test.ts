@@ -57,6 +57,9 @@ describe('explorer skills in the world', () => {
     // Both raise the same running or walking speed by the ground under the same position.
     const rule = /const movementSpeedPermille = pathfinderSpeedPermille\([\s\S]*?1_000 \+ rogueMoveSpeed\), pathfinder, pathfinder === 0 \? undefined\s*: /u;
     for (const code of [text, client]) expect(code.match(rule)).not.toBeNull();
+    // Both halve that same speed for the low walk.
+    for (const code of [text, client]) expect(code).toMatch(/const pacePermille = [^?\n]*(?:mayWalkLow|walksLow) \? lowWalkSpeedPermille\(movementSpeedPermille\) : movementSpeedPermille;/u);
+    expect(client).toMatch(/recordPredictedStep\([\s\S]{0,160}: pacePermille,/u);
     expect(text).toMatch(/: tickLiveMapRuntime\?\.staticView\.biomeAt\(Math\.floor\(beforeX/u);
     expect(client).toMatch(/: terrainBiomeAt\(renderTerrainFor\(snapshot\), Math\.floor\(predicted\.position\.x/u);
     // The faster step covers more ground, and rank 0 is the plain step.

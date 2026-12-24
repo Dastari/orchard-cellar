@@ -32,6 +32,7 @@ import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab 
 import { objectBounds } from '@orchard/sim/object-bounds';
 import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
+import { standIn } from '@orchard/sim/hiding-places';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
@@ -638,15 +639,15 @@ export function enqueueMapObjects(
       records, object.layer, 'object', object.id, stamp.appearance.placement.id,
     );
     const depthPhase = object.layer === 'ground' ? 'surface' : 'entity';
-    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist. A tall wall does cover
-    // people, with the picture that it takes from its neighbours.
+    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist, and who stands in a bush wants to be covered.
+    // A tall wall does cover people, with the picture that it takes from its neighbours.
     const cover = connection !== undefined ? !connectedObjectIsTall(connection.family) ? undefined : (column?: PictureColumn): ActorCover | undefined => {
       const picture = connectedObjectPicture(connection.family, connection.mask, worldX, worldFootY);
       const frame = picture && selectAtlasFrame(picture.asset.metadata, joinedPicture, picture.frame);
       if (!frame) return undefined;
       const part = column === undefined ? { frame, shift: 0 } : columnFrame(picture.asset, frame, column);
       return part.frame.width > 0 ? { asset: picture.asset, frame: part.frame, left: worldX - picture.asset.anchor[0] + part.shift, top: worldFootY - picture.asset.anchor[1], scale: 1 } : undefined;
-    } : depthPhase === 'surface' || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
+    } : depthPhase === 'surface' || standIn(sprite.asset.name) !== null || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
       asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
       scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,
     });

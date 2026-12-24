@@ -47,7 +47,7 @@ class FakeConnection {
   private askedCharacter = false;
   readonly tableMap = new Map<string, FakeTable>();
   readonly db = new Proxy({}, { get: (_target, key) => this.table(String(key)) });
-  readonly reducers = { acknowledgeInventoryProtocol:vi.fn(async()=>undefined), setInput: vi.fn(async (input: unknown) => { void input; }), heartbeat: vi.fn(async () => undefined) };
+  readonly reducers = { acknowledgeInventoryProtocol:vi.fn(async()=>undefined), setMovement: vi.fn(async (input: unknown) => { void input; }), heartbeat: vi.fn(async () => undefined) };
   readonly disconnect = vi.fn();
   readonly connectionId = { isEqual: () => true,toHexString:()=> 'test-connection' };
   isSocketClosed = false;

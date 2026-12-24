@@ -1,3 +1,4 @@
+import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
@@ -174,6 +175,7 @@ export interface CropContentDefinition extends WorldDefinitionBase<'crop', CropD
   readonly tags?: readonly string[];
 }
 
+export type { CreatureSenses } from './senses-definition.js';
 export interface CreatureContentDefinition extends WorldDefinitionBase<'creature', CreatureDefinitionId> {
   readonly traversalAbilities?: readonly string[];
   /** Parser-only marker for exact pre-authority production packs. Validation
@@ -232,6 +234,8 @@ export interface CreatureContentDefinition extends WorldDefinitionBase<'creature
   };
   /** Present on animals a farmer can look after. */
   readonly husbandry?: CreatureHusbandry;
+  /** Present on shy animals. They watch and listen for people, and flee as soon as they are sure of one. */
+  readonly senses?: CreatureSenses;
 }
 
 export interface CreatureHusbandry {
@@ -835,6 +839,7 @@ export function parseCreatureDefinition(value: string | unknown): CreatureConten
     panic: legacy?.panic??parseCreaturePanic(source.panic, '$.panic'),
     ...(hayFeeding === undefined ? {} : { hayFeeding }),
     ...(source.husbandry === undefined ? {} : { husbandry: parseCreatureHusbandry(source.husbandry, '$.husbandry') }),
+    ...(source.senses === undefined ? {} : { senses: parseCreatureSenses(source.senses, '$.senses') }),
   });
 }
 
@@ -1440,7 +1445,8 @@ export function compiledCreatureProjection(definition: CreatureContentDefinition
     panic: definition.panic,
     ...(definition.behavior === undefined ? {} : { behavior: definition.behavior }),
     ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }),
-    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }) };
+    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }),
+    ...(definition.senses === undefined ? {} : { senses: definition.senses }) };
 }
 
 export function compiledSpawnProjection(definition: SpawnContentDefinition) {

@@ -759,6 +759,8 @@ export interface SettledMovementRun {
 interface MovementRunSegment {
   readonly direction: Direction;
   readonly sprinting: boolean;
+  /** Walked bent low. Never together with sprinting. */
+  readonly low: boolean;
   readonly steps: number;
 }
 
@@ -768,33 +770,35 @@ function decodeMovementRunQueue(value: string, totalSteps: number): MovementRunS
     const direction = decodeDirection(value);
     return direction === undefined || direction === null
       ? []
-      : [{ direction, sprinting: false, steps: totalSteps }];
+      : [{ direction, sprinting: false, low: false, steps: totalSteps }];
   }
   const segments: MovementRunSegment[] = [];
   for (const token of value.split('|')) {
     const [rawDirection, rawSteps] = token.split(':');
     const sprinting = rawDirection?.endsWith('!') === true;
-    const direction = decodeDirection(sprinting ? rawDirection.slice(0, -1) : rawDirection ?? '');
+    const low = rawDirection?.endsWith('~') === true;
+    const direction = decodeDirection(sprinting || low ? rawDirection.slice(0, -1) : rawDirection ?? '');
     const steps = Number(rawSteps);
     if (direction === undefined || direction === null || !Number.isSafeInteger(steps) || steps <= 0) continue;
-    segments.push({ direction, sprinting, steps });
+    segments.push({ direction, sprinting, low, steps });
   }
   return segments;
 }
 
 function encodeMovementRunQueue(segments: readonly MovementRunSegment[]): string {
   if (segments.length === 0) return 'idle';
-  if (segments.length === 1 && segments[0]?.sprinting === false) {
+  if (segments.length === 1 && segments[0]?.sprinting === false && !segments[0].low) {
     return segments[0].direction;
   }
   return segments.map((segment) => (
-    `${segment.direction}${segment.sprinting ? '!' : ''}:${segment.steps}`
+    `${segment.direction}${segment.sprinting ? '!' : segment.low ? '~' : ''}:${segment.steps}`
   )).join('|');
 }
 
 export interface MovementRunStep {
   readonly direction: Direction;
   readonly sprinting: boolean;
+  readonly low: boolean;
 }
 
 export interface DrainedMovementRunQueue {
@@ -831,7 +835,7 @@ export function drainMovementRunQueue(
     if (segment === undefined) break;
     const taken = Math.min(segment.steps, remainingDrain);
     for (let step = 0; step < taken; step += 1) {
-      intents.push({ direction: segment.direction, sprinting: segment.sprinting });
+      intents.push({ direction: segment.direction, sprinting: segment.sprinting, low: segment.low });
     }
     remainingDrain -= taken;
     if (taken === segment.steps) segments.shift();
@@ -877,7 +881,9 @@ export function settleMovementRun(
   closingClientTick: bigint,
   existingPendingDirection: string,
   existingPendingSteps: number,
+  bentLow = false,
 ): SettledMovementRun {
+  const low = bentLow && !sprinting;
   const claimedSteps = closingClientTick > runStartClientTick
     ? closingClientTick - runStartClientTick
     : 0n;
@@ -895,14 +901,15 @@ export function settleMovementRun(
   const segments = decodeMovementRunQueue(existingPendingDirection, existingPendingSteps);
   if (accepted > 0n && decodedDirection !== undefined && decodedDirection !== null) {
     const previous = segments[segments.length - 1];
-    if (previous?.direction === decodedDirection && previous.sprinting === sprinting) {
+    if (previous?.direction === decodedDirection && previous.sprinting === sprinting && previous.low === low) {
       segments[segments.length - 1] = {
         direction: decodedDirection,
         sprinting,
+        low,
         steps: previous.steps + Number(accepted),
       };
     } else {
-      segments.push({ direction: decodedDirection, sprinting, steps: Number(accepted) });
+      segments.push({ direction: decodedDirection, sprinting, low, steps: Number(accepted) });
     }
   }
   return {
