@@ -71,6 +71,8 @@ export interface InventoryMenuPouch {
   /** What is open; another one builds the pane anew. */ readonly key: string;
   readonly title: string; readonly capacity: number; readonly columns: number; readonly rows: number;
   /** What it takes, in a few words. */ readonly takes: string;
+  /** A pouch with several parts shows each under a heading of its own. */
+  readonly parts?: readonly { readonly label: string; readonly first: number; readonly count: number; readonly columns: number; readonly rows: number }[];
   /** Nothing in it can be changed where it lies: a filled chest in a hold. */ readonly look?: UiStoreLook;
 }
 
@@ -283,7 +285,18 @@ export class InventoryMenus {
         maxRows: Math.max(2, Math.floor((this.root.viewport.height - (this.touchControls ? 155 : 128) - (look ? UI_STORE_LOOK_FOOT : 0)) / 33)),
         ...(pouchInside ? { onClose: () => this.authority.closePouch?.() } : {}),
         controller: this.controller, artwork: snapshot.artwork, iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.() };
-      return look ? uiStoreLook({ ...pane, look, onTake: () => this.authority.takeOpen?.() }) : uiPlayerInventoryPane(pane);
+      if (look) return uiStoreLook({ ...pane, look, onTake: () => this.authority.takeOpen?.() });
+      const { parts } = pouch;
+      if (!parts) return uiPlayerInventoryPane(pane);
+      // One pane under the other. Search and sort work on all of them and stand in the biggest one.
+      const { filterModel, itemLabel, onClose, count: _all, ...each } = pane, biggest = parts.reduce((best, part) => part.count > best.count ? part : best);
+      const heading = 24, most = Math.max(2, (pane.maxRows ?? 4) - Math.ceil((parts.length - 1) * heading / 33));
+      return uiFlex({ id: 'pane:inventory.pouch.parts', direction: 'column', gap: 6, shrink: 0 }, parts.map((part, at) => uiPlayerInventoryPane({
+        ...each, id: at === 0 ? 'inventory.pouch' : `inventory.pouch.${at + 1}`, label: part.label, columns: part.columns, rows: part.rows,
+        maxRows: Math.max(1, most - parts.reduce((rows, other) => rows + (other === part ? 0 : Math.ceil(other.count / other.columns)), 0)),
+        cells: Array.from({ length: part.count }, (_, index) => ({ id: String(part.first + index), index: part.first + index })),
+        ...(filterModel ? { filterModel } : {}), ...(itemLabel ? { itemLabel } : {}), ...(part === biggest ? {} : { showFilter: false, onSort: undefined }), ...(at === 0 && onClose ? { onClose } : {}),
+      })));
     };
     const options = {
       ...(pouch && pouchInside ? { store: pouchPane(pouch.title)! } : {}),

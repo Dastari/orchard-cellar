@@ -8,6 +8,7 @@ import {
   bootstrapContentDefinitions, goodsRuleAccepts, runtimeItemHolds, validateContentDefinitions, type ItemContentDefinition,
   type ContainerSize, type ContainerSnapshot, type ItemStack, type RecipeDefinition,
 } from './index.js';
+import { registryWithBook } from './content/book.fixture.js';
 import { FREIGHT_GOODS, move as moveFreight, type Stack as FreightStack } from './railway/freight.js';
 import { makePiece } from './trades.js';
 
@@ -109,6 +110,37 @@ describe('the goods a container takes', () => {
     expect(problems({ holds: { places: 4, takes: ['ammo.arrow', 'item.quiver'], refuses: ['item.quiver'] } })[0]).toEqual([]);
     // Content that is live already still loads.
     expect(problems({ holds: { places: 4 } }, new Set())).toMatchObject([[], [expect.any(String)]]);
+  });
+});
+
+describe('a container with parts', () => {
+  const books = registryWithBook(registry), bookContent = itemContainerContentResolver(books), goods = runtimeItemHolds(books, 'test_book')!;
+  const book = (...slots: readonly (ItemStack | null)[]) => place('book', 'small', Array.from({ length: 15 }, (_, index) => slots[index] ?? null), { goods });
+  const one = (itemKind: string, quantity = 1): ItemStack => ({ itemKind, quantity });
+  it('counts all places and takes what any part takes, each in its own places', () => {
+    expect([goods.places, goods.takes]).toEqual([15, ['spell.chapter', 'spell.page']]);
+    const into = (itemKind: string, toIndex: number) => moveItemStacks({ hand: place('hand', 'large', [one(itemKind)]), book: book() }, { fromContainer: 'hand', fromIndex: 0, toContainer: 'book', toIndex, quantity: 1 }, bookContent).ok;
+    expect([0, 2, 3, 14].map(index => [into('test_chapter_ice', index), into('test_page_1', index), into('arrow', index)]))
+      .toEqual([[true, false, false], [true, false, false], [false, true, false], [false, true, false]]);
+  });
+  it('keeps each kind in its part when all goes in at once and when it is sorted', () => {
+    const hand = place('hand', 'large', [one('test_page_2', 4), one('test_chapter_ice')]);
+    const pages = quickMoveItemStack({ hand, book: book() }, { fromContainer: 'hand', fromIndex: 0, toContainers: ['book'] }, bookContent);
+    expect(pages.ok && pages.containers['book']!.slots[3]).toMatchObject({ itemKind: 'test_page_2', quantity: 4 });
+    const sorted = sortAndStackContainer(book(null, one('test_chapter_ice'), one('test_chapter_fire'), null, one('test_page_3'), one('test_page_1', 2), one('test_page_1')), bookContent);
+    expect(sorted.ok && sorted.container.slots.map(slot => slot === null ? '' : `${slot.itemKind}x${slot.quantity}`).slice(0, 6))
+      .toEqual(['test_chapter_firex1', 'test_chapter_icex1', '', 'test_page_1x3', 'test_page_3x1', '']);
+  });
+  it('is written part by part on the item', () => {
+    const parts = [{ places: 3, words: 'Chapters', takes: ['spell.chapter'], resting: true }, { places: 12, words: 'Pages', takes: ['spell.page'] }];
+    const row = (holds: object) => ({ ...registry.items.get('item:quiver_hunter'), holds });
+    expect(parseItemDefinition(row({ parts })).holds).toEqual({ parts });
+    for (const [holds, error] of [[{ parts, places: 4 }, 'holds.places'], [{ parts, takes: ['ammo.arrow'] }, 'holds.takes'], [{ parts: [parts[0]] }, 'holds.parts'], [{ parts: [parts[0], { ...parts[1], takes: [] }] }, 'takes'],
+      [{ parts: [parts[0], { places: 2, takes: ['spell.page'] }] }, 'words'], [{ parts: [parts[0], { ...parts[1], resting: 1 }] }, 'resting']] as const) expect(() => parseItemDefinition(row(holds)), error).toThrow(error);
+    // It is a small container like any other: no part takes a container.
+    const problems = (holds: object) => validateContentDefinitions(bootstrapContentDefinitions().map(entry => entry.id === 'item:quiver_hunter' ? parseItemDefinition({ ...entry, holds }) : entry), { authoredIds: 'all' })
+      .errors.filter(({ path }) => path?.startsWith('holds'));
+    expect(problems({ parts })).toEqual([]); expect(problems({ parts: [parts[0], { ...parts[1], takes: ['item.quiver'] }] })).toHaveLength(3);
   });
 });
 

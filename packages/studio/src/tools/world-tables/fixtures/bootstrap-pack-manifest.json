@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "837e8074",
-  "definitionCount": 2183,
+  "contentHash": "f3d0a7d1",
+  "definitionCount": 2184,
   "kindCounts": {
     "item": 798,
     "recipe": 482,
@@ -15,7 +15,7 @@
     "npc": 19,
     "dialogue": 16,
     "quest": 10,
-    "balance": 10,
+    "balance": 11,
     "progression": 1,
     "crop": 26,
     "creature": 18,

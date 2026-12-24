@@ -45,7 +45,7 @@ import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneR
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
-import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
+import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
@@ -235,6 +235,7 @@ import {
   SOIL_TILL_OUTPUT_ITEM_TAG,
   runtimeTaggedLootTotals,
   runtimeIsRecoverableProjectileItem,
+  restAfterFightSeconds,
   runtimeItemContainerSize,
   runtimeItemInventoryCapacity,
   contentsOf,
@@ -7222,7 +7223,7 @@ function writeOpenMenuInventory(
     requireWorldModificationAuthorized(ctx, position);
   }
   const containers = withSenderErrors(() => settlePouches(
-    ctx.db, menu.pouches, moved, ctx.sender, runtimeStoredStackCodec(contentRegistry(ctx)),
+    ctx.db, menu.pouches, moved, ctx.sender, runtimeStoredStackCodec(contentRegistry(ctx)), () => senderRests(ctx),
   ));
   const placeableProcessor = menu.placeable === undefined ? null
     : processorRuntimeForPlaceableBehaviour(contentRegistry(ctx), menu.placeable.placeable);
@@ -20670,6 +20671,11 @@ function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, piece
   creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces);
 }
 
+/** Whether the sender rests now, for what changes only then, such as the chapters in a book. */
+function senderRests(ctx: WorldReducerContext): boolean {
+  return isResting(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, restAfterFightSeconds(contentRegistry(ctx)));
+}
+
 /** What the sender has within reach of a bench: the hot bar, the backpack and the filled pouches. `keep` stores what is
  * left of it, all at once. */
 function goodsForBench(ctx: WorldReducerContext): { readonly carried: CarriedContainers; readonly keep: (left: CarriedContainers) => void } {
@@ -20684,7 +20690,7 @@ function goodsForBench(ctx: WorldReducerContext): { readonly carried: CarriedCon
       const after = withSenderErrors(() => settlePouches(ctx.db, pouches, {
         hotbar: left.hotbar, backpack: left.backpack, equipment,
         ...Object.fromEntries((left.pouches ?? []).map(container => [container.id, container])),
-      }, ctx.sender, runtimeStoredStackCodec(registry)));
+      }, ctx.sender, runtimeStoredStackCodec(registry), () => senderRests(ctx)));
       writePlayerInventory(ctx, inventory, { hotbar, backpack, equipment }, after);
       updateEquippedForIdentity(ctx, ctx.sender);
     },

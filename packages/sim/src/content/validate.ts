@@ -1,6 +1,7 @@
 import { delveCompletionRewardError } from '../delve-keepsake.js';
 import { equipmentItemBudgetViolations, equipmentModifierAllowed } from '../equipment-budget.js';
 import { goodsRuleAccepts } from '../container-sizes.js';
+import { wholeHolds } from './holds.js';
 import { fillNamesIn, hasBraces, nameReferenceProblems, textsIn } from './name-references.js';
 import {
   parseContentDefinition,
@@ -291,7 +292,7 @@ function validatePouch(
   definition: ItemContentDefinition, items: ReadonlyMap<string, ItemContentDefinition>, severity: ContentValidationIssue['severity'],
 ): readonly ContentValidationIssue[] {
   if (definition.containerSize !== 'small' || definition.retired === true) return [];
-  const { holds } = definition;
+  const holds = definition.holds && wholeHolds(definition.holds);
   if (holds?.places === undefined || holds.takes === undefined) {
     return [issue(severity, 'invalid_component_set', 'a small container names its places and the tags it takes', definition.id, 'holds')];
   }

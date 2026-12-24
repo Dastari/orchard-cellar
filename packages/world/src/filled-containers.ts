@@ -10,6 +10,7 @@ import {
   type ContainerCellStack,
   type ContainerSnapshot,
   type ContentRegistry,
+  type ItemHolds,
   type ItemStack,
   type SparseContainerBuild,
   type StoredStackCodec,
@@ -181,11 +182,25 @@ export function loadPouch(
   return { place, stack, build, container: { ...build.container, lyingIn: holder.size ?? null } };
 }
 
+/** Whether the goods in a part that only changes while its player rests are others than before. Putting them in another
+ * order is no change. */
+function changesAtRest(before: ContainerSnapshot, after: ContainerSnapshot): boolean {
+  let first = 0;
+  for (const part of (before.goods as ItemHolds | undefined)?.parts ?? []) {
+    const goods = ({ slots }: ContainerSnapshot) => slots.slice(first, first + part.places)
+      .flatMap(slot => slot === null ? [] : [`${slot.itemKind} ${slot.quantity} ${slot.durability ?? 0} ${slot.contents ?? ''}`]).sort().join();
+    if (part.resting === true && goods(before) !== goods(after)) return true;
+    first += part.places;
+  }
+  return false;
+}
+
 /** Stores what changed in open pouches and returns the containers they lie in with the pouches' numbers brought up to
- * date: the first thing in gives a pouch its number, the last one out takes it away. An open pouch does not move. */
+ * date: the first thing in gives a pouch its number, the last one out takes it away. An open pouch does not move.
+ * `resting` answers whether the player rests now; only then may something go into a part that asks for it, or out of it. */
 export function settlePouches(
   db: Pick<Db, 'container' | 'placeable_container_cell'>, pouches: readonly OpenPouch[],
-  containers: Readonly<Record<string, ContainerSnapshot>>, owner: Identity, codec: StoredStackCodec,
+  containers: Readonly<Record<string, ContainerSnapshot>>, owner: Identity, codec: StoredStackCodec, resting: () => boolean,
 ): Readonly<Record<string, ContainerSnapshot>> {
   let next = containers;
   for (const { place, stack, build, container } of pouches) {
@@ -194,6 +209,7 @@ export function settlePouches(
     if (now == null || now.itemKind !== stack.itemKind || now.contents !== stack.contents || now.quantity !== 1) fail('slot_rejects_item');
     const writes = diffDenseContainer(build, after, codec);
     if (writes.upserts.length === 0 && writes.deletes.length === 0) continue;
+    if (changesAtRest(container, after) && !resting()) fail('not_resting');
     // Goods past the last place, after a pouch became smaller, stay in it until they are taken out.
     const filled = after.slots.some(slot => slot !== null) || build.spill.length > 0;
     const number = stack.contents ?? newContainer(db, 'pouch', stack.itemKind, owner);

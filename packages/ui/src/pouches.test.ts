@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, EQUIPMENT_SLOTS, type ContentRegistry, type ItemContentDefinition, type ItemHolds } from '@orchard/sim';
+import { registryWithBook } from '../../sim/src/content/book.fixture.js';
 import { cursor, fixture } from './game-host/overworld-menus.fixture.js';
 import { touchMenu } from './game-host/touch-menu.fixture.js';
 import type { OverworldUiInventorySlot } from './overworld-ui.js';
@@ -128,6 +129,37 @@ describe('a pouch in the inventory', () => {
   it('has no button to open where nothing can be opened', () => {
     const f = fixture('inventory', { width: 390, height: 844, touchControls: true });
     try { expect(f.root.entries().some(({ element }) => element.id === 'inventory.mode.Open')).toBe(false); } finally { f.dispose(); }
+  });
+});
+
+describe('a pouch with parts', () => {
+  const contentRegistry = registryWithBook(registry), book = [quiver(3, 7n, 'test_book'), ...[['test_chapter_fire', 5], ['test_page_2', 6]].map(([itemKind, index]) => ({ container: 'backpack' as const, index: index as number, itemKind: itemKind as string, quantity: 1 }))];
+  const cells = filled({ 7: [[0, 'test_chapter_ice', 1], [3, 'test_page_1', 2]] });
+  const ids = (f: ReturnType<typeof fixture>) => f.root.entries().map(({ element }) => element.id).filter(id => /^inventory\.pouch(\.\d+)?(\.(sort|search|filter|close))?$/u.test(id)).sort();
+  it('says so', () => {
+    expect(openPouchAt(contentRegistry, book, { container: 'backpack', index: 3 }, cells)).toMatchObject({ takes: 'Chapters, Loose pages', capacity: 15,
+      parts: [{ label: 'Chapters', first: 0, count: 3, columns: 3 }, { label: 'Loose pages', first: 3, count: 12, columns: 4 }] });
+    expect(pouchLines(contentRegistry, book[0]!, cells)).toEqual(['Pouch, 2 of 15 places', 'Takes chapters and loose pages', '1 Chapter of Ice', '2 Page 1']);
+  });
+  it.each([[1280, 720, false], [390, 844, true], [844, 390, true], [320, 568, true], [568, 320, true]])('shows every part under its own words at %sx%s', (width, height, touchControls) => {
+    const f = fixture('inventory', { width, height, touchControls, contentRegistry, inventory: book, filledCells: cells });
+    try {
+      if (touchControls) { const tap = touchMenu(f.root); tap('inventory.mode.Open'); tap(f.slot('backpack', 3)); tap('inventory.mode.Stack'); f.update({}); } else open(f);
+      for (const index of [0, 2, 3, 14]) expect(f.slot('pouch', index), `${index}`).toBeDefined();
+      expect(() => f.slot('pouch', 15)).toThrow();
+      const { x, y, width: w, height: h } = f.slot('pouch', 0).rect; expect([x >= 0, y >= 0, x + w <= f.root.viewport.width, y + h <= f.root.viewport.height]).toEqual([true, true, true, true]);
+      // One search and one sort for the whole book, at the part with the most places.
+      expect(ids(f).filter(id => id.endsWith('sort'))).toEqual(['inventory.pouch.2.sort']);
+    } finally { f.dispose(); }
+  });
+  it('takes a page and a chapter each into its part, with one click', () => {
+    const f = fixture('inventory', { contentRegistry, inventory: book, filledCells: cells });
+    try {
+      open(f); f.click(f.slot('backpack', 5), { shiftKey: true }); f.click(f.slot('backpack', 6), { shiftKey: true });
+      expect(calls(f.handlers.quickMoveInventoryItem)).toEqual([['backpack', 5, ['pouch', 'hotbar']], ['backpack', 6, ['pouch', 'hotbar']]]);
+      const now = vi.spyOn(performance, 'now').mockReturnValue(10_000); f.update({ inventory: book }); f.click(f.slot('backpack', 6)); now.mockReturnValue(20_000); f.click(f.slot('pouch', 1)); now.mockReturnValue(30_000); f.click(f.slot('pouch', 5)); now.mockRestore();
+      expect(calls(f.handlers.inventoryCursorClick)).toEqual([['backpack', 6, 'left'], ['pouch', 5, 'left']]);
+    } finally { f.dispose(); }
   });
 });
 

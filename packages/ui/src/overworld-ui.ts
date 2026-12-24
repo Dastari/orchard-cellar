@@ -4723,7 +4723,7 @@ export class OverworldUi {
   private quickMoveDestinations(source: string, itemKind?: string): readonly string[] {
     if (source === 'cargo' || source === 'pouch') return ['backpack', 'hotbar'];
     // What the open pouch takes goes in there first, and the rest where it always goes.
-    if (itemKind !== undefined && this.openPouch && (source === 'hotbar' || source === 'backpack') && this.itemSlots.slot('pouch', 0).accepts(itemKind)) {
+    if (itemKind !== undefined && this.openPouch && (source === 'hotbar' || source === 'backpack') && this.itemSlots.range('pouch', this.openPouch.capacity).some(slot => slot.accepts(itemKind))) {
       return ['pouch', ...this.quickMoveDestinations(source)];
     }
     if ((this.openWindowValue === 'inventory' || this.openWindowValue === 'pack') && this.model.shipHold && (source === 'hotbar' || source === 'backpack')) return ['cargo'];

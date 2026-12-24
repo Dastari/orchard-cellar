@@ -3,6 +3,7 @@ import * as sim from '@orchard/sim';
 import { FREIGHT_PLACES, type Car } from '@orchard/sim/railway';
 import { CONTAINER_NUMBER_BASE, filledCellsInSight, stowInWagon, takeFromWagon } from './filled-containers.js';
 import { alice, BOAT, bob, CHEST, row, storageWorld, type Row, type Stack, type StorageWorld } from './storage-world.fixture.js';
+import { registryWithBook } from '../../sim/src/content/book.fixture.js';
 vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
 
 /** What moves with something inside (Craft-D5, step 2). After every step the world is asked the same question: is every
@@ -51,6 +52,24 @@ describe('a pouch', () => {
     for (const [index, address] of [[0, 'pouch:hotbar:0'], [2, 'pouch:hotbar:2'], [7, 'pouch:hotbar:7'], [0, 'pouch:nowhere:0'], [0, 'pouch:pouch:hotbar:0:0']] as const) {
       expect(() => w.call(alice, 'moveOpenMenuItem', move('hotbar', 1, address, 0)), `${index} ${address}`).toThrow('container_not_found');
     }
+  });
+  it('with parts keeps each kind in its own places, and changes a chapter only at rest', () => {
+    const w = storageWorld({ content: registryWithBook(sim.bootstrapContentRegistry()) }), into = (fromIndex: number, toIndex: number) => w.call(alice, 'moveOpenMenuItem', move('hotbar', fromIndex, 'pouch:hotbar:0', toIndex));
+    ['test_book', 'test_chapter_ice', 'test_page_1', 'test_page_2', 'test_chapter_fire'].forEach((itemKind, index) => w.give(alice, 'hotbar', index, { itemKind }));
+    const before = w.count();
+    expect(() => into(1, 3)).toThrow('slot_rejects_item'); expect(() => into(2, 0)).toThrow('slot_rejects_item');
+    into(1, 2); w.rest.now = false;
+    // In a fight: pages go in and out, chapters do neither, and putting the book in order is no change.
+    into(2, 9); expect(() => into(4, 0)).toThrow('not_resting');
+    expect(() => w.call(alice, 'moveOpenMenuItem', move('pouch:hotbar:0', 2, 'backpack', 0))).toThrow('not_resting');
+    w.call(alice, 'sortMenuContainer', { container: 'pouch:hotbar:0' });
+    const number = w.db.container.all()[0]!['number'] as bigint;
+    expect(inside(w, number)).toEqual(['0:test_chapter_icex1', '3:test_page_1x1']);
+    w.call(alice, 'moveOpenMenuItem', move('pouch:hotbar:0', 3, 'backpack', 0));
+    // The book itself goes where it likes, with the chapter in it.
+    w.call(alice, 'moveOpenMenuItem', move('hotbar', 0, 'backpack', 5));
+    w.rest.now = true; w.call(alice, 'moveOpenMenuItem', move('pouch:backpack:5', 0, 'hotbar', 7));
+    expect([w.db.container.all(), w.faults(), w.count()]).toEqual([[], [], before]);
   });
   it('goes everywhere in one piece: chest, stash, worn slot, cursor, sorting, trade, custody', () => {
     const w = storageWorld(); w.open(alice, CHEST);
