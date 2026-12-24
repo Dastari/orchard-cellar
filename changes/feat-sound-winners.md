@@ -1,1 +1,0 @@
-- Hear oak and stone underfoot, rain on the roof and insects on summer evenings. Sails, anchors, gates, carts and farm tools have their own quieter sounds.

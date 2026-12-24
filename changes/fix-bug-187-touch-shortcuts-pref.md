@@ -1,1 +1,0 @@
-- Phone thumb controls now reposition when extra homestead shortcuts (workshop and railway) appear or disappear, keeping the buttons clear of the hotbar.

@@ -1,2 +1,0 @@
-- Furniture sets with a book of plans (tower, dark pieces, rustic, townhouse, and the weather glass) now require reading their plans before making them at the bench; pieces already placed or stored stay usable and recipes already learnt stay learnt.
-- Locked recipes at the bench now name the book of plans and who sells it.

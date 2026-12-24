@@ -1,1 +1,0 @@
-- The ferry at Bell Lake now lets players leave and arrive properly on Fin's dock instead of refusing every trip, and ferries, portals, and rescue points place your character's feet squarely inside the arrival tile rather than against its northern edge.

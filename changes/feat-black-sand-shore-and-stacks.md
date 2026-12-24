@@ -1,2 +1,0 @@
-- A new shore of black sand lies open to boats, with wet sand along the waterline and basalt sea stacks rising out of the water.
-- The old brown sea stacks are replaced by grey basalt stacks without the bright blue ring in the water.
