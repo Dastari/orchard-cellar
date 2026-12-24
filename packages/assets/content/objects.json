@@ -26776,6 +26776,56 @@
     }
   },
   {
+    "id": "object:star_tower_fern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_fern",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_fern_big",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Big Fern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_fern_big",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:star_tower_gate_pillar",
     "kind": "object",
     "schemaVersion": 1,
@@ -26880,6 +26930,31 @@
       },
       "sprite": {
         "asset": "prop_star_tower_road",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_roots",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mossy Roots",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_roots",
         "animationByState": {
           "default": "base"
         }
@@ -27094,6 +27169,167 @@
         "animationByState": {
           "default": "base"
         }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_toadstools",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Toadstools",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_toadstools",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_wall_east",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Yard Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_wall_east",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_wall_side_east",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Yard Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_wall_side_east",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_wall_side_west",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Yard Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_wall_side_west",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_wall_west",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Yard Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_wall_west",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
       },
       "lighting": {
         "receivesGlobal": true,

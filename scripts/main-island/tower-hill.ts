@@ -49,8 +49,8 @@ export const TOWER: Tile = [474, 399], DOORSTEP: Tile = [474, 401];
 const FLAT: readonly (readonly [art: string, at: Tile])[] = [
   ['prop_star_tower_terrace', [474, 402]], ['prop_star_tower_yard', [474, 414]], ['prop_star_tower_road', [474, 419]], ['prop_star_tower_steps', [474, 404]], ['prop_star_tower_steps_lower', [474, 416]],
 ];
-/** The low wall before the yard and down its sides, first and last tile of each run. */
-export const LOW_WALL: readonly (readonly [Tile, Tile])[] = [[[459, 414], [470, 414]], [[479, 414], [489, 414]], [[459, 406], [459, 413]], [[489, 406], [489, 413]]];
+/** The low wall before the yard and down its sides, one piece a run. */
+const WALLS: readonly (readonly [art: string, at: Tile])[] = [['prop_star_tower_wall_west', [464, 414]], ['prop_star_tower_wall_east', [484, 414]], ['prop_star_tower_wall_side_west', [459, 414]], ['prop_star_tower_wall_side_east', [489, 414]]];
 /** Feet have worn a way from the road of the tower to the road in the west. */
 export const TRAIL: readonly Tile[] = [[474, 420], [474, 421], [466, 421], [466, 420], [454, 420], [454, 418], [447, 418], [447, 415], [440, 415]];
 /** Places everybody gets to: the doorstep, behind the tower, the ring, the corners of the yard, behind the hill, the shelf round the lawn, and the door of the delve in the foot of the hill. */
@@ -61,14 +61,10 @@ const LAND = 'forest';
 const GROUND: Readonly<Record<string, string>> = { l: 'forest', f: 'forest', s: 'shade', g: 'grass' };
 
 /** Every piece the hill stands on: the content has to know them before the map does. */
-export const HILL_PIECES: readonly string[] = [...new Set(['building_star_tower', 'prop_garden_low_wall', ...FLAT.map(([name]) => name), ...facts.things.map(({ art }) => art)])];
+export const HILL_PIECES: readonly string[] = [...new Set(['building_star_tower', ...[...FLAT, ...WALLS].map(([name]) => name), ...facts.things.map(({ art }) => art)])];
 
-/** A piece of the low wall. It takes its picture from its neighbours, and its foot from the table of joins. */
-const wallPrefab = (art: ArtEntry, assetRegistryRevision: string): MapPrefabDocumentV2 => ({
-  schemaVersion: 2, kind: 'map_prefab', id: `isle-${art.name.replaceAll('_', '-')}`, title: art.name, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision, tags: ['authored.scenery'],
-  collection: { id: 'main-island', label: 'Main island', color: '#5fa8d3' }, behaviors: [{ kind: 'static' }], cells: [{ id: 'solid-0-0', tileX: 0, tileY: 0, elevation: 0, collisionMask: 65535 }],
-  placements: [{ id: 'visual', assetId: art.assetId, assetName: art.name, visual: { kind: 'variant', name: 'base', frameIndex: 0 }, tileX: 0, tileY: 0, elevation: 0, layer: 'object', quarterTurns: 0, flipX: false }],
-});
+/** Trees there are plenty of. Any other has fruit for somebody: it may move, never go. */
+const COMMON = /^tree_(oak|birch|spruce|pine)$/u;
 const MOVING: ReadonlySet<string> = new Set(['prop_star_tower_banner', 'prop_tower_orrery']);
 
 export interface HillChange { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly felled: readonly Row[]; readonly moved: readonly MapResourcePlacement[]; readonly ore: readonly Row[]; readonly rocks: number }
@@ -83,7 +79,7 @@ export function buildHill(map: MapDocumentV3, tables: RowTables, registry: Conte
   // The hill of before goes with its stairs, also the part of it that reaches out of the frame.
   const queue: Tile[] = [];
   for (let y = Y0; y <= Y1; y += 1) for (let x = X0; x <= X1; x += 1) {
-    const to = hillLevel(x, y), was = plan.level(x, y); if (!['grass', 'dirt'].includes(plan.ground(x, y))) throw new Error(`${x},${y} is ${plan.biome(x, y)}, not the green hill of the drawing`);
+    const to = hillLevel(x, y), was = plan.level(x, y); if (!['grass', 'dirt'].includes(plan.ground(x, y))) { if (to === 0 && was === 0 && !inWood(x, y) && letter(facts.ground, x, y) === '.') continue; throw new Error(`${x},${y} is ${plan.biome(x, y)}, not the green hill of the drawing`); }
     if (was > 0) queue.push([x, y]); if (to !== was || plan.ground(x, y) !== 'grass' || plan.biome(x, y) === 'highland' || plan.biome(x, y) === 'ridge') plan.set(x, y, LAND, to);
   }
   for (const [x, y] of queue) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) if (!inFrame(x + a, y + b) && plan.level(x + a, y + b) > 0) { plan.set(x + a, y + b, LAND, 0); queue.push([x + a, y + b]); }
@@ -102,9 +98,8 @@ export function buildHill(map: MapDocumentV3, tables: RowTables, registry: Conte
   const prefab = (name: string, make: () => MapPrefabDocumentV2): MapPrefabDocumentV2 => { let made = prefabs.get(name); if (made === undefined) prefabs.set(name, made = make()); return known.get(made.id) ?? made; };
   const thing = (name: string, { id, revision }: MapPrefabDocumentV2, [tileX, tileY]: Tile, layer: 'ground' | 'objects'): MapObjectInstance => ({ id: `${MARK}${name.replace(/^(prop|building)_(star_tower_|tower_|cf_)?/u, '').replaceAll('_', '-')}-${tileX}-${tileY}`, prefabId: id, prefabRevision: revision, tileX, tileY, elevation: plan.level(tileX, tileY), layer, quarterTurns: 0, flipX: false, enabled: true });
   const stand = (name: string, flat: boolean, open: boolean): MapPrefabDocumentV2 => prefab(name, () => { const made = prefabOf(entry(name), flat, open, 'base', assetRegistryRevision); return MOVING.has(name) ? { ...made, placements: made.placements.map(one => ({ ...one, visual: { kind: 'animation', name: 'base', frameIndex: 0 } })) } : made; });
-  const wall = LOW_WALL.flatMap(([[ax, ay], [bx, by]]) => Array.from({ length: bx - ax + by - ay + 1 }, (_, i): Tile => ax === bx ? [ax, ay + i] : [ax + i, ay])), WALL = 'prop_garden_low_wall';
   const things = [thing('building_star_tower', stand('building_star_tower', false, false), TOWER, 'objects'), ...FLAT.map(([name, at]) => thing(name, stand(name, true, false), at, 'ground')),
-    ...facts.things.map(({ art: name, at, open = false }) => thing(name, stand(name, false, open), at, 'objects')), ...wall.map(at => thing(WALL, prefab(WALL, () => wallPrefab(entry(WALL), assetRegistryRevision)), at, 'objects'))];
+    ...facts.things.map(({ art: name, at, open = false }) => thing(name, stand(name, false, open), at, 'objects')), ...WALLS.map(([name, at]) => thing(name, stand(name, false, false), at, 'objects'))];
 
   // What grows and lies here today. The wood takes its place, and so do the terraces, the paving and the steps.
   const flat = (x: number, y: number) => [-1, 0, 1].every(b => [-1, 0, 1].every(a => plan.level(x + a, y + b) === 0 && plan.levelBefore(x + a, y + b) === 0));
@@ -112,14 +107,16 @@ export function buildHill(map: MapDocumentV3, tables: RowTables, registry: Conte
   const stays = (x: number, y: number) => !changed.has(key(x, y)) && flat(x, y) && !inWood(x, y) && !onWay(x, y), here = (x: number, y: number) => inFrame(x, y) || changed.has(key(x, y)) || onWay(x, y);
   const hidden = new Set(map.generatedSuppressions), rows = (tables.world_resource ?? []).filter(row => Number(row.spaceId ?? 0) === TOPSIDE_SPACE_ID && here(Number(row.tileX), Number(row.tileY)) && !stays(Number(row.tileX), Number(row.tileY)) && !hidden.has(`resource-${String(row.id)}`));
   const ore = rows.filter(row => legacySurfaceOreSlot({ id: BigInt(String(row.id)), kind: String(row.kind), spaceId: TOPSIDE_SPACE_ID }, registry) !== null), going = rows.filter(row => !ore.includes(row)), moved: MapResourcePlacement[] = [];
+  const near = (tables.world_resource ?? []).filter(row => Number(row.spaceId ?? 0) === TOPSIDE_SPACE_ID && inFrame(Number(row.tileX), Number(row.tileY)) && !hidden.has(`resource-${String(row.id)}`));
   const placements = new Map((map.resourcePlacements ?? []).map(placement => [placement.id, placement]));
   for (const [kind, [tileX, tileY]] of facts.trees) {
-    const far = (row: Row) => Math.hypot(Number(row.tileX) - tileX, Number(row.tileY) - tileY), tree = going.filter(row => isWildTree(row) && row.kind === kind).sort((a, b) => Number(b.growthStage ?? 0) - Number(a.growthStage ?? 0) || far(a) - far(b) || Number(a.id) - Number(b.id))[0]; if (tree === undefined) continue;
+    const far = (row: Row) => Math.hypot(Number(row.tileX) - tileX, Number(row.tileY) - tileY), common = COMMON.test(kind), tree = (common ? going : near).filter(row => isWildTree(row) && row.kind === kind).sort((a, b) => Number(b.growthStage ?? 0) - Number(a.growthStage ?? 0) || far(a) - far(b) || Number(a.id) - Number(b.id))[0]; if (tree === undefined) continue;
     const id = String(tree.id), first = placements.get(id), placement: MapResourcePlacement = { ...first, id, originTileX: first?.originTileX ?? Number(tree.tileX), originTileY: first?.originTileY ?? Number(tree.tileY), tileX, tileY };
-    going.splice(going.indexOf(tree), 1); placements.set(id, placement); moved.push(placement);
+    if (going.includes(tree)) going.splice(going.indexOf(tree), 1);
+    placements.set(id, placement); moved.push(placement);
   }
   // Nobody loses a fruit tree over this.
-  const fruit = going.filter(({ kind }) => isWildTree({ kind } as Row) && !/^tree_(oak|birch|spruce|pine)$/u.test(String(kind))); if (fruit.length > 0) throw new Error(`fruit trees need another place first: ${fruit.map(({ kind, tileX, tileY }) => `${String(kind)} at ${String(tileX)},${String(tileY)}`).join('; ')}`);
+  const fruit = going.filter(({ kind }) => isWildTree({ kind } as Row) && !COMMON.test(String(kind))); if (fruit.length > 0) throw new Error(`fruit trees need another place first: ${fruit.map(({ kind, tileX, tileY }) => `${String(kind)} at ${String(tileX)},${String(tileY)}`).join('; ')}`);
   for (const { id } of going) { hidden.add(`resource-${String(id)}`); placements.delete(String(id)); }
   for (const { id, tileX, tileY } of generateSurvivalProceduralDecorations(map.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED, registry)) if (here(tileX, tileY) && (hillLevel(tileX, tileY) === 2 || hillWood(tileX, tileY) || letter(facts.paving, tileX, tileY) !== '.' || !stays(tileX, tileY))) hidden.add(`decoration-${id}`);
   const names = new Map(map.prefabs.map(({ id, title, placements: shown }) => [id, shown[0]?.assetName ?? title])), rocks = new Set(map.objects.filter(({ id, prefabId, tileX, tileY }) => here(tileX, tileY) && !stays(tileX, tileY) && (id.startsWith('main-island-rock-') || wildKindOf(names.get(prefabId) ?? '') !== null)).map(({ id }) => id));
