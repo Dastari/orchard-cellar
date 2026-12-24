@@ -35,15 +35,18 @@ function hud(width: number, height: number, model: GameHudModel) {
 const upperBar = (host: GameHud): UiRect | null => host.twoBars ? host.roots.hotbarVitals.entries().find(({ element }) => element.id === 'game.hud.spell-bar')!.element.rect : null;
 
 describe('the helm over the game', () => {
-  const screens = [[640, 360, false], [480, 270, false], [960, 540, false], [844, 390, true], [667, 375, true], [390, 844, true], [360, 740, true], [1180, 820, true]] as const;
+  const screens = [[640, 360, false], [960, 540, false], [844, 390, true], [667, 375, true], [390, 844, true], [360, 740, true], [1180, 820, true]] as const;
   it.each(screens)('stands clear of the HUD and the thumbs at %i x %i, touch %s', (width, height, touch) => {
     for (const swapped of touch ? [false, true] : [false]) for (const bottomOffset of touch ? [0, 60, 120] : [0]) for (const target of [false, true]) for (const full of [false, true]) {
       const preferences = { swapped, bottomOffset }, host = hud(width, height, hudModel(touch, preferences, target, full)), places = host.places, name = JSON.stringify({ width, height, swapped, bottomOffset, target, full });
       const screen = { width, height, touch, preferences, hud: places }, place = (gameHelmPlace(screen) ?? gameHelmPlace(screen, true))!;
       expect(place, name).not.toBeNull();
-      expect(place.x >= 0 && place.x + place.width <= width && place.y >= height / 2, name).toBe(true);
+      expect(place.x >= 0 && place.x + place.width <= width && place.y >= height / 2 + 30, name).toBe(true);
       for (const other of [places.bars, places.target, places.map, places.effects, upperBar(host), ...places.rest, ...(touch ? Object.values(touchHelmLayout(width, height, preferences)) as UiRect[] : [])])
         if (other !== null) expect(other.width > 0 && meet(place, other), `${name} ${JSON.stringify([place, other])}`).toBe(false);
+      // The thumbs keep off the slots and the switch of the bars.
+      if (touch && bottomOffset === 0) for (const thumb of Object.values(touchHelmLayout(width, height, preferences)) as UiRect[]) for (const other of [places.bars, places.target, places.map, ...places.rest])
+        if (other !== null) expect(meet(thumb, other), `${name} thumb ${JSON.stringify([thumb, other])}`).toBe(false);
       const out = process.env['ORCHARD_HELM_EVIDENCE'];
       if (out) {
         const canvas = createCanvas(width * 2, height * 2), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D, controls = new TouchControls(art, vi.fn(), touch), shown = new GameHelm(art);

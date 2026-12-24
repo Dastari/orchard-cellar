@@ -981,7 +981,8 @@ function presentHelm(snapshot: OverworldView, width: number, height: number): vo
   const { state, ship } = shipHelm;
   const model = state === null || ship === null ? null : helmModel(state, ship, helmWeather(snapshot), carriedInstruments(snapshot).compass, shipHelm.anchorRefused);
   touchControls.setHelm(model);
-  gameHelm.update(touchControlsBlocked() ? null : model, { width, height, touch: touchControls.available, preferences: controlPreferences(), hud: overworldUi.hudPlaces });
+  gameHelm.update(touchControlsBlocked() ? null : model, { width, height, touch: touchControls.available, preferences: controlPreferences(), hud: overworldUi.hudPlaces,
+    others: questTracker.isActive && overworldUi.questTrackerVisible ? [questTracker.currentBounds] : [] });
 }
 function useAnchor(): void {
   const down = shipHelm.state?.anchor === 'up', refusal = shipHelm.anchor();
