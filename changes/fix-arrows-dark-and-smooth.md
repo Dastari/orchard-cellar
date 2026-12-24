@@ -1,0 +1,2 @@
+- Arrows and sling stones now darken with the night and brighten under lamps just like the rest of the world, instead of shining full bright in the dark.
+- Your own bow and sling shots now fly in one smooth arc from release to impact, without jumping back to the bow, pausing mid-air, or playing the hit sound early.

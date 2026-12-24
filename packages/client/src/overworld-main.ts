@@ -268,7 +268,8 @@ import {
   worldPassLayout,
 } from '@orchard/engine/renderer';
 import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
-import { interpolateFixedPosition, rebaseInterpolationPosition, sampleLocalProjectilePrediction } from './overworld-prediction.js';
+import { interpolateFixedPosition, rebaseInterpolationPosition } from './overworld-prediction.js';
+import { LocalProjectileTracker } from './local-projectile-flight.js';
 import {
   type InteractionCandidate,
 } from './interaction-targeting.js';
@@ -1140,7 +1141,7 @@ const NPC_HIT_FLASH_MS = 140;
 const NPC_HIT_HOP_MS = 240;
 /** Hit pictures play longer than the hop, so a blow is remembered longer. */
 const NPC_HIT_REMEMBERED_MS = 1_000;
-let pendingBowProjectile: PendingBowProjectile | null = null;
+const localProjectiles = new LocalProjectileTracker();
 let nextPendingBowProjectileToken = 1;
 const renderTickClock = new RenderTickClock();
 const visualTickClock = new VisualTickClock();
@@ -3164,7 +3165,7 @@ function update(): void {
     remoteBuffers.clear(); remoteDisplay.clear(); previousRemoteDisplay.clear();
     npcBuffers.clear(); npcDisplay.clear(); previousNpcDisplay.clear(); projectileBuffers.clear(); projectileDisplay.clear();
     projectileFlightTicks.clear(); projectileHitProgress.clear();
-    pendingBowProjectile = null;
+    localProjectiles.clear();
     predicted = playerState(authoritativePosition);
     previous = predicted;
     previousPredicted = predicted;
@@ -3463,6 +3464,10 @@ function update(): void {
     npcHitFeedback.delete(id);
   });
   network.drainProjectileCommits(({ row, authorityTick }) => {
+    const isLocalOwner = snapshot.identityHex !== null && row.owner.toHexString() === snapshot.identityHex;
+    if (isLocalOwner) {
+      localProjectiles.observeServerRow(row, authorityTick, performance.now(), localMount(snapshot) !== null);
+    }
     const buffer = projectileBuffers.get(row.id) ?? new ProjectileSnapshotBuffer();
     const flightTicks = projectileFlightTicks.get(row.id)
       ?? (row.state === 'flying'
@@ -3470,7 +3475,9 @@ function update(): void {
         : BOW_MAX_PROJECTILE_FLIGHT_TICKS);
     projectileFlightTicks.set(row.id, flightTicks);
     if (row.state === 'hit' && !projectileHitProgress.has(row.id)) {
-      worldSounds.at({ action: 'strike', material: row.hitKind, gain: 0.62 }, row, row.spaceId);
+      if (!isLocalOwner || !localProjectiles.managesServerProjectile(row.id)) {
+        worldSounds.at({ action: 'strike', material: row.hitKind, gain: 0.62 }, row, row.spaceId);
+      }
       projectileHitProgress.set(row.id, Math.max(
         0,
         Math.min(1, Number(authorityTick - row.spawnedTick) / flightTicks),
@@ -3488,6 +3495,7 @@ function update(): void {
     projectileBuffers.set(row.id, buffer);
   });
   network.drainDeletedProjectileIds((id) => {
+    localProjectiles.deleteServerProjectile(id);
     projectileBuffers.delete(id);
     projectileDisplay.delete(id);
     projectileFlightTicks.delete(id);
@@ -3557,18 +3565,6 @@ function update(): void {
   for (const [id, buffer] of projectileBuffers) {
     const sample = buffer.sample(renderTick);
     if (sample !== null) projectileDisplay.set(id, sample);
-  }
-  if (pendingBowProjectile !== null) {
-    const pending = pendingBowProjectile;
-    const authoritativeShotArrived = [...snapshot.projectiles].some((projectile) => (
-      projectile.owner.toHexString() === snapshot.identityHex
-      && !pending.ownerProjectileIdsAtRelease.has(projectile.id)
-      && projectile.spawnedTick >= pending.releasedAtAuthorityTick
-    ));
-    if (authoritativeShotArrived
-      || sampleLocalProjectilePrediction(pending, performance.now()) === null) {
-      pendingBowProjectile = null;
-    }
   }
   if (networkDirty) {
     networkDirty = false;
@@ -6266,7 +6262,11 @@ function renderFrame(alpha = 1): void {
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
     cropCalendarOffsetForSnapshot, cropGreenhouseProtectedForSnapshot, liveItemContentDefinition, projectileDisplay, projectileFlightTicks,
-    projectileHitProgress, renderTickClock, pendingBowProjectile, projectileCollision, animatedOpenChestId,
+    projectileHitProgress, renderTickClock, localProjectiles,
+    onLocalProjectileHit: (hit: import('./local-projectile-flight.js').LocalProjectileHitEvent) => {
+      worldSounds.at({ action: 'strike', material: hit.hitKind, gain: 0.62 }, hit, hit.spaceId);
+    },
+    projectileCollision, animatedOpenChestId,
     closingChestId, chestAnimationStartedAtMs, clientProcessorRuntime, npcDisplay, previousNpcDisplay, renderStarted,
     npcHitFeedback, NPC_HIT_HOP_MS, reducedMotionPreference, questMarkerForNpc, targetableFromVisualBounds,
     wildlifeProfile, NPC_HIT_FLASH_MS, remoteDisplay, previousRemoteDisplay,
@@ -8058,12 +8058,11 @@ function releaseBowShot(): void {
         ),
         releasedAtAuthorityTick: latestSnapshot.clock?.authorityTick ?? 0n,
       } satisfies PendingBowProjectile;
-  pendingBowProjectile = candidate;
   if (startPromise === null) {
-    pendingBowProjectile = null;
     setToast('Bow draw was not ready', 'failure', 90);
     return;
   }
+  if (candidate !== null) localProjectiles.start(candidate);
   optimisticVigourCenti = Math.max(0, startingVigour - resolvedBowChargeCostCenti(chargeMs));
   const actionPresentationToken = startPredictedAction('ranged_weapon', 450);
   audio.emit({ action: 'swing', kind: 'bow' });
@@ -8071,7 +8070,7 @@ function releaseBowShot(): void {
     startPromise.then(async () => await network.useSelected('aimed_use', {
       phase: 'fire', aimX, aimY, chargeMs,
     })).catch((error: unknown) => {
-      if (pendingBowProjectile?.token === token) pendingBowProjectile = null;
+      localProjectiles.reject(token);
       throw error;
     }).finally(() => { optimisticVigourCenti = null; }),
     `${selectedAmmunitionLabel()} loosed`,
@@ -8167,7 +8166,7 @@ function clearConnectionInput(): void {
   worldTouchInput.reset();
   // A stale charge must never be replayed against a replacement connection.
   clearBowChargePresentation();
-  pendingBowProjectile = null;
+  localProjectiles.clear();
   lastDirection = 'idle';
   lastSprinting = false;
   lastLow = false;
