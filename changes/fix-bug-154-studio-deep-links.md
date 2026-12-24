@@ -1,0 +1,1 @@
+- Direct links and page reloads on Studio Operate and Observe tools now wait for the account role and open the requested tool instead of falling back to the Map Editor.
