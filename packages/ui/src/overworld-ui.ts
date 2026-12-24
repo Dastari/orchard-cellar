@@ -260,6 +260,11 @@ export function hasEquippedWatch(
     && runtimeItemDefinition(registry, slot.itemKind)?.tags.includes('gear.ring') === true);
 }
 
+/** Time, date and season stand on the screen for the wearer of a watch, and for everyone in a room with a clock. */
+export function timeIsShown(model: Pick<OverworldUiModel, 'inventory' | 'contentRegistry' | 'clockInRoom'>): boolean {
+  return model.clockInRoom === true || hasEquippedWatch(model.inventory, model.contentRegistry);
+}
+
 export function watchStatusLabel(
   timeLabel: string,
   dateLabel: string,
@@ -343,6 +348,8 @@ export interface OverworldUiModel {
   readonly timeLabel: string;
   readonly timeFraction: number;
   readonly moonPhase?: MoonPhase;
+  /** A clock hangs or stands in the room the player is in. */
+  readonly clockInRoom?: boolean;
   readonly moonIlluminationPerMille?: number;
   readonly raining: boolean;
   readonly weatherMode: WeatherMode;
@@ -1347,7 +1354,7 @@ export class OverworldUi {
       sessionKey: model.interactionSessionKey ?? String(model.connected),
       zone: { title: model.dangerNotice ? 'Cinderwake' : model.zoneName ?? 'Orchard', onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
-        ...(hasEquippedWatch(model.inventory, model.contentRegistry) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
+        ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
       },
       minimapTrackingEnabled: model.minimapTrackingEnabled === true, trackedQuestCount: model.trackedQuestCount,
@@ -2496,7 +2503,7 @@ export class OverworldUi {
     this.spellHand.update(model.spells ?? []);
     this.itemSlotContent = this.itemContainerContent();
     if (this.watchStatusOutput !== null) {
-      const watchStatus = hasEquippedWatch(model.inventory, model.contentRegistry)
+      const watchStatus = timeIsShown(model)
         ? watchStatusLabel(model.timeLabel, model.dateLabel, model.moonPhase)
         : '';
       const skillAction = model.touchControls ? 'Tap the notice to open Skills.' : 'Press K to open that skill tree.';
@@ -3229,7 +3236,7 @@ export class OverworldUi {
   private drawCachedStatus(context: CanvasRenderingContext2D): void {
     if (!this.hudCacheEnabled) { this.drawStatus(context); return; }
     this.beginHudKey(this.statusCache).add(this.zoneCollapsed).add(this.model.zoneName).add(this.model.dangerNotice)
-      .add(this.model.moonPhase).add(hasEquippedWatch(this.model.inventory, this.model.contentRegistry))
+      .add(this.model.moonPhase).add(timeIsShown(this.model))
       .add(this.model.timeLabel).add(this.model.dateLabel)
       .asset(this.skin.banner).asset(this.skin.bookTab).asset(this.skin.moonPhase).asset(this.skin.button)
       .rect(this.layout.status).rect(this.layout.watchStatus).rect(this.layout.moonPhase).rect(this.layout.collapsedZoneTab);
@@ -3289,7 +3296,7 @@ export class OverworldUi {
     if (this.model.moonPhase !== undefined) {
       drawUiSkinAsset(context, this.skin.moonPhase, this.layout.moonPhase, this.model.moonPhase);
     }
-    if (hasEquippedWatch(this.model.inventory, this.model.contentRegistry)) this.drawWatchStatus(context);
+    if (timeIsShown(this.model)) this.drawWatchStatus(context);
   }
 
   private drawWatchStatus(context: CanvasRenderingContext2D): void {
@@ -3931,7 +3938,7 @@ export class OverworldUi {
         if (this.model.dangerNotice) return `${hearthDangerStatusDescription(this.model.dangerNotice)} / ${this.zoneCollapsed ? 'expand' : 'collapse'} zone`;
         if (this.zoneCollapsed) return 'Expand zone name';
       }
-      if (!this.zoneCollapsed && hasEquippedWatch(this.model.inventory, this.model.contentRegistry)
+      if (!this.zoneCollapsed && timeIsShown(this.model)
         && containsPoint(this.layout.watchStatus, this.pointer)) {
         return watchStatusLabel(this.model.timeLabel, this.model.dateLabel, this.model.moonPhase);
       }
