@@ -1240,6 +1240,7 @@ export const OwnSceneRecord = __t.object("OwnSceneRecord", {
   step: __t.u32(),
   stepTick: __t.u64(),
   dueTick: __t.option(__t.u64()),
+  tries: __t.bool(),
   shown: __t.string(),
 });
 export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
@@ -2064,6 +2065,17 @@ export type RuntimeContentDefinition = __Infer<typeof RuntimeContentDefinition>;
 
 export const RuntimeContentDefinitions = __t.object("RuntimeContentDefinitions", {});
 export type RuntimeContentDefinitions = __Infer<typeof RuntimeContentDefinitions>;
+
+export const SceneTrial = __t.object("SceneTrial", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  facing: __t.string(),
+  scene: __t.string(),
+  startedTick: __t.u64(),
+});
+export type SceneTrial = __Infer<typeof SceneTrial>;
 
 export const SessionChatNotice = __t.object("SessionChatNotice", {
   id: __t.u64(),

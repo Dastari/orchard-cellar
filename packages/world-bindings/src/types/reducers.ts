@@ -231,6 +231,7 @@ import ToggleHomesteadGateReducer from "../toggle_homestead_gate_reducer";
 import TouchLodestoneReducer from "../touch_lodestone_reducer";
 import TravelHearthFerryReducer from "../travel_hearth_ferry_reducer";
 import TravelLandReadyReducer from "../travel_land_ready_reducer";
+import TrySceneReducer from "../try_scene_reducer";
 import UnlockHearthLegendaryRecipeReducer from "../unlock_hearth_legendary_recipe_reducer";
 import UsePortalReducer from "../use_portal_reducer";
 import UseSelectedReducer from "../use_selected_reducer";
@@ -461,6 +462,7 @@ export type ToggleHomesteadGateParams = __Infer<typeof ToggleHomesteadGateReduce
 export type TouchLodestoneParams = __Infer<typeof TouchLodestoneReducer>;
 export type TravelHearthFerryParams = __Infer<typeof TravelHearthFerryReducer>;
 export type TravelLandReadyParams = __Infer<typeof TravelLandReadyReducer>;
+export type TrySceneParams = __Infer<typeof TrySceneReducer>;
 export type UnlockHearthLegendaryRecipeParams = __Infer<typeof UnlockHearthLegendaryRecipeReducer>;
 export type UsePortalParams = __Infer<typeof UsePortalReducer>;
 export type UseSelectedParams = __Infer<typeof UseSelectedReducer>;
