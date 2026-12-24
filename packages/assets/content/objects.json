@@ -4215,6 +4215,528 @@
     }
   },
   {
+    "id": "object:farmers_union_bales_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Straw Bale",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bales_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bales_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Straw Bales",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bales_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_barrel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Barrel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_barrel",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bed_cabbage",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trial Bed, Cabbage",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bed_cabbage",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bed_grey",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trial Bed, Grey",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bed_grey",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bed_vine",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trial Bed, Vine",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bed_vine",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bed_wheat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trial Bed, Wheat",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bed_wheat",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harvest Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bench",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_hall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Farmers' Union Hall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "building_farmers_union_hall",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          104
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2200,
+        "profile": "steady",
+        "offsetY": -19
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_long_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harvest Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_long_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_sacks_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Sacks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_sacks_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_sacks_5",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Sack Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_sacks_5",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_steelyard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Steelyard",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_steelyard",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1800,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_weighbridge",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Weighbridge",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_weighbridge",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:fence",
     "kind": "object",
     "schemaVersion": 1,

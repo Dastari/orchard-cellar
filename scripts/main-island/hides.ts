@@ -39,6 +39,7 @@ const chance = (x: number, y: number, salt: number): number => {
 export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] = [
   { minX: 413, minY: 430, maxX: 493, maxY: 498 },
   { minX: 453, minY: 375, maxX: 496, maxY: 420 },
+  { minX: 361, minY: 403, maxX: 394, maxY: 423 },
 ];
 const leftOut = (x: number, y: number): boolean => LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY);
 

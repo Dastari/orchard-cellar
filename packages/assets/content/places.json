@@ -14,6 +14,20 @@
     "shown": "always"
   },
   {
+    "id": "place:farmers_union",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Farmers' Union",
+    "words": "The long thatched hall at the crossroads, with its weighbridge and trial garden.",
+    "space": "space:island",
+    "at": {
+      "tileX": 374,
+      "tileY": 412
+    },
+    "radius": 12,
+    "shown": "always"
+  },
+  {
     "id": "place:fin_dock",
     "kind": "place",
     "schemaVersion": 1,

@@ -1,0 +1,1 @@
+- The Farmers' Union hall, weighbridge and trial garden now stand south-west of the Middle Stone on the main island, with lit windows and lanterns at night.

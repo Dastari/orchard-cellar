@@ -91,7 +91,9 @@ export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; 
   // The head of the moor wall.
   { minX: 451, minY: 334, maxX: 478, maxY: 352 },
   // The hill of the mage tower.
-  { minX: 453, minY: 375, maxX: 496, maxY: 420 }];
+  { minX: 453, minY: 375, maxX: 496, maxY: 420 },
+  // The Farmers' Union hall, weighbridge and trial garden.
+  { minX: 361, minY: 403, maxX: 394, maxY: 423 }];
 const leftOut = (x: number, y: number): boolean => LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY);
 const ROOM = { road: 4.5, open: 3.4, path: 2.6, thin: .9 } as const, TENT_ROOM = 9, ROW_ROOM = 4, PLACE_ROOM = 7, BUILT_ROOM = 2, STONE_ROOM = 1, HERD_ROOM = 4, SHORE = 2;
 /** Animals that keep together around their home. */
