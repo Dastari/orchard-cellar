@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, type CellPart, type SurvivalBiome } from '@orchard/sim';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { LAND_PAINTER_VERSION, landSquareKey } from '@orchard/terrain-painter';
+import { LAND_PAINTER_VERSION, SEA_CLIMATES, landSquareKey } from '@orchard/terrain-painter';
 import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, groundTiles, paintGround, type GroundSquare } from './ground-pictures.js';
 import { assertLooksWanted, islandsWithNewLook, landIsKnown, landTiles } from './land-tiles.js';
 import { mapRefusalWords } from './refusal-words.js';
+import { seaSquareReader } from './sea-pictures.js';
 import { wallPainter, wallSquareReader, wallSquares, type WallTerrain } from './wall-pictures.js';
 
 const WIDE = 160, HIGH = 64, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome);
@@ -95,6 +96,13 @@ describe('lands that are painted on a map', () => {
     expect(fitGroundPictures(terrain, groundSquares(islands()).map(painted), true).stale.every(({ squareX }) => squareX < 5)).toBe(true);
     const older = groundSquares(terrain).map(square => square.lands ? { ...painted(square), version: 1, key: landSquareKey(square.lands, 1)! } : painted(square));
     const kept = fitGroundPictures(terrain, older, true); expect(kept.stale).toEqual([]); expect(kept.older).toHaveLength(16);
+  });
+
+  it('tells the sea which land it washes', () => {
+    const climates = (terrain: WallTerrain, squareX: number): ReadonlySet<string> => { const { input } = seaSquareReader(terrain, true)(squareX, 1)!, found = new Set<string>(); box(squareX * 16, 16, squareX * 16 + 16, 32, (x, y) => { const one = input.climate?.(x, y); if (one) found.add(String(one)); }); return found; };
+    const [plain, cold] = [islands(), snowy()]; expect([...climates(cold, 3)]).not.toEqual([...climates(plain, 3)]);
+    expect([...climates(cold, 3)].every(shares => Number(shares.split(',')[SEA_CLIMATES.indexOf('cold')]) > 0)).toBe(true);
+    expect([...climates(cold, 9)]).toEqual([...climates(plain, 9)]);
   });
 
   describe('the look of a whole island', () => {
