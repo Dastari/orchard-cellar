@@ -88,7 +88,7 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
       { kind: 'text', text: words, tone: warning ? 'warn' : 'muted' },
       ...(facts.message ? [{ kind: 'text' as const, text: facts.message, tone: 'warn' as const }] : []),
     ],
-    body: [{ kind: 'tiles', tiles: machines.offered.filter(({ kind, span }) => facts.cliffs || span?.kind !== 'cliff').map(({ kind, definition }) => {
+    body: [{ kind: 'tiles', tiles: machines.offered.filter(({ span }) => facts.cliffs || span?.kind !== 'cliff').map(({ kind, definition }) => {
       const tile = buildTile(WORKSHOP_MENU.part + kind, definition.displayName,
       cost(kind, machines), available, kind === part, art && ((context, { x, y }) => {
         context.save();
