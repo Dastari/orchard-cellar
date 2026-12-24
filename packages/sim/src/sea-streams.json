@@ -1,0 +1,6 @@
+[
+  { "id": "harbour_road", "name": "Harbour Road", "halfWidth": 8, "line": [[243, 512], [240, 470], [240, 420], [246, 360], [256, 318]] },
+  { "id": "north_road", "name": "North Road", "halfWidth": 8, "line": [[254, 290], [282, 274], [330, 264], [390, 260], [428, 261]] },
+  { "id": "cinder_road", "name": "Cinder Road", "halfWidth": 8, "line": [[462, 262], [510, 250], [560, 238], [612, 230]] },
+  { "id": "homeward_road", "name": "Homeward Road", "halfWidth": 9, "line": [[596, 196], [540, 208], [480, 224], [420, 228], [340, 230], [276, 242], [236, 268], [224, 310], [226, 356]] }
+]
