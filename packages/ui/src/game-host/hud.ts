@@ -138,6 +138,8 @@ const SMALL_FRAMES_WIDTH = 214, FRAMES_GAP = 4;
 const MAP_ZOOM = { least: 1, usual: 2, most: 4 } as const;
 /** From this height up there is room for the full round map beside the frames and the list of quests. */
 const FULL_MAP_HEIGHT = 300;
+/** The followed quests of a phone, and the room round the player they leave free: the name stands well above the head. */
+const QUESTS = { width: 170, least: 38, most: 96 } as const, PLAYER_ROOM = { side: 36, above: 100, below: 12 } as const;
 function scoped(node: UiElement): UiElement { node.setProps({ singlePointer: true }); return node; }
 const VITAL_MAXIMA = { health: 'maxHealth', mana: 'maxMana', vigour: 'maxVigour' } as const;
 function vitalLabel(kind: keyof typeof VITAL_MAXIMA, value: UiVitalValues, centi: boolean): string {
@@ -448,10 +450,28 @@ export class GameHud {
     const barY = Math.max(0, this.height - 6 - hudHotbarSize(this.width).height);
     return { x: this.width - width - 4, y: 40, width, height: Math.max(0, barY - 73 - 40) };
   }
-  /** Between the thumbs, and under the map where the lane reaches it. */
-  private touchQuests(map: UiRect): UiRect & { readonly room: number } {
-    const lane = this.compactCenter, width = Math.min(170, lane.width), x = lane.x + Math.floor((lane.width - width) / 2), y = x + width > map.x ? Math.max(100, map.y + map.height + 4) : 100;
-    const room = this.height - 6 - hudHotbarSize(this.width).height - (lane.width >= 200 ? 134 : 197) - y; return { x, y, width, height: Math.min(96, Math.max(38, room)), room };
+  private get thumbs(): readonly UiRect[] {
+    const { model } = this; if (model?.touchControls?.enabled !== true || this.compactTouchLayout) return [];
+    const pad = touchControlLayout(this.width, this.height, model.touchControls.preferences), radius = pad.joystickRadius + 8;
+    return [{ x: pad.joystickCenter.x - radius, y: pad.joystickCenter.y - radius, width: radius * 2, height: radius * 2 }, pad.blockButton, pad.dodgeButton, pad.interactButton, pad.jumpButton, pad.secondaryButton];
+  }
+  /** On touch the followed quests stand under the map. Where the thumbs leave no room there they stand between them,
+   * above or below the player: nothing covers the player. `fits` is false where neither place is free. */
+  private touchQuests(map: UiRect): UiRect & { readonly fits: boolean } {
+    const { width, height, thumbs } = this, wide = Math.min(QUESTS.width, width - 8), x = width - 4 - wide, y = map.y + map.height + 4;
+    const player = { x: width / 2 - PLAYER_ROOM.side, y: height / 2 - PLAYER_ROOM.above, width: PLAYER_ROOM.side * 2, height: PLAYER_ROOM.above + PLAYER_ROOM.below };
+    const over = (left: number, across: number) => (box: UiRect): boolean => box.x < left + across && left < box.x + box.width;
+    const floor = Math.min(...[...thumbs, player].filter(over(x, wide)).map(box => box.y - 4), this.height - 6 - hudHotbarSize(width).height - 134);
+    if (floor - y >= QUESTS.least) return { x, y, width: wide, height: Math.min(QUESTS.most, floor - y), fits: true };
+    const lane = this.compactCenter, across = Math.min(QUESTS.width, lane.width), left = lane.x + Math.floor((lane.width - across) / 2);
+    const bottom = height - 6 - hudHotbarSize(width).height - (lane.width >= 200 ? 134 : 197), count = this.model?.effects.length ?? 0;
+    const effects = { x: 4, y: 0, width: Math.min(uiStatusEffectsWidth(count), width - 140), height: 4 + UI_STATUS_EFFECTS_HEIGHT };
+    let from = 4, best = { y: 100, height: QUESTS.least as number, fits: false };
+    for (const box of [...[map, player, ...(count > 0 ? [effects] : [])].filter(over(left, across)).sort((a, b) => a.y - b.y), { y: bottom, height: 0 }]) {
+      const room = Math.min(box.y - 4, bottom) - from; if (room >= QUESTS.least && (!best.fits || room > best.height)) best = { y: from, height: Math.min(QUESTS.most, room), fits: true };
+      from = Math.max(from, box.y + box.height + 4);
+    }
+    return { x: left, width: across, ...best };
   }
   update(model: GameHudModel | null): void {
     if (model && model.ticksPerSecond !== 20) throw new Error('Game HUD expects the authoritative 20Hz clock');
@@ -500,9 +520,7 @@ export class GameHud {
     const shortcuts = this.shortcuts.filter(node => node.style.visible !== false);
     const purseWidth = Math.min(uiPurseWidth(model.inventory.balanceBronze), HUD_PURSE_MAX, Math.max(0, width - 16));
     const touch = model.touchControls?.enabled === true, lane = touch ? this.compactCenter : { x: 0, width };
-    const thumbLayout = touch && !this.compactTouchLayout ? touchControlLayout(width, height, model.touchControls?.preferences) : null;
-    const thumbs = thumbLayout ? [{ x: thumbLayout.joystickCenter.x - thumbLayout.joystickRadius - 8, y: thumbLayout.joystickCenter.y - thumbLayout.joystickRadius - 8, width: (thumbLayout.joystickRadius + 8) * 2, height: (thumbLayout.joystickRadius + 8) * 2 },
-      thumbLayout.blockButton, thumbLayout.dodgeButton, thumbLayout.interactButton, thumbLayout.jumpButton, thumbLayout.secondaryButton] : [];
+    const { thumbs } = this;
     // The switch stands right of the bar, for a character who knows spells.
     const switchWidth = touch ? UI_BAR_SWITCH.touchWidth : UI_BAR_SWITCH.width, beside = model.spellBars ? SWITCH_GAP + switchWidth : 0;
     // Touch play keeps the one-row hotbar when it fits in the lane between the thumb banks.
@@ -582,7 +600,7 @@ export class GameHud {
       place(this.effectViewport, { x: 4 - UI_STATUS_EFFECTS_EDGE, y: 4, width: Math.max(24, Math.min(effectsWide, width - 140)), height: UI_STATUS_EFFECTS_HEIGHT });
     }
     const open = uiRoundMapSize('small', this.roundMap!), openMap = { x: width - 4 - open.width, y: 4, ...open }, quests = this.touchQuests(openMap);
-    this.mapCrowded = thumbs.some(t => t.x < openMap.x + open.width && openMap.x < t.x + t.width && t.y < 8 + open.height) || (thumbs.length > 0 && (model.trackedQuestCount ?? 0) > 0 && quests.y > 100 && quests.room < 38);
+    this.mapCrowded = thumbs.some(t => t.x < openMap.x + open.width && openMap.x < t.x + t.width && t.y < 8 + open.height) || (thumbs.length > 0 && (model.trackedQuestCount ?? 0) > 0 && !quests.fits);
     this.map.fit(width - 4, 4, this.mapSize);
     // Below the effects, over the head of the player; on a phone between the pages and the thumbs.
     const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), touch && model.effects.length > 0 ? 4 + UI_STATUS_EFFECTS_HEIGHT + 4 : 0);

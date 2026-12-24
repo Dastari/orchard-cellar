@@ -311,6 +311,7 @@ export interface OverworldUiModel {
   readonly onlinePlayersVisible?: boolean;
   readonly trackedQuestCount?: number;
   readonly canManageHomestead?: boolean;
+  /** What the space is called; empty where it has no name, and then no flag is drawn. */
   readonly zoneName?: string;
   /** What the land under the player is called on the map; it stands instead of `zoneName`. */
   readonly landName?: string;
@@ -1375,7 +1376,7 @@ export class OverworldUi {
     hud.update(!model.connected ? null : {
       sessionKey: model.interactionSessionKey ?? String(model.connected),
       ...(model.arrival ? { arrival: model.arrival } : {}),
-      zone: { title: model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? 'Orchard'), onlineCount: model.playerCount,
+      zone: { title: model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
         ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
@@ -1575,7 +1576,8 @@ export class OverworldUi {
         drop: id => this.callbacks.abandonQuest(id),
       }, () => { this.openWindow = null; }, page => { this.openWindow = page; });
       this.helpBook = new HelpBook(art, () => { this.openWindow = 'system'; }, undefined, uiSlotArt({ artwork: () => this.ensureRetainedArtwork(),
-        contentRegistry: () => this.model.contentRegistry, iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) }));
+        contentRegistry: () => this.model.contentRegistry, iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) }),
+        () => this.model.contentRegistry?.definitions);
       for (const root of [this.questLog.root, this.helpBook.root]) {
         for (const { element } of root.entries()) if (element.id === 'game.quests' || element.id === 'game.help.frame') {
           element.setProps({ touchScroll: true, singlePointer: true });
@@ -3319,11 +3321,10 @@ export class OverworldUi {
     }
     if (this.model.dangerNotice) {
       this.zoneRibbon.drawStacked(context, this.model.landName ?? 'Cinderwake', hearthDangerStatusLabel(this.model.dangerNotice), this.layout.status);
-    } else this.zoneRibbon.drawSingle(
-      context,
-      fitLabel(this.model.landName ?? this.model.zoneName ?? 'Overworld', 21),
-      this.layout.status,
-    );
+    } else {
+      const name = this.model.landName ?? this.model.zoneName;
+      if (name) this.zoneRibbon.drawSingle(context, fitLabel(name, 21), this.layout.status);
+    }
     if (this.model.moonPhase !== undefined) {
       drawUiSkinAsset(context, this.skin.moonPhase, this.layout.moonPhase, this.model.moonPhase);
     }

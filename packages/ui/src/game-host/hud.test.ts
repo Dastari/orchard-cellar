@@ -46,6 +46,12 @@ describe('production shared HUD compositions', () => {
     }
     expect([0, 700, 3000, 4800].map(uiArrivalStrength)).toEqual([0, 1, 1, 0]);
   });
+  it('shows the name of the land under the map, and nothing where the land has none', () => {
+    const f = fixture(640, 360), shown = () => { f.host.roots.zoneMinimap.arrange(); return f.host.roots.zoneMinimap.entries().find(({ element }) => element.id === 'hud.zone' && element.visible)?.element; };
+    f.host.update({ ...model(), zone: { ...model().zone, title: 'Willowharbour' } }); expect(shown()!.label).toBe('Fold the map: Willowharbour');
+    const { height } = f.host.minimapBounds; f.host.update({ ...model(), zone: { ...model().zone, title: '' } }); expect(shown()).toBeUndefined(); expect(f.host.minimapBounds.height).toBe(height - 11);
+    f.host.update(model()); expect(shown()).toBeDefined();
+  });
   it('routes one selection command and displays only the supplied optimistic/authoritative selection, including rejection', () => {
     const f = fixture(), root = f.host.roots.hotbarVitals;
     f.click('hotbarVitals', 'game.hud.hotbar.slot.2'); expect(f.callbacks.selectHotbar).toHaveBeenCalledExactlyOnceWith(2);
@@ -414,6 +420,16 @@ describe('BUG-029 combined compact touch and HUD', () => {
    quest.update({width,height,anchorRect:f.host.minimapBounds,layoutRegion:f.host.questTrackerRegion,visible:f.host.questTrackerVisible,entries:[{id:'q0',title:'Boundary quest',complete:false,objectives:['Reach every line']}]});
    for(const thumb of thumbs)expect(intersects(quest.currentBounds,thumb)).toBe(false);
    expect(intersects(quest.currentBounds,f.host.minimapBounds),`${width}×${height} quest versus map`).toBe(false);
+  }}finally{quest.dispose();}
+ });
+ it.each([[844,390],[932,430],[667,375],[740,360],[390,844],[360,740]])('puts the followed quests of a phone under the map and never over the player at%s×%s', (width,height)=>{
+  const f=fixture(width,height),quest=new QuestTracker(art,vi.fn(),null);
+  try{for(const swapped of [false,true]){
+   f.host.update(touchModel(swapped,0));const map=f.host.minimapBounds,region=f.host.questTrackerRegion!;
+   expect(map.width).toBe(92);expect(region.y).toBe(map.y+map.height+4);expect(region.x+region.width).toBe(width-4);
+   quest.update({width,height,anchorRect:map,layoutRegion:region,visible:true,entries:[{id:'q0',title:'A quest',complete:false,objectives:['One','Two','Three']}]});
+   for(const thumb of (({blockButton,jumpButton,secondaryButton})=>[blockButton,jumpButton,secondaryButton])(touchControlLayout(width,height,{swapped,bottomOffset:0})))expect(intersects(quest.currentBounds,thumb)).toBe(false);
+   expect(intersects(quest.currentBounds,{x:width/2-20,y:height/2-100,width:40,height:112})).toBe(false);
   }}finally{quest.dispose();}
  });
  it('hands actual runtime keyboard ownership into STATUS/YOU and Escape back to the selected tab',()=>{
