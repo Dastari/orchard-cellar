@@ -6348,8 +6348,9 @@ function renderFrame(alpha = 1): void {
     }),
     ...(here?.title === undefined ? {} : { landName: here.title }),
     arrival: here?.arrival ?? null,
+    // Outdoors only the land has a name (`landName`); without one the flag stays away.
     zoneName: activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
-      ? 'Overworld'
+      ? ''
       : activeSpaceDefinition.rogueRoom !== undefined ? delvePlace(activeSpaceDefinition.rogueRoom.theme).name
       : activeSpaceDefinition.name
         .split('_')
