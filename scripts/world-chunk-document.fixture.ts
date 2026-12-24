@@ -74,7 +74,7 @@ export function authoredRoundTripRow(registry: ContentRegistry): LiveMapDocument
       layer: 'ground', enabled: true, quarterTurns: 0, flipX: false }],
     generatedSuppressions: [...base.generatedSuppressions, `resource-${first!.id}`],
     entityStates: [{ id: `resource:${second!.id}`, entityKind: 'resource', entityId: String(second!.id), baseState: { lit: false, variant: 'a' }, state: { lit: true, variant: 'b' } }],
-    resourcePlacements: [{ id: String(second!.id), originTileX: second!.tileX, originTileY: second!.tileY, tileX: movedX, tileY: second!.tileY },
+    resourcePlacements: [{ id: String(second!.id), originTileX: second!.tileX, originTileY: second!.tileY, tileX: movedX, tileY: second!.tileY, originKind: 'tree_oak', kind: 'tree_spruce' },
       { id: '999999999999', originTileX: 100, originTileY: 100, tileX: 101, tileY: 100 }] };
   // Published as hand-ordered JSON: the root order of the production document
   // (generatedSuppressions before landmarks), provenance keys reversed, and one
