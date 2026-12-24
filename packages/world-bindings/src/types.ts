@@ -303,6 +303,20 @@ export const ClientErrorReport = __t.object("ClientErrorReport", {
 });
 export type ClientErrorReport = __Infer<typeof ClientErrorReport>;
 
+export const ClimbingRope = __t.object("ClimbingRope", {
+  id: __t.u64(),
+  owner: __t.identity(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  tileX: __t.i16(),
+  tileY: __t.i16(),
+  direction: __t.string(),
+  steps: __t.u8(),
+  hungTick: __t.u64(),
+});
+export type ClimbingRope = __Infer<typeof ClimbingRope>;
+
 export const ConnectionAudit = __t.object("ConnectionAudit", {
   id: __t.u64(),
   connectionId: __t.connectionId(),

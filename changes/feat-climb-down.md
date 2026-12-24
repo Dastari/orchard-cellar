@@ -1,0 +1,1 @@
+- Everybody can climb down any wall, without harm: push against its edge for half a second. It takes a second for each step.

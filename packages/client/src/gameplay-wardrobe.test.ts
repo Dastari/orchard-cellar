@@ -21,7 +21,8 @@ it('dresses the owner from their own equipment and others only from what the wor
 it('shows the thing in the hand, and whether a light burns', () => {
   expect(dressedAppearance(snapshot, 'peer', stored, 'lantern', false).wardrobe.held).toEqual({ design: 'lantern_barn', lit: false });
   expect(dressedAppearance(snapshot, 'peer', stored, 'silver_axe').wardrobe.held).toEqual({ design: 'axe_felling', way: 'metal.silver/wood.ash/-/-', lit: true });
-  expect(dressedAppearance(snapshot, 'peer', stored, 'turnip').wardrobe.held).toBeUndefined();
+  expect(dressedAppearance(snapshot, 'peer', stored, 'turnip').wardrobe.held).toEqual({ thing: 'turnip' });
+  expect(dressedAppearance(snapshot, 'peer', stored).wardrobe.held).toBeUndefined();
 });
 it('has a look for every item that is worn or used in the hand, with a drawing of its own action', async () => {
   const { wardrobe } = await localWardrobe(), registry = bootstrapContentRegistry(), blank: string[] = [];
@@ -32,8 +33,10 @@ it('has a look for every item that is worn or used in the hand, with a drawing o
     const held = heldItemLook(kind), piece = wornItemLook(kind);
     if (held === undefined && (piece === undefined || wardrobe!.pieces[piece[1].piece]?.slot !== piece[0])) { blank.push(kind); continue; }
     if (held === undefined) continue;
-    const groups = wardrobe!.sheets.get(wardrobe!.held[held.design]!.sheet)!.groups;
-    if (equip.avatarAction) for (const face of ['down', 'right', 'up']) expect(groups.has(`${equip.avatarAction}_${face}`), `${kind} ${equip.avatarAction}_${face}`).toBe(true);
+    const design = wardrobe!.held[held.design]!, { groups } = wardrobe!.sheets.get(design.sheet)!;
+    // A bow has frames of its own for the shot, and a sling is thrown.
+    const action = equip.avatarAction === 'ranged_weapon' ? design.carry === 'sling' ? 'idle_cast' : 'idle_bow' : equip.avatarAction;
+    if (action) for (const face of ['down', 'right', 'up']) expect(groups.has(`${action}_${face}`), `${kind} ${action}_${face}`).toBe(true);
   }
   expect(blank).toEqual([]);
 });

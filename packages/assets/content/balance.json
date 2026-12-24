@@ -88,6 +88,42 @@
     }
   },
   {
+    "id": "balance:climb_dexterity_per_thrown_step",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 5,
+    "unit": "count",
+    "description": "Points of Dexterity that throw a rope or a hook one step up a wall."
+  },
+  {
+    "id": "balance:climb_highest_throw",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 8,
+    "unit": "count",
+    "description": "Most steps anybody throws a rope up a wall from its foot."
+  },
+  {
+    "id": "balance:climb_hunger_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 2,
+    "unit": "count",
+    "description": "Hunger for climbing up, in hundredths of the Vigour it takes. Running takes 2 as well; 0 for none."
+  },
+  {
+    "id": "balance:climb_vigour_per_step",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 35,
+    "unit": "count",
+    "description": "Vigour for each step climbed up a wall with Dexterity and Constitution at 10. Twice as much of either halves it."
+  },
+  {
     "id": "balance:residence_construction_v1",
     "kind": "balance",
     "schemaVersion": 1,

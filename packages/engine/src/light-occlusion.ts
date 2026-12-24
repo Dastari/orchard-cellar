@@ -47,7 +47,7 @@ export interface LightTrunkOccluder {
    * Producers should supply the same projected depth/plane/tie as their draw.
    * Older producers retain stable foot ordering until migrated. */
   readonly painterOrder?: Pick<WorldDepthItem,
-    'footY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase'>;
+    'footY' | 'mapY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase'>;
   /** Horizontal ground-contact point. Defaults to the collision footprint
    * centre, but authored sprites should provide their painter anchor. */
   readonly footX?: number;

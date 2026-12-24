@@ -1,0 +1,63 @@
+{
+  "name": "icon_climbing_rope",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000.......",
+        "..00077020......",
+        ".02207a0350.....",
+        ".02020770030....",
+        "0222500035350...",
+        "020200.003540...",
+        "05020.0004040...",
+        "05020.022044011.",
+        "0233300322040161",
+        ".03033433220.161",
+        ".033000033a11161",
+        "..00444441688161",
+        "....00000.168811",
+        "......111111681.",
+        ".......1999911..",
+        "........11111..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2a1a1c",
+    "1": "#10111e",
+    "2": "#f8e6ae",
+    "3": "#c8a154",
+    "4": "#a37b38",
+    "5": "#7a5628",
+    "6": "#535968",
+    "7": "#e4c67c",
+    "8": "#dfe2de",
+    "9": "#363a48",
+    "a": "#50361f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_climbing_rope.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_climbing_rope.hd2.png",
+  "tags": [
+    "ui.icon",
+    "item.tool",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

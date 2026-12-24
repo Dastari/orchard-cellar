@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 821,
+    "bootstrapItemCount": 822,
     "lifecycleRevision": 30,
     "lifecycleBundleSha256": "20dae53f687df3bcc95906af74ecbba8decbad138e14544d8f2f8747da928bc6",
     "authoredCallbackCount": 235,
-    "inertItemCount": 231,
+    "inertItemCount": 232,
     "dataGraphItemCount": 169,
     "transactionItemCount": 186
   },
@@ -278,6 +278,15 @@
       "reason": "Used to craft a Field Map. The compass has no independent action.",
       "itemIds": [
         "item:compass"
+      ]
+    },
+    {
+      "classification": "world_action_tool",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Hung on a wall and taken back by the world's own actions hangClimbingRope and takeClimbingRope, which move it between the bag and the wall.",
+      "itemIds": [
+        "item:climbing_rope"
       ]
     },
     {
