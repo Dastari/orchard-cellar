@@ -854,6 +854,7 @@ import {
   CHAT_CHANNEL_HISTORY_LIMIT,
   CHAT_SEND_COOLDOWN_MICROS,
   DEFAULT_MESSAGE_OF_DAY,
+  messageOfDayToday,
   GENERAL_CHAT_CHANNEL_ID,
   GENERAL_CHAT_CHANNEL_SLUG,
   SESSION_CHAT_NOTICE_LIMIT,
@@ -14858,6 +14859,8 @@ function prepareConnection(ctx: WorldReducerContext, waiting: boolean): void {
       updatedAt: ctx.timestamp,
       updatedBy: ctx.databaseIdentity,
     });
+  } else if (messageOfDayToday(motd.body) !== motd.body) {
+    motd = ctx.db.world_motd.id.update({ ...motd, body: messageOfDayToday(motd.body), updatedAt: ctx.timestamp });
   }
   ctx.db.connection_notice.insert({
     connectionId: ctx.connectionId,

@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import type { PwaUpdateStatus } from '@orchard/ui';
 
 export { pwaUpdateLabel, type PwaUpdateStatus } from '@orchard/ui';
@@ -122,7 +123,7 @@ export class PwaClient {
           location.reload();
           return;
         }
-        // Another open Orchard window may have activated the worker. Do not
+        // Another open window of the game may have activated the worker. Do not
         // reload this live session without consent; offer the same refresh UI.
         if (controllerAtStart !== null) {
           this.activatedUpdate = true;
@@ -199,8 +200,8 @@ export class PwaClient {
     this.updateStatus = status;
     const announcement = document.querySelector<HTMLElement>('#pwa-update-status');
     if (announcement !== null) announcement.textContent = status === 'available'
-      ? 'A new Orchard and Cellar version is ready. Refresh now or continue this session.'
-      : status === 'updating' ? 'Updating Orchard and Cellar.' : '';
+      ? `A new version of ${GAME_NAME} is ready. Refresh now or continue this session.`
+      : status === 'updating' ? `Updating ${GAME_NAME}.` : '';
     for (const listener of this.listeners) listener(status);
   }
 }

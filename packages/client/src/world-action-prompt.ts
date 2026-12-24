@@ -14,6 +14,9 @@ export function worldActionPrompt(nearby: string | null, contextual: string | nu
   return secondary === '' || secondary === primary ? primary : `${primary}  ${secondary}`;
 }
 
+/** Climbing is done by walking, not by a key: its hint stands on a line of its own and hides nothing, nor does anything within reach hide it. */
+export const withWallHint = (prompt: string | null, hint: string | null): string | null => prompt === null || hint === null ? prompt ?? hint : `${prompt}\n${hint}`;
+
 const keyboardBuild = {
   enter: 'Build mode — pick from the palette, then click a tile',
   furnish: 'Furnish — choose an item, then click floor, wall or tabletop',

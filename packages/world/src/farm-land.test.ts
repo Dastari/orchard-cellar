@@ -125,5 +125,5 @@ describe('the ways in and out', () => {
     expect(plans).toContain('publishedFarmSource(ctx.db.world_chunk_shadow');
     expect(between('function foundFarmAt(', 'function establishHomesteadAt(')).toContain('= planFarmAt(ctx, position, tileX, tileY)');
   });
-  it('is not open yet', () => { expect(FARM_LAND_OPEN).toBe(false); });
+  it('is open', () => { expect(FARM_LAND_OPEN).toBe(true); });
 });

@@ -190,8 +190,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], illustrations: [{ itemKind: 'barrel', caption: 'Preserving barrel: load a supported batch, start it, then collect the result.' }] },
   { title: 'Building and homesteads', entries: [
     'Buy a homestead deed from {first:npc:marlow}. Each farmer can claim one; deeds cannot be dropped or sold.',
-    'On the overworld, select the homestead deed, aim at a clear grass site and press F. A white footprint is valid; red means the site is blocked.',
-    'The deed is used only when founding succeeds. Enter through your homestead marker and use its exit to return.',
+    'On the island, select the homestead deed and aim at the land you want. The deed shows its outline and says what the land gives, or why no farm can lie there. Press F to found it.',
+    'The deed is used only when founding succeeds. Your farm is that piece of land, with its cliffs, water and trees. Everybody can still walk over it on the island.',
+    'Stand on the land of a farm and press E to enter it. Walk out over any side of the farm to be back where you came from. A farm with a fence and a gate is entered at its tent and left through the gate.',
+    'A cliff on your farm needs a stair. Choose the Wooden Stair or the Stone Stair where you choose fences, and point at the foot of the cliff. Taking a stair down gives all material back.',
     'Select a placeable from your pack, aim at a valid highlighted tile and press F. Buildings and stations need room and suitable ground.',
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',

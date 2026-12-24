@@ -1,0 +1,1 @@
+- **Ropes and strength:** the hint at a wall that says how high it is and whether you would tire shows also when something else lies within reach, such as your own rope. Where a rope hangs already, you are not asked to throw another one.
