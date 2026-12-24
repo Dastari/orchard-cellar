@@ -249,6 +249,25 @@
     ]
   },
   {
+    "id": "item:apprentice_bookbinders_press",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Apprentice's Bookbinding Press",
+    "icon": {
+      "asset": "prop_apprentice_bookbinders_press"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.bookbinding"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
     "id": "item:arcane_essence",
     "kind": "item",
     "schemaVersion": 1,

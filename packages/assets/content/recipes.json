@@ -104,6 +104,31 @@
     ]
   },
   {
+    "id": "recipe:apprentice_bookbinders_press",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:apprentice_bookbinders_press",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:string",
+        "item:plank",
+        "item:string"
+      ],
+      [
+        "item:plank",
+        "item:wood",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:arming_sword",
     "kind": "recipe",
     "schemaVersion": 1,

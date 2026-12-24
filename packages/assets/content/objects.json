@@ -70,6 +70,8 @@
     "components": {
       "identity": {
         "tags": [
+          "item.placeable",
+          "item.crafted",
           "station.bookbinding"
         ]
       },
@@ -85,8 +87,21 @@
             15
           ]
         ],
-        "blocksMovement": false,
+        "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:apprentice_bookbinders_press",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
       },
       "interactions": [
         {

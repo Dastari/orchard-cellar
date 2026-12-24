@@ -234,7 +234,7 @@ async function writeApprenticePressProp(): Promise<void> {
       frames: { base: [grids[0]] },
       frameKinds: { base: 'state' },
       tags: ['station.bookbinding', 'source.orchard_original'],
-      placement: { layer: 'object', builderAvailable: true, blocksMovement: false },
+      placement: { layer: 'object', builderAvailable: true, blocksMovement: true },
       sourcePalette,
       sourcePaletteMode: 'exact',
       approved: true,
