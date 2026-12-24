@@ -7,6 +7,8 @@ export const GEOLOGY = 'tile_cf_cinder_geology', CLIFF = 'tile_cf_cinder_escarpm
 export type Tile = readonly [number, number];
 export type Kind = 'sea' | 'ash' | 'lava' | 'other';
 export interface Laid { readonly objectId: string; readonly asset: string; readonly frame: number; readonly visual: string; readonly object: boolean }
+/** Dressed stone or the basalt quay of the harbour: the edge of the land is part of it, so no natural coast belongs there. */
+export const isQuay = (asset: string): boolean => asset.startsWith('tile_cf_quay') || asset.startsWith('prop_cinder_harbour_');
 export const key = (x: number, y: number): string => `${x},${y}`;
 export const tileOf = (at: string): Tile => at.split(',').map(Number) as unknown as Tile;
 export const inIsland = (x: number, y: number): boolean => x >= ISLAND.minX && x <= ISLAND.maxX && y >= ISLAND.minY && y <= ISLAND.maxY;

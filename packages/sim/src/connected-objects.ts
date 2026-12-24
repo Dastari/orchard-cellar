@@ -13,7 +13,7 @@ import type { MapPrefabDocumentV2 } from './map-prefab.js';
 
 export type ConnectedObjectFamily = string;
 export const MANUAL_OBJECT_CONNECTION_TAG = 'studio.connection.manual';
-const bootstrapCatalogue = parseRuleCatalogue({schemaVersion:1,families:tilesetsJson.flatMap(t => t.ruleCatalogue?.families ?? [])});
+const bootstrapCatalogue = parseRuleCatalogue({schemaVersion:1,families:tilesetsJson.flatMap<unknown>(t => t.ruleCatalogue?.families ?? [])});
 const catalogueCache = new WeakMap<ReadonlyMap<string, TilesetContentDefinition>, RuleCatalogue>();
 /** Legacy content without an envelope uses the committed compatibility catalogue.
  * An explicit empty catalogue is authoritative and disables joins. */
@@ -113,6 +113,7 @@ export const CONNECTED_OBJECT_LABELS: Readonly<Record<ConnectedObjectFamily,stri
  old_stone_wall:'Old stone wall, 6 steps high',old_stone_wall_ivy:'Old stone wall with ivy',old_stone_wall_buttress:'Old stone wall with a buttress',
  old_stone_wall_pier:'Old stone wall pier',old_stone_wall_pier_lamp:'Old stone wall pier with a lamp',
  old_stone_low_wall:'Low old stone wall, 2 steps high',old_stone_low_wall_pier:'Low old stone wall pier',
+ harbour_jetty:'Charred jetty',harbour_jetty_along:'Charred jetty, boards across the way',
 };
 
 /** Canonical palette entries have semantic one-cell geometry, independent of

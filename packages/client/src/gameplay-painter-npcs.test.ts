@@ -1,4 +1,5 @@
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, ImageData } from '@napi-rs/canvas';
+import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
 import { residentPillow, warmResidentSheets } from './gameplay-residents.js';
 import { activeHearthInteriors, bootstrapContentRegistry, bootstrapContentRows, buildContentRegistry, FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
@@ -133,8 +134,10 @@ describe('authored NPC painter authority', () => {
   });
 
   it('keeps Mara in the merchant depth queue with her authored target and name', async () => {
-    await warmResidentSheets();
+    vi.stubGlobal('fetch', await wardrobeFetch());
+    vi.stubGlobal('ImageData', ImageData);
     vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+    await warmResidentSheets();
     try {
       const npc = { ...worldNpc(), id: 999991n, kind: 'willow_innkeeper', displayName: 'Mara', wanderDirection: 'idle' };
       const result = renderNpc(bootstrapContentRegistry(), {}, { npc });
@@ -148,8 +151,10 @@ describe('authored NPC painter authority', () => {
   });
 
   it('tucks a sleeping resident into the bed behind them and only lies them down elsewhere', async () => {
-    await warmResidentSheets();
+    vi.stubGlobal('fetch', await wardrobeFetch());
+    vi.stubGlobal('ImageData', ImageData);
     vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+    await warmResidentSheets();
     try {
       const registry = bootstrapContentRegistry();
       const interior = activeHearthInteriors(registry).find(room => room.furniture.some(item => item.kind.endsWith('_bed')))!;
