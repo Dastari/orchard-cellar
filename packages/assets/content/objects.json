@@ -20453,6 +20453,102 @@
     }
   },
   {
+    "id": "object:house_old_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wall Lamp of a Dark House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_house_old_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -17
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:house_pale_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wall Lamp of a Pale House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_house_pale_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -17
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_boundary_stone_1",
     "kind": "object",
     "schemaVersion": 1,
