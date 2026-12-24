@@ -1,8 +1,9 @@
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,it,expect} from 'vitest';
-import {cellarLadderApproachClear,cellarLadderPortal,hearthLobbyPortalApproachClear,TILE_SIZE_FIXED,
-  type CollisionMap} from '@orchard/sim';
+import {cellarLadderApproachClear,cellarLadderPortal,cellarPlayableTile,CELLAR_ENTRY_TILE,CELLAR_EXIT_TILE,
+  hearthLobbyPortalApproachClear,movePlayer,PLAYER_HITBOX_FOOT_OFFSET,RESIDENCE_TRAPDOOR_TILE,residencePlayableTile,
+  TILE_SIZE_FIXED,type CollisionMap,type PlayerState} from '@orchard/sim';
 
 const source=ts.createSourceFile('overworld-main.ts',readFileSync(new URL('./overworld-main.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 const declaration=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='targetPortal');
@@ -33,17 +34,54 @@ describe('lobby portal prompt parity',()=>{
     f.position.x=11.5*f.unit;f.position.y=10.5*f.unit;f.collision.elevations[10*32+11]=1;
     expect(f.target()).toBeNull();
   });
-  it('prompts the cellar ladder only at the foot tile with the ladder faced',()=>{
+  it('prompts the cellar ladder at the foot and pressed against the wall when facing north, and prompts the trapdoor across its approach',()=>{
     const f=fixture();f.portal.toSpace=1;f.portal.kind='cellar_exit:toby';
     f.position.x=10.5*f.unit;f.position.y=11.5*f.unit;expect(f.target()).toBe(f.portal);
     for(const facing of ['down','left','right','upLeft','upRight','idle']){
       f.position.facing=facing;expect(f.target()).toBeNull();
     }
     f.position.facing='up';
-    f.position.y=10.5*f.unit;expect(f.target()).toBeNull();
+    // Pressed against the north wall under the ladder (BUG-217): anchor lies on fromTileY + 0.75.
+    f.position.y=10.75*f.unit;expect(f.target()).toBe(f.portal);
+    f.position.y=10.5*f.unit;expect(f.target()).toBe(f.portal);
+    f.position.y=9.5*f.unit;expect(f.target()).toBeNull();
     f.position.y=12.5*f.unit;expect(f.target()).toBeNull();
     f.position.y=11.5*f.unit;f.position.x=11.5*f.unit;expect(f.target()).toBeNull();
     f.position.x=9.5*f.unit;expect(f.target()).toBeNull();
+    f.position.y=10.75*f.unit;f.position.x=11.5*f.unit;expect(f.target()).toBeNull();
+    f.position.x=9.5*f.unit;expect(f.target()).toBeNull();
+
+    // Real movement against the cellar north wall keeps the prompt active until stopped.
+    f.portal.fromTileX=CELLAR_EXIT_TILE.tileX;f.portal.fromTileY=CELLAR_EXIT_TILE.tileY;
+    const originX=CELLAR_EXIT_TILE.tileX-4,originY=CELLAR_EXIT_TILE.tileY-4,size=12;
+    const cellarBlocked=new Uint8Array(size*size);
+    for(let y=0;y<size;y+=1)for(let x=0;x<size;x+=1)cellarBlocked[y*size+x]=cellarPlayableTile(originX+x,originY+y)?0:1;
+    const cellarMap:CollisionMap={width:size,height:size,originX,originY,blocked:cellarBlocked};
+    let climber:PlayerState={position:{x:CELLAR_ENTRY_TILE.tileX*f.unit+f.unit/2,y:CELLAR_ENTRY_TILE.tileY*f.unit+f.unit/2+PLAYER_HITBOX_FOOT_OFFSET},facing:'up',moving:true,location:'estate'};
+    for(let step=0;step<80;step+=1){
+      const prevY=climber.position.y;
+      climber=movePlayer(climber,'up',cellarMap);
+      f.position.x=climber.position.x;f.position.y=climber.position.y;f.position.facing=climber.facing;
+      expect(f.target()).toBe(f.portal);
+      if(climber.position.y===prevY)break;
+    }
+    expect(f.position.y).toBe(CELLAR_EXIT_TILE.tileY*f.unit+192);
+
+    // Same walk check for the way down through the residence trapdoor.
+    f.portal.kind='cellar_enter:toby';
+    f.portal.fromTileX=RESIDENCE_TRAPDOOR_TILE.tileX;f.portal.fromTileY=RESIDENCE_TRAPDOOR_TILE.tileY;
+    const resBlocked=new Uint8Array(16*16);
+    for(let y=0;y<16;y+=1)for(let x=0;x<16;x+=1)resBlocked[y*16+x]=residencePlayableTile(x,y,0)?0:1;
+    const resMap:CollisionMap={width:16,height:16,blocked:resBlocked};
+    let visitor:PlayerState={position:{x:RESIDENCE_TRAPDOOR_TILE.tileX*f.unit+f.unit/2,y:(RESIDENCE_TRAPDOOR_TILE.tileY+1)*f.unit+f.unit/2+PLAYER_HITBOX_FOOT_OFFSET},facing:'up',moving:true,location:'estate'};
+    f.position.x=visitor.position.x;f.position.y=visitor.position.y;f.position.facing=visitor.facing;
+    expect(f.target()).toBe(f.portal);
+    for(let step=0;step<16;step+=1)visitor=movePlayer(visitor,'up',resMap);
+    f.position.x=visitor.position.x;f.position.y=visitor.position.y;f.position.facing=visitor.facing;
+    expect(f.target()).toBe(f.portal);
+    for(let step=0;step<40;step+=1)visitor=movePlayer(visitor,'right',resMap);
+    f.position.x=visitor.position.x;f.position.y=visitor.position.y;f.position.facing=visitor.facing;
+    expect(f.target()).toBe(f.portal);
   });
   it('checks geometry on lobby exits and preserves generic square targeting',()=>{
     const f=fixture();f.portal.toSpace=1;expect(f.target()).toBeNull();

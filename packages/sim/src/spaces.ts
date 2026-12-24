@@ -1,6 +1,6 @@
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
-import { TILE_SIZE_FIXED, isDirection } from './state.js';
-import { facedTileTarget } from './tile-targeting.js';
+import { TILE_SIZE_FIXED } from './state.js';
+import { PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import { SURVIVAL_CHUNK_TILES } from './survival-dimensions.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 
@@ -282,18 +282,19 @@ export function cellarLadderPortal(kind: string): boolean {
 }
 
 /** One physical reach contract for the ladder prompt and portal authority.
- * The faced tile carries the direction test, so a diagonal facing that looks
- * past the ladder does not count as standing at its foot. */
+ * The ladder's bottom rung stands on `fromTileY` against the north wall while
+ * players arrive on `fromTileY + 1`, so walking up until the wall stops the
+ * foot box puts the feet on `fromTileY`. Either tile in that column reaches the
+ * rungs when facing straight north; diagonal or side facings do not. */
 export function cellarLadderApproachClear(
   position: { readonly x: number; readonly y: number; readonly facing: string },
   portal: { readonly fromTileX: number; readonly fromTileY: number },
 ): boolean {
+  if (position.facing !== 'up') return false;
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED);
-  const tileY = Math.floor(position.y / TILE_SIZE_FIXED);
-  if (tileX !== portal.fromTileX || tileY !== portal.fromTileY + 1) return false;
-  if (!isDirection(position.facing)) return false;
-  const faced = facedTileTarget(position.x, position.y, position.facing);
-  return faced.tileX === portal.fromTileX && faced.tileY === portal.fromTileY;
+  const feetTileY = Math.floor((position.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED);
+  return tileX === portal.fromTileX
+    && (feetTileY === portal.fromTileY || feetTileY === portal.fromTileY + 1);
 }
 
 /** Collision and presentation share this single excavation mask. */

@@ -1,0 +1,1 @@
+- Fixed cellar ladder interaction when pressed against the north wall (BUG-217).
