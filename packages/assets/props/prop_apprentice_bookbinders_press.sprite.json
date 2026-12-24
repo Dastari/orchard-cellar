@@ -45,7 +45,7 @@
   "placement": {
     "layer": "object",
     "builderAvailable": true,
-    "blocksMovement": false
+    "blocksMovement": true
   },
   "sourcePalette": {
     "0": "#34191f",

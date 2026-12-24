@@ -9,6 +9,7 @@ import { SystemMenus } from './game-host/system-menus.js';
 import type { Blow } from '@orchard/sim/smithing';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 import { pieceResult, tradeBalance } from '@orchard/sim/trades';
+import { grimoireSpellPagesEnabled, isGrimoireRecipeOutput } from '@orchard/sim/grimoire';
 import type { CharacterGrimoireRecord, ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
 import {
@@ -4715,9 +4716,14 @@ export class OverworldUi {
   private currentRecipeId(): string | null {
     const grid = { id: 'crafting', capacity: 9, slots: this.hostSlots('crafting').map((slot) => slot.item) };
     const registry=this.model.contentRegistry??bootstrapContentRegistry();
-    return runtimeMatchingRecipeId(registry,grid,grid.capacity,this.selectedCraftingRecipeId,this.model.knownRecipeIds??[],
+    const id = runtimeMatchingRecipeId(registry,grid,grid.capacity,this.selectedCraftingRecipeId,this.model.knownRecipeIds??[],
       recipe=>(recipe.station===undefined||(this.model.nearbyCraftingStations??[]).includes(recipe.station))
         &&runtimeRecipeSkillSatisfied(registry,recipe.id,this.recipeSkillRanks()));
+    const recipe = id === null ? null : runtimeRecipeDefinition(registry, id);
+    if (recipe !== null && !grimoireSpellPagesEnabled(registry) && isGrimoireRecipeOutput(registry, recipe.output.itemKind)) {
+      return null;
+    }
+    return id;
   }
 
   private itemDefinition(itemKind: string) {
