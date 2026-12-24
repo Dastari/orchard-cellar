@@ -1,4 +1,5 @@
-import { spellAccent } from '@orchard/engine/audio/sound-palette';
+import { HEARTH_INTERIOR_FLOOR_STYLES } from '@orchard/sim/content/world-definition';
+import { heldVoice, spellAccent } from '@orchard/engine/audio/sound-palette';
 import type { SpellView } from '@orchard/engine/spell-effects';
 import { type CellPart, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { WorldSound, Recording } from '@orchard/engine/audio/recorded';
@@ -12,6 +13,7 @@ interface Scene {
   readonly ground?: string;
   readonly low?: boolean;
   readonly climbing?: boolean;
+  readonly airborne?: boolean;
   readonly sitting?: boolean;
   readonly looking?: boolean;
   readonly helm?: { readonly throttle: number; readonly anchor: string } | null;
@@ -19,6 +21,7 @@ interface Scene {
   readonly indoor: boolean;
   readonly raining: boolean;
   readonly day: number;
+  readonly season?: string;
   readonly mount: 'horse' | 'boat' | null;
   readonly window: string | null;
   readonly balance: bigint | undefined;
@@ -28,10 +31,11 @@ interface Scene {
   readonly npcs: Iterable<Actor>;
   readonly voiceOf?: (id: bigint) => string | undefined;
   readonly hostile?: (id: bigint) => boolean;
-  readonly rail?: boolean;
+  readonly rail?: 'stopped' | 'braking' | 'cart' | 'train';
   readonly fishing?: bigint | undefined;
   readonly cursor?: string | undefined;
   readonly equipped?: string | undefined;
+  readonly itemTags?: (kind: string) => readonly string[] | undefined;
   readonly works?: readonly {
     readonly tileX: number; readonly tileY: number; readonly spaceId: number;
     readonly kind: string; readonly state: string; readonly enabled: boolean; readonly power: number;
@@ -46,14 +50,44 @@ interface Scene {
   readonly hidden?: (xFixed: number, yFixed: number) => boolean;
 }
 
+type DeckTile = { readonly enabled: boolean; readonly tileX: number; readonly tileY: number; readonly prefabId: string };
+const decks = new WeakMap<readonly DeckTile[], Map<string, string>>();
+
+/** Index each resident map window once. Only the walkable deck overrides paving or water. */
+export function bridgeSurface(objects: readonly DeckTile[] | undefined, x: number, y: number): string | undefined {
+  if (!objects) return;
+  let index = decks.get(objects);
+  if (!index) {
+    index = new Map();
+    for (const tile of objects) {
+      if (!tile.enabled || !tile.prefabId.startsWith('bridge-deck-')) continue;
+      const wood = /^bridge-deck-(oak|palm|burnt)-/u.test(tile.prefabId);
+      index.set(tile.tileX + ',' + tile.tileY, wood ? 'oak_bridge' : 'stone_bridge');
+    }
+    decks.set(objects, index);
+  }
+  return index.get(x + ',' + y);
+}
+
+export function indoorSurface(index?: number): string {
+  const floor = index === undefined ? undefined : HEARTH_INTERIOR_FLOOR_STYLES[index];
+  if (floor === 'soil') return 'dirt';
+  if (floor === 'stone' || floor === 'checker' || floor === 'bluetile') return 'stone';
+  return 'wood';
+}
+
+export function picksFlower(kind: string): boolean {
+  return /^(?:resource:|crop:)?(?:wild_)?(?:flower|sunflower|moonwort|fireleaf|graveroot)$/u.test(kind);
+}
+
 /** A painted path lies above its ground. Water beneath a deck still sets the coastal ambience. */
 export function footSurface(biome: string, parts?: readonly CellPart[]): string {
   if (!parts?.length) return biome;
   const path = parts.findLast(part => part.slot.startsWith('path:'))?.slot.slice(5);
-  if (path === 'boards') return 'wood';
+  if (path === 'boards') return 'boardwalk';
   if (path) return /dirt|track|trodden|ashway/u.test(path) ? 'dirt' : 'stone';
   const paving = parts.find(part => part.slot === 'surface')?.family;
-  if (paving === 'village_deck') return 'wood';
+  if (paving === 'village_deck') return 'boardwalk';
   if (paving && /village_(yard|soot|trail|crag)/u.test(paving)) return 'dirt';
   if (/water|paving/u.test(biome)) return biome;
   return parts.find(part => part.slot === 'ground')?.family
@@ -100,15 +134,24 @@ export class GameAudioEvents {
   /** Small events without a position share the same routing and voice budget. */
   interact(kind: string): void {
     if (/gate|door|chest/u.test(kind)) return; // Heard when the open state actually changes.
-    const recording = /torch|fire|lantern|furnace|brazier|bread_oven/u.test(kind) ? 'coals'
+    const recording = /bread_oven/u.test(kind) ? 'oven'
+      : /torch|fire|lantern|furnace|brazier/u.test(kind) ? 'coals'
       : /bell/u.test(kind) ? 'bell' : /book|sign|notice|map/u.test(kind) ? 'page'
       : /switch|lever|gear/u.test(kind) ? 'click' : /anvil|smith/u.test(kind) ? 'hammer'
       : /pump|well|trough/u.test(kind) ? 'splash' : 'wood_hit';
     this.emit({ action: 'swing', recording, gain: 0.36 });
   }
 
-  action(kind: 'craft' | 'repair' | 'pickup' | 'drop' | 'read' | 'learn' | 'reward' | 'reel' | 'quest'): void {
-    const recording = { craft: 'wood_hit', repair: 'hammer', pickup: 'cloth', drop: 'wood_hit',
+  gate(open: boolean): void {
+    this.emit({ action: open ? 'open' : 'close', kind: 'gate', gain: 0.8 });
+  }
+
+  inventory(accepted: boolean): void {
+    this.emit({ action: 'button', recording: accepted ? 'pack' : 'refuse', gain: accepted ? 0.48 : 0.55 });
+  }
+
+  action(kind: 'rope_cast' | 'rope_pull' | 'flower' | 'craft' | 'repair' | 'pickup' | 'drop' | 'read' | 'learn' | 'reward' | 'reel' | 'quest'): void {
+    const recording = { rope_cast: 'rope_cast', rope_pull: 'rope_pull', flower: 'flower', craft: 'wood_hit', repair: 'hammer', pickup: 'cloth', drop: 'wood_hit',
       read: 'page', learn: 'chime', reward: 'bell', reel: 'splash', quest: 'page' } as const;
     this.emit({ action: kind === 'read' || kind === 'quest' ? 'page' : kind === 'learn' || kind === 'reward' ? 'arrival' : 'swing',
       recording: recording[kind], gain: 0.43, pitch: kind === 'reward' ? 1.23 : kind === 'reel' ? 1.13 : 1 });
@@ -166,22 +209,27 @@ export class GameAudioEvents {
     this.scene = scene;
     this.listener = player;
     if (old && old.space === scene.space) {
-      if (scene.sitting !== old.sitting) this.emit({ action: 'swing', recording: 'cloth', gain: 0.29, pitch: scene.sitting ? 0.84 : 1 });
-      if (scene.looking !== old.looking) this.emit({ action: 'swing', recording: 'click', gain: 0.18, pitch: scene.looking ? 0.9 : 0.74 });
-      if (scene.climbing && !old.climbing) this.emit({ action: 'step', recording: 'stone', gain: 0.45, pitch: 0.88 });
+      if (scene.sitting !== old.sitting) this.emit({ action: 'swing', recording: scene.sitting ? 'seat' : 'cloth', gain: 0.29 });
+      if (scene.looking !== old.looking) this.emit({ action: 'swing', recording: 'spyglass', gain: 0.29, pitch: scene.looking ? 1 : 0.89 });
+      if (scene.climbing && !old.climbing) this.emit({ action: 'step', recording: 'climb', gain: 0.45 });
       if (old.mount === 'boat' && scene.mount === 'boat' && scene.helm && old.helm) {
-        if (scene.helm.throttle !== old.helm.throttle) this.emit({ action: 'swing', recording: 'cloth', gain: 0.38, pitch: 0.76 });
+        if (scene.helm.throttle !== old.helm.throttle) this.emit({ action: 'swing', recording: 'sailcloth', gain: 0.38 });
         if (scene.helm.anchor !== old.helm.anchor) {
-          if (scene.helm.anchor === 'down') this.emit({ action: 'step', recording: 'splash', gain: 0.56, pitch: 0.82 });
-          if (scene.helm.anchor === 'falling' || scene.helm.anchor === 'raising')
+          // The drop already includes chain and splash. Never play it twice on settling.
+          if (scene.helm.anchor === 'falling' || (scene.helm.anchor === 'down' && old.helm.anchor !== 'falling'))
+            this.emit({ action: 'swing', recording: 'anchor', gain: 0.37 });
+          if (scene.helm.anchor === 'raising')
             this.emit({ action: 'swing', recording: 'keys', gain: 0.32, pitch: 0.73 });
         }
       }
       if (scene.fishing !== undefined && scene.fishing !== old.fishing) this.emit({ action: 'step', recording: 'splash' });
-      if (scene.cursor !== old.cursor && scene.cursor) this.action('pickup');
-      if (scene.equipped !== old.equipped && scene.equipped) this.emit({ action: 'swing', kind: scene.equipped, gain: 0.33 });
+      if (scene.cursor !== old.cursor) this.inventory(true);
+      if (scene.equipped !== old.equipped && scene.equipped && scene.equipped !== 'empty') {
+        const recording = heldVoice(scene.equipped, scene.itemTags?.(scene.equipped) ?? []);
+        this.emit({ action: 'swing', recording, gain: recording === 'wood_hit' ? 0.17 : 0.29 });
+      }
       if (old.mount !== scene.mount) this.emit({ action: 'step',
-        recording: (scene.mount ?? old.mount) === 'horse' ? 'keys' : 'splash', gain: 0.47 });
+        recording: (scene.mount ?? old.mount) === 'horse' ? 'keys' : old.mount === 'boat' ? 'mooring' : 'splash', gain: 0.47 });
     }
     if (old && old.space === scene.space && old.health !== undefined && scene.health !== undefined && scene.health < old.health) {
       this.emit({ action: 'hurt', kind: 'player', gain: 0.57 });
@@ -207,11 +255,16 @@ export class GameAudioEvents {
     } else if (last) {
       const moved = Math.hypot(last.x - player.x, last.y - player.y) / TILE_SIZE_FIXED;
       // Ignore network snaps. Cadence follows travelled distance through changes of gait.
-      if (scene.rail || scene.climbing || scene.mount !== old.mount || moved >= 1) this.stride = 0;
+      const ground = scene.cave ? 'stone' : scene.ground ?? (scene.indoor ? 'wood' : scene.biome);
+      if (scene.rail || scene.climbing || scene.airborne || scene.mount !== old.mount) this.stride = 0;
+      else if (old.airborne && scene.mount !== 'boat') {
+        this.stride = 0;
+        this.stepAt = now;
+        this.emit({ action: 'step', kind: scene.mount ?? ground, cave: scene.cave, pitch: 0.92, gain: scene.mount ? 1.14 : 0.84 });
+      } else if (moved >= 1) this.stride = 0;
       else if (moved > 0) {
         this.stride += moved;
         const boat = scene.mount === 'boat', riding = scene.mount === 'horse';
-        const ground = scene.cave ? 'stone' : scene.indoor ? 'wood' : scene.ground ?? scene.biome;
         const swimming = /water|river|sea|ocean/.test(ground) && !scene.mount;
         if (this.stride >= (boat ? 2.6 : riding ? 0.69 : swimming ? 1.3 : 0.81)
           && now - this.stepAt > (riding ? 105 : boat ? 650 : 210)) {
@@ -219,7 +272,8 @@ export class GameAudioEvents {
           this.stepAt = now;
           this.stride = 0;
           const kind = scene.mount ?? ground;
-          this.emit({ action: 'step', kind, cave: scene.cave,
+          const soft = scene.low && !scene.mount && /^(grass|lawn|meadow|plains|lush|shade|sunny)$/u.test(ground);
+          this.emit({ action: 'step', kind, cave: scene.cave, ...(soft ? { recording: 'step_low' } : {}),
             gain: boat ? 0.47 : riding ? 1.14 : scene.low && !swimming ? 0.32 : 0.72, pitch: riding ? (elapsed < 190 ? 1.12 : elapsed < 300 ? 1 : 0.91) : 1 });
           if (riding && this.random() < 0.15) this.emit({ action: 'step', recording: 'keys', gain: 0.31, delay: 0.065 });
           if (boat && this.random() < 0.38) this.emit({ action: 'step', recording: 'bough', gain: 0.4, pitch: 0.72 });
@@ -231,9 +285,16 @@ export class GameAudioEvents {
       this.nextActorCheck = now + 450;
       this.neighbours(now, scene);
     }
-    if (scene.rail && now >= this.nextTrain) {
-      this.emit({ action: 'machine', kind: 'train', gain: 0.52 });
-      this.emit({ action: 'machine', recording: 'metal_hit', gain: 0.31, pitch: 0.82, delay: 0.12 });
+    if (scene.rail !== old?.rail) {
+      this.nextTrain = now;
+      if (old?.space === scene.space && (old.rail === 'cart' || old.rail === 'train')
+        && (scene.rail === 'braking' || scene.rail === 'stopped')) {
+        this.emit({ action: 'machine', recording: 'brake', gain: 0.48 });
+      }
+    }
+    if ((scene.rail === 'cart' || scene.rail === 'train') && now >= this.nextTrain) {
+      this.emit({ action: 'machine', recording: 'cart', gain: 0.54 });
+      if (scene.rail === 'train') this.emit({ action: 'machine', kind: 'train', gain: 0.38, delay: 0.12 });
       this.nextTrain = now + 2300;
     }
     if (scene.works?.length && now >= this.nextWorks) {
@@ -255,23 +316,24 @@ export class GameAudioEvents {
     }
     this.hour = hour;
     if (!scene.cave && scene.raining && now >= this.nextWeather) {
-      this.nextWeather = now + 5800 + 1400 * this.random();
-      this.emit({ action: 'detail', recording: 'rain', pitch: scene.indoor ? 0.73 : /water/.test(scene.biome) ? 1.13 : 1,
-        occluded: scene.indoor, gain: 0.78 });
-      if (this.random() < 0.095) this.emit({ action: 'detail', recording: 'thunder', gain: 0.45, delay: 1.7 });
+      this.nextWeather = now + (scene.indoor ? 5950 : 5800 + 1400 * this.random());
+      this.emit({ action: 'detail', recording: scene.indoor ? 'roof_rain' : 'rain', pitch: !scene.indoor && /water/.test(scene.biome) ? 1.13 : 1,
+        occluded: scene.indoor, gain: scene.indoor ? 0.65 : 0.78 });
+      if (this.random() < 0.095) this.emit({ action: 'detail', recording: 'thunder', occluded: scene.indoor, gain: 0.45, delay: 1.7 });
     }
     if (now < this.nextDetail) return;
     this.nextDetail = now + 5200 + this.random() * 12800;
     const night = hour >= 20 || hour < 6;
     const choices: Recording[] = scene.cave ? ['drip', 'river', 'drip']
       : scene.indoor ? ['wood_cracking', 'cloth']
-      : /blacksand|black_sand/u.test(scene.ground ?? '') ? ['shore', 'gust', 'shore']
+      : /blacksand|black_sand/u.test(scene.ground ?? '') ? ['black_surf', 'gust', 'black_surf']
       : /waterfall/.test(scene.biome) ? ['river', 'splash', 'river']
       : /desert|ridge|highland/.test(scene.biome) ? ['gust', 'sand', 'gust', 'call']
       : /cinder|caldera|volcan|lava/.test(scene.biome) ? ['coals', 'coals', 'steam', 'pop']
       : /pine|dark|forest/.test(scene.biome) ? ['bough', 'gust', 'call', 'leaves']
       : /river|freshwater|stream/.test(scene.biome) ? ['river', 'drip', 'insect']
       : /shore|ocean|sea|coast|beach|water/.test(scene.biome) || scene.mount === 'boat' ? ['shore', 'gull', 'gust']
+      : scene.season === 'summer' && hour >= 20 && hour < 23 && !scene.raining ? ['summer_evening', 'call', 'summer_evening']
       : night ? ['crickets', 'call', 'crickets'] : ['birds', 'gust', 'birds', 'insect'];
     const recording = choices[Math.floor(this.random() * choices.length)]!;
     this.emit({ action: 'detail', recording, x: this.random() * 10 - 5, cave: scene.cave });

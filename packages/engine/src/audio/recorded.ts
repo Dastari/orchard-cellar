@@ -14,6 +14,12 @@ export const takes = {
   small: 4, snow: 4, splash: 4, steam: 3, stone: 6,
   sweep: 4, thunder: 1, town: 3, wood_cracking: 3, wood_falling: 3,
   wood_hit: 3,
+  anchor: 2, black_surf: 2, brake: 2, bucket_lift: 2, cart: 2,
+  climb: 2, door_heavy: 2, flower: 2, latch: 2, mooring: 2,
+  oven: 2, pack: 2, refuse: 2, roof_rain: 2, rope_cast: 2,
+  rope_drive: 2, rope_pull: 2, sailcloth: 2, seat: 2, spyglass: 2,
+  step_black_sand: 2, step_board: 2, step_grass: 2, step_low: 2, step_moss: 2,
+  step_oak: 2, step_slab: 2, summer_evening: 2,
 } as const;
 
 export type Recording = keyof typeof takes;
@@ -45,9 +51,15 @@ export function soundFor(event: WorldSound): Recording {
     case 'step':
       if (/mount|horse|pony/.test(kind)) return 'hooves';
       if (/boat|swim|water|river|ocean|pond|ford/.test(kind)) return 'splash';
+      if (/black_?sand/u.test(material)) return 'step_black_sand';
+      if (material === 'oak_bridge') return 'step_oak';
+      if (material === 'stone_bridge') return 'step_slab';
+      if (/board|plank/u.test(material)) return 'step_board';
+      if (/moss/u.test(material)) return 'step_moss';
+      if (/^(grass|meadow|plains|lawn|lush|sunny|shade|.*turf)$/u.test(material)) return 'step_grass';
       if (/snow|ice|frost/.test(material)) return 'snow';
       if (/sand|path|beach|dirt|shore|desert|dunes|gravel|clay/.test(material)) return 'sand';
-      if (/wood|plank|board|oak_bridge|indoor|^floor$/.test(material)) return 'wood_hit';
+      if (/wood|indoor|^floor$/.test(material)) return 'wood_hit';
       if (/cave|cellar|delve|stone|rock|pavement|paving|volcan|cinder|basalt|ridge|brick|cobble/.test(material)) return 'stone';
       return 'leaves';
     case 'swing': return toolVoice(kind) ?? 'sweep';
@@ -93,8 +105,11 @@ export function soundFor(event: WorldSound): Recording {
       if (/press|crane|crusher|hammer/.test(kind)) return 'hammer';
       return 'keys';
     }
-    case 'open': return /door|chest|gate/.test(kind) ? 'door' : 'page';
-    case 'close': return /door|chest|gate/.test(kind) ? 'shut' : 'cloth';
+    case 'open': case 'close':
+      if (/gate/u.test(kind)) return 'latch';
+      if (/door/u.test(kind)) return 'door_heavy';
+      if (/chest/u.test(kind)) return event.action === 'open' ? 'door' : 'shut';
+      return event.action === 'open' ? 'page' : 'cloth';
     case 'page': return 'page';
     case 'trade': return 'keys';
     case 'button': return 'click';
@@ -108,12 +123,13 @@ export function soundMix(event: WorldSound) {
   const x = event.x ?? 0;
   const distance = Math.hypot(x, event.y ?? 0);
   const bus: SoundBus = ['detail', 'machine', 'idle'].includes(event.action) ? 'ambience'
-    : ['trade', 'page', 'button', 'open', 'close'].includes(event.action) && !['door', 'shut'].includes(clip)
+    : ['trade', 'page', 'button', 'open', 'close'].includes(event.action) && !['door', 'shut', 'door_heavy', 'latch'].includes(clip)
       ? 'interface' : 'sfx';
   const priority = ['block', 'alert', 'arrival', 'fall'].includes(event.action) ? 3
     : bus === 'ambience' ? 0 : event.action === 'step' ? 1 : 2;
   const radius = clip === 'bell' || clip === 'thunder' ? 45 : 17;
   const level = event.action === 'step' ? (clip === 'wood_hit' ? 0.19 : 0.45)
+    : clip === 'door_heavy' || clip === 'latch' ? 0.49
     : bus === 'interface' ? 0.39 : bus === 'ambience' ? 0.58 : 0.78;
   return {
     bus, priority, clip,
@@ -145,8 +161,18 @@ export function soundRandom(seed: number): () => number {
 export function contactWindow(action: SoundAction, clip: Recording, take: number, duration: number) {
   if (action === 'step' && clip === 'hooves') return { offset: [0.02, 0, 0, 0.06][take - 1]!, length: 0.14 };
   if (action === 'step' && clip === 'leaves') return { offset: [0.51, 0, 0, 0.24][take - 1]!, length: 0.31 };
-  return { offset: 0, length: duration };
+  // Align the slide and rope tension with the gesture, before the final click.
+  const offset = Math.min(duration, clip === 'spyglass' ? 0.36 : clip === 'rope_pull' ? (take === 2 ? 0.23 : 0.08) : 0);
+  return { offset, length: duration - offset };
 }
+
+// Match neighbouring contacts by energy above 80 Hz. Keep boards softer
+// than stone and the louder roof take under the exterior rain.
+const takeLevels: Partial<Record<Recording, readonly [number, number]>> = {
+  step_slab: [2, 0.98], step_oak: [1.18, 1.05], step_board: [0.91, 0.74],
+  step_black_sand: [1.1, 0.84], step_moss: [0.68, 0.66], step_grass: [0.96, 1.04],
+  bucket_lift: [0.85, 1.2], roof_rain: [0.93, 0.78], cart: [1, 0.85],
+};
 
 type Playing = { clip: Recording; source: AudioBufferSourceNode; gain: GainNode; priority: number; level: number };
 
@@ -204,7 +230,7 @@ export class RecordedSounds {
     if (!Number.isInteger(take) || take < 1 || take > takes[clip]) return;
     this.last.set(clip, take);
     const rate = (event.pitch ?? 1) * (0.97 + this.random() * 0.06);
-    const volume = gain * (0.91 + this.random() * 0.15);
+    const volume = gain * (takeLevels[clip]?.[take - 1] ?? 1) * (0.91 + this.random() * 0.15);
     const file = clip + '_' + take + '.mp3';
     const epoch = this.epoch;
     this.pending++;
@@ -213,8 +239,19 @@ export class RecordedSounds {
     catch { this.cache.delete(file); return; }
     finally { if (epoch === this.epoch) this.pending--; }
     if (epoch !== this.epoch || context.state !== 'running' || context.currentTime - now > (priority === 0 ? 2 : 0.38)) return;
-    if (clip === 'rain' || clip === 'coals') {
-      for (const voice of this.active) if (voice.clip === clip) this.retire(voice, 0.55);
+    const sustained = clip === 'rain' || clip === 'roof_rain' || clip === 'coals';
+    if (sustained) {
+      for (const voice of this.active) {
+        if (voice.clip !== clip) continue;
+        // Roof takes have a baked-in 200 ms attack. Keep the outgoing rain
+        // underneath it instead of letting the exponential fade leave a dip.
+        if (clip === 'roof_rain') {
+          voice.gain.gain.setValueAtTime(voice.gain.gain.value, context.currentTime);
+          voice.gain.gain.linearRampToValueAtTime(0, context.currentTime + 0.5);
+          voice.source.stop(context.currentTime + 0.55);
+          this.active.delete(voice);
+        } else this.retire(voice, 0.55);
+      }
     }
     if (this.active.size >= 14) {
       const victim = [...this.active].sort((a, b) => a.priority - b.priority || a.level - b.level)[0]!;
@@ -236,7 +273,7 @@ export class RecordedSounds {
     const seconds = length / rate;
     // Keep the edge envelope independent of the fade used to steal or cancel a voice.
     const edge = context.createGain();
-    const fade = clip === 'rain' || clip === 'coals' ? 0.22 : 0.003;
+    const fade = sustained ? 0.22 : 0.003;
     edge.gain.setValueAtTime(0, at);
     edge.gain.linearRampToValueAtTime(1, at + Math.min(fade, seconds / 3));
     edge.gain.setValueAtTime(1, at + seconds - Math.min(Math.max(0.018, fade), seconds / 3));
