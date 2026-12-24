@@ -53,6 +53,7 @@ import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, s
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
 import {
+  FREIGHT_PLACES,
   Railway,
   allowed as railAllowed,
   key as railKey,
@@ -60,7 +61,11 @@ import {
   type RailwayState,
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
-import { ensureShipHold, pilotHold } from './ship-cargo.js';
+import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
+import {
+  containerClaims, filledCellsInSight, loadPouch, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
+  unpackObject, writeHold, type OpenPouch,
+} from './filled-containers.js';
 import { layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
@@ -232,7 +237,9 @@ import {
   runtimeIsRecoverableProjectileItem,
   runtimeItemContainerSize,
   runtimeItemInventoryCapacity,
+  contentsOf,
   runtimeObjectContainerSize,
+  runtimeObjectGoods,
   runtimeItemIsDroppable,
   runtimeItemPurchaseGrant,
   runtimeItemPurchaseRequirement,
@@ -310,6 +317,7 @@ import {
   type MerchantCartLine,
   type MerchantContentResolver,
   type ContentRegistry,
+  type CarriedContainers,
   type RecipeDefinition,
   spendHunger,
   restoreHunger,
@@ -535,7 +543,7 @@ import {
 } from '@orchard/sim';
 import {
   CARRIED_CONTAINERS, CURRENT_HOTBAR_LAYOUT_VERSION, applyPlaceableContainerWrites, applyPlayerContainerWrites, carriedPlayerCellRows,
-  containerCellMigrationStatus, contentsOf, copyPlaceableToContainerCells, deletePlaceableCells, hasContents, hotbarSlotCountForLayoutVersion,
+  containerCellMigrationStatus, copyPlaceableToContainerCells, placeableCellId, deletePlaceableCells, hasContents, hotbarSlotCountForLayoutVersion,
   hasUnmovedLegacyStorage, isCarriedContainer, legacyPlayerStorage,
   movePlayerToContainerCells, playerCellId, placeableCellRows, planLegacyPlayerContainerMove, playerCellOrVacant, playerContainerCellsCurrent, playerContainerRows,
   putPlaceableCell, putPlayerCell, refuseContents, spillPlayerCells,
@@ -652,6 +660,7 @@ import {
 } from './admin/contracts.js';
 import {
   AdminInventoryError,
+  adminInventoryContents,
   adminInventoryVersion,
   planAdminInventoryMutation,
   requireAdminInventoryAuthority,
@@ -957,6 +966,45 @@ function carriedAmmunitionRows(ctx: CarriedInventoryReadContext, identity: World
   const { cells, backpackCapacity } = carriedInventoryFor(ctx, identity);
   return cells.filter(row => row.itemKind === itemKind && row.quantity > 0 && isAccessibleCarriedCell(row, backpackCapacity))
     .sort((left, right) => left.container === right.container ? left.index - right.index : left.container === 'hotbar' ? -1 : 1);
+}
+
+/** The cells a pouch within reach may lie in: worn first, then the hotbar and the accessible backpack. */
+function cellsInReach(ctx: CarriedInventoryReadContext, identity: WorldReducerContext['sender']): PlayerCellRow[] {
+  const { cells, backpackCapacity } = carriedInventoryFor(ctx, identity);
+  const reach = ['equipment', 'hotbar', 'backpack'];
+  return cells.filter(row => row.container === 'equipment' || isAccessibleCarriedCell(row, backpackCapacity))
+    .sort((left, right) => reach.indexOf(left.container) - reach.indexOf(right.container) || left.index - right.index);
+}
+
+/** The goods in the pouches within reach, of one kind or of every kind. Whoever has them with them has them: a bow shoots
+ * with them, a quest counts them and a bench works with them, always after the loose ones, so that what was picked up on
+ * the way is used before a pouch is emptied. */
+function goodsInPouches(ctx: CarriedInventoryReadContext & { readonly db: Pick<SightDb, 'placeable_container_cell'> }, identity: WorldReducerContext['sender'], itemKind?: string) {
+  return pouchGoods(ctx.db, contentRegistry(ctx), cellsInReach(ctx, identity), itemKind);
+}
+
+/** Takes goods of one kind out of the pouches within reach, and returns how many it did not find. */
+function takeFromPouches(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], itemKind: string, amount: number): number {
+  let owed = amount;
+  for (const { pouch, cell } of goodsInPouches(ctx, identity, itemKind)) {
+    const used = Math.min(owed, cell.quantity);
+    if (used === 0) break;
+    if (withSenderErrors(() => useFromPouch(ctx.db, cell, used))) putInventoryCell(ctx, { ...pouch, contents: undefined });
+    owed -= used;
+  }
+  return owed;
+}
+
+/** Takes shot ammunition from the loose stacks and then from the quivers. */
+function spendAmmunition(ctx: WorldReducerContext, itemKind: string, amount: number): void {
+  let owed = amount;
+  for (const arrow of carriedAmmunitionRows(ctx, ctx.sender, itemKind)) {
+    const used = Math.min(owed, arrow.quantity);
+    if (used === 0) return;
+    putInventoryCell(ctx, { ...arrow, itemKind: arrow.quantity === used ? 'empty' : itemKind, quantity: arrow.quantity - used });
+    owed -= used;
+  }
+  if (owed > 0) takeFromPouches(ctx, ctx.sender, itemKind, owed);
 }
 
 function facingTile(x: number, y: number, facing: string): { readonly tileX: number; readonly tileY: number } {
@@ -1314,6 +1362,8 @@ const player_container_cell = table(
     quantity: t.u16(),
     durability: t.u16().default(0),
     lit: t.bool().default(true),
+    /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
+    contents: t.option(t.u64()).default(undefined),
   },
 );
 
@@ -1352,6 +1402,8 @@ const inventory_overflow = table(
     quantity: t.u16(),
     durability: t.u16().default(0),
     lit: t.bool().default(true),
+    /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
+    contents: t.option(t.u64()).default(undefined),
   },
 );
 
@@ -1372,6 +1424,8 @@ const inventory_cursor = table(
     quantity: t.u16(),
     durability: t.u16().default(0),
     lit: t.bool().default(true),
+    /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
+    contents: t.option(t.u64()).default(undefined),
   },
 );
 
@@ -1473,6 +1527,8 @@ const player_trade_offer = table(
     quantity: t.u16(),
     durability: t.u16().default(0),
     lit: t.bool().default(true),
+    /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
+    contents: t.option(t.u64()).default(undefined),
   },
 );
 
@@ -2989,6 +3045,8 @@ const placeable_container_cell = table(
     quantity: t.u16(),
     durability: t.u16().default(0),
     lit: t.bool().default(true),
+    /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
+    contents: t.option(t.u64()).default(undefined),
   },
 );
 
@@ -3089,6 +3147,26 @@ const ship_hold = table(
     cells: t.array(t.object('ShipCargoCell', {
       index: t.u16(), itemKind: t.string(), quantity: t.u16(), durability: t.u16(), lit: t.bool(),
     })),
+    /** The number of this hold (`container`). Once set, the goods lie in `placeable_container_cell` under it, and `cells`
+     * is only a copy of the plain ones, kept up to date for an older version of the game. */
+    container: t.option(t.u64()).default(undefined),
+  },
+);
+
+/** Storage inside storage (Craft-D5): one row per container that is not a placed object — a packed chest, a filled bag,
+ * the hold of a ship or a railway wagon. What lies in it are the `placeable_container_cell` rows under `number`. A packed
+ * object keeps the number it had as `world_placeable`; everything else counts from `CONTAINER_NUMBER_BASE`. */
+const container = table(
+  { name: 'container', indexes: [{ accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] }] },
+  {
+    id: t.u64().primaryKey().autoInc(),
+    number: t.u64().unique(),
+    /** `packed`, `pouch` or `hold`. */
+    kind: t.string(),
+    itemKind: t.string(),
+    owner: t.identity(),
+    /** What a packed object needs to be set down again as it was. */
+    stateJson: t.string().default('{}'),
   },
 );
 
@@ -3628,6 +3706,7 @@ const spacetimedb = schema({
   world_placeable_slot,
   station_fire,
   placeable_container_cell,
+  container,
   placeable_container_copy,
   container_cell_migration,
   world_placeable_build,
@@ -5845,9 +5924,20 @@ function residenceFurnishingFor(ctx:ContentReadContext & {readonly db:{
       .filter(row=>resolvePlaceableObject(contentRegistry(ctx),row).stateJsonValid));
 }
 
-function expeditionPreparationFor(ctx:CarriedInventoryReadContext,identity:WorldReducerContext['sender']){
+function expeditionPreparationFor(ctx:Parameters<typeof goodsInPouches>[0],identity:WorldReducerContext['sender']){
   const carried=carriedInventoryFor(ctx,identity);
-  return hearthExpeditionPreparation(contentRegistry(ctx),carried.cells,carried.backpackCapacity);
+  return hearthExpeditionPreparation(contentRegistry(ctx),carried.cells,carried.backpackCapacity,itemKind=>goodsInPouches(ctx,identity,itemKind).reduce((sum,{cell})=>sum+cell.quantity,0));
+}
+
+/** How many of each kind somebody has with them: every carried cell, the stack in the hand and what lies in the pouches
+ * within reach. Whoever asks for goods can be given all of it (`removePlayerCarriedItem`). */
+function itemsWithPlayer(ctx: Parameters<typeof goodsInPouches>[0] & { readonly db: Parameters<typeof carriedPlayerCellRows>[0]
+  & { readonly inventory_cursor: { readonly identity: Pick<WorldReducerContext['db']['inventory_cursor']['identity'], 'find'> } } }, identity: WorldReducerContext['sender']): Map<string, number> {
+  const counts = new Map<string, number>(), cursor = ctx.db.inventory_cursor.identity.find(identity);
+  for (const { itemKind, quantity } of [...carriedPlayerCellRows(ctx.db, identity), ...(cursor === null ? [] : [cursor]), ...goodsInPouches(ctx, identity).map(({ cell }) => cell)]) {
+    if (itemKind !== 'empty' && quantity > 0) counts.set(itemKind, (counts.get(itemKind) ?? 0) + quantity);
+  }
+  return counts;
 }
 
 /** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
@@ -5856,13 +5946,8 @@ const questServices: QuestServices = {
   statisticValue: (ctx, identity, kind, subject) => ctx.db.player_statistic.id.find(playerStatisticRowId(identity.toHexString(), kind, subject))?.value ?? 0n,
   counts: (ctx, identity) => {
     let items: Map<string, number> | undefined, furnishing: ReturnType<typeof residenceFurnishingFor> | undefined, equipment: ReturnType<typeof expeditionPreparationFor> | undefined;
-    const carried = (): Map<string, number> => {
-      const counts = new Map<string, number>(), cursor = ctx.db.inventory_cursor.identity.find(identity);
-      for (const { itemKind, quantity } of [...carriedPlayerCellRows(ctx.db, identity), ...(cursor === null ? [] : [cursor])]) if (itemKind !== 'empty' && quantity > 0) counts.set(itemKind, (counts.get(itemKind) ?? 0) + quantity);
-      return counts;
-    };
     return {
-      itemCount: (itemKind) => (items ??= carried()).get(itemKind) ?? 0,
+      itemCount: (itemKind) => (items ??= itemsWithPlayer(ctx, identity)).get(itemKind) ?? 0,
       equipmentCount: (category) => (equipment ??= expeditionPreparationFor(ctx, identity))[category],
       furnishingCount: (category) => (furnishing ??= residenceFurnishingFor(ctx, identity))[category],
     };
@@ -6694,7 +6779,6 @@ function carriedPickupContainer(inventory: ReturnType<typeof loadPlayerInventory
   const { hotbar, backpack } = inventory.containers;
   return {
     id: 'carried', capacity: hotbar.capacity + backpack.capacity, slots: [...hotbar.slots, ...backpack.slots],
-    // One container has one size: that of the smaller part, so nothing filled is ever picked up into the bag.
     ...(backpack.size === undefined ? {} : { size: backpack.size }),
     ...(hotbar.restrictions ? { restrictions: hotbar.restrictions } : {}),
   };
@@ -6733,7 +6817,6 @@ function writePlayerInventoryCursor(
   stack: ItemStack | null,
 ): void {
   const current = ctx.db.inventory_cursor.identity.find(identity);
-  if (stack !== null) withSenderErrors(() => refuseContents(stack));
   if (stack === null) {
     if (current !== null) ctx.db.inventory_cursor.identity.delete(identity);
     return;
@@ -6744,6 +6827,7 @@ function writePlayerInventoryCursor(
     quantity: stack.quantity,
     durability: storedDurability(ctx, stack.itemKind, stack.durability),
     lit: storedLit(stack.itemKind, stack.lit),
+    contents: stack.contents,
   };
   if (current === null) ctx.db.inventory_cursor.insert(next);
   else ctx.db.inventory_cursor.identity.update({ ...current, ...next });
@@ -6751,6 +6835,7 @@ function writePlayerInventoryCursor(
 
 interface OpenMenuInventory {
   readonly cargo?: ContainerSnapshot;
+  readonly pouches: readonly OpenPouch[];
   readonly inventory: ReturnType<typeof loadPlayerInventory>;
   readonly containers: Readonly<Record<string, ContainerSnapshot>>;
   readonly stash?: {readonly container:ContainerSnapshot;readonly build:SparseContainerBuild<PlayerCellRow>};
@@ -6798,6 +6883,7 @@ function loadPlaceableBuild(
   return withSenderErrors(() => buildDenseContainer({
     id, capacity, cells, codec: runtimeStoredStackCodec(contentRegistry(ctx)),
     size: runtimeObjectContainerSize(contentRegistry(ctx), authoredPlaceableDefinition(ctx, placeable)),
+    goods: runtimeObjectGoods(contentRegistry(ctx), authoredPlaceableDefinition(ctx, placeable)),
     ...(restrictions === undefined || Object.keys(restrictions).length === 0 ? {} : { restrictions }),
   }));
 }
@@ -7023,6 +7109,8 @@ export const closeHearthStash=spacetimedb.reducer({},ctx=>{
  * and reach checks prevent a forged container id from accessing remote data. */
 function loadOpenMenuInventory(
   ctx: WorldReducerContext, placed?: { readonly container: string; readonly index: number },
+  /** Every container the request names. A pouch (`pouchAddress`) is only looked into when it is asked for. */
+  named: readonly string[] = [],
 ): OpenMenuInventory {
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   const inventory = loadPlayerInventory(ctx, ctx.sender, placed?.container === 'hotbar' ? placed.index : undefined);
@@ -7080,8 +7168,14 @@ function loadOpenMenuInventory(
       placeableResult = { placeable, container, build };
     }
   }
+  const registry = contentRegistry(ctx);
+  const pouches = [...new Set(named)].filter(id => pouchPlace(id) !== null).flatMap((id) => {
+    const pouch = withSenderErrors(() => loadPouch(ctx.db, id, containers, registry));
+    return pouch === null ? [] : [pouch];
+  });
+  for (const pouch of pouches) containers[pouch.container.id] = pouch.container;
   return {
-    inventory, containers,
+    inventory, containers, pouches,
     ...(cargo ? { cargo } : {}),
     ...(stashResult===undefined?{}:{stash:stashResult}),
     ...(chestResult === undefined ? {} : { chest: chestResult }),
@@ -7092,7 +7186,7 @@ function loadOpenMenuInventory(
 function writeOpenMenuInventory(
   ctx: WorldReducerContext,
   menu: OpenMenuInventory,
-  containers: Readonly<Record<string, ContainerSnapshot>>,
+  moved: Readonly<Record<string, ContainerSnapshot>>,
 ): void {
   if(menu.stash!==undefined){
     requirePersistentInventoryAvailable(ctx,ctx.sender);
@@ -7101,6 +7195,8 @@ function writeOpenMenuInventory(
   const placeableContainerId = menu.placeable?.container.id ?? 'placeable';
   const sharedContainerIds = ['chest', 'placeable', 'stash'];
   if (menu.cargo) sharedContainerIds.push(menu.cargo.id);
+  // Whoever gets the pouch gets what is in it, so a pouch counts as shared wherever it lies.
+  for (const pouch of menu.pouches) sharedContainerIds.push(pouch.container.id);
   const uniqueCounts = (source: Readonly<Record<string, ContainerSnapshot>>): Map<string, number> => {
     const counts = new Map<string, number>();
     for (const containerId of sharedContainerIds) {
@@ -7115,11 +7211,19 @@ function writeOpenMenuInventory(
     return counts;
   };
   const previousUniqueCounts = uniqueCounts(menu.containers);
-  for (const [itemKind, quantity] of uniqueCounts(containers)) {
+  for (const [itemKind, quantity] of uniqueCounts(moved)) {
     if (quantity > (previousUniqueCounts.get(itemKind) ?? 0)) {
       throw new SenderError('item_not_tradeable');
     }
   }
+  if (menu.pouches.some(({ place }) => place.container === placeableContainerId || place.container === 'chest')) {
+    const position = ctx.db.player_position.identity.find(ctx.sender);
+    if (position === null) throw new SenderError('player_not_ready');
+    requireWorldModificationAuthorized(ctx, position);
+  }
+  const containers = withSenderErrors(() => settlePouches(
+    ctx.db, menu.pouches, moved, ctx.sender, runtimeStoredStackCodec(contentRegistry(ctx)),
+  ));
   const placeableProcessor = menu.placeable === undefined ? null
     : processorRuntimeForPlaceableBehaviour(contentRegistry(ctx), menu.placeable.placeable);
   const placeableProcessorComponent = placeableProcessor?.object.components.processor;
@@ -7150,7 +7254,7 @@ function writeOpenMenuInventory(
     const cells = withSenderErrors(() => cargoChanges(hold, after, runtimeStoredStackCodec(contentRegistry(ctx))));
     if (cells) {
       checkManifest(ctx.db, hold.owner, hold.boatId, cells);
-      ctx.db.ship_hold.id.update({ ...hold, cells });
+      writeHold(ctx.db, hold, cells);
     }
   }
   writePlayerInventory(ctx, menu.inventory, menu.inventory.containers, containers);
@@ -7267,7 +7371,6 @@ function stashOverflow(
   identity: WorldReducerContext['sender'],
   stack: Pick<ItemStack, 'itemKind' | 'quantity' | 'durability' | 'lit' | 'contents'>,
 ): void {
-  withSenderErrors(() => refuseContents(stack));
   const maximum = runtimeMaxStack(contentRegistry(ctx), stack.itemKind);
   if (maximum === null || stack.quantity <= 0) throw new SenderError('invalid_overflow_item');
   if (ctx.db.inventory_overflow_retry.identity.find(identity) !== null) {
@@ -7280,6 +7383,7 @@ function stashOverflow(
       id: 0n, identity, itemKind: stack.itemKind, quantity,
       durability: storedDurability(ctx, stack.itemKind, stack.durability),
       lit: storedLit(stack.itemKind, stack.lit),
+      contents: stack.contents,
     });
     remaining -= quantity;
   }
@@ -7305,6 +7409,8 @@ function planPlayerOverflowDrain(ctx: WorldReducerContext, identity: WorldReduce
   const remaining = new Map<bigint, number>();
   const skipped: OverflowDrainSkip[] = [];
   rows: for (const row of overflowRows) {
+    // A packed chest never lies in a slot of the player. It comes back into the arms (`takeWaitingChest`).
+    if (hasContents(row) && runtimeItemContainerSize(registry, row.itemKind) === 'large') continue;
     const maximum = runtimeMaxStack(registry, row.itemKind);
     if (maximum === null || maximum < 1 || row.quantity <= 0) {
       skipped.push({ rowId: row.id, code: maximum === null ? 'overflow_item_retired' : 'overflow_row_invalid' });
@@ -7404,19 +7510,20 @@ function writeAdminInventoryState(
   loaded: ReturnType<typeof loadAdminInventoryState>,
   after: AdminInventoryState,
 ): void {
+  if (adminInventoryContents(loaded.state) !== adminInventoryContents(after)) throw new SenderError('container_not_empty');
   writePlayerInventory(ctx, loaded.inventory, loaded.inventory.containers, after.containers);
   writePlayerInventoryCursor(ctx, identity, after.cursor);
   const previousOverflow = [...ctx.db.inventory_overflow.by_identity.filter(identity)]
     .sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
   for (let index = 0; index < after.overflow.length; index += 1) {
     const stack = after.overflow[index]!;
-    withSenderErrors(() => refuseContents(stack));
     const values = {
       identity,
       itemKind: stack.itemKind,
       quantity: stack.quantity,
       durability: storedDurability(ctx, stack.itemKind, stack.durability),
       lit: storedLit(stack.itemKind, stack.lit),
+      contents: stack.contents,
     };
     const existing = previousOverflow[index];
     if (existing === undefined) ctx.db.inventory_overflow.insert({ id: 0n, ...values });
@@ -8609,6 +8716,15 @@ export const ownShipHolds = spacetimedb.view(
   ctx => [...ctx.db.ship_hold.by_owner.filter(ctx.sender)],
 );
 
+/** What lies in the filled containers the sender can look into: those they carry, keep in the stash, have in their own
+ * ships and freight cars, see in the chest that is open, or find on either side of their trade. The number is `contents` of the stack that is the container.
+ * The filled stacks of a hold are here too, under the hold's number, because its list has only the plain goods. */
+export const ownFilledContainerCells = spacetimedb.view(
+  { name: 'own_filled_container_cells', public: true },
+  t.array(placeable_container_cell.rowType),
+  ctx => filledCellsInSight(ctx.db, ctx.sender, tradeForPlayer(ctx, ctx.sender)?.id, accountOf(ctx.sender)),
+);
+
 export const ownActiveHearthStash=spacetimedb.view(
   {name:'own_active_hearth_stash',public:true},t.option(active_hearth_stash.rowType),
   ctx=>ctx.db.active_hearth_stash.identity.find(ctx.sender)??undefined,
@@ -9618,7 +9734,9 @@ function loadAdminWorldState(ctx: WorldReducerContext): AdminWorldState {
     sourceKind: 'chest_slot', sourceId: row.id, targetKind: 'chest', targetId: row.chestId.toString(),
     targetExists: chestIds.has(row.chestId.toString()), repair: 'none',
   });
-  const placeableIds = new Set(placeables.map(({ id }) => id.toString()));
+  // Goods belong to a placed object, or to a container that is packed, carried or part of a vehicle.
+  const packed = take(ctx.db.container.iter());
+  const placeableIds = new Set([...placeables.map(({ id }) => id), ...packed.map(({ number }) => number)].map(String));
   for (const row of take(ctx.db.placeable_container_cell.iter())) rowReferences.push({
     sourceKind: 'placeable_slot', sourceId: row.id, targetKind: 'placeable', targetId: row.placeableId.toString(),
     targetExists: placeableIds.has(row.placeableId.toString()), repair: 'none',
@@ -9631,6 +9749,8 @@ function loadAdminWorldState(ctx: WorldReducerContext): AdminWorldState {
     targetExists: tradeIds.has(row.tradeId), repair: 'none',
   });
   const custody: AdminWorldState['custody'][number][] = [];
+  const containerNames = containerClaims(ctx.db);
+  for (const row of packed) custody.push({ entityKind: 'container', entityId: row.number.toString(), holderIdentity: row.owner.toHexString(), holderExists: knownPlayers.has(row.owner.toHexString()), parentExists: true, claims: containerNames.get(row.number) ?? 0 });
   for (const row of chests) if (row.carriedBy !== undefined) custody.push({ entityKind: 'chest', entityId: row.id.toString(), holderIdentity: row.carriedBy.toHexString(), holderExists: knownPlayers.has(row.carriedBy.toHexString()), parentExists: true, claims: 1 });
   for (const row of combatTargets) if (row.carriedBy !== undefined) custody.push({ entityKind: 'combat_target', entityId: row.id.toString(), holderIdentity: row.carriedBy.toHexString(), holderExists: knownPlayers.has(row.carriedBy.toHexString()), parentExists: true, claims: 1 });
   for (const row of placeables) if (row.carriedBy !== undefined) custody.push({ entityKind: 'placeable', entityId: row.id.toString(), holderIdentity: row.carriedBy.toHexString(), holderExists: knownPlayers.has(row.carriedBy.toHexString()), parentExists: true, claims: 1 });
@@ -9665,7 +9785,7 @@ function loadAdminWorldState(ctx: WorldReducerContext): AdminWorldState {
     }
   }
   for (const hold of take(ctx.db.ship_hold.iter())) {
-    for (const cell of hold.cells) addDefinition('ship_cargo', hold.id.toString() + ':' + cell.index,
+    for (const cell of readHoldCells(ctx.db, hold)) addDefinition('ship_cargo', hold.id.toString() + ':' + cell.index,
       adminItemContentReference(registry, cell.itemKind));
   }
   for (const row of take(ctx.db.inventory_cursor.iter())) {
@@ -10560,6 +10680,8 @@ function syncGenericChestLegacyMirror(ctx: WorldReducerContext, placeable: World
     });
   }
   ensurePlaceableContainerCells(ctx, placeable.id);
+  // The old rows have no place for contents, and they are read back: nothing filled goes in while they are kept.
+  for (const cell of placeableCellRows(ctx.db, placeable.id)) withSenderErrors(() => refuseContents(cell));
   // The legacy mirror stays dense: every legacy index and every capacity index gets a row, vacant ones included.
   const legacyIndices = sourceSlotIndices(ctx, mapping.chestId);
   const capacityIndices = Array.from({ length: genericPlaceableCapacity(ctx, placeable) }, (_, index) => index);
@@ -17022,8 +17144,9 @@ function missingContainerAuthority(
     ? adminManagedChest(ctx, id) ?? adminManagedPlaceable(ctx, id)
     : adminManagedPlaceable(ctx, id) ?? adminManagedChest(ctx, id);
   const carriedBy = typeof entity.custody?.['carriedBy'] === 'string' ? entity.custody['carriedBy'] : null;
-  let destinationBlocked = false;
-  if (carriedBy === null && current === null) {
+  // A packed container is not missing. It comes back with its goods where its owner sets it down.
+  let destinationBlocked = ctx.db.container.number.find(id) !== null;
+  if (!destinationBlocked && carriedBy === null && current === null) {
     const spaceId = adminObjectSpaceId(entity.spaceId);
     const x = entity.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
     const y = entity.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
@@ -17175,6 +17298,9 @@ function writeAdminContainerSlot(ctx: WorldReducerContext, entity: AdminManagedE
     if (current === null) ctx.db.world_chest_slot.insert(row); else ctx.db.world_chest_slot.id.update(row);
   } else {
     ensurePlaceableContainerCells(ctx, id);
+    // Writing over a filled container would leave goods that belong to nobody. An admin empties it first.
+    const current = ctx.db.placeable_container_cell.id.find(placeableCellId(id, slot));
+    if (current !== null) withSenderErrors(() => refuseContents(current));
     putPlaceableCell(ctx.db, id, slot, values);
   }
 }
@@ -17187,6 +17313,8 @@ function writeAdminObjectPlan(ctx: WorldReducerContext, mutation: AdminObjectMut
     const entity = plan.after.entities.find((candidate) => !plan.before.entities.includes(candidate))!;
     const spaceId = adminObjectSpaceId(entity.spaceId);
     const owner = entity.ownerIdentity === null ? ctx.sender : parseAdminIdentity(entity.ownerIdentity);
+    // It is not lost: somebody has packed it, and it still has its goods.
+    if (ctx.db.container.number.find(BigInt(entity.entityId)) !== null) throw new SenderError('container_number_taken');
     {
       const kind = entity.definitionId.replace(/^object:/u, '');
       const inserted = ctx.db.world_placeable.insert({
@@ -20183,7 +20311,7 @@ export const inventoryCursorClick = spacetimedb.reducer(
   (ctx, request) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (request.button !== 'left' && request.button !== 'right') throw new SenderError('invalid_click_button');
-    const menu = loadOpenMenuInventory(ctx, request);
+    const menu = loadOpenMenuInventory(ctx, request, [request.container]);
     const result = clickContainerSlot(menu.containers, playerInventoryCursor(ctx, ctx.sender), {
       container: request.container, index: request.index, button: request.button,
     }, activeItemContainerContent(ctx));
@@ -20198,11 +20326,12 @@ export const sortMenuContainer = spacetimedb.reducer(
   { container: t.string() },
   (ctx, { container }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    if (container !== 'backpack' && container !== 'chest' && container !== 'placeable' && container !== 'stash' && !container.startsWith('cargo:')) {
+    if (container !== 'backpack' && container !== 'chest' && container !== 'placeable' && container !== 'stash' && !container.startsWith('cargo:')
+      && pouchPlace(container) === null) {
       throw new SenderError('container_not_sortable');
     }
     if (playerInventoryCursor(ctx, ctx.sender) !== null) throw new SenderError('inventory_cursor_not_empty');
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, undefined, [container]);
     const source = menu.containers[container];
     if (source === undefined) throw new SenderError('container_not_found');
     const result = sortAndStackContainer(source, activeItemContainerContent(ctx));
@@ -20219,7 +20348,7 @@ export const inventoryCursorQuickCraft = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (request.targetContainers.length !== request.targetIndexes.length
       || (request.mode !== 'even' && request.mode !== 'one_each')) throw new SenderError('invalid_quick_craft');
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, undefined, request.targetContainers);
     const result = quickCraftCursorStack(menu.containers, playerInventoryCursor(ctx, ctx.sender), {
       mode: request.mode,
       targets: request.targetContainers.map((container, index) => ({ container, index: request.targetIndexes[index]! })),
@@ -20235,7 +20364,7 @@ export const inventoryCursorPickupAll = spacetimedb.reducer(
   { containerOrder: t.array(t.string()) },
   (ctx, { containerOrder }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, undefined, containerOrder);
     const result = pickupAllToCursor(
       menu.containers,
       playerInventoryCursor(ctx, ctx.sender),
@@ -20255,7 +20384,7 @@ export const inventoryCursorSwapHotbar = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (!isHotbarSlot(request.hotbarIndex)) throw new SenderError('index_out_of_capacity');
     if (request.container === 'hotbar' && request.index === request.hotbarIndex) return;
-    const menu = loadOpenMenuInventory(ctx, { container: 'hotbar', index: request.hotbarIndex });
+    const menu = loadOpenMenuInventory(ctx, { container: 'hotbar', index: request.hotbarIndex }, [request.container]);
     const source = menu.containers[request.container]?.slots[request.index] ?? null;
     const hotbar = menu.containers.hotbar!.slots[request.hotbarIndex] ?? null;
     if (source === null && hotbar === null) return;
@@ -20280,7 +20409,7 @@ export const quickMoveMenuItem = spacetimedb.reducer(
   (ctx, request) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, undefined, [request.fromContainer, ...request.toContainers]);
     const result = quickMoveItemStack(menu.containers, request, activeItemContainerContent(ctx));
     if (!result.ok) throw new SenderError(result.code);
     writeOpenMenuInventory(ctx, menu, result.containers);
@@ -20293,7 +20422,7 @@ export const quickMoveAllMenuItems = spacetimedb.reducer(
   (ctx, request) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, undefined, [...request.fromContainers, ...request.toContainers]);
     const result = quickMoveAllMatchingStacks(menu.containers, request, activeItemContainerContent(ctx));
     if (!result.ok) throw new SenderError(result.code);
     writeOpenMenuInventory(ctx, menu, result.containers);
@@ -20318,7 +20447,8 @@ type MenuDistributeRequest = Readonly<{
 }>;
 
 function moveOpenMenuItem(ctx: WorldReducerContext, request: MenuMoveRequest): void {
-  const menu = loadOpenMenuInventory(ctx, { container: request.toContainer, index: request.toIndex });
+  const menu = loadOpenMenuInventory(ctx, { container: request.toContainer, index: request.toIndex },
+    [request.fromContainer, request.toContainer]);
   const result = moveItemStacks(menu.containers, request, activeItemContainerContent(ctx));
   if (!result.ok) throw new SenderError(result.code);
   writeOpenMenuInventory(ctx, menu, result.containers);
@@ -20330,7 +20460,7 @@ function distributeOpenMenuItem(ctx: WorldReducerContext, request: MenuDistribut
     throw new SenderError('container_not_found');
   }
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  const menu = loadOpenMenuInventory(ctx);
+  const menu = loadOpenMenuInventory(ctx, undefined, [request.fromContainer, ...request.targetContainers]);
   const result = distributeItemStack(menu.containers, {
     fromContainer: request.fromContainer,
     fromIndex: request.fromIndex,
@@ -20350,7 +20480,7 @@ export const throwMenuItem = spacetimedb.reducer(
   (ctx, request) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx, ctx.sender);
-    const menu = loadOpenMenuInventory(ctx);
+    const menu = loadOpenMenuInventory(ctx, undefined, [request.container]);
     const stack = menu.containers[request.container]?.slots[request.index] ?? null;
     if (stack === null) throw new SenderError('source_empty');
     withSenderErrors(() => refuseContents(stack));
@@ -20429,7 +20559,7 @@ function returnInventoryCursorToStorage(ctx: WorldReducerContext, identity: Worl
     writePlayerInventory(ctx, inventory, inventory.containers, moved.containers);
     const remainder = moved.containers.cursor!.slots[0];
     if (remainder != null) stashOverflow(ctx, identity, remainder);
-  } else if (moved.code === 'container_full') {
+  } else if (moved.code === 'container_full' || moved.code === 'slot_rejects_item') {
     stashOverflow(ctx, identity, cursor);
   } else {
     throw new SenderError(moved.code);
@@ -20540,12 +20670,31 @@ function recordCrafted(ctx: WorldReducerContext, recipe: RecipeDefinition, piece
   creditCrafted(tradeDependencies, ctx, ctx.sender, recipe, pieces);
 }
 
+/** What the sender has within reach of a bench: the hot bar, the backpack and the filled pouches. `keep` stores what is
+ * left of it, all at once. */
+function goodsForBench(ctx: WorldReducerContext): { readonly carried: CarriedContainers; readonly keep: (left: CarriedContainers) => void } {
+  const registry = contentRegistry(ctx), inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack, equipment } = inventory.containers;
+  const pouches = cellsInReach(ctx, ctx.sender).filter(hasContents).flatMap(({ container, index }) => {
+    const pouch = withSenderErrors(() => loadPouch(ctx.db, pouchAddress(container, index), inventory.containers, registry));
+    return pouch === null ? [] : [pouch];
+  });
+  return {
+    carried: { hotbar, backpack, pouches: pouches.map(({ container }) => container) },
+    keep: (left) => {
+      const after = withSenderErrors(() => settlePouches(ctx.db, pouches, {
+        hotbar: left.hotbar, backpack: left.backpack, equipment,
+        ...Object.fromEntries((left.pouches ?? []).map(container => [container.id, container])),
+      }, ctx.sender, runtimeStoredStackCodec(registry)));
+      writePlayerInventory(ctx, inventory, { hotbar, backpack, equipment }, after);
+      updateEquippedForIdentity(ctx, ctx.sender);
+    },
+  };
+}
+
 /** Makes pieces from what the sender carries, with all that follows from it. */
 function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition, count: number): void {
-  const inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack } = inventory.containers;
-  const made = makePieces(registry, { hotbar, backpack }, recipe, count);
-  writePlayerInventory(ctx, inventory, { hotbar, backpack }, { ...made.containers });
-  updateEquippedForIdentity(ctx, ctx.sender);
+  const { carried, keep } = goodsForBench(ctx), made = makePieces(registry, carried, recipe, count);
+  keep(made.containers);
   recordCrafted(ctx, recipe, made.pieces, made.pieces * recipe.output.quantity);
   refreshSenderQuestsFromInventory(ctx);
 }
@@ -20573,14 +20722,10 @@ const hotWork: HotWorkDependencies = {
     return recipe;
   },
   stationNear: (ctx, station) => craftingStationNear(ctx, contentRegistry(ctx), station, HOT_WORK_REACH),
-  requireGoods: (ctx, recipe) => {
-    const { hotbar, backpack } = loadPlayerInventory(ctx, ctx.sender).containers;
-    makePieces(contentRegistry(ctx), { hotbar, backpack }, recipe, 1);
-  },
+  requireGoods: (ctx, recipe) => { makePieces(contentRegistry(ctx), goodsForBench(ctx).carried, recipe, 1); },
   carry: (ctx, change) => {
-    const inventory = loadPlayerInventory(ctx, ctx.sender), { hotbar, backpack } = inventory.containers;
-    writePlayerInventory(ctx, inventory, { hotbar, backpack }, { ...change({ hotbar, backpack }) });
-    updateEquippedForIdentity(ctx, ctx.sender);
+    const { carried, keep } = goodsForBench(ctx);
+    keep(change(carried));
   },
   finish: (ctx, recipe) => makeFromBag(ctx, contentRegistry(ctx), recipe, 1),
 };
@@ -20955,7 +21100,8 @@ function removePlayerCarriedItem(
     .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row));
   const held = ctx.db.inventory_cursor.identity.find(identity), cursor = held !== null && hasContents(held) ? null : held;
   const available = rows.reduce((sum, row) => sum + row.quantity, 0)
-    + (cursor?.itemKind === itemKind ? cursor.quantity : 0);
+    + (cursor?.itemKind === itemKind ? cursor.quantity : 0)
+    + goodsInPouches(ctx, identity, itemKind).reduce((sum, { cell }) => sum + cell.quantity, 0);
   if (available < quantity) throw new SenderError('quest_delivery_items_missing');
   let remaining = quantity;
   for (const row of rows) {
@@ -20972,10 +21118,12 @@ function removePlayerCarriedItem(
     remaining -= removed;
   }
   if (remaining > 0 && cursor !== null && cursor.itemKind === itemKind) {
-    const nextQuantity = cursor.quantity - remaining;
+    const removed = Math.min(remaining, cursor.quantity), nextQuantity = cursor.quantity - removed;
     if (nextQuantity === 0) ctx.db.inventory_cursor.identity.delete(identity);
     else ctx.db.inventory_cursor.identity.update({ ...cursor, quantity: nextQuantity });
+    remaining -= removed;
   }
+  if (remaining > 0) takeFromPouches(ctx, identity, itemKind, remaining);
   updateEquippedForIdentity(ctx, identity);
 }
 
@@ -21041,6 +21189,93 @@ function placeCarriedHandsObject(
     ctx, ctx.sender, 'placeables_placed', 1n, authorityTick, carriedPlaceable.kind,
   );
   return true;
+}
+
+/** Takes the chest or barrel out of the sender's arms and out of the world, as a stack that names its goods. */
+function packArms(ctx: WorldReducerContext): ItemStack {
+  const registry = contentRegistry(ctx);
+  let row = carriedPlaceableFor(ctx, ctx.sender);
+  const item = row === null ? undefined : authoredPlaceableDefinition(ctx, row)?.components.placement?.item;
+  if (row === null || item === undefined
+    || runtimeObjectContainerSize(registry, authoredPlaceableDefinition(ctx, row)) !== 'large') throw new SenderError('nothing_to_stow');
+  if (processorAdapterForPlaceableBehaviour(registry, row) !== null) row = settleProcessorPlaceable(ctx, row);
+  ensurePlaceableContainerCells(ctx, row.id);
+  const packed = row;
+  const stack = withSenderErrors(() => packObject(ctx.db, packed, item.slice('item:'.length)));
+  deleteGenericChestLegacyMirror(ctx, packed.id);
+  return stack;
+}
+
+/** Brings a packed chest or barrel back, into somebody's arms. The caller has taken its stack away. */
+function unpackIntoArms(ctx: WorldReducerContext, position: PlayerPositionRow, number: bigint): void {
+  const placed = withSenderErrors(() => unpackObject(ctx.db, number, {
+    identity: position.identity, spaceId: position.spaceId, chunkX: position.chunkX, chunkY: position.chunkY,
+    tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED),
+  }));
+  if (genericChest(ctx, placed)) syncGenericChestLegacyMirror(ctx, placed);
+  updateEquippedForIdentity(ctx, position.identity);
+}
+
+/** The sender's own ship within reach, for loading and unloading by hand. */
+function shipBeside(ctx: WorldReducerContext, boatId: bigint) {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  const boat = ctx.db.world_npc.id.find(boatId);
+  const mount = runtimeNpcMount(contentRegistry(ctx), boat);
+  if (position === null || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) throw new SenderError('player_not_ready');
+  if (boat === null || boat.health === 0 || mount?.adapter !== 'boat' || boat.spaceId !== position.spaceId) throw new SenderError('mount_not_ready');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  if (boat.rider !== undefined) throw new SenderError('mount_already_ridden');
+  if (!isMountWithinReach(position, boat, mount)) throw new SenderError('mount_out_of_range');
+  const hold = withSenderErrors(() => ownHold(ctx.db, ctx.sender, boatId));
+  if (hold === null) throw new SenderError('cargo_unavailable');
+  return { hold, position };
+}
+
+/** From the arms into the hold of the sender's own ship, with everything in it. */
+export const stowCarriedContainer = spacetimedb.reducer({ boatId: t.u64() }, (ctx, { boatId }) => {
+  const { hold } = shipBeside(ctx, boatId);
+  const codec = runtimeStoredStackCodec(contentRegistry(ctx));
+  const cargo = withSenderErrors(() => cargoContainer(hold, codec));
+  const arms: ContainerSnapshot = { id: 'arms', capacity: 1, size: 'vehicle', slots: [packArms(ctx)] };
+  const moved = quickMoveItemStack({ arms, [cargo.id]: cargo },
+    { fromContainer: 'arms', fromIndex: 0, toContainers: [cargo.id] }, activeItemContainerContent(ctx));
+  if (!moved.ok) throw new SenderError(moved.code);
+  const cells = withSenderErrors(() => cargoChanges(hold, moved.containers[cargo.id]!, codec));
+  if (cells !== null) withSenderErrors(() => writeHold(ctx.db, hold, cells));
+  updateEquippedForIdentity(ctx, ctx.sender);
+});
+
+/** Out of the hold of the sender's own ship, into the arms. */
+export const takeStowedContainer = spacetimedb.reducer({ boatId: t.u64(), place: t.u32() }, (ctx, { boatId, place }) => {
+  // Whoever steers the ship steps off with it first.
+  if (mountedNpcFor(ctx, ctx.sender)?.id === boatId) applyMountLifecycle(ctx, boatId, 'dismount');
+  const { hold, position } = shipBeside(ctx, boatId);
+  if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  const cell = hold.cells.find(({ index }) => index === place);
+  // An empty chest is an ordinary item and is moved like one.
+  if (cell?.contents === undefined || runtimeItemContainerSize(contentRegistry(ctx), cell.itemKind) !== 'large') {
+    throw new SenderError('container_missing');
+  }
+  withSenderErrors(() => writeHold(ctx.db, hold, hold.cells.filter(other => other !== cell)));
+  unpackIntoArms(ctx, position, cell.contents);
+});
+
+/** A chest that lost its ship waits in the overflow and has no place in any slot. It comes back into the arms as soon
+ * as its owner stands somewhere it can be set down again. */
+function takeWaitingChest(ctx: WorldReducerContext, identity: Identity): void {
+  const position = ctx.db.player_position.identity.find(identity);
+  if (position === null || ctx.db.player_public.identity.find(identity)?.online !== true
+    || (ctx.db.player_stats.identity.find(identity)?.healthCenti ?? 0) <= 0 || !horseAllowedInSpace(ctx, position.spaceId)
+    || handsOccupiedFor(ctx, identity) || mountedNpcFor(ctx, identity) !== null
+    || ctx.db.player_seat.identity.find(identity) !== null || ctx.db.rail_rider.identity.find(identity) !== null) return;
+  for (const row of ctx.db.inventory_overflow.by_identity.filter(identity)) {
+    if (row.contents === undefined || runtimeItemContainerSize(contentRegistry(ctx), row.itemKind) !== 'large') continue;
+    ctx.db.inventory_overflow.id.delete(row.id);
+    unpackIntoArms(ctx, position, row.contents);
+    return;
+  }
 }
 
 function placeCarriedChest(
@@ -22076,7 +22311,7 @@ function insertEscrowStacksIntoInventory(
       [sourceId]: { id: sourceId, capacity: 1, slots: [stack] },
     }, { fromContainer: sourceId, fromIndex: 0, toContainers: ['hotbar', 'backpack'] }, activeItemContainerContent(ctx));
     if (!moved.ok) {
-      if (!overflowAllowed || moved.code !== 'container_full') throw new SenderError(fullErrorCode);
+      if (!overflowAllowed || (moved.code !== 'container_full' && moved.code !== 'slot_rejects_item')) throw new SenderError(fullErrorCode);
       overflow.push(stack);
       continue;
     }
@@ -22458,7 +22693,10 @@ export const setTradeOfferItem = spacetimedb.reducer(
     if (source.itemKind === 'empty' || source.quantity < quantity) {
       throw new SenderError('trade_item_unavailable');
     }
-    withSenderErrors(() => refuseContents(source));
+    // A filled bag is offered with everything in it; the other side sees what that is (`own_filled_container_cells`).
+    if (hasContents(source) && runtimeItemContainerSize(contentRegistry(ctx), source.itemKind) !== 'small') {
+      throw new SenderError('container_not_empty');
+    }
     const definition = runtimeItemDefinition(contentRegistry(ctx), source.itemKind);
     if (definition === null
       || runtimeItemHasTag(contentRegistry(ctx), source.itemKind, UNIQUE_QUEST_ITEM_TAG)
@@ -22477,7 +22715,7 @@ export const setTradeOfferItem = spacetimedb.reducer(
     ctx.db.player_trade_offer.insert({
       id, tradeId: trade.id, owner: ctx.sender, slot: tradeSlot,
       itemKind: source.itemKind, quantity,
-      durability: source.durability, lit: source.lit,
+      durability: source.durability, lit: source.lit, contents: source.contents,
     });
     resetTradeAcceptance(ctx, trade);
     const refreshed = loadPlayerInventory(ctx, ctx.sender);
@@ -26132,7 +26370,8 @@ function applyBowBeginLifecycle(ctx: WorldReducerContext, mutate = true): void {
     throw new SenderError('weapon_damage_not_authored');
   }
   requireUsableTool(ctx, selected);
-  const hasArrow = carriedAmmunitionRows(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0;
+  const hasArrow = carriedAmmunitionRows(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0
+    || goodsInPouches(ctx, ctx.sender, ranged.ammunitionItemKind).length > 0;
   if (!hasArrow && rogueRunForIdentity(ctx, ctx.sender) === null) throw new SenderError('out_of_arrows');
   const vigour = runtimeVigourDefinition(registry, selected.itemKind);
   if (vigour === null) throw new SenderError('tool_vigour_not_authored');
@@ -26245,7 +26484,8 @@ function applyBowFireLifecycle(
     requireUsableTool(ctx, selected);
     const rogueRun = rogueRunForIdentity(ctx, ctx.sender);
     const arrows = carriedAmmunitionRows(ctx, ctx.sender, ranged.ammunitionItemKind);
-    if (arrows.length === 0 && rogueRun === null) throw new SenderError('out_of_arrows');
+    const quivers = goodsInPouches(ctx, ctx.sender, ranged.ammunitionItemKind);
+    if (arrows.length === 0 && quivers.length === 0 && rogueRun === null) throw new SenderError('out_of_arrows');
     const charge = ctx.db.bow_charge.identity.find(ctx.sender);
     if (charge === null || charge.itemKind !== selected.itemKind) throw new SenderError('bow_not_charged');
     const vigour = runtimeVigourDefinition(registry, selected.itemKind);
@@ -26265,7 +26505,7 @@ function applyBowFireLifecycle(
     const drawCostCenti = bowChargeVigourCostCenti(authoritativeChargeMs, vigour.costCenti);
     const volley = resolveBowVolley({
       chargeMs: authoritativeChargeMs, skills,
-      ammunition: rogueRun === null ? arrows.reduce((total, row) => total + row.quantity, 0) : 3,
+      ammunition: rogueRun === null ? [...arrows, ...quivers.map(({ cell }) => cell)].reduce((total, row) => total + row.quantity, 0) : 3,
       affordsMultishot: skills.multishot
         && previewPlayerStats(ctx, ctx.sender, clock.authorityTick, true).vigourCenti >= resolveModifierTarget(
           'toolVigourCost', Math.ceil(drawCostCenti * MULTISHOT_VIGOUR_PERCENT / 100),
@@ -26297,17 +26537,7 @@ function applyBowFireLifecycle(
     clearBowCharge(ctx, ctx.sender, true);
     if (rogueRun === null) {
       wearInventoryTool(ctx, selected);
-      let owed = volley.ammunition;
-      for (const arrow of arrows) {
-        const used = Math.min(owed, arrow.quantity);
-        if (used === 0) break;
-        putInventoryCell(ctx, {
-          ...arrow,
-          itemKind: arrow.quantity === used ? 'empty' : ranged.ammunitionItemKind,
-          quantity: arrow.quantity - used,
-        });
-        owed -= used;
-      }
+      spendAmmunition(ctx, ranged.ammunitionItemKind, volley.ammunition);
     }
     const origin = bowProjectileOrigin(position, aim, mount !== undefined);
     const { x, y } = origin;
@@ -26976,8 +27206,11 @@ function runOneHertzTickMaintenance(
   // Connect-time recovery remains immediate. Owners whose last attempt
   // found no capacity sleep until writePlayerInventory clears the marker.
   const overflowOwners = new Map<string, WorldReducerContext['sender']>();
+  const chestOwners = new Map<string, WorldReducerContext['sender']>();
   for (const row of ctx.db.inventory_overflow.iter()) {
     recordTickRowScan(updateCounters, 'overflowRowsScanned');
+    // It waits for free hands and not for a free slot, so the marker says nothing about it.
+    if (hasContents(row)) chestOwners.set(row.identity.toHexString(), row.identity);
     if (ctx.db.inventory_overflow_retry.identity.find(row.identity) !== null) continue;
     // A player still on the legacy layout drains after the connect-time move, never into cells the move would refuse.
     if (!playerContainerCellsCurrent(ctx.db, row.identity)) continue;
@@ -26985,6 +27218,7 @@ function runOneHertzTickMaintenance(
   }
   // One owner's refusal is caught per owner (drainPlayerOverflowSafely), so it never aborts the pass for the rest.
   for (const identity of overflowOwners.values()) drainPlayerOverflowSafely(ctx, identity);
+  for (const identity of chestOwners.values()) takeWaitingChest(ctx, identity);
 }
 
 function activePresenceLeases(ctx: WorldReducerContext): ConnectionPresenceRow[] {
@@ -29073,7 +29307,9 @@ export const activeRailway = spacetimedb.view(
         spaceId,
         revision: row?.revision ?? 0,
         snapshotJson: JSON.stringify(
-          row ? railSnapshot(JSON.parse(row.stateJson), viewer, account.toHexString()) : { rails: [], cars: [], trains: [] },
+          row ? railSnapshot(JSON.parse(row.stateJson), viewer, account.toHexString(), hold =>
+            [...ctx.db.placeable_container_cell.by_placeable.filter(BigInt(hold))].map(({ index, itemKind, contents }) => ({ place: index, item: itemKind, ...(contents === undefined ? {} : { contents: contents.toString() }) })))
+            : { rails: [], cars: [], trains: [] },
         ),
       },
     ];
@@ -29415,7 +29651,7 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
     !position ||
     position.spaceId !== q.spaceId ||
     mountedNpcFor(ctx, ctx.sender) ||
-    handsOccupiedFor(ctx, ctx.sender) ||
+    (q.op !== 'stow' && handsOccupiedFor(ctx, ctx.sender)) ||
     ctx.db.player_seat.identity.find(ctx.sender) ||
     (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0
   )
@@ -29477,7 +29713,18 @@ export const railwayAction = spacetimedb.reducer({ commandJson: t.string() }, (c
           ),
         take: (item, count) => removePlayerCarriedItem(ctx, item, count),
         give: (item, count) => insertPlayerCarriedItem(ctx, item, count),
+        stow: (car) => {
+          const stack = runtimeStoredStackCodec(contentRegistry(ctx)).write(packArms(ctx));
+          withSenderErrors(() => stowInWagon(ctx.db, car, stack, FREIGHT_PLACES, home.owner));
+          updateEquippedForIdentity(ctx, ctx.sender);
+        },
+        unstow: (car, place) => {
+          const { itemKind, contents } = withSenderErrors(() => takeFromWagon(ctx.db, car, place));
+          if (contents !== undefined) unpackIntoArms(ctx, position, contents);
+          else if (!insertPlayerCarriedItem(ctx, itemKind, 1)) throw new SenderError('inventory_full');
+        },
         land: (p) => railPosition(ctx, position, p.tileX + 0.5, p.tileY + 0.5),
+        name: (item) => runtimeItemDefinition(contentRegistry(ctx), item)?.displayName ?? item,
       },
       q,
     );

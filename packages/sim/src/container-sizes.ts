@@ -25,9 +25,23 @@ export function mayGoInto(
   return CONTAINER_SIZES.indexOf(thing.size) < CONTAINER_SIZES.indexOf(place);
 }
 
-/** What somebody has at hand takes a filled bag, as a chest does. The backpack is a bag itself. */
+/** Which goods a container takes, by their tags. An item with several tags fits as soon as one of them is on the list,
+ * so a herb that is also a reagent goes into both kinds of pouch. A refused tag always wins. */
+export interface GoodsRule {
+  /** Any one of these is enough. Missing: everything that is not refused. */
+  readonly takes?: readonly string[];
+  readonly refuses?: readonly string[];
+}
+
+export function goodsRuleAccepts(rule: GoodsRule, hasTag: (tag: string) => boolean): boolean {
+  if (rule.refuses?.some(hasTag) === true) return false;
+  return rule.takes === undefined || rule.takes.some(hasTag);
+}
+
+/** Everything somebody has with them takes filled pouches, as a chest does, because a pouch only takes what its tags
+ * allow. A filled chest never lies there: it is carried in the arms. */
 const PLAYER_PLACE_SIZES: Readonly<Record<string, ContainerSize>> = Object.freeze({
-  hotbar: 'large', equipment: 'large', stash: 'large', backpack: 'small',
+  hotbar: 'large', equipment: 'large', stash: 'large', backpack: 'large',
 });
 
 /** The size of one of a player's own containers, or null for one that takes nothing filled. */

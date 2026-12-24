@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import ship from '../../assets/props/vehicle_orchard_sloop.ship.json' with { type: 'json' };
+import ship from '../../assets/props/ship_sloop.ship.json' with { type: 'json' };
 import {
   HEADING_TURN, SHIP_DATA, STUCK_STEPS, TOUCHING_STEPS, anchorRefusal, buildShip, canTurnRound, facingHeading, floatFree, glideLeft, headingBetween, headingFacing, headingPicture,
   leaveHelm, lowerAnchor, orderPole, orderSteer, orderThrottle, raiseAnchor, sailingPermille, sailingShip, shipClear, startSailing, stepSailing, windHeading,

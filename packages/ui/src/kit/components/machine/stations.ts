@@ -17,7 +17,7 @@ export interface UiStationFacts {
   readonly name: (itemKind: string) => string;
   /** The largest stack of an item. */ readonly most?: (itemKind: string) => number | undefined;
   /** The recipes worked here. */ readonly processes: readonly ProcessContentDefinition[];
-  readonly fire?: StationFireView | null; readonly timing?: TimingProjection; readonly sealed?: boolean; /** The barrel's places can be put in order. */ readonly sort?: { readonly disabled: boolean };
+  readonly fire?: StationFireView | null; readonly timing?: TimingProjection; readonly sealed?: boolean; /** The barrel's places can be put in order. */ readonly sort?: { readonly disabled: boolean }; /** The barrel's places can be searched. */ readonly search?: { readonly action: UiMachineAction; readonly open: boolean };
   /** A batch cooked before the window had places of its own, with its buttons. */
   readonly job?: { readonly label: string; readonly progress: number }; readonly actions?: readonly UiMachineAction[];
   readonly bench?: UiCraftingSnapshot; readonly benchStack?: (index: number) => ItemStack | null;
@@ -222,7 +222,7 @@ function barrelModel(facts: UiStationFacts): UiMachineModel {
     if (n) return { state: 'needs', title: `${4 - n} more to seal it`, text: 'It takes 4 or more of one kind.', ...(loadable ? { action: load } : {}) };
     return { state: 'needs', title: 'The barrel is empty', text: 'Put in 4 or more crops of one kind.', ...(loadable ? { action: load } : {}) };
   };
-  return { id: facts.id, title: facts.title, frame: 'cellar', size: 'full', made: { ...(product ? { itemKind: product } : {}), name: product ? facts.name(product) : 'Nothing yet', rate: `Cures 4 to 24 at once in ${uiMachineSpan(whole)}`, ...(facts.sort ? { action: act(UI_STATION_ACTIONS.sort, 'Sort', { icon: 'sort', disabled: facts.sort.disabled }) } : {}) }, status: status(),
+  return { id: facts.id, title: facts.title, frame: 'cellar', size: 'full', made: { ...(product ? { itemKind: product } : {}), name: product ? facts.name(product) : 'Nothing yet', rate: `Cures 4 to 24 at once in ${uiMachineSpan(whole)}`, shortRate: `4 to 24 in ${uiMachineSpan(whole)}`, ...(facts.sort ? { action: act(UI_STATION_ACTIONS.sort, 'Sort', { icon: 'sort', disabled: facts.sort.disabled }) } : {}), ...(facts.search ? { search: facts.search.action } : {}) }, ...(facts.search?.open ? { searching: true } : {}), status: status(),
     inputs: [{ name, linkState: ready || working ? 'run' : 'empty', sealed }], outputs: [], grid: facts.inputs.length > 9 ? [UI_STATION_LIST] : facts.inputs.map(stationSlot), inputTitle: 'In the barrel',
     hero: { art: 'barrel', state: working ? 'rest' : sealed || cured ? 'ready' : n ? 'loaded' : 'idle', room: 'vault', lit: true }, caption: working ? 'Good things take time' : 'Fill it, then seal it',
     cards: [{ title: 'How full', icon: 'box', weight: 1.15, parts: [{ kind: 'supply', icon: 'box', name, value: `${n || cured} of 24`, share: (n || cured) / 24, bar: 'work', mark: 4 / 24, note: cured ? 'Empty it to start again' : n >= 4 ? sealed ? 'Shut until it is done' : `Room for ${Math.max(0, 24 - n)} more` : 'At least 4 to seal it' }] },

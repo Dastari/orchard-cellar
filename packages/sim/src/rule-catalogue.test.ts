@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectFamily, connectedObjectIndex, connectedObjectIsExact, connectedObjectFrame } from './connected-objects.js';
-import { parseRuleCatalogue, resolveRuleFrame, type AvailableRuleFamily } from './rule-catalogue.js';
+import { JOIN_MASKS, parseRuleCatalogue, resolveRuleFrame, type AvailableRuleFamily } from './rule-catalogue.js';
 import { parseTilesetDefinition } from './content/definitions.js';
 import { bootstrapContentDefinitions } from './content/bootstrap-registry.js';
 import { parseObjectDefinition } from './content/object-definition.js';
@@ -89,5 +89,18 @@ describe('definition membership and neighbour contracts', () => {
     const origin={tileX:0,tileY:0,elevation:0,space:0,family:'wood_fence',definition:fence()};
     expect(connectedObjectIndex([origin,{...origin,tileX:1,family:'new_fence',definition:def}],c)(origin)).toBe(2);
     expect(connectedObjectFrame('new_fence',2,c)).toBe(1);
+  });
+  it('takes the pictures of a sheet in the order of the 47 joins, and the others of a run after them', () => {
+    expect(JOIN_MASKS).toHaveLength(47);
+    expect(JOIN_MASKS.slice(0, 16)).toEqual(Array.from({ length: 16 }, (_, mask) => mask));
+    const wall = { ...family(), id: 'wall', topology: 'eight-way', masks: [], fallback: [], roles: {}, transforms: [0], compatibleFamilies: [],
+      sheet: { assetId: 'wall_sheet', runs: [{ mask: 10, weights: [2, 1] }, { mask: 80, weights: [1, 1, 1] }] } };
+    const parse = (value: unknown) => parseRuleCatalogue({ schemaVersion: 1, families: [value] }).families[0]!, parsed = parse(wall);
+    expect(parsed).toEqual(wall);
+    expect([0, 1, 2, 3].map(entropy => resolveRuleFrame(parsed, 10, entropy)!.frame)).toEqual([10, 10, 47, 10]);
+    expect([0, 1, 2].map(entropy => resolveRuleFrame(parsed, 80, entropy)!.frame)).toEqual([JOIN_MASKS.indexOf(80), 48, 49]);
+    expect(resolveRuleFrame(parsed, 1 | 16)).toBeNull();
+    for (const wrong of [{ ...wall, topology: 'cardinal' }, { ...wall, sheet: undefined }, { ...wall, fallback: ['mask_0'], roles: family().roles },
+      { ...wall, sheet: { assetId: 'wall_sheet', runs: [{ mask: 17, weights: [1, 1] }] } }, { ...wall, sheet: { assetId: 'wall_sheet', runs: [{ mask: 10, weights: [1] }] } }]) expect(() => parse(wrong)).toThrow(/rule_catalogue_invalid/);
   });
 });

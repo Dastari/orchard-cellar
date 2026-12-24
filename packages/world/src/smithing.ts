@@ -33,13 +33,16 @@ const rowOf = (identity: Actor, piece: HotPiece, fuelHeats: number): HotWorkRow 
   identity, recipeId: piece.recipeId, pumps: piece.pumps, brightTick: piece.brightTick ?? undefined, heats: piece.heats, freeTick: piece.freeTick, ...piece.done, fuelHeats,
 });
 
-/** Takes one piece of fuel, the cheapest there is, from the backpack before the hot bar. Null when there is none. */
+/** Takes one piece of fuel, the cheapest there is, from the backpack, then the hot bar, then the pouches. Null when there
+ * is none. */
 export function takeHearthFuel(carried: CarriedContainers): { readonly carried: CarriedContainers; readonly heats: number } | null {
-  for (const { itemKind, heats } of HEARTH_FUEL) for (const id of ['backpack', 'hotbar'] as const) {
-    const container = carried[id], at = container.slots.findIndex((stack) => stack?.itemKind === itemKind && stack.quantity > 0);
+  const { backpack, hotbar, pouches = [] } = carried;
+  for (const { itemKind, heats } of HEARTH_FUEL) for (const container of [backpack, hotbar, ...pouches]) {
+    const at = container.slots.findIndex((stack) => stack?.itemKind === itemKind && stack.quantity > 0);
     if (at < 0) continue;
     const slots = container.slots.map((stack, index) => index !== at || stack === null ? stack : stack.quantity === 1 ? null : { ...stack, quantity: stack.quantity - 1 });
-    return { carried: { ...carried, [id]: { ...container, slots } }, heats };
+    const burnt = (one: typeof container) => one === container ? { ...container, slots } : one;
+    return { carried: { ...carried, backpack: burnt(backpack), hotbar: burnt(hotbar), ...(carried.pouches === undefined ? {} : { pouches: pouches.map(burnt) }) }, heats };
   }
   return null;
 }

@@ -4,7 +4,7 @@ import { isMountWithinReach } from './npc.js';
 import { tileTargetInReach } from './tile-targeting.js';
 import { movePlayerAtSpeed } from './movement.js';
 import { describe, expect, it } from 'vitest';
-import { mountedSpeed, sloopClear, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
+import { SLOOP_BOARDING_TILES, mountedSpeed, sloopClear, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
 import { TILE_SIZE_FIXED, type CollisionMap } from './state.js';
 import { cellFlags } from './cell-flags.js';
 
@@ -72,7 +72,7 @@ it('launches off the pier, clears the swept bow on each substep and can reboard 
   expect(mountedSpeed(kind)).toBe(3);
 });
 
-it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at maximum placement reach', kind => {
+it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at maximum placement reach, and the long sloop from a tile further', kind => {
   const registry = bootstrapContentRegistry();
   const tile = { tileX: 222, tileY: 401 };
   const centre = { x: (tile.tileX + 0.5) * TILE_SIZE_FIXED, y: (tile.tileY + 0.5) * TILE_SIZE_FIXED };
@@ -80,5 +80,6 @@ it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at
   const shore = { x: centre.x - 3 * TILE_SIZE_FIXED, y: centre.y };
   expect(tileTargetInReach(shore.x, shore.y, tile)).toBe(true);
   expect(isMountWithinReach(shore, centre, mount)).toBe(true);
-  expect(isMountWithinReach({ ...shore, x: shore.x - 1 }, centre, mount)).toBe(false);
+  const furthest = centre.x - (kind === 'orchard_sloop' ? SLOOP_BOARDING_TILES : 3) * TILE_SIZE_FIXED;
+  expect([furthest, furthest - 1].map(x => isMountWithinReach({ x, y: centre.y }, centre, mount))).toEqual([true, false]);
 });

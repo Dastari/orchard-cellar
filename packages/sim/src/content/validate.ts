@@ -1,5 +1,6 @@
 import { delveCompletionRewardError } from '../delve-keepsake.js';
 import { equipmentItemBudgetViolations, equipmentModifierAllowed } from '../equipment-budget.js';
+import { goodsRuleAccepts } from '../container-sizes.js';
 import { fillNamesIn, hasBraces, nameReferenceProblems, textsIn } from './name-references.js';
 import {
   parseContentDefinition,
@@ -27,7 +28,8 @@ import { questContentEffects, questContentGoals, questContentRewards } from './q
 import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
 
-export const MAX_CONTENT_DEFINITION_BYTES = 64 * 1024;
+/** One row. The largest is `tileset:basic`, which holds the rules of every fence, hedge and wall that joins itself. */
+export const MAX_CONTENT_DEFINITION_BYTES = 128 * 1024;
 export const MAX_CONTENT_PACK_BYTES = 8 * 1024 * 1024;
 export const MAX_CONTENT_DEFINITION_COUNT = 10_000;
 
@@ -281,6 +283,21 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
   }
   return [];
+}
+
+/** A pouch says how much it holds and which goods it takes, and never takes something that is a container itself
+ * (Craft-D5). Other containers may name goods too, and those may be pouches. */
+function validatePouch(
+  definition: ItemContentDefinition, items: ReadonlyMap<string, ItemContentDefinition>, severity: ContentValidationIssue['severity'],
+): readonly ContentValidationIssue[] {
+  if (definition.containerSize !== 'small' || definition.retired === true) return [];
+  const { holds } = definition;
+  if (holds?.places === undefined || holds.takes === undefined) {
+    return [issue(severity, 'invalid_component_set', 'a small container names its places and the tags it takes', definition.id, 'holds')];
+  }
+  return [...items.values()]
+    .filter(item => item.retired !== true && item.containerSize !== undefined && goodsRuleAccepts(holds, tag => item.tags.includes(tag)))
+    .map(item => issue(severity, 'invalid_component_set', `a small container takes no containers, but its tags take ${item.id}`, definition.id, 'holds.takes'));
 }
 
 function validateOutdoorDefinition(
@@ -2108,6 +2125,8 @@ export function validateContentDefinitions(
       errors.push(...validateObjectDefinition(definition, byId, items));
     }
     if (definition.kind === 'item') {
+      const authored = options.authoredIds === 'all' || options.authoredIds?.has(definition.id) === true;
+      (authored ? errors : warnings).push(...validatePouch(definition, items, authored ? 'error' : 'warning'));
       const ids = new Set<string>();
       definition.onUse.forEach((interaction, interactionIndex) => {
         const path = `onUse[${interactionIndex}]`;

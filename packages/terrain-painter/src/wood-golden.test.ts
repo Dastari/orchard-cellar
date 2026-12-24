@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { CASES, run } from './wood/woodgolden.mjs';
 import type { WoodSet } from './wood/woodsquare.mjs';
-import { readWoodSet, WOOD_KINDS, type WoodSheet } from './index.js';
+import { readWoodSet, WOOD_KINDS, type WoodSheet } from './wood.js';
 
 const file = (name: string): URL => new URL(`./wood/data/${name}`, import.meta.url);
 const golden = JSON.parse(readFileSync(new URL('./wood/golden.json', import.meta.url), 'utf8')) as Readonly<Record<string, string>>;

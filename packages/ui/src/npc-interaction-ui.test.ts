@@ -326,6 +326,8 @@ it('filters the Sell pane by the live content names and marks the selected hotba
     const { ui } = fixture({ contentRegistry: renamed, selectedSlot: 2, inventoryRevision: 1, inventory: [{ container: 'backpack', index: 2, itemKind: 'stone', quantity: 5 }, { container: 'backpack', index: 3, itemKind: 'wood', quantity: 2 }] });
     press(ui, 'merchant.sell');
     expect(node(ui, 'merchant.hotbar').props['selected']).toBe(2);
+    // A bag of one or two rows keeps its filter behind the round search button (UI-D4).
+    press(ui, 'merchant.backpack.search');
     const filter = node(ui, 'merchant.backpack.filter'); ui.root.focus.set(filter, 'keyboard'); ui.root.text('moon'); ui.root.arrange();
     expect(shownCell(ui, 'merchant.backpack.slot.2')).toBe(true);
     expect(shownCell(ui, 'merchant.backpack.slot.3')).toBe(false);

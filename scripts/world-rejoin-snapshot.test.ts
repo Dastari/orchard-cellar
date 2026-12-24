@@ -87,6 +87,8 @@ describe('world rejoin snapshot normalization', () => {
     const before = capture([hold]);
     const saved = parseWorldRejoinSnapshot(JSON.parse(JSON.stringify(before)));
     expect(compareWorldRejoinSnapshots(saved, before)).toEqual([]);
+    // Coming back aboard gives the hold a number; its goods are the same.
+    expect(compareWorldRejoinSnapshots(saved, capture([{ ...hold, container: 5n } as typeof hold]))).toEqual([]);
     for (const holds of [[], [{ ...hold, cells: [] }], [{ ...hold, boatId: 203n }],
       [{ ...hold, cells: [{ ...cell, quantity: 2 }] }], [{ ...hold, cells: [{ ...cell, durability: 1 }] }]]) {
       expect(compareWorldRejoinSnapshots(saved, capture(holds))).toEqual([

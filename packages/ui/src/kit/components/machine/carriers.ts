@@ -64,7 +64,7 @@ export function uiCarrierModel(facts: UiPoweredMachineFacts): UiMachineModel {
 
 /** A freight car, as the game sees it. */
 export interface UiFreightFacts {
-  readonly id: string; readonly cargo: readonly ItemStack[]; readonly places: number; readonly most: (itemKind: string) => number;
+  readonly id: string; readonly cargo: readonly ItemStack[]; /** Chests and barrels that stand in it. Each has one of its places. */ readonly stowed?: readonly ItemStack[]; readonly places: number; readonly most: (itemKind: string) => number;
   readonly name: (itemKind: string) => string;
   /** A car on the move gives and takes nothing. */ readonly standing: boolean;
   /** The loaders, hoppers and bins that touch it, and what one press moves: null when there is nothing for it. */
@@ -76,9 +76,9 @@ export interface UiFreightFacts {
 export const UI_FREIGHT_ACTIONS = { take: 'take', put: 'put', port: 'port' } as const;
 export type UiFreightCommand = { readonly op: 'load' | 'unload'; readonly stack: ItemStack; readonly port?: number };
 /** How much of a stack fits into the car. */
-export function uiFreightRoom({ cargo, places, most }: UiFreightFacts, { itemKind, quantity }: ItemStack): number {
+export function uiFreightRoom({ cargo, stowed = [], places, most }: UiFreightFacts, { itemKind, quantity }: ItemStack): number {
   const limit = most(itemKind), begun = cargo.filter(stack => stack.itemKind === itemKind).reduce((sum, stack) => sum + limit - stack.quantity, 0);
-  return Math.max(0, Math.min(quantity, limit, begun + (places - cargo.length) * limit));
+  return Math.max(0, Math.min(quantity, limit, begun + (places - stowed.length - cargo.length) * limit));
 }
 export function uiFreightCommand(action: string, facts: UiFreightFacts, of?: ItemStack | null): UiFreightCommand | null {
   if (!facts.standing) return null;
@@ -89,15 +89,16 @@ export function uiFreightCommand(action: string, facts: UiFreightFacts, of?: Ite
   return action === UI_FREIGHT_ACTIONS.put && quantity > 0 ? { op: 'load', stack: { itemKind: of.itemKind, quantity } } : null;
 }
 export function uiFreightModel(facts: UiFreightFacts): UiMachineModel {
-  const { cargo, places: count, standing, beside } = facts, pieces = cargo.reduce((sum, { quantity }) => sum + quantity, 0);
+  const { cargo, stowed = [], places: count, standing, beside } = facts, used = cargo.length + stowed.length, pieces = cargo.reduce((sum, { quantity }) => sum + quantity, 0);
   const ports = beside.map((port): UiMachineAction => ({ id: `${UI_FREIGHT_ACTIONS.port}:${port.id}`, label: port.flow === 'load' ? `From ${port.name.toLowerCase()}` : `To ${port.name.toLowerCase()}`, icon: port.flow === 'load' ? 'load' : 'collect', disabled: !standing || !port.stack }));
   return { id: `freight.${facts.id}`, title: 'Freight Car', frame: 'workshop', size: 'full', grid: places(count), inputTitle: 'In it', inputs: [], outputs: [], running: !standing,
     status: !standing ? { state: 'paused', title: 'On its way', text: 'It loads and unloads when it stands still.' }
-      : cargo.length >= count ? { state: 'full', title: 'Every place is taken', text: beside.length ? 'Unload it beside a bin.' : 'Take something out.' }
+      : used >= count ? { state: 'full', title: 'Every place is taken', text: beside.length ? 'Unload it beside a bin.' : 'Take something out.' }
       : cargo.length ? { state: 'ready', title: `Holds ${pieces} piece${pieces === 1 ? '' : 's'}`, text: facts.near ? 'Press one to take it.' : 'Step beside it to reach the goods.' }
+      : stowed.length ? { state: 'ready', title: stowed.length === 1 ? `Carries a ${facts.name(stowed[0]!.itemKind).toLowerCase()}` : `Carries ${stowed.length} filled things`, text: 'Press one to look inside.' }
       : { state: 'waiting', title: 'Empty', text: facts.near ? 'Put goods in from your backpack.' : 'Step beside it to load it.' },
-    hero: { art: 'world', ...(facts.look ? { world: facts.look } : {}), state: standing ? 'idle' : 'run', room: 'shop' }, caption: 'Eight places, one kind in each',
-    cards: [{ title: 'Room', icon: 'box', parts: [{ kind: 'supply', icon: 'box', name: 'Places', value: `${cargo.length} of ${count}`, share: share(cargo.length, count), bar: cargo.length >= count ? 'full' : 'work', note: cargo.length < count ? `${count - cargo.length} free` : 'Full' }] },
+    hero: { art: 'world', ...(facts.look ? { world: facts.look } : {}), state: standing ? 'idle' : 'run', room: 'shop' }, caption: stowed.length ? 'A chest or a barrel takes one place' : 'Eight places, one kind in each',
+    cards: [{ title: 'Room', icon: 'box', parts: [{ kind: 'supply', icon: 'box', name: 'Places', value: `${used} of ${count}`, share: share(used, count), bar: used >= count ? 'full' : 'work', note: used < count ? `${count - used} free` : 'Full' }] },
       { title: 'Beside it', icon: 'swap', parts: beside.length ? beside.slice(0, 2).map(port => ({ kind: 'pair', name: port.name, value: port.stack ? `${port.stack.quantity} ${facts.name(port.stack.itemKind).toLowerCase()}` : port.flow === 'load' ? 'nothing for it' : 'takes nothing now' })) : [{ kind: 'pair', name: 'No loader', value: '' }, { kind: 'pair', name: 'and no bin', value: '' }] }],
     controls: { left: [], right: ports.slice(0, 2), touch: ports.slice(0, 2) } };
 }

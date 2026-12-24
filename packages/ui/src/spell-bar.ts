@@ -203,6 +203,7 @@ export function spellSlots(
       quickMoveAll: (itemKind, container) => { if (spellOfKind(itemKind) === null) authority.quickMoveAll(itemKind, container); },
       collect: () => { if (hand.held === null) authority.collect(); },
       drop: button => { if (hand.held === null) authority.drop(button); else hand.dropHeld(); },
+      open: ref => hand.held === null && spellAt(ref) === null && authority.open?.(ref) === true,
       return: () => { if (hand.held === null) authority.return(); else hand.putDown(); },
     },
   };

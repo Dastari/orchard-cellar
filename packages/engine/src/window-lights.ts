@@ -2,11 +2,16 @@ import { streetlampState } from '@orchard/sim/streetlamp';
 import { LEGACY_LANDMARK_ASSET_NAMES } from './legacy-landmark-assets.js';
 import type { PointLight } from './lighting.js';
 
+/** The country house: three rooms upstairs, the two wings, the ground floor and the two lanterns beside the door. */
+const COUNTRY_HOUSE = [[-66, -44, 1.6], [30, -44, 1.6], [83, -43, 1.2], [0, -41, 1.8], [-103, -27, 1.6], [121, -27, 1.6],
+  [-84, -17, 1.8], [-30, -17, 1.8], [66, -17, 1.8], [-103, 0, 1.8], [103, 0, 1.8], [-11, -10, 1.8], [10, -10, 1.8]] as const;
 /** Houses with a second drawing, `on`, in which a lamp burns behind the windows, and where that light comes from:
  * pixels from the foot point, and how far each light reaches in tiles. */
 const LIT_HOUSES: Readonly<Record<string, readonly (readonly [x: number, y: number, radiusTiles: number])[]>> = {
   building_cf_farmhouse: [[-8, -63, 1.4], [20, -32, 2.2], [-25, -31, 1.6], [3, -29, 1.2]],
   building_cf_barn: [[33, -34, 2]],
+  building_country_house: COUNTRY_HOUSE, building_country_house_rose: COUNTRY_HOUSE,
+  building_old_stone_gatehouse: [[-15, -92, 1.6], [-15, -37, 1.1]],
 };
 
 /** Do people light their windows at this time of day? The same hours as the town lamps. */
