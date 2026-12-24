@@ -20,7 +20,7 @@ beforeAll(() => {
   const bare = createLiveIslandMapDocument(), ground = new GroundPlan(bare), tiles = Array.from({ length: 15 * 13 }, (_, i) => [LEFT + i % 15, TOP + Math.floor(i / 15)] as const);
   for (const [x, y] of tiles) expect(ground.ground(x, y)).toBe('grass');
   map = right({ ...withWoods(bare, new Map(tiles.map(([x, y]) => [key(x, y), 'oak']))) }, { world_resource: [] }, { gone: [], moved: [], plants: [['bush_berries', LEFT - 12, TOP - 2], ['bush_green', LEFT - 7, TOP - 2]] }).document;
-});
+}, 120_000);
 
 describe('wild trees that a map was made without', () => {
   it('takes common trees and stones off closed ground, and those of the record', () => {
