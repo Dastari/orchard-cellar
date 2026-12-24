@@ -231,6 +231,16 @@ export interface CreatureContentDefinition extends WorldDefinitionBase<'creature
   };
   /** Present on animals a farmer can look after. */
   readonly husbandry?: CreatureHusbandry;
+  /** Present on shy animals. They watch and listen for people, and flee as soon as they are sure of one. */
+  readonly senses?: CreatureSenses;
+}
+
+export interface CreatureSenses {
+  readonly sightTiles: number;
+  /** Full width of the look, ahead of the face. */
+  readonly sightDegrees: number;
+  /** 1,000 hears like a person. */
+  readonly hearingPermille: number;
 }
 
 export interface CreatureHusbandry {
@@ -725,6 +735,15 @@ function parseCreatureHayFeeding(value: unknown, path: string): NonNullable<Crea
   };
 }
 
+function parseCreatureSenses(value: unknown, path: string): CreatureSenses {
+  const source = object(value, path);
+  return {
+    sightTiles: integer(source.sightTiles, `${path}.sightTiles`, 0, 16),
+    sightDegrees: integer(source.sightDegrees, `${path}.sightDegrees`, 1, 360),
+    hearingPermille: integer(source.hearingPermille, `${path}.hearingPermille`, 0, 4_000),
+  };
+}
+
 function parseCreatureBehavior(value: unknown, path: string): NonNullable<CreatureContentDefinition['behavior']> {
   const source = object(value, path);
   const hiveReturn = source.hiveReturn === undefined ? undefined : boolean(source.hiveReturn, `${path}.hiveReturn`);
@@ -834,6 +853,7 @@ export function parseCreatureDefinition(value: string | unknown): CreatureConten
     panic: legacy?.panic??parseCreaturePanic(source.panic, '$.panic'),
     ...(hayFeeding === undefined ? {} : { hayFeeding }),
     ...(source.husbandry === undefined ? {} : { husbandry: parseCreatureHusbandry(source.husbandry, '$.husbandry') }),
+    ...(source.senses === undefined ? {} : { senses: parseCreatureSenses(source.senses, '$.senses') }),
   });
 }
 
@@ -1439,7 +1459,8 @@ export function compiledCreatureProjection(definition: CreatureContentDefinition
     panic: definition.panic,
     ...(definition.behavior === undefined ? {} : { behavior: definition.behavior }),
     ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }),
-    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }) };
+    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }),
+    ...(definition.senses === undefined ? {} : { senses: definition.senses }) };
 }
 
 export function compiledSpawnProjection(definition: SpawnContentDefinition) {
