@@ -5,6 +5,7 @@ import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registr
 import { loadGeneratedAsset, type LoadedAsset } from "./assets.js";
 import { assetRequestQueue } from './asset-request-queue.js';
 import { loadHtmlImage } from './html-image.js';
+import { releaseFile } from './release-file.js';
 import { selectAtlasFrame, type AtlasFrame } from "./sprite.js";
 import { drawNineSlice, snapRectForContext } from "./nine-slice.js";
 import { insetRect, type UiRect } from "./geometry.js";
@@ -287,7 +288,7 @@ async function loadUiIcon(name: UiIconName, timeoutMs?: number): Promise<UiIconA
   const existing = uiIconPromises.get(name);
   if (existing !== undefined) return await existing;
   const promise = assetRequestQueue.run(async () => ({
-    image: await loadHtmlImage(`/ui/lucide/${uiIconFileName(name)}`, `UI icon ${name}`, timeoutMs),
+    image: await loadHtmlImage(releaseFile(`/ui/lucide/${uiIconFileName(name)}`), `UI icon ${name}`, timeoutMs),
     width: 24,
     height: 24,
   }));
