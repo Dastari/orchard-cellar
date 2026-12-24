@@ -24,6 +24,10 @@ export interface ActorMotion {
   /** `drawing`: a bow that is still being drawn; its frames are 0 to 2. */
   readonly action?: { readonly kind: string; readonly frame: number; readonly drawing?: boolean } | null;
   readonly cast?: { readonly gesture: CastGesture; readonly released: boolean } | null;
+  /** Both hands are on a wall or a rope; `frame` goes on with the way. Whatever was in the hand is put away. */
+  readonly climbing?: boolean;
+  /** They walk or stand low. Heavy work is still done upright. */
+  readonly low?: boolean;
 }
 /** `thrust`: the staff is gathered and then points at the target, for what is thrown. `call`: both arms go up, for what is called. */
 export type CastGesture = 'thrust' | 'call';
@@ -32,6 +36,9 @@ const JUMP_BOB = [1, 2, -6, -6, -4, -2] as const;
 /** The upper body is higher in a walk than in somebody who stands, and sinks with each step. */
 export function strideBob(frame: number): number { return ((Math.floor(frame) % 6 + 6) % 6) % 3 - 2; }
 type Stride = NonNullable<FigureOptions['stride']>;
+/** The upper body in the low walk and in somebody who stands low, against one who stands upright. */
+const SNEAK_BOB = [2, 3, 3, 2, 3, 3] as const, CROUCH_BOB = [3, 3, 4, 4, 4, 3] as const;
+function lowStride(face: string, moving: boolean, frame: number): Stride { const index = frame % 6; return moving ? { group: `sneak_${face}`, index, bob: SNEAK_BOB[index]! } : { group: `crouch_${face}`, index, bob: CROUCH_BOB[index]! }; }
 function jumpStride(face: string, frame: number): Stride { const index = Math.min(5, Math.max(0, frame)); return { group: `jump_${face}`, index, bob: JUMP_BOB[index]! }; }
 /** The frames of a bow: 0 ready, 1 to 3 drawing, 4 loosed, 5 lowering. A shot has been drawn before, so it is only loosed. */
 const DRAWN = [1, 2, 3] as const, LOOSED = 4, LOWERED = 5;
@@ -49,7 +56,10 @@ function handPose(look: WardrobeLook, wardrobe: Wardrobe | undefined, carry: Car
 export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: Wardrobe | undefined): FigurePose {
   const face = characterSheetFacing(motion.facing), { action, moving, cast, hold = 'rest' } = motion, frame = Math.max(0, Math.floor(motion.frame));
   const carry = carryClass(look, wardrobe), hand = handPose(look, wardrobe, carry, motion.facing), jump = action?.kind === 'jump';
-  const stride = jump ? jumpStride(face, action.frame) : moving ? { group: `walk_${face}`, index: frame % 6, bob: strideBob(frame) } : undefined;
+  // There is no picture of a climber who looks at us: that side of a hill is never seen.
+  if (motion.climbing && wardrobe?.sheets.get('base')?.groups.has(`climb_${face}`)) return { group: `climb_${face}`, index: frame % 6 };
+  const low = motion.low && !jump ? lowStride(face, moving, frame) : undefined;
+  const stride = jump ? jumpStride(face, action.frame) : low ?? (moving ? { group: `walk_${face}`, index: frame % 6, bob: strideBob(frame) } : undefined);
   const arms = (name: string, index = 0): FigurePose => ({ group: `idle_${name}_${face}`, index, ...(stride ? { stride } : {}) });
   if (cast) return arms('cast', cast.gesture === 'call' ? 2 : cast.released ? 1 : 0);
   // The first moment of a use, when the thing comes off the back.
@@ -64,9 +74,11 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
     return { group: `${action.kind}_${face}`, index: action.frame };
   }
   const flame = Math.max(0, Math.floor(motion.flame ?? frame)) % 6;
-  if (hand && (carry === undefined || carry.rest === 'hand')) return arms(hand, carry === undefined ? 0 : flame);
+  // Who walks low lifts the lantern, so that it does not drag on the ground.
+  if (hand && (carry === undefined || carry.rest === 'hand')) return arms(low && hand === 'light' ? 'light_low' : hand, carry === undefined ? 0 : flame);
   if (hand && hold === 'ready') return arms(hand);
   if (carry?.rest === 'back' && hold === 'reach') return arms('reach');
+  if (low) return { group: low.group, index: low.index };
   return jump ? { group: `jump_${face}`, index: action.frame } : { group: `${moving ? 'walk' : 'idle'}_${face}`, index: frame % 6 };
 }
 /** Where the upper body of a rider is in every frame of `mount`, against somebody who stands. */
@@ -74,7 +86,7 @@ const SADDLE_BOB = [-9, -8, -8, -7, -9, -8], TROT_BOB = [-9, -8, -8, -9, -9, -9]
 /** The pose of a rider: the thing is on the back, and only a bow comes to the hands. `index` is the frame of the `mount` group. */
 export function riderPose(look: WardrobeLook, motion: Pick<ActorMotion, 'facing' | 'hold' | 'action'>, index: number, wardrobe: Wardrobe | undefined): FigurePose {
   const shooting = motion.action?.kind === 'ranged_weapon'; if (!shooting && (motion.hold !== 'ready' || carryClass(look, wardrobe)?.ready !== 'bow')) return { group: 'mount', index };
-  const pose = actorPose(look, { ...motion, hold: 'ready', moving: false, frame: 0 }, wardrobe);
+  const pose = actorPose(look, { ...motion, hold: 'ready', moving: false, frame: 0, low: false, climbing: false }, wardrobe);
   return { ...pose, stride: { group: 'mount', index, bob: (index < 6 ? SADDLE_BOB : TROT_BOB)[index % 6]!, shift: SADDLE_SHIFT[characterSheetFacing(motion.facing)] } };
 }
 

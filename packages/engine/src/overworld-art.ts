@@ -2327,8 +2327,8 @@ export function overworldItemIconKey(itemKind: string): string {
   return itemDefinition(itemKind)?.iconKey ?? "system_missing_asset";
 }
 
-/** What a person does with the thing they have selected; nothing said = it is at rest. */
-export interface ActorHolding { readonly hold?: HoldState; /** The bow is still being drawn. */ readonly drawing?: boolean }
+/** How a person carries themselves and the thing they have selected; nothing said = upright, with the thing at rest. */
+export interface ActorHolding { readonly hold?: HoldState; /** The bow is still being drawn. */ readonly drawing?: boolean; /** Both hands on a wall or a rope. */ readonly climbing?: boolean; /** The low walk. */ readonly low?: boolean }
 function figureAction(visual: ActionVisual, frame: number, holding: ActorHolding): NonNullable<ActorMotion["action"]> {
   return { kind: visual.animation.slice(0, visual.animation.lastIndexOf("_")), frame, ...(holding.drawing ? { drawing: true } : {}) };
 }
@@ -2361,7 +2361,7 @@ export function drawOverworldAvatar(
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
   const look = appearanceLook(appearance, heldItemKind, heldLightLit);
   const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast,
-    hold: holding.hold ?? "rest", action: acting ? figureAction(actionVisual, actionFrame, holding) : null }, wardrobeArt.wardrobe);
+    hold: holding.hold ?? "rest", climbing: holding.climbing ?? false, low: holding.low ?? false, action: acting ? figureAction(actionVisual, actionFrame, holding) : null }, wardrobeArt.wardrobe);
   const figure = drawPlayerFigure(context, look, pose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
     context, actionVisual.asset, actionVisual.toolAnimation, actionFrame, x, y, cameraX, cameraY, zoom, flipped, false, palette) } : {}) });
   if (figure !== undefined) return figure;

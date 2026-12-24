@@ -1,7 +1,8 @@
 /**
  * Proof pictures of the wardrobe, made with the painter the game itself uses:
  *
- *   npm run render:wardrobe
+ *   npm run render:wardrobe                       (all of them)
+ *   npm run render:wardrobe -- climbing low-walk  (only the boards with these names)
  *
  * Writes PNG files to `output/wardrobe/` (git-ignored). The outfits are drawn by lot from a fixed seed, so two runs give the same people.
  */
@@ -46,22 +47,23 @@ const people = Array.from({ length: 30 }, (_, index) => person(index));
 const appearance = (wardrobeLook: WardrobeLook): { hairKind: string; shirtKind: string; pantsKind: string; shoesKind: string; wardrobe: WardrobeLook } => ({ hairKind: '', shirtKind: '', pantsKind: '', shoesKind: '', wardrobe: wardrobeLook });
 const ready = async (look: WardrobeLook): Promise<void> => { await Promise.all(lookSheets(look, wardrobe).flatMap(sheet => [wardrobeArt.request(sheet), wardrobeArt.request(sheet, 2)])); };
 
-interface Shot { readonly look: WardrobeLook; readonly facing: Direction; readonly moving?: boolean; readonly frame?: number; readonly action?: string; readonly hold?: HoldState; readonly drawing?: boolean; readonly cast?: 'thrust' | 'released' | 'call' }
+interface Shot { readonly look: WardrobeLook; readonly facing: Direction; readonly moving?: boolean; readonly frame?: number; readonly action?: string; readonly hold?: HoldState; readonly drawing?: boolean; readonly cast?: 'thrust' | 'released' | 'call'; readonly climbing?: boolean; readonly low?: boolean }
 type Paint = (context: CanvasRenderingContext2D, x: number, y: number, zoom: number) => Promise<void> | void;
-const CELL = 56;
+const CELL = 56, wanted = process.argv.slice(2);
 /** One picture; `density` 1 is the world as it is drawn now, 2 its detail copy. */
 async function board(name: string, columns: number, cells: readonly Paint[], zoom = 3, cell = CELL): Promise<void> {
+  if (wanted.length > 0 && !wanted.some(part => name.startsWith(part))) return;
   const canvas = createCanvas(columns * cell * zoom, Math.ceil(cells.length / columns) * cell * zoom), context = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
   for (let y = 0; y < canvas.height / zoom / 8; y += 1) for (let x = 0; x < canvas.width / zoom / 8; x += 1) { context.fillStyle = (x + y) % 2 ? '#76a352' : '#7bab56'; context.fillRect(x * 8 * zoom, y * 8 * zoom, 8 * zoom, 8 * zoom); }
   context.imageSmoothingEnabled = false;
   for (const [index, paint] of cells.entries()) await paint(context, index % columns * cell + cell / 2, Math.floor(index / columns) * cell + cell - 1, zoom);
   await writeFile(new URL(name, output), canvas.toBuffer('image/png'));
 }
-const shot = ({ look, facing, moving = false, frame = 0, action, hold = 'rest', drawing = false, cast }: Shot): Paint => async (context, x, y, zoom) => {
+const shot = ({ look, facing, moving = false, frame = 0, action, hold = 'rest', drawing = false, cast, climbing = false, low = false }: Shot): Paint => async (context, x, y, zoom) => {
   await ready(look); const missing = lookSheets(look, wardrobe).filter(sheet => !wardrobeArt.has(sheet)); if (missing.length > 0) throw new Error(`Not loaded: ${missing.join()}`);
   const visual = action === undefined ? null : { asset: {}, animation: `${action}_${characterSheetFacing(facing)}`, toolAnimation: '', drawTool: false } as unknown as ActionVisual;
   if (drawOverworldAvatar(context, {} as OverworldArt, x, y, facing, moving, frame, 0, 0, zoom, visual ? frame : null, visual, appearance(look), 'empty', frame, true, 'normal',
-    cast === undefined ? null : { gesture: cast === 'call' ? 'call' : 'thrust', released: cast !== 'thrust' }, { hold, drawing }) === undefined) throw new Error('The figure was not drawn');
+    cast === undefined ? null : { gesture: cast === 'call' ? 'call' : 'thrust', released: cast !== 'thrust' }, { hold, drawing, climbing, low }) === undefined) throw new Error('The figure was not drawn');
 };
 /** The same figure at 2x, as `art-density` hands it out. */
 const detail = (look: WardrobeLook, group: string, index: number, flip = false, waist?: number): Paint => async (context, x, y, zoom) => {
@@ -101,6 +103,10 @@ const hoer = { ...people[3]!, held: carriedLook('iron_hoe')! };
 await board('hoeing.png', 12, faces.flatMap(facing => [enlarged({ look: hoer, facing }), enlarged({ look: hoer, facing, hold: 'reach', action: 'swing_hoe' }), ...[1, 2, 3, 4, 5].map(frame => enlarged({ look: hoer, facing, hold: 'ready', action: 'swing_hoe', frame })), enlarged({ look: hoer, facing, hold: 'ready' }), enlarged({ look: hoer, facing, hold: 'ready', moving: true, frame: 1 }), enlarged({ look: hoer, facing, hold: 'ready', moving: true, frame: 4 }), enlarged({ look: hoer, facing, hold: 'reach' }), enlarged({ look: hoer, facing, moving: true, frame: 2 })]), 4, 64);
 await board('casting.png', 12, ['ash_staff', 'ash_wand', 'spell_book', 'lantern'].flatMap((kind, index) => { const look = { ...people[index + 4]!, held: carriedLook(kind)! }; return faces.flatMap(facing => (['thrust', 'released', 'call'] as const).map(cast => enlarged({ look, facing, hold: 'ready', cast }))); })
   .concat(faces.flatMap(facing => { const look = { ...people[8]!, held: carriedLook('sling')! }; return [{ drawing: true, frame: 1 }, { frame: 4 }, { frame: 5 }].map(more => enlarged({ look, facing, hold: 'ready', action: 'ranged_weapon', ...more })); })), 4, 64);
+/** Climbing from behind and from the side, and the low walk: with what is on the back, at the belt and in the hand. */
+const travellers = ['iron_hoe', 'sword', 'bow_long', 'lantern', 'ash_staff', 'empty'].map((kind, index): WardrobeLook => { const held = carriedLook(kind); return { ...people[index + 10]!, ...(held ? { held } : {}) }; });
+await board('climbing.png', 12, travellers.flatMap(look => (['up', 'right'] as const).flatMap(facing => [0, 1, 2, 3, 4, 5].map(frame => enlarged({ look, facing, moving: true, frame, climbing: true })))), 4, 56);
+await board('low-walk.png', 12, travellers.flatMap(look => [...faces.map(facing => enlarged({ look, facing })), ...faces.map(facing => enlarged({ look, facing, low: true })), ...faces.map((facing, index) => enlarged({ look, facing, low: true, moving: true, frame: index }))]), 4, 56);
 await board('sleeping.png', 12, people.slice(0, 24).map((look, index) => detail({ ...look, worn: { ...look.worn, ...(index % 2 ? { head: undefined } : {}) } } as WardrobeLook, index % 2 ? 'lying_right' : 'lying_down', index % 2)), 4);
 await board('lights.png', 12, people.slice(0, 24).map((look, index) => enlarged({ look: { ...look, held: { design: pick(['torch_rag', 'torch_cage', 'lantern_barn', 'lantern_paper']), lit: index % 4 !== 3 } }, facing: faces[index % 4]!, moving: index >= 12, frame: index % 6 })), 4, 64);
 await board('sitting-riding-jumping.png', 12, people.slice(0, 12).map((look, index) => detail(look, `sitting_${faces[index % 3]}`, 0)).concat(people.slice(12, 24).map((look, index) => detail(look, 'mount', index * 2 % 24)), carrying.slice(0, 12).map((look, index) => detail(look, `jump_${faces[index % 3]}`, index % 6)),

@@ -13,9 +13,9 @@ export function figureFace(group: string, index: number): FigureFace {
   return group.endsWith('_up') ? 'up' : group.endsWith('_down') ? 'down' : 'right';
 }
 /** The shield is on the arm in these poses. Where both hands are at work or full it is on the back. */
-const SHIELD_ON_ARM = /^(idle|walk|jump|swing_sword)_(?!(two|bow|bow_high|bow_low|carry)_)/;
+const SHIELD_ON_ARM = /^(idle|walk|jump|sneak|crouch|swing_sword)_(?!(two|bow|bow_high|bow_low|carry)_)/;
 /** In these poses nobody uses what they have: it is on the back or at the belt. `idle_reach` is the hand on its way there. */
-const AT_REST = /^((idle|walk|jump|sitting|idle_reach)_(down|right|up)|mount)$/;
+const AT_REST = /^((idle|walk|jump|sneak|crouch|climb|sitting|idle_reach)_(down|right|up)|mount)$/;
 export function carryClass(look: WardrobeLook, wardrobe: Wardrobe | undefined): CarryClass | undefined {
   const design = look.held?.design === undefined ? undefined : wardrobe?.held[look.held.design]; return design && wardrobe!.carries[design.carry];
 }
@@ -58,7 +58,9 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   const skin = `skin:${look.skin}${look.eyes ? `/${look.eyes}` : ''}`;
   const quiver = look.quiver && wardrobe.quivers[look.quiver.piece], quiverTint = quiver ? `way:${look.quiver!.way ?? quiver.way ?? ''}` : '';
   const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design], carry = design && wardrobe.carries[design.carry];
-  const heldWay = design && (look.held!.way ?? design.way), place = carry && AT_REST.test(group) ? carry.rest : 'hand';
+  const heldWay = design && (look.held!.way ?? design.way), rest = carry && AT_REST.test(group) ? carry.rest : 'hand';
+  // A climber needs both hands, so the lantern hangs at the belt.
+  const place = rest === 'hand' && group.startsWith('climb_') ? 'belt' : rest;
   const held = (): void => {
     if (design && !lying && wardrobe.sheets.get(design.sheet)?.groups.has(group)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
     const thing = look.held?.thing, size = thing === undefined ? undefined : wardrobe.things[thing];
