@@ -335,6 +335,7 @@ import {
 } from '@orchard/ui';
 import { TouchControls, type TouchControlAction } from '@orchard/ui';
 import {
+  facedGatherableResource,
   facedResource,
   facedInteractionTile,
   interactionTileAtProjectedWorldPoint,
@@ -3952,15 +3953,13 @@ function targetCellarWall(snapshot: OverworldView): { readonly tileX: number; re
 
 function targetGatherableResource(snapshot: OverworldView): WorldResource | null {
   if (predicted === null) return null;
-  return facedResource(
+  return facedGatherableResource(
     predicted.position.x,
     predicted.position.y,
     predicted.facing,
-    [...snapshot.resources].filter((resource) => !liveMapSuppressesGeneratedResource(snapshot, resource.id)
+    [...snapshot.resources].filter((resource) => resource.spaceId === activeSpaceDefinition.spaceId
+      && !liveMapSuppressesGeneratedResource(snapshot, resource.id)
       && runtimeResourcePickupPresentation(snapshot.content.registry, resource) !== null),
-    24 * FIXED_UNITS_PER_PIXEL,
-    0,
-    snapshot.content.registry,
   );
 }
 
