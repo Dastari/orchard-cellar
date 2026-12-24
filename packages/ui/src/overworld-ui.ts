@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
@@ -3223,7 +3224,7 @@ export class OverworldUi {
       x: frame.x + 10, y: frame.y + 13, width: frame.width - 20, height: frame.height - 23,
     });
     this.windowRibbon.draw(context, 'Update ready', frame.x + frame.width / 2, frame.y - 5);
-    drawLabel(context, this.fonts, 'A new Orchard version is ready.', frame.x + frame.width / 2, frame.y + 32, {
+    drawLabel(context, this.fonts, `A new version of ${GAME_NAME} is ready.`, frame.x + frame.width / 2, frame.y + 32, {
       align: 'center', color: '#6b4428',
     });
     drawLabel(context, this.fonts, 'Refresh now to use it, or continue safely.', frame.x + frame.width / 2, frame.y + 45, {

@@ -51,14 +51,13 @@ export function signInScreen(back: Backdrop, model: CampSignInModel): CampScreen
     key: key => { if (key !== 'Enter' || !go || go.disabled) return false; go.run(); return true; },
   };
 }
-const ARRIVAL_WORDS_MS = 1_500;
-/** The camp before anybody has come: the game opens with it, and what follows comes to it. */
-export function arrivalScreen(back: Backdrop, { words, since = 0 }: { readonly words?: string; /** Words come only when it takes a while from here on. */ readonly since?: number } = {}): CampScreen {
+/** The camp before anybody has come: the game opens with it, and what follows comes to it. `words` say that it takes long. */
+export function arrivalScreen(back: Backdrop, { words }: { readonly words?: string } = {}): CampScreen {
   return { name: 'arrival', layers: [c => {
     const shape = campShape(c.width, c.height);
     behind(c, back, {}, restingDock(c));
     wordmark(c, back.pictures, shape === 'desk' ? 40 : c.width / 2, shape === 'desk' ? 16 : shape === 'upright' && c.height >= 760 ? 52 : 12, { zoom: shape === 'desk' && c.width >= 1180 ? 2 : 1, center: shape !== 'desk' });
-    cog(c, back, c.width - (shape === 'flat' ? sideRoom(c) + 44 : 60), shape === 'upright' ? (c.height >= 760 ? 114 : 76) : 14);
-    if (words && performance.now() - since > ARRIVAL_WORDS_MS) over(c, c.width / 2, c.height - 40, words, { align: 'center' });
+    cog(c, back, c.width - (shape === 'flat' ? sideRoom(c) + 44 : 60), shape === 'upright' ? (c.height >= 760 ? 118 : 80) : 14);
+    if (words) over(c, c.width / 2, c.height - 40, words, { align: 'center' });
   }] };
 }

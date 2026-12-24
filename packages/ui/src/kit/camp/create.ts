@@ -114,7 +114,7 @@ export const checkOf = (model: CampLooksModel): CampNameCheck => model.change ? 
 function desk(c: CampUi, back: Backdrop, model: CampLooksModel, deeds: CampLooksDeeds, check: CampNameCheck): void {
   const m = even(c.width / 2), benchTop = c.height - BENCH, B = beamHeight(c), x = even(c.width - PANEL - 12), y = 92, W = PANEL - 30;
   camp(c, back, sceneOf(model, { dx: 0, dy: -27, r: 8 }));
-  wordmark(c, back.pictures, 14, 8); over(c, 22, 64, model.change ? 'Change looks' : 'New character', { face: 'title', colour: LOOK.title });
+  wordmark(c, back.pictures, 14, 4); over(c, 22, 69, model.change ? 'Change looks' : 'New character', { face: 'title', colour: LOOK.title });
   troubled(c, 22, 92, 268, model);
   cog(c, back, c.width - 60, 14);
   figure(c, back, deeds, 0, x - 8, 60, benchTop - 118);

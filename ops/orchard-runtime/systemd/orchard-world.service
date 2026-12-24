@@ -1,5 +1,5 @@
 [Unit]
-Description=Orchard & Cellar SpaceTimeDB world host
+Description=Vespertine SpaceTimeDB world host
 Wants=network-online.target
 After=network-online.target
 

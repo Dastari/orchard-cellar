@@ -35,7 +35,7 @@ bootstrap_password=$(openssl rand -base64 48 | tr -d '\n')
   printf 'AUTH_BACKUP_DIR=/home/toby/backups/orchard-auth\n'
   printf 'AUTH_BACKUP_RETENTION_DAYS=30\n'
   printf 'SMTP_HOST=\nSMTP_PORT=587\nSMTP_FROM=\n'
-  printf 'SMTP_FROM_DISPLAY_NAME="Orchard and Cellar"\nSMTP_USER=\nSMTP_PASSWORD=\n'
+  printf 'SMTP_FROM_DISPLAY_NAME="Vespertine"\nSMTP_USER=\nSMTP_PASSWORD=\n'
   printf 'SMTP_STARTTLS=true\nSMTP_SSL=false\n'
 } > "$SERVICE_DIR/.env"
 chmod 0600 "$SERVICE_DIR/.env"
