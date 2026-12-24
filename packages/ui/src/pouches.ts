@@ -1,4 +1,4 @@
-import type { ContentRegistry, ItemHolds, ItemStack } from '@orchard/sim';
+import type { ContentRegistry, ItemHolds, ItemHoldsPart, ItemStack } from '@orchard/sim';
 import { placeableObjectDefinition } from '@orchard/sim/crafting';
 import { playerPlaceSize } from '@orchard/sim/container-sizes';
 import { runtimeItemContainerSize, runtimeItemDefinition, runtimeItemHolds } from '@orchard/sim/content/runtime';
@@ -34,15 +34,22 @@ export function pouchHolds(registry: ContentRegistry, itemKind: string): PouchHo
 }
 
 /** What a pouch takes, for the player: the words on its item, or the ends of its tags (`ammo.arrow` is "Arrow"). */
-export function pouchWords(holds: Pick<PouchHolds, 'takes' | 'words'>): string {
+export function pouchWords(holds: Pick<PouchHolds, 'takes' | 'words' | 'parts'>): string {
   if (holds.words !== undefined) return holds.words;
+  if (holds.parts !== undefined) return holds.parts.map(({ words }) => words).join(', ');
   const words = [...new Set(holds.takes.map(tag => tag.slice(tag.lastIndexOf('.') + 1).replaceAll('_', ' ')))].join(', ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** Two columns for a pouch of four, three for one of six, then four and five; and at most four rows in sight. */
-function arrangement({ places, columns, rows }: PouchHolds): { readonly columns: number; readonly rows: number } {
+function arrangement({ places, columns, rows }: Pick<PouchHolds, 'places' | 'columns' | 'rows'>): { readonly columns: number; readonly rows: number } {
   return { columns: columns ?? (places <= 3 ? places : places === 4 ? 2 : places <= 6 ? 3 : places <= 8 ? 4 : 5), rows: rows ?? 4 };
+}
+
+/** The parts of a pouch with several, each with its heading, the number of its first place and its arrangement. */
+function partsOf(parts: readonly ItemHoldsPart[]): NonNullable<InventoryMenuPouch['parts']> {
+  let next = 0;
+  return parts.map((part) => { const first = next; next += part.places; return { label: part.words, first, count: part.places, ...arrangement(part) }; });
 }
 
 /** The pouch in the slot `place`, or null when nothing there can be opened. */
@@ -55,7 +62,7 @@ export function openPouchAt(
   return {
     key: `${place.container}:${place.index}:${stack.itemKind}`, place, holds, itemKind: stack.itemKind, contents: stack.contents,
     title: runtimeItemDefinition(registry, stack.itemKind)?.displayName ?? stack.itemKind, takes: pouchWords(holds),
-    capacity: holds.places, ...arrangement(holds), cells: stack.contents === undefined ? [] : filled?.get(stack.contents) ?? [],
+    capacity: holds.places, ...arrangement(holds), ...(holds.parts ? { parts: partsOf(holds.parts) } : {}), cells: stack.contents === undefined ? [] : filled?.get(stack.contents) ?? [],
   };
 }
 

@@ -8,7 +8,7 @@ import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js'
 import { parseProgressionDefinition, type ProgressionContentDefinition, type ProgressionDefinitionId } from './progression-definition.js';
 import { CONTENT_DEFINITION_ID_PATTERN as ID_PATTERN } from './definition-id.js';
 export { definitionSlug } from './definition-id.js';
-import { CONTAINER_SIZES, isContainerSize, type ContainerSize, type GoodsRule } from '../container-sizes.js';
+import { CONTAINER_SIZES, isContainerSize, type ContainerSize, type GoodsPart, type GoodsRule } from '../container-sizes.js';
 import type { Modifier } from '../modifiers.js';
 import { BLOWS, blowTotal, type BlowCounts } from '../smithing.js';
 import {
@@ -182,6 +182,16 @@ export interface ItemHolds extends GoodsRule {
   readonly rows?: number;
   /** What it takes, in a few words for the player, such as "Arrows, bolts". Missing: made from the tags. */
   readonly words?: string;
+  /** Instead of `places` and `takes`: a pouch with several parts, each with places and goods of its own. */
+  readonly parts?: readonly ItemHoldsPart[];
+}
+
+export interface ItemHoldsPart extends GoodsPart {
+  readonly columns?: number;
+  /** The heading over this part in the window, such as "Chapters". */
+  readonly words: string;
+  /** What lies in it is only put in or taken out while the player rests (`isResting`). */
+  readonly resting?: true;
 }
 
 export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefinitionId> {
@@ -614,6 +624,10 @@ function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
   const takes = source.takes === undefined ? undefined : strings(source.takes, '$.holds.takes');
   const refuses = source.refuses === undefined ? undefined : strings(source.refuses, '$.holds.refuses');
   if (takes?.length === 0) fail('invalid_type', '$.holds.takes', 'a container that takes nothing is of no use');
+  const parts = source.parts === undefined ? undefined : parseHoldsParts(source.parts);
+  if (parts !== undefined) for (const field of ['places', 'columns', 'takes'] as const) {
+    if (source[field] !== undefined) fail('invalid_type', `$.holds.${field}`, 'a container with parts says this for each part');
+  }
   return {
     ...(source.places === undefined ? {} : { places: integer(source.places, '$.holds.places', 1, MAX_CONTAINER_CAPACITY) }),
     ...(source.columns === undefined ? {} : { columns: integer(source.columns, '$.holds.columns', 1, 10) }),
@@ -621,7 +635,25 @@ function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
     ...(source.words === undefined ? {} : { words: stringValue(source.words, '$.holds.words') }),
     ...(takes === undefined ? {} : { takes }),
     ...(refuses === undefined ? {} : { refuses }),
+    ...(parts === undefined ? {} : { parts }),
   };
+}
+
+function parseHoldsParts(value: unknown): readonly ItemHoldsPart[] {
+  if (!Array.isArray(value) || value.length < 2) fail('invalid_type', '$.holds.parts', 'expected two parts or more');
+  const parts = (value as readonly unknown[]).map((entry, index): ItemHoldsPart => {
+    const path = `$.holds.parts[${index}]`, source = record(entry, path);
+    const takes = strings(source.takes, `${path}.takes`), refuses = source.refuses === undefined ? undefined : strings(source.refuses, `${path}.refuses`);
+    if (takes.length === 0) fail('invalid_type', `${path}.takes`, 'a part that takes nothing is of no use');
+    if (source.resting !== undefined && source.resting !== true) fail('invalid_type', `${path}.resting`, 'expected true or nothing');
+    return {
+      places: integer(source.places, `${path}.places`, 1, MAX_CONTAINER_CAPACITY),
+      ...(source.columns === undefined ? {} : { columns: integer(source.columns, `${path}.columns`, 1, 10) }),
+      words: stringValue(source.words, `${path}.words`), takes, ...(refuses === undefined ? {} : { refuses }), ...(source.resting === true ? { resting: true as const } : {}),
+    };
+  });
+  if (parts.reduce((sum, { places }) => sum + places, 0) > MAX_CONTAINER_CAPACITY) fail('invalid_type', '$.holds.parts', `more than ${MAX_CONTAINER_CAPACITY} places`);
+  return parts;
 }
 
 export function parseItemDefinition(json: string | unknown): ItemContentDefinition {

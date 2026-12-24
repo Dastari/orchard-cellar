@@ -28,6 +28,7 @@ export const KNOWN_FAILURES = [
   ['anvil_not_in_reach', 'Face a nearby anvil'],
   // Every slot rule (allow and deny lists, item types, take-only outputs) refuses with this one code.
   ['slot_rejects_item', "That item doesn't go in that slot"],
+  ['not_resting', 'Only while you rest. Wait ten seconds after a fight or a spell'],
   ['recipe_inputs_missing', "The grid doesn't match the recipe"],
   ['recipe_output_blocked', 'Put down what you hold, or make room in your bag'],
   ['recipe_not_found', 'That recipe is not available'],

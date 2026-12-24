@@ -98,6 +98,7 @@
     "./appearance": "./src/appearance.ts",
     "./character-animation": "./src/character-animation.ts",
     "./content/runtime": "./src/content/runtime.ts",
+    "./content/book-fixture": "./src/content/book.fixture.ts",
     "./item-containers": "./src/item-containers.ts",
     "./container-sizes": "./src/container-sizes.ts",
     "./mining": "./src/mining.ts",
