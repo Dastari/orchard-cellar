@@ -7,6 +7,9 @@
  * Run: npm run music:render [-- audition_camp the_well_star] [--passes=2] [--stems]
  * `--stems` also renders every channel solo (reported, WAVs as <song>~<index>-<patch>.wav)
  * so channel balance can be judged by numbers as well as by ear.
+ * --preview reads local takes from output/music-preview/samples.json (PreviewRecording[])
+ * and writes ~preview.wav beside the default mix. --intensity=N holds an adaptive layer
+ * level for both sides of an audition when the score leaves it to gameplay.
  * Requires a Chrome/Chromium executable (CHROME_BIN, default /usr/bin/google-chrome).
  */
 import { spawn } from 'node:child_process';
@@ -14,6 +17,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { relative, resolve } from 'node:path';
 import { createServer } from 'vite';
+import { previewIntensity } from './render-music-preview.js';
 
 const SAMPLE_RATE = 44_100;
 const root = resolve(import.meta.dirname, '../../..');
@@ -22,10 +26,13 @@ const outputRoot = resolve(root, 'output/music-renders');
 const passes = Math.max(1, Number(process.argv.find((arg) => arg.startsWith('--passes='))?.split('=')[1] ?? 1));
 const stems = process.argv.includes('--stems');
 const light = process.argv.includes('--light');
+const preview = process.argv.includes('--preview');
+const intensity = previewIntensity(process.argv);
 const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const available = (await readdir(musicRoot)).filter((name) => name.endsWith('.song.json')).map((name) => name.replace(/\.song\.json$/u, '')).sort();
 const songs = requested.length > 0 ? requested : available;
 for (const song of songs) if (!available.includes(song) && !/^journey_[a-z_]+$/u.test(song)) throw new Error(`Unknown song ${song}; available: ${available.join(', ')}`);
+if (intensity !== undefined && songs.some(song => song.startsWith('journey_'))) throw new Error('Set intensity on individual cues only');
 interface RenderJob { readonly key: string; readonly song: string; readonly solo: number | null }
 const jobs: RenderJob[] = [];
 for (const song of songs) {
@@ -60,8 +67,9 @@ for (const job of ${JSON.stringify(jobs)}) {
   try {
     const suffix = job.song.startsWith('journey_') ? '.json' : '.song.json';
     const song = await (await fetch('/packages/assets/music/' + job.song + suffix)).json();
+    if (${intensity !== undefined}) song.intensity = [[0, ${intensity ?? 0}]];
     const rendered = job.solo === null ? song : { ...song, name: job.key, channels: [song.channels[job.solo]] };
-    await window.renderSong(rendered, ${SAMPLE_RATE}, ${passes}, '/__music-result/' + encodeURIComponent(job.key), ${light});
+    await window.renderSong(rendered, ${SAMPLE_RATE}, ${passes}, '/__music-result/' + encodeURIComponent(job.key), ${light}, ${preview});
   } catch (error) {
     await fetch('/__music-result/' + encodeURIComponent(job.key) + '?stats=' + encodeURIComponent(JSON.stringify({ error: String(error?.stack ?? error) })), { method: 'POST' });
   }
@@ -74,7 +82,10 @@ const server = await createServer({
   plugins: [{ name: 'offline-music-render', configureServer(dev) {
     dev.middlewares.use((request, response, next) => {
       const url = new URL(request.url ?? '/', 'http://localhost');
-      if (url.pathname === '/__music-render') {
+      if (preview && url.pathname.startsWith('/packages/assets/music/preview_')) {
+        request.url = url.pathname.replace('/packages/assets/music/', '/output/music-preview/');
+        next();
+      } else if (url.pathname === '/__music-render') {
         response.setHeader('Content-Type', 'text/html');
         response.end(page);
       } else if (url.pathname.startsWith('/__music-result/') && request.method === 'POST') {
@@ -109,7 +120,7 @@ try {
     })]);
     clearTimeout(timer);
     if ('error' in result.stats) throw new Error(`${name}: ${String(result.stats['error'])}`);
-    const path = resolve(outputRoot, `${name}${light ? '~light' : ''}.wav`);
+    const path = resolve(outputRoot, `${name}${light ? '~light' : ''}${intensity === undefined ? '' : '~i' + intensity}${preview ? '~preview' : ''}.wav`);
     await writeFile(path, wav(result.pcm, SAMPLE_RATE));
     summary.push({ ...result.stats, wav: relative(root, path) });
   }

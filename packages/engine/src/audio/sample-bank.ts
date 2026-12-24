@@ -1,6 +1,6 @@
 import { releaseFile } from '@orchard/ui/release-file';
 import { decodeClip } from './decode.js';
-import type { CompiledSong, ScheduledVoice } from './sequencer.js';
+import type { CompiledNote, CompiledSong, ScheduledVoice } from './sequencer.js';
 import { measurements } from './sample-measurements.js';
 import type { SampleName } from './types.js';
 
@@ -80,13 +80,21 @@ export class SampleBank {
     return bytes;
   }
 
-  async prepare(context: BaseAudioContext, song: CompiledSong, base = '/generated/music/'): Promise<void> {
+  // The offline renderer can pin takes to compiled notes. Replays and resumes
+  // must use the same file that was decoded, even after velocity humanisation.
+  private overrides?: WeakMap<CompiledNote, ReturnType<typeof sampleZone>>;
+
+  async prepare(context: BaseAudioContext, song: CompiledSong, base = '/generated/music/',
+    zones?: ReadonlyMap<CompiledNote, ReturnType<typeof sampleZone>>): Promise<void> {
     const files = new Set<string>();
     for (const note of song.notes) {
       const sample = song.channels[note.channel]!.sample;
       if (sample === 'grand') files.add(sampleZone('keyOff', note.midi, 1).file);
       if (sample) {
-        const zone = sampleZone(sample, note.midi, note.velocity, note.take);
+        const selected = zones?.get(note);
+        if (selected) (this.overrides ??= new WeakMap()).set(note, selected);
+        else this.overrides?.delete(note);
+        const zone = selected ?? sampleZone(sample, note.midi, note.velocity, note.take);
         files.add(zone.file);
         if (sample === 'grand') {
           const length = note.durationSeconds + (note.holdSeconds ?? 0) + (note.releaseSeconds ?? 0) + 0.12;
@@ -125,7 +133,7 @@ export class SampleBank {
 
   play(context: BaseAudioContext, voice: ScheduledVoice, output: AudioNode, sources: Set<AudioScheduledSourceNode>): number {
     const { note, start, duration, velocity } = voice;
-    const { instrument, root, file, offset } = sampleZone(voice.channel.sample!, note.midi, note.velocity, note.take);
+    const { instrument, root, file, offset } = this.overrides?.get(note) ?? sampleZone(voice.channel.sample!, note.midi, note.velocity, note.take);
     const buffer = this.decoded.get(file);
     if (!buffer) { this.dropped++; return start; }
     // Use audio time, not onended, since the offline renderer schedules ahead.
