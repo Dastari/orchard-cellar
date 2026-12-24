@@ -39,12 +39,14 @@ describe('local-player terrain cutaway', () => {
       depthPhase: 'boundary',
       tie: 'far-wall-face',
     }, localFocus)).toBe(false);
-    expect(terrainCutawayReceiverOccludes({
+    // The ground of a hill covers the player when the hill begins in front of them, not when it lies behind.
+    for (const [mapY, covers] of [[128, true], [112, false]] as const) expect(terrainCutawayReceiverOccludes({
       footY: 80,
+      mapY,
       elevationLayer: 1,
       depthPhase: 'surface',
       tie: 'mountain-cap',
-    }, localFocus)).toBe(true);
+    }, localFocus)).toBe(covers);
   });
 
   it('uses a body-centred ellipse and rejects non-overlapping terrain', () => {

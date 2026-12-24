@@ -283,11 +283,11 @@ describe('terrain index parity (static world S4b)', () => {
       dungeonResolvers: resolvers(dungeon),
     }).toMatchInlineSnapshot(`
       {
-        "dungeonDraw": "11493:04baebaa6f6d366ce4a137e483c7e9c0",
-        "dungeonResolvers": "17f84614a83f5e4b6b2cb2c23b73cc9d",
-        "stoneDraw": "4889:d7c324c7608984af6b5a89d794d84efe",
+        "dungeonDraw": "11493:3b6fada61be58c67be15527bacca9738",
+        "dungeonResolvers": "22f2bd747b28fcc2eb2e484690ce753b",
+        "stoneDraw": "4889:f971bcc5dd67bb787d933eb6217dbc7a",
         "stoneLight": "c6ae488f008d52074b85aee07b163098",
-        "stoneResolvers": "6d1f0b161129d4c0a8dced0f195a2b87",
+        "stoneResolvers": "94922f7fd55258b0409065a670a20338",
       }
     `);
   });
@@ -318,33 +318,33 @@ describe('terrain index parity (static world S4b)', () => {
     }
     expect(result).toMatchInlineSnapshot(`
       {
-        "caveDraw": "4699:e8075c665c7a740ad08ad7caa9a86f59",
+        "caveDraw": "4699:6748fd86fad9675699bf2817ed7d2793",
         "caveLight": "682a6cb5669d63bf05bd1d1c2fc1c954",
-        "caveResolvers": "a3d5a328dbba810772445dca50b42628",
-        "dungeonDraw": "1777:d9cf5aba70745f28913977c07e7732e2",
+        "caveResolvers": "2d572595e34cb8b5a58ab53c587fef55",
+        "dungeonDraw": "1777:a8bb8a35f92b963b1d882905eff80dba",
         "dungeonLight": "682a6cb5669d63bf05bd1d1c2fc1c954",
-        "dungeonResolvers": "a3d5a328dbba810772445dca50b42628",
-        "excavatedDraw": "4659:5d675befbdaed4c089cff3b2d8dc5bff",
+        "dungeonResolvers": "2d572595e34cb8b5a58ab53c587fef55",
+        "excavatedDraw": "4659:2bec6d71683128da220e781df50e13c4",
         "excavatedLight": "1d1ae533dcf9342934b5a3ad46deb294",
-        "excavatedResolvers": "ee6ac2d6bc0abd5f3c1123b583592d4b",
-        "lobbyDraw": "2221:826694e94c3d62bc25327fc1faa0cd1d",
+        "excavatedResolvers": "14982b86ac23ae5d5105e4ce025ccf78",
+        "lobbyDraw": "2221:7890b8b897a7f41a93e56592dd545b14",
         "lobbyLight": "682a6cb5669d63bf05bd1d1c2fc1c954",
-        "lobbyResolvers": "a3d5a328dbba810772445dca50b42628",
-        "marlowDraw": "1294:3554c0b70226d7e2545125340c447064",
+        "lobbyResolvers": "2d572595e34cb8b5a58ab53c587fef55",
+        "marlowDraw": "1294:b1997383c1fff60ad94b92ad27a881e3",
         "marlowLight": "ccaac747d5daa6e82fa186dbb38bef7f",
-        "marlowResolvers": "15e9e15b90c4f779908909fbbd1f47a1",
+        "marlowResolvers": "3c1b7c00911781e83f2c07deb839a28e",
         "residenceDraw": "236:5d9d839b908798110e142419cd5d6605",
         "residenceLight": "56e32ae59b56b0a1fccffa9dbd96cdbd",
         "residenceResolvers": "a70d1c1b70cfed5e05f9fd7c54552c1f",
-        "rogueCaveDraw": "2279:24feb0f89cc03e601d3d19a518071b32",
+        "rogueCaveDraw": "2279:1d3e8012c4a9939a63b195127f9bbb32",
         "rogueCaveLight": "682a6cb5669d63bf05bd1d1c2fc1c954",
-        "rogueCaveResolvers": "a3d5a328dbba810772445dca50b42628",
-        "villageDraw": "1417:9673ca68cd8d458820f1d6e07442c942",
+        "rogueCaveResolvers": "2d572595e34cb8b5a58ab53c587fef55",
+        "villageDraw": "1417:15ca32df1ed2b11096246a7de7935a24",
         "villageLight": "ccaac747d5daa6e82fa186dbb38bef7f",
-        "villageResolvers": "15e9e15b90c4f779908909fbbd1f47a1",
-        "volcanicDraw": "1777:3980814ceacd2e649ac4c554eba41b4b",
+        "villageResolvers": "3c1b7c00911781e83f2c07deb839a28e",
+        "volcanicDraw": "1777:fbe95ba81ba2c2edb43386b85d44b1a1",
         "volcanicLight": "682a6cb5669d63bf05bd1d1c2fc1c954",
-        "volcanicResolvers": "a3d5a328dbba810772445dca50b42628",
+        "volcanicResolvers": "2d572595e34cb8b5a58ab53c587fef55",
       }
     `);
   });
@@ -434,8 +434,8 @@ describe('terrain index parity (static world S4b)', () => {
     expect(terrain.ledges?.[4 * 20 + 19]).toBe(1);
     expect({ draw: drawList(terrain), resolvers: resolvers(terrain) }).toMatchInlineSnapshot(`
       {
-        "draw": "858:09003564fb740d1d2e53cc2421f7df77",
-        "resolvers": "ecab47a7b3fe961796e7e4e09ca20c7b",
+        "draw": "858:7db3184bf18631c68a1fbbed7c20d4e8",
+        "resolvers": "ec309ccc99a5b7afbc6da8c04b3c45e8",
       }
     `);
   });

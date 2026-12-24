@@ -1,5 +1,20 @@
 import type { WorldDepthItem } from './renderer.js';
 
+const TILE_PIXELS = 16;
+/** Rows by which raised ground and rock are laid ahead of their own row. Whoever stands on a hill may hang over the next rows (roots, a
+ * shadow, a plank across a brook), so the ground there is laid before them, but never ahead of the back edge of the hill. */
+export const LAID_AHEAD_ROWS = 8;
+/** What lies on the lowest ground comes before everything. */
+export const LAID_FIRST = -(2 ** 30);
+
+/** The place of an item from back to front. Without a row of its own it is taken from the drawn foot and the height that lifted it. */
+export function worldMapY(item: Pick<WorldDepthItem, 'footY' | 'mapY' | 'elevationLayer' | 'depthPhase'>): number {
+  if (item.mapY !== undefined) return item.mapY;
+  const lift = (item.elevationLayer ?? 0) * TILE_PIXELS;
+  if (item.depthPhase !== 'surface') return item.footY + lift;
+  return lift === 0 ? LAID_FIRST : item.footY + lift - LAID_AHEAD_ROWS * TILE_PIXELS;
+}
+
 export enum WorldItemKind {
   Static, Player, Npc, Merchant, RogueEnemy, Boat, CombatTarget, Hive, Placeable,
 }
@@ -77,19 +92,20 @@ export function prepareWorldDepthItem(item: WorldDepthItem, identities: WorldIte
   // Keep exact fractional depth within a bin: packing must not round actors
   // across a cliff boundary or let phase override a smaller actual foot Y.
   const mutable = item as { kind: WorldItemKind; tie: number; debugTie: string;
-    sortIdentity: WorldItemIdentity; sortPlane: number; sortKey: number; sortDepth: number };
+    sortIdentity: WorldItemIdentity; sortRow: number; sortPlane: number; sortKey: number; sortDepth: number };
   mutable.kind = identity.kind;
   mutable.tie = identity.hash;
   mutable.debugTie = identity.debug;
   mutable.sortIdentity = identity;
+  mutable.sortRow = worldMapY(item);
   mutable.sortPlane = (item.elevationLayer ?? 0) * 2 + (phase === 0 ? 0 : 1);
   mutable.sortKey = Math.floor(depth * 16) * 4 + phase;
   mutable.sortDepth = depth;
 }
-type PreparedDepthFields = Pick<WorldDepthItem, 'sortKey' | 'sortPlane' | 'sortDepth' | 'sortIdentity'>;
+type PreparedDepthFields = Pick<WorldDepthItem, 'sortKey' | 'sortRow' | 'sortPlane' | 'sortDepth' | 'sortIdentity'>;
 export function comparePreparedWorldDepthItems(left: PreparedDepthFields, right: PreparedDepthFields): number {
   const a = left.sortKey!, b = right.sortKey!;
-  return left.sortPlane! - right.sortPlane! || Math.floor(a / 4) - Math.floor(b / 4)
+  return left.sortRow! - right.sortRow! || left.sortPlane! - right.sortPlane! || Math.floor(a / 4) - Math.floor(b / 4)
     || left.sortDepth! - right.sortDepth! || (a & 3) - (b & 3)
     || compareIdentities(left.sortIdentity!, right.sortIdentity!);
 }
