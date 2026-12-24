@@ -5,7 +5,8 @@ import { farmCollision, farmGroundOf } from '@orchard/sim/farm-site';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { describe, expect, it } from 'vitest';
-import { farmSpace } from './farm-land-space.js';
+import { farmLandWithStairs, farmStairRefusal } from '@orchard/sim/farm-stairs';
+import { FarmSpaceKeeper, farmSpace } from './farm-land-space.js';
 
 const registry = bootstrapContentRegistry(), plot = { tileX: 30, tileY: 28 };
 /** One piece of map: a wood with a river at x = 34 and a hill north of y = 30 with a stair. */
@@ -24,6 +25,16 @@ const stored = (source: FarmChunkSource) => { const land = farmGroundOf(farmGrou
 
 describe('a farm on the land of the island, in the game of a player', () => {
   const source = map(), { land, row } = stored(source), space = farmSpace(row, source, 7, registry)!, { terrain } = space;
+  it('has the stairs its owner built, under another version, so that nothing old stays on the screen', () => {
+    const keeper = new FarmSpaceKeeper(), patch = { key: 'one', source }, plain = keeper.of(row, patch, 7, registry)!;
+    const stair = Array.from({ length: 1_600 }, (_, n) => ({ kind: 'wood' as const, climb: 'up' as const, tileX: 80 + n % 40, tileY: 80 + Math.floor(n / 40) })).find(at => farmStairRefusal(plain, at) === null)!;
+    const built = keeper.of(row, patch, 7, registry, [stair])!;
+    expect(keeper.of(row, patch, 7, registry, [{ ...stair }])).toBe(built);
+    expect(built.terrain.version).not.toBe(plain.terrain.version);
+    expect(built.terrain.terrainTransitions).toContainEqual(expect.objectContaining({ made: 'wood', lowerTileX: stair.tileX, lowerTileY: stair.tileY }));
+    expect(built.ground).toEqual(farmCollision(farmLandWithStairs(land, plot, [stair]), plot, 'ground'));
+    expect(built.bare.stairs).toEqual(land.stairs);
+  });
   it('stops the player exactly where the world does', () => {
     for (const medium of ['ground', 'water'] as const) expect(space[medium]).toEqual(farmCollision(land, plot, medium));
     expect(terrain.blocked).toBe(space.ground.blocked);

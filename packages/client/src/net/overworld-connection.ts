@@ -24,7 +24,7 @@ import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bi
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  DelveRecord, FarmPlot, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
+  DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
@@ -175,7 +175,7 @@ export function regionSubscriptionQueryCount(
     return topsideDynamicQueryCount(tileBounds) + TOPSIDE_STATIC_TOTAL_QUERIES;
   }
   return WORLD_REGION_RANGE_QUERIES
-    + (generator === 'cellar' || generator === 'homestead' ? 1 : 0);
+    + (generator === 'cellar' ? 1 : generator === 'homestead' ? 2 : 0);
 }
 
 export function rogueRunRequiresRegionRefresh(
@@ -884,6 +884,9 @@ export class OverworldConnection {
     return null;
   }
 
+  /** The stairs the owner of a farm built there. */
+  farmStairs(spaceId: number): FarmStair[] { return [...this.connection?.db.farmStair.iter() ?? []].filter((row) => row.spaceId === spaceId); }
+
   private releaseConnection(): void {
     this.enterpriseSubscription = undefined;
     const connection = this.connection;
@@ -1487,6 +1490,14 @@ export class OverworldConnection {
   placeHomesteadBuildable(itemKind: string, tileX: number, tileY: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.placeHomesteadBuildable({ itemKind, tileX, tileY }));
   }
+  buildFarmStair({ kind, climb, tileX, tileY }: Pick<FarmStair, 'kind' | 'climb' | 'tileX' | 'tileY'>): Promise<void> {
+    return this.reducer((connection) => connection.reducers.buildFarmStair({ kind, climb, tileX, tileY }));
+  }
+
+  removeFarmStair(stairId: number): Promise<void> {
+    return this.reducer((connection) => connection.reducers.removeFarmStair({ stairId }));
+  }
+
   removeHomesteadBuildable(placeableId: bigint): Promise<void> {
     return this.reducer((connection) => connection.reducers.removeHomesteadBuildable({ placeableId }));
   }
@@ -1982,7 +1993,7 @@ export class OverworldConnection {
       : [
           positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
-          ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId))] : []),
+          ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId)), tables.farmStair.where((row) => row.spaceId.eq(spaceId))] : []),
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];
     // Seen from a farm on the land of the island.
@@ -2543,6 +2554,8 @@ export class OverworldConnection {
         || row.carriedBy?.toHexString() !== old.carriedBy?.toHexString()) this.resourceRevisionValue += 1;
     }));
     connection.db.worldCombatTarget.onDelete((context, row) => resource(context.event.id, () => this.combatTargets.delete(row.id)));
+    connection.db.farmStair.onInsert((context) => resource(context.event.id, () => undefined));
+    connection.db.farmStair.onDelete((context) => resource(context.event.id, () => undefined));
     connection.db.worldPlaceable.onInsert((context, row) => resource(context.event.id, () => {
       if (isUnifiedChest(this.content.state.registry, row)) {
         this.chestPlaceableSources.set(row.id, row);

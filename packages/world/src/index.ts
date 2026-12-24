@@ -11,6 +11,7 @@ import { farmGroundFromChunks } from '@orchard/sim/farm-land-chunks';
 import { FARM_LAND_OPEN, FARM_PLOT, farmPlotOver, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
 import { writeFarmLand } from '@orchard/sim/farm-land-record';
 import { farmKeepsOff } from '@orchard/sim/farm-places';
+import { farmShutsIn, farmStairPrice, farmStairRefusal, farmStairSteps, farmStairTiles, isFarmStairClimb, isFarmStairKind, type FarmStair } from '@orchard/sim/farm-stairs';
 import { farmArrival, farmCollision, farmDoor, farmEdgeWalls, farmFeetTile, farmOwnsTile, farmPlotOfMarker, farmReturn, farmTilesBeyond, planFarm, type FarmDoor, type FarmPlan } from '@orchard/sim/farm-site';
 import { FARM_LAND_TIER, homesteadTentTile, isFarmLand } from '@orchard/sim/spaces';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
@@ -2344,6 +2345,11 @@ const farm_plot = table(
   { name: 'farm_plot', public: true, indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }] },
   { id: t.u32().primaryKey().autoInc(), spaceId: t.u16(), tileX: t.u16(), tileY: t.u16(), pricePaid: t.u64(), ground: t.array(t.u8()) },
 );
+/** Stairs owners built on their farms (`@orchard/sim/farm-stairs`): the middle tile at the foot, in tiles of the farm's space. */
+const farm_stair = table(
+  { name: 'farm_stair', public: true, indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }] },
+  { id: t.u32().primaryKey().autoInc(), spaceId: t.u16(), tileX: t.u16(), tileY: t.u16(), kind: t.string(), climb: t.string() },
+);
 /** Where somebody on a farm came in, on the island. They leave to the same place. Private: it says where somebody was. */
 const farm_entry = table(
   { name: 'farm_entry' },
@@ -3585,6 +3591,7 @@ const spacetimedb = schema({
   homestead_layout,
   homestead_layout_due,
   farm_plot,
+  farm_stair,
   farm_entry,
   homestead_upgrade,
   world_surface,
@@ -4775,7 +4782,7 @@ function instanceForSpace(ctx: WorldReducerContext, spaceId: number) {
 function farmGround(ctx: WorldReducerContext, spaceId: number): FarmLandHeld {
   const row = firstIndexRow(ctx.db.farm_plot.by_space.filter(spaceId));
   if (row === null) throw new SenderError('farm_land_missing');
-  return farmLandOf(row);
+  return farmLandOf(row, [...ctx.db.farm_stair.by_space.filter(spaceId)]);
 }
 /** The plots of all farms on the land of the island. */
 const islandFarmPlots = (ctx: WorldReducerContext) => farmPlotsOf(ctx.db.homestead.iter());
@@ -21662,6 +21669,67 @@ export const placeHomesteadBuildable = spacetimedb.reducer(
       ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n,
       itemKind,
     );
+  },
+);
+
+/** The farm on the land of the island that the sender stands on and may build on. */
+function requireFarmStairBuilder(ctx: WorldReducerContext): { readonly position: PlayerPositionRow; readonly home: HomesteadRow; readonly farm: FarmLandHeld } {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null) throw new SenderError('player_not_ready');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  requireWorldModificationAuthorized(ctx, position);
+  const home = homesteadForSpace(ctx, position.spaceId);
+  if (home === null || home.spaceId !== position.spaceId || !isFarmLand(home)) throw new SenderError('farm_stair_needs_farm');
+  if (!homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) throw new SenderError('homestead_builder_required');
+  return { position, home, farm: farmGround(ctx, home.spaceId) };
+}
+/** Changes the stairs of a farm, unless somebody would then not get off it any more: people here, asleep or awake, and whoever comes out of the house or the cellar. */
+function changeFarmStairs(ctx: WorldReducerContext, home: HomesteadRow, change: () => void): void {
+  // Closed gates count as open: whoever stands behind one can open it.
+  const map = () => collisionForSpace(ctx, home.spaceId, undefined, undefined, undefined, false, undefined, false, false, true), before = map();
+  change();
+  const people = [...[...ctx.db.player_position.by_chunk.filter(home.spaceId)].filter(({ identity }) => !ctx.db.player_seat.identity.find(identity)),
+    ...[...ctx.db.space_portal.by_from_space.filter(home.spaceId)].filter(({ kind }) => /^(residence|cellar)_enter:/.test(kind)).map(door => ({ x: (door.fromTileX + 0.5) * TILE_SIZE_FIXED, y: (door.fromTileY + 1.5) * TILE_SIZE_FIXED }))];
+  if (farmShutsIn(before, map(), people)) throw new SenderError('farm_stair_shuts_in');
+}
+/** Own stairs at a cliff of the farm, paid in beams and planks or in cut stone. `tileX`, `tileY`: the middle tile at the foot. */
+export const buildFarmStair = spacetimedb.reducer(
+  { kind: t.string(), climb: t.string(), tileX: t.u16(), tileY: t.u16() },
+  (ctx, { kind, climb, tileX, tileY }) => {
+    const { position, home, farm } = requireFarmStairBuilder(ctx);
+    if (!isFarmStairKind(kind) || !isFarmStairClimb(climb)) throw new SenderError('farm_stair_unknown');
+    requireCombatActionReady(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+    const stair: FarmStair = { kind, climb, tileX, tileY }, refusal = farmStairRefusal(farm, stair, homesteadTentTile(home));
+    if (refusal !== null) throw new SenderError(`farm_stair_${refusal}`);
+    const collision = collisionForSpace(ctx, home.spaceId), steps = farmStairSteps(farm.land, farm.plot, stair), tiles = farmStairTiles(stair, steps), registry = contentRegistry(ctx);
+    if (tilePlacementResult(position.x, position.y, tileX, tileY, collision, false) === 'out_of_range') throw new SenderError('farm_stair_out_of_range');
+    if (tiles.some(tile => tileOverlapsAnyPlayer(ctx, home.spaceId, tile.tileX, tile.tileY))) throw new SenderError('farm_stair_somebody');
+    requireIndustrialClear(ctx, home.spaceId, tiles);
+    const taken = new Set([...ctx.db.world_placeable.by_chunk.filter(home.spaceId)].filter(row => row.carriedBy === undefined)
+      .flatMap(row => runtimeObjectFootprintTiles(registry, row, 'placement')).map(tile => `${tile.tileX},${tile.tileY}`));
+    for (const tile of tiles) {
+      const bounds = tileTargetBounds(tile);
+      if (taken.has(`${tile.tileX},${tile.tileY}`) || (collision.obstacles ?? []).some(obstacle => boundsOverlap(bounds, obstacle))
+        || ctx.db.world_soil.id.find(worldSoilId(home.spaceId, tile.tileX, tile.tileY)) !== null) throw new SenderError('farm_stair_occupied');
+    }
+    const price = farmStairPrice(kind, steps), bags = carriedCellsInSlotOrder(ctx, ctx.sender);
+    if (price.some(({ itemKind, quantity }) => bags.reduce((sum, row) => sum + (row.itemKind === itemKind && !hasContents(row) ? row.quantity : 0), 0) < quantity)) throw new SenderError('farm_stair_materials');
+    for (const { itemKind, quantity } of price) removePlayerCarriedItem(ctx, itemKind, quantity);
+    changeFarmStairs(ctx, home, () => { ctx.db.farm_stair.insert({ id: 0, spaceId: home.spaceId, ...stair }); });
+  },
+);
+/** Takes own stairs down again. Everything that went into them comes back. */
+export const removeFarmStair = spacetimedb.reducer(
+  { stairId: t.u32() },
+  (ctx, { stairId }) => {
+    const { position, home, farm } = requireFarmStairBuilder(ctx), stair = ctx.db.farm_stair.id.find(stairId);
+    if (stair === null || stair.spaceId !== home.spaceId || !isFarmStairKind(stair.kind) || !isFarmStairClimb(stair.climb)) throw new SenderError('farm_stair_missing');
+    if (tilePlacementResult(position.x, position.y, stair.tileX, stair.tileY, collisionForSpace(ctx, home.spaceId), false) === 'out_of_range') throw new SenderError('farm_stair_out_of_range');
+    const steps = farmStairSteps(farm.bare, farm.plot, stair as FarmStair);
+    if (farmStairTiles(stair as FarmStair, steps).some(tile => tileOverlapsAnyPlayer(ctx, home.spaceId, tile.tileX, tile.tileY))) throw new SenderError('farm_stair_somebody');
+    changeFarmStairs(ctx, home, () => { ctx.db.farm_stair.id.delete(stairId); });
+    for (const { itemKind, quantity } of farmStairPrice(stair.kind, steps)) if (!insertPlayerCarriedItem(ctx, itemKind, quantity)) stashOverflow(ctx, ctx.sender, { itemKind, quantity });
   },
 );
 

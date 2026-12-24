@@ -516,6 +516,16 @@ export const FarmPlot = __t.object("FarmPlot", {
 });
 export type FarmPlot = __Infer<typeof FarmPlot>;
 
+export const FarmStair = __t.object("FarmStair", {
+  id: __t.u32(),
+  spaceId: __t.u16(),
+  tileX: __t.u16(),
+  tileY: __t.u16(),
+  kind: __t.string(),
+  climb: __t.string(),
+});
+export type FarmStair = __Infer<typeof FarmStair>;
+
 export const FishingCast = __t.object("FishingCast", {
   identity: __t.identity(),
   poolId: __t.u64(),
