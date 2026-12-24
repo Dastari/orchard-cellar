@@ -35,6 +35,7 @@ import * as PreviousLiveMapDocumentProcedure from "../previous_live_map_document
 import * as PreviousLiveMapsProcedure from "../previous_live_maps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "../read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "../read_live_map_publication_base_procedure";
+import * as ReadPrivatePlacesHashProcedure from "../read_private_places_hash_procedure";
 import * as ReadQuestLettersProcedure from "../read_quest_letters_procedure";
 import * as ReadStagedTownProcedure from "../read_staged_town_procedure";
 import * as ReadTerrainPictureProcedure from "../read_terrain_picture_procedure";
@@ -103,6 +104,8 @@ export type ReadLiveMapChunkHistoryArgs = __Infer<typeof ReadLiveMapChunkHistory
 export type ReadLiveMapChunkHistoryResult = __Infer<typeof ReadLiveMapChunkHistoryProcedure.returnType>;
 export type ReadLiveMapPublicationBaseArgs = __Infer<typeof ReadLiveMapPublicationBaseProcedure.params>;
 export type ReadLiveMapPublicationBaseResult = __Infer<typeof ReadLiveMapPublicationBaseProcedure.returnType>;
+export type ReadPrivatePlacesHashArgs = __Infer<typeof ReadPrivatePlacesHashProcedure.params>;
+export type ReadPrivatePlacesHashResult = __Infer<typeof ReadPrivatePlacesHashProcedure.returnType>;
 export type ReadQuestLettersArgs = __Infer<typeof ReadQuestLettersProcedure.params>;
 export type ReadQuestLettersResult = __Infer<typeof ReadQuestLettersProcedure.returnType>;
 export type ReadStagedTownArgs = __Infer<typeof ReadStagedTownProcedure.params>;

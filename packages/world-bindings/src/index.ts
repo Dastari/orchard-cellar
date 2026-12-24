@@ -103,6 +103,8 @@ import AnswerSceneReducer from "./answer_scene_reducer";
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
+import BeginDeveloperMapReducer from "./begin_developer_map_reducer";
+import BeginDeveloperModeReducer from "./begin_developer_mode_reducer";
 import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
 import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
@@ -133,10 +135,12 @@ import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
+import EndDeveloperModeReducer from "./end_developer_mode_reducer";
 import EnterAsCharacterReducer from "./enter_as_character_reducer";
 import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
+import FeelWallReducer from "./feel_wall_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
@@ -183,6 +187,7 @@ import PrioritizeEquipmentSkillReducer from "./prioritize_equipment_skill_reduce
 import PublishContentChangeSetReducer from "./publish_content_change_set_reducer";
 import PublishLiveMapDocumentReducer from "./publish_live_map_document_reducer";
 import PublishLiveMapWithChunksReducer from "./publish_live_map_with_chunks_reducer";
+import PublishPrivatePlacesReducer from "./publish_private_places_reducer";
 import PublishWorldChunkShadowReducer from "./publish_world_chunk_shadow_reducer";
 import PumpForgeReducer from "./pump_forge_reducer";
 import PurchaseHomesteadUpgradeReducer from "./purchase_homestead_upgrade_reducer";
@@ -219,6 +224,7 @@ import SendWorldSpeechReducer from "./send_world_speech_reducer";
 import SetAppearanceReducer from "./set_appearance_reducer";
 import SetCharacterAppearanceReducer from "./set_character_appearance_reducer";
 import SetChunkAuthorityReducer from "./set_chunk_authority_reducer";
+import SetDeveloperModeReducer from "./set_developer_mode_reducer";
 import SetDisplayNameReducer from "./set_display_name_reducer";
 import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
 import SetInputReducer from "./set_input_reducer";
@@ -294,6 +300,7 @@ import * as PreviousLiveMapDocumentProcedure from "./previous_live_map_document_
 import * as PreviousLiveMapsProcedure from "./previous_live_maps_procedure";
 import * as ReadLiveMapChunkHistoryProcedure from "./read_live_map_chunk_history_procedure";
 import * as ReadLiveMapPublicationBaseProcedure from "./read_live_map_publication_base_procedure";
+import * as ReadPrivatePlacesHashProcedure from "./read_private_places_hash_procedure";
 import * as ReadQuestLettersProcedure from "./read_quest_letters_procedure";
 import * as ReadStagedTownProcedure from "./read_staged_town_procedure";
 import * as ReadTerrainPictureProcedure from "./read_terrain_picture_procedure";
@@ -381,6 +388,7 @@ import OwnPlayerSpawnRow from "./own_player_spawn_table";
 import OwnPlayerStatisticMilestonesRow from "./own_player_statistic_milestones_table";
 import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
+import OwnPrivatePlacesRow from "./own_private_places_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
 import OwnRogueRewardOffersRow from "./own_rogue_reward_offers_table";
@@ -1710,6 +1718,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerThoughtRow),
+  ownPrivatePlaces: __table({
+    name: 'own_private_places',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPrivatePlacesRow),
   ownQuestTalk: __table({
     name: 'own_quest_talk',
     indexes: [
@@ -1993,6 +2008,8 @@ const reducersSchema = __reducers(
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
+  __reducerSchema("begin_developer_map", BeginDeveloperMapReducer),
+  __reducerSchema("begin_developer_mode", BeginDeveloperModeReducer),
   __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
   __reducerSchema("build_farm_stair", BuildFarmStairReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
@@ -2023,10 +2040,12 @@ const reducersSchema = __reducers(
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
+  __reducerSchema("end_developer_mode", EndDeveloperModeReducer),
   __reducerSchema("enter_as_character", EnterAsCharacterReducer),
   __reducerSchema("enter_farm", EnterFarmReducer),
   __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
+  __reducerSchema("feel_wall", FeelWallReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
@@ -2073,6 +2092,7 @@ const reducersSchema = __reducers(
   __reducerSchema("publish_content_change_set", PublishContentChangeSetReducer),
   __reducerSchema("publish_live_map_document", PublishLiveMapDocumentReducer),
   __reducerSchema("publish_live_map_with_chunks", PublishLiveMapWithChunksReducer),
+  __reducerSchema("publish_private_places", PublishPrivatePlacesReducer),
   __reducerSchema("publish_world_chunk_shadow", PublishWorldChunkShadowReducer),
   __reducerSchema("pump_forge", PumpForgeReducer),
   __reducerSchema("purchase_homestead_upgrade", PurchaseHomesteadUpgradeReducer),
@@ -2109,6 +2129,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_appearance", SetAppearanceReducer),
   __reducerSchema("set_character_appearance", SetCharacterAppearanceReducer),
   __reducerSchema("set_chunk_authority", SetChunkAuthorityReducer),
+  __reducerSchema("set_developer_mode", SetDeveloperModeReducer),
   __reducerSchema("set_display_name", SetDisplayNameReducer),
   __reducerSchema("set_homestead_member_role", SetHomesteadMemberRoleReducer),
   __reducerSchema("set_input", SetInputReducer),
@@ -2186,6 +2207,7 @@ const proceduresSchema = __procedures(
   __procedureSchema("previous_live_maps", PreviousLiveMapsProcedure.params, PreviousLiveMapsProcedure.returnType),
   __procedureSchema("read_live_map_chunk_history", ReadLiveMapChunkHistoryProcedure.params, ReadLiveMapChunkHistoryProcedure.returnType),
   __procedureSchema("read_live_map_publication_base", ReadLiveMapPublicationBaseProcedure.params, ReadLiveMapPublicationBaseProcedure.returnType),
+  __procedureSchema("read_private_places_hash", ReadPrivatePlacesHashProcedure.params, ReadPrivatePlacesHashProcedure.returnType),
   __procedureSchema("read_quest_letters", ReadQuestLettersProcedure.params, ReadQuestLettersProcedure.returnType),
   __procedureSchema("read_staged_town", ReadStagedTownProcedure.params, ReadStagedTownProcedure.returnType),
   __procedureSchema("read_terrain_picture", ReadTerrainPictureProcedure.params, ReadTerrainPictureProcedure.returnType),

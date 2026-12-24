@@ -3,6 +3,7 @@ import { DEVELOPER_MAP_PUBLISHING, EDITOR_CAMP, developerModeEnabled } from '../
 import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, landLevel, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
+import { isPrivateSpace } from '@orchard/sim/private-places';
 import {
   applyPlayerWorkshopCommand, automationUnlocked, caughtUp, fillJars, loadWorkshop, stepWorkshops,
   workshopRow, workshopTerrain, type WorkshopStore,
@@ -53,6 +54,7 @@ import {
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
+import { cameOut, findDoors, ownPrivatePlaceRow, ownPrivatePlaceRows, player_private_door, private_place, private_place_door, privateDoorFor, privatePlacesFit, privatePlacesHash, registryAt, replacePrivatePlaces } from './private-places.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
@@ -3830,6 +3832,9 @@ const spacetimedb = schema({
   // authoring lane 55-B0 registration (additive; preserves every legacy timer).
   entity_timer,
   quest_letters,
+  private_place,
+  private_place_door,
+  player_private_door,
 });
 
 // Everything declared below acts as the character being played, unless it is declared `accountOnly`.
@@ -4688,7 +4693,7 @@ function collisionForSpace(
   excludeMachines = false,
   gatesOpen = false,
 ) {
-  const registry = contentRegistry(ctx);
+  const registry = registryAt(ctx, contentRegistry(ctx), spaceId);
   const unifiedChestReads = chestMigrationReadsUsePlaceables(ctx);
   const liveMapRuntime = prefetchedLiveMapRuntime === undefined
     ? spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx) : null
@@ -4785,7 +4790,7 @@ function waterCollisionForSpace(
 ) {
   const scoped = collisionWithinChunkScope(
     liveMapCollisionForSpace(ctx, spaceId, 'water', createAuthoritySpaceCollisionMap(
-      contentRegistry(ctx), spaceId, [], [], 'water', [], instanceForSpace(ctx, spaceId), [], homesteadIslandSource(ctx, spaceId),
+      registryAt(ctx, contentRegistry(ctx), spaceId), spaceId, [], [], 'water', [], instanceForSpace(ctx, spaceId), [], homesteadIslandSource(ctx, spaceId),
     ), prefetchedLiveMapRuntime, chunkScope),
     chunkScope,
   );
@@ -5629,6 +5634,7 @@ function effectiveSpaceAdminBoolean(
 
 function nextResidenceSpacePair(ctx: WorldReducerContext): number {
   for (let spaceId = 30_000; spaceId < DEBUG_SPACE_ID - 1; spaceId += 2) {
+    if (isPrivateSpace(spaceId) || isPrivateSpace(spaceId + 1)) continue;
     if (activeSpaceDefinition(ctx, spaceId) !== undefined
       || activeSpaceDefinition(ctx, spaceId + 1) !== undefined) continue;
     if (homesteadForSpace(ctx, spaceId) === null && homesteadForSpace(ctx, spaceId + 1) === null) return spaceId;
@@ -5673,7 +5679,7 @@ function installHomesteadChildSpaces(ctx: WorldReducerContext): void {
 function nextHomesteadSpaceId(ctx: WorldReducerContext): number {
   const staticIds = new Set(contentRegistry(ctx).compiled.spaces.map(space => space.spaceId));
   for (let spaceId = FIRST_HOMESTEAD_SPACE_ID; spaceId < DEBUG_SPACE_ID; spaceId += 1) {
-    if (staticIds.has(spaceId)) continue;
+    if (staticIds.has(spaceId) || isPrivateSpace(spaceId)) continue;
     if (spaceId >= FIRST_ROGUE_SPACE_ID && spaceId <= LAST_ROGUE_SPACE_ID) continue;
     if (homesteadForSpace(ctx, spaceId) === null) return spaceId;
   }
@@ -9051,6 +9057,12 @@ export const ownScene = spacetimedb.view(
   (view) => ownSceneRows(view as unknown as WorldReducerContext),
 );
 
+/** The private places the caller has found, with the doors of them that they know. */
+export const ownPrivatePlaces = spacetimedb.view(
+  { name: 'own_private_places', public: true }, t.array(ownPrivatePlaceRow),
+  (view) => ownPrivatePlaceRows(view as unknown as WorldReducerContext),
+);
+
 /** In which stage each quest is, and the road there. */
 export const ownPlayerQuestRuns = spacetimedb.view(
   { name: 'own_player_quest_runs', public: true },
@@ -11144,7 +11156,7 @@ function activeSpaceDefinition(
   spaceId: number,
   instanceRow?: Parameters<typeof runtimeSpaceDefinition>[2],
 ) {
-  return runtimeSpaceDefinition(contentRegistry(ctx), spaceId, instanceRow);
+  return runtimeSpaceDefinition(registryAt(ctx, contentRegistry(ctx), spaceId), spaceId, instanceRow);
 }
 
 /** Inventory mutation rules are bound to the current durable content head.
@@ -11489,6 +11501,7 @@ function commitContentPublication(
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'studio_scope_required'); }
   // Going back to an older revision is never stopped by this: a name that is lost still reads as words.
   if (auditAction === 'publish_content_change_set' && questsWithLostNames(plan.upserts, questWordsOf(ctx.db), plan.registry).length > 0) throw new SenderError('quest_name_reference_lost');
+  if (auditAction === 'publish_content_change_set' && !privatePlacesFit(ctx, plan.registry)) throw new SenderError('private_places_do_not_fit');
   const contentBefore = contentRegistry(ctx);
   // A definition stays as long as somebody has the thing (BUG-161), for a change and for taking one back.
   requireContentUnused(ctx.db, contentBefore, plan.registry, message => new SenderError(message));
@@ -15338,7 +15351,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
       }
       // Village rooms are redesigned between releases; nobody should wake up inside a new wall.
       const doormat = hearthInteriorRescueTile(contentRegistry(ctx), connectedPosition)
-        ?? roomPlanRescueTile(contentRegistry(ctx), connectedPosition);
+        ?? roomPlanRescueTile(registryAt(ctx, contentRegistry(ctx), connectedPosition.spaceId), connectedPosition);
       if (doormat !== null) {
         teleportPlayer(
           ctx,
@@ -19786,15 +19799,40 @@ export const usePortal = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const position = ctx.db.player_position.identity.find(ctx.sender);
     if (position === null) throw new SenderError('player_not_ready');
-    const portal = ctx.db.space_portal.id.find(portalId);
+    const door = privateDoorFor(ctx, ctx.sender, portalId), portal = door ?? ctx.db.space_portal.id.find(portalId);
     if (portal === null) throw new SenderError('portal_not_found');
     if ((effectiveSpaceAdminBoolean(ctx, portal.toSpace, 'ownerOnly')
       ?? activeSpaceDefinition(ctx, portal.toSpace)?.ownerOnly) === true) {
       requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     }
     usePortalRow(ctx, position, portal, true);
+    if (door !== null) cameOut(ctx, ctx.sender, door);
   },
 );
+
+/** Pressed E where there is nothing to use: a door nobody told them of may be there. Nothing is ever answered. */
+export const feelWall = spacetimedb.reducer({}, (ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) return;
+  const mounted = mountedNpcFor(ctx, ctx.sender) !== null;
+  findDoors(ctx, ctx.sender, position.spaceId, (door) => portalUseResult(position, door, mounted) === 'ok');
+});
+
+/** Puts the places of the private folder into the world. `scripts/private-places.ts` calls it. */
+export const publishPrivatePlaces = spacetimedb.reducer({ places: t.string() }, (ctx, { places }) => {
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  replacePrivatePlaces(ctx, contentRegistry(ctx), places, (space, door) => {
+    for (const position of [...ctx.db.player_position.by_chunk.filter(space)]) teleportPlayer(ctx, position, door.toSpace,
+      door.toTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, door.toTileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2);
+  });
+});
+
+/** Says whether the world has what the folder has, without saying what that is. */
+export const readPrivatePlacesHash = spacetimedb.procedure({}, t.string(), (ctx) => ctx.withTx((tx) => {
+  requireWorldOwner(tx.senderAuth.jwt, tx.db.membership.identity.find(accountOf(tx.sender)));
+  return privatePlacesHash(tx);
+}));
 
 export const ownShipment = spacetimedb.view(
   { name: 'own_shipment', public: true },
