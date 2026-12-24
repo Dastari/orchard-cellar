@@ -1,6 +1,7 @@
 import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import { withWholePixels } from './device-pixels.js';
+import { readSmoothLetters } from './smooth-letters-setting.js';
 import { registerHudDisplayCache, unregisterHudDisplayCache } from './hud-display-caches.js';
 
 /** Retained semantic dependencies; comparing a new UI model never serializes it. */
@@ -64,7 +65,8 @@ export class HudSectionCache {
     const width = right - left, height = bottom - top;
     if (width <= 0 || height <= 0) return;
     this.key.add(matrix.a).add(matrix.d).add(matrix.e).add(matrix.f)
-      .add(target.canvas.width).add(target.canvas.height).add(left).add(top).add(width).add(height);
+      .add(target.canvas.width).add(target.canvas.height).add(left).add(top).add(width).add(height)
+      .add(readSmoothLetters());
     const changed = this.key.consume();
     if (this.canvas === null) {
       const canvas = document.createElement('canvas');

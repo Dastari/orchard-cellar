@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 948,
-    "lifecycleRevision": 32,
-    "lifecycleBundleSha256": "638660b4d118972a36f22bac896f776700c1ceb4ef30946f4b327466404e48a0",
-    "authoredCallbackCount": 247,
-    "inertItemCount": 233,
+    "bootstrapItemCount": 953,
+    "lifecycleRevision": 33,
+    "lifecycleBundleSha256": "366fdf5185c4a963de141c0e9c2ca9d47c43a717921b663744c73bb18da4a9f2",
+    "authoredCallbackCount": 249,
+    "inertItemCount": 236,
     "dataGraphItemCount": 178,
     "transactionItemCount": 249
   },
@@ -84,6 +84,7 @@
         "item:full_moon_draught",
         "item:glass_pane",
         "item:glass_tube",
+        "item:glue",
         "item:gold_filigree",
         "item:grave_dust",
         "item:graveroot",
@@ -99,6 +100,7 @@
         "item:moon_powder",
         "item:moonwort",
         "item:nails",
+        "item:paper",
         "item:parchment",
         "item:pebble",
         "item:plank",
@@ -384,6 +386,15 @@
         "item:work_gloves",
         "item:wrap_coat",
         "item:wrist_wraps"
+      ]
+    },
+    {
+      "classification": "inventory_pouches",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Opened as a small container beside the backpack; spells draw ingredients from carried pouches automatically.",
+      "itemIds": [
+        "item:spell_pouch"
       ]
     }
   ]

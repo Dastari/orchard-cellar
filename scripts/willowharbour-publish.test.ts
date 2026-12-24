@@ -20,7 +20,7 @@ describe('publishing the village', () => {
   it('reads its words, and names the live world only at its own address', () => {
     expect(parseOptions(words)).toMatchObject({ mode: 'publish', host: 'http://127.0.0.1:38461', database: 'orchard-test', tries: 8 });
     expect(parseOptions([...words, '--dry-run']).mode).toBe('dry-run');
-    expect(parseOptions([...words, '--change', 'marlow']).change).toBe('marlow'); expect(parseOptions([...words, '--change', 'plants']).change).toBe('plants'); expect(parseOptions([...words, '--change', 'regions']).change).toBe('regions'); expect(parseOptions([...words, '--change', 'willow-shores']).change).toBe('willow-shores'); expect(parseOptions([...words, '--change', 'willow-ramps']).change).toBe('willow-ramps'); expect(parseOptions([...words, '--change', 'ramps']).change).toBe('ramps'); expect(parseOptions([...words, '--change', 'quarry-wall']).change).toBe('quarry-wall'); expect(parseOptions([...words, '--change', 'moor-wall']).change).toBe('moor-wall'); expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change');
+    expect(parseOptions([...words, '--change', 'marlow']).change).toBe('marlow'); expect(parseOptions([...words, '--change', 'plants']).change).toBe('plants'); expect(parseOptions([...words, '--change', 'regions']).change).toBe('regions'); expect(parseOptions([...words, '--change', 'willow-shores']).change).toBe('willow-shores'); expect(parseOptions([...words, '--change', 'willow-ramps']).change).toBe('willow-ramps'); expect(parseOptions([...words, '--change', 'ramps']).change).toBe('ramps'); expect(parseOptions([...words, '--change', 'quarry-wall']).change).toBe('quarry-wall'); expect(parseOptions([...words, '--change', 'moor-wall']).change).toBe('moor-wall'); expect(parseOptions([...words, '--change', 'red-wall']).change).toBe('red-wall'); expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change'); expect(parseOptions([...words, '--change', 'woods']).change).toBe('woods');
     expect(() => parseOptions([...words, '--dry-run', '--undo'])).toThrow('do not go together');
     expect(() => parseOptions([...words, '--force'])).toThrow('unknown option');
     expect(() => parseOptions(words.slice(0, 5))).toThrow('--token-file is missing');
@@ -67,6 +67,7 @@ describe('publishing the village', () => {
     expect(walkersOn(tables, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`, `a person or animal at ${minX + 5},${minY + 5}`]);
     // A duck is at home on the water that comes back under it.
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'duck' }] }, solid)).toEqual([]);
+    expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'butterfly' }] }, solid)).toEqual([]);
     // Nor does a boat walk away from water: what it needs is asked in map-change-room.ts.
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'orchard_sloop' }] }, solid)).toEqual([]);
     const key = thingsKey(tables);

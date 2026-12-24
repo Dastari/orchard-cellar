@@ -32,9 +32,12 @@ describe('paths of ice', () => {
     expect(() => iceCollision(map, ['99:99,-4:1'])).not.toThrow();
   });
   it('knows who stands on it and where the nearest bank is', () => {
-    const map = river(), at = (x: number, y = 1) => ({ x: (x + 0.5) * 256, y: (y + 0.5) * 256 }), tiles = readIce('3:1,4:1');
+    const map = river(), at = (x: number, y = 1) => ({ x: (x + 0.5) * 256, y: (y + 0.5) * 256 + PLAYER_HITBOX_FOOT_OFFSET }), tiles = readIce('3:1,4:1');
     expect([at(0), at(2), at(3), at(3, -1), at(7)].map(place => standsByIce(place, tiles))).toEqual([false, true, true, false, false]);
     expect([nearestBank(map, at(3)), nearestBank(map, at(4))]).toEqual([at(1), at(6)]);
+    // A one-tile-tall bank bordered by water north and south still receives feet cleanly.
+    const narrow: CollisionMap = { width: 8, height: 3, blocked: Uint8Array.from({ length: 24 }, (_, i) => Math.floor(i / 8) !== 1 || (i % 8 >= 2 && i % 8 <= 5) ? 1 : 0) };
+    expect(nearestBank(narrow, at(3))).toEqual(at(1));
     expect(nearestBank({ ...map, blocked: new Uint8Array(24).fill(1) }, at(3))).toBeNull();
   });
   it('carries feet that stand on two rows across the water, from bank to bank', () => {

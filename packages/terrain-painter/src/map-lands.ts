@@ -18,10 +18,10 @@ import { SQUARE_TILES as SQUARE } from './pack.js';
 
 const GROUNDS: ReadonlySet<string> = new Set(LAND_GROUNDS), WATERS: ReadonlySet<string> = new Set(LAND_WATERS), CLEAR: ReadonlySet<string> = new Set(LAND_CLEAR_WATERS), PATHS: ReadonlySet<string> = new Set(LAND_PATHS), ROCKS: ReadonlySet<string> = new Set(Object.keys(STYLES));
 /** Grounds of today's painter that have another name in the painter of lands, and its waters. */
-const SAME: Readonly<Record<string, string>> = { sand: 'beach', dsand: 'beach', path: 'dirt', field: 'dirt' };
+const SAME: Readonly<Record<string, string>> = { sand: 'beach', dsand: 'beach', path: 'dirt', field: 'dirt', blackbeach: 'blackbeach' };
 const WATER: Readonly<Record<string, string>> = { sea: 'sea', fresh: 'fresh', lava: 'lava', lavalake: 'lava' };
 /** The land that a biome speaks of, where nobody painted one. */
-const LAND_OF_BIOME: Readonly<Record<string, string>> = { desert: 'desert', desert_shore: 'desert', desert_ridge: 'desert', oasis: 'desert', oasis_water: 'desert', volcanic_ash: 'volcanic', lava: 'volcanic' };
+const LAND_OF_BIOME: Readonly<Record<string, string>> = { desert: 'desert', desert_shore: 'desert', desert_ridge: 'desert', oasis: 'desert', oasis_water: 'desert', volcanic_ash: 'volcanic', lava: 'volcanic', black_beach: 'volcanic' };
 /** Water, paving and beaches lie in any land: theirs is that of the nearest ground that says one. */
 const ANY_LAND: ReadonlySet<string> = new Set(['water', 'freshwater', 'waterfall', 'paving', 'beach', 'coastal_cliff']);
 const TRODDEN = 'path:trodden';
@@ -131,7 +131,7 @@ export function landTiles(terrain: LandsOfMap, { kind, quiet, level, trail, biom
   const beside = (land: string): string => LAND_TABLE[land]!.bank['sea'] ?? LAND_TABLE[land]!.bank['any'] ?? 'beach';
   const ground = (x: number, y: number): string | null => {
     const chosen = part(x, y, 'ground'); if (chosen !== undefined && GROUNDS.has(chosen)) return chosen;
-    if (mark(x, y) === 2) return biome(x, y) === 'beach' ? beside(landOf(x, y)) : null;
+    if (mark(x, y) === 2) return biome(x, y) === 'beach' || biome(x, y) === 'black_beach' ? beside(landOf(x, y)) : null;
     const today = kind(x, y); if (WATER[today] !== undefined) return null;
     return SAME[today] ?? (GROUNDS.has(today) ? today : 'grass');
   };
@@ -162,7 +162,7 @@ export function paintedIslands({ width, height, originX: left = 0, originY: top 
   const own = new Set(tiles), fire = new Set<string>(), land = new Set<string>(), squareOf = (i: number): readonly [number, number] => [Math.floor((left + i % width) / SQUARE), Math.floor((top + Math.floor(i / width)) / SQUARE)];
   for (let i = 0; i < width * height; i += 1) {
     const what = biome(left + i % width, top + Math.floor(i / width)); if (what === 'water') continue;
-    const square = squareName(...squareOf(i)); land.add(square); if ((what === 'volcanic_ash' || what === 'lava') && !own.has(i)) fire.add(square);
+    const square = squareName(...squareOf(i)); land.add(square); if ((what === 'volcanic_ash' || what === 'lava' || what === 'black_beach') && !own.has(i)) fire.add(square);
   }
   const found = new Set<string>(), all: string[][] = [];
   for (const tile of tiles) {

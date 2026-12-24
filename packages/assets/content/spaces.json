@@ -4112,7 +4112,7 @@
     "landmarks": [
       {
         "id": "marlow_camp",
-        "label": "Marlow's Camp",
+        "label": "{first:npc:marlow}'s Camp",
         "runtimeIdBase": "3000000000",
         "bounds": {
           "minimumTileX": 329,
@@ -4312,7 +4312,7 @@
       },
       {
         "id": "farmer_bob_farm",
-        "label": "Farmer Bob's Farm",
+        "label": "{name:npc:farmer_bob}'s Farm",
         "runtimeIdBase": "3100000000",
         "bounds": {
           "minimumTileX": 371,
@@ -4547,7 +4547,7 @@
       },
       {
         "id": "fisherman_fin_camp",
-        "label": "Fisherman Fin's Camp",
+        "label": "{name:npc:fisherman_fin}'s Camp",
         "runtimeIdBase": "3200000000",
         "bounds": {
           "minimumTileX": 398,
@@ -4711,7 +4711,6 @@
     },
     "weather": false,
     "audioBed": "homestead",
-    "ownerOnly": true,
     "roomPlan": {
       "arrival": [
         25,
@@ -5034,7 +5033,6 @@
     },
     "weather": false,
     "audioBed": "homestead",
-    "ownerOnly": true,
     "roomPlan": {
       "arrival": [
         20,
@@ -5679,7 +5677,6 @@
     },
     "weather": false,
     "audioBed": "homestead",
-    "ownerOnly": true,
     "roomPlan": {
       "arrival": [
         21,
@@ -6393,9 +6390,9 @@
       {
         "runtimeId": "4294966700",
         "portalKind": "mage_tower_enter",
-        "fromSpace": "space:debug_flat",
-        "fromTileX": 20,
-        "fromTileY": 12,
+        "fromSpace": "space:island",
+        "fromTileX": 474,
+        "fromTileY": 400,
         "toSpace": "space:mage_tower_ground",
         "toTileX": 21,
         "toTileY": 15
@@ -6406,9 +6403,9 @@
         "fromSpace": "space:mage_tower_ground",
         "fromTileX": 21,
         "fromTileY": 17,
-        "toSpace": "space:debug_flat",
-        "toTileX": 20,
-        "toTileY": 13
+        "toSpace": "space:island",
+        "toTileX": 474,
+        "toTileY": 401
       },
       {
         "runtimeId": "4294966703",
@@ -6448,7 +6445,6 @@
     },
     "weather": false,
     "audioBed": "homestead",
-    "ownerOnly": true,
     "roomPlan": {
       "arrival": [
         7,
@@ -6738,7 +6734,6 @@
     },
     "weather": false,
     "audioBed": "homestead",
-    "ownerOnly": true,
     "roomPlan": {
       "arrival": [
         14,

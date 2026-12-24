@@ -30,10 +30,27 @@ export interface InterfaceView { readonly width: number; readonly height: number
  * screen pixels. At 5 and 7 neither letters nor art come out whole. */
 const SHARP: readonly (readonly [pixels: number, least: number])[] = [[1, .8], [2, 4 / 3], [3, 1], [4, 4 / 3], [6, 4 / 3], [8, 4 / 3], [12, 4 / 3]];
 const NEAR = .005;
+/** Auto waits for a small margin of extra room before stepping up to the next even size, and steps back down only once
+ * that size no longer fits — preventing flicker while a window edge is dragged across a threshold. */
+const AUTO_STEP_UP_MARGIN = 1.05;
+
+function maxFittingScale({ width, height, touch = false }: InterfaceView): number {
+  return Math.min(width / MIN_UI_LOGICAL_WIDTH, height / (touch ? MIN_TOUCH_LOGICAL_HEIGHT : MIN_UI_LOGICAL_HEIGHT));
+}
+function largestFittingScale(view: InterfaceView): number {
+  const most = maxFittingScale(view);
+  return most > 0 ? Math.min(DEFAULT_UI_SCALE, most) * (1 - 1e-9) : 1;
+}
+/** Every size from `SHARP` that draws evenly on this display and fits the window, smallest first. */
+export function sharpInterfaceSizes(view: InterfaceView): readonly number[] {
+  const { dpr, touch = false } = view, most = maxFittingScale(view);
+  return SHARP.map(([pixels, least]) => ({ size: pixels / dpr, least }))
+    .filter(({ size, least }) => size >= Math.max(least, touch ? 1 : 0) - NEAR && size <= most)
+    .map(({ size }) => size);
+}
 /** Every size to choose from in this window, smallest first. None on a screen where no two of them fit: Auto is all there is. */
-export function interfaceSizes({ width, height, dpr, touch = false }: InterfaceView): readonly number[] {
-  const most = Math.min(width / MIN_UI_LOGICAL_WIDTH, height / (touch ? MIN_TOUCH_LOGICAL_HEIGHT : MIN_UI_LOGICAL_HEIGHT));
-  const all = SHARP.map(([pixels, least]) => ({ size: pixels / dpr, least })).filter(({ size, least }) => size >= Math.max(least, touch ? 1 : 0) - NEAR && size <= most).map(({ size }) => size);
+export function interfaceSizes(view: InterfaceView): readonly number[] {
+  const all = sharpInterfaceSizes(view);
   return all.length > 1 ? all : [];
 }
 /** The place in `sizes` of the one that looks most like `size`. */
@@ -48,14 +65,36 @@ export function sizePlace(sizes: readonly number[], size: number): number {
   const low = sizes[over - 1]!, high = sizes[over]!;
   return size >= high - NEAR ? over : over - 1 + Math.log(size / low) / Math.log(high / low);
 }
-/** CSS pixels to a logical pixel in this window. */
-export function interfaceScale(size: InterfaceSize, view: InterfaceView): number {
-  const sizes = size === null ? [] : interfaceSizes(view);
-  return sizes[nearestSize(sizes, size ?? 1)] ?? fittedUiScale(DEFAULT_UI_SCALE, view.width, view.height);
+/** CSS pixels to a logical pixel in this window. Auto picks the nearest size from `SHARP` that draws evenly on this
+ * display and still fits, or the largest scale that fits when none in `SHARP` does. Passing `previous` keeps Auto from
+ * flickering between two even sizes while a window is being resized. */
+export function interfaceScale(size: InterfaceSize, view: InterfaceView, previous?: number): number {
+  const sharp = sharpInterfaceSizes(view);
+  if (sharp.length === 0) return largestFittingScale(view);
+  if (size !== null) return sharp[nearestSize(sharp, size)]!;
+  const wanted = sharp[nearestSize(sharp, DEFAULT_UI_SCALE)]!;
+  if (previous !== undefined) {
+    const held = sharp.find(value => Math.abs(value - previous) < NEAR);
+    if (held !== undefined && wanted > held + NEAR) {
+      const most = maxFittingScale(view);
+      const ready = sharp.findLast(value => value <= wanted + NEAR && most >= value * AUTO_STEP_UP_MARGIN);
+      return ready !== undefined && ready > held + NEAR ? ready : held;
+    }
+  }
+  return wanted;
+}
+/** Tracks the last Auto size for a surface so resizing across a step boundary never flickers between two even sizes. */
+export function createAutoInterfaceScale(): (size: InterfaceSize, view: InterfaceView) => number {
+  let lastAuto: number | undefined;
+  return (size, view) => {
+    if (size !== null) { lastAuto = undefined; return interfaceScale(size, view); }
+    lastAuto = interfaceScale(null, view, lastAuto);
+    return lastAuto;
+  };
 }
 /** The next smaller or larger size, or the same one at the end. */
-export function steppedInterfaceSize(size: InterfaceSize, view: InterfaceView, direction: -1 | 1): InterfaceSize {
-  const now = interfaceScale(size, view), sizes = interfaceSizes(view);
+export function steppedInterfaceSize(size: InterfaceSize, view: InterfaceView, direction: -1 | 1, previous?: number): InterfaceSize {
+  const now = interfaceScale(size, view, previous), sizes = interfaceSizes(view);
   return (direction > 0 ? sizes.find(value => value > now + NEAR) : sizes.findLast(value => value < now - NEAR)) ?? size;
 }
 /** 100 is the ordinary size, two CSS pixels to a logical one. */
@@ -63,8 +102,8 @@ export const interfacePercent = (scale: number): number => Math.round(scale * 50
 
 /** What a settings page shows. */
 export interface InterfaceSizeModel { readonly auto: boolean; readonly now: number; readonly sizes: readonly number[] }
-export const interfaceSizeModel = (view: InterfaceView, size = readInterfaceSize()): InterfaceSizeModel =>
-  ({ auto: size === null, now: interfaceScale(size, view), sizes: interfaceSizes(view) });
+export const interfaceSizeModel = (view: InterfaceView, size = readInterfaceSize(), previous?: number): InterfaceSizeModel =>
+  ({ auto: size === null, now: interfaceScale(size, view, previous), sizes: interfaceSizes(view) });
 
 interface StorageAccess { getItem(key: string): string | null; setItem(key: string, value: string): void }
 const local = (): StorageAccess | undefined => typeof localStorage === 'undefined' ? undefined : localStorage;

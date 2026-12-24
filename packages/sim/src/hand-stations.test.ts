@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { materialGaps, supplyGraph } from './living/supply.js';
 import { recipeIngredientStacks } from './recipes.js';
 import { movementPositionAllowed, positionCollides } from './movement.js';
 import { objectBounds, placedObjectObstacles } from './object-bounds.js';
@@ -9,7 +10,9 @@ import { benchRecipes } from './trades.js';
 const registry = bootstrapContentRegistry();
 /** Every station worked by hand, and what is made there. Its powered machine runs on the same tag. */
 const STATIONS: Readonly<Record<string, readonly string[]>> = {
+  bookbinding: ['glue', 'ink', 'ink', 'paper'],
   saw: ['beam', 'cut_stone'],
+  saddler: ['spell_pouch'],
   crusher: ['charged_dust', 'crystal_shard', 'fire_salt', 'grave_dust', 'moon_powder'],
   still: ['bottled_storm', 'cinder_heart', 'ember_phial', 'full_moon_draught', 'moon_oil', 'storm_glass'],
 };
@@ -21,6 +24,29 @@ describe('stations worked by hand', () => {
     const object = [...registry.objects.values()].find(({ components }) => components.identity?.tags.includes(`station.${station}`));
     expect(object?.components.frame?.ref).toBe('frame:bench');
     expect(registry.compiled.recipes[object!.id.slice('object:'.length)]?.station).toBe('workbench');
+  });
+
+  it('writes and draws with ink in the tower, and leaves coal to what burns', () => {
+    const tower = [...registry.recipes.values()].filter(({ id }) => id.startsWith('recipe:furniture_tower_'));
+    const using = (item: string) => tower.filter((recipe) => JSON.stringify(recipe).includes(`"item:${item}"`)).map(({ id }) => id.slice('recipe:furniture_tower_'.length)).sort();
+    expect(using('coal')).toEqual(['black_candles', 'brazier']);
+    expect(using('ink')).toEqual(['bookcase_narrow', 'desk_cloth', 'notice_board', 'portrait_blue', 'portrait_red', 'raven', 'scribe_desk', 'star_chart', 'star_chart_small']);
+    expect(using('paper')).toEqual(['bookcase', 'bookcase_narrow', 'notice_board']);
+  });
+
+  it('makes every station and every recipe made on it possible with things a player can really get', () => {
+    const gaps = new Set(materialGaps(supplyGraph(registry), true));
+    for (const station of Object.keys(STATIONS)) {
+      const object = [...registry.objects.values()].find(({ components }) => components.identity?.tags.includes(`station.${station}`))!;
+      const stationItem = object.components.placement!.item;
+      expect(gaps.has(stationItem), `${stationItem} must be obtainable`).toBe(false);
+      for (const recipe of benchRecipes(registry, station)) {
+        for (const { itemKind } of recipeIngredientStacks(recipe)) {
+          expect(gaps.has(`item:${itemKind}`), `${recipe.id} input item:${itemKind} must be obtainable`).toBe(false);
+        }
+        expect(gaps.has(`item:${recipe.output.itemKind}`), `${recipe.id} output must be obtainable`).toBe(false);
+      }
+    }
   });
 
   it('grinds the same amounts by hand and in the powered crusher', () => {

@@ -14,6 +14,8 @@ export interface CasterState {
   /** Ranks of what the character learned: training can make a spell cheaper. */
   readonly trained?: ReadonlyMap<string, number>;
   readonly carried: readonly CarriedFocus[];
+  /** Goods lying in pouches worn or within reach, counted for spell ingredients. */
+  readonly pouchGoods?: readonly { readonly itemKind: string; readonly quantity: number }[];
   readonly offHand: ItemStack | null | undefined;
   /** Casts left in the ingredient opened for a spell. */
   readonly opened?: ReadonlyMap<string, number>;
@@ -34,7 +36,9 @@ export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, bo
     if (!learned || !row) continue;
     const left = Number(readyTick - state.tick), ingredient = state.delve ? undefined : row.price.ingredient;
     const kind = ingredient?.item.slice('item:'.length);
-    const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
+    const carriedCount = cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0)
+      + (state.pouchGoods ?? []).reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
+    const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * carriedCount;
     entries.push({
       spell, row, slot, lack: !focus ? 'tool' : uses === 0 ? 'item' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
       ...(kind === undefined ? {} : { uses, ingredient: state.itemName?.(kind) ?? kind }),

@@ -8,6 +8,8 @@ export interface HighFires {
   readonly lights: readonly (readonly [x: number, y: number, radiusTiles: number])[];
 }
 const HIGH_FIRES: Readonly<Record<string, HighFires>> = {
+  // The round library, the glass house, the two sides of the porch, the stair windows, the lookout and the ring of light.
+  building_star_tower: { lights: [[-110, -28, 5], [127, -40, 6], [-46, -28, 3], [66, -28, 3], [8, -130, 4], [8, -208, 5]] },
   prop_cinder_founders_keep: { lights: [[0, -240, 6], [-118, -180, 3], [118, -180, 3]] },
 };
 export const highFires = (assetName: string): HighFires['lights'] => Object.hasOwn(HIGH_FIRES, assetName) ? HIGH_FIRES[assetName]!.lights : [];

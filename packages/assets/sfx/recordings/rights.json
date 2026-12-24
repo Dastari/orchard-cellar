@@ -1378,5 +1378,1835 @@
     "member": "",
     "checked": "2026-12-23",
     "changes": "Cut from 45s for up to 8s, trim, band-limit, fades, level, mono 44.1 kHz MP3"
+  },
+  {
+    "file": "anchor_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+    "author": "rubberduck; ezwa",
+    "licenceUrl": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "layers": [
+      {
+        "file": "keys_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.6396000000000001,
+        "levelDb": -4,
+        "seconds": 0.48
+      },
+      {
+        "file": "metal_hit_2.mp3",
+        "at": 0.31,
+        "offset": 0,
+        "rate": 0.47231999999999996,
+        "levelDb": -7,
+        "seconds": 0.29
+      },
+      {
+        "file": "splash_3.mp3",
+        "at": 0.41,
+        "offset": 0,
+        "rate": 0.6986399999999999,
+        "levelDb": -2,
+        "seconds": 0.86
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "anchor_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+    "author": "rubberduck; ezwa",
+    "licenceUrl": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "layers": [
+      {
+        "file": "keys_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.6604,
+        "levelDb": -4,
+        "seconds": 0.48
+      },
+      {
+        "file": "metal_hit_3.mp3",
+        "at": 0.31,
+        "offset": 0,
+        "rate": 0.48768,
+        "levelDb": -7,
+        "seconds": 0.29
+      },
+      {
+        "file": "splash_4.mp3",
+        "at": 0.41,
+        "offset": 0,
+        "rate": 0.72136,
+        "levelDb": -2,
+        "seconds": 0.86
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "black_surf_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/wave_01_cc0-18363__jasinski__alkaibeach.flac",
+    "author": "jasinski / jasinski; Fantozzi",
+    "licenceUrl": "https://opengameart.org/content/beach-ocean-waves",
+    "layers": [
+      {
+        "file": "shore_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.81672,
+        "levelDb": -3,
+        "seconds": 4.1
+      },
+      {
+        "file": "sand_2.mp3",
+        "at": 1.73,
+        "offset": 0,
+        "rate": 0.53136,
+        "levelDb": -14,
+        "seconds": 0.61
+      },
+      {
+        "file": "shore_3.mp3",
+        "at": 2.31,
+        "offset": 0,
+        "rate": 0.6986399999999999,
+        "levelDb": -6,
+        "seconds": 4.7
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "black_surf_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/wave_02_cc0-18363__jasinski__alkaibeach.flac",
+    "author": "jasinski / jasinski; Fantozzi",
+    "licenceUrl": "https://opengameart.org/content/beach-ocean-waves",
+    "layers": [
+      {
+        "file": "shore_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.8432799999999999,
+        "levelDb": -3,
+        "seconds": 4.1
+      },
+      {
+        "file": "sand_3.mp3",
+        "at": 1.73,
+        "offset": 0,
+        "rate": 0.54864,
+        "levelDb": -14,
+        "seconds": 0.61
+      },
+      {
+        "file": "shore_1.mp3",
+        "at": 2.31,
+        "offset": 0,
+        "rate": 0.72136,
+        "levelDb": -6,
+        "seconds": 4.7
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "brake_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/tree_creak.flac",
+    "author": "Department64 / AntumDeluge; Fantozzi; rubberduck",
+    "licenceUrl": "https://opengameart.org/content/tree-creaking",
+    "layers": [
+      {
+        "file": "bough_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 1.05288,
+        "levelDb": -6,
+        "seconds": 0.56
+      },
+      {
+        "file": "stone_2.mp3",
+        "at": 0.26,
+        "offset": 0,
+        "rate": 0.58056,
+        "levelDb": -5,
+        "seconds": 0.35
+      },
+      {
+        "file": "metal_hit_3.mp3",
+        "at": 0.49,
+        "offset": 0,
+        "rate": 0.45264,
+        "levelDb": -4,
+        "seconds": 0.31
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "brake_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/tree_creak.flac",
+    "author": "Department64 / AntumDeluge; Fantozzi; rubberduck",
+    "licenceUrl": "https://opengameart.org/content/tree-creaking",
+    "layers": [
+      {
+        "file": "bough_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 1.08712,
+        "levelDb": -6,
+        "seconds": 0.56
+      },
+      {
+        "file": "stone_3.mp3",
+        "at": 0.26,
+        "offset": 0,
+        "rate": 0.59944,
+        "levelDb": -5,
+        "seconds": 0.35
+      },
+      {
+        "file": "metal_hit_1.mp3",
+        "at": 0.49,
+        "offset": 0,
+        "rate": 0.46736000000000005,
+        "levelDb": -4,
+        "seconds": 0.31
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "bucket_lift_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+    "author": "rubberduck; ezwa",
+    "licenceUrl": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "layers": [
+      {
+        "file": "keys_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.75768,
+        "levelDb": -6,
+        "seconds": 0.4
+      },
+      {
+        "file": "wood_hit_2.mp3",
+        "at": 0.23,
+        "offset": 0,
+        "rate": 0.5608799999999999,
+        "levelDb": -4,
+        "seconds": 0.28
+      },
+      {
+        "file": "splash_3.mp3",
+        "at": 0.38,
+        "offset": 0,
+        "rate": 0.7970400000000001,
+        "levelDb": -8,
+        "seconds": 0.57
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "bucket_lift_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+    "author": "rubberduck; ezwa",
+    "licenceUrl": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "layers": [
+      {
+        "file": "keys_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.78232,
+        "levelDb": -6,
+        "seconds": 0.4
+      },
+      {
+        "file": "wood_hit_3.mp3",
+        "at": 0.23,
+        "offset": 0,
+        "rate": 0.57912,
+        "levelDb": -4,
+        "seconds": 0.28
+      },
+      {
+        "file": "splash_4.mp3",
+        "at": 0.38,
+        "offset": 0,
+        "rate": 0.82296,
+        "levelDb": -8,
+        "seconds": 0.57
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Three short passes of iron wheels on a small rail cart rolling over a joint, low rumble and soft clack then a pause. Natural foley library. Each contact lasts less than a second, with a quiet pause before the next. Dry and close-miked with no room sound, no other effects, no voice or music."
+      }
+    },
+    "original": "cart",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "cart_1.mp3",
+    "offset": 0.33,
+    "seconds": 1.34,
+    "gain": 10.954098817016533,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Three short passes of iron wheels on a small rail cart rolling over a joint, low rumble and soft clack then a pause. Natural foley library. Each contact lasts less than a second, with a quiet pause before the next. Dry and close-miked with no room sound, no other effects, no voice or music."
+      }
+    },
+    "original": "cart",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "cart_2.mp3",
+    "offset": 3.31,
+    "seconds": 1.34,
+    "gain": 4.248858428439223,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "climb_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "author": "Fantozzi; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "layers": [
+      {
+        "file": "sand_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.7970400000000001,
+        "levelDb": -5,
+        "seconds": 0.23
+      },
+      {
+        "file": "stone_2.mp3",
+        "at": 0.08,
+        "offset": 0,
+        "rate": 0.84624,
+        "levelDb": -3,
+        "seconds": 0.24
+      },
+      {
+        "file": "cloth_3.mp3",
+        "at": 0.23,
+        "offset": 0,
+        "rate": 1.0332000000000001,
+        "levelDb": -9,
+        "seconds": 0.16
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "climb_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "author": "Fantozzi; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "layers": [
+      {
+        "file": "sand_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.82296,
+        "levelDb": -5,
+        "seconds": 0.23
+      },
+      {
+        "file": "stone_3.mp3",
+        "at": 0.08,
+        "offset": 0,
+        "rate": 0.87376,
+        "levelDb": -3,
+        "seconds": 0.24
+      },
+      {
+        "file": "cloth_1.mp3",
+        "at": 0.23,
+        "offset": 0,
+        "rate": 1.0668,
+        "levelDb": -9,
+        "seconds": 0.16
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37873,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of brass spyglass extends with a small smooth slide and quiet stop."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of sitting on an old chair with soft cloth rustle and subtle wood flex."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of small wooden garden gate opens with wooden latch and short hinge creak."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of a heavy iron latch turns on a wood door then a low clunk."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of plucking a single flower, leaf brush and tiny stem snap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of sliding a bread loaf on a paddle over a stone oven hearth, tiny fire crackle."
+        }
+      ]
+    },
+    "original": "foley1",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "door_heavy_1.mp3",
+    "offset": 6.35,
+    "seconds": 0.65,
+    "gain": 3.0890547850416965,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37873,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of brass spyglass extends with a small smooth slide and quiet stop."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of sitting on an old chair with soft cloth rustle and subtle wood flex."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of small wooden garden gate opens with wooden latch and short hinge creak."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of a heavy iron latch turns on a wood door then a low clunk."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of plucking a single flower, leaf brush and tiny stem snap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of sliding a bread loaf on a paddle over a stone oven hearth, tiny fire crackle."
+        }
+      ]
+    },
+    "original": "foley1",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "door_heavy_2.mp3",
+    "offset": 10.88,
+    "seconds": 0.65,
+    "gain": 3.020308767080354,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "flower_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/qubodup-rustle.7z",
+    "author": "qubodup; rubberduck; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/20-rustles-dry-leaves",
+    "layers": [
+      {
+        "file": "leaves_1.mp3",
+        "at": 0,
+        "offset": 0.51,
+        "rate": 1.17096,
+        "levelDb": -5,
+        "seconds": 0.28
+      },
+      {
+        "file": "wood_cracking_2.mp3",
+        "at": 0.099,
+        "offset": 0,
+        "rate": 1.23984,
+        "levelDb": -9,
+        "seconds": 0.1
+      },
+      {
+        "file": "cloth_3.mp3",
+        "at": 0.16,
+        "offset": 0,
+        "rate": 1.06272,
+        "levelDb": -6,
+        "seconds": 0.14
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "flower_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/qubodup-rustle.7z",
+    "author": "qubodup; rubberduck; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/20-rustles-dry-leaves",
+    "layers": [
+      {
+        "file": "leaves_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 1.20904,
+        "levelDb": -5,
+        "seconds": 0.28
+      },
+      {
+        "file": "wood_cracking_3.mp3",
+        "at": 0.099,
+        "offset": 0,
+        "rate": 1.28016,
+        "levelDb": -9,
+        "seconds": 0.1
+      },
+      {
+        "file": "cloth_1.mp3",
+        "at": 0.16,
+        "offset": 0,
+        "rate": 1.09728,
+        "levelDb": -6,
+        "seconds": 0.14
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37873,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of brass spyglass extends with a small smooth slide and quiet stop."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of sitting on an old chair with soft cloth rustle and subtle wood flex."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of small wooden garden gate opens with wooden latch and short hinge creak."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of a heavy iron latch turns on a wood door then a low clunk."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of plucking a single flower, leaf brush and tiny stem snap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of sliding a bread loaf on a paddle over a stone oven hearth, tiny fire crackle."
+        }
+      ]
+    },
+    "original": "foley1",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "latch_1.mp3",
+    "offset": 4.91,
+    "seconds": 0.86,
+    "gain": 5.1893443230399585,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37873,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of brass spyglass extends with a small smooth slide and quiet stop."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of sitting on an old chair with soft cloth rustle and subtle wood flex."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of small wooden garden gate opens with wooden latch and short hinge creak."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of a heavy iron latch turns on a wood door then a low clunk."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of plucking a single flower, leaf brush and tiny stem snap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of sliding a bread loaf on a paddle over a stone oven hearth, tiny fire crackle."
+        }
+      ]
+    },
+    "original": "foley1",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "latch_2.mp3",
+    "offset": 9.36,
+    "seconds": 0.86,
+    "gain": 5.914887890492726,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "mooring_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/tree_creak.flac",
+    "author": "Department64 / AntumDeluge; rubberduck; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/tree-creaking",
+    "layers": [
+      {
+        "file": "bough_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.8068799999999999,
+        "levelDb": -6,
+        "seconds": 0.93
+      },
+      {
+        "file": "wood_hit_2.mp3",
+        "at": 0.17,
+        "offset": 0,
+        "rate": 0.5608799999999999,
+        "levelDb": -3,
+        "seconds": 0.35
+      },
+      {
+        "file": "cloth_3.mp3",
+        "at": 0.33,
+        "offset": 0,
+        "rate": 0.61008,
+        "levelDb": -6,
+        "seconds": 0.32
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "mooring_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/tree_creak.flac",
+    "author": "Department64 / AntumDeluge; rubberduck; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/tree-creaking",
+    "layers": [
+      {
+        "file": "bough_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.83312,
+        "levelDb": -6,
+        "seconds": 0.93
+      },
+      {
+        "file": "wood_hit_3.mp3",
+        "at": 0.17,
+        "offset": 0,
+        "rate": 0.57912,
+        "levelDb": -3,
+        "seconds": 0.35
+      },
+      {
+        "file": "cloth_1.mp3",
+        "at": 0.33,
+        "offset": 0,
+        "rate": 0.62992,
+        "levelDb": -6,
+        "seconds": 0.32
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37873,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of brass spyglass extends with a small smooth slide and quiet stop."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of sitting on an old chair with soft cloth rustle and subtle wood flex."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of small wooden garden gate opens with wooden latch and short hinge creak."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of a heavy iron latch turns on a wood door then a low clunk."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of plucking a single flower, leaf brush and tiny stem snap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of sliding a bread loaf on a paddle over a stone oven hearth, tiny fire crackle."
+        }
+      ]
+    },
+    "original": "foley1",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "oven_1.mp3",
+    "offset": 18.22,
+    "seconds": 1.48,
+    "gain": 13.085043056833902,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37873,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of brass spyglass extends with a small smooth slide and quiet stop."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of sitting on an old chair with soft cloth rustle and subtle wood flex."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of small wooden garden gate opens with wooden latch and short hinge creak."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of a heavy iron latch turns on a wood door then a low clunk."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of plucking a single flower, leaf brush and tiny stem snap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of sliding a bread loaf on a paddle over a stone oven hearth, tiny fire crackle."
+        }
+      ]
+    },
+    "original": "foley1",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "oven_2.mp3",
+    "offset": 22.65,
+    "seconds": 1.48,
+    "gain": 8.65561285567372,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37873,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of brass spyglass extends with a small smooth slide and quiet stop."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of sitting on an old chair with soft cloth rustle and subtle wood flex."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of small wooden garden gate opens with wooden latch and short hinge creak."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of a heavy iron latch turns on a wood door then a low clunk."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of plucking a single flower, leaf brush and tiny stem snap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of sliding a bread loaf on a paddle over a stone oven hearth, tiny fire crackle."
+        }
+      ]
+    },
+    "original": "foley1",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "pack_1.mp3",
+    "offset": 20.79,
+    "seconds": 0.31,
+    "gain": 50.68786137783367,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37873,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of brass spyglass extends with a small smooth slide and quiet stop."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of sitting on an old chair with soft cloth rustle and subtle wood flex."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of small wooden garden gate opens with wooden latch and short hinge creak."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of a heavy iron latch turns on a wood door then a low clunk."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of plucking a single flower, leaf brush and tiny stem snap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of sliding a bread loaf on a paddle over a stone oven hearth, tiny fire crackle."
+        }
+      ]
+    },
+    "original": "foley1",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "pack_2.mp3",
+    "offset": 24.84,
+    "seconds": 0.31,
+    "gain": 33.81314195874018,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "refuse_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+    "author": "rubberduck; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "layers": [
+      {
+        "file": "wood_hit_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.60024,
+        "levelDb": -4,
+        "seconds": 0.15
+      },
+      {
+        "file": "cloth_2.mp3",
+        "at": 0.075,
+        "offset": 0,
+        "rate": 0.72816,
+        "levelDb": -5,
+        "seconds": 0.14
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "refuse_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+    "author": "rubberduck; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "layers": [
+      {
+        "file": "wood_hit_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.61976,
+        "levelDb": -4,
+        "seconds": 0.15
+      },
+      {
+        "file": "cloth_3.mp3",
+        "at": 0.075,
+        "offset": 0,
+        "rate": 0.75184,
+        "levelDb": -5,
+        "seconds": 0.14
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 24,
+      "seed": 810993,
+      "caption": {
+        "description": "Gentle rain heard inside a little timber house underneath a shingled roof, many soft irregular taps, sheltered and muffled, different densities of droplets, no thunder. Natural field recording from a still listener. Three gentle variations of eight seconds each without dramatic changes, clean seamless ambience. No music, speech, people, instruments, traffic, or artificial sounds."
+      }
+    },
+    "original": "bed0",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "roof_rain_1.mp3",
+    "offset": 3,
+    "seconds": 6.7,
+    "gain": 31.61504447944652,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 24,
+      "seed": 810993,
+      "caption": {
+        "description": "Gentle rain heard inside a little timber house underneath a shingled roof, many soft irregular taps, sheltered and muffled, different densities of droplets, no thunder. Natural field recording from a still listener. Three gentle variations of eight seconds each without dramatic changes, clean seamless ambience. No music, speech, people, instruments, traffic, or artificial sounds."
+      }
+    },
+    "original": "bed0",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "roof_rain_2.mp3",
+    "offset": 12,
+    "seconds": 6.7,
+    "gain": 40.400680667822215,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "rope_cast_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/swoshes.7z",
+    "author": "qubodup; HaelDB; rubberduck",
+    "licenceUrl": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes",
+    "layers": [
+      {
+        "file": "sweep_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.81672,
+        "levelDb": -4,
+        "seconds": 0.32
+      },
+      {
+        "file": "cloth_2.mp3",
+        "at": 0.19,
+        "offset": 0,
+        "rate": 0.64944,
+        "levelDb": -3,
+        "seconds": 0.29
+      },
+      {
+        "file": "wood_hit_3.mp3",
+        "at": 0.37,
+        "offset": 0,
+        "rate": 0.64944,
+        "levelDb": -6,
+        "seconds": 0.22
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "rope_cast_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/swoshes.7z",
+    "author": "qubodup; HaelDB; rubberduck",
+    "licenceUrl": "https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes",
+    "layers": [
+      {
+        "file": "sweep_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.8432799999999999,
+        "levelDb": -4,
+        "seconds": 0.32
+      },
+      {
+        "file": "cloth_3.mp3",
+        "at": 0.19,
+        "offset": 0,
+        "rate": 0.67056,
+        "levelDb": -3,
+        "seconds": 0.29
+      },
+      {
+        "file": "wood_hit_1.mp3",
+        "at": 0.37,
+        "offset": 0,
+        "rate": 0.67056,
+        "levelDb": -6,
+        "seconds": 0.22
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37874,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of hemp rope drive turns on a wood pulley with a soft creak."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of a wooden bucket rises with a short chain rattle and a small slosh."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of a small metal minecart rolls briefly over a track joint."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of an old rail cart brakes and settles with a muted metallic clack."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of moving an object in a canvas bag, short fabric shuffle and tap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of a short padded wooden button tap, soft dull thup."
+        }
+      ]
+    },
+    "original": "foley2",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "rope_drive_1.mp3",
+    "offset": 0.04,
+    "seconds": 1.48,
+    "gain": 21.914462433845145,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 27,
+      "seed": 37874,
+      "caption": {
+        "description": "A dry foley library. Each section contains three isolated alternate takes of one event. Repeat at 1.5 second intervals with silence between, each sound shorter than a second. Close, soft detail, gentle rounded transients, quiet background. No people speaking, no music, no outdoor background, no effects processing."
+      },
+      "sections": [
+        {
+          "start": 0,
+          "end": 4.5,
+          "description": "Three separate takes of hemp rope drive turns on a wood pulley with a soft creak."
+        },
+        {
+          "start": 4.5,
+          "end": 9,
+          "description": "Three separate takes of a wooden bucket rises with a short chain rattle and a small slosh."
+        },
+        {
+          "start": 9,
+          "end": 13.5,
+          "description": "Three separate takes of a small metal minecart rolls briefly over a track joint."
+        },
+        {
+          "start": 13.5,
+          "end": 18,
+          "description": "Three separate takes of an old rail cart brakes and settles with a muted metallic clack."
+        },
+        {
+          "start": 18,
+          "end": 22.5,
+          "description": "Three separate takes of moving an object in a canvas bag, short fabric shuffle and tap."
+        },
+        {
+          "start": 22.5,
+          "end": 27,
+          "description": "Three separate takes of a short padded wooden button tap, soft dull thup."
+        }
+      ]
+    },
+    "original": "foley2",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "rope_drive_2.mp3",
+    "offset": 2.3,
+    "seconds": 1.48,
+    "gain": 17.400980947217384,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Three distinct short pulls on taut braided hemp rope through leather gloved hands, coarse sliding fibers ending in a soft tension creak. Dry isolated close foley, one meter away. A full second of clean silence between individual sounds. Authentic natural recording, no ambience, no other sound, no voice or music."
+      }
+    },
+    "original": "rope",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "rope_pull_1.mp3",
+    "offset": 0.54,
+    "seconds": 0.74,
+    "gain": 11.846959165657022,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Three distinct short pulls on taut braided hemp rope through leather gloved hands, coarse sliding fibers ending in a soft tension creak. Dry isolated close foley, one meter away. A full second of clean silence between individual sounds. Authentic natural recording, no ambience, no other sound, no voice or music."
+      }
+    },
+    "original": "rope",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "rope_pull_2.mp3",
+    "offset": 3.3,
+    "seconds": 0.74,
+    "gain": 2.3477945310642183,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Three separate short flaps of a heavy canvas sail catching air and settling in a warm hollow cloth snap, no wind bed. Dry isolated close foley, one meter away. A full second of clean silence between individual sounds. Authentic natural recording, no ambience, no other sound, no voice or music."
+      }
+    },
+    "original": "canvas",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "sailcloth_1.mp3",
+    "offset": 2.77,
+    "seconds": 0.7,
+    "gain": 7.135990152866615,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Three separate short flaps of a heavy canvas sail catching air and settling in a warm hollow cloth snap, no wind bed. Dry isolated close foley, one meter away. A full second of clean silence between individual sounds. Authentic natural recording, no ambience, no other sound, no voice or music."
+      }
+    },
+    "original": "canvas",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "sailcloth_2.mp3",
+    "offset": 4.36,
+    "seconds": 0.7,
+    "gain": 5.723546729866765,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "seat_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/footsteps.zip",
+    "author": "HaelDB; rubberduck",
+    "licenceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+    "layers": [
+      {
+        "file": "cloth_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.71832,
+        "levelDb": -2,
+        "seconds": 0.29
+      },
+      {
+        "file": "wood_cracking_2.mp3",
+        "at": 0.104,
+        "offset": 0,
+        "rate": 0.66912,
+        "levelDb": -8,
+        "seconds": 0.23
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "seat_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/footsteps.zip",
+    "author": "HaelDB; rubberduck",
+    "licenceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+    "layers": [
+      {
+        "file": "cloth_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.74168,
+        "levelDb": -2,
+        "seconds": 0.29
+      },
+      {
+        "file": "wood_cracking_3.mp3",
+        "at": 0.104,
+        "offset": 0,
+        "rate": 0.69088,
+        "levelDb": -8,
+        "seconds": 0.23
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Three deliberate small brass telescoping spyglass tubes extending, one smooth friction slide and quiet click at each stop. Natural foley library. Each contact lasts less than a second, with a quiet pause before the next. Dry and close-miked with no room sound, no other effects, no voice or music."
+      }
+    },
+    "original": "glass",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "spyglass_1.mp3",
+    "offset": 0.55,
+    "seconds": 0.68,
+    "gain": 7.528257811269724,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Three deliberate small brass telescoping spyglass tubes extending, one smooth friction slide and quiet click at each stop. Natural foley library. Each contact lasts less than a second, with a quiet pause before the next. Dry and close-miked with no room sound, no other effects, no voice or music."
+      }
+    },
+    "original": "glass",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "spyglass_2.mp3",
+    "offset": 2.81,
+    "seconds": 0.68,
+    "gain": 7.507121325234689,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "step_black_sand_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "author": "Fantozzi",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "layers": [
+      {
+        "file": "sand_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.89544,
+        "levelDb": -2,
+        "seconds": 0.31
+      },
+      {
+        "file": "stone_2.mp3",
+        "at": 0.034,
+        "offset": 0,
+        "rate": 0.6986399999999999,
+        "levelDb": -10,
+        "seconds": 0.18
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "step_black_sand_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "author": "Fantozzi",
+    "licenceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "layers": [
+      {
+        "file": "sand_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.92456,
+        "levelDb": -2,
+        "seconds": 0.31
+      },
+      {
+        "file": "stone_3.mp3",
+        "at": 0.034,
+        "offset": 0,
+        "rate": 0.72136,
+        "levelDb": -10,
+        "seconds": 0.18
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "author": "bart",
+    "licence": "CC0-1.0",
+    "checked": "2026-12-25",
+    "member": "workshop/workshop - wood on wood 2.wav",
+    "source": "https://opengameart.org/sites/default/files/workshop.7z",
+    "licenceUrl": "https://opengameart.org/content/68-workshop-sounds",
+    "file": "step_board_1.mp3",
+    "offset": 0.13,
+    "seconds": 0.33,
+    "gain": 0.7387951391943863,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3"
+  },
+  {
+    "author": "bart",
+    "licence": "CC0-1.0",
+    "checked": "2026-12-25",
+    "member": "workshop/workshop - wood on wood 2.wav",
+    "source": "https://opengameart.org/sites/default/files/workshop.7z",
+    "licenceUrl": "https://opengameart.org/content/68-workshop-sounds",
+    "file": "step_board_2.mp3",
+    "offset": 0.64,
+    "seconds": 0.33,
+    "gain": 0.38526843634291486,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Four separate soft leather walking footsteps on a damp lawn with a fine rustle of short grass underfoot, very gentle. Dry isolated close foley, one meter away. A full second of clean silence between individual sounds. Authentic natural recording, no ambience, no other sound, no voice or music."
+      }
+    },
+    "original": "turf",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "step_grass_1.mp3",
+    "offset": 0.97,
+    "seconds": 0.48,
+    "gain": 8.930793114387328,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Four separate soft leather walking footsteps on a damp lawn with a fine rustle of short grass underfoot, very gentle. Dry isolated close foley, one meter away. A full second of clean silence between individual sounds. Authentic natural recording, no ambience, no other sound, no voice or music."
+      }
+    },
+    "original": "turf",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "step_grass_2.mp3",
+    "offset": 2.02,
+    "seconds": 0.48,
+    "gain": 12.542071653397437,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "step_low_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/footsteps.zip",
+    "author": "HaelDB; Fantozzi",
+    "licenceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+    "layers": [
+      {
+        "file": "cloth_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.7970400000000001,
+        "levelDb": -5,
+        "seconds": 0.16
+      },
+      {
+        "file": "sand_2.mp3",
+        "at": 0.038,
+        "offset": 0,
+        "rate": 0.91512,
+        "levelDb": -8,
+        "seconds": 0.16
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "step_low_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/footsteps.zip",
+    "author": "HaelDB; Fantozzi",
+    "licenceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+    "layers": [
+      {
+        "file": "cloth_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.82296,
+        "levelDb": -5,
+        "seconds": 0.16
+      },
+      {
+        "file": "sand_3.mp3",
+        "at": 0.038,
+        "offset": 0,
+        "rate": 0.94488,
+        "levelDb": -8,
+        "seconds": 0.16
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "step_moss_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+    "author": "Corsica_S; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "layers": [
+      {
+        "file": "snow_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.61992,
+        "levelDb": -5,
+        "seconds": 0.23
+      },
+      {
+        "file": "cloth_2.mp3",
+        "at": 0.012,
+        "offset": 0,
+        "rate": 0.75768,
+        "levelDb": -2,
+        "seconds": 0.2
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "step_moss_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+    "author": "Corsica_S; HaelDB",
+    "licenceUrl": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "layers": [
+      {
+        "file": "snow_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.64008,
+        "levelDb": -5,
+        "seconds": 0.23
+      },
+      {
+        "file": "cloth_3.mp3",
+        "at": 0.012,
+        "offset": 0,
+        "rate": 0.78232,
+        "levelDb": -2,
+        "seconds": 0.2
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Four separate soft boot footsteps crossing heavy worn oak planks with subtle wooden resonance, no creaking hinges. Dry isolated close foley, one meter away. A full second of clean silence between individual sounds. Authentic natural recording, no ambience, no other sound, no voice or music."
+      }
+    },
+    "original": "oak",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "step_oak_1.mp3",
+    "offset": 0.1,
+    "seconds": 0.42,
+    "gain": 5.735508317170114,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Four separate soft boot footsteps crossing heavy worn oak planks with subtle wooden resonance, no creaking hinges. Dry isolated close foley, one meter away. A full second of clean silence between individual sounds. Authentic natural recording, no ambience, no other sound, no voice or music."
+      }
+    },
+    "original": "oak",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "step_oak_2.mp3",
+    "offset": 2.09,
+    "seconds": 0.42,
+    "gain": 6.193478907115842,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Four separated soft leather boot footsteps on smooth solid stone slabs, no grit, dry muted impacts. Natural foley library. Each contact lasts less than a second, with a quiet pause before the next. Dry and close-miked with no room sound, no other effects, no voice or music."
+      }
+    },
+    "original": "slab",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "step_slab_1.mp3",
+    "offset": 2.05,
+    "seconds": 0.34,
+    "gain": 7.5560184208570425,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "source": "generated",
+    "tool": "OpenAI Sound",
+    "model": "AudioGen (version unspecified)",
+    "date": "2026-12-25",
+    "prompt": {
+      "seconds": 6,
+      "caption": {
+        "description": "Four separated soft leather boot footsteps on smooth solid stone slabs, no grit, dry muted impacts. Natural foley library. Each contact lasts less than a second, with a quiet pause before the next. Dry and close-miked with no room sound, no other effects, no voice or music."
+      }
+    },
+    "original": "slab",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "file": "step_slab_2.mp3",
+    "offset": 3.52,
+    "seconds": 0.34,
+    "gain": 1.5421467738890464,
+    "changes": "Mono, remove DC, fade edges, Hann smooth, match recorded level, 44.1 kHz 112k MP3",
+    "author": "OpenAI Sound (generated)",
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "summer_evening_1.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/crickets_1.mp3",
+    "author": "Wolfgang_; Bashar3A; isaiah658",
+    "licenceUrl": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+    "layers": [
+      {
+        "file": "crickets_1.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.89544,
+        "levelDb": -6,
+        "seconds": 5.1
+      },
+      {
+        "file": "gust_2.mp3",
+        "at": 0.3,
+        "offset": 0,
+        "rate": 0.9249599999999999,
+        "levelDb": -12,
+        "seconds": 6.2
+      },
+      {
+        "file": "birds_3.mp3",
+        "at": 0.84,
+        "offset": 0,
+        "rate": 0.86592,
+        "levelDb": -9,
+        "seconds": 3.6
+      }
+    ],
+    "checked": "2026-12-25"
+  },
+  {
+    "file": "summer_evening_2.mp3",
+    "licence": "CC0-1.0",
+    "changes": "Layer sources and credits are indexed by filename in this ledger. Cropped, speed adjusted, faded, layered, Hann smoothed, level matched, MP3 mono 112k",
+    "source": "https://opengameart.org/sites/default/files/crickets_1.mp3",
+    "author": "Wolfgang_; Bashar3A; isaiah658",
+    "licenceUrl": "https://opengameart.org/content/crickets-ambient-noise-loopable",
+    "layers": [
+      {
+        "file": "crickets_2.mp3",
+        "at": 0,
+        "offset": 0,
+        "rate": 0.92456,
+        "levelDb": -6,
+        "seconds": 5.1
+      },
+      {
+        "file": "gust_3.mp3",
+        "at": 0.3,
+        "offset": 0,
+        "rate": 0.95504,
+        "levelDb": -12,
+        "seconds": 6.2
+      },
+      {
+        "file": "birds_1.mp3",
+        "at": 0.84,
+        "offset": 0,
+        "rate": 0.89408,
+        "levelDb": -9,
+        "seconds": 3.6
+      }
+    ],
+    "checked": "2026-12-25"
   }
 ]
