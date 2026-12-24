@@ -1189,7 +1189,8 @@ function parseRoomPlan(value: unknown): RoomPlan {
     ...(plan.things === undefined ? {} : { things: array(plan.things, '$.roomPlan.things').map((entry, index) => {
       const path = `$.roomPlan.things[${index}]`, thing = object(entry, path);
       return { object: reference(thing.object, 'object', `${path}.object`), at: numbers(thing.at, `${path}.at`, [2]) as unknown as readonly [number, number],
-        ...(thing.up === undefined ? {} : { up: integer(thing.up, `${path}.up`, 0) }), ...style(thing.style, `${path}.style`) };
+        ...(thing.up === undefined ? {} : { up: integer(thing.up, `${path}.up`, 0) }), ...style(thing.style, `${path}.style`),
+        ...(thing.words === undefined ? {} : { words: string(thing.words, `${path}.words`) }) };
     }) }),
     ...(plan.lamps === undefined ? {} : { lamps: array(plan.lamps, '$.roomPlan.lamps').map((entry, index) => {
       const path = `$.roomPlan.lamps[${index}]`, lamp = object(entry, path);

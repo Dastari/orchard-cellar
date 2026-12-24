@@ -1,3 +1,0 @@
-- Added the spell page trails, grimoire binding, and carried-grimoire casting foundation behind the `grimoire_spell_pages_enabled` balance switch (off by default until real pages arrive).
-- Kept public `spell_trail` definitions leak-free and moved places, enemy drops, `minSelfFound`, and unearned hints to private `world_rules`-scoped world tables with chunk-indexed nearby page glints (`own_nearby_spell_pages`) and earned hints (`own_grimoire`).
-- Imported the approved grimoire, page, chapter, world glint, and apprentice tabletop press artwork (62 assets), added `object:apprentice_bookbinders_press` (`maxBindPages: 3`), wired carried grimoires to open the Grimoire window when enabled, updated the Bookbinder's Bench binding window, and added world glint pickup.

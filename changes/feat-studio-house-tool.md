@@ -1,2 +1,0 @@
-- Studio's map editor gains the Houses job: paint stone walls and slate roofs from corner to corner or freely, hang doors, windows, gables and chimneys, place either ready-made house whole, erase cleanly, and undo each stroke in one step.
-- Studio gains the Rooms page for planned indoor spaces: preview rooms by day and by night, edit outlines, wall and floor patterns, furniture, lamps, doors and dark rooms, with live plain-word checks before publishing.

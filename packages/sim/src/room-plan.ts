@@ -11,13 +11,13 @@ export type RoomShape = readonly [x: number, y: number, radius: number] | readon
 /** Looks of walls and floors. The client paints them along any shape, so each fits every room. */
 export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'crimson_cloth', 'violet_cloth', 'teal_cloth', 'glass', 'dome', 'vault', 'dark_stone',
   'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall',
-  'union_hall'] as const;
+  'union_hall', 'ashguard_hall'] as const;
 export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone',
   'old_boards', 'old_laid_wood', 'old_flagstones', 'old_two_stones', 'old_brick', 'old_planks',
-  'union_flagstones', 'union_planks'] as const;
+  'union_flagstones', 'union_planks', 'ashguard_flags', 'ashguard_planks', 'ashguard_store_flags'] as const;
 /** Rugs and pictures laid into a floor: round ones, and long ones that run along their longer side. */
 export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'seven_ward', 'chalk_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug'] as const;
-export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet', 'union_rug', 'union_rug_diamond'] as const;
+export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet', 'union_rug', 'union_rug_diamond', 'ashguard_rug', 'ashguard_rug_char', 'ashguard_step'] as const;
 export type RoomWall = typeof ROOM_WALLS[number];
 export type RoomFloor = typeof ROOM_FLOORS[number];
 export type RoomRoundInlay = typeof ROOM_ROUND_INLAYS[number];
@@ -59,6 +59,8 @@ export interface RoomThing {
   readonly at: readonly [x: number, y: number];
   readonly up?: number;
   readonly style?: ArtStyle;
+  /** What a player reads who looks at it from close by, such as at a door that stays shut. */
+  readonly words?: string;
 }
 /** The light of a room. The colour follows the style; `radius` is in pixels, `strength` in thousandths. */
 export const ROOM_LIGHTS = ['warm', 'fire', 'rune', 'hex', 'toxin', 'day'] as const;

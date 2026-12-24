@@ -117,6 +117,7 @@ import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAb
 import { roomMap } from './room-map.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
 import { drawFriendHeart, farmLifeInteractions } from './farm-life.js';
+import { roomWords } from './room-words.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
 import { DiscoveryWatch, drawEntranceMarker, drawWhisperArrow, minimapEntrancePoint, StandingStill, whisperArrowAlpha } from './explorer-presentation.js';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
@@ -5118,6 +5119,7 @@ worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== nul
 worldInteractions.register('spell-pages', () => spellPageInteractions(network.ownNearbySpellPages(), spot => {
   showResult(network.claimSpellPage(spot.trailSlug, spot.spotId), 'Picked up a spell page');
 }));
+worldInteractions.register('room-words', snapshot => localMount(snapshot) !== null ? [] : roomWords(roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan, words => setToast(words)));
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions(loadInArms(snapshot)));
 worldInteractions.register('ship-loading', snapshot => predicted === null || localMount(snapshot) !== null ? [] : shipLoading({
   registry: snapshot.content.registry, npcs: snapshot.npcs, holds: snapshot.shipHolds, player: predicted.position, load: loadInArms(snapshot),

@@ -1,2 +1,0 @@
-- The world takes maps with a larger list of pieces: the limit of the chunk manifest is now 4 MiB in one place, and the trial run of a release map says how full it is.
-- Publishing a new map waits two minutes for people and horses to walk on before it makes the map again around them.

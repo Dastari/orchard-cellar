@@ -37,9 +37,13 @@ export function grimoireSpellPagesEnabled(registry: Pick<ContentRegistry, 'balan
   return row !== undefined && row.retired !== true && 'value' in row && row.value > 0;
 }
 
-/** True when a recipe outputs a grimoire item (gated by `balance:grimoire_spell_pages_enabled`). */
-export function isGrimoireRecipeOutput(registry: Pick<ContentRegistry, 'items'>, outputItemKind: string): boolean {
-  return registry.items.get(`item:${outputItemKind}`)?.tags.includes(GRIMOIRE_BOOK_TAG) === true;
+/** True when a recipe outputs a grimoire or small binding press (gated by `balance:grimoire_spell_pages_enabled`). */
+export function isGrimoireRecipeOutput(
+  registry: Pick<ContentRegistry, 'items' | 'objects'>,
+  outputItemKind: string,
+): boolean {
+  if (registry.items.get(`item:${outputItemKind}`)?.tags.includes(GRIMOIRE_BOOK_TAG) === true) return true;
+  return registry.objects.get(`object:${outputItemKind}`)?.maxBindPages !== undefined;
 }
 
 /** Default Bookbinder's Bench materials for mending a torn or faded page. */

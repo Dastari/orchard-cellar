@@ -1,1 +1,0 @@
-- Added the country house grounds east of the river on the main island: tall dark stone walls with an open iron gate and gatehouse, a winding cobble drive through dark pine woods, the country house and forecourt, stables, chapel, kitchen garden and pond.

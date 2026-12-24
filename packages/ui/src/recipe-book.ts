@@ -4,6 +4,7 @@ import { runtimeRecipeDefinition, runtimeMaxStack } from '@orchard/sim/content/r
 import type { PlayerContainerCellRef } from '@orchard/sim/container-addressing';
 import { CRAFTING_SLOT_COUNT, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity } from '@orchard/sim/inventory-layout';
 import { maxStackFor } from '@orchard/sim/item-containers';
+import { grimoireSpellPagesEnabled, isGrimoireRecipeOutput } from '@orchard/sim/grimoire';
 import { RECIPES, normalizeShapedRecipe, recipeGridStacks } from '@orchard/sim/recipes';
 import { isAccessibleCarriedCell } from './player-cells.js';
 
@@ -58,6 +59,9 @@ export function craftingRecipeStacks(recipeId: string, knownRecipeIds: readonly 
     ? (Object.values(RECIPES) as readonly RecipeDefinition[]).find((candidate) => candidate.id === recipeId) ?? null
     : runtimeRecipeDefinition(registry, recipeId);
   if (recipe === null) return null;
+  if (registry !== undefined && !grimoireSpellPagesEnabled(registry) && isGrimoireRecipeOutput(registry, recipe.output.itemKind)) {
+    return null;
+  }
   return recipeGridStacks(recipe, CRAFTING_SLOT_COUNT, kind => registry ? runtimeMaxStack(registry, kind) : maxStackFor(kind));
 }
 
@@ -95,6 +99,7 @@ export function craftingRecipeBookEntries(
   }
   return (Object.values(registry?.compiled.recipes ?? RECIPES) as readonly RecipeDefinition[])
     .filter((recipe) => registry === undefined || runtimeRecipeDefinition(registry, recipe.id) !== null)
+    .filter((recipe) => registry === undefined || grimoireSpellPagesEnabled(registry) || !isGrimoireRecipeOutput(registry, recipe.output.itemKind))
     .filter((recipe) => known.has(recipe.id))
     .map((recipe) => ({
       recipeId: recipe.id,
