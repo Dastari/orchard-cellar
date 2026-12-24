@@ -102,9 +102,9 @@ describe('painted forest in the painter order', () => {
   it('sends only the trees round the player through the mask of the opening', () => {
     globalThis.Path2D ??= class { ellipse(): void { /* only counted */ } rect(): void { /* only counted */ } } as unknown as typeof Path2D;
     setGroundPictures({ image: () => here });
-    let clipped = false; const drawn: { clipped: boolean; left: number }[] = [];
+    let clipped = false; const drawn: { clipped: boolean; left: number; area: number }[] = [];
     const context = { globalAlpha: 1, canvas: { width: 256, height: 256 }, getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }), save: () => undefined, clip: () => { clipped = true; }, restore: () => { clipped = false; },
-      drawImage: (_: unknown, ...n: number[]) => { drawn.push({ clipped, left: n[4]! }); } } as unknown as CanvasRenderingContext2D;
+      drawImage: (_: unknown, ...n: number[]) => { drawn.push({ clipped, left: n[4]!, area: n[6]! * n[7]! }); } } as unknown as CanvasRenderingContext2D;
     const items: WorldDepthItem[] = [], identities = new WorldItemIdentities(), { view } = viewOf({ context });
     // One line of trees: one over the player, one far to the right.
     enqueueWoodPictures(items, landOf(pictureOf([tree(2, 1, 4, 4, 256), tree(12, 1, 4, 4, 256)])), view);
@@ -113,36 +113,43 @@ describe('painted forest in the painter order', () => {
     identities.prepareOrder(); items.sort(compareWorldDepthItems);
     expect(openCoverRoundPlayer(items, { context, cameraX: 0, cameraY: 0, scale: 1, now: 0, localTie: 'player:me' }).opened).toBe(1);
     for (const item of items) item.draw();
-    expect(drawn).toEqual([{ clipped: false, left: 192 }, ...Array.from({ length: 3 }, () => ({ clipped: true, left: 32 }))]);
+    // The far tree goes whole and past the mask. Of the near one the mask gets a part, once for each of its three steps, and the rest goes past it.
+    expect(drawn.filter(({ left }) => left >= 192)).toEqual([{ clipped: false, left: 192, area: 64 * 64 }]);
+    const masked = drawn.filter(one => one.clipped), rest = drawn.filter(one => !one.clipped && one.left < 192);
+    expect(masked).toHaveLength(3); expect(new Set(masked.map(({ area }) => area)).size).toBe(1);
+    expect(masked[0]!.area + rest.reduce((sum, { area }) => sum + area, 0)).toBe(64 * 64);
   });
 
-  it('draws on a Canvas from one copy in the light of the hour, and lays the light of a lamp over the tiles near it', () => {
-    let copies = 0;
-    globalThis.document = { createElement: () => { copies += 1; const own = { width: 0, height: 0, getContext: () => new Proxy({ canvas: own }, { get: (target, key) => (target as Record<PropertyKey, unknown>)[key] ?? (() => undefined), set: () => true }) }; return own; } } as unknown as Document;
+  it('draws on a Canvas from one copy in the light of the hour, and lays the light of a lamp over the part it reaches', () => {
+    const made: { width: number; height: number; grid?: Uint8ClampedArray }[] = [];
+    globalThis.document = { createElement: () => { const own: (typeof made)[number] & { getContext?: unknown } = { width: 0, height: 0 }; made.push(own);
+      own.getContext = () => new Proxy({ canvas: own, putImageData: ({ data }: ImageData) => { own.grid = data; } }, { get: (target, key) => (target as Record<PropertyKey, unknown>)[key] ?? (() => undefined), set: () => true }); return own; } } as unknown as Document;
+    globalThis.ImageData ??= class { constructor(readonly data: Uint8ClampedArray, readonly width: number, readonly height: number) {} } as unknown as typeof ImageData;
     setGroundPictures({ image: () => here });
     const land = landOf(pictureOf([tree(0, 0, 16, 1, 160), tree(0, 12, 16, 1, 480)], 0, 0, 'lamp')), night = { r: 80, g: 90, b: 200 };
-    const drawn: { alpha: number; mode: string; to: readonly number[] }[] = [];
+    const drawn: { mode: string; to: readonly number[] }[] = [];
     // A lamp shines round 40,20 as far as 48 pixels.
     const frame = (hour: { r: number; g: number; b: number }): void => {
+      drawn.length = 0;
       const context = { globalAlpha: 1, globalCompositeOperation: 'source-over', getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
-        drawImage: (_: unknown, ...n: number[]) => { drawn.push({ alpha: context.globalAlpha, mode: context.globalCompositeOperation, to: n.slice(4) }); } };
+        drawImage: (_: unknown, ...n: number[]) => { drawn.push({ mode: context.globalCompositeOperation, to: n.slice(4) }); } };
       const { view } = viewOf({ context: context as unknown as CanvasRenderingContext2D, light: { ground: () => { throw new Error('too dear on a Canvas'); },
         at: (x, y) => { const near = Math.max(0, 1 - Math.hypot(x - 40, y - 20) / 48); return { r: Math.min(255, hour.r + 160 * near), g: Math.min(255, hour.g + 80 * near), b: hour.b }; } } });
       const items: WorldDepthItem[] = []; enqueueWoodPictures(items, land, view); for (const item of items) item.draw();
-      expect([context.globalAlpha, context.globalCompositeOperation]).toEqual([1, 'source-over']);
+      expect(context.globalCompositeOperation).toBe('source-over');
     };
     frame(night);
-    const [first, ...rest] = drawn, light = rest.filter(({ mode }) => mode === 'lighter');
-    expect(first).toEqual({ alpha: 1, mode: 'source-over', to: [0, 0, 256, 16] });
-    expect(light.length).toBeGreaterThan(3); expect(light.length).toBeLessThan(7);
-    expect(light.every(({ to }) => to[0]! < 96 && to[1] === 0 && to[2] === 16)).toBe(true);
-    expect(Math.max(...light.map(({ alpha }) => alpha))).toBeGreaterThan(0.5);
-    // Far from the lamp a piece is drawn once and whole.
-    expect(rest.filter(({ to }) => to[1] === 192)).toEqual([{ alpha: 1, mode: 'source-over', to: [0, 192, 256, 16] }]);
-    // One in native pixels, one in the light of the hour, one in that of the lamp.
-    expect(copies).toBe(3);
-    frame(night); frame({ ...night, r: 82 }); expect(copies).toBe(3);
-    frame({ ...night, r: 120 }); expect(copies).toBe(4);
+    // Whole pieces, and light over the near one only, no wider than the lamp needs.
+    expect(drawn.map(({ mode, to }) => [mode, to[1]])).toEqual([['source-over', 0], ['lighter', 0], ['source-over', 192]]);
+    expect(drawn[0]!.to).toEqual([0, 0, 256, 16]);
+    expect(drawn[1]!.to[0]).toBe(0); expect(drawn[1]!.to[2]).toBeLessThan(200);
+    const light = made.find(({ grid }) => grid !== undefined)!.grid!;
+    // Red is what the lamp adds most of; blue it does not add at all.
+    const sum = (channel: number): number => light.reduce((total, value, at) => (at % 4 === channel ? total + value : total), 0);
+    expect(sum(0)).toBeGreaterThan(sum(1)); expect(sum(1)).toBeGreaterThan(0); expect(sum(2)).toBe(0);
+    // The copy in the light of the hour stays until that light has changed visibly.
+    const before = made.length; frame(night); frame({ ...night, r: 82 }); expect(made.length).toBe(before);
+    frame({ ...night, r: 120 }); expect(made.length).toBe(before + 1);
   });
 
   it('knows its own pictures', () => { expect([{ painter: 'wood' }, { painter: 'wall' }].map(isWoodPicture)).toEqual([true, false]); });

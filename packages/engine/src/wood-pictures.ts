@@ -5,13 +5,13 @@ import { outsideWorldCircle, type VisibleWorldBounds, type VisibleWorldCircle } 
 import { groundPicturesVersion, pictureImages, terrainPictureKey } from './ground-pictures.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { RgbColor } from './lighting.js';
-import { outlineReader } from './picture-outline.js';
 import type { PaintedCover } from './player-cover.js';
 import type { WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainBaseDatum, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
-import { markCanvasRevision, webglWorldBackend } from './webgl/hooks.js';
-import { canvasDensity, markCanvasDensity, worldDetailScale } from './world-detail.js';
+import { webglWorldBackend } from './webgl/hooks.js';
+import { NEAR, WHITE, WoodSheet, alike, blue, green, lampLight, red } from './wood-sheet.js';
+import { canvasDensity, markCanvasDensity } from './world-detail.js';
 
 /**
  * Painted forest (wiki: Roadmap/Biomes and Terrain Sets). A square of 16 x 16 screen tiles may carry a finished picture of the dense forest in it. All
@@ -19,90 +19,12 @@ import { canvasDensity, markCanvasDensity, worldDetailScale } from './world-deta
  * any other crown (player-cover.ts). The marked ground blocks; the picture only covers.
  */
 const WOOD_PAINTER = 'wood', SHADE = 'foot', TREES = 'stand', SIZE = TILE_SIZE_PIXELS;
-/** A terrain with finished pictures of dense forest, by square of the screen grid like the cliffs. */
-export type WoodTerrain = TerrainArray & { readonly woodPictures?: ReadonlyMap<string, TerrainPicture> };
 export const isWoodPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => painter === WOOD_PAINTER;
 
-/** A colour as one number. */
-const WHITE = 0xffffff, red = (colour: number): number => colour >> 16, green = (colour: number): number => colour >> 8 & 255, blue = (colour: number): number => colour & 255;
-/** Closer than this nobody can tell two lights apart. */
-const NEAR = 5;
-const apart = (a: number, b: number): number => a === b ? 0 : Math.max(Math.abs(red(a) - red(b)), Math.abs(green(a) - green(b)), Math.abs(blue(a) - blue(b)));
-const alike = (a: number, b: number): boolean => apart(a, b) < NEAR;
-/** The light of one lamp turns this much in colour between near and far, and one copy serves all of it. */
-const HUE = 64;
-
-interface LitCopy { readonly image: CanvasImageSource; readonly colour: number; readonly density: number }
-/** One finished picture. Many squares share one, such as the closed roof of a forest. */
-class WoodSheet {
-  #native: HTMLCanvasElement | null = null;
-  #closed: ((x: number, y: number) => boolean) | undefined;
-  #hour: LitCopy | null = null;
-  readonly #lamps: LitCopy[] = [];
-  readonly width: number; readonly height: number;
-  /** `density`: picture pixels in one native pixel. */
-  constructor(readonly image: CanvasImageSource, width: number, height: number, private readonly density: number, private readonly outline: unknown) {
-    this.width = width / density; this.height = height / density;
-    if (density > 1) markCanvasDensity(image, density);
-  }
-  for(context: CanvasRenderingContext2D): CanvasImageSource {
-    if (this.density === 1 || worldDetailScale(context) > 1) return this.image;
-    if (this.#native === null) { 
-      // Averaged to one pixel for each native one.
-      const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'); canvas.width = this.width; canvas.height = this.height;
-      if (pen !== null) { pen.imageSmoothingEnabled = true; pen.drawImage(this.image, 0, 0, this.width, this.height); markCanvasRevision(canvas); this.#native = canvas; }
-    }
-    return this.#native ?? this.image;
-  }
-  /** For the Canvas painter: the whole picture in the light of the hour. It is made again when that light has changed visibly; until its turn comes it keeps the one before. */
-  hour(context: CanvasRenderingContext2D, colour: number, turn: () => boolean): CanvasImageSource {
-    const own = this.for(context), density = canvasDensity(own);
-    if (alike(colour, WHITE)) { this.#hour = null; return own; }
-    if (this.#hour === null || this.#hour.density !== density || (!alike(this.#hour.colour, colour) && turn())) {
-      if (this.#hour !== null && 'close' in this.#hour.image) this.#hour.image.close();
-      this.#hour = this.#lit(own, density, colour);
-    }
-    return this.#hour?.image ?? own;
-  }
-  /** For the Canvas painter: the whole picture in the colour of a lamp, to be laid over the one of the hour as light. The nearest colour serves until a new one has its turn. */
-  lamp(context: CanvasRenderingContext2D, colour: number, weak: boolean, turn: () => boolean): CanvasImageSource {
-    const own = this.for(context), density = canvasDensity(own);
-    let best: LitCopy | undefined;
-    for (const one of this.#lamps) if (one.density === density && (best === undefined || apart(one.colour, colour) < apart(best.colour, colour))) best = one;
-    // Weak light has no sure colour. It takes the copy that is there.
-    if (best !== undefined && (weak || apart(best.colour, colour) <= HUE || !turn())) return best.image;
-    const lit = this.#lit(own, density, colour);
-    if (lit === null) return own;
-    // Lamps have few colours, and a picture rarely sees more than one.
-    this.#lamps.push(lit); if (this.#lamps.length > 3) this.#lamps.shift();
-    return lit.image;
-  }
-  #lit(own: CanvasImageSource, density: number, colour: number): LitCopy | null {
-    const width = this.width * density, height = this.height * density;
-    // A finished bitmap is drawn many times faster than a canvas, of which the browser takes a new snapshot for every piece.
-    const canvas = typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(width, height);
-    if (!('transferToImageBitmap' in canvas)) { canvas.width = width; canvas.height = height; }
-    const pen = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
-    if (pen === null) return null;
-    pen.imageSmoothingEnabled = false;
-    // On black, so that a see-through shadow stays dark; the last step takes away what the picture leaves open.
-    pen.globalCompositeOperation = 'source-over'; pen.fillStyle = '#000'; pen.fillRect(0, 0, width, height); pen.drawImage(own, 0, 0, width, height);
-    pen.globalCompositeOperation = 'multiply'; pen.fillStyle = `rgb(${red(colour)},${green(colour)},${blue(colour)})`; pen.fillRect(0, 0, width, height);
-    pen.globalCompositeOperation = 'destination-in'; pen.drawImage(own, 0, 0, width, height);
-    const image = 'transferToImageBitmap' in canvas ? canvas.transferToImageBitmap() : canvas;
-    if (density > 1) markCanvasDensity(image, density);
-    return { image, colour, density };
-  }
-  /** Is it closed at this native pixel? Told by the outline that was made with the picture, to a quarter tile; a picture without one covers everything. */
-  opaque(x: number, y: number): boolean {
-    this.#closed ??= outlineReader(this.outline, this.width / SIZE, this.height / SIZE) ?? (() => true);
-    return this.#closed(x >> 2, y >> 2);
-  }
-}
-
-interface WoodPart { readonly sheet: WoodSheet; readonly sourceX: number; readonly sourceY: number; readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly right: number; readonly bottom: number }
+export interface WoodPart { readonly sheet: WoodSheet; readonly sourceX: number; readonly sourceY: number; readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly right: number; readonly bottom: number;
+  /** The piece it was cut from. */ readonly whole?: WoodPart }
 /** What one item of the painter order draws: trees with one foot, or the shade that lies on one height. */
-interface WoodRow {
+export interface WoodRow {
   readonly shade: boolean; readonly level: number; readonly footY: number; readonly tie: string;
   readonly left: number; readonly top: number; readonly right: number; readonly bottom: number;
   readonly parts: readonly WoodPart[];
@@ -126,7 +48,7 @@ function woodRows(picture: TerrainPicture, sheets: readonly WoodSheet[]): readon
     const opaque = (x: number, y: number): boolean => parts.some(part => x >= part.left && y >= part.top && x < part.right && y < part.bottom
       && part.sheet.opaque(Math.floor(x - part.left) + part.sourceX, Math.floor(y - part.top) + part.sourceY));
     return { shade, level, footY: squareTop + foot * SIZE / picture.density, tie: `0-wood:${picture.squareX}:${picture.squareY}:${level}:${shade ? SHADE : foot}`, left, top, right, bottom, parts, opaque };
-  });
+  }).sort((a, b) => a.level - b.level || Number(b.shade) - Number(a.shade) || a.footY - b.footY);
 }
 
 /** The same picture in many squares is one sheet: one texture, read once. */
@@ -143,7 +65,7 @@ function sheetOf({ hash, width, height, outline }: TerrainPicture['images'][numb
 interface Ready { readonly version: number; readonly rows: readonly WoodRow[] }
 /** Rows live as long as the chunk that names the picture, so a moving window does not build them again. */
 const ready = new WeakMap<TerrainPicture, Ready>();
-function rowsAt(terrain: Pick<WoodTerrain, 'woodPictures'>, squareX: number, squareY: number): readonly WoodRow[] | null {
+function rowsAt(terrain: Pick<TerrainArray, 'woodPictures'>, squareX: number, squareY: number): readonly WoodRow[] | null {
   const picture = terrain.woodPictures?.get(terrainPictureKey(squareX, squareY));
   if (picture === undefined) return null;
   const known = ready.get(picture), version = groundPicturesVersion();
@@ -172,26 +94,29 @@ export interface WoodLight {
 
 /** The lamp in a hand shines on the branches above it: a crown takes the light of the ground this far south of it. */
 const LIFT = 12;
+interface LampLight { readonly image: CanvasImageSource; readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
+/** The piece whose lamp light was made last: there is one canvas for it. */
+let last: { readonly part: WoodPart; readonly lit: LampLight | null } | null = null;
 type Cut = (part: WoodPart, image: CanvasImageSource, x: number, y: number, width: number, height: number, source?: AssetFrameSource) => void;
 /**
  * Trees take the light of the ground they are drawn over, and not one colour from their foot as a single tree does. A line of trees may be sixteen tiles
  * long and its crowns hang ten tiles north of their feet: one colour would light a scrap of a far crown as brightly as the lamp below it.
  */
-class WoodPen {
+export class WoodPen {
   readonly #tiles = new Map<number, number>();
   readonly #blocks = new Map<number, boolean>();
   readonly #hours = new Map<number, number>();
   #turns = 2;
-  constructor(private readonly view: WoodView) {}
+  constructor(readonly view: WoodView) { last = null; }
 
-  draw({ shade, level, parts }: WoodRow, wanted: (part: WoodPart) => boolean = () => true): void {
+  draw({ shade, level, parts }: Pick<WoodRow, 'shade' | 'level' | 'parts'>): void {
     const { context, cameraX, cameraY, scale, visible, light } = this.view, height = shade ? level - 1 : level;
     const cut: Cut = ({ left, top, sourceX, sourceY }, image, x, y, w, h, source) => {
       const from = source ?? { image, x: sourceX + x - left, y: sourceY + y - top, width: w, height: h };
       const place = snapRectForContext(context, { x: (x - cameraX) * scale, y: (y - cameraY) * scale, width: w * scale, height: h * scale });
       context.drawImage(from.image, from.x, from.y, from.width, from.height, place.x, place.y, place.width, place.height);
     };
-    const seen = parts.filter(part => part.left < visible.right && part.right > visible.left && part.top < visible.bottom && part.bottom > visible.top && wanted(part));
+    const seen = parts.filter(part => part.left < visible.right && part.right > visible.left && part.top < visible.bottom && part.bottom > visible.top);
     const whole = (image: (part: WoodPart) => CanvasImageSource): void => { for (const part of seen) cut(part, image(part), part.left, part.top, part.width, part.height); };
     if (light === undefined) whole(({ sheet }) => sheet.for(context));
     else if (webglWorldBackend(context) !== undefined) light.ground(height, () => {
@@ -240,30 +165,79 @@ class WoodPen {
     }
     return plain;
   }
-  /** The Canvas painter: a piece is drawn in the light of the hour, and what a lamp adds is laid over it tile by tile. */
+  /** The Canvas painter: a piece is drawn in the light of the hour, and what lamps add is laid over it in one go. */
   #stand(part: WoodPart, level: number, cut: Cut): void {
-    const { context } = this.view, { sheet } = part, hour = this.#hour(level), image = sheet.hour(context, hour, this.#turn);
-    const x0 = part.left / SIZE, y0 = part.top / SIZE, x1 = x0 + part.width / SIZE, y1 = y0 + part.height / SIZE;
-    let plain = true;
-    for (let row = y0 >> 2; plain && row <= y1 - 1 >> 2; row += 1) for (let column = x0 >> 2; plain && column <= x1 - 1 >> 2; column += 1) plain = this.#plain(column, row, level);
-    cut(part, image, part.left, part.top, part.width, part.height);
-    if (plain) return;
-    const { globalAlpha, globalCompositeOperation } = context;
+    const { context } = this.view, { sheet, whole = part } = part;
+    cut(part, sheet.hour(context, this.#hour(level), this.#turn), part.left, part.top, part.width, part.height);
+    // A crown that opens is drawn in several cuts, one after another. The light is made once for all of them.
+    if (last === null || last.part !== whole) last = { part: whole, lit: this.#lamps(whole, level) };
+    if (last.lit === null) return;
+    const { image, left: x, top: y } = last.lit, left = Math.max(part.left, x), top = Math.max(part.top, y), width = Math.min(part.right, last.lit.right) - left, height = Math.min(part.bottom, last.lit.bottom) - top;
+    if (width <= 0 || height <= 0) return;
+    const { globalCompositeOperation } = context;
     context.globalCompositeOperation = 'lighter';
-    for (let row = y0; row < y1; row += 1) for (let column = x0; column < x1; column += 1) {
-      const colour = this.#tile(column, row, level), r = red(colour) - red(hour), g = green(colour) - green(hour), b = blue(colour) - blue(hour), most = Math.max(r, g, b);
-      if (most < NEAR) continue;
-      context.globalAlpha = globalAlpha * most / 255;
-      cut(part, sheet.lamp(context, share(r, most) << 16 | share(g, most) << 8 | share(b, most), most < WEAK, this.#turn), column * SIZE, row * SIZE, SIZE, SIZE);
+    cut(part, image, left, top, width, height, { image, x: left - x, y: top - y, width, height });
+    context.globalCompositeOperation = globalCompositeOperation;
+  }
+  /** What lamps add to a piece, as far as their light reaches. */
+  #lamps({ sheet, sourceX, sourceY, left, top, width, height }: WoodPart, level: number): LampLight | null {
+    const hour = this.#hour(level), x0 = left / SIZE, y0 = top / SIZE, x1 = x0 + width / SIZE, y1 = y0 + height / SIZE;
+    // The blocks beside the piece count as well: light runs smoothly from the middle of one tile to the next.
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    for (let row = y0 - 1 >> 2; row <= y1 >> 2; row += 1) for (let column = x0 - 1 >> 2; column <= x1 >> 2; column += 1) if (!this.#plain(column, row, level)) {
+      l = Math.min(l, column * 4 - 1); t = Math.min(t, row * 4 - 1); r = Math.max(r, column * 4 + 5); b = Math.max(b, row * 4 + 5);
     }
-    context.globalAlpha = globalAlpha; context.globalCompositeOperation = globalCompositeOperation;
+    l = Math.max(x0, l); t = Math.max(y0, t); r = Math.min(x1, r); b = Math.min(y1, b);
+    if (l >= r || t >= b) return null;
+    const columns = r - l, rows = b - t, colours = new Uint8ClampedArray((columns + 2) * (rows + 2) * 4);
+    let at = 0, bright = false;
+    for (let row = t - 1; row <= b; row += 1) for (let column = l - 1; column <= r; column += 1) {
+      const colour = this.#tile(column, row, level);
+      colours[at] = red(colour) - red(hour); colours[at + 1] = green(colour) - green(hour); colours[at + 2] = blue(colour) - blue(hour); colours[at + 3] = 255;
+      bright ||= Math.max(colours[at]!, colours[at + 1]!, colours[at + 2]!) >= NEAR; at += 4;
+    }
+    if (!bright) return null;
+    const own = sheet.for(this.view.context), density = canvasDensity(own);
+    const image = lampLight(own, (sourceX + l * SIZE - left) * density, (sourceY + t * SIZE - top) * density, columns, rows, SIZE * density, colours);
+    if (image === null) return null;
+    if (density > 1) markCanvasDensity(image, density);
+    return { image, left: l * SIZE, top: t * SIZE, right: r * SIZE, bottom: b * SIZE };
   }
 }
-/** The colour of a lamp without its strength. */
-const share = (channel: number, most: number): number => Math.round(Math.max(0, channel) / most * 255), WEAK = 48;
+
+type Box = Pick<WoodPart, 'left' | 'top' | 'right' | 'bottom'>;
+const cutPart = (part: WoodPart, left: number, top: number, right: number, bottom: number): WoodPart =>
+  ({ sheet: part.sheet, sourceX: part.sourceX + left - part.left, sourceY: part.sourceY + top - part.top, left, top, right, bottom, width: right - left, height: bottom - top, whole: part.whole ?? part });
+/** A line of trees, or several one after another. Only the tiles that touch the opening round the player have to go through its mask. */
+export function woodCover(row: WoodRow, pen: WoodPen): PaintedCover {
+  const { left, top, right, bottom, opaque, shade, level } = row;
+  return { left, top, right, bottom, opaque, open: (touches, masked) => {
+    let x0 = right, y0 = bottom, x1 = left, y1 = top;
+    for (let y = top; y < bottom; y += SIZE) for (let x = left; x < right; x += SIZE) if (touches({ left: x, top: y, right: x + SIZE, bottom: y + SIZE })) {
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + SIZE); y1 = Math.max(y1, y + SIZE);
+    }
+    const near: WoodPart[] = [], rest: WoodPart[] = [];
+    const add = (to: WoodPart[], part: WoodPart, box: Box): void => {
+      const l = Math.max(part.left, box.left), t = Math.max(part.top, box.top), r = Math.min(part.right, box.right), b = Math.min(part.bottom, box.bottom);
+      if (l < r && t < b) to.push(cutPart(part, l, t, r, b));
+    };
+    // The same cuts through every piece, so that pieces over each other stay in their order.
+    for (const part of row.parts) {
+      add(near, part, { left: x0, top: y0, right: x1, bottom: y1 });
+      if (x0 >= x1 || part.right <= x0 || part.left >= x1 || part.bottom <= y0 || part.top >= y1) { rest.push(part); continue; }
+      add(rest, part, { left, top, right, bottom: y0 }); add(rest, part, { left, top: y1, right, bottom });
+      add(rest, part, { left, top: y0, right: x0, bottom: y1 }); add(rest, part, { left: x1, top: y0, right, bottom: y1 });
+    }
+    pen.draw({ shade, level, parts: rest }); masked(() => { pen.draw({ shade, level, parts: near }); });
+  } };
+}
+
+/** What wood-join.ts has to know of a line of trees in the painter order. `rows`: everything of its square, by height, then from back to front. */
+export interface QueuedWood { readonly row: WoodRow; readonly rows: readonly WoodRow[]; readonly pen: WoodPen }
+export const queued = new WeakMap<WorldDepthItem, QueuedWood>();
 
 /** Puts the forest in view into the painter order. Squares whose picture is still on its way stay empty. */
-export function enqueueWoodPictures(target: WorldDepthItem[], terrain: WoodTerrain, view: WoodView): number {
+export function enqueueWoodPictures(target: WorldDepthItem[], terrain: TerrainArray, view: WoodView): number {
   if (terrain.woodPictures === undefined || terrain.woodPictures.size === 0 || terrainVisualProjectionRowsPerLevel(terrain) !== 1 || terrainBaseDatum(terrain) !== 0) return 0;
   const { visible: { left, top, right, bottom }, circle } = view, pen = new WoodPen(view), square = TERRAIN_PICTURE_SQUARE * SIZE;
   const startX = Math.floor(left / square), endX = Math.floor(right / square), startY = Math.floor(top / square), endY = Math.floor(bottom / square), before = target.length;
@@ -275,12 +249,13 @@ export function enqueueWoodPictures(target: WorldDepthItem[], terrain: WoodTerra
       if (row.right <= left || row.left >= right || row.bottom <= top || row.top >= bottom) continue;
       if (circle !== undefined && outsideWorldCircle(circle, row.left, row.top, row.right, row.bottom)) continue;
       const draw = (): void => { pen.draw(row); }, height = row.level - 1;
-      // The trees of one line do not overlap, and only those round the player need to go through the mask.
-      const cover: PaintedCover = { left: row.left, top: row.top, right: row.right, bottom: row.bottom, opaque: row.opaque,
-        open: (touches, masked) => { pen.draw(row, part => !touches(part)); masked(() => { pen.draw(row, touches); }); } };
+      const cover = woodCover(row, pen);
       // Shade lies over all ground of its height. The lowest ground is not in this order, so its shade comes first of all, and rain keeps falling before the trees.
       if (row.shade) target.push({ footY: height === 0 ? top : (squareY + 1) * square, depthOffset: terrainProjectedSortOffset(height + 1.5, true), elevationLayer: height, depthPhase: 'surface', tie: row.tie, draw });
-      else target.push({ footY: row.footY, depthOffset: terrainProjectedSortOffset(row.level, true), elevationLayer: row.level, depthPhase: 'entity', tie: row.tie, cover: () => cover, place: { x: (row.left + row.right) / 2, projection: 0 }, draw });
+      else {
+        const item: WorldDepthItem = { footY: row.footY, depthOffset: terrainProjectedSortOffset(row.level, true), elevationLayer: row.level, depthPhase: 'entity', tie: row.tie, cover: () => cover, place: { x: (row.left + row.right) / 2, projection: 0 }, draw };
+        queued.set(item, { row, rows, pen }); target.push(item);
+      }
     }
   }
   return target.length - before;
