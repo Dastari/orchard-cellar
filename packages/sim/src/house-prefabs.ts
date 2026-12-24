@@ -15,10 +15,11 @@ export type HousePicture = (assetName: string) => { readonly assetId: number; re
 const single = (id: string, title: string, assetName: string, picture: HousePicture, presentation: NonNullable<MapPrefabDocumentV2['presentation']>, solid: boolean): MapPrefabDocumentV2 => {
   const { assetId, revision } = picture(assetName);
   return {
-    schemaVersion: 2, kind: 'map_prefab', id, title, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision: revision, tags: ['building', 'studio.house'], collection: null, behaviors: [{ kind: 'static' }], presentation,
+    schemaVersion: 2, kind: 'map_prefab', id, title, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision: revision, tags: ['building', 'studio.house'], collection: null, behaviors: [{ kind: 'static' }],
     placements: [{ id: 'visual', assetId, assetName, visual: { kind: 'variant', name: 'base', frameIndex: 0 }, tileX: 0, tileY: 0, elevation: 0, layer: 'object', quarterTurns: 0, flipX: false }],
     // A part takes no ground of its own: it shares the tile of the wall it hangs on.
     cells: solid ? [{ id: 'cell-0', tileX: 0, tileY: 0, elevation: 0, collisionMask: 0xffff }] : [],
+    presentation,
   };
 };
 export const houseTilePrefabId = (look: HouseLook): string => `house-tile-${look}`;
