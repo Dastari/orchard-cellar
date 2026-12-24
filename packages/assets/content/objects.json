@@ -4550,6 +4550,63 @@
     }
   },
   {
+    "id": "object:furniture_old_house_apple_trays",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trays of Apples",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_apple_trays"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_apple_trays",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        15,
+        13
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_arch",
     "kind": "object",
     "schemaVersion": 1,
@@ -4789,6 +4846,147 @@
       "furniture": [
         9,
         9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_barrel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banded Oak Barrel",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_barrel"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_barrel",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        8,
+        13
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_bathtub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bathtub on Brass Feet",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_bathtub"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_bathtub",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        17,
+        15
       ]
     }
   },
@@ -5119,6 +5317,177 @@
     }
   },
   {
+    "id": "object:furniture_old_house_boot_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Boot Rack",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_boot_rack"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_boot_rack",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        15,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_bottle_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Table with Bottles",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_bottle_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_bottle_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        17,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_broadleaf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Broad-leaved Plant in an Urn",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_broadleaf"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_broadleaf",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        8,
+        13
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_bust",
     "kind": "object",
     "schemaVersion": 1,
@@ -5188,6 +5557,161 @@
       "sprite": {
         "asset": "prop_old_house_candle_ring"
       }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_candle_shelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Candles",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "wall_mounted",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_candle_shelf",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_candle_shelf",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        27
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -6
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_casks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stacked Casks",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_casks"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_casks",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        24,
+        14
+      ]
     }
   },
   {
@@ -5412,6 +5936,63 @@
     }
   },
   {
+    "id": "object:furniture_old_house_chalkboard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chalkboard",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_chalkboard"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_chalkboard",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        14,
+        11
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_chest",
     "kind": "object",
     "schemaVersion": 1,
@@ -5496,6 +6077,65 @@
     }
   },
   {
+    "id": "object:furniture_old_house_chopping_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chopping Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_chopping_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_chopping_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        20,
+        15
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_clock",
     "kind": "object",
     "schemaVersion": 1,
@@ -5548,6 +6188,65 @@
       "furniture": [
         7,
         8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_coal_heap",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Heap of Coal",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_coal_heap"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_coal_heap",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        17,
+        14
       ]
     }
   },
@@ -5663,6 +6362,105 @@
       "furniture": [
         5,
         7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_council_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Long Table with a Cloth",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_council_table",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_council_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        35,
+        16
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -30
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
       ]
     }
   },
@@ -5937,6 +6735,63 @@
     }
   },
   {
+    "id": "object:furniture_old_house_embroidery",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Embroidery Frame",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_embroidery"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_embroidery",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        11,
+        10
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_fireplace",
     "kind": "object",
     "schemaVersion": 1,
@@ -6026,6 +6881,122 @@
           ],
           "priority": 70
         }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_flour_sacks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sacks of Flour",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_flour_sacks"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_flour_sacks",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_folding_screen",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Folding Screen",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_folding_screen"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_folding_screen",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        20,
+        7
       ]
     }
   },
@@ -6127,6 +7098,124 @@
     }
   },
   {
+    "id": "object:furniture_old_house_hams",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hams on a Rail",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_hams"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_hams",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        20
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_herbs",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Herbs Hung to Dry",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_herbs"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_herbs",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_house_picture",
     "kind": "object",
     "schemaVersion": 1,
@@ -6185,6 +7274,331 @@
     }
   },
   {
+    "id": "object:furniture_old_house_ice_chest",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ice Chest",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_ice_chest"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_ice_chest",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        13,
+        14
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_key_board",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Board of Keys",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_key_board"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_key_board",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        18
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_label_drawers",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chest of Small Drawers",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_label_drawers"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_label_drawers",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        35,
+        7
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_lamp_shelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Lamps",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_lamp_shelf",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_lamp_shelf",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        13,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -22
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_letter_table",
     "kind": "object",
     "schemaVersion": 1,
@@ -6239,6 +7653,145 @@
         14,
         8
       ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_linen_basket",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basket of Washing",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_linen_basket"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_linen_basket",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        6,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_linen_shelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Linen Shelf",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_linen_shelf"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_linen_shelf",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        16,
+        9
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
     }
   },
   {
@@ -6541,6 +8094,65 @@
     }
   },
   {
+    "id": "object:furniture_old_house_map_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Table with a Map",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_map_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_map_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        21,
+        16
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_mirror",
     "kind": "object",
     "schemaVersion": 1,
@@ -6594,6 +8206,412 @@
         "w",
         4
       ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_palm",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "House Palm in a Tub",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_palm"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_palm",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        8,
+        13
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_pantry_shelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pantry Shelf",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_pantry_shelf"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_pantry_shelf",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        16,
+        9
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_paper_shelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Papers",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_paper_shelf"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_paper_shelf",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        17,
+        9
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_piano",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Oak Upright Piano",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_piano",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_piano",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        18,
+        12
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -28
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_plate_dresser",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Plate Dresser",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_plate_dresser"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_plate_dresser",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        21,
+        11
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
     }
   },
   {
@@ -6939,6 +8957,61 @@
     }
   },
   {
+    "id": "object:furniture_old_house_practice_dummy",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Practice Dummy",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_practice_dummy"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_practice_dummy",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        5,
+        10
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_rail",
     "kind": "object",
     "schemaVersion": 1,
@@ -6954,6 +9027,101 @@
       "sprite": {
         "asset": "prop_old_house_rail"
       }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_range",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Range",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_range",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_range",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        23,
+        14
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          150,
+          70
+        ],
+        "radiusTiles": 4,
+        "profile": "flicker",
+        "offsetY": -10
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
     }
   },
   {
@@ -7010,6 +9178,121 @@
       "furniture": [
         10,
         8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_rope_coil",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Thick Coil of Rope",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_rope_coil"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_rope_coil",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        8,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_rope_rail",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rail with Coils of Rope",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_rope_rail"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_rope_rail",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        24
       ]
     }
   },
@@ -7169,6 +9452,120 @@
           ]
         }
       }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_school_desk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "School Desk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_school_desk"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_school_desk",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        10,
+        16
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_seedlings",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Table of Seedlings",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_seedlings"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_seedlings",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        16,
+        13
+      ]
     }
   },
   {
@@ -7354,6 +9751,90 @@
     }
   },
   {
+    "id": "object:furniture_old_house_silver_case",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Silver Cupboard",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_silver_case"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_silver_case",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        16,
+        10
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
     "id": "object:furniture_old_house_small_table",
     "kind": "object",
     "schemaVersion": 1,
@@ -7445,6 +9926,64 @@
           ],
           "priority": 70
         }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_speaking_tubes",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Speaking Tubes",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_speaking_tubes"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_speaking_tubes",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        "w",
+        14
       ]
     }
   },
@@ -7554,6 +10093,65 @@
       "furniture": [
         4,
         7
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_stone_sink",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Sink with a Pump",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_stone_sink"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_stone_sink",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        17,
+        13
       ]
     }
   },
@@ -7845,6 +10443,90 @@
     }
   },
   {
+    "id": "object:furniture_old_house_trunk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Travelling Trunk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_trunk"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_trunk",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        13,
+        12
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
     "id": "object:furniture_old_house_wardrobe",
     "kind": "object",
     "schemaVersion": 1,
@@ -7928,6 +10610,120 @@
       "frame": {
         "ref": "frame:chest"
       }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_wash_stand",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wash Stand with a Mirror",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_wash_stand"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_wash_stand",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        11,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_old_house_wash_tub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wash Tub",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "old_house"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_wash_tub"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_old_house_wash_tub",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "country"
+          ]
+        }
+      },
+      "furniture": [
+        15,
+        15
+      ]
     }
   },
   {
@@ -20190,6 +22986,16 @@
           ]
         ]
       },
+      "seats": [
+        {
+          "east": -8,
+          "down": 10
+        },
+        {
+          "east": 8,
+          "down": 10
+        }
+      ],
       "lighting": {
         "receivesGlobal": true,
         "castsShadow": "silhouette",
@@ -20317,6 +23123,122 @@
         "castsShadow": "silhouette",
         "occludesLight": false
       }
+    }
+  },
+  {
+    "id": "object:garden_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Garden Gate with Two Piers",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "garden"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_garden_gate_shut",
+        "animationByState": {
+          "default": "base"
+        },
+        "posts": [
+          {
+            "object": "object:garden_wall_gate_pier",
+            "tilesEast": -2
+          },
+          {
+            "object": "object:garden_wall_gate_pier",
+            "tilesEast": 2
+          }
+        ]
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_gate",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [
+            {
+              "state": "open",
+              "equals": false
+            }
+          ],
+          "effects": [
+            {
+              "toggleState": "open"
+            }
+          ],
+          "priority": 71
+        },
+        {
+          "id": "close",
+          "verb": "use",
+          "conditions": [
+            {
+              "state": "open",
+              "equals": true
+            }
+          ],
+          "effects": [
+            {
+              "toggleState": "open"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      },
+      "overrides": [
+        {
+          "when": {
+            "open": true
+          },
+          "sprite": {
+            "asset": "prop_garden_gate_open"
+          }
+        }
+      ]
     }
   },
   {
@@ -20463,15 +23385,18 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden",
+          "build.garden_wall"
         ]
       },
       "sprite": {
         "asset": "prop_garden_low_wall",
         "animationByState": {
           "default": "base"
-        }
+        },
+        "fenceJoin": true
       },
       "collision": {
         "footprint": [
@@ -20481,6 +23406,19 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_low_wall",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -22820,15 +25758,18 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden",
+          "build.garden_wall"
         ]
       },
       "sprite": {
         "asset": "prop_old_stone_low_wall",
         "animationByState": {
           "default": "base"
-        }
+        },
+        "fenceJoin": true
       },
       "collision": {
         "footprint": [
@@ -22838,6 +25779,19 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:old_stone_low_wall",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,

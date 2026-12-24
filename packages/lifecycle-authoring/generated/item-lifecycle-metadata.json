@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 31,
-  "bundleSha256": "a3fc30d4eb8d243f7bf3443f68425f8dc4ef6f6dd0f2053017636a2695e19294",
+  "revision": 32,
+  "bundleSha256": "638660b4d118972a36f22bac896f776700c1ceb4ef30946f4b327466404e48a0",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -740,6 +740,24 @@
       ]
     },
     {
+      "itemId": "item:garden_gate",
+      "event": "onUse",
+      "id": "item:garden_gate.place",
+      "prompt": "PLACE GARDEN GATE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_low_wall",
+      "event": "onUse",
+      "id": "item:garden_low_wall.place",
+      "prompt": "PLACE LOW GARDEN WALL",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:garden_pavilion",
       "event": "onUse",
       "id": "item:garden_pavilion.place",
@@ -1300,6 +1318,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:old_stone_low_wall",
+      "event": "onUse",
+      "id": "item:old_stone_low_wall.place",
+      "prompt": "PLACE LOW OLD STONE WALL",
+      "triggers": [
+        "place"
       ]
     },
     {

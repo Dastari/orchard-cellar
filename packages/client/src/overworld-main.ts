@@ -87,7 +87,7 @@ import { SOLES } from './travel-stage.js';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
-import {facedHearthSeat} from './hearth-seating.js';
+import {facedHearthSeat,isSeat} from './hearth-seating.js';
 import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
 import { FORECAST_TAG, TIME_TAG, roomHasInstrument } from '@orchard/sim/room-clock';
@@ -4793,7 +4793,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   if (placeable !== null) {
     const presentation = objectUseMetadata(snapshot.content.registry, placeable,
       objectPresentations.resolve(snapshot.content, placeable).state);
-    if (hearthFurnitureShapeForPlaceable(snapshot.content.registry, placeable)?.seatPoseOffsetPixels !== undefined
+    if (isSeat(snapshot.content.registry, placeable)
       || presentation !== null) candidates.push({
       kind: 'placeable', ...tileInteractionPoint(placeable.tileX, placeable.tileY),
       stableId: `placeable:${placeable.id}`, placeable, presentation,
@@ -4990,9 +4990,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       return target.portal.kind.startsWith('homestead_exit:') ? '[E] Leave farm' : '[E] Use portal';
     }
     case 'placeable': {
-      if(hearthFurnitureShapeForPlaceable(
-        snapshot.content.registry, target.placeable,
-      )?.seatPoseOffsetPixels!==undefined)return '[E] Sit';
+      if(isSeat(snapshot.content.registry,target.placeable))return '[E] Sit';
       const usePrompt = `[E] ${authoredWording(target.presentation?.prompt ?? 'use', snapshot, target.placeable)}`;
       const damageable = runtimeObjectDamageable(snapshot.content.registry, target.placeable);
       if (damageable?.model === 'hits' && damageable.toolSpecialization === 'woodcutting'
@@ -5062,9 +5060,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       showResult(network.usePortal(target.portal.id), null);
       return;
     case 'placeable':
-      if(hearthFurnitureShapeForPlaceable(
-        snapshot.content.registry, target.placeable,
-      )?.seatPoseOffsetPixels!==undefined){showResult(network.sitHearthFurniture(target.placeable.id),null);return;}
+      if(isSeat(snapshot.content.registry,target.placeable)){showResult(network.sitHearthFurniture(target.placeable.id),null);return;}
       workbenchCrafting.interacted(snapshot.content.registry, target.placeable);
       tradeBench.interacted(snapshot.content.registry, target.placeable);
       showResult(
