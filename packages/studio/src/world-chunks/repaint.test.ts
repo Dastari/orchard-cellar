@@ -32,8 +32,10 @@ describe('private map publication', () => {
     const authoredFarmland = new Uint8Array(cells); authoredFarmland[width * 7 + 15] = 1;
     const raised = { ...terrain, elevations, authoredFarmland };
     expect(repaint(terrain, [], terrain).images).toHaveLength(0);
-    const partial = repaint(raised, [], terrain);
-    expect(partial.pictures.filter(p => p.painter === 'ground').map(p => p.squareX)).toEqual([0, 1]);
+    // On an island of tiles a hill stays tiles: it would be a painted patch in a meadow of tiles.
+    expect(repaint(raised, [], terrain).pictures).toEqual([]);
+    const partial = repaint(raised, first.pictures.filter(({ squareX }) => squareX === 2), terrain);
+    expect(partial.pictures.filter(p => p.painter === 'ground').map(p => p.squareX)).toEqual([0, 1, 2]);
     expect(partial.pictures.some(p => p.painter === 'wall')).toBe(true);
     const next = repaint(raised, first.pictures, terrain);
     expect(next.pictures.some(p => p.painter === 'wall')).toBe(true);
@@ -76,9 +78,9 @@ describe('private map publication', () => {
     const trees = woodSquares(before).map(({ squareX, squareY, key }): TerrainPicture => ({ squareX, squareY, painter: 'wood', version: WOOD_PAINTER_VERSION, key, density: 32, images: [{ hash: 'b'.repeat(64), byteLength: 9, width: 1, height: 1 }], pieces: [] }));
     const wood = (terrain: WallTerrain, previous = trees) => repaint(terrain, previous, before).pictures.filter(({ painter }) => painter === 'wood');
     expect(trees.length).toBeGreaterThan(0); expect(wood(before)).toEqual(trees);
-    // A field far away from the trees is painted, and the forest stays as it is.
+    // A field far away from the trees keeps its tiles, as all ground here does, and the forest stays as it is.
     const authoredFarmland = new Uint8Array(cells); authoredFarmland[at(60, 76)] = 1; const field = repaint({ ...before, authoredFarmland }, trees, before);
-    expect(field.pictures.filter(({ painter }) => painter === 'wood')).toEqual(trees); expect(field.images).not.toHaveLength(0);
+    expect(field.pictures.filter(({ painter }) => painter === 'wood')).toEqual(trees); expect(field.pictures).toHaveLength(trees.length); expect(field.images).toHaveLength(0);
     expect(() => wood({ ...before, cellParts: new Map([...forest, [at(10, 6), pine]]) })).toThrow('terrain_picture_missing_wood');
     expect(wood({ ...before, cellParts: new Map() })).toEqual([]);
   }, 90000);

@@ -4,7 +4,10 @@ import { invalidateTerrainElevationCaches } from '@orchard/engine/terrain';
 import { masonryStampTiles } from '@orchard/engine/cinderwake-terrain';
 import { cliffStampTiles } from '@orchard/engine/cinderwake-sea';
 import type { PaintedMap, PaintedMapHost } from '../../world-chunks/painted-map.js';
-import type { PaintedLayer } from '../../world-chunks/map-head.js';
+import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
+import { forestSquares, type LiveForest } from '../../world-chunks/live-forest.js';
+import { LiveLook, NOTHING_PAINTED } from './live-look.js';
+import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
 import { terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
@@ -406,7 +409,7 @@ export const EDITOR_ART_RETRY_INITIAL_MS = 1_000;
 export const EDITOR_ART_RETRY_MAXIMUM_MS = 60_000;
 const REDRAWN_ART_AGAIN_MS = 2_000;
 const NO_PLANTS: readonly GeneratedPlant[] = [];
-const PAINTED_LAYERS: readonly PaintedLayer[] = ['ground', 'wall', 'sea'];
+const NO_FOREST: readonly TerrainPicture[] = [];
 
 /** Keep tree/resource markers visible at overview zoom; only flat surfaces collapse. */
 export function mapEditorOverviewLiveMarkerVisible(
@@ -528,8 +531,9 @@ export class MapEditorRenderer {
   #terrainPalette: TerrainAuthoringPalette;
   /** Paints the map as the game shows it. Without one it shows its tiles. */
   #painted: PaintedMap | null = null;
-  #livePainted: readonly PaintedLayer[] = [];
-  readonly #lands = new WeakMap<MapDocumentV3, boolean>();
+  readonly #liveLook = new LiveLook();
+  /** The trees of painted forests, loaded as players see them. */
+  #forest: LiveForest | null = null;
 
   constructor(
     private readonly invalidate: () => void = () => undefined,
@@ -589,21 +593,22 @@ export class MapEditorRenderer {
   }
   /** Everything the island grows by itself, for a stroke that closes its ground. */
   grownPlants(): readonly GrownPlant[] { return this.#plants.wild(this.#liveRegistry); }
-  /** What players see on the live map beside its own lines: its plants, and the layers that are painted. The editor paints no more than those, or a place
-   * would look different here and in the game. */
-  asLive(head: Pick<StudioMapHead, 'painted' | 'plants'> | null | undefined): void {
-    const layers = head?.painted ?? [], painted = layers.join() !== this.#livePainted.join(); this.#livePainted = layers;
-    if (this.#plants.set(head?.plants ?? NO_PLANTS) || painted) this.invalidate();
+  /** Loads the painted forests of the live map: nobody can paint them on this machine. */
+  showForest(make: (changed: () => void) => LiveForest): void {
+    if (this.#forest !== null || this.#disposed) return;
+    this.#forest = make(() => { this.invalidate(); });
+    if (this.#terrain !== null && this.#strokeBase === null) { const before = this.#terrain; this.#terrain = { ...before, woodPictures: this.#forest.pictures }; this.#groundCache.adoptSparseTerrain(before, this.#terrain, []); }
   }
-  /** Lands have no tiles: a map with one can only be seen painted, and only goes live painted. */
-  private paintedLayers(document: MapDocumentV3): readonly PaintedLayer[] {
-    let lands = this.#lands.get(document);
-    if (lands === undefined) { lands = Object.values(document.cells).some(({ parts }) => parts?.some(({ slot }) => slot === 'land') ?? false); this.#lands.set(document, lands); }
-    return lands ? PAINTED_LAYERS : this.#livePainted;
+  /** What players see on the live map beside its own lines: its plants, its forests, and the squares that are painted. The editor paints no more than those
+   * and what a change adds to them, or a place would look different here and in the game. */
+  asLive(head: Pick<StudioMapHead, 'painted' | 'plants' | 'forest'> | null | undefined): void {
+    const painted = this.#liveLook.set(head?.painted ?? NOTHING_PAINTED), forest = this.#forest?.set(head?.forest ?? NO_FOREST) ?? false;
+    if (this.#plants.set(head?.plants ?? NO_PLANTS) || painted || forest) this.invalidate();
   }
   /** Squares in view whose picture is still being painted. */
   get squaresToPaint(): number { return this.#painted?.missing ?? 0; }
-  private paintedFrom(terrain: TerrainArray, document: MapDocumentV3): TerrainArray {
+  private paintedFrom(bare: TerrainArray, document: MapDocumentV3): TerrainArray {
+    const terrain = this.#forest === null ? bare : { ...bare, woodPictures: this.#forest.pictures };
     if (this.#painted === null) return terrain;
     const { width, height } = terrain, masonryStamps = masonryStampTiles(document, width, height), cliffStamps = cliffStampTiles(document, width, height);
     this.#painted.start({ ...terrain, ...(masonryStamps === undefined ? {} : { masonryStamps }), ...(cliffStamps === undefined ? {} : { cliffStamps }) }, document);
@@ -626,7 +631,7 @@ export class MapEditorRenderer {
     this.#stopWatchingArt();
     if (this.#redrawnTimer !== null) clearTimeout(this.#redrawnTimer);
     this.#redrawnTimer = null;
-    this.#painted?.stop();
+    this.#painted?.stop(); this.#forest?.stop();
     this.#terrainLoader.dispose();
     this.#overlayCache.dispose();
     this.#overviewCache.dispose();
@@ -786,8 +791,12 @@ export class MapEditorRenderer {
       }
     }
     const range = visibleMapTileRange(document, viewport, camera);
-    if (terrainMode === 'detail') this.#painted?.show(this.paintedLayers(document));
-    if (terrainMode === 'detail') this.#painted?.look({ left: range.minimumX, top: range.minimumY, right: range.maximumX - 1, bottom: range.maximumY - 1 });
+    if (terrainMode === 'detail') {
+      const box = { left: range.minimumX, top: range.minimumY, right: range.maximumX - 1, bottom: range.maximumY - 1 };
+      // While a new terrain is still being made the squares stay as they are.
+      if (terrain !== null && this.#terrainDocument === sourceDocument) this.#painted?.show(this.#liveLook.rule(sourceDocument, model.publishedDocument(), terrain));
+      this.#painted?.look(box); this.#forest?.look(box, forestSquares(sourceDocument));
+    }
     context.save();
     context.imageSmoothingEnabled = false;
     const sourceWidth = range.maximumX - range.minimumX;
@@ -1312,6 +1321,8 @@ export class MapEditorRenderer {
         viewportWorldHeight,
       );
       queue.push(...terrainQueue);
+      if (model.isLayerVisible('canopy')) enqueueWoodPictures(queue, detailedTerrain.terrain, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom,
+        visible: { left: camera.x, top: camera.y, right: camera.x + viewportWorldWidth, bottom: camera.y + viewportWorldHeight } });
     }
     const enqueueProjected = (worldX: number, worldFootY: number, item: WorldDepthItem): void => {
       const projection = terrainProjectedDepthAtFoot(terrain, worldX, worldFootY);
