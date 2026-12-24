@@ -1,0 +1,20 @@
+{
+  "orchard_sloop": {
+    "hull": { "length": 58, "beam": 22 },
+    "speed": 180,
+    "neutral": 0,
+    "throttle": [
+      { "id": "furled", "permille": 0 },
+      { "id": "half", "permille": 550 },
+      { "id": "full", "permille": 1000 }
+    ],
+    "wind": [1050, 1100, 1100, 800, 600],
+    "speedUpSeconds": 2.5,
+    "slowDownSeconds": 2,
+    "steering": 4640,
+    "steeringSpeed": 0.3,
+    "rudderSeconds": 0.35,
+    "pole": { "speed": 22, "turn": 24 },
+    "anchor": { "coastTiles": 12, "stopSeconds": 1.2, "raiseSeconds": 3, "swing": 4 }
+  }
+}

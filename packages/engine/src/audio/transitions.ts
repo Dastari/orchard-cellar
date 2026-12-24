@@ -49,7 +49,7 @@ export function bridge(join: Join, to: CompiledSong): CompiledSong | null {
   return compileSong({
     name: 'bridge', bpm: Math.min(400, Math.max(20, 60 / duration)), beatsPerBar: 1, stepsPerBeat: 4,
     loopBars: 1, masterGainDb: -12, swing: 0, humanize: 0,
-    channels: [{ patch: pickup ? 'woodblock' : 'strings', vol: 0.46, patterns: ['join'] }],
+    channels: [{ patch: pickup ? 'pluck' : 'strings', sample: pickup ? 'drum' : 'violas', vol: 0.46, patterns: ['join'] }],
     patterns: { join: { steps: 4, notes: pickup
       ? [[0, 'D3', 1, 0.42], [3, 'D3', 1, 0.28]]
       : [[0, pitchNames[join.common!] + '4', 4, 0.54]] } },
@@ -111,6 +111,6 @@ export function withTension(song: CompiledSong): CompiledSong {
     ] };
   }
   return compileSong({ ...source, patterns, channels: [...source.channels, {
-    patch: 'strings', vol: 0.32, pan: -0.05, layer: 1, patterns: order,
+    patch: 'strings', sample: 'basses', vol: 0.32, pan: -0.05, layer: 1, patterns: order,
   }] });
 }

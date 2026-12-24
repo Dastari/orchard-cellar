@@ -7,6 +7,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - New: the Weather Glass. It hangs on a wall at home and tells everyone in the room tomorrow's sky, the hours of rain and where the wind will blow, on its own face and in a line under the place name. Ada sells its plan; it is made at the workbench from planks, glass tubes, a copper plate, a bronze bar and a glass pane.
 - Rain falls on other days every year, as often as before. A running world changes over at the start of its next day.
 - The Wall Clock and the Grandfather Clock are useful now: they tell time, date and season to everyone in their room, guests too, in the same line as a worn Watch. Their hands show the time of day. The clocks in Willowharbour's inn, at the carpenter's and at the furnisher's do the same.
+- New piano and string pieces for dusk, night, rain, houses, the inn, cellars, the Delve lobby and the desert replace the last synth music. Short, quiet variations also reach home and the open land. The long pauses stay the same.
 
 ## Root 0.105.0 / Game 0.77.0 / World 0.52.0 / Sim 0.55.0 / Engine 0.46.0 / Assets 0.44.0 / UI 0.69.0 / Studio 0.31.0 — New cliffs, painted ground, one rowing boat
 
