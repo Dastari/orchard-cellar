@@ -16,7 +16,7 @@ const ASH_FRAMES = 31;
 
 /** The tile of the ash floor that belongs at this place, or null outside the island. The ash is ground like any other, so rims and walls lie on top of it. */
 export function cinderwakeGroundFrame(biome: string, tileX: number, tileY: number): number | null {
-  return (biome === 'volcanic_ash' || biome === 'lava') && inside(tileX, tileY)
+  return (biome === 'volcanic_ash' || biome === 'lava' || biome === 'black_beach') && inside(tileX, tileY)
     ? ASH_FRAMES + (tileX & 7) + 8 * (tileY & 7) : null;
 }
 

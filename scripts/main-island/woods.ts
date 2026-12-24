@@ -25,6 +25,7 @@ import { isBoat, isWildAnimal, NEEDS_NO_GROUND, rowPlaces, solidTiles } from '..
 import type { RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
 import { GroundPlan, inMainIsland, key, MAIN_PLACE } from './ground.js';
+import { FRAME as TOWER_HILL } from './tower-hill.js';
 
 type Tile = readonly [x: number, y: number];
 export interface Wood { readonly name: string; /** Kinds of trees; several of them take turns in large patches. */ readonly kinds: readonly string[]; /** A lower kind, where open ground lies close behind the trees: they would hide it. */ readonly lower?: string; /** Nothing keeps a hole open in it: small stones and rocks go. */ readonly closed?: true; readonly outline: readonly Tile[] }
@@ -91,9 +92,7 @@ export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; 
   // The head of the moor wall.
   { minX: 451, minY: 334, maxX: 478, maxY: 352 },
   // The hill of the mage tower.
-  { minX: 453, minY: 375, maxX: 496, maxY: 420 },
-  // The Farmers' Union hall, weighbridge and trial garden.
-  { minX: 361, minY: 403, maxX: 394, maxY: 423 }];
+  TOWER_HILL];
 const leftOut = (x: number, y: number): boolean => LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY);
 const ROOM = { road: 4.5, open: 3.4, path: 2.6, thin: .9 } as const, TENT_ROOM = 9, ROW_ROOM = 4, PLACE_ROOM = 7, BUILT_ROOM = 2, STONE_ROOM = 1, HERD_ROOM = 4, SHORE = 2;
 /** Animals that keep together around their home. */

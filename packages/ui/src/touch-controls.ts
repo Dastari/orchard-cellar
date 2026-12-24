@@ -49,7 +49,9 @@ export class TouchControls {
   get blockHeld(): boolean { return this.visible && this.view.isHeld('block'); }
   setPreferences(preferences: TouchControlPreferences): void {
     const next = normalizeTouchControlPreferences(preferences);
-    if (next.swapped === this.preferences.swapped && next.bottomOffset === this.preferences.bottomOffset) return;
+    if (next.swapped === this.preferences.swapped
+      && next.bottomOffset === this.preferences.bottomOffset
+      && next.shortcuts === this.preferences.shortcuts) return;
     this.reset(); this.preferences = next; this.view.setPreferences(next); this.helm.root.invalidate(); this.root.arrange();
   }
   setBlocked(blocked: boolean): void {

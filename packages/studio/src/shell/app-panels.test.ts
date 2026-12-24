@@ -69,4 +69,47 @@ describe('side panels of the shell', () => {
     expect(button('commit')).toEqual(before); expect(before.height).toBeGreaterThan(0);
     app.dispose();
   });
+
+  it('shows connecting while loading a direct Observe link and opens it once the role arrives (BUG-154)', async () => {
+    vi.stubGlobal('location', { pathname: '/observe/world' });
+    let notify = (): void => undefined;
+    let view = {
+      connected: true, synchronizing: true, identity: 'owner-1', role: null as 'owner' | null,
+      contentRevision: 1n, mapRevision: 1, mapDocument: null,
+      publishingMap: false, worldMutating: false, error: null,
+      rows: { placeables: [], npcs: [], homesteads: [], players: [] },
+    };
+    const controller = new StudioShellController(async (_env, onChanged) => {
+      notify = onChanged;
+      return { view: () => view, connect: () => notify(), disconnect: () => undefined };
+    });
+    const tools = new StudioCanvasToolRegistry();
+    tools.register('observe', async () => () => ({ kit: { workspace: ui.text('Observe world ready', { id: 'observe-ready' }) } }));
+    const backing = createCanvas(WIDTH, HEIGHT), canvas = Object.assign(new Element(), { clientWidth: WIDTH, clientHeight: HEIGHT, width: WIDTH, height: HEIGHT,
+      getContext: () => backing.getContext('2d'), getBoundingClientRect: () => ({ x: 0, y: 0, width: WIDTH, height: HEIGHT }) });
+    const app = new StudioShellApp(canvas as unknown as HTMLCanvasElement, controller, tools);
+    const draw = (): void => { for (let n = 0; n < 4; n += 1) { const next = frame; frame = null; next?.(); } };
+    const inspect = (): { route: string; elements: readonly { id: string }[] } => {
+      let seen = { route: '', elements: [] as readonly { id: string }[] };
+      canvas.dispatchEvent(new CustomEvent('orchard:studio-inspect', { detail: (value: typeof seen) => { seen = value; } }));
+      return seen;
+    };
+
+    app.mount();
+    controller.chooseEnvironment('production');
+    await controller.connectExplicit();
+    await new Promise(done => setTimeout(done, 0));
+    draw();
+    expect(inspect().elements.some(element => element.id === 'studio-connection-status')).toBe(true);
+
+    view = { ...view, synchronizing: false, role: 'owner' };
+    notify();
+    app.render();
+    for (let turn = 0; turn < 5; turn += 1) { draw(); await new Promise(done => setTimeout(done, 0)); }
+    expect(inspect().route).toBe('/observe/world');
+    expect(inspect().elements.some(element => element.id === 'observe-ready')).toBe(true);
+    expect(canvas.dataset['canvasRoute']).toBe('/observe/world');
+    app.dispose();
+    vi.stubGlobal('location', { pathname: '/operate/players' });
+  });
 });

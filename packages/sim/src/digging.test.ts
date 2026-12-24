@@ -3,14 +3,14 @@ import { rollLoot } from './behaviour/handlers/loot.js';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { digGroundAt } from './digging.js';
 
-const LEGEND: Record<string, string> = { '.': 'plains', b: 'beach', d: 'desert', w: 'freshwater', s: 'water', o: 'oasis_water', p: 'paving' };
+const LEGEND: Record<string, string> = { '.': 'plains', b: 'beach', k: 'black_beach', d: 'desert', w: 'freshwater', s: 'water', o: 'oasis_water', p: 'paving' };
 const ground = (rows: readonly string[]) => (x: number, y: number) =>
   digGroundAt((tileX, tileY) => LEGEND[rows[tileY]?.[tileX] ?? ''] ?? null, x, y);
 
 describe('shovel digging', () => {
   it('finds sand on beaches and in the desert, and nothing in grass or paving', () => {
-    const at = ground(['bd.p']);
-    expect([0, 1, 2, 3].map((x) => at(x, 0))).toEqual(['sand', 'sand', null, null]);
+    const at = ground(['bdk.p']);
+    expect([0, 1, 2, 3, 4].map((x) => at(x, 0))).toEqual(['sand', 'sand', 'sand', null, null]);
   });
 
   it('finds clay only in the shallow edge of fresh water', () => {

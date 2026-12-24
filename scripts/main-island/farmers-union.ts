@@ -38,6 +38,8 @@ export const FARMERS_UNION_WEIGHBRIDGE: Tile = [382, 413];
 export const FARMERS_UNION_GARDEN_GATE: readonly Tile[] = [[373, 415], [374, 415]];
 
 const MARK = 'farmers-union-';
+/** Bushes and tall grass that people can stand in (scripts/main-island/hides.ts). */
+const HIDE = /^prop_hide_/u;
 /** Irregular grey field stone laid with transparent edges over painted ground (`over` group on meadow). */
 const YARD_STONE: CellPart = { slot: 'surface', family: 'village_worn' };
 /** Crisp packed-earth walk laid over the garden lawn (`over` group on meadow, allowing single-tile walks). */
@@ -476,7 +478,11 @@ export function buildFarmersUnion(
 
   const prefabNames = new Map(map.prefabs.map(({ id, title, placements: shown }) => [id, shown[0]?.assetName ?? title]));
   const rocks = new Set(map.objects
-    .filter(({ id, prefabId, tileX, tileY }) => inUnionBuiltSite(tileX, tileY) && (id.startsWith('main-island-rock-') || wildKindOf(prefabNames.get(prefabId) ?? '') !== null))
+    .filter(({ id, prefabId, tileX, tileY }) => {
+      const name = prefabNames.get(prefabId) ?? '';
+      if (HIDE.test(name)) return inUnionClearArea(tileX, tileY);
+      return inUnionBuiltSite(tileX, tileY) && (id.startsWith('main-island-rock-') || wildKindOf(name) !== null);
+    })
     .map(({ id }) => id));
   const built = map.objects.filter(({ id, tileX, tileY, enabled }) => enabled && inUnionBuiltSite(tileX, tileY) && !rocks.has(id));
   if (built.length > 0) throw new Error(`something stands on the Farmers' Union site: ${built.slice(0, 6).map(({ id }) => id).join(', ')}`);
@@ -530,7 +536,7 @@ export async function main(words: readonly string[]): Promise<void> {
     reaches: FARMERS_UNION_GOALS,
     says: () =>
       `Farmers' Union: ${built.cobbleTiles} stone yard tiles, ${built.pathTiles} garden path tiles, ${built.roadTiles} cart road tiles, ${built.fenceTiles} picket fence tiles; `
-      + `${built.felled.filter(isWildTree).length} wild trees, ${built.felled.length - built.felled.filter(isWildTree).length} stones/branches and ${built.rocks} drawn rocks cleared, ${built.moved.length} specimen trees placed; `
+      + `${built.felled.filter(isWildTree).length} wild trees, ${built.felled.length - built.felled.filter(isWildTree).length} stones/branches and ${built.rocks} drawn rocks and plants cleared, ${built.moved.length} specimen trees placed; `
       + `ore relocated by the world: ${built.ore.map(({ kind, tileX, tileY }) => `${String(kind)} at ${String(tileX)},${String(tileY)}`).join('; ') || 'none'}`,
   });
 }

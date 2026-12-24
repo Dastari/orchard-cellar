@@ -89,6 +89,16 @@ describe('the Farmers\' Union map step', () => {
     expect(seen.has(FARMERS_UNION_GATEWAY.join(','))).toBe(false);
   });
 
+  it('takes the bushes and tall grass off its yard and its road, and leaves the others', () => {
+    const base = parse(JSON.stringify(createLiveIslandMapDocument()));
+    const { placements: [shown], ...like } = buildFarmersUnion(base, {}, registry, art.assets, art.revision).document.prefabs.find(({ id }) => id === 'isle-prop-isle-crate')!;
+    const prefab = { ...like, id: 'main-island-hide-test', title: 'prop_hide_grass_green_back', cells: [], placements: [{ ...shown!, assetName: 'prop_hide_grass_green_back' }] };
+    const plant = (id: string, tileX: number, tileY: number) => ({ id, prefabId: prefab.id, prefabRevision: prefab.revision, tileX, tileY, elevation: 0, layer: 'objects' as const, quarterTurns: 0 as const, flipX: false, enabled: true });
+    const grown = { ...base, prefabs: [...base.prefabs, prefab], objects: [...base.objects, plant('in-the-yard', 372, 412), plant('on-the-road', 387, 407), plant('in-the-meadow', 361, 418)] };
+    const left = new Set(buildFarmersUnion(grown, {}, registry, art.assets, art.revision).document.objects.map(({ id }) => id));
+    expect(['in-the-yard', 'on-the-road', 'in-the-meadow'].map(id => left.has(id))).toEqual([false, false, true]);
+  });
+
   it('uses pieces known to content and lights the hall and steelyard at night', () => {
     const known = new Set([...registry.objects.values()].map(({ components }) => components.sprite?.asset));
     expect(FARMERS_UNION_PIECES.filter(name => !known.has(name as never) && !/^prop_cf_willow_boundary_picket_/u.test(name))).toEqual([]);
@@ -98,6 +108,9 @@ describe('the Farmers\' Union map step', () => {
   it('connects the doorway portal to the gateway and returns visitors to the doorstep', () => {
     const hall = registry.spaces.get('space:farmers_union_hall');
     expect(hall?.name).toBe("The Farmers' Union");
+    // The rooms of the country house keep 65500 to 65505.
+    expect(hall?.spaceId).toBe(65506);
+    expect([...registry.spaces.values()].filter(({ spaceId }) => spaceId === hall?.spaceId)).toHaveLength(1);
     const enter = hall?.portals?.find(portal => portal.portalKind === 'farmers_union_enter');
     const exit = hall?.portals?.find(portal => portal.portalKind === 'farmers_union_exit');
     expect([enter?.fromTileX, enter?.fromTileY]).toEqual(FARMERS_UNION_GATEWAY);

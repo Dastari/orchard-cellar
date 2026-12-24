@@ -21,6 +21,7 @@ export const MAP_BIOME_IDS = [
   'volcanic_ash',
   'lava',
   'paving',
+  'black_beach',
 ] as const;
 
 export type MapBiomeId = typeof MAP_BIOME_IDS[number];

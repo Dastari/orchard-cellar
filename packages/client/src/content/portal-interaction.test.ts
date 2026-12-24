@@ -116,6 +116,8 @@ it('shows the cliff approach and underground return without accepting stale land
 });
 
 it('names the floor a stair leads to', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_enter'))).toEqual({ authored: true, prompt: 'Enter Mage Tower, Ground Floor' });
+  expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_exit'))).toEqual({ authored: true, prompt: 'Leave Mage Tower, Ground Floor' });
   expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_ground_up'))).toEqual({ authored: true, prompt: 'Go to Mage Tower, First Floor' });
   expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_first_down'))).toEqual({ authored: true, prompt: 'Go to Mage Tower, Ground Floor' });
 });

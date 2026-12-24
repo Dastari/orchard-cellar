@@ -5,7 +5,7 @@ import { isCinderwakeLavaStamp } from '../../packages/engine/src/cinderwake-terr
 export const ISLAND = HEARTH_ISLANDS.cinderwake;
 export const GEOLOGY = 'tile_cf_cinder_geology', CLIFF = 'tile_cf_cinder_escarpment', PAVING = 'tile_cf_masonry_overlay', SPAN = 'tile_cf_quay_span', RAIL = 'tile_cf_quay_rail', LAVAFALL = 'prop_cf_cinder_flow_lavafall', REEF_FOAM = 'prop_cf_cinder_flow_skerry';
 export type Tile = readonly [number, number];
-export type Kind = 'sea' | 'ash' | 'lava' | 'other';
+export type Kind = 'sea' | 'ash' | 'lava' | 'sand' | 'other';
 export interface Laid { readonly objectId: string; readonly asset: string; readonly frame: number; readonly visual: string; readonly object: boolean }
 /** Dressed stone or the basalt quay of the harbour: the edge of the land is part of it, so no natural coast belongs there. */
 export const isQuay = (asset: string): boolean => asset.startsWith('tile_cf_quay') || asset.startsWith('prop_cinder_harbour_');
@@ -50,7 +50,7 @@ export function readCinderGround(map: MapDocumentV3): CinderGround {
   const kinds = new Map<string, Kind>();
   const kind = (x: number, y: number): Kind => {
     const at = key(x, y), known = kinds.get(at); if (known !== undefined) return known;
-    const biome = resolvedMapBiomeAt(map, x, y), found: Kind = biome === 'water' ? 'sea' : biome === 'volcanic_ash' ? 'ash' : biome === 'lava' ? 'lava' : 'other';
+    const biome = resolvedMapBiomeAt(map, x, y), found: Kind = biome === 'water' ? 'sea' : biome === 'volcanic_ash' ? 'ash' : biome === 'lava' ? 'lava' : biome === 'black_beach' ? 'sand' : 'other';
     kinds.set(at, found); return found;
   };
   return { kind, level: (x, y) => compiledMapElevationAt(compiled, x, y), laid: (x, y) => cells.get(key(x, y)) ?? [], way: (x, y) => madeWayOf(map.cells[key(x, y)]?.parts) !== null, falls,
