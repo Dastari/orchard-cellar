@@ -385,7 +385,9 @@ async function sailWaypoints(
     const isFinal = wpIdx === activeWaypoints.length - 1;
     const tolerance = isFinal ? Math.floor(TILE_SIZE_FIXED * 0.35) : Math.floor(TILE_SIZE_FIXED * 1.1);
     const targetPt = activeWaypoints[wpIdx]!;
-    const dir = steeringDirectionToward(pos, targetPt, tolerance);
+    // Usually a quarter of a tile beside the way is near enough. Past a bank the hull may need the very line that was planned.
+    const held = Date.now() - movedAt > 4_000;
+    const dir = steeringDirectionToward(pos, targetPt, tolerance, held ? Math.floor(TILE_SIZE_FIXED / 16) : undefined);
     if (dir === null) {
       wpIdx += 1;
       continue;
