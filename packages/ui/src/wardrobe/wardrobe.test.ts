@@ -283,7 +283,7 @@ describe('poses', () => {
     const look = holding('lantern_barn'); await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
     const top = (shown: FigurePose): number => Math.floor(composeFigure(figureLayers(look, shown.group, shown.index, wardrobe, sheet => art.has(sheet))!.filter(({ part }) => part !== 'held'), shown.group, shown.index, 1, art.reader(1), shown).findIndex(colour => colour !== 0) / 64);
     for (const facing of FACES) for (const moving of [false, true]) for (const frame of [0, 1, 2, 3, 4, 5]) {
-      const lit = low('lantern_barn', { facing, moving, frame }), { stride } = lit; expect(lit.group).toBe(`idle_light_low_${facing}`);
+      const lit = low('lantern_barn', { facing, moving, frame }), { stride } = lit; expect(lit.group).toBe(`low_light_${facing}`);
       expect(top(lit), `${stride!.group}:${frame}`).toBe(top({ group: stride!.group, index: frame })); expect(top(lit)).toBeGreaterThan(top({ group: `idle_${facing}`, index: 0 }));
     }
   });
@@ -296,6 +296,19 @@ describe('poses', () => {
         const shown = pose(look, { facing, low, moving }), thing = figureLayers(look, shown.group, shown.index, wardrobe, sheet => art.has(sheet))!.filter(({ part }) => part === 'held');
         const image = composeFigure(thing, shown.group, shown.index, 1, art.reader(1), shown); expect(thing).toHaveLength(1);
         expect(image.findLastIndex(colour => colour !== 0) / 64, `${design} ${shown.group}`).toBeLessThan(sole + (design === 'lantern_barn' ? 2 : 1));
+      }
+    }
+  });
+  it('keeps hands and things off the ground in the low walk, whatever is in use, in every direction and frame', async () => {
+    await art.request('hands'); const casts = [null, { gesture: 'call', released: false }, { gesture: 'thrust', released: false }, { gesture: 'thrust', released: true }] as const, lowest = (sheet: string, part: 'held' | 'hands', shown: FigurePose): number => Math.floor(composeFigure([{ part, sheet, tint: '' }], shown.group, shown.index, 1, art.reader(1), shown).findLastIndex(colour => colour !== 0) / 64);
+    // The hands are the same for every design, so each pose of them is measured once.
+    const hands = new Set<string>();
+    for (const [design, { sheet, carry }] of Object.entries(wardrobe.held)) {
+      const look = holding(design), hangs = wardrobe.carries[carry]!.rest === 'hand', bow = wardrobe.carries[carry]!.ready === 'bow', seen = new Set<string>(); await art.request(sheet);
+      const actions = bow ? [null, ...[0, 1, 2].map(frame => ({ kind: 'ranged_weapon', frame, drawing: true })), ...[4, 5].map(frame => ({ kind: 'ranged_weapon', frame }))] : [null];
+      for (const facing of bow ? [...FACES, 'upRight', 'downRight'] as const : FACES) for (const hold of ['reach', 'ready'] as const) for (const moving of [false, true]) for (const frame of [0, 1, 2]) for (const action of hold === 'ready' ? actions : [null]) for (const cast of hold === 'ready' && !action ? casts : [null]) {
+        const shown = pose(look, { facing, moving, frame, action, hold, low: true, cast }), id = `${design} ${shown.group}:${shown.index} ${shown.stride?.bob}`; if (seen.has(id)) continue; seen.add(id);
+        const thing = lowest(sheet, 'held', shown); if (!cast) expect(thing, id).toBeGreaterThan(0); expect(thing, id).toBeLessThanOrEqual(hangs ? 41 : 40); const arms = id.slice(design.length); if (!hands.has(arms)) { hands.add(arms); expect(lowest('hands', 'hands', shown), id).toBeLessThanOrEqual(40); }
       }
     }
   });
@@ -315,7 +328,8 @@ describe('poses', () => {
 
 describe('bounded caches', () => {
   it('forgets the oldest sheets and palettes, and fetches them again when they are needed', async () => {
-    const budget = 400_000, own = await localWardrobe(budget), names = [...wardrobe.sheets.keys()].slice(0, 30);
+    // Room for the largest sheet, but not for thirty.
+    const budget = 600_000, own = await localWardrobe(budget), names = [...wardrobe.sheets.keys()].slice(0, 30);
     for (const name of names) { await own.request(name); expect(own.has(name)).toBe(true); expect(own.bytes).toBeLessThanOrEqual(budget); }
     expect(own.has(names[0]!)).toBe(false); await own.request(names[0]!); expect(own.has(names[0]!)).toBe(true);
     const read = own.reader(1); for (let index = 0; index < 700; index += 1) read.tinted(names[0]!, `hair:${index}`);

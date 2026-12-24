@@ -13,9 +13,9 @@ export function figureFace(group: string, index: number): FigureFace {
   return group.endsWith('_up') ? 'up' : group.endsWith('_down') ? 'down' : 'right';
 }
 /** The shield is on the arm in these poses. Where both hands are at work or full it is on the back. */
-const SHIELD_ON_ARM = /^(idle|walk|jump|sneak|crouch|swing_sword)_(?!(two|bow|bow_high|bow_low|carry)_)/;
+const SHIELD_ON_ARM = /^(idle|low|walk|jump|sneak|crouch|swing_sword)_(?!(two|bow|bow_high|bow_low|carry)_)/;
 /** In these poses nobody uses what they have: it is on the back or at the belt. `idle_reach` is the hand on its way there. */
-const AT_REST = /^((idle|walk|jump|sneak|crouch|climb|sitting|idle_reach)_(down|right|up)|mount)$/;
+const AT_REST = /^((idle|walk|jump|sneak|crouch|climb|sitting|idle_reach|low_reach)_(down|right|up)|mount)$/;
 export function carryClass(look: WardrobeLook, wardrobe: Wardrobe | undefined): CarryClass | undefined {
   const design = look.held?.design === undefined ? undefined : wardrobe?.held[look.held.design]; return design && wardrobe!.carries[design.carry];
 }
@@ -64,7 +64,7 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   const held = (): void => {
     if (design && !lying && wardrobe.sheets.get(design.sheet)?.groups.has(group)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
     const thing = look.held?.thing, size = thing === undefined ? undefined : wardrobe.things[thing];
-    if (size !== undefined && group.startsWith(size === 'big' ? 'idle_carry_' : 'idle_small_') && has(`thing_${size}`)) layers.push({ part: 'held', sheet: `thing_${size}`, tint: '', thing: thing! });
+    if (size !== undefined && (size === 'big' ? /^(idle|low)_carry_/ : /^(idle|low)_small_/).test(group) && has(`thing_${size}`)) layers.push({ part: 'held', sheet: `thing_${size}`, tint: '', thing: thing! });
   };
   const shieldOnArm = SHIELD_ON_ARM.test(group), showShield = shield && !lying;
   const showQuiver = quiver && !(shield && !shieldOnArm);
