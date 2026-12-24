@@ -941,7 +941,7 @@ travel.stage.sound = (name, x, y) => {
 const sceneStage = new SceneStage({
   shift: (what, row) => travel.stage.shift({ ...what, draw: (context, x, y, scale) => { drawWorldResident(context, ownFigure(row), x, y + SOLES, row.facing as Direction, false, 0, 0, 0, scale); } }),
   sound: name => { void audio.playSfx(name).catch(() => undefined); },
-  unhurried: readUnhurriedAnswers, takeTime: step => { network.takeTimeInScene(step).catch(() => undefined); },
+  unhurried: readUnhurriedAnswers, takeTime: step => { network.takeTimeInScene(step).catch(() => undefined); }, look: () => { network.lookAtScene().catch(() => undefined); },
 });
 /** An answer, or '' for silence. That the time was up a moment before is no fault. */
 function answerSceneQuestion(answer: string): boolean {

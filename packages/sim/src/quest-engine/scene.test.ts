@@ -33,8 +33,16 @@ describe('a scene only its player sees', () => {
 
   it('goes on at the last safe point after a break, or from its beginning', () => {
     expect(questSceneMark(scene, at(100))).toEqual([0]);
-    const late = play(scene, 'no').at(-2)!; expect(questSceneMark(scene, late)).toEqual([0, 1, 2, 3, 4]);
+    const late = play(scene).at(-2)!; expect(questSceneMark(scene, late)).toEqual([0, 1, 2, 3, 4]);
     expect(questSceneShown(scene, questSceneMark(scene, late))).toMatchObject({ light: 45, figures: [{ entry: { id: 'lamp' } }, { entry: { id: 'tester' }, tileX: 22 }] });
+  });
+
+  it('keeps an answer that was given, and asks again after silence', () => {
+    const asked = play(scene).findIndex((path) => scene.steps[path.at(-1)!]!.ask !== undefined), after = (answer?: string) => questSceneMark(scene, play(scene, answer).at(-2)!).map((step) => scene.steps[step]!.id).at(-1);
+    expect([after('yes'), after('no'), after()]).toEqual(['good', 'bad', undefined]);
+    // Where an answer and silence lead to the same step, nobody can tell them apart.
+    const same: QuestScene = { ...scene, steps: scene.steps.map((step, index) => index === asked ? { ...step, ask: { ...step.ask!, silence: { to: 'bad' } } } : step) };
+    expect(questSceneMark(same, play(same, 'no').at(-2)!)).toEqual([0, 1, 2, 3, 4]);
   });
 
   it('turns the way it walks', () => {

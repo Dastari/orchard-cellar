@@ -21,6 +21,7 @@ export interface SceneHost {
   /** Somebody comes out of a door of light, or goes in. */
   shift(what: Omit<TravelShift, 'draw'>, row: OwnRow): void;
   sound(name: string): void;
+  /** Tells the world that this screen shows the game, so a scene that was broken off can go on. */ look(): void;
   /** Takes the time limit off a question. */ takeTime(step: number): void;
   /** Whether this player wants to answer without a time limit. */ unhurried(): boolean;
 }
@@ -38,6 +39,8 @@ const LONG_AGO = 1_000;
 const SHUTTING_TICKS = TRAVEL.doorTicks + 16;
 /** How long a door is said to stand while nobody knows when it shuts. */
 const DOOR_LIFE = 2_400, DOOR_WARNING = 400;
+/** How long the world may take to go on before it is told again that somebody is looking. */
+const LOOK_AGAIN_TICKS = 40;
 /** Doors of the game are counted by their tile, so these begin after the last tile there is. */
 const DOOR_IDS = 2 ** 24;
 
@@ -48,7 +51,7 @@ export class SceneStage {
   private step: Step | null = null;
   private readonly coming: OwnSceneRecord[] = [];
   private readonly doorsById = new Map<string, Door>();
-  private light = FULL; private tick = 0;
+  private light = FULL; private tick = 0; private looked = -LOOK_AGAIN_TICKS;
   /** Who stands there now, drawn like everybody else that only this player sees. */ rows: readonly OwnRow[] = [];
   constructor(private readonly host: SceneHost) {}
 
@@ -58,7 +61,9 @@ export class SceneStage {
 
   update(row: OwnSceneRecord | null, { tick, spaceId, calm }: SceneInput): void {
     const passed = Math.max(0, tick - this.tick); this.tick = tick;
-    if (row === null || row.spaceId !== spaceId) { this.step = null; this.coming.length = 0; this.doorsById.clear(); this.rows = []; }
+    // Only a picture of the game asks for this, so a scene never goes on behind a loading screen.
+    if (row?.shown === '' && row.spaceId === spaceId && Math.abs(tick - this.looked) >= LOOK_AGAIN_TICKS) { this.looked = tick; this.host.look(); }
+    if (row === null || row.shown === '' || row.spaceId !== spaceId) { this.step = null; this.coming.length = 0; this.doorsById.clear(); this.rows = []; }
     else {
       const last = this.coming.at(-1) ?? this.step?.row;
       if (last === undefined || last.step !== row.step || last.stepTick !== row.stepTick) this.coming.push(row);

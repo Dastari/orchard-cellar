@@ -12,7 +12,7 @@ for (let path: QuestScenePath | null | undefined = QUEST_SCENE_BEGIN, tick = 100
   rows.push({ spaceId: 0, step: path.length, stepTick: BigInt(tick), dueTick: BigInt(tick + step.ticks), shown: JSON.stringify(questSceneShown(scene, path)) });
   tick += asks ? 0 : step.ticks; path = asks ? questSceneAnswered(scene, path, 'yes') : questSceneNext(scene, path);
 }
-const mocks = () => ({ shift: vi.fn<SceneHost['shift']>(), sound: vi.fn<SceneHost['sound']>(), takeTime: vi.fn<SceneHost['takeTime']>(), unhurried: () => false });
+const mocks = () => ({ shift: vi.fn<SceneHost['shift']>(), sound: vi.fn<SceneHost['sound']>(), look: vi.fn<SceneHost['look']>(), takeTime: vi.fn<SceneHost['takeTime']>(), unhurried: () => false });
 let host: ReturnType<typeof mocks>, stage: SceneStage;
 beforeEach(() => { host = mocks(); stage = new SceneStage(host); });
 const rowAt = (tick: number) => rows.findLast(({ stepTick }) => Number(stepTick) <= tick)!;
@@ -54,5 +54,11 @@ describe('a scene only this player sees', () => {
     // Broken off: the light comes back, slowly for those who want no flashes.
     stage.update(null, { tick: 1231, spaceId: 0, calm: true }); expect(stage.brightness).toBeLessThan(.55); stage.update(null, { tick: 1290, spaceId: 0, calm: true }); expect(stage.brightness).toBe(1);
     stage.update(rows[4]!, { tick: 1291, spaceId: 7, calm: true }); expect(stage.playing).toBe(false);
+  });
+
+  it('tells the world that somebody is looking, now and then until the scene goes on', () => {
+    const called: OwnSceneRecord = { ...rows[4]!, dueTick: undefined, shown: '' }, look = (tick: number, row = called, spaceId = 0) => { stage.update(row, { tick, spaceId, calm: false }); return host.look.mock.calls.length; };
+    expect(look(1200, called, 7)).toBe(0); expect([look(1200), look(1201), look(1239)]).toEqual([1, 1, 1]); expect(stage.playing).toBe(false); expect(look(1240)).toBe(2);
+    expect(look(1241, rows[4]!)).toBe(2); expect(stage.playing).toBe(true);
   });
 });

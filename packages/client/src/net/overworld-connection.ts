@@ -1444,6 +1444,7 @@ export class OverworldConnection {
     return this.reducer((connection) => connection.reducers.abandonQuest({ questId }));
   }
   answerScene(step: number, answer: string): Promise<void> { return this.reducer((connection) => connection.reducers.answerScene({ step, answer })); }
+  lookAtScene(): Promise<void> { return this.reducer((connection) => connection.reducers.lookAtScene({})); }
   takeTimeInScene(step: number): Promise<void> { return this.reducer((connection) => connection.reducers.takeTimeInScene({ step })); }
   playTestScene(): Promise<void> { return this.reducer((connection) => connection.reducers.playTestScene({})); }
   closeNpcDialogue(): Promise<void> { return this.reducer((connection) => connection.reducers.closeNpcDialogue({})); }

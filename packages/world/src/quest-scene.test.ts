@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tileAnchor, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { QuestSceneShown } from '@orchard/sim/quest-engine';
 import type { TravelServices, WorldReducerContext } from './index.js';
-import { answerScene, ownSceneRows, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
+import { answerScene, lookAtScene, ownSceneRows, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
 
 type Row = Record<string, unknown>;
 /** A table in memory with one key and the indexes that scenes use. */
@@ -22,10 +22,11 @@ function world() {
   for (const identity of [me, other]) { db.player_position.insert({ identity, ...tileAnchor(20, 30), spaceId: 0, moving: false }); db.player_public.insert({ identity, online: true }); }
   const services = { advancePlayerStats: () => ({ healthCenti: state.health }), tradeForPlayer: () => state.trade, mountedNpcFor: () => state.mount, handsOccupiedFor: () => false, rogueRunForIdentity: () => null, spaceIsDelve: () => state.delve } as unknown as TravelServices;
   const ctx = (sender: unknown) => ({ db, sender }) as unknown as WorldReducerContext, set = (name: 'player_position' | 'player_public', change: Row): void => { const rows = db[name]; (rows['identity'] as { update(row: Row): void }).update({ ...rows.all().find((row) => row['identity'] === me)!, ...change }); };
-  const seen = (who: unknown = me) => { const [row] = ownSceneRows(ctx(who)); return row === undefined ? undefined : { ...row, shown: JSON.parse(row.shown) as QuestSceneShown }; };
+  const seen = (who: unknown = me) => { const [row] = ownSceneRows(ctx(who)); return row === undefined ? undefined : { ...row, shown: (row.shown === '' ? null : JSON.parse(row.shown)) as QuestSceneShown }; };
   return { db, state, me, other, seen, start: () => startTestScene(ctx(me), services, state.tick),
     run: (ticks: number) => { for (let i = 0; i < ticks; i += 1) { state.tick += 1n; stepScenes(ctx(me), services, state.tick); } },
     walk: (tiles: number) => set('player_position', { x: tileAnchor(20, 30).x + tiles * TILE_SIZE_FIXED }), online: (online: boolean) => set('player_public', { online }), fight: () => db.player_travel.insert({ identity: me, fightTick: state.tick }),
+    look: () => lookAtScene(ctx(me), services, state.tick), called: () => ownSceneRows(ctx(me))[0]?.shown === '',
     answer: (answer: string, step = seen()?.step ?? 0) => answerScene(ctx(me), step, answer, state.tick), wait: () => waitForSceneAnswer(ctx(me), seen()!.step),
     said: () => seen()?.shown.does.flatMap((move) => move.kind === 'say' ? [move.body] : []), asks: () => seen()?.shown.ask !== undefined, refuse: (...people: unknown[]) => refuseInScene(ctx(me), ...people as never[]) };
 }
@@ -50,9 +51,21 @@ describe('a scene behind a curtain', () => {
 
   it('waits when its player walks away, loses the connection or fights, and goes on from its last safe point', () => {
     w.start(); w.walk(13); w.run(100); expect(w.seen()!.step).toBe(3); w.walk(15); w.run(1); expect(w.seen()).toBeUndefined();
-    w.walk(7); w.run(20); expect(w.seen()).toBeUndefined(); w.walk(3); w.run(10); expect(w.seen()!.step).toBe(1);
-    w.run(QUESTION); w.online(false); w.run(100); expect(w.seen()).toBeUndefined(); w.online(true); w.run(10); expect(w.said()).toEqual(['This is a test.']);
-    w.run(60); expect(w.asks()).toBe(true); w.fight(); w.run(150); expect(w.seen()).toBeUndefined(); w.run(60); expect(w.said()).toEqual(['This is a test.']);
+    w.walk(7); w.run(20); expect(w.seen()).toBeUndefined(); w.walk(3); w.run(10); w.look(); expect(w.seen()!.step).toBe(1);
+    w.run(QUESTION); w.online(false); w.run(100); expect(w.seen()).toBeUndefined(); w.online(true); w.run(10); w.look(); expect(w.said()).toEqual(['This is a test.']);
+    w.run(60); expect(w.asks()).toBe(true); w.fight(); w.run(150); expect(w.seen()).toBeUndefined(); w.run(60); w.look(); expect(w.said()).toEqual(['This is a test.']);
+  });
+
+  it('goes on only when the screen of its player shows the game, and not twice', () => {
+    w.start(); w.run(QUESTION); w.online(false); w.run(10); w.look(); expect(w.seen()).toBeUndefined();
+    // Back, but the land is still loading: nothing of the scene is told, and nobody takes them for busy.
+    w.online(true); w.run(10); expect(w.called()).toBe(true); w.run(400); expect(w.seen()).toMatchObject({ step: 5, dueTick: undefined, shown: null }); w.refuse(w.me);
+    w.look(); expect(w.said()).toEqual(['This is a test.']); w.run(30); w.look(); expect(w.seen()).toMatchObject({ step: 5, stepTick: w.state.tick - 30n });
+    w.online(false); w.run(1); w.online(true); w.run(20); w.walk(15); w.look(); expect(w.called()).toBe(true); w.run(10); expect(w.seen()).toBeUndefined();
+  });
+
+  it('keeps the answer of somebody who then walks away', () => {
+    w.start(); w.run(QUESTION); w.answer('no'); w.run(60); w.walk(20); w.run(10); w.walk(0); w.run(10); w.look(); expect(w.said()).toEqual(['Then please report it.']);
   });
 
   it('is given up when nobody comes back', () => {

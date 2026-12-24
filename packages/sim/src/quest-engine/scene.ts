@@ -21,9 +21,15 @@ export function questSceneAnswered(scene: QuestScene, path: QuestScenePath, answ
   const step = at(scene, path), answer = step?.ask?.answers.find(({ id }) => id === answerId);
   return answer === undefined ? undefined : follow(scene, path, answer.to ?? step!.next);
 }
-/** Where a scene goes on that was broken off: at the last safe point it had reached, else at its beginning. */
+/** Whether the last step of this path is where only an answer leads, and not silence. */
+function spokenFor(scene: QuestScene, path: QuestScenePath): boolean {
+  const before = path.slice(0, -1), ask = at(scene, before)?.ask, here = path.at(-1);
+  return ask !== undefined && questSceneNext(scene, before)?.at(-1) !== here && ask.answers.some(({ id }) => questSceneAnswered(scene, before, id)?.at(-1) === here);
+}
+/** Where a scene goes on that was broken off: at the last safe point it had reached, else at its beginning. An answer that
+ * was given is safe too, so nobody can walk away and choose again. */
 export function questSceneMark(scene: QuestScene, path: QuestScenePath): QuestScenePath {
-  for (let length = path.length; length > 0; length -= 1) if (scene.steps[path[length - 1]!]?.mark === true) return path.slice(0, length);
+  for (let length = path.length; length > 0; length -= 1) if (scene.steps[path[length - 1]!]?.mark === true || spokenFor(scene, path.slice(0, length))) return path.slice(0, length);
   return QUEST_SCENE_BEGIN;
 }
 

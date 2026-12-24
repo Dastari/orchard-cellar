@@ -24,7 +24,7 @@ export const player_scene = table(
   {
     id: t.string().primaryKey(), identity: t.identity(),
     /** Where the scene comes from. Today there is only 'test'. */ source: t.string(),
-    /** 'waits' for its player to be near and free, or 'plays'. A scene that is over has no row. */ state: t.string(),
+    /** 'waits' for its player to be near and free, is 'called' until their screen shows the game, or 'plays'. A scene that is over has no row. */ state: t.string(),
     spaceId: t.u16(), tileX: t.i32(), tileY: t.i32(),
     /** Every step that was taken. The last one runs. */ path: t.array(t.u16()),
     stepTick: t.u64(), /** When the step is over. None: a question that waits for as long as the player likes. */ dueTick: t.option(t.u64()),
@@ -34,7 +34,7 @@ export const player_scene = table(
 /** The step that runs, and nothing of what follows. */
 export const ownSceneRow = t.object('OwnSceneRecord', {
   spaceId: t.u16(), /** How many steps were taken, so an answer that comes late is not taken for another question. */ step: t.u32(),
-  stepTick: t.u64(), dueTick: t.option(t.u64()), /** `QuestSceneShown` as JSON. */ shown: t.string(),
+  stepTick: t.u64(), dueTick: t.option(t.u64()), /** `QuestSceneShown` as JSON. Empty: a scene would go on here as soon as their screen shows the game. */ shown: t.string(),
 });
 
 type Identity = Context['sender'];
@@ -75,12 +75,19 @@ export function stepScenes(ctx: Context, s: TravelServices, tick: bigint): void 
     } else if (row.dueTick !== undefined && tick >= row.dueTick) run(ctx, row, scene, questSceneNext(scene, row.path), tick);
   }
   if (tick % WAITING_LOOK_TICKS !== 0n) return;
-  for (const row of [...ctx.db.player_scene.by_state.filter('waits')]) {
+  for (const row of ['waits', 'called'].flatMap((state) => [...ctx.db.player_scene.by_state.filter(state)])) {
     const scene = sceneOf(row), p = ctx.db.player_position.identity.find(row.identity);
     // A test that nobody comes back to is over. It would only surprise its tester later.
     if (scene === null || row.leftTick !== undefined && tick - row.leftTick > BigInt(QUEST_SCENE_LIMITS.forgottenAfterTicks)) { ctx.db.player_scene.id.delete(row.id); continue; }
-    if (p !== null && near(p, row, scene.withinTiles) && !inScene(ctx, row.identity) && refuseScene(ctx, s, p, tick) === null) run(ctx, row, scene, row.path, tick);
+    const state = p !== null && canGoOn(ctx, s, row, scene, p, tick) ? 'called' : 'waits';
+    if (state !== row.state) ctx.db.player_scene.id.update({ ...row, state });
   }
+}
+const canGoOn = (ctx: Context, s: TravelServices, row: Row, scene: QuestScene, p: Traveller, tick: bigint): boolean => near(p, row, scene.withinTiles) && !inScene(ctx, row.identity) && refuseScene(ctx, s, p, tick) === null;
+/** The caller's screen shows the game, so nothing is missed: the scene that was called goes on. */
+export function lookAtScene(ctx: Context, s: TravelServices, tick: bigint): void {
+  const p = ctx.db.player_position.identity.find(ctx.sender), row = [...ctx.db.player_scene.by_identity.filter(ctx.sender)].find(({ state }) => state === 'called'), scene = row === undefined ? null : sceneOf(row);
+  if (p !== null && row !== undefined && scene !== null && canGoOn(ctx, s, row, scene, p, tick)) run(ctx, row, scene, row.path, tick);
 }
 
 /** Whether a scene plays for somebody now. Nobody can trade with them or invite them until it is over. */
@@ -88,6 +95,7 @@ export const inScene = (ctx: Pick<Context, 'db'>, identity: Identity): boolean =
 export function refuseInScene(ctx: Pick<Context, 'db'>, ...people: readonly Identity[]): void { if (people.some((identity) => inScene(ctx, identity))) throw new SenderError('player_is_busy'); }
 
 export const ownSceneRows = (ctx: Context) => [...ctx.db.player_scene.by_identity.filter(ctx.sender)].flatMap((row) => {
+  if (row.state === 'called') return [{ spaceId: row.spaceId, step: row.path.length, stepTick: row.stepTick, dueTick: undefined, shown: '' }];
   const scene = row.state === 'plays' ? sceneOf(row) : null, shown = scene === null ? null : questSceneShown(scene, row.path);
   return shown === null ? [] : [{ spaceId: row.spaceId, step: row.path.length, stepTick: row.stepTick, dueTick: row.dueTick, shown: JSON.stringify(shown) }];
 });
