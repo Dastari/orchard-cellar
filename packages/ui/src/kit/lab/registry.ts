@@ -17,7 +17,7 @@ import { anchorsSpecimen, touchSpecimen } from './specimens/anchors.js';
 import { formsSpecimen, fieldsSpecimen } from './specimens/forms.js';
 import { dataSpecimen } from './specimens/data.js';
 import { patternsSpecimen, compositionPatternsSpecimen } from './specimens/patterns.js';
-import { feedbackSpecimen } from './specimens/feedback.js';
+import { arrivalSpecimen, feedbackSpecimen } from './specimens/feedback.js';
 import type { UiLabActor } from './actors.js';
 import { actorsSpecimen } from './specimens/actors.js';
 import type { LoadedAsset } from '../../assets.js';
@@ -45,7 +45,7 @@ export interface UiLabSpecimen {
   readonly closable?: boolean; readonly matrix?: Readonly<Record<string, readonly unknown[]>>;
   readonly build: (ui: UiFactory, props: Readonly<Record<string, unknown>>, mock: UiLabMocks) => UiElement;
 }
-export const UI_LAB_SPECIMENS: readonly UiLabSpecimen[] = [foundationsSpecimen, framesSpecimen, windowFramesSpecimen, machineWindowsSpecimen, controlsSpecimen, furnaceSpecimen, actorsSpecimen, formsSpecimen, fieldsSpecimen, dataSpecimen, schemaFormsSpecimen, patternsSpecimen, compositionPatternsSpecimen, workbenchSpecimen, editorPrimitivesSpecimen, studioFrameSpecimen, studioBoardSpecimen, feedbackSpecimen, inventorySpecimen, dragFeedbackSpecimen, slotLockedSpecimen, booksSpecimen, anchorsSpecimen, touchSpecimen, authoredSpecimen, frameDesignerSpecimen, ...migrationSpecimens, diagnosticsSpecimen];
+export const UI_LAB_SPECIMENS: readonly UiLabSpecimen[] = [foundationsSpecimen, framesSpecimen, windowFramesSpecimen, machineWindowsSpecimen, controlsSpecimen, furnaceSpecimen, actorsSpecimen, formsSpecimen, fieldsSpecimen, dataSpecimen, schemaFormsSpecimen, patternsSpecimen, compositionPatternsSpecimen, workbenchSpecimen, editorPrimitivesSpecimen, studioFrameSpecimen, studioBoardSpecimen, feedbackSpecimen, arrivalSpecimen, inventorySpecimen, dragFeedbackSpecimen, slotLockedSpecimen, booksSpecimen, anchorsSpecimen, touchSpecimen, authoredSpecimen, frameDesignerSpecimen, ...migrationSpecimens, diagnosticsSpecimen];
 export function uiLabVariants(specimen: UiLabSpecimen): Readonly<Record<string, unknown>>[] {
   let variants: Readonly<Record<string, unknown>>[] = [{}];
   for (const [key, values] of Object.entries(specimen.matrix ?? {})) variants = variants.flatMap(props => values.map(value => ({ ...props, [key]: value })));
