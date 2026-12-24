@@ -95,6 +95,15 @@ describe('the bench window', () => {
     expect(make).not.toHaveBeenCalled();
   });
 
+  it('names the plan book and seller on locked bench recipes, and unlocks them once known', () => {
+    const locked = tradeBenchPieces(facts(GOODS, { station: 'workbench', title: 'Workbench', known: new Set() }))
+      .find(({ id }) => id === 'weather_glass');
+    expect(locked?.locked).toBe('Read Weather Glass Plan (sold by Ada)');
+    const unlocked = tradeBenchPieces(facts(GOODS, { station: 'workbench', title: 'Workbench', known: new Set(['weather_glass']) }))
+      .find(({ id }) => id === 'weather_glass');
+    expect(unlocked?.locked).toBeUndefined();
+  });
+
   it('keeps its nodes when the bag changes, closes with Escape and lets other windows open by key', () => {
     const { window, node, close, key } = bench(DESKTOP, facts(GOODS));
     const button = node('trade-bench.make');
