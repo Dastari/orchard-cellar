@@ -3421,7 +3421,7 @@ function update(): void {
     network.recordPredictedStep(
       direction,
       predicted,
-      mounted ? mountedSpeed(mount?.kind) * boatPermille : pacePermille,
+      mounted ? Math.round(mountedSpeed(mount?.kind) * boatPermille) : pacePermille,
     );
   }
   previousPredicted = previous ?? predicted;
