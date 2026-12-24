@@ -28,6 +28,8 @@ export interface PieceSpec {
   readonly lit?: boolean;
   /** Indoor lamp piece: produces `base` (day, lit) and `night` (unlit at night). */
   readonly nightOff?: boolean;
+  /** Indoor lamp or window: produces `base` (day, dark) and `night` (burning, or with the night outside). */
+  readonly nightOn?: boolean;
   /** Always-lit indoor piece (hearth, desk lamp): keeps flame colours emissive in `base`. */
   readonly alwaysLit?: boolean;
   /** Coals that glow by day as well: the colours of fire shine at all hours. */
@@ -77,7 +79,9 @@ export async function cutDrawnPieces({ pieces, only, folder, tag }: PieceBatch):
       ? [['base', spec.draw(0, 0)], ...Array.from({ length: spec.flames?.count ?? 1 }, (_, frame) => ['on', spec.draw(1, frame / (spec.flames?.count ?? 1))] as const)]
       : spec.nightOff === true
         ? [['base', spec.draw(1, 0)], ['night', spec.draw(0, 0)]]
-        : [['base', spec.draw(1, 0)]];
+        : spec.nightOn === true
+          ? [['base', spec.draw(0, 0)], ['night', spec.draw(1, 0)]]
+          : [['base', spec.draw(1, 0)]];
     const basePiece = states[0]![1];
     const pictures = states.map(([name, piece]) => [name, whole(piece)] as const);
     const all = pictures.map(([, pic]) => pic);
@@ -138,6 +142,8 @@ export async function cutDrawnPieces({ pieces, only, folder, tag }: PieceBatch):
       ? [...hexOf(row[1])].filter(colour => spec.embers === true ? FIRE_ONLY.has(colour) : GLOW.has(colour) && !hexOf(row[0]!).has(colour))
       : spec.nightOff === true && row[1] !== undefined
         ? [...hexOf(row[0]!)].filter(colour => FIRE_ONLY.has(colour) && !hexOf(row[1]!).has(colour))
+        : spec.nightOn === true && row[1] !== undefined
+          ? [...hexOf(row[1])].filter(colour => FIRE_ONLY.has(colour) && !hexOf(row[0]!).has(colour))
         : spec.alwaysLit === true
           ? [...hexOf(row[0]!)].filter(colour => FIRE_ONLY.has(colour))
           : [];

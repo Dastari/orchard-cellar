@@ -3,7 +3,7 @@
  * `--check`: left the game, with people who walked as far as they can to every piece; right the ground: footprints and walls red,
  * free floor that something covers blue, what floats above everybody green, and the feet of the same people white.
  * A plan of your own is a file with `sizeTiles`, `ambient` and `roomPlan`, as in `spaces.json`; it never enters the game.
- * Windows show the night unless it is `--day`; `--time` asks the game's own hours. The light of a room is the same at all hours.
+ * Windows show the night unless it is `--day`; `--time` asks the game's own hours. The light of a room is the same at all hours, unless its plan has another for the night.
  * `--seen` shows the rooms as somebody finds them who has been in these only; the plan need not be `dark` for it.
  * `--style` turns all its rooms into another style, for a set that has more than one.
  * Needs `npm run assets:build` once, and Chrome.
@@ -60,8 +60,8 @@ import {installCanvasDetail} from '/packages/engine/src/world-detail.ts';
 import {worldAtlasVariants,worldArtDiagnostics} from '/packages/ui/src/index.ts';
 import {terrainForSpace,terrainProjectedDepthAtFoot} from '/packages/engine/src/terrain.ts';
 import {GroundChunkCache} from '/packages/engine/src/ground-cache.ts';
-import {loadOverworldArt,drawOverworldAvatar} from '/packages/engine/src/overworld-art.ts';
-import {enqueueRoomThings,roomPlanLights} from '/packages/engine/src/room-things.ts';
+import {loadOverworldArt,drawOverworldAvatar,drawOverworldPoiDecoration} from '/packages/engine/src/overworld-art.ts';
+import {enqueueRoomThings,roomAmbient,roomPlanLights} from '/packages/engine/src/room-things.ts';
 import {darkRooms,drawRoomCover} from '/packages/engine/src/room-dark.ts';
 import {windowsLitAt} from '/packages/engine/src/window-lights.ts';
 import {AUTHORITY_TICKS_PER_DAY,dayProgressAtClockTime} from '/packages/sim/src/time.ts';
@@ -80,8 +80,9 @@ try{
  const canvas=document.createElement('canvas');canvas.width=width*scale;canvas.height=height*scale;
  const page=canvas.getContext('2d'),gpu=settings.webgl?new WebGLWorldPassBackend():null,ctx=gpu?.context??page;gpu?.reserve(canvas.width,canvas.height,canvas.width,canvas.height);ctx.imageSmoothingEnabled=false;
  const terrain=terrainForSpace(space,1,1,registry),sky0=celestialLightingAtTick(0n),off={intensity:0,illumination:{r:0,g:0,b:0}};
- const sky={...sky0,diffuse:space.ambient,combined:space.ambient,sun:{...sky0.sun,...off},moon:{...sky0.moon,...off}};
- const lightmap=new TileLightmap(),lighting=new WorldLightingRenderer(terrain),ground=new GroundChunkCache(),dark=settings.seen&&darkRooms({...space.roomPlan,dark:true},new Set(settings.seen)),lights=roomPlanLights(dark?.plan??space.roomPlan,space.ambient),visible={left,top,right:left+width,bottom:top+height};
+ const night=settings.time?windowsLitAt(BigInt(Math.round(dayProgressAtClockTime(...settings.time)*AUTHORITY_TICKS_PER_DAY))):settings.night,ambient=roomAmbient(space.roomPlan,space.ambient,night);
+ const sky={...sky0,diffuse:ambient,combined:ambient,sun:{...sky0.sun,...off},moon:{...sky0.moon,...off}};
+ const lightmap=new TileLightmap(),lighting=new WorldLightingRenderer(terrain),ground=new GroundChunkCache(),dark=settings.seen&&darkRooms({...space.roomPlan,dark:true},new Set(settings.seen)),lights=roomPlanLights(dark?.plan??space.roomPlan,space.ambient,night),visible={left,top,right:left+width,bottom:top+height};
  if(settings.lit){
    if(!await worldAtlasVariants.prepare()||!worldAtlasVariants.commit())throw new Error('Lighting atlas unavailable');
    setWorldAssetPresentation(ctx,worldAtlasVariants,'omit-baked-shadow');
@@ -90,13 +91,15 @@ try{
  let missing=0,painted=0;const crowd=[...settings.check?.people??[],...settings.player?[{x:settings.player[0]*16,y:settings.player[1]*16}]:[]];
  const paint=(fade)=>{
    missing=0;gpu?.begin({cssWidth:canvas.width,cssHeight:canvas.height,dpr:1,zoom:scale,deviceZoom:scale,integerScale:scale,worldScale:'smooth',width:canvas.width,height:canvas.height});if(!gpu)installCanvasDetail(ctx,scale,()=>{missing++;});
-   if(settings.lit){lightmap.prepare(terrain,left,top,scale,canvas.width,canvas.height,space.ambient,lights,createLightOcclusionMap(terrain,[],[],[],art.cliff),'unified',true);lighting.begin(sky,[],[],lightmap,left,top,width,height);}
+   if(settings.lit){lightmap.prepare(terrain,left,top,scale,canvas.width,canvas.height,ambient,lights,createLightOcclusionMap(terrain,[],[],[],art.cliff),'unified',true);lighting.begin(sky,[],[],lightmap,left,top,width,height);}
    ground.draw(ctx,art,terrain,left,top,scale,canvas.width,canvas.height);
    if(settings.lit){lighting.compositeGround(ctx,scale);lighting.compositeFlameGlows(ctx,lights,scale);}
    if(dark)drawRoomCover(ctx,dark.cover,left,top,scale);
    const {worldDepthItems,enqueueWorldDepth}=createGameplayPainter({terrain,context:ctx,scale,seasonalDynamic:settings.lit,
      projectionAt:(x,y)=>terrainProjectedDepthAtFoot(terrain,x,y),drawWorldReceiver:(x,y,draw,face='south')=>settings.lit?lighting.drawReceiver(ctx,x,y,0,face,draw):draw()});
-   enqueueRoomThings(registry,dark?.plan??space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now:0,night:settings.time?windowsLitAt(BigInt(Math.round(dayProgressAtClockTime(...settings.time)*AUTHORITY_TICKS_PER_DAY))):settings.night,...(fade?{people:()=>crowd}:{}),visible,enqueue:enqueueWorldDepth});
+   enqueueRoomThings(registry,dark?.plan??space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now:0,night,...(fade?{people:()=>crowd}:{}),visible,enqueue:enqueueWorldDepth});
+   // The tables on which quests lay their things out.
+   for(const {id,tileX,tileY} of space.surfaces??[]){const x=tileX*16+8,y=(tileY+1)*16;enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'surface:'+id,draw:()=>{const table=()=>drawOverworldPoiDecoration(ctx,art,'marlow_tent_table',x,y,left,top,scale);if(settings.lit)lighting.drawReceiver(ctx,x,y,0,'south',table);else table();}});}
    crowd.forEach(({x,y},index)=>enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'player:'+index,draw:()=>drawOverworldAvatar(ctx,art,x,y,'down',false,0,left,top,scale,null)}));
    sortGameplayWorldDepthItems(worldDepthItems);for(const item of worldDepthItems)item.draw();
    if(settings.lit)shineLightFields(ctx,lights,left,top,scale);

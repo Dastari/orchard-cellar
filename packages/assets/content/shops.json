@@ -747,6 +747,15 @@
       },
       {
         "item": "item:garden_plans"
+      },
+      {
+        "item": "item:tent_plans"
+      },
+      {
+        "item": "item:farm_kitchen_plans"
+      },
+      {
+        "item": "item:shore_hut_plans"
       }
     ],
     "currency": {

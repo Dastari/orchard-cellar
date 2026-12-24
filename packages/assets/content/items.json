@@ -4250,6 +4250,53 @@
     }
   },
   {
+    "id": "item:farm_kitchen_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: A Farmhouse Kitchen",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_farm_bed",
+              "recipe:furniture_farm_chair",
+              "recipe:furniture_farm_chair_up",
+              "recipe:furniture_farm_churns",
+              "recipe:furniture_farm_counter",
+              "recipe:furniture_farm_cupboard",
+              "recipe:furniture_farm_dining_table",
+              "recipe:furniture_farm_hearth",
+              "recipe:furniture_farm_nightstand",
+              "recipe:furniture_farm_pegs",
+              "recipe:furniture_farm_sink",
+              "recipe:furniture_farm_window"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:feather",
     "kind": "item",
     "schemaVersion": 1,
@@ -5309,6 +5356,466 @@
     "economy": {
       "buy": null,
       "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_camp_barrel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Handles",
+    "icon": {
+      "asset": "prop_home_camp_barrel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_camp_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Camp Bed",
+    "icon": {
+      "asset": "prop_home_camp_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 46
+    }
+  },
+  {
+    "id": "item:furniture_camp_bookshelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crates of Books",
+    "icon": {
+      "asset": "prop_home_camp_bookshelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_camp_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Folding Chair",
+    "icon": {
+      "asset": "prop_home_camp_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_camp_cupboard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Travelling Trunk",
+    "icon": {
+      "asset": "prop_home_camp_cupboard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_camp_dining_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trader's Table",
+    "icon": {
+      "asset": "prop_home_camp_dining_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_camp_goods",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crates of Goods",
+    "icon": {
+      "asset": "prop_home_camp_goods"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    }
+  },
+  {
+    "id": "item:furniture_camp_pole",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tent Pole with Lantern",
+    "icon": {
+      "asset": "prop_home_camp_pole"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 183
+    }
+  },
+  {
+    "id": "item:furniture_camp_tool_line",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tools on a Line",
+    "icon": {
+      "asset": "prop_home_camp_tool_line"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 33
+    }
+  },
+  {
+    "id": "item:furniture_camp_tool_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rack of Tools",
+    "icon": {
+      "asset": "prop_home_camp_tool_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_camp_writing_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Folding Desk",
+    "icon": {
+      "asset": "prop_home_camp_writing_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_farm_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed with a Patchwork Quilt",
+    "icon": {
+      "asset": "prop_home_farm_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 37
+    }
+  },
+  {
+    "id": "item:furniture_farm_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Chair",
+    "icon": {
+      "asset": "prop_home_farm_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_farm_chair_up",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Chair (Facing Away)",
+    "icon": {
+      "asset": "prop_home_farm_chair_up"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_farm_churns",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Milk Churns",
+    "icon": {
+      "asset": "prop_home_farm_churns"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:furniture_farm_counter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Worktop",
+    "icon": {
+      "asset": "prop_home_farm_counter"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_farm_cupboard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Linen Cupboard",
+    "icon": {
+      "asset": "prop_home_farm_cupboard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 27
+    }
+  },
+  {
+    "id": "item:furniture_farm_dining_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Table",
+    "icon": {
+      "asset": "prop_home_farm_dining_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_farm_hearth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Hearth",
+    "icon": {
+      "asset": "prop_home_farm_hearth"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 74
+    }
+  },
+  {
+    "id": "item:furniture_farm_nightstand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Night Table",
+    "icon": {
+      "asset": "prop_home_farm_nightstand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_farm_pegs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pegs with a Hat and an Apron",
+    "icon": {
+      "asset": "prop_home_farm_pegs"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_farm_sink",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Sink",
+    "icon": {
+      "asset": "prop_home_farm_sink"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_farm_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farmhouse Window",
+    "icon": {
+      "asset": "prop_home_farm_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
     }
   },
   {
@@ -10126,6 +10633,226 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:furniture_shore_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fisher's Bunk",
+    "icon": {
+      "asset": "prop_home_shore_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_shore_cupboard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fisher's Locker",
+    "icon": {
+      "asset": "prop_home_shore_cupboard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_shore_dining_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Table with a Chart",
+    "icon": {
+      "asset": "prop_home_shore_dining_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_shore_fish",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Smoked Fish on a Line",
+    "icon": {
+      "asset": "prop_home_shore_fish"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_shore_net",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Net on the Wall",
+    "icon": {
+      "asset": "prop_home_shore_net"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_shore_oilskin",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oilskin on a Peg",
+    "icon": {
+      "asset": "prop_home_shore_oilskin"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 46
+    }
+  },
+  {
+    "id": "item:furniture_shore_pots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crab Pots",
+    "icon": {
+      "asset": "prop_home_shore_pots"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:furniture_shore_rods",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stand with Fishing Rods",
+    "icon": {
+      "asset": "prop_home_shore_rods"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_shore_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Keg Stool",
+    "icon": {
+      "asset": "prop_home_shore_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_shore_stove",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Iron Stove",
+    "icon": {
+      "asset": "prop_home_shore_stove"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 39
+    }
+  },
+  {
+    "id": "item:furniture_shore_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Window",
+    "icon": {
+      "asset": "prop_home_shore_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
   },
   {
     "id": "item:furniture_tower_arch_desk",
@@ -25496,6 +26223,52 @@
     }
   },
   {
+    "id": "item:shore_hut_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: A Hut by the Water",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 400,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_shore_bed",
+              "recipe:furniture_shore_cupboard",
+              "recipe:furniture_shore_dining_table",
+              "recipe:furniture_shore_fish",
+              "recipe:furniture_shore_net",
+              "recipe:furniture_shore_oilskin",
+              "recipe:furniture_shore_pots",
+              "recipe:furniture_shore_rods",
+              "recipe:furniture_shore_stool",
+              "recipe:furniture_shore_stove",
+              "recipe:furniture_shore_window"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:short_cape",
     "kind": "item",
     "schemaVersion": 1,
@@ -27456,6 +28229,52 @@
       "slot": "hand",
       "avatarAction": "swing_sword"
     }
+  },
+  {
+    "id": "item:tent_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Inside a Tent",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 400,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_camp_barrel",
+              "recipe:furniture_camp_bed",
+              "recipe:furniture_camp_bookshelf",
+              "recipe:furniture_camp_chair",
+              "recipe:furniture_camp_cupboard",
+              "recipe:furniture_camp_dining_table",
+              "recipe:furniture_camp_goods",
+              "recipe:furniture_camp_pole",
+              "recipe:furniture_camp_tool_line",
+              "recipe:furniture_camp_tool_rack",
+              "recipe:furniture_camp_writing_table"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:thunderhead_book",

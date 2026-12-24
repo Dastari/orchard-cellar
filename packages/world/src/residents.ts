@@ -70,7 +70,7 @@ function buildRoster(registry: ContentRegistry) {
     if (actor.spawnPolicy === 'dynamic' || seen.has(id)) return [];
     seen.add(id);
     const role = actor.id.replace(/^npc:(willow_)?/, '');
-    const rental = rentedHomes.some(([definition]) => definition === actor.id);
+    const rental = !actor.day?.bed && rentedHomes.some(([definition]) => definition === actor.id);
     const fire = runtimeLandmarkCampfirePlans(registry).find((f) => f.automation?.actor === actor.id);
     const { from: start, to: end, rest } = workHours(registry, actor);
     // Beside the fire: a person in front of it would hide the flames from everybody who looks at them.
@@ -93,7 +93,7 @@ function buildRoster(registry: ContentRegistry) {
             id: assignment.interior.spaceId + '/' + assignment.bed.id,
             ...doors,
             ...(within ? { within } : {}),
-            ...(rental || overWater ? { ferry } : {}),
+            ...(rental || overWater ? { ferry } : street && ferry ? { passage: ferry } : {}),
             ...(post.spaceId && post.spaceId !== assignment.interior.spaceId
               ? { duty: islandDoors(registry, post.spaceId) }
               : {}),
@@ -560,7 +560,8 @@ export function residentStep(
     a.thought = 'I cannot get through the door.';
     return stop('blocked');
   }
-  const ferryNet = home.ferry !== undefined ? home.ferry : hooks.ferry;
+  // Home and work can lie on one side while they are still on the other, after a move. Then the ferry takes them home, once.
+  const ferryNet = home.ferry !== undefined ? home.ferry : hooks.ferry ?? home.passage;
   const ferry = ferryNet && crossing(ferryNet, npc, doorLeg?.from ?? goal);
   const portal = ferry || doorLeg;
   if (!portal && npc.spaceId !== goal.spaceId) return stop('blocked');

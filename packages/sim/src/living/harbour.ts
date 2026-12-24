@@ -3,6 +3,7 @@ import type { ContentRegistry } from '../content/registry.js';
 import { runtimeLandmarkCampfirePlans } from '../campfire.js';
 import { HEARTH_ISLANDS } from '../hearth-archipelago.js';
 import { activeHearthInteriors } from '../hearth-interiors.js';
+import { roomPlanHomes } from './room-homes.js';
 
 // Native furniture anchors (bed x/y, personal storage x/y). Duty posts remain NPC homes.
 export const harbourHomes = [
@@ -43,7 +44,8 @@ export function workHours(registry: ContentRegistry, actor: NpcContentDefinition
 }
 
 // Full definition IDs for tenants whose duty posts are outside Willowharbour.
-// Each rents a cottage of their own, or a private wing behind a two-way business door.
+// Each can rent a cottage of their own, or a private wing behind a two-way business door. Whoever has a bed by their own
+// data sleeps there and not over the water; the rented rooms stay for guests.
 export const rentedHomes = [
   ['npc:farmer_bob', 'river-cottage', [22, 13, 19, 12]],
   ['npc:fisherman_fin', 'river-hut', [9, 13, 11, 12]],
@@ -101,7 +103,7 @@ export const livesHere = (actor: NpcContentDefinition) =>
 // `others` have a bed by their own data and no part in that economy. A bed of someone's own data
 // goes before the bed the village keeps for them; if it is gone, the village's bed counts again.
 export function villageHousing(registry: ContentRegistry) {
-  const interiors = activeHearthInteriors(registry);
+  const interiors = [...activeHearthInteriors(registry), ...roomPlanHomes(registry)];
   const owners = new Map<string, string>();
   const beds = new Map<string, string>();
   const own = (actor: NpcContentDefinition) => {
