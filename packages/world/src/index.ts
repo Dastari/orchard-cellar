@@ -1,5 +1,5 @@
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
-import { EDITOR_CAMP, developerModeEnabled } from '../../sim/src/developer-mode.js';
+import { DEVELOPER_MAP_PUBLISHING, EDITOR_CAMP, developerModeEnabled } from '../../sim/src/developer-mode.js';
 import { STROKES_AT_ONCE, createWorks, footprint, groundAt, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
@@ -11161,6 +11161,82 @@ export const stageTown = spacetimedb.reducer(
   }),
 );
 
+function editorEnabled(ctx: WorldReducerContext): boolean {
+  return developerModeEnabled(ctx.db.space_admin_flag.spaceId.find(TOPSIDE_SPACE_ID)?.flagsJson);
+}
+
+// Studio connections have their own grants. Recheck the world switch and admin
+// membership for an editing character even if a request was already in flight.
+function requireCurrentEditor(ctx: WorldReducerContext, mapWrite = false): void {
+  const notice = ctx.connectionId && ctx.db.connection_notice.connectionId.find(ctx.connectionId);
+  if (notice?.kind !== CAMP_NOTICE || !notice.body.startsWith(EDITOR_CAMP)) return;
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  if (!editorEnabled(ctx)) throw new SenderError('developer_mode_disabled');
+  if (mapWrite && !DEVELOPER_MAP_PUBLISHING) throw new SenderError('developer_map_publishing_paused');
+}
+
+export const setDeveloperMode = spacetimedb.reducer({ enabled: t.bool() }, accountOnly((ctx, { enabled }) => {
+  const member = ctx.db.membership.identity.find(accountOf(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, member);
+  if (!canSwitchDeveloperMode(member)) throw new SenderError('owner_required');
+  const table = ctx.db.space_admin_flag, current = table.spaceId.find(TOPSIDE_SPACE_ID);
+  const flagsJson = developerFlags(current?.flagsJson, enabled);
+  if (flagsJson === null) return;
+  const row = { spaceId: TOPSIDE_SPACE_ID, flagsJson, updatedBy: ctx.sender, updatedAt: ctx.timestamp };
+  if (current === null) table.insert(row); else table.spaceId.update(row);
+  ctx.db.world_admin_audit.insert({
+    id: 0n, actor: ctx.sender, action: 'set_developer_mode', value: String(enabled),
+    occurredAt: ctx.timestamp, occurredAtMicros: ctx.timestamp.microsSinceUnixEpoch,
+    targetKey: 'space:0', payload: developerAudit(enabled, ctx.timestamp.microsSinceUnixEpoch),
+  });
+}));
+
+export const beginDeveloperMode = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'narrative'));
+export const beginDeveloperMap = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'map'));
+
+function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void {
+  if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
+  const member = ctx.db.membership.identity.find(accountOf(ctx.sender));
+  requireWorldOwner(ctx.senderAuth.jwt, member);
+  requireStudioScope(ctx, tool);
+  const id = ctx.connectionId, notice = ctx.db.connection_notice.connectionId.find(id);
+  const leases = [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)];
+  if (notice?.kind !== 'motd') throw new SenderError('developer_mode_busy');
+  const position = ctx.db.player_position.identity.find(ctx.sender), policy = liveIslandCombatPolicy(ctx);
+  const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+  requireCombatActionReady(ctx, ctx.sender, tick);
+  const refusal = developerRefusal({
+    tool, enabled: editorEnabled(ctx), member, scopes: scopesFor(ctx),
+    soleConnection: leases.length === 1 && leases[0]!.connectionId.isEqual(id),
+    space: position?.spaceId, peaceful: !!position && !!policy && !outdoorHostileSegment(policy, position, position),
+    inDelve: !!rogueRunForIdentity(ctx, ctx.sender), mounted: !!mountedNpcFor(ctx, ctx.sender),
+    busy: !!(tradeForPlayer(ctx, ctx.sender) || ctx.db.player_jump_state.identity.find(ctx.sender)
+      || ctx.db.inventory_cursor.identity.find(ctx.sender)),
+  });
+  if (refusal) throw new SenderError(refusal);
+  const protocol = ctx.db.inventory_protocol.connectionId.find(id);
+  settleLeavingCharacter(ctx, id);
+  if (protocol) ctx.db.inventory_protocol.insert(protocol);
+  flushPlayerStatisticTime(ctx, ctx.sender, tick, true);
+  ctx.db.connection_presence_v2.connectionId.delete(id);
+  takeCharacterOutOfWorld(ctx, ctx.sender, tick, false);
+  // A camp connection can still edit. Its heartbeat cannot put a body back in the world.
+  ctx.db.connection_notice.connectionId.update({ ...notice, kind: CAMP_NOTICE, body: EDITOR_CAMP + ctx.sender.toHexString(), issuedAt: ctx.timestamp });
+}
+
+export const endDeveloperMode = spacetimedb.reducer({}, ctx => {
+  if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
+  // Losing the right to edit must not prevent returning to play.
+  const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  if (notice?.kind !== CAMP_NOTICE || !mayReturnFromEditor(notice.body, ctx.sender.toHexString(),
+    [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)].length > 0,
+    ctx.db.account_character.identity.find(ctx.sender)?.deletedAt !== undefined))
+    throw new SenderError('developer_mode_session_changed');
+  ctx.db.connection_notice.connectionId.update({ ...notice, kind: 'motd', body: ctx.db.world_motd.id.find(0)?.body ?? '', issuedAt: ctx.timestamp });
+  enterWorld(ctx, { ...leaseConnection(ctx), firstLiveConnection: false });
+});
+
 /** The words of quests for somebody who may write them. Players are only ever sent what they are being told. */
 export const readQuestLetters = spacetimedb.procedure(
   { seals: t.array(t.string()) }, t.array(quest_letters.rowType), (ctx, { seals }) => ctx.withTx(tx => {
@@ -17972,19 +18048,19 @@ export const listLiveMapChunkHistory = spacetimedb.procedure({ afterId: t.u64(),
 /** What stands on the island and somebody would miss, from every table, also those that nobody may subscribe to: places and names of
  * things, never whose they are. Studio looks at it while somebody paints; `publishLiveMapWithChunks` refuses by the same rule. */
 export const thingsOnTheIsland = spacetimedb.procedure({}, t.string(), ctx => ctx.withTx(tx => {
-  requireLiveMapPublisher(tx);
+  requireLiveMapPublisher(tx, 'read');
   return JSON.stringify(readThingsOnTheIsland(tx.db, contentRegistry(tx)));
 }));
 
 /** The maps that were live before, newest first: metadata only (`previousMaps`). */
 export const previousLiveMaps = spacetimedb.procedure({ limit: t.u32() }, t.string(), (ctx, { limit }) => ctx.withTx(tx => {
-  requireLiveMapPublisher(tx);
+  requireLiveMapPublisher(tx, 'read');
   return JSON.stringify(previousMaps(tx.db, contentRegistry(tx).contentHash, limit));
 }));
 
 /** One of them as a document, to compare with, or to lay out again when pictures or content have changed since. */
 export const previousLiveMapDocument = spacetimedb.procedure({ revisionId: t.u64() }, t.string(), (ctx, { revisionId }) => ctx.withTx(tx => {
-  requireLiveMapPublisher(tx);
+  requireLiveMapPublisher(tx, 'read');
   const row = tx.db.live_map_revision.id.find(revisionId);
   if (row === null || row.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
   return liveMapRevisionDocument(tx, row);
@@ -19281,8 +19357,8 @@ export const publishLiveMapDocument = spacetimedb.reducer(
 );
 
 /** Map publishers: the Studio map scope with an explicit map grant, or the world owner (admins). */
-function requireLiveMapPublisher(ctx: WorldReducerContext): void {
-  requireCurrentEditor(ctx);
+function requireLiveMapPublisher(ctx: WorldReducerContext, purpose: 'write' | 'read' = 'write'): void {
+  requireCurrentEditor(ctx, purpose === 'write');
   requireStudioScope(ctx, 'map');
   const mapGrant = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:map`);
   if (mapGrant === null || mapGrant.revokedAt !== undefined) {
@@ -28936,6 +29012,7 @@ export const stageTerrainPictures = spacetimedb.reducer({ pictures: t.array(t.ar
   keepTerrainPictures(ctx, pictures);
 }));
 export const publishWorldChunkShadow = spacetimedb.reducer({ manifestJson: t.string(), mapId: t.string(), contentHash: t.string(), expectedRevision: t.u32() }, accountOnly((ctx, input) => {
+  requireCurrentEditor(ctx, true);
   requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   commitWorldChunkShadow(ctx, input);
 }));
@@ -29006,81 +29083,6 @@ function islandBeforePublication(ctx: WorldReducerContext): LiveIslandCollisionR
 function requireIslandHarmsNobody(ctx: WorldReducerContext, before: LiveIslandCollisionRuntime | null, after: LiveIslandCollisionRuntime): void {
   if (before !== null) requireNobodyHarmed(before, after, ctx.db, contentRegistry(ctx), message => new SenderError(message));
 }
-
-function editorEnabled(ctx: WorldReducerContext): boolean {
-  return developerModeEnabled(ctx.db.space_admin_flag.spaceId.find(TOPSIDE_SPACE_ID)?.flagsJson);
-}
-
-// Studio connections have their own grants. Recheck the world switch and admin
-// membership for an editing character even if a request was already in flight.
-function requireCurrentEditor(ctx: WorldReducerContext): void {
-  const notice = ctx.connectionId && ctx.db.connection_notice.connectionId.find(ctx.connectionId);
-  if (notice?.kind !== CAMP_NOTICE || !notice.body.startsWith(EDITOR_CAMP)) return;
-  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  if (!editorEnabled(ctx)) throw new SenderError('developer_mode_disabled');
-}
-
-export const setDeveloperMode = spacetimedb.reducer({ enabled: t.bool() }, accountOnly((ctx, { enabled }) => {
-  const member = ctx.db.membership.identity.find(accountOf(ctx.sender));
-  requireAuthorizedSender(ctx.senderAuth.jwt, member);
-  if (!canSwitchDeveloperMode(member)) throw new SenderError('owner_required');
-  const table = ctx.db.space_admin_flag, current = table.spaceId.find(TOPSIDE_SPACE_ID);
-  const flagsJson = developerFlags(current?.flagsJson, enabled);
-  if (flagsJson === null) return;
-  const row = { spaceId: TOPSIDE_SPACE_ID, flagsJson, updatedBy: ctx.sender, updatedAt: ctx.timestamp };
-  if (current === null) table.insert(row); else table.spaceId.update(row);
-  ctx.db.world_admin_audit.insert({
-    id: 0n, actor: ctx.sender, action: 'set_developer_mode', value: String(enabled),
-    occurredAt: ctx.timestamp, occurredAtMicros: ctx.timestamp.microsSinceUnixEpoch,
-    targetKey: 'space:0', payload: developerAudit(enabled, ctx.timestamp.microsSinceUnixEpoch),
-  });
-}));
-
-export const beginDeveloperMode = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'narrative'));
-export const beginDeveloperMap = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'map'));
-
-function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void {
-  if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
-  const member = ctx.db.membership.identity.find(accountOf(ctx.sender));
-  requireWorldOwner(ctx.senderAuth.jwt, member);
-  requireStudioScope(ctx, tool);
-  const id = ctx.connectionId, notice = ctx.db.connection_notice.connectionId.find(id);
-  const leases = [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)];
-  if (notice?.kind !== 'motd') throw new SenderError('developer_mode_busy');
-  const position = ctx.db.player_position.identity.find(ctx.sender), policy = liveIslandCombatPolicy(ctx);
-  const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
-  requireCombatActionReady(ctx, ctx.sender, tick);
-  const refusal = developerRefusal({
-    tool, enabled: editorEnabled(ctx), member, scopes: scopesFor(ctx),
-    soleConnection: leases.length === 1 && leases[0]!.connectionId.isEqual(id),
-    space: position?.spaceId, peaceful: !!position && !!policy && !outdoorHostileSegment(policy, position, position),
-    inDelve: !!rogueRunForIdentity(ctx, ctx.sender), mounted: !!mountedNpcFor(ctx, ctx.sender),
-    busy: !!(tradeForPlayer(ctx, ctx.sender) || ctx.db.player_jump_state.identity.find(ctx.sender)
-      || ctx.db.inventory_cursor.identity.find(ctx.sender)),
-  });
-  if (refusal) throw new SenderError(refusal);
-  const protocol = ctx.db.inventory_protocol.connectionId.find(id);
-  settleLeavingCharacter(ctx, id);
-  if (protocol) ctx.db.inventory_protocol.insert(protocol);
-  flushPlayerStatisticTime(ctx, ctx.sender, tick, true);
-  ctx.db.connection_presence_v2.connectionId.delete(id);
-  takeCharacterOutOfWorld(ctx, ctx.sender, tick, false);
-  // A camp connection can still edit. Its heartbeat cannot put a body back in the world.
-  ctx.db.connection_notice.connectionId.update({ ...notice, kind: CAMP_NOTICE, body: EDITOR_CAMP + ctx.sender.toHexString(), issuedAt: ctx.timestamp });
-}
-
-export const endDeveloperMode = spacetimedb.reducer({}, ctx => {
-  if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
-  // Losing the right to edit must not prevent returning to play.
-  const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
-  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  if (notice?.kind !== CAMP_NOTICE || !mayReturnFromEditor(notice.body, ctx.sender.toHexString(),
-    [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)].length > 0,
-    ctx.db.account_character.identity.find(ctx.sender)?.deletedAt !== undefined))
-    throw new SenderError('developer_mode_session_changed');
-  ctx.db.connection_notice.connectionId.update({ ...notice, kind: 'motd', body: ctx.db.world_motd.id.find(0)?.body ?? '', issuedAt: ctx.timestamp });
-  enterWorld(ctx, { ...leaseConnection(ctx), firstLiveConnection: false });
-});
 
 /** Static-world S2a: owner-or-admin chunkAuthority switch (off | shadow | on),
  * stored in the public space 0 space_admin_flag row. Idempotent: setting the

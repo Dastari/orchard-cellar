@@ -31,7 +31,7 @@ function reducer(name:string,owner:()=>void,extra:Record<string,unknown>={},help
  const t={array:()=>null,u8:()=>null,string:()=>null,u32:()=>null,u64:()=>null,i32:()=>null};
  const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
   contentRegistry:()=>({contentHash:'content-1'}),TOPSIDE_SPACE_ID:0,LIVE_ISLAND_MAP_ID:'live-island',SenderError,withShadowPublicationRefusals:refusals(),
-  requireLiveMapPublisher:owner,planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),
+  requireCurrentEditor:()=>{},requireLiveMapPublisher:owner,planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),
   publishedTerrainPictures:()=>({look:()=>undefined,commit:()=>undefined}),...extra};
  const handler=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown,args:unknown)=>unknown;
  return ((ctx:unknown,args:unknown)=>handler(withChunkStage(ctx),args)) as (ctx:unknown,args:unknown)=>void;

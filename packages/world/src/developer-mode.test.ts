@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { developerModeEnabled, EDITOR_CAMP } from '../../sim/src/developer-mode.js';
+import { DEVELOPER_MAP_PUBLISHING, developerModeEnabled, EDITOR_CAMP } from '../../sim/src/developer-mode.js';
 import { requireContentScopes, resolveStudioScopes } from '../../sim/src/studio-scopes.js';
 import { preserveOwnerOnlySpaceFlags, withoutOwnerOnlySpaceFlags } from './chunk-authority-setting.js';
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
@@ -117,6 +117,23 @@ describe('world switch and protected operations', () => {
     }
     expect(text.slice(text.indexOf('function commitContentPublication('), text.indexOf('ctx.db.content_head.packId.update(nextHead)')))
       .toContain('requireContentScopes(scopesFor(ctx)');
+  });
+
+  it('holds game map publication and restore while permitting inspection and ordinary Studio writes', () => {
+    const notice = { kind: 'camp', body: EDITOR_CAMP + 'a' };
+    const ctx = { connectionId: 'visit', senderAuth: {}, sender: { toHexString: () => 'a' }, db: {
+      connection_notice: { connectionId: { find: () => notice } }, membership: { identity: { find: () => member } },
+      studio_scope_grant: { id: { find: () => null } },
+    } };
+    const requireWorldOwner = vi.fn();
+    const check = handler('requireCurrentEditor', { EDITOR_CAMP, CAMP_NOTICE: 'camp', requireWorldOwner,
+      editorEnabled: () => true, DEVELOPER_MAP_PUBLISHING });
+    const map = handler('requireLiveMapPublisher', { requireCurrentEditor: check, requireStudioScope: vi.fn(), requireWorldOwner });
+    expect(() => map(ctx)).toThrow('developer_map_publishing_paused');
+    expect(() => map(ctx, 'read')).not.toThrow();
+    expect(() => check(ctx)).not.toThrow();
+    notice.kind = 'motd';
+    expect(() => map(ctx)).not.toThrow();
   });
 
   it('stops active editors on switch-off and permits returning without editing rights', () => {
