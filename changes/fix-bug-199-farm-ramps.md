@@ -1,1 +1,0 @@
-- Preserved natural island ramps and side trails (look and length) on farms instead of turning them into plain stairs (BUG-199).

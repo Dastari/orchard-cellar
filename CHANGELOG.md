@@ -56,6 +56,9 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 
 ### Mended
 
+- You climb the ladder of a cellar also when you stand right against its wall.
+- Farms keep the natural ramps and side trails of the island instead of plain stairs.
+- Press E before the closed door in the cellar of the mage tower and you read that it is shut.
 - E opens the door, calls the ferry or talks to the person in front of you, also when another player stands beside it, instead of offering a trade.
 - The first change to Dynamic lighting no longer makes the picture stand still for a moment.
 - Shadows of things lying on the ground stay dark in the light of a lamp.
