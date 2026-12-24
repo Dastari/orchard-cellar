@@ -70,7 +70,7 @@ import { LANES, RELEASE_STEPS } from '../release-map/steps.js';
 import { heroNews, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
-const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
+const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000, LOOKS_BEFORE_MAKING = 8;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks';
@@ -310,7 +310,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     };
     const { refused } = await rows(); if (refused.length > 0) say(`only the owner of the database can read these, so they are not checked: ${refused.join(', ')}`);
     await make();
-    let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, checked = '', checks = 0;
+    let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, looks = 0, checked = '', checks = 0;
     const again = async () => { await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = ''; };
     for (let attempt = 1; ; attempt++) {
       const { tables } = await rows(), key = places.map(one => thingsKey(tables, one)).join('\n\n');
@@ -326,7 +326,9 @@ export async function main(argv: readonly string[]): Promise<void> {
       const boats = (await solid.boats(tables)).map(boatLine), still = walkersOn({ player_position: tables.player_position ?? [], world_npc: (tables.world_npc ?? []).filter(row => !isWildAnimal(row)) }, solid.shut);
       // The map from before gives a boat no more than it had; it stays where it is, and nothing of it is lost.
       if (undo && boats.length > 0) say(`with the old ground these boats are worse off: ${boats.join(', ')}`);
-      if (!undo && made <= 3 && boats.length + still.length > 0) { say(`making the map again around ${[...still, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
+      // A person on the way or a horse that grazes is gone long before a new map is made, which takes minutes and leaves a gap where they stood. Only who stays there gets one.
+      if (!undo && made <= 3 && boats.length === 0 && still.length > 0 && looks < LOOKS_BEFORE_MAKING) { looks++; say(`where something solid comes stands ${still.slice(0, 5).join(', ')}; looking again in ${WAIT_MS / 1000} s`); await sleep(WAIT_MS); attempt--; continue; }
+      if (!undo && made <= 3 && boats.length + still.length > 0) { looks = 0; say(`making the map again around ${[...still, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
       const standing = [...walkersOn(tables, solid.shut, solid.deep), ...(undo ? [] : boats)];
       if (standing.length > 0) { const why = `where something solid comes stands ${standing.slice(0, 5).join(', ')}`; if (mode === 'dry-run') { say(`would wait: ${why}`); break; } await wait(attempt, why); continue; }
       if (mode === 'dry-run') break;
