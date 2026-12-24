@@ -37,7 +37,7 @@ describe('Studio map head from chunks (static world S7b-4)', () => {
     const read = async (head: { contentHash: string }) => fixture.blobs.get(head.contentHash)!;
     expect((await loadChunkMapHead('live-island', fixture.manifestJson, read)).painted).toEqual([]);
     const manifest = JSON.parse(fixture.manifestJson) as { chunks: { cx: number; contentHash: string; byteLength: number }[] }, second = manifest.chunks.find(({ cx }) => cx === 1)!;
-    const { contentHash: _, ...chunk } = decodeWorldChunk(fixture.blobs.get(second.contentHash)!), bytes = encodeWorldChunk({ ...chunk, records: [{ kind: 'decoration', ordinal: 0, tileX: 70, tileY: 3, value: flower }, picture('sea', 4), picture('land', 5), picture('wood', 6)] });
+    const chunk = decodeWorldChunk(fixture.blobs.get(second.contentHash)!), bytes = encodeWorldChunk({ ...chunk, records: [{ kind: 'decoration', ordinal: 0, tileX: 70, tileY: 3, value: flower }, picture('sea', 4), picture('land', 5), picture('wood', 6)] });
     second.contentHash = decodeWorldChunk(bytes).contentHash; second.byteLength = bytes.byteLength; fixture.blobs.set(second.contentHash, bytes);
     expect((await loadChunkMapHead('live-island', canonicalChunkJson(manifest as never), read)).painted).toEqual(['ground', 'sea']);
     expect((await loadChunkMapHead('live-island', canonicalChunkJson(manifest as never), read)).plants).toEqual([flower]);
