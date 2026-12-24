@@ -47,3 +47,11 @@ it('shows the marks only with a compass: near ones at their place, far ones at t
 it('folds to the name and the moon', () => {
   const f = shown(rich, 'closed'); f.draw(); expect(f.map.rect.height).toBe(26); expect(f.map.rect.x + f.map.rect.width).toBe(296); expect(f.land).not.toHaveBeenCalled();
 });
+it('has no line and no words for a land without a name', () => {
+  const nameless = { ...rich, zone: '' };
+  for (const size of ['full', 'small'] as const) {
+    const r = { x: 0, y: 0, ...uiRoundMapSize(size, nameless) }, { name, people } = uiRoundMapPlaces(size, r, nameless);
+    expect(r.height).toBe(uiRoundMapSize(size, rich).height - 11); expect(name).toBeNull(); expect(people!.y + people!.height).toBeLessThanOrEqual(r.height);
+  }
+  const f = shown(nameless, 'closed'); f.draw(); expect(f.map.rect.width).toBe(26);
+});

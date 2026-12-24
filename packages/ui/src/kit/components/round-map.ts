@@ -17,7 +17,7 @@ export type UiRoundMapSign = 'quest' | 'home' | 'door';
 /** Something the compass points at. `x` and `y` are tiles from the player, east and south. */
 export interface UiRoundMapMark { readonly sign: UiRoundMapSign; readonly x: number; readonly y: number }
 export interface UiRoundMapModel {
-  readonly zone: string; /** A warning about the place, in a word. */ readonly warning?: string;
+  /** Empty where the land has no name. */ readonly zone: string; /** A warning about the place, in a word. */ readonly warning?: string;
   readonly moon: boolean; readonly watch?: { readonly time: string; /** Season and day. */ readonly date: string }; readonly online?: number;
   readonly compass: boolean; readonly fieldMap: boolean; readonly marks?: readonly UiRoundMapMark[];
   /** Logical pixels to a tile. */ readonly tile: number; readonly zoomIn: boolean; readonly zoomOut: boolean;
@@ -36,16 +36,18 @@ function linesOf(model: UiRoundMapModel, full: boolean): readonly (readonly Piec
   const people: Piece[] = model.online === undefined ? [] : [{ words: String(model.online), ink: CREAM, people: true }];
   return [warning, ...(full ? [[...watch, ...people]] : [watch, people])].filter(line => line.length > 0);
 }
+/** The rows the name takes: none where the land has no name. */
+const nameRows = (model: UiRoundMapModel): number => model.zone ? 1 : 0;
 const pieceWidth = (piece: Piece): number => measurePixelText(piece.words) + (piece.people ? 9 : 0);
 const lineWidth = (line: readonly Piece[]): number => line.reduce((sum, piece) => sum + pieceWidth(piece) + GAP, -GAP);
 const nameWidth = (name: string, room: number): number => { const bold = measurePixelText(name, 1, 'bold'); return bold <= room ? bold : measurePixelText(fitPixelText(name, room, 1, 'body')); };
 
 export function uiRoundMapSize(size: UiRoundMapSize, model: UiRoundMapModel): { readonly width: number; readonly height: number } {
-  if (size === 'closed') return { width: UI_ROUND_MAP_CLOSED + NAME_REACH + measurePixelText(model.zone, 1, 'bold') + 2, height: UI_ROUND_MAP_CLOSED };
-  const { width, radius } = SHAPES[size]; return { width, height: Math.ceil(TOP + radius * 2 + 3 + LINE * (1 + linesOf(model, size === 'full').length)) };
+  if (size === 'closed') return { width: UI_ROUND_MAP_CLOSED + (model.zone ? NAME_REACH + measurePixelText(model.zone, 1, 'bold') + 2 : 0), height: UI_ROUND_MAP_CLOSED };
+  const { width, radius } = SHAPES[size]; return { width, height: Math.ceil(TOP + radius * 2 + 3 + LINE * (nameRows(model) + linesOf(model, size === 'full').length)) };
 }
 export interface UiRoundMapPlaces {
-  readonly cx: number; readonly cy: number; readonly radius: number; readonly hole: number; readonly glass: UiRect; readonly name: UiRect;
+  readonly cx: number; readonly cy: number; readonly radius: number; readonly hole: number; readonly glass: UiRect; readonly name: UiRect | null;
   readonly moon: UiRect; readonly open: UiRect | null; readonly out: UiRect | null; readonly in: UiRect | null; readonly people: UiRect | null;
 }
 /** Where everything sits round the glass, by the hours of a clock: moon at ten, large map at two, zoom at eight and four. */
@@ -54,9 +56,9 @@ export function uiRoundMapPlaces(size: Exclude<UiRoundMapSize, 'closed'>, r: UiR
   const at = (x: number, y: number, side: number): UiRect => ({ x: cx + Math.round(x * radius) - side / 2, y: cy + Math.round(y * radius) - side / 2, width: side, height: side });
   const lines = linesOf(model, full), row = lines.findIndex(line => line.some(piece => piece.people)), line = lines[row], wide = nameWidth(model.zone, r.width), map = model.fieldMap;
   const people = line ? Math.round(cx + lineWidth(line) / 2) - pieceWidth(line.at(-1)!) : 0;
-  return { cx, cy, radius, hole, glass: { x: cx - hole, y: cy - hole, width: hole * 2, height: hole * 2 }, name: { x: Math.floor(cx - wide / 2) - 2, y: foot - 1, width: Math.ceil(wide) + 4, height: LINE + 1 },
+  return { cx, cy, radius, hole, glass: { x: cx - hole, y: cy - hole, width: hole * 2, height: hole * 2 }, name: model.zone ? { x: Math.floor(cx - wide / 2) - 2, y: foot - 1, width: Math.ceil(wide) + 4, height: LINE + 1 } : null,
     moon: at(-.87, -.52, full ? 24 : 18), open: map ? at(.87, -.52, full ? 22 : 18) : null, out: map && full ? at(-.94, .36, 17) : null, in: map && full ? at(.94, .36, 17) : null,
-    people: line ? { x: people - 3, y: foot + LINE * (row + 1) - 2, width: pieceWidth(line.at(-1)!) + 6, height: LINE + 2 } : null };
+    people: line ? { x: people - 3, y: foot + LINE * (row + nameRows(model)) - 2, width: pieceWidth(line.at(-1)!) + 6, height: LINE + 2 } : null };
 }
 
 const INK = '#120810', RIM = '#9a6434', LIGHT = '#f0bd70', FACE = '#2a191c';
@@ -123,7 +125,7 @@ function paintOverLand(context: CanvasRenderingContext2D, art: UiKitArt, size: E
   // The land never turns, so the letter is no more than an ornament.
   if (model.compass) { paintUiUnitWords(context, art, 'N', cx - measurePixelText('N') / 2 + .25, cy - radius - 1.5, 9, { color: '#f0c890' }); paintMarks(context, size, places, model); }
   const wide = nameWidth(model.zone, r.width), foot = cy + radius + 3; paintUiUnitWords(context, art, model.zone, Math.round((cx - wide / 2) * 2) / 2, foot, r.width, { font: 'bold', color: '#fff0d2' });
-  linesOf(model, full).forEach((line, row) => { let x = Math.round((cx - lineWidth(line) / 2) * 2) / 2; const top = foot + LINE * (row + 1);
+  linesOf(model, full).forEach((line, row) => { let x = Math.round((cx - lineWidth(line) / 2) * 2) / 2; const top = foot + LINE * (row + nameRows(model));
     line.forEach((piece, index) => {
       if (index) { fill(context, x - GAP / 2 - 1, top + 2.5, 2, 2, INK); fill(context, x - GAP / 2 - .5, top + 3, 1, 1, CREAM); }
       if (piece.people) paintDots(context, PEOPLE.rows, PEOPLE.inks, x, top + .5);
@@ -194,7 +196,7 @@ export function uiRoundMap(options: UiRoundMapOptions): UiRoundMapElement {
   return Object.assign(root, { fit(right: number, top: number, next: UiRoundMapSize): void {
     size = next; const model = options.model(); if (!model) return; const { width, height } = uiRoundMapSize(size, model), r = { x: right - width, y: top, width, height };
     root.setStyle({ position: 'absolute', inset: { left: uiFixed(r.x), top: uiFixed(r.y) }, width: uiFixed(width), height: uiFixed(height) });
-    const at = size === 'closed' ? null : uiRoundMapPlaces(size, r, model), all = { x: r.x, y: r.y, width, height }; name.label = `Fold the map: ${model.zone}`; people.label = `Online players · ${model.online ?? 0}`;
+    const at = size === 'closed' ? null : uiRoundMapPlaces(size, r, model), all = { x: r.x, y: r.y, width, height }; name.label = model.zone ? `Fold the map: ${model.zone}` : 'Fold the map'; people.label = `Online players · ${model.online ?? 0}`;
     glass.label = size === 'small' && model.fieldMap && options.onOpenMap ? 'Open Field Map' : 'Fold the map';
     place(glass, at?.glass ?? null, r); place(named, at?.name ?? null, r); place(people, at?.people ?? null, r); place(folded, at ? null : all, r); place(needle, at ? null : all, r);
     place(moon, !model.moon ? null : at?.moon ?? { x: r.x + width - UI_ROUND_MAP_CLOSED + 4, y: r.y + 4, width: UI_ROUND_MAP_CLOSED - 8, height: UI_ROUND_MAP_CLOSED - 8 }, r);
