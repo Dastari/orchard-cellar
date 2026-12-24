@@ -7,15 +7,18 @@ import { regionMiddle, regionTree } from './regions-edit.js';
 const WIDE = 212, wide = { width: 'grow' } as const, number = (value: number) => value.toLocaleString('en-GB');
 const line = (children: UiElement[]): UiElement => ui.flex({ direction: 'row', gap: 4, width: 'grow', align: 'center', shrink: 0 }, children);
 
+/** A place stands a step further in than its region. */
+const step = (depth: number, row: UiElement): UiElement => depth < 2 ? row : ui.flex({ direction: 'row', width: 'grow', shrink: 0 }, [ui.flex({ width: uiFixed(10) }), row]);
+
 /** The names of the land: a list to choose from, and what can be done with the chosen one. */
 export function regionsPanel(screen: MapScreen): UiElement {
   const { regions: hand, app } = screen, { studio } = ui, { regions, region, naming } = hand, tree = regionTree(regions), count = new Map(regions.map(entry => [entry.id, mapRegionTileCount(entry)]));
   for (const { region: { id, parentId, kind } } of tree) if (kind === 'region' && parentId !== undefined) count.set(parentId, count.get(parentId)! + count.get(id)!);
-  const room = Math.max(2, Math.floor((app.root.viewport.height - (naming ? 262 : 236)) / 20)), press = (entry: MapRegion) => () => { hand.choose(entry.id); };
+  const room = Math.max(2, Math.floor((app.root.viewport.height - (naming ? 222 : 196)) / 20)), press = (entry: MapRegion) => () => { hand.choose(entry.id); };
   const show = (entry: MapRegion) => { const at = regionMiddle(entry) ?? (entry.kind === 'island' ? regions.filter(({ parentId }) => parentId === entry.id).map(regionMiddle).find(found => found !== null) ?? null : null); if (at) screen.goTo(at); };
-  const list = tree.map(({ region: entry, depth }) => studio.row({ id: `map.region.${entry.id}`, label: entry.name || 'No name yet', chosen: hand.chosen === entry.id, after: number(count.get(entry.id) ?? 0), onPress: press(entry),
+  const list = tree.map(({ region: entry, depth }) => step(depth, studio.row({ id: `map.region.${entry.id}`, label: entry.name || 'Island without a name', chosen: hand.chosen === entry.id, after: number(count.get(entry.id) ?? 0), onPress: press(entry),
     // The kit fills a swatch with a dark, a middle and a light ink; the map keeps one colour for each region.
-    ...(depth === 0 ? { picture: { glyph: 'regions' as const } } : {}), children: entry.color ? [studio.swatch({ id: `map.region.${entry.id}.show`, label: `Show ${entry.name}`, inks: [entry.color, entry.color, entry.color], chosen: hand.chosen === entry.id, onPress: () => show(entry) })] : [] }));
+    ...(depth === 0 ? { picture: { glyph: 'regions' as const } } : {}), children: entry.color ? [studio.swatch({ id: `map.region.${entry.id}.show`, label: `Show ${entry.name}`, inks: [entry.color, entry.color, entry.color], chosen: hand.chosen === entry.id, onPress: () => show(entry) })] : [] })));
   const bare = hand.bare(), kinds: readonly MapRegionKind[] = region?.kind === 'region' || region?.kind === 'place' ? ['region', 'place'] : ['region', 'island'];
   return ui.window({ id: 'map.regions', title: 'Regions', frame: 'glass', onClose: () => screen.job('look'), layout: { width: uiFixed(WIDE), gap: 4 }, children: [
     list.length > 0 ? ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(room, list.length) * 20) }, list) : ui.text('No land has a name yet. Make the first one.', { wrap: true, layout: wide }),
