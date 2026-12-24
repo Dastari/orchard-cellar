@@ -173,7 +173,8 @@ export class DirectionalShadowCache {
   private identitySequence = 0;
   private bytesValue = 0;
   builds = 0;
-  constructor(readonly budgetBytes = 8 * 1024 * 1024) {}
+  /** A wooded coast on a large screen uses 8 MB in one frame, and as much again for the pictures of trees that sway. */
+  constructor(readonly budgetBytes = 32 * 1024 * 1024) {}
   get bytes(): number { return this.bytesValue; }
   get(caster: DirectionalCaster, source: CelestialSource, height: number, pixelsPerHeightSubunit: number): DirectionalShadowMask | null {
     const geometry = directionalGeometryKey(source);

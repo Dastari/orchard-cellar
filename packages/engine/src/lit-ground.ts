@@ -16,8 +16,10 @@ export const LIT_SHEET = { width: 1024, height: 768 } as const;
 const SHEETS = 6;
 /** Frames without use before a sheet goes. */
 const IDLE = 300;
-/** From this many strips on, all of a sheet is lit again: two copies of the sheet cost less than two for every strip. */
-const MANY = 24;
+/** Strips lit again in one frame. When the hour or a lamp changes the light by a step nobody sees, the rest of them follow in the next frames, those that waited longest first. */
+export const LIT_A_FRAME = 40;
+/** Such a step, of 255. Any larger change is there at once, however many strips it takes. */
+const UNSEEN = 16;
 
 /** The light on one height, in steps of `step` world pixels. */
 export interface LitPlane {
@@ -42,7 +44,7 @@ interface Strip {
   sheet: Sheet | null; slotX: number; slotY: number;
   /** The picture that was copied, and the light that lies on it. */
   revision: number; artImage: CanvasImageSource | null; artY: number;
-  light: Uint32Array | null; plane: LitPlane['raster'] | null; planeRevision: number; planeLeft: number; planeTop: number;
+  light: Uint32Array | null; waiting: number; plane: LitPlane['raster'] | null; planeRevision: number; planeLeft: number; planeTop: number;
   /** The frame in which its light was last known to be right. */
   checked: number;
 }
@@ -109,7 +111,7 @@ export class LitGround {
 
   /** Lights what the frame before showed, as far as the light on it is another one now. */
   #prepare(scene: LitScene): void {
-    const now = this.#frame, work = new Map<Sheet, Strip[]>();
+    const now = this.#frame, work = new Map<Sheet, Strip[]>(), urgent: Strip[] = [], patient: Strip[] = [];
     for (const [image, own] of this.#strips) {
       const revision = revisionOf(image);
       for (const [key, strip] of own) {
@@ -120,35 +122,55 @@ export class LitGround {
         }
         // Seen twice at one place: it stands still.
         if (strip.sheet === null && (strip.since === strip.used || !this.#place(strip))) continue;
-        const light = this.#light(strip, scene.plane(strip.level)), copied = strip.revision === revision && strip.artImage === (strip.art?.image ?? null) && strip.artY === (strip.art?.y ?? 0);
-        if (light === 'outside' || Number.isNaN(revision)) continue;
+        const step = this.#light(strip, scene.plane(strip.level)), copied = strip.revision === revision && strip.artImage === (strip.art?.image ?? null) && strip.artY === (strip.art?.y ?? 0);
+        if (step === null || Number.isNaN(revision)) continue;
         strip.checked = now;
-        if (light === 'same' && copied) continue;
+        if (step === 0 && copied) { strip.waiting = 0; continue; }
         if (!copied) {
           if (gone(strip.art?.image ?? strip.source.image)) { forget(strip); continue; }
           this.#copy(strip); strip.revision = revision; strip.artImage = strip.art?.image ?? null; strip.artY = strip.art?.y ?? 0;
         }
-        const list = work.get(strip.sheet!);
-        if (list === undefined) work.set(strip.sheet!, [strip]); else list.push(strip);
+        (copied && step <= UNSEEN ? patient : urgent).push(strip);
       }
       if (own.size === 0) this.#strips.delete(image);
+    }
+    const room = Math.max(0, LIT_A_FRAME - urgent.length);
+    if (patient.length > room) patient.sort((a, b) => b.waiting - a.waiting);
+    for (const strip of patient.splice(room)) strip.waiting += 1;
+    for (const strip of [...urgent, ...patient]) {
+      this.#take(strip, scene.plane(strip.level)); strip.waiting = 0;
+      const list = work.get(strip.sheet!);
+      if (list === undefined) work.set(strip.sheet!, [strip]); else list.push(strip);
     }
     for (const [sheet, strips] of work) this.#paint(sheet, strips, scene);
     for (let i = this.#sheets.length - 1; i >= 0; i -= 1) if (this.#sheets[i]!.used < now - IDLE) this.#drop(this.#sheets[i]!);
   }
 
-  /** Whether the light that the strip takes in is the one it was painted with. The picture of the light is stretched smoothly, so a strip also takes in the points beside it. */
-  #light(strip: Strip, plane: LitPlane): 'same' | 'new' | 'outside' {
-    const { raster, left, top, step, width, height } = plane;
-    if (strip.light !== null && strip.plane === raster && strip.planeRevision === raster.revision && strip.planeLeft === left && strip.planeTop === top) return 'same';
-    const x0 = Math.floor((strip.left - left) / step - .5) - 1, y0 = Math.floor((strip.top - top) / step - .5) - 1, x1 = Math.ceil((strip.right - left) / step + .5) + 1, y1 = Math.ceil((strip.bottom - top) / step + .5) + 1;
-    if (x0 < 0 || y0 < 0 || x1 > width || y1 > height) return 'outside';
-    const from = texels(raster.pixels), count = (x1 - x0) * (y1 - y0);
-    let known = strip.light, same = known !== null && known.length === count;
-    if (known === null || !same) known = strip.light = new Uint32Array(count);
-    for (let y = y0, at = 0; y < y1; y += 1) for (let i = y * width + x0, end = i + x1 - x0; i < end; i += 1, at += 1) if (known[at] !== from[i]) { same = false; known[at] = from[i]!; }
-    strip.plane = raster; strip.planeRevision = raster.revision; strip.planeLeft = left; strip.planeTop = top;
-    return same ? 'same' : 'new';
+  /** How far the light that the strip takes in is from the one it was painted with: 0 for the same, at most 255, null when the plane does not reach it. The picture of the
+   * light is stretched smoothly, so a strip also takes in the points beside it. */
+  #light(strip: Strip, plane: LitPlane): number | null {
+    const { raster, left, top } = plane;
+    if (strip.light !== null && strip.plane === raster && strip.planeRevision === raster.revision && strip.planeLeft === left && strip.planeTop === top) return 0;
+    const under = pointsUnder(strip, plane);
+    if (under === null) return null;
+    const { x0, y0, x1, y1 } = under, from = texels(raster.pixels), known = strip.light;
+    if (known === null || known.length !== (x1 - x0) * (y1 - y0)) return 255;
+    let most = 0;
+    for (let y = y0, at = 0; y < y1; y += 1) for (let i = y * plane.width + x0, end = i + x1 - x0; i < end; i += 1, at += 1) {
+      const a = known[at]!, b = from[i]!;
+      if (a === b) continue;
+      most = Math.max(most, Math.abs((a & 255) - (b & 255)), Math.abs((a >>> 8 & 255) - (b >>> 8 & 255)), Math.abs((a >>> 16 & 255) - (b >>> 16 & 255)), Math.abs((a >>> 24) - (b >>> 24)));
+    }
+    if (most === 0) seen(strip, plane);
+    return most;
+  }
+
+  /** The light of this moment is the one it is painted with now. */
+  #take(strip: Strip, plane: LitPlane): void {
+    const { x0, y0, x1, y1 } = pointsUnder(strip, plane)!, from = texels(plane.raster.pixels), count = (x1 - x0) * (y1 - y0);
+    const known = strip.light?.length === count ? strip.light : strip.light = new Uint32Array(count);
+    for (let y = y0; y < y1; y += 1) known.set(from.subarray(y * plane.width + x0, y * plane.width + x1), (y - y0) * (x1 - x0));
+    seen(strip, plane);
   }
 
   #copy(strip: Strip): void {
@@ -158,17 +180,17 @@ export class LitGround {
     copyArt(context, source, art, source.width, source.height, slotX / density, slotY / density, density);
   }
 
-  #paint(sheet: Sheet, changed: readonly Strip[], scene: LitScene): void {
-    const context = context2d(sheet.lit), { plain, lit } = sheet, all = changed.length >= MANY;
-    // A strip that was not looked at just now gets no light here, and is looked at again before anybody sees it.
-    if (all) for (const strip of sheet.strips) if (strip.checked !== this.#frame) forget(strip);
-    const strips = all ? [...sheet.strips].filter(({ checked }) => checked === this.#frame) : changed;
-    this.builds += changed.length;
-    const clipped = (strip: Strip, paint: () => void): void => {
+  /** Lights these strips and no others: all together are laid down, lit one by one, and cut out in one go. */
+  #paint(sheet: Sheet, strips: readonly Strip[], scene: LitScene): void {
+    const context = context2d(sheet.lit), { plain } = sheet;
+    this.builds += strips.length;
+    const within = (some: readonly Strip[], paint: () => void): void => {
       context.save();
-      try { context.beginPath(); context.rect(strip.slotX, strip.slotY, strip.source.width * strip.density, strip.source.height * strip.density); context.clip(); paint(); } finally { context.restore(); }
+      try { context.beginPath(); for (const { source, density, slotX, slotY } of some) context.rect(slotX, slotY, source.width * density, source.height * density); context.clip(); paint(); } finally { context.restore(); }
     };
-    const multiply = (strip: Strip): void => {
+    context.setTransform(1, 0, 0, 1, 0, 0); context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
+    within(strips, () => { context.clearRect(0, 0, plain.width, plain.height); context.drawImage(plain, 0, 0); });
+    for (const strip of strips) within([strip], () => {
       const { basis, density, slotX, slotY, x, y } = strip, plane = scene.plane(strip.level);
       context.globalCompositeOperation = 'multiply'; context.imageSmoothingEnabled = true;
       if (basis === undefined) context.setTransform(density, 0, 0, density, slotX, slotY);
@@ -177,19 +199,8 @@ export class LitGround {
         context.setTransform(basis.d / determinant * density, -basis.b / determinant * density, -basis.c / determinant * density, basis.a / determinant * density, slotX, slotY);
       }
       context.drawImage(scene.surface(strip.level, plane as never), plane.left - x, plane.top - y, plane.width * plane.step, plane.height * plane.step);
-    };
-    context.setTransform(1, 0, 0, 1, 0, 0); context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
-    if (all) {
-      context.clearRect(0, 0, lit.width, lit.height); context.drawImage(plain, 0, 0);
-      for (const strip of strips) clipped(strip, () => multiply(strip));
-      context.globalCompositeOperation = 'destination-in'; context.drawImage(plain, 0, 0); context.globalCompositeOperation = 'source-over';
-    } else for (const strip of strips) clipped(strip, () => {
-      const { slotX, slotY, density } = strip, width = strip.source.width * density, height = strip.source.height * density;
-      context.clearRect(slotX, slotY, width, height); context.drawImage(plain, slotX, slotY, width, height, slotX, slotY, width, height);
-      multiply(strip);
-      context.setTransform(1, 0, 0, 1, 0, 0); context.globalCompositeOperation = 'destination-in'; context.imageSmoothingEnabled = false;
-      context.drawImage(plain, slotX, slotY, width, height, slotX, slotY, width, height);
     });
+    within(strips, () => { context.globalCompositeOperation = 'destination-in'; context.drawImage(plain, 0, 0); });
     // What glows by itself keeps its own colours.
     for (const { source: { emissiveSpans }, slotX, slotY, density } of strips) for (let i = 0; i < (emissiveSpans?.length ?? 0); i += 3) {
       const x = slotX + emissiveSpans![i + 1]! * density, y = slotY + emissiveSpans![i]! * density, width = emissiveSpans![i + 2]! * density;
@@ -224,7 +235,12 @@ export class LitGround {
   #release({ plain, lit }: Sheet): void { plain.width = plain.height = lit.width = lit.height = 0; }
 }
 
-function forget(strip: Strip): void { strip.light = null; strip.plane = null; strip.checked = -1; }
+function forget(strip: Strip): void { strip.light = null; strip.plane = null; strip.checked = -1; strip.waiting = 0; }
+function seen(strip: Strip, { raster, left, top }: LitPlane): void { strip.plane = raster; strip.planeRevision = raster.revision; strip.planeLeft = left; strip.planeTop = top; }
+function pointsUnder(strip: Strip, { left, top, step, width, height }: LitPlane): { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number } | null {
+  const x0 = Math.floor((strip.left - left) / step - .5) - 1, y0 = Math.floor((strip.top - top) / step - .5) - 1, x1 = Math.ceil((strip.right - left) / step + .5) + 1, y1 = Math.ceil((strip.bottom - top) / step + .5) + 1;
+  return x0 < 0 || y0 < 0 || x1 > width || y1 > height ? null : { x0, y0, x1, y1 };
+}
 
 function fit(sheet: Sheet, strip: Strip, width: number, height: number): boolean {
   let { x, y, row } = sheet;
@@ -240,7 +256,7 @@ function newStrip(source: AssetFrameSource, x: number, y: number, level: number,
   return { source: { ...source }, x, y, level, basis, density,
     left: x + Math.min(0, a * width) + Math.min(0, c * height), right: x + Math.max(0, a * width) + Math.max(0, c * height),
     top: y + Math.min(0, b * width) + Math.min(0, d * height), bottom: y + Math.max(0, b * width) + Math.max(0, d * height),
-    art: null, used: frame, since: frame, sheet: null, slotX: 0, slotY: 0, revision: Number.NaN, artImage: null, artY: 0, light: null, plane: null, planeRevision: -1, planeLeft: 0, planeTop: 0, checked: -1 };
+    art: null, used: frame, since: frame, sheet: null, slotX: 0, slotY: 0, revision: Number.NaN, artImage: null, artY: 0, light: null, waiting: 0, plane: null, planeRevision: -1, planeLeft: 0, planeTop: 0, checked: -1 };
 }
 
 /** Somebody's shadow touches the strip. */

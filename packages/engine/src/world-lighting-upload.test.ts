@@ -34,19 +34,20 @@ describe('retained receiver uploads', () => {
     const retainedImage = upload.mock.calls[0]![0];
     local.reset();
     renderer.begin(sky, [], [], local, 0, 0, 100, 100, 1); renderer.compositeGround(context, 1);
-    expect(upload).toHaveBeenCalledTimes(2); expect(upload.mock.calls[1]![0]).toBe(retainedImage);
+    // Another source without any other light: nothing to send.
+    expect(upload).toHaveBeenCalledTimes(1);
     // Camera travel inside one 64 px snapped window reuses the retained plane.
     renderer.begin(sky, [], [], local, 60, 0, 100, 100, 1); renderer.compositeGround(context, 1);
-    expect(upload).toHaveBeenCalledTimes(2);
+    expect(upload).toHaveBeenCalledTimes(1);
     // A different window can have the same raster revision; pixels identity prevents a stale upload.
     renderer.begin(sky, [], [], local, 64, 0, 100, 100, 1); renderer.compositeGround(context, 1);
-    expect(upload).toHaveBeenCalledTimes(3); expect(allocations).toBe(1);
+    expect(upload).toHaveBeenCalledTimes(2); expect(upload.mock.calls[1]![0]).toBe(retainedImage); expect(allocations).toBe(1);
     renderer.begin(sky, [], [], local, 0, 0, 100, 100, 1); renderer.compositeGround(context, 1);
-    expect(upload).toHaveBeenCalledTimes(4); expect(allocations).toBe(1);
+    expect(upload).toHaveBeenCalledTimes(3); expect(allocations).toBe(1);
     const replacement = new TileLightmap(); replacement.reset();
     expect(replacement.receiverRevision).toBe(local.receiverRevision);
     renderer.begin(sky, [], [], replacement, 0, 0, 100, 100, 1); renderer.compositeGround(context, 1);
-    expect(upload).toHaveBeenCalledTimes(5); expect(allocations).toBe(1);
+    expect(upload).toHaveBeenCalledTimes(3); expect(allocations).toBe(1);
     const caster = { owner: lightingOwner(50, 50), worldX: 50, worldY: 50, baseHeightSubunits: 0,
       heightSubunits: 4, footprint: { left: -3, right: 3, top: -2, bottom: 1 }, contact: true };
     // Switching back to the first lightmap is one legitimate local change.

@@ -1,0 +1,2 @@
+- The coast no longer stutters on large screens: the light and the shadows of the view are no longer worked out from nothing whenever something on the map moves.
+- Shadows glide with the sun. They used to move for a moment and stand still for a second or two, all day long.
