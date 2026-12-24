@@ -105,6 +105,8 @@ export interface ObjectPlacementComponent {
   readonly footprint?: readonly (readonly number[])[];
   readonly requiresRole?: string;
   readonly connectsTo?: readonly string[];
+  /** Removing this placed build always returns the whole item instead of half-material salvage after the undo grace. */
+  readonly returnsWholeOnRemoval?: boolean;
 }
 
 /** Shared with every kind embedding the stateful component contract. */
@@ -1071,6 +1073,9 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
         ...(placement.footprint === undefined ? {} : { footprint: footprint(placement.footprint, '$.components.placement.footprint') }),
         ...(placement.requiresRole === undefined ? {} : { requiresRole: stableName(placement.requiresRole, '$.components.placement.requiresRole') }),
         ...(placement.connectsTo === undefined ? {} : { connectsTo: strings(placement.connectsTo, '$.components.placement.connectsTo') }),
+        ...(placement.returnsWholeOnRemoval === undefined ? {} : {
+          returnsWholeOnRemoval: booleanValue(placement.returnsWholeOnRemoval, '$.components.placement.returnsWholeOnRemoval'),
+        }),
       } }),
       ...(components.states === undefined ? {} : { states: states(components.states, '$.components.states') }),
       ...(parsedFurniture === undefined ? {} : { furniture: parsedFurniture }),

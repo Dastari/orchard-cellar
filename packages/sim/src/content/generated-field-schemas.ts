@@ -394,7 +394,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s388": {"type":"object","fields":{"footprint":{"schema":"s389","help":"Each cell is the same 4-bit horizontal mask already used by map prefabs."},"blocksMovement":{"schema":"s140"},"when":{"schema":"s390","optional":true,"help":"A lid opening is visual unless collision explicitly depends on its state."},"occludesLight":{"schema":"s67","optional":true}}},
     "s389": {"type":"array","items":"s344"},
     "s390": {"type":"object","fields":{"state":{"schema":"s1"},"equals":{"schema":"s117"}}},
-    "s391": {"type":"object","fields":{"item":{"schema":"s69"},"layer":{"schema":"s392"},"spaces":{"schema":"s10"},"facing":{"schema":"s140"},"footprint":{"schema":"s389","optional":true},"requiresRole":{"schema":"s1","optional":true},"connectsTo":{"schema":"s10","optional":true}}},
+    "s391": {"type":"object","fields":{"item":{"schema":"s69"},"layer":{"schema":"s392"},"spaces":{"schema":"s10"},"facing":{"schema":"s140"},"footprint":{"schema":"s389","optional":true},"requiresRole":{"schema":"s1","optional":true},"connectsTo":{"schema":"s10","optional":true},"returnsWholeOnRemoval":{"schema":"s67","optional":true,"help":"Removing this placed build always returns the whole item instead of half-material salvage after the undo grace."}}},
     "s392": {"type":"union","options":["s113","s393","s394"]},
     "s393": {"type":"literal","value":"ground"},
     "s394": {"type":"literal","value":"overlay"},
