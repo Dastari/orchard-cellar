@@ -211,7 +211,7 @@ import {
 import { titleMusic } from './title-music.js';
 import { fillNames, isProtectedPlace } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
-import { GameAudioEvents } from './game-audio.js';
+import { footSurface, GameAudioEvents } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
 import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
@@ -261,7 +261,7 @@ import {
   drawSortedWorldDepthQueue,
   worldPassLayout,
 } from '@orchard/engine/renderer';
-import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
+import { cellarExposedWallAt, terrainBiomeAt, terrainIndexAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { interpolateFixedPosition, rebaseInterpolationPosition, sampleLocalProjectilePrediction } from './overworld-prediction.js';
 import {
   type InteractionCandidate,
@@ -407,7 +407,7 @@ let worldGapStartedAt: number | null = null;
 /** What the last frame showed (debug seam for connection-gap acceptance, BUG-062). */
 let lastFramePresentation: 'playing' | WorldGapPresentation['kind'] | 'update-prompt' = 'initial-loading';
 const audio = titleMusic.claim();
-const worldSounds = new GameAudioEvents(event => audio.emit(event));
+const worldSounds = new GameAudioEvents(event => audio.emit(event), Math.random, () => audio.leaveSpace());
 void audio.unlock().catch(() => undefined);
 
 const keys = new Set<string>();
@@ -3058,11 +3058,17 @@ function update(): void {
     worldZoom,
   );
   const inCombat = updateMusicContext(snapshot, weather.raining);
+  const ownPlace = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
+  const climbing = ownPlace !== undefined && climbsStill(snapshot.playerJumps.get(snapshot.identityHex!), ownPlace.actionStartedTick, snapshot.clock?.authorityTick ?? 0n);
   if (predicted) {
     const ride = localMount(snapshot);
+    const terrain = renderTerrainFor(snapshot);
+    const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
+    const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
     worldSounds.observe(performance.now(), predicted.position, {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
-      biome: activeSpaceDefinition.rogueRoom?.theme ?? (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? musicBiome ?? 'grass' : 'grass'),
+      biome, ground: footSurface(biome, terrain.cellParts?.get(terrainIndexAt(terrain, tileX, tileY))),
+      low: lastLow, climbing, sitting: ownPlace?.actionKind === 'sitting', looking: spyglass.looking, helm: shipHelm.state,
       cave: activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined,
       indoor: activeSpaceDefinition.environment === 'indoor', raining: activeWeather.raining,
       mount: !ride ? null : runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'boat' ? 'boat' : 'horse',
@@ -3143,8 +3149,6 @@ function update(): void {
   if (discovered !== null) {
     setToast(`New ${discovered === discoveries[1] ? 'coast found' : 'ground explored'}: +${discovered} Journeyman experience`, 'success', 90);
   }
-  const ownPlace = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
-  const climbing = ownPlace !== undefined && climbsStill(snapshot.playerJumps.get(snapshot.identityHex!), ownPlace.actionStartedTick, snapshot.clock?.authorityTick ?? 0n);
   const turned = spyglass.turn(directionFromKeys(), performance.now());
   if (turned !== null) showResult(turned, null);
   const vessel = helmedShip(snapshot);

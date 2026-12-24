@@ -1,6 +1,6 @@
 import { spellAccent } from '@orchard/engine/audio/sound-palette';
 import type { SpellView } from '@orchard/engine/spell-effects';
-import { clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
+import { type CellPart, clockMinutesAtDayProgress, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { WorldSound, Recording } from '@orchard/engine/audio/recorded';
 
 type Point = { readonly x: number; readonly y: number };
@@ -9,6 +9,12 @@ type Actor = Point & { readonly id: bigint; readonly spaceId: number; readonly k
 interface Scene {
   readonly space: number;
   readonly biome: string;
+  readonly ground?: string;
+  readonly low?: boolean;
+  readonly climbing?: boolean;
+  readonly sitting?: boolean;
+  readonly looking?: boolean;
+  readonly helm?: { readonly throttle: number; readonly anchor: string } | null;
   readonly cave: boolean;
   readonly indoor: boolean;
   readonly raining: boolean;
@@ -36,6 +42,20 @@ interface Scene {
     readonly processStartTick?: bigint | undefined; readonly smeltStartTick?: bigint | undefined;
   }>;
   readonly walls: readonly Bounds[];
+}
+
+/** A painted path lies above its ground. Water beneath a deck still sets the coastal ambience. */
+export function footSurface(biome: string, parts?: readonly CellPart[]): string {
+  if (!parts?.length) return biome;
+  const path = parts.findLast(part => part.slot.startsWith('path:'))?.slot.slice(5);
+  if (path === 'boards') return 'wood';
+  if (path) return /dirt|track|trodden|ashway/u.test(path) ? 'dirt' : 'stone';
+  const paving = parts.find(part => part.slot === 'surface')?.family;
+  if (paving === 'village_deck') return 'wood';
+  if (paving && /village_(yard|soot|trail|crag)/u.test(paving)) return 'dirt';
+  if (/water|paving/u.test(biome)) return biome;
+  return parts.find(part => part.slot === 'ground')?.family
+    ?? (parts.some(part => part.slot === 'land' && part.family === 'snow') ? 'snow' : biome);
 }
 
 /** Test the open segment. A source or listener inside its own obstacle is not hidden by it. */
@@ -72,12 +92,13 @@ export class GameAudioEvents {
   private nextTrain = 0;
   private machineIndex = 0;
 
-  constructor(private readonly emit: (event: WorldSound) => void, private readonly random = Math.random) {}
+  constructor(private readonly emit: (event: WorldSound) => void, private readonly random = Math.random,
+    private readonly leaveSpace?: () => void) {}
 
   /** Small events without a position share the same routing and voice budget. */
   interact(kind: string): void {
     if (/gate|door|chest/u.test(kind)) return; // Heard when the open state actually changes.
-    const recording = /torch|fire|lantern|furnace|brazier/u.test(kind) ? 'coals'
+    const recording = /torch|fire|lantern|furnace|brazier|bread_oven/u.test(kind) ? 'coals'
       : /bell/u.test(kind) ? 'bell' : /book|sign|notice|map/u.test(kind) ? 'page'
       : /switch|lever|gear/u.test(kind) ? 'click' : /anvil|smith/u.test(kind) ? 'hammer'
       : /pump|well|trough/u.test(kind) ? 'splash' : 'wood_hit';
@@ -138,9 +159,21 @@ export class GameAudioEvents {
   observe(now: number, player: Point, scene: Scene): void {
     const old = this.scene;
     const last = this.listener;
+    if (old && old.space !== scene.space) this.leaveSpace?.();
     this.scene = scene;
     this.listener = player;
     if (old && old.space === scene.space) {
+      if (scene.sitting !== old.sitting) this.emit({ action: 'swing', recording: 'cloth', gain: 0.29, pitch: scene.sitting ? 0.84 : 1 });
+      if (scene.looking !== old.looking) this.emit({ action: 'swing', recording: 'click', gain: 0.18, pitch: scene.looking ? 0.9 : 0.74 });
+      if (scene.climbing && !old.climbing) this.emit({ action: 'step', recording: 'stone', gain: 0.45, pitch: 0.88 });
+      if (old.mount === 'boat' && scene.mount === 'boat' && scene.helm && old.helm) {
+        if (scene.helm.throttle !== old.helm.throttle) this.emit({ action: 'swing', recording: 'cloth', gain: 0.38, pitch: 0.76 });
+        if (scene.helm.anchor !== old.helm.anchor) {
+          if (scene.helm.anchor === 'down') this.emit({ action: 'step', recording: 'splash', gain: 0.56, pitch: 0.82 });
+          if (scene.helm.anchor === 'falling' || scene.helm.anchor === 'raising')
+            this.emit({ action: 'swing', recording: 'keys', gain: 0.32, pitch: 0.73 });
+        }
+      }
       if (scene.fishing !== undefined && scene.fishing !== old.fishing) this.emit({ action: 'step', recording: 'splash' });
       if (scene.cursor !== old.cursor && scene.cursor) this.action('pickup');
       if (scene.equipped !== old.equipped && scene.equipped) this.emit({ action: 'swing', kind: scene.equipped, gain: 0.33 });
@@ -159,6 +192,9 @@ export class GameAudioEvents {
     if (old?.space !== scene.space) {
       if (old) this.emit({ action: 'open', kind: 'door', gain: 0.55 });
       this.stride = 0;
+      this.stepAt = -Infinity;
+      this.nextActorCheck = this.nextTrain = this.nextWorks = this.nextWeather = now;
+      this.hour = -1;
       this.health.clear();
       this.alerted.clear();
       this.doors.clear();
@@ -168,18 +204,20 @@ export class GameAudioEvents {
     } else if (last) {
       const moved = Math.hypot(last.x - player.x, last.y - player.y) / TILE_SIZE_FIXED;
       // Ignore network snaps. Cadence follows travelled distance through changes of gait.
-      if (moved > 0 && moved < 1) {
+      if (scene.rail || scene.climbing || scene.mount !== old.mount || moved >= 1) this.stride = 0;
+      else if (moved > 0) {
         this.stride += moved;
         const boat = scene.mount === 'boat', riding = scene.mount === 'horse';
-        const swimming = /water|river|sea|ocean/.test(scene.biome) && !scene.mount;
+        const ground = scene.cave ? 'stone' : scene.indoor ? 'wood' : scene.ground ?? scene.biome;
+        const swimming = /water|river|sea|ocean/.test(ground) && !scene.mount;
         if (this.stride >= (boat ? 2.6 : riding ? 0.69 : swimming ? 1.3 : 0.81)
           && now - this.stepAt > (riding ? 105 : boat ? 650 : 210)) {
           const elapsed = now - this.stepAt;
           this.stepAt = now;
           this.stride = 0;
-          const kind = scene.mount ?? (scene.cave ? 'stone' : scene.indoor ? 'wood' : scene.biome);
+          const kind = scene.mount ?? ground;
           this.emit({ action: 'step', kind, cave: scene.cave,
-            gain: boat ? 0.47 : riding ? 1.14 : 0.72, pitch: riding ? (elapsed < 190 ? 1.12 : elapsed < 300 ? 1 : 0.91) : 1 });
+            gain: boat ? 0.47 : riding ? 1.14 : scene.low && !swimming ? 0.32 : 0.72, pitch: riding ? (elapsed < 190 ? 1.12 : elapsed < 300 ? 1 : 0.91) : 1 });
           if (riding && this.random() < 0.15) this.emit({ action: 'step', recording: 'keys', gain: 0.31, delay: 0.065 });
           if (boat && this.random() < 0.38) this.emit({ action: 'step', recording: 'bough', gain: 0.4, pitch: 0.72 });
         }
@@ -199,7 +237,7 @@ export class GameAudioEvents {
       this.nextWorks = now + 1700 + 3300 * this.random();
       for (let index = 0; index < scene.works.length; index++) {
         const machine = scene.works[this.machineIndex++ % scene.works.length]!;
-        if (machine.spaceId !== scene.space || !machine.enabled || (machine.state !== 'working' && !machine.power)) continue;
+        if (machine.spaceId !== scene.space || !machine.enabled || !['working', 'low_power', 'overloaded'].includes(machine.state)) continue;
         const point = { x: (machine.tileX + 0.5) * TILE_SIZE_FIXED, y: (machine.tileY + 0.5) * TILE_SIZE_FIXED };
         if (Math.hypot(point.x - player.x, point.y - player.y) > 13 * TILE_SIZE_FIXED) continue;
         this.at({ action: 'machine', kind: machine.kind, pitch: 0.86, gain: 0.64 }, point, scene.space);
@@ -221,11 +259,12 @@ export class GameAudioEvents {
     if (now < this.nextDetail) return;
     this.nextDetail = now + 5200 + this.random() * 12800;
     const night = hour >= 20 || hour < 6;
-    const choices: Recording[] = /waterfall/.test(scene.biome) ? ['river', 'splash', 'river']
+    const choices: Recording[] = scene.cave ? ['drip', 'river', 'drip']
+      : scene.indoor ? ['wood_cracking', 'cloth']
+      : /blacksand|black_sand/u.test(scene.ground ?? '') ? ['shore', 'gust', 'shore']
+      : /waterfall/.test(scene.biome) ? ['river', 'splash', 'river']
       : /desert|ridge|highland/.test(scene.biome) ? ['gust', 'sand', 'gust', 'call']
       : /cinder|caldera|volcan|lava/.test(scene.biome) ? ['coals', 'coals', 'steam', 'pop']
-      : scene.cave ? ['drip', 'river', 'drip']
-      : scene.indoor ? ['wood_cracking', 'cloth']
       : /pine|dark|forest/.test(scene.biome) ? ['bough', 'gust', 'call', 'leaves']
       : /river|freshwater|stream/.test(scene.biome) ? ['river', 'drip', 'insect']
       : /shore|ocean|sea|coast|beach|water/.test(scene.biome) || scene.mount === 'boat' ? ['shore', 'gull', 'gust']
@@ -265,7 +304,7 @@ export class GameAudioEvents {
     for (const machine of scene.machines) {
       if (machine.spaceId !== scene.space || machine.carriedBy !== undefined) continue;
       const door = /door|gate/.test(machine.kind);
-      if (!door && (!machinery || !/wheel|belt|shaft|press|crane|forge|furnace|boiler|steam|mill/.test(machine.kind))) continue;
+      if (!door && (!machinery || !/wheel|belt|shaft|press|crane|forge|furnace|bread_oven|boiler|steam|mill/.test(machine.kind))) continue;
       const point = { x: (machine.tileX + 0.5) * TILE_SIZE_FIXED, y: (machine.tileY + 0.5) * TILE_SIZE_FIXED };
       if (Math.hypot(point.x - player.x, point.y - player.y) > 12 * TILE_SIZE_FIXED) continue;
       if (door) {
