@@ -1,0 +1,2 @@
+- Added the spell page trails, grimoire binding, and carried-grimoire casting foundation behind the `grimoire_spell_pages_enabled` balance switch (off by default until real pages and artwork arrive).
+- Added the `spell_trail` content table with validation and editing in Vespertine Studio's World Tables page, plus the Field Grimoire item and recipe at the Bookbinder's Bench.

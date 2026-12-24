@@ -42,9 +42,9 @@ export interface UiSlotState {
  * (approved 2026-09-27, render 03 A). No item has a cooldown yet; this reserves the look. */
 export interface UiSlotCooldown { readonly fraction: number; readonly seconds?: number }
 /** Why the thing in a slot can't be used now, though the slot still takes presses (a spell on the hotbar): `mana` washes
- * it blue, `tool` (no staff or wand) paints the grey face with the "blocked" mark, `item` (nothing to pay with) the grey
- * face alone. */
-export type UiSlotLack = 'mana' | 'tool' | 'item';
+ * it blue, `tool` (no staff or wand) paints the grey face with the "blocked" mark, `item` (nothing to pay with) and
+ * `book` (grimoire not carried) paint the grey face alone. */
+export type UiSlotLack = 'mana' | 'tool' | 'item' | 'book';
 /** What a slot shows about using what it holds. */
 export interface UiSlotStatus { readonly cooldown?: UiSlotCooldown | null; readonly lack?: UiSlotLack | null; /** Uses left, shown where a stack shows its count, also 1 and 0. */ readonly uses?: number | null }
 /** How a slot takes part in drag and drop. Reported by uiSlotView; no surface passes it yet, so the slot controller
@@ -209,7 +209,7 @@ interface UiSlotBody {
 /** The one slot face: quality (or grey) face, item icon, count, wear bar, placeholder, hotkey, blocked mark and
  * cooldown. Every slot and the held stack paint through it. */
 function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, body: UiSlotBody): void {
-  const unusable = body.lack === 'tool' && Boolean(body.item), unpaid = body.lack === 'item' && Boolean(body.item);
+  const unusable = body.lack === 'tool' && Boolean(body.item), unpaid = (body.lack === 'item' || body.lack === 'book') && Boolean(body.item);
   const { item, ghost = false, slotArt } = body, disabled = body.disabled === true || unusable || unpaid, locked = body.locked === true || unusable, rarity = uiInventorySlotTone(item?.itemKind);
   if (body.face === 'spell' && !disabled) paintUiSpellSlotFace(context, art.skin.slot, r, !item);
   else paintUiSkin(context, art.skin.slot, disabled ? 'slot.disabled.0' : `slot.${rarity === 'common' ? 'idle' : rarity}.0`, r);

@@ -1727,6 +1727,37 @@ export class OverworldConnection {
     return this.reducer(connection => connection.reducers.castSpellAt(args));
   }
 
+  // ---- grimoire & spell pages ----
+  ownGrimoire() {
+    if (!this.gameplayReady) return undefined;
+    for (const row of this.connection?.db.ownGrimoire.iter() ?? []) return row;
+    return undefined;
+  }
+  ownBookbindingJobs() {
+    return this.gameplayReady ? [...(this.connection?.db.ownBookbindingJobs.iter() ?? [])] : [];
+  }
+  claimSpellPage(trailSlug: string, spotId: string): Promise<void> {
+    return this.reducer(connection => connection.reducers.claimSpellPage({ trailSlug, spotId }));
+  }
+  unsealSpellPage(trailSlug: string, pageNumber: number): Promise<void> {
+    return this.reducer(connection => connection.reducers.unsealSpellPage({ trailSlug, pageNumber }));
+  }
+  setFollowedSpellTrail(trailSlug: string): Promise<void> {
+    return this.reducer(connection => connection.reducers.setFollowedSpellTrail({ trailSlug }));
+  }
+  startPageMend(placeableId: bigint, trailSlug: string, pageNumber: number): Promise<void> {
+    return this.reducer(connection => connection.reducers.startPageMend({ placeableId, trailSlug, pageNumber }));
+  }
+  startChapterBind(placeableId: bigint, trailSlug: string): Promise<void> {
+    return this.reducer(connection => connection.reducers.startChapterBind({ placeableId, trailSlug }));
+  }
+  cancelBookbindingJob(placeableId: bigint): Promise<void> {
+    return this.reducer(connection => connection.reducers.cancelBookbindingJob({ placeableId }));
+  }
+  collectBookbindingJob(placeableId: bigint): Promise<void> {
+    return this.reducer(connection => connection.reducers.collectBookbindingJob({ placeableId }));
+  }
+
   // ---- travel magic ----
   /** What this character has woken, and when it may travel again. */
   ownTravel() { if (!this.gameplayReady) return undefined; for (const row of this.connection?.db.ownTravel.iter() ?? []) return row; return undefined; }
@@ -1933,6 +1964,8 @@ export class OverworldConnection {
       tables.ownCombatState,
       tables.ownSpells,
       tables.ownSpellCasts,
+      tables.ownGrimoire,
+      tables.ownBookbindingJobs,
       tables.ownTravel,
       tables.ownOutdoorRewards,
       tables.ownPlayerSkillTracks,

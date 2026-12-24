@@ -503,6 +503,13 @@ export interface OverworldUiCallbacks {
   readonly makeAtStation?: (recipeId: string, pieces: number) => void;
   /** Hot work at the anvil (wiki: Systems/Trades). */
   readonly forging?: { readonly start: (recipeId: string) => void; readonly pump: () => void; readonly strike: (blow: Blow) => void; readonly quench: () => void; readonly putDown: () => void };
+  /** Mending and binding spell pages at the Bookbinder's Bench (wiki: Roadmap/Grimoire and Spell Pages). */
+  readonly bookbinding?: {
+    readonly mendPage: (placeableId: bigint, trailSlug: string, pageNumber: number) => void;
+    readonly bindChapter: (placeableId: bigint, trailSlug: string) => void;
+    readonly collect: (placeableId: bigint) => void;
+    readonly cancel: (placeableId: bigint) => void;
+  };
   /** Resolves when the authority placed the pattern; rejects when it refused (the host shows why). */
   readonly ghostFillCraftingRecipe: (recipeId: string) => void | Promise<unknown>;
   readonly closeChest: () => void;
@@ -1504,6 +1511,10 @@ export class OverworldUi {
       close: () => { this.openWindow = null; }, key: code => this.handleKeyDown(code, false),
       forge: recipeId => this.callbacks.forging?.start(recipeId), pump: () => this.callbacks.forging?.pump(), strike: blow => this.callbacks.forging?.strike(blow),
       quench: () => this.callbacks.forging?.quench(), putDown: () => this.callbacks.forging?.putDown(),
+      mendPage: (placeableId, trailSlug, pageNumber) => this.callbacks.bookbinding?.mendPage(placeableId, trailSlug, pageNumber),
+      bindChapter: (placeableId, trailSlug) => this.callbacks.bookbinding?.bindChapter(placeableId, trailSlug),
+      collectBinding: (placeableId) => this.callbacks.bookbinding?.collect(placeableId),
+      cancelBinding: (placeableId) => this.callbacks.bookbinding?.cancel(placeableId),
     }, this.ensureRetainedArtwork());
     this.syncRetainedBench(); return this.tradeBench.root;
   }
@@ -4101,7 +4112,7 @@ export class OverworldUi {
   private knownSpell(spell: Spell | null): SpellBarEntry | null { return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null; }
   private stackLabel(itemKind: string): string | undefined {
     const known = this.knownSpell(spellOfKind(itemKind));
-    return known ? spellLabel(known.row, known.ingredient) : this.itemDefinition(itemKind)?.displayName;
+    return known ? spellLabel(known.row, known.ingredient, known.book) : this.itemDefinition(itemKind)?.displayName;
   }
   private pouchPlace: PouchPlace | null = null;
   private openPouch: OpenPouch | null = null;

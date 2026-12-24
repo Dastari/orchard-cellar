@@ -44,7 +44,7 @@ import { HUD_SHORTCUTS, hudHotbarSize, touchControlLayout, touchControlsUseCompa
 import type { OverworldUiItemArt, UiRect } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
-import { projectTiming, rainForWeatherMode } from '@orchard/sim';
+import { chaptersInGrimoires, grimoireCatalogue, grimoireSpellPagesEnabled, projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
 import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
@@ -561,13 +561,26 @@ function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, 
 }
 function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
   const debug = snapshot.survival?.debugBackpackSlots ?? 0, pockets = explorerSkills(snapshot).deepPockets;
+  const registry = snapshot.content.registry, carried = snapshot.playerCells.carried();
+  const grimoireOn = grimoireSpellPagesEnabled(registry), ownGrimoire = grimoireOn ? network.ownGrimoire() : undefined;
+  const grimoire = !grimoireOn || ownGrimoire === undefined ? undefined : (() => {
+    const catalogue = grimoireCatalogue(registry);
+    const cellsOf = (contents: bigint) => snapshot.filledCells?.get(contents) ?? [];
+    const carriedBooks = carried.filter((cell) => cell.container === 'hotbar' || cell.container === 'backpack' || cell.container === 'equipment');
+    const carriedChapters = chaptersInGrimoires(registry, carriedBooks, cellsOf);
+    const trailsBySpell = new Map([...catalogue.bySpell].map(([spell, entry]) => [
+      spell, { trailSlug: entry.trailSlug, chapterItemKind: entry.trail.chapter.slice('item:'.length) },
+    ]));
+    return { enabled: true, trailsBySpell, boundTrails: new Set(ownGrimoire.boundChapters), carriedChapters };
+  })();
   return spellBarEntries(network.ownSpells(), {
     tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0,
-    trained: trainedSkillCapabilities(snapshot.content.registry, trainedSkillRanks(snapshot)), carried: snapshot.playerCells.carried(),
-    pouchGoods: pouchesInReach(snapshot.content.registry, snapshot.playerCells.carried(), snapshot.filledCells, debug, pockets).flatMap(({ goods }) => goods),
+    trained: trainedSkillCapabilities(registry, trainedSkillRanks(snapshot)), carried,
+    pouchGoods: pouchesInReach(registry, carried, snapshot.filledCells, debug, pockets).flatMap(({ goods }) => goods),
     offHand: snapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX }),
     opened: network.ownSpellCasts(), delve: snapshot.rogueRun !== null, itemName: kind => liveItemLabel(snapshot, kind),
-  }, spellBook(snapshot.content.registry));
+    ...(grimoire === undefined ? {} : { grimoire }),
+  }, spellBook(registry));
 }
 const spellCaster = new SpellCaster({
   cast: castSpellAtPointer, cancel: () => sendMagic('cancel'),
@@ -1391,6 +1404,12 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
       showResult(network.quenchForging(), name ? `${name} finished` : null, undefined, BENCH_FAILURES);
     },
     putDown: () => showResult(network.putDownForging(), null, undefined, BENCH_FAILURES),
+  },
+  bookbinding: {
+    mendPage: (placeableId, trailSlug, pageNumber) => showResult(network.startPageMend(placeableId, trailSlug, pageNumber), 'Mending started', undefined, BENCH_FAILURES),
+    bindChapter: (placeableId, trailSlug) => showResult(network.startChapterBind(placeableId, trailSlug), 'Binding started', undefined, BENCH_FAILURES),
+    collect: (placeableId) => showResult(network.collectBookbindingJob(placeableId), 'Collected from bench', undefined, BENCH_FAILURES),
+    cancel: (placeableId) => showResult(network.cancelBookbindingJob(placeableId), 'Stopped; everything returned', undefined, BENCH_FAILURES),
   },
   ghostFillCraftingRecipe: (recipeId) => showPredictedInventoryResult(
     network.fillCraftingRecipe(recipeId), 'Recipe pattern loaded', RECIPE_PLACE_FAILURES,
@@ -6902,6 +6921,8 @@ function renderFrame(alpha = 1): void {
       registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells, ...(snapshot.filledCells ? { filled: snapshot.filledCells } : {}),
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,
       near: hotWorkStations(snapshot), hotWork: network.hotWork,
+      grimoire: network.ownGrimoire() ?? null,
+      bookbindingJob: network.ownBookbindingJobs().find((job) => job.placeableId === snapshot.activePlaceable?.id) ?? null,
     }),
     authorityTick,
     minimapTrackingEnabled: skillCapabilities.minimapPlayerTracking,

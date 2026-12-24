@@ -8,6 +8,19 @@ import type { MagicCast } from '@orchard/world-bindings/types';
 const TICKS_PER_SECOND = 20;
 
 export interface OwnSpell { readonly spell: string; readonly learned: boolean; readonly slot: number; readonly readyTick: bigint; readonly cooldownTicks: number }
+export interface CasterGrimoireState {
+  /** True only when `balance:grimoire_spell_pages_enabled` is on. */
+  readonly enabled: boolean;
+  /** Active trails keyed by spell slug. */
+  readonly trailsBySpell: ReadonlyMap<Spell, { readonly trailSlug: string; readonly chapterItemKind: string }>;
+  /** Trail slugs whose chapter this character has bound. */
+  readonly boundTrails: ReadonlySet<string>;
+  /** Chapters currently inside a carried grimoire (hotbar or accessible backpack). */
+  readonly carriedChapters: ReadonlyMap<string, { readonly bookName: string }>;
+  /** Optional chapters visible in a non-carried grimoire (e.g. open chest), for naming the book on the bar. */
+  readonly stowedChapters?: ReadonlyMap<string, { readonly bookName: string }>;
+}
+
 export interface CasterState {
   readonly tick: bigint;
   readonly manaCenti: number;
@@ -22,28 +35,61 @@ export interface CasterState {
   /** Inside a delve no ingredient is asked for. */
   readonly delve?: boolean;
   readonly itemName?: (itemKind: string) => string;
+  /** Grimoire state for bound chapters; absent or disabled leaves ordinary spells unchanged. */
+  readonly grimoire?: CasterGrimoireState;
 }
 
-/** The learned spells as the hotbar shows them. The staff or wand is chosen by the server's own rule. */
+/** The learned spells (and bound grimoire spells when enabled) as the hotbar shows them. The staff or wand is chosen by the server's own rule. */
 export function spellBarEntries(rows: Iterable<OwnSpell>, state: CasterState, book: SpellBook): SpellBarEntry[] {
   const order = (kind: string) => (kind === 'equipment' ? 0 : kind === 'hotbar' ? 1 : 2);
   const cells = state.carried.filter(cell => (cell.container === 'equipment' ? cell.index === 3 : cell.container === 'hotbar' || cell.container === 'backpack'))
     .sort((left, right) => order(left.container) - order(right.container) || left.index - right.index);
   const focus = bestFocus(cells, !state.offHand?.quantity);
   const entries: SpellBarEntry[] = [];
-  for (const { spell, learned, slot, readyTick, cooldownTicks } of rows) {
-    const row = book.spells.get(spell);
-    if (!learned || !row) continue;
+  const seen = new Set<Spell>();
+  const grimoire = state.grimoire?.enabled === true ? state.grimoire : undefined;
+
+  const pushEntry = (spell: Spell, row: SpellContentDefinition, slot: number, readyTick: bigint, cooldownTicks: number, missingBook?: string) => {
     const left = Number(readyTick - state.tick), ingredient = state.delve ? undefined : row.price.ingredient;
     const kind = ingredient?.item.slice('item:'.length);
     const carriedCount = cells.reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0)
       + (state.pouchGoods ?? []).reduce((sum, { itemKind, quantity }) => sum + (itemKind === kind ? quantity : 0), 0);
     const uses = ingredient === undefined ? null : (state.opened?.get(spell) ?? 0) + ingredient.casts * carriedCount;
+    const lack = missingBook !== undefined
+      ? 'book' as const
+      : !focus ? 'tool' as const : uses === 0 ? 'item' as const : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' as const : null;
     entries.push({
-      spell, row, slot, lack: !focus ? 'tool' : uses === 0 ? 'item' : state.manaCenti < spellNumbers(row, state.trained).manaCenti ? 'mana' : null,
+      spell, row, slot, lack,
+      ...(missingBook === undefined ? {} : { book: missingBook }),
       ...(kind === undefined ? {} : { uses, ingredient: state.itemName?.(kind) ?? kind }),
       cooldown: left > 0 ? { fraction: Math.min(1, left / Math.max(1, cooldownTicks)), seconds: left / TICKS_PER_SECOND } : null,
     });
+    seen.add(spell);
+  };
+
+  for (const { spell, learned, slot, readyTick, cooldownTicks } of rows) {
+    const row = book.spells.get(spell);
+    if (!row) continue;
+    if (learned) {
+      pushEntry(spell, row, slot, readyTick, cooldownTicks);
+      continue;
+    }
+    if (grimoire === undefined) continue;
+    const trail = grimoire.trailsBySpell.get(spell);
+    if (trail === undefined || !grimoire.boundTrails.has(trail.trailSlug)) continue;
+    const carriedBook = grimoire.carriedChapters.get(trail.chapterItemKind);
+    const missingBook = carriedBook !== undefined ? undefined : (grimoire.stowedChapters?.get(trail.chapterItemKind)?.bookName ?? 'grimoire');
+    pushEntry(spell, row, slot, readyTick, cooldownTicks, missingBook);
+  }
+  if (grimoire !== undefined) {
+    for (const [spell, trail] of grimoire.trailsBySpell) {
+      if (seen.has(spell) || !grimoire.boundTrails.has(trail.trailSlug)) continue;
+      const row = book.spells.get(spell);
+      if (!row) continue;
+      const carriedBook = grimoire.carriedChapters.get(trail.chapterItemKind);
+      const missingBook = carriedBook !== undefined ? undefined : (grimoire.stowedChapters?.get(trail.chapterItemKind)?.bookName ?? 'grimoire');
+      pushEntry(spell, row, -1, 0n, 0, missingBook);
+    }
   }
   return entries.sort((left, right) => left.row.order - right.row.order);
 }
@@ -149,7 +195,8 @@ export class SpellCaster {
     const entry = this.deps.entries().find(row => row.spell === spell);
     if (again || !entry) return;
     const { name, target } = entry.row;
-    if (entry.lack === 'tool') this.deps.tell('You need a staff or wand. A staff also needs an empty off hand');
+    if (entry.lack === 'book') this.deps.tell(`${name} is in your ${entry.book ?? 'grimoire'}`);
+    else if (entry.lack === 'tool') this.deps.tell('You need a staff or wand. A staff also needs an empty off hand');
     else if (entry.lack === 'item') this.deps.tell(`${name} needs ${entry.ingredient}`);
     else if (entry.lack === 'mana') this.deps.tell(`Not enough Mana for ${name}`);
     else if (target.kind !== 'self' && target.kind !== 'chosen') this.request = { spell };
