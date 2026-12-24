@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.55.0",
+  "version": "0.56.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -52,6 +52,7 @@
     "./content/bootstrap-registry": "./src/content/bootstrap-registry.ts",
     "./hearth-architecture-state": "./src/hearth-architecture-state.ts",
     "./hearth-interiors": "./src/hearth-interiors.ts",
+    "./room-clock": "./src/room-clock.ts",
     "./art-styles": "./src/art-styles.ts",
     "./room-plan": "./src/room-plan.ts",
     "./room-plan-space": "./src/room-plan-space.ts",
@@ -119,6 +120,7 @@
     "./fruit-seeds": "./src/fruit-seeds.ts",
     "./spell-book": "./src/spell-book.ts",
     "./industry-skills": "./src/industry-skills.ts",
+    "./sailing": "./src/sailing.ts",
     "./sailing-skills": "./src/sailing-skills.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",
     "./content/object-capabilities": "./src/content/object-capabilities.ts",
