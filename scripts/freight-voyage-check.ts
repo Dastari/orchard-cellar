@@ -346,6 +346,7 @@ async function sailWaypoints(
   let lastProgressAt = Date.now();
   let lastProgressPos = { ...prevPos };
   let currentDir = 'idle';
+  let movedAt = Date.now(), movedPos = { ...prevPos }, replans = 0;
 
   while (wpIdx < activeWaypoints.length) {
     if (Date.now() > deadline) {
@@ -367,6 +368,14 @@ async function sailWaypoints(
     if (Math.hypot(pos.x - lastProgressPos.x, pos.y - lastProgressPos.y) >= TILE_SIZE_FIXED * 0.5) {
       lastProgressAt = Date.now();
       lastProgressPos = { x: pos.x, y: pos.y };
+    }
+
+    if (Math.hypot(pos.x - movedPos.x, pos.y - movedPos.y) >= TILE_SIZE_FIXED * 1.5) {
+      movedAt = Date.now();
+      movedPos = { x: pos.x, y: pos.y };
+    } else if (Date.now() - movedAt > 60_000) {
+      const target = activeWaypoints[wpIdx]!;
+      throw Error(`The ship lies still for a minute (${options.label}) at (${(pos.x / TILE_SIZE_FIXED).toFixed(2)}, ${(pos.y / TILE_SIZE_FIXED).toFixed(2)}), wants ${currentDir} to (${(target.x / TILE_SIZE_FIXED).toFixed(2)}, ${(target.y / TILE_SIZE_FIXED).toFixed(2)}), ${replans} new plans; ship ${JSON.stringify(boat, (_, value: unknown) => typeof value === 'bigint' ? String(value) : value)}; captain ${JSON.stringify(pos, (_, value: unknown) => typeof value === 'bigint' ? String(value) : value)}`);
     }
 
     if (options.stopCondition?.()) {
@@ -397,6 +406,7 @@ async function sailWaypoints(
       assert(replanned, `Unable to replan open-water route from (${cur.x}, ${cur.y}) to (${goalTile.tileX}, ${goalTile.tileY})`);
       activeWaypoints = simplifySloopWaypoints(options.water, replanned, 16);
       wpIdx = activeWaypoints.length > 1 ? 1 : 0;
+      replans += 1;
       lastProgressAt = Date.now();
       lastProgressPos = { x: cur.x, y: cur.y };
       currentDir = 'idle';
