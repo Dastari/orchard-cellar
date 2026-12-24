@@ -149,8 +149,8 @@ import { GamepadPaging } from './gamepad-paging.js';
 import { madeItemKinds } from '@orchard/sim/trades';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
-import { clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
-import { LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemDefinition, runtimeItemSalePremium, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance } from '@orchard/sim';
+import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
+import { LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -442,7 +442,7 @@ const industry = industryHud(network, () => {
   // On a desktop the menus of the workshop and the railway stand on the player's frame.
   const scale = currentUiScale(), height = innerHeight / scale;
   return (height - gameHudFramesTop(innerWidth / scale, height, overworldUi.twoBars) + 4) * scale;
-});
+}, () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); });
 /** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
 let homesteadMenus = industry.menus, addedShortcuts = 0;
 function controlPreferences(): typeof touchControlPreferences {
@@ -675,6 +675,11 @@ function inSight(x: number, y: number) {
 // Bind commands to the hull shown in the frame, even if the next snapshot changes mounts before delivery.
 let shownCargoId: bigint | undefined;
 function inventoryAddress(container: string): string {
+  if (container === 'pouch') {
+    // An open pouch is named by the slot it lies in.
+    const place = overworldUi.openPouchPlace;
+    return place === null ? container : `pouch:${place.container}:${place.index}`;
+  }
   return container === 'cargo' && shownCargoId !== undefined ? cargoAddress(shownCargoId) : container;
 }
 function inventoryTarget(target: { readonly container: string; readonly index: number }) {
@@ -1795,23 +1800,23 @@ function questStageOf(snapshot: OverworldView, questId: string): string | undefi
   return undefined;
 }
 
+let countedItems: { readonly key: readonly unknown[]; readonly counts: ReadonlyMap<string, number> } | undefined;
+/** How many of each kind the player has with them, pouches included. Every person with a quest asks for it in every frame. */
+function itemsWithMe(snapshot: OverworldView): ReadonlyMap<string, number> {
+  const debug = snapshot.survival?.debugBackpackSlots ?? 0, pockets = explorerSkills(snapshot).deepPockets;
+  const key = [snapshot.content.registry, snapshot.playerCells, snapshot.playerCells.revision, snapshot.inventoryCursor, snapshot.filledCells, snapshot.filledCells?.revision, debug, pockets];
+  if (countedItems === undefined || key.some((part, index) => part !== countedItems!.key[index])) {
+    countedItems = { key, counts: carriedItemCounts(snapshot.content.registry, snapshot.playerCells.carried(), snapshot.inventoryCursor, snapshot.filledCells, debug, pockets) };
+  }
+  return countedItems.counts;
+}
+
 function questLogEntries(snapshot: OverworldView): QuestLogEntry[] {
   const statistics = new Map([...snapshot.playerStatistics].map((row) => [
     `${row.statisticKind}:${row.subjectKind}`,
     row.value,
   ]));
-  const itemCounts = new Map<string, number>();
-  for (const slot of snapshot.playerCells.carried()) {
-    if (slot.itemKind === 'empty' || slot.quantity === 0) continue;
-    itemCounts.set(slot.itemKind, (itemCounts.get(slot.itemKind) ?? 0) + slot.quantity);
-  }
-  if (snapshot.inventoryCursor !== null && snapshot.inventoryCursor.itemKind !== 'empty'
-    && snapshot.inventoryCursor.quantity > 0) {
-    itemCounts.set(
-      snapshot.inventoryCursor.itemKind,
-      (itemCounts.get(snapshot.inventoryCursor.itemKind) ?? 0) + snapshot.inventoryCursor.quantity,
-    );
-  }
+  const itemCounts = itemsWithMe(snapshot);
   const source = {
     statistic: (kind: string, subject: string) => statistics.get(`${kind}:${subject}`) ?? 0n,
     itemCount: (itemKind: string) => itemCounts.get(itemKind) ?? 0,
@@ -1964,7 +1969,7 @@ function questMarkerForNpc(snapshot: OverworldView, npcId: bigint): 'offer' | 'c
     // What this screen does not know, no sign speaks of. The menu of the person comes from the world and knows it.
     facts: {
       statistic: (kind, subject) => { for (const row of snapshot.playerStatistics) if (row.statisticKind === kind && row.subjectKind === subject) return row.value; return 0n; },
-      itemCount: (itemKind) => snapshot.playerCells.carried().reduce((sum, slot) => sum + (slot.itemKind === itemKind ? slot.quantity : 0), 0),
+      itemCount: (itemKind) => itemsWithMe(snapshot).get(itemKind) ?? 0,
       questState: (questId) => (state(questId) ?? 'available') as 'available', bronze: snapshot.wallet?.balanceBronze ?? 0n,
     },
   });
@@ -3481,7 +3486,7 @@ function performToolAction(
 ): boolean {
   const rejection = itemActionRejection(
     selectedItemRow(latestSnapshot),
-    reachableCarriedRows(latestSnapshot.content.registry, latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets),
+    ammunitionInReach(latestSnapshot.content.registry, latestSnapshot.playerCells.carried(), latestSnapshot.filledCells, latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets),
     (kind) => runtimeRangedWeaponDefinition(
       latestSnapshot.content.registry, kind,
     )?.ammunitionItemKind ?? null,
@@ -6454,6 +6459,8 @@ function renderFrame(alpha = 1): void {
     ? activeHearthLobbyDefinition(snapshot.content.registry)?.stashCapacity
     : snapshot.activeChest !== null && activeChestPlaceable === null ? CHEST_STORAGE_CAPACITY
       : placeableObjectDefinition(snapshot.content.registry, activeFramePlaceable ?? { kind: '' })?.components.container?.slotCount;
+  const openEntitySize = snapshot.activeChest !== null && activeChestPlaceable === null ? runtimeItemContainerSize(snapshot.content.registry, 'chest')
+    : activeFramePlaceable === null ? null : runtimeObjectContainerSize(snapshot.content.registry, placeableObjectDefinition(snapshot.content.registry, activeFramePlaceable));
   const activeFrameProgress = activeProcessorTiming?.progress ?? 0;
   const inventoryFrameState = processJobFrameState(snapshot.content.registry, snapshot.cookingJob, authorityTick);
   const frameJob = snapshot.activeChest === null && processJobMatchesFrame(
@@ -6517,6 +6524,8 @@ function renderFrame(alpha = 1): void {
     openChestInventory: [...snapshot.openChestSlots],
     openPlaceableInventory: [...snapshot.openPlaceableSlots],
     ...(shipHold ? { shipHold } : {}),
+    ...(snapshot.filledCells ? { filledCells: snapshot.filledCells } : {}),
+    openEntitySize,
     openStashInventory: snapshot.playerCells.container('stash'),
     ...(openEntityCapacity === undefined ? {} : { openEntityCapacity }),
     inventoryFrameState,
@@ -6598,7 +6607,7 @@ function renderFrame(alpha = 1): void {
     knownRecipeIds: [...snapshot.knownRecipes].map((row) => row.recipeId),
     madeKinds: madeItemKinds(network.madeRecord),
     tradeBench: tradeBenchFacts.read(overworldUi.openWindow !== 'bench' || snapshot.activePlaceable === null ? null : {
-      registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells,
+      registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells, ...(snapshot.filledCells ? { filled: snapshot.filledCells } : {}),
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,
       near: hotWorkStations(snapshot), hotWork: network.hotWork,
     }),
@@ -7406,7 +7415,7 @@ function releaseBowShot(): void {
   clearBowChargePresentation();
   const rejection = itemActionRejection(
     selectedItemRow(latestSnapshot),
-    reachableCarriedRows(latestSnapshot.content.registry, latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets),
+    ammunitionInReach(latestSnapshot.content.registry, latestSnapshot.playerCells.carried(), latestSnapshot.filledCells, latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets),
     (kind) => runtimeRangedWeaponDefinition(
       latestSnapshot.content.registry, kind,
     )?.ammunitionItemKind ?? null,
@@ -8646,7 +8655,7 @@ function performWorldPointerAction(
     && worldPointerAvailable) {
     const rejection = itemActionRejection(
       selectedItemRow(latestSnapshot),
-      reachableCarriedRows(latestSnapshot.content.registry, latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets),
+      ammunitionInReach(latestSnapshot.content.registry, latestSnapshot.playerCells.carried(), latestSnapshot.filledCells, latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets),
       (kind) => runtimeRangedWeaponDefinition(
         latestSnapshot.content.registry, kind,
       )?.ammunitionItemKind ?? null,

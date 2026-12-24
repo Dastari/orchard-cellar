@@ -17,7 +17,7 @@ import {
 } from './track.js';
 import { FREIGHT_PLACES, move, type Stock, type Transfer } from './freight.js';
 export * from './track.js';
-export { FREIGHT_GOODS, FREIGHT_PLACES, type Stack, type Stock, type Transfer } from './freight.js';
+export { FREIGHT_GOODS, FREIGHT_PLACES, tidy, type Stack, type Stock, type Transfer } from './freight.js';
 
 export type Vehicle = 'minecart' | 'locomotive' | 'passenger_car' | 'freight_car';
 export interface Car {
@@ -26,6 +26,8 @@ export interface Car {
   facing: Direction;
   seats: (string | null)[];
   cargo: Stock;
+  /** The number of the hold with the chests that stand in this car. Each of them takes one of its places for goods. */
+  hold?: string;
 }
 export interface Stop {
   at: Tile;
@@ -265,6 +267,20 @@ export class Railway {
     } else return false;
     return true;
   }
+  /** The freight car that can be reached through this port, or null. It must stand still. */
+  freightCar(actor: string, id: string, index: number, port: Transfer['port']): Car | null {
+    const t = this.owned(actor, id),
+      c = t?.cars[index];
+    return t &&
+      c?.kind === 'freight_car' &&
+      aligned(t) &&
+      key(step(port, port.direction)) === key(c.at) &&
+      this.world.loaded(port) &&
+      this.world.loaded(c.at) &&
+      this.world.travel(actor, c.at)
+      ? c
+      : null;
+  }
   // resolve must return the live, authorized stock of the exact facing port.
   transfer(
     actor: string,
@@ -286,19 +302,8 @@ export class Railway {
     ]);
     const receipt = '$' + id;
     if (Object.hasOwn(this.state.receipts, receipt)) return this.state.receipts[receipt] === fingerprint;
-    const t = this.owned(actor, train),
-      c = t?.cars[index];
-    if (
-      !t ||
-      !c ||
-      c.kind !== 'freight_car' ||
-      !aligned(t) ||
-      key(step(port, port.direction)) !== key(c.at) ||
-      !this.world.loaded(port) ||
-      !this.world.loaded(c.at) ||
-      !this.world.travel(actor, c.at)
-    )
-      return false;
+    const c = this.freightCar(actor, train, index, port);
+    if (!c) return false;
     const bin = resolve(port, flow);
     if (!bin || !(flow === 'load' ? move(bin, c.cargo, stack) : move(c.cargo, bin, stack))) return false;
     this.state.receipts[receipt] = fingerprint;

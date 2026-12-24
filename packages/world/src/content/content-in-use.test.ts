@@ -80,6 +80,12 @@ describe('the world before it takes a definition away', () => {
     expect(said(rows, PLAIN, retired)).toEqual(['item:apple: 1 on the ground']); expect(said(rows, retired, retired)).toEqual([]); expect(said(rows, retired, PLAIN)).toEqual([]);
   });
 
+  it('counts the goods of a numbered hold once, where they are, and a packed chest as the object it comes back as', () => {
+    expect(said({ ship_hold: [{ cells: [apples(8)], container: 5n }], placeable_container_cell: [apples(8)] })).toEqual(['item:try_apple: 8 in storage']);
+    const packed = (kind: string) => ({ kind: 'packed', stateJson: JSON.stringify({ kind, definitionId: `object:${kind}` }) });
+    expect(said({ container: [packed('try_chest'), packed('chest'), { kind: 'pouch', stateJson: '{}' }] })).toEqual(['object:try_chest: 1 in storage']);
+  });
+
   it('takes a change that harms nobody without reading one table, and one that takes an unused thing away', () => {
     const closed = new Proxy({}, { get: () => { throw new Error('read'); } }) as Db;
     expect(contentInUse(closed, PLAIN, WITH)).toEqual([]); expect(contentInUse(closed, PLAIN, PLAIN)).toEqual([]);

@@ -22,4 +22,5 @@ export default __t.row({
   get cells() {
     return __t.array(ShipCargoCell);
   },
+  container: __t.option(__t.u64()),
 });

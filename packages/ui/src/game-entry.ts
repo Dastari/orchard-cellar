@@ -19,4 +19,4 @@ export type { UiRoundMapMark } from './kit/components/round-map.js';
 export { GameHelm } from './game-host/helm.js';
 export type { UiHelmModel } from './kit/components/helm-game.js';
 export { GameDockMenu, type GameDockModel, type GameDockPart, type GameDockPrice, type GameDockTile } from './game-host/dock-menu.js';
-export { GameMachineWindow, UI_POWERED_ACTIONS, gameFreightPane, gameMachinePane, uiFreightCommand, uiPoweredCommand, type GameMachinePane, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture, type UiPoweredMachineFacts } from './game-host/machine-window.js';
+export { GameMachineWindow, UI_FREIGHT_SORT, uiFreightSorts, UI_POWERED_ACTIONS, gameFreightPane, gameMachinePane, uiFreightCommand, uiPoweredCommand, type GameMachinePane, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture, type UiPoweredMachineFacts } from './game-host/machine-window.js';

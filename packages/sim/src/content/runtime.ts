@@ -19,7 +19,7 @@ import type { WildlifeSpawnPlan } from '../wildlife.js';
 import { generateSurvivalLandmarkDecorations } from '../survival-landmark-decorations.js';
 import type { ContentRegistry } from './registry.js';
 import type { ResourceContentDefinition, ResourceDefinitionId } from './resource-definition.js';
-import type { ItemContentDefinition, ItemPurchaseGrant, ItemSalePremium } from './definitions.js';
+import type { ItemContentDefinition, ItemHolds, ItemPurchaseGrant, ItemSalePremium } from './definitions.js';
 import type { ObjectContentDefinition } from './object-definition.js';
 import type {
   LandmarkAutomationDefinition,
@@ -438,6 +438,17 @@ export function runtimeItemInventoryCapacity(registry: ContentRegistry, itemKind
 /** The size of a container item (Craft-D5), or null for anything without one. */
 export function runtimeItemContainerSize(registry: ContentRegistry, itemKind: string): ContainerSize | null {
   return activeItemContentDefinition(registry, itemKind)?.containerSize ?? null;
+}
+
+/** The goods an item takes as a container, and for a pouch how many places it has. Null for anything without a rule. */
+export function runtimeItemHolds(registry: ContentRegistry, itemKind: string): ItemHolds | null {
+  return activeItemContentDefinition(registry, itemKind)?.holds ?? null;
+}
+
+/** The goods rule of a placed container is that of the item it was placed from, like its size. */
+export function runtimeObjectGoods(registry: ContentRegistry, object: ObjectContentDefinition | null): ItemHolds | null {
+  const item = object?.components.container === undefined ? undefined : object.components.placement?.item;
+  return item === undefined ? null : runtimeItemHolds(registry, item.slice('item:'.length));
 }
 
 /** The size of a placed container is that of the item it was placed from. An oven or a press has none. */

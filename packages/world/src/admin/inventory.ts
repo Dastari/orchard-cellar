@@ -111,7 +111,15 @@ function stackJson(stack: ItemStack | null): AdminJsonObject | null {
     quantity: stack.quantity,
     ...(stack.durability === undefined ? {} : { durability: stack.durability }),
     ...(stack.lit === undefined ? {} : { lit: stack.lit }),
+    ...(stack.contents === undefined ? {} : { contents: stack.contents.toString() }),
   };
+}
+
+/** The numbers of all filled containers in an inventory, in a fixed order. No admin tool may drop one, whose goods
+ * would belong to nobody, or bring back one that is somewhere else by now. */
+export function adminInventoryContents(state: AdminInventoryState): string {
+  const stacks = [...ADMIN_INVENTORY_CONTAINER_ORDER.flatMap(area => state.containers[area].slots), state.cursor, ...state.overflow];
+  return stacks.flatMap(stack => stack?.contents === undefined ? [] : [stack.contents.toString()]).sort().join(' ');
 }
 
 export function adminInventoryDocument(state: AdminInventoryState): AdminJsonObject {

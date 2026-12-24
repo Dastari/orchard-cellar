@@ -25,6 +25,7 @@ import {
 } from "@orchard/sim/living/freight";
 import type { Clearance } from "../../sim/src/living/survey.js";
 import type { WorldReducerContext } from "./index.js";
+import { writeHold } from "./filled-containers.js";
 import { pilotHold, recoverShipCargo } from "./ship-cargo.js";
 import {
   currentAuthorityTick,
@@ -41,6 +42,8 @@ export type CommercialFreightDb = Pick<
   | "willow_cart"
   | "freight_lot"
   | "ship_hold"
+  | "container"
+  | "placeable_container_cell"
   | "inventory_overflow"
   | "inventory_overflow_retry"
   | "world_clock"
@@ -385,7 +388,7 @@ export function transferQuayLotToShip(
   }
 
   if (result.applied && result.cells !== null) {
-    db.ship_hold.id.update({ ...hold, cells: result.cells });
+    writeHold(db, hold, result.cells);
     saveWarehouse(db, result.quayWarehouse);
     saveShipment(db, result.shipment);
   }
@@ -436,7 +439,7 @@ export function unloadShipLotToDepot(
   }
 
   if (result.applied && result.cells !== null) {
-    db.ship_hold.id.update({ ...hold, cells: result.cells });
+    writeHold(db, hold, result.cells);
     saveWarehouse(db, result.destinationDepot);
     saveShipment(db, result.shipment);
   }
@@ -531,7 +534,7 @@ export function recallShipLotToOrigin(
   }
 
   if (result.applied && result.cells !== null) {
-    db.ship_hold.id.update({ ...hold, cells: result.cells });
+    writeHold(db, hold, result.cells);
     saveWarehouse(db, result.quayWarehouse);
     saveWarehouse(db, result.destinationDepot);
     saveShipment(db, result.shipment);

@@ -330,6 +330,16 @@ export const ConnectionPresenceV2 = __t.object("ConnectionPresenceV2", {
 });
 export type ConnectionPresenceV2 = __Infer<typeof ConnectionPresenceV2>;
 
+export const Container = __t.object("Container", {
+  id: __t.u64(),
+  number: __t.u64(),
+  kind: __t.string(),
+  itemKind: __t.string(),
+  owner: __t.identity(),
+  stateJson: __t.string(),
+});
+export type Container = __Infer<typeof Container>;
+
 export const ContainerCellMigration = __t.object("ContainerCellMigration", {
   id: __t.u8(),
   placeableCursor: __t.option(__t.u64()),
@@ -637,6 +647,7 @@ export const InventoryCursor = __t.object("InventoryCursor", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type InventoryCursor = __Infer<typeof InventoryCursor>;
 
@@ -656,6 +667,7 @@ export const InventoryOverflow = __t.object("InventoryOverflow", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type InventoryOverflow = __Infer<typeof InventoryOverflow>;
 
@@ -1055,6 +1067,9 @@ export type OwnEnterprise = __Infer<typeof OwnEnterprise>;
 export const OwnEquipmentPreferences = __t.object("OwnEquipmentPreferences", {});
 export type OwnEquipmentPreferences = __Infer<typeof OwnEquipmentPreferences>;
 
+export const OwnFilledContainerCells = __t.object("OwnFilledContainerCells", {});
+export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
+
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
@@ -1243,6 +1258,7 @@ export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type PlaceableContainerCell = __Infer<typeof PlaceableContainerCell>;
 
@@ -1303,6 +1319,7 @@ export const PlayerContainerCell = __t.object("PlayerContainerCell", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type PlayerContainerCell = __Infer<typeof PlayerContainerCell>;
 
@@ -1678,6 +1695,7 @@ export const PlayerTradeOffer = __t.object("PlayerTradeOffer", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type PlayerTradeOffer = __Infer<typeof PlayerTradeOffer>;
 
@@ -2032,6 +2050,7 @@ export const ShipHold = __t.object("ShipHold", {
   get cells() {
     return __t.array(ShipCargoCell);
   },
+  container: __t.option(__t.u64()),
 });
 export type ShipHold = __Infer<typeof ShipHold>;
 

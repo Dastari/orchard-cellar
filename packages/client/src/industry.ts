@@ -106,7 +106,7 @@ const tileOf = (spaceId: number, at: { readonly x: number; readonly y: number })
   ({ spaceId, tileX: Math.floor(at.x / TILE_SIZE_FIXED), tileY: Math.floor(at.y / TILE_SIZE_FIXED) });
 
 /** `free` is how many CSS pixels a menu leaves free under itself on a desktop, for what the game shows there. */
-export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, free?: () => number) {
+export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, free?: () => number, sortBag?: () => void) {
   const host = document.createElement('div');
   // The menus stand on a canvas, so whoever listens hears here what went wrong.
   const feedback = document.createElement('div');
@@ -157,7 +157,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       say(e instanceof Error ? refusal(e.message) : 'Workshop request rejected.'));
   };
   const control = new Workshop(() => current!, (cmd, revision) => void send(cmd, revision));
-  const machineWindow = new MachineWindowHost(host);
+  const machineWindow = new MachineWindowHost(host, sortBag);
   let bag: () => readonly (ItemStack | null)[] = () => [];
   let carried: (kind: string) => number = () => 0;
   let carArt: LoadedAsset | undefined;

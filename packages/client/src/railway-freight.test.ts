@@ -40,3 +40,12 @@ it('says why goods that no hand may take stay in the car', () => {
   expect(railRefusal('rail_rejected')).toBe('That did not work. The car or your bag may be full.');
   expect(railRefusal('something else')).toBe('something else');
 });
+
+it('asks the world to sort the car, and only from beside it while it stands', () => {
+  const send = vi.fn(), two = { ...car, cargo: [{ kind: 'wood', count: 3 }, { kind: 'coal', count: 1 }] };
+  const subject = (of: FreightCar, more = {}) => freightSubject({ car: () => of, around: () => around(more), revision: () => 1, send, say: vi.fn() });
+  subject(car).act('sort'); subject({ ...two, at: null }).act('sort'); subject(two, { player: tile(9, 9) }).act('sort');
+  expect(send).not.toHaveBeenCalled();
+  subject(two).act('sort');
+  expect(send).toHaveBeenCalledExactlyOnceWith({ op: 'sort', train: 'r1', car: 1 });
+});

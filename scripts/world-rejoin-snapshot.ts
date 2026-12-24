@@ -116,7 +116,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -151,6 +151,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownInventoryOverflow', categories: ['inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownShipment', categories: ['inventory', 'economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'freight' },
   { accessor: 'ownShipHolds', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'caller_view', introducedWith: 'ship_holds' },
+  { accessor: 'ownFilledContainerCells', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'filled_containers' },
   { accessor: 'ownHearthStashSlots', categories: ['containers', 'inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownEquipmentPreferences', categories: ['equipment'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownOutdoorRewards', categories: ['inventory', 'progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -267,13 +268,17 @@ function normalizedRows(accessor: string, rows: readonly unknown[]): readonly un
       key !== 'online' && key !== 'lastActiveAtMicros'
     )));
   });
+  // Coming back aboard a ship gives its hold a number, and nothing else changes: its goods are still in the row.
+  const withoutHoldNumber = accessor !== 'ownShipHolds' ? withoutPresenceFields : withoutPresenceFields.map((row) => {
+    return Object.fromEntries(Object.entries(record(row) ?? {}).filter(([key]) => key !== 'container'));
+  });
   // A legacy database has no content head until the transitional module's
   // first authenticated connection. The isolated restore and production seed
   // identical content at different wall-clock instants, so that one timestamp
   // is not continuity evidence. Keep every semantic field (including revision,
   // hashes, mutation id, definition count, engine version, and updatedBy) exact.
-  const withoutBootstrapTimestamp = accessor !== 'contentHead' ? withoutPresenceFields
-    : withoutPresenceFields.map((row) => {
+  const withoutBootstrapTimestamp = accessor !== 'contentHead' ? withoutHoldNumber
+    : withoutHoldNumber.map((row) => {
       const source = record(row);
       if (source === null) return row;
       return Object.fromEntries(Object.entries(source).filter(([key]) => key !== 'updatedAt'));
@@ -393,7 +398,7 @@ function occupied(row: unknown): boolean {
 
 function custodyEntry(row: unknown, address: Record<string, unknown>): Record<string, unknown> {
   return { ...address, itemKind: field(row, 'itemKind'), quantity: field(row, 'quantity'),
-    durability: field(row, 'durability'), lit: field(row, 'lit') };
+    durability: field(row, 'durability'), lit: field(row, 'lit'), contents: field(row, 'contents') };
 }
 
 function sortedCustody(entries: readonly Record<string, unknown>[]): readonly unknown[] {
@@ -464,7 +469,7 @@ export function compareWorldRejoinSnapshots(
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
       || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'quest_stages'
-      || introducedWith === 'spell_ingredients' ? [accessor] : [])));
+      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);
