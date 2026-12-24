@@ -267,6 +267,7 @@ export class Exploration {
   /** The fog has the colour of the painted sea. */
   private deepSea = false;
   private stamp = '';
+  private softStamp = '';
   private textureVersion = 0;
   constructor(
     readonly width: number,
@@ -448,8 +449,14 @@ export class Exploration {
     // Without it, remembered ground stays at daytime brightness all night. Steps of
     // four keep the raster reusable while the light drifts.
     const [red, green, blue] = [ambient.r, ambient.g, ambient.b].map((v) => Math.min(255, Math.round(v / 4) * 4));
-    const stamp = [this.revision, left, top, width, height, Math.round(px / 4), Math.round(py / 4),
-      red, green, blue].join('/');
+    // Where the raster lands on the screen, in whole screen pixels. The circle of sight takes
+    // up what that rounding loses, so that it glides with the player and not in raster steps.
+    const landX = Math.round((left - cameraX) * scale),
+      landY = Math.round((top - cameraY) * scale);
+    const x = ((px - cameraX) * scale - landX) / (4 * scale),
+      y = ((py - cameraY) * scale - landY) / (4 * scale);
+    const softStamp = [this.revision, left, top, width, height].join('/');
+    const stamp = [softStamp, x.toFixed(3), y.toFixed(3), red, green, blue].join('/');
     if (!this.atlas) {
       this.atlas = surface(this.width, this.height);
       const atlas = this.atlas;
@@ -485,17 +492,19 @@ export class Exploration {
       // them smoothly: neighbours run into each other over about three tiles.
       const softWidth = Math.ceil(width / 8),
         softHeight = Math.ceil(height / 8);
-      if (this.softened?.canvas.width !== softWidth || this.softened.canvas.height !== softHeight)
-        this.softened = surface(softWidth, softHeight);
+      const resized = this.softened?.canvas.width !== softWidth || this.softened.canvas.height !== softHeight;
+      if (resized) this.softened = surface(softWidth, softHeight);
       const soft = this.softened ?? out;
-      soft.imageSmoothingEnabled = true;
-      soft.fillStyle = UNKNOWN;
-      soft.fillRect(0, 0, softWidth, softHeight);
-      soft.drawImage(this.atlas.canvas, left / 16, top / 16, softWidth * 2, softHeight * 2, 0, 0, softWidth, softHeight);
+      // The ground below changes only with the map or a new raster place; the circle moves every frame.
+      if (resized || soft === out || softStamp !== this.softStamp) {
+        this.softStamp = softStamp;
+        soft.imageSmoothingEnabled = true;
+        soft.fillStyle = UNKNOWN;
+        soft.fillRect(0, 0, softWidth, softHeight);
+        soft.drawImage(this.atlas.canvas, left / 16, top / 16, softWidth * 2, softHeight * 2, 0, 0, softWidth, softHeight);
+      }
       out.imageSmoothingEnabled = true;
       out.drawImage(soft.canvas, 0, 0, softWidth, softHeight, 0, 0, softWidth * 8, softHeight * 8);
-      const x = Math.round((px - left) / 4),
-        y = Math.round((py - top) / 4);
       const dusk = out.createRadialGradient(x, y, radius / 4, x, y, radius / 4 + FOG_FADE_TILES * 4);
       dusk.addColorStop(0, 'rgba(13,20,33,0)');
       dusk.addColorStop(1, `rgba(13,20,33,${FOG_FADE_ALPHA})`);
@@ -512,7 +521,7 @@ export class Exploration {
       fade.addColorStop(1, 'transparent');
       out.globalCompositeOperation = 'destination-out';
       out.fillStyle = fade;
-      out.fillRect(x - radius / 4, y - radius / 4, radius / 2, radius / 2);
+      out.fillRect(0, 0, width, height);
       out.globalCompositeOperation = 'source-over';
     }
     webglFrameSource(
@@ -525,8 +534,8 @@ export class Exploration {
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(
       out.canvas,
-      Math.round((left - cameraX) * scale),
-      Math.round((top - cameraY) * scale),
+      landX,
+      landY,
       width * 4 * scale,
       height * 4 * scale,
     );
