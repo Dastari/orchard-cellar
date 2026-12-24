@@ -24,6 +24,7 @@ import {
   FENCE_JOIN_EAST, FENCE_JOIN_NORTH, FENCE_JOIN_WEST, fenceJoinMask, placeableObjectDefinition, runtimePlaceableBlocksMovement,
 } from './crafting.js';
 import type { MapLandmarkInstance, MapObjectInstance } from './map-document-v3.js';
+import { mapHouseFeet } from './map-houses.js';
 import type { MapPrefabDocumentV2 } from './map-prefab.js';
 import { mapObjectCollisionCells, mapObjectPrefab } from './map-object-records.js';
 
@@ -167,6 +168,8 @@ const QUARTER = TILE_SIZE_FIXED / 4;
 export function mapObjectCollisionObstacles(document: MapObjectConnectionRecords, object: MapObjectInstance): readonly CollisionObstacle[] {
   const prefab = object.enabled ? mapObjectPrefab(document, object) : null;
   if (prefab === null) return [];
+  const house = mapHouseFeet(prefab, object);
+  if (house !== null) return footObstacles(house, object.tileX, object.tileY);
   const solid = prefab.cells.some(cell => cell.collisionMask !== 0);
   // Ground stamps are surfaces: they block only where their author drew cells.
   if (!solid && object.layer === 'ground') return [];
