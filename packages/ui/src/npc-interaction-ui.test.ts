@@ -420,6 +420,14 @@ describe('what a person says for a quest', () => {
         ui.root.key({ key: '1' });
         expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('sealed');
     });
+    it('stays when its window is closed on a question, and points at the answer that was meant', () => {
+        const time = { left: .5, hurry: false }, talk = { nodeId: 'scene:6', menu: [], page, time }, { ui, model, callbacks } = fixture({ nodeId: 'scene:6', questTalk: talk });
+        ui.root.key({ key: 'Enter' }); ui.root.arrange(); expect(ui.root.entries().some(({ element }) => element.id === 'dialogue.time' && element.label === 'Time to answer')).toBe(true);
+        ui.root.key({ key: 'Escape' }); expect(callbacks.closeDialogue).toHaveBeenCalledOnce(); ui.pointAt('scene:silence');
+        ui.update({ ...model, questTalk: { ...talk, page: { ...page, answers: [...page.answers, { id: 'scene:silence', label: 'Say nothing', final: false }] } } });
+        expect(ui.root.focus.current?.id).toBe('dialogue:scene:silence'); expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
+        ui.root.key({ key: 'Enter' }); expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('scene:silence');
+    });
     it('can be ended when nobody asks for an answer', () => {
         const { ui, callbacks } = fixture({ nodeId: 'quest/letter/at_bram/gone', questTalk: { nodeId: 'quest/letter/at_bram/gone', menu: [], page: { speaker: 'Bram', body: 'Thank you.', answers: [] } } });
         ui.root.key({ key: 'Enter' }); ui.root.arrange(); press(ui, 'dialogue.end');

@@ -14,7 +14,7 @@ import { BACKPACK_EQUIPMENT_INDEX, isAccessibleCarriedCell, isOccupiedCell } fro
 import type { UiRect } from './geometry.js';
 import { boundedStepperValue } from './bounded-stepper.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { uiDialogue, type UiDialogueChoice, type UiDialogueElement } from './kit/components/dialogue.js';
+import { uiDialogue, type UiDialogueChoice, type UiDialogueElement, type UiDialogueTime } from './kit/components/dialogue.js';
 import { uiMerchant, type UiMerchantElement, type UiMerchantSellCell, type UiMerchantSellInventory } from './kit/components/merchant.js';
 import { uiMerchantPanel, type UiMerchantPanelModel, type UiMerchantPanelElement } from './kit/components/merchant-panels.js';
 import type { UiButtonModifiers } from './kit/components/button.js';
@@ -55,6 +55,8 @@ export interface NpcInteractionModel {
 /** What a person has to say for a quest, as the world shows it to this player. */
 export interface NpcQuestTalk {
     readonly nodeId: string;
+    /** For an answer that does not wait: the part of the time that is left, and whether it is nearly over. */
+    readonly time?: UiDialogueTime;
     readonly menu: readonly { readonly id: string; readonly label: string; readonly sign?: string | undefined }[];
     readonly page?: {
         readonly speaker: string;
@@ -160,6 +162,7 @@ export class NpcInteractionUi {
     private model: NpcInteractionModel | null = null;
     private scope: string | null = null;
     private epoch = 0;
+    private pointed = '';
     private requestToken = 0;
     private cartGestureKey = '';
     private tab: 'buy' | 'sell' = 'buy';
@@ -193,6 +196,8 @@ export class NpcInteractionUi {
     focus(): void { if (this.active)
         this.root.focus.set(this.host, 'keyboard'); }
     dispose(): void { this.epoch++; this.root.dispose(); }
+    /** Moves the focus to an answer as soon as it stands there. */
+    pointAt(id: string): void { this.pointed = `dialogue:${id}`; }
     draw(context: CanvasRenderingContext2D): void { if (this.active)
         this.root.drawInContext(context); }
     setFilterText(value: string): void { const next = value.replace(/[\r\n]/g, '').slice(0, 32); if (next === this.filterText)
@@ -213,6 +218,7 @@ export class NpcInteractionUi {
             this.ordersOpen = false;
             this.sealPage = 0;
             this.inspectingItemKind = null;
+            this.pointed = '';
             this.retireView();
         }
         this.model = model;
@@ -286,12 +292,14 @@ export class NpcInteractionUi {
         this.root.arrange();
         if (this.dialogue && !this.root.focus.current)
             this.focus();
+        const pointed = this.pointed === '' ? undefined : this.root.entries().find(entry => entry.element.id === this.pointed)?.element;
+        if (pointed) { this.pointed = ''; this.root.focus.set(pointed, 'keyboard'); return; }
         if (focus && (!this.root.focus.current || this.root.focus.current === this.host)) {
             const target = this.root.entries().find(entry => entry.element.id === focus)?.element;
             this.root.focus.set(target ?? this.host, 'keyboard');
         }
     }
-    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', body: [this.model?.socialGreeting, node?.body].filter(Boolean).join(' '), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
+    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', ...(this.questPage && this.model?.questTalk?.time ? { time: this.model.questTalk.time } : {}), body: [this.model?.socialGreeting, node?.body].filter(Boolean).join(' '), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
     /** How many of an item the player carries anywhere, shown as "You have N" on the buy tab. */
     private ownedCount(itemKind: string): number { return (this.model?.inventory ?? []).reduce((sum, slot) => sum + (slot.itemKind === itemKind ? Math.max(0, slot.quantity) : 0), 0); }
     private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,

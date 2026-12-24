@@ -41,6 +41,9 @@ export const ownSceneRow = t.object('OwnSceneRecord', {
 type Identity = Context['sender'];
 type Row = NonNullable<ReturnType<Context['db']['player_scene']['id']['find']>>;
 const TEST = 'test', WAITING_LOOK_TICKS = 10n;
+/** When the time of a question is up, the game of the player says that they saw it and kept silent. Nothing heard for so
+ * long after it: they did not see it, because of a lost line or a loading screen, and are asked again later. */
+const SILENCE_HEARD_TICKS = 100n;
 const rowId = (identity: Identity, source: string): string => JSON.stringify([identity.toHexString(), source]);
 const sceneOf = (row: Row): QuestScene | null => row.source === TEST ? testScene(row.spaceId, row.tileX, row.tileY) : null;
 
@@ -84,7 +87,10 @@ export function stepScenes(ctx: Context, s: TravelServices, tick: bigint): void 
     // Nobody is there to see it, or something else needs their eyes: it goes on later from its last safe point.
     if (p === null || !near(p, row, QUEST_SCENE_LIMITS.awayTiles) || ctx.db.player_public.identity.find(row.identity)?.online !== true || fights(ctx, row.identity, tick)) {
       breakOff(ctx, row, scene, tick);
-    } else if (row.dueTick !== undefined && tick >= row.dueTick) run(ctx, row, scene, questSceneNext(scene, row.path), tick);
+    } else if (row.dueTick !== undefined && tick >= row.dueTick) {
+      if (scene.steps[row.path.at(-1)!]?.ask === undefined) run(ctx, row, scene, questSceneNext(scene, row.path), tick);
+      else if (tick >= row.dueTick + SILENCE_HEARD_TICKS) breakOff(ctx, row, scene, tick);
+    }
   }
   if (tick % WAITING_LOOK_TICKS !== 0n) return;
   for (const row of ['waits', 'called'].flatMap((state) => [...ctx.db.player_scene.by_state.filter(state)])) {
@@ -119,7 +125,7 @@ function openQuestion(ctx: Context, step: number): { readonly row: Row; readonly
   }
   throw new SenderError('scene_question_over');
 }
-/** `''` is to say nothing, without waiting until the time is up. */
+/** `''` is to say nothing: the player chose it, or watched the time run out. */
 export function answerScene(ctx: Context, step: number, answerId: string, tick: bigint): void {
   const { row, scene } = openQuestion(ctx, step), path = answerId === '' ? questSceneNext(scene, row.path) : questSceneAnswered(scene, row.path, answerId);
   if (path === undefined) throw new SenderError('scene_answer_unknown');

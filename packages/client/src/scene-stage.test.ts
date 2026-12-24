@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TRAVEL } from '@orchard/sim/travel';
 import { QUEST_SCENE_BEGIN, questSceneAnswered, questSceneCalled, questSceneNext, questSceneShown, testScene, type QuestScene, type QuestScenePath } from '@orchard/sim/quest-engine';
 import type { OwnSceneRecord } from '@orchard/world-bindings/types';
-import { dimmedLight, SceneStage, type SceneHost } from './scene-stage.js';
+import { dimmedLight, SAY_NOTHING, SceneStage, type SceneHost } from './scene-stage.js';
 
 const scene = testScene(0, 20, 30), QUESTION = 1250;
 /** The rows that the world would send, one for each step, when the question is answered at once. */
@@ -12,7 +12,7 @@ for (let path: QuestScenePath | null | undefined = QUEST_SCENE_BEGIN, tick = 100
   rows.push({ spaceId: 0, step: path.length, stepTick: BigInt(tick), dueTick: BigInt(tick + step.ticks), shown: JSON.stringify(questSceneShown(scene, path)) });
   tick += asks ? 0 : step.ticks; path = asks ? questSceneAnswered(scene, path, 'yes') : questSceneNext(scene, path);
 }
-const mocks = () => ({ shift: vi.fn<SceneHost['shift']>(), sound: vi.fn<SceneHost['sound']>(), look: vi.fn<SceneHost['look']>(), takeTime: vi.fn<SceneHost['takeTime']>(), ready: vi.fn<SceneHost['ready']>(() => true), unhurried: () => false });
+const mocks = () => ({ shift: vi.fn<SceneHost['shift']>(), sound: vi.fn<SceneHost['sound']>(), look: vi.fn<SceneHost['look']>(), takeTime: vi.fn<SceneHost['takeTime']>(), silence: vi.fn<SceneHost['silence']>(), ready: vi.fn<SceneHost['ready']>(() => true), unhurried: () => false });
 let host: ReturnType<typeof mocks>, stage: SceneStage;
 beforeEach(() => { host = mocks(); stage = new SceneStage(host); });
 const rowAt = (tick: number) => rows.findLast(({ stepTick }) => Number(stepTick) <= tick)!;
@@ -37,8 +37,27 @@ describe('a scene only this player sees', () => {
   it('asks as a talk, and takes the time limit off for those who want it', () => {
     run(1000, QUESTION - 1); expect(stage.question()).toBeNull(); host.unhurried = () => true;
     stage.update(rows[5]!, { tick: QUESTION, spaceId: 0, calm: false });
-    expect(stage.question()).toMatchObject({ step: 6, talk: { nodeId: 'scene:6', page: { speaker: 'A test figure', body: 'Did the lamp go out?', answers: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }] } } });
+    // It waits, so there is no line of the time, and saying nothing is an answer to choose.
+    expect(stage.question()!.talk.time).toBeUndefined(); expect(stage.question()).toMatchObject({ step: 6, talk: { nodeId: 'scene:6', page: { speaker: 'A test figure', body: 'Did the lamp go out?', answers: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }, { id: SAY_NOTHING, label: 'Say nothing' }] } } });
     expect(host.takeTime).toHaveBeenCalledExactlyOnceWith(6); stage.update({ ...rows[5]!, dueTick: undefined }, { tick: QUESTION + 1, spaceId: 0, calm: false }); expect(host.takeTime).toHaveBeenCalledOnce();
+    for (let tick = QUESTION + 2; tick < QUESTION + 900; tick += 1) stage.update({ ...rows[5]!, dueTick: undefined }, { tick, spaceId: 0, calm: false });
+    // Even when the setting is changed again meanwhile: the world waits.
+    host.unhurried = () => false; stage.update({ ...rows[5]!, dueTick: undefined }, { tick: QUESTION + 901, spaceId: 0, calm: false }); expect(stage.question()).not.toBeNull(); expect(host.silence).not.toHaveBeenCalled(); expect(host.takeTime).toHaveBeenCalledOnce();
+  });
+
+  it('shows the time to answer, and tells the world when it ran out before the eyes of the player', () => {
+    const at = (tick: number) => { stage.update(rows[5]!, { tick, spaceId: 0, calm: false }); return stage.question()?.talk.time; };
+    expect(at(QUESTION)).toEqual({ left: 1, hurry: false }); expect(at(QUESTION + 100)).toEqual({ left: .5, hurry: false }); expect(at(QUESTION + 140)).toEqual({ left: .3, hurry: true }); expect(at(QUESTION + 199)!.left).toBeCloseTo(.005);
+    expect(host.silence).not.toHaveBeenCalled(); expect(at(QUESTION + 200)).toBeUndefined(); expect(stage.question()).toBeNull(); expect(host.silence).toHaveBeenCalledExactlyOnceWith(6);
+    // Again, if the world has not heard it.
+    at(QUESTION + 239); expect(host.silence).toHaveBeenCalledOnce(); at(QUESTION + 240); expect(host.silence).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes a closed window for no answer, and offers to say nothing', () => {
+    const answers = () => stage.question()!.talk.page!.answers.map(({ label }) => label), at = (tick: number) => { stage.update(rows[5]!, { tick, spaceId: 0, calm: false }); };
+    at(QUESTION); expect(answers()).toEqual(['Yes', 'No']); stage.close(); at(QUESTION + 1); expect(answers()).toEqual(['Yes', 'No', 'Say nothing']); expect(stage.question()!.talk.time).toBeDefined(); expect(host.silence).not.toHaveBeenCalled();
+    // The next time it is asked, nothing was closed yet.
+    stage.update(null, { tick: QUESTION + 2, spaceId: 0, calm: false }); stage.close(); stage.update({ ...rows[5]!, stepTick: BigInt(QUESTION + 50) }, { tick: QUESTION + 50, spaceId: 0, calm: false }); expect(answers()).toEqual(['Yes', 'No']);
   });
 
   it('sends them back through the door, shuts it and gives the light back', () => {

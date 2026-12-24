@@ -149,6 +149,7 @@ export function questSceneIssues(scene: QuestScene): readonly string[] {
     }
     if (step.ask !== undefined && !cast.has(step.ask.who)) issues.push(`${here}: nobody is called ${step.ask.who}`);
     if (step.ask?.answers.length === 0) issues.push(`${here} asks and has no answer`);
+    if (step.ask !== undefined && step.ask.silence === undefined) issues.push(`${here} asks and does not say what follows when nobody answers`);
     for (const to of [step.next, step.ask?.silence?.to, ...(step.ask?.answers ?? []).map((answer) => answer.to)]) if (typeof to === 'string' && !names.has(to)) issues.push(`${here} leads to ${to}, which is not there`);
   });
   if (issues.length > 0) return issues;

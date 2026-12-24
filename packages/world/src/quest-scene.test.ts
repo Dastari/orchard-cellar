@@ -49,9 +49,17 @@ describe('a scene behind a curtain', () => {
   });
 
   it('takes silence for an answer, or waits for as long as the player likes', () => {
-    w.start(); w.run(QUESTION + 200); expect(w.said()).toEqual(['No answer is an answer too.']); w.run(1000);
+    w.start(); w.run(QUESTION + 210); w.answer(''); expect(w.said()).toEqual(['No answer is an answer too.']); w.run(1000);
     w.start(); w.run(QUESTION); w.answer(''); expect(w.said()).toEqual(['No answer is an answer too.']); w.run(1000);
     w.start(); w.run(QUESTION); w.wait(); w.run(5000); expect(w.seen()).toMatchObject({ dueTick: undefined }); w.answer('yes'); expect(w.said()).toEqual(['Good. The test goes on.']);
+  });
+
+  it('takes nobody for silent who did not see the time run out, and asks them again', () => {
+    // The line is dead or the game is loading, and the world does not know it yet.
+    w.start(); w.run(QUESTION + 299); expect(w.asks()).toBe(true); w.run(1); expect(w.called()).toBe(true); expect(() => w.answer('', 6)).toThrow('scene_question_over');
+    w.look(); expect(w.said()).toEqual(['This is a test.']); w.run(60); expect(w.asks()).toBe(true);
+    // An answer that was under way when the time ran out still counts.
+    w.run(205); w.answer('yes'); expect(w.said()).toEqual(['Good. The test goes on.']);
   });
 
   it('waits when its player walks away, loses the connection or fights, and goes on from its last safe point', () => {

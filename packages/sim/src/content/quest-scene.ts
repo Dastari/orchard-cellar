@@ -26,12 +26,16 @@ export interface QuestSceneAnswer {
   /** The step that follows. Left out: the next one. */
   readonly to?: string;
 }
-/** A question. The length of its step is the time there is to answer, and to say nothing is an answer too. */
+/**
+ * A question. The length of its step is the time there is to answer. To say nothing is a way of its own (wiki
+ * `Decisions/Quest-D2 Silence Is Its Own Answer`): no written answer is ever chosen for the player.
+ */
 export interface QuestSceneAsk {
   readonly who: string;
   readonly body: string;
   readonly answers: readonly QuestSceneAnswer[];
-  readonly silence?: Pick<QuestSceneAnswer, 'to'>;
+  /** Where silence leads. The check refuses a question without it. */
+  readonly silence?: { readonly to: string };
 }
 export interface QuestSceneStep {
   /** Only a step that something leads to needs a name. */

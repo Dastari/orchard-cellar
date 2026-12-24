@@ -75,6 +75,9 @@ describe('a scene only its player sees', () => {
     expect(changed((copy) => { copy.cast = copy.cast.slice(0, 1); })).toContain('step 4: nobody is called tester');
     expect(changed((copy) => { copy.steps = copy.steps.map((step) => step.id === 'good' ? { ...step, next: 'nowhere' } : step); })).toEqual(['good leads to nowhere, which is not there']);
     expect(changed((copy) => { copy.steps = Array.from({ length: 61 }, () => ({ ticks: 1, does: [] })); })).toContain('a scene has 60 steps at most'); expect(changed((copy) => { copy.steps = []; })).toEqual(['a scene needs a step']);
+    // Silence is a way of its own, so the writer must say where it leads, and it can lead where an answer leads.
+    const silence = (how: object | undefined) => changed((copy) => { copy.steps = copy.steps.map((step) => step.ask === undefined ? step : { ...step, ask: { who: step.ask.who, body: step.ask.body, answers: step.ask.answers, ...how } }); });
+    expect(silence(undefined)).toEqual(['step 6 asks and does not say what follows when nobody answers']); expect(silence({ silence: { to: 'nowhere' } })).toEqual(['step 6 leads to nowhere, which is not there']); expect(silence({ silence: { to: 'good' } })).toEqual([]);
     expect(changed((copy) => { copy.withinTiles = 14; })).toEqual(['a scene begins between 1 and 13 tiles away']);
   });
 });
