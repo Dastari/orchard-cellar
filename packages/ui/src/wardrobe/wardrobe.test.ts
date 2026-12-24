@@ -180,6 +180,14 @@ describe('sheets', () => {
 });
 
 describe('poses', () => {
+  it('climbs with both hands once the clothes have that pose, whatever is held, and walks as before until then', () => {
+    const climb = (facing: ActorMotion['facing'], clothes: Wardrobe) => actorPose({ ...person, held: { design: 'torch_rag' } }, { facing, moving: true, frame: 8, climbing: true }, clothes).group;
+    const base = wardrobe.sheets.get('base')!, groups = new Map([...base.groups, ['climb_up', [0, 6]], ['climb_right', [6, 6]]] as const), drawn: Wardrobe = { ...wardrobe, sheets: new Map([...wardrobe.sheets, ['base', { ...base, groups }]]) };
+    // Nobody sees the far side of a hill: there is no picture for it.
+    expect((['up', 'left', 'right', 'down'] as const).map(facing => climb(facing, drawn))).toEqual(['climb_up', 'climb_right', 'climb_right', 'hold_walk_down']);
+    if (!base.groups.has('climb_up')) expect(climb('up', wardrobe)).toBe('hold_walk_up');
+    expect(actorPose(person, { facing: 'up', moving: true, frame: 8 }, drawn).group).toBe('walk_up');
+  });
   it('lets a blade hang at the side and holds everything else in front', () => {
     const with_ = (design: string): WardrobeLook => ({ ...person, held: { design } });
     expect(carriedInFront(with_('sword_iron'), wardrobe)).toBe(false); expect(carriedInFront(with_('axe_felling'), wardrobe)).toBe(true); expect(carriedInFront(person, wardrobe)).toBe(false);

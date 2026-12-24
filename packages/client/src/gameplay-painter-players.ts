@@ -241,7 +241,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             ? 'ranged_weapon'
             : localAction?.kind ?? display?.actionKind ?? player.actionKind;
         const defenseKind = !offline && defending ? player.actionKind : null;
-        // Before an edge one stands, and a climber walks up or down the wall with both hands on it.
+        // Before an edge one stands, and a climber has both hands on the wall.
         const actionKind = defenseKind !== null || climb !== undefined || presentedAction === 'edge' ? 'none' : presentedAction;
         const actionStartedTick = localAction?.startedTick ?? display?.actionStartedTick ?? player.actionStartedTick;
         const heldLightEquipped = focus === null && equippedLight !== undefined
@@ -352,7 +352,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             cameraX, cameraY, scale, actionFrame, actionVisual, appearance, shown,
             reducedMotionPreference.matches && !heldLightEquipped ? 0 : horseAnimationFrame,
             shownLit,
-            offline ? 'stone' : 'normal', stance,
+            offline ? 'stone' : 'normal', stance, climb !== undefined,
           );
           if (anchors !== undefined && !offline) {
             const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });

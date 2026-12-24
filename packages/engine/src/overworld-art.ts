@@ -2349,12 +2349,13 @@ export function drawOverworldAvatar(
   palette: AvatarPalette = "normal",
   /** They cast a spell, and no other work is in hand. */
   cast: ActorMotion["cast"] = null,
+  climbing = false,
 ): DrawnFigure | undefined {
 
   const place = { x, y, cameraX, cameraY, zoom }, stone = palette === "stone";
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
   const look = appearanceLook(appearance, heldItemKind, heldLightLit);
-  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast }, wardrobeArt.wardrobe);
+  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast, climbing }, wardrobeArt.wardrobe);
   const leap = acting && actionVisual.animation === "jump_right" ? sideShotPose(look, "jump", actionFrame, wardrobeArt.wardrobe) : undefined;
   const bodyPose = leap ?? (acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
     ...(moving && actionVisual.animation.startsWith("ranged_weapon_")

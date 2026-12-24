@@ -16,6 +16,8 @@ export interface ActorMotion {
   readonly flame?: number;
   readonly action?: { readonly kind: string; readonly frame: number } | null;
   readonly cast?: { readonly gesture: CastGesture; readonly released: boolean } | null;
+  /** Both hands are on a wall or a rope; `frame` goes on with the way. */
+  readonly climbing?: boolean;
 }
 /** `thrust`: the staff goes back and then forward, for what is thrown. `call`: both arms go up, for what is called. */
 export type CastGesture = 'thrust' | 'call';
@@ -54,6 +56,8 @@ export function strideBob(frame: number): number { return ((Math.floor(frame) % 
 
 export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: Wardrobe | undefined): FigurePose {
   const face = characterSheetFacing(motion.facing), { action, moving } = motion, frame = Math.max(0, Math.floor(motion.frame));
+  // Pictures from before there were climbers show them walking, as they did then.
+  if (motion.climbing && wardrobe?.sheets.get('base')?.groups.has(`climb_${face}`)) return { group: `climb_${face}`, index: frame % 6 };
   if (motion.cast) return castPose(motion.cast, face, moving, frame);
   if (action) return { group: `${action.kind}_${face}`, index: action.frame,
     ...(moving && action.kind === 'ranged_weapon' ? { stride: shotStride(face, frame) } : {}) };
