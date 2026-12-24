@@ -26,6 +26,8 @@ export interface UiSettingsModel {
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
   readonly nameplatesVisible?: boolean;
   readonly reducedFlashes?: boolean;
+  readonly shipSteering?: boolean;
+  /** The item bar and a spell bar show at the same time. */ readonly twoBars?: boolean;
   readonly fullscreen?: boolean;
   readonly interfaceSize?: InterfaceSizeModel;
   readonly lightingModel?: 'classic' | 'unified';
@@ -45,6 +47,8 @@ export interface UiSettingsOptions {
   readonly onBackground: (bus: 'music' | 'sounds', value: boolean) => void;
   readonly onNameplates: (visible: boolean) => void;
   readonly onReducedFlashes?: (reduced: boolean) => void;
+  readonly onShipSteering?: (wanted: boolean) => void;
+  readonly onTwoBars?: (value: boolean) => void;
   readonly onInterfaceSize?: (size: InterfaceSize) => void;
   readonly onLighting: (value: 'classic' | 'unified') => void;
   readonly onLightingMode?: (mode: 'basic' | 'classic' | 'dynamic') => void;
@@ -101,7 +105,9 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const music = toggle('settings.background.music', 'Music in background', value => options.onBackground('music', value));
   const sounds = toggle('settings.background.sounds', 'Sounds in background', value => options.onBackground('sounds', value));
   const nameplates = toggle('settings.nameplates', 'Player nameplates', options.onNameplates);
+  const twoBars = toggle('settings.two-bars', 'Item and spell bar together', options.onTwoBars, options.onTwoBars === undefined);
   const flashes = toggle('settings.reduced-flashes', 'Reduced flashes', options.onReducedFlashes, options.onReducedFlashes === undefined);
+  const steering = toggle('settings.ship-steering', 'New ship steering (trial)', options.onShipSteering, options.onShipSteering === undefined);
   const display = uiText('');
   const lighting = uiSelect({touch: touchMode, id:'settings.lighting',label:'Lighting model',options:[{value:'classic',label:'Classic'},{value:'unified',label:'Unified V2'}],onChange:value=>{if(value==='classic'||value==='unified')options.onLighting(value);}});
   const lightingMode = uiSelect({ touch: touchMode, id: 'settings.lighting-mode', label: 'Lighting', options: ['basic', 'classic', 'dynamic'].map(value => ({ value, label: sentenceCase(value) })),
@@ -147,6 +153,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const page = (children: readonly UiElement[]) => uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, children);
   const pages: Record<UiSettingsTab, UiElement> = {
     gameplay: page([row('Player nameplates', nameplates, touchMode ? undefined : 'Same as pressing N'),
+      row('New ship steering (trial)', steering, touchMode ? undefined : 'From the next time you board a ship'),
       ...([['Show tutorial hints', true], ['Confirm rare item drops', true], ['Auto-sort pickups', false], ['Hold to harvest', false]] as const).map(([label, value]) => {
         const control = toggle(undefined, label, undefined, true); control.setProps({ value }, false); return uiSettingRow(label, control, undefined, { muted: true, wrap: touchMode }); })]),
     controls: page([touch, ...reserved([['Move', 'WASD / stick'], ['Interact', 'E / south'], ['Inventory', 'I / west'], ['Nameplates', 'N'], ['Chat', 'Enter'], ['Pause', 'Esc / start']])]),
@@ -156,7 +163,8 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
       caption('Guardian music · CC BY 4.0 · creativecommons.org/licenses/by/4.0/'),
       caption('MuldjordKit by Lars Muldjord / DrumGizmo, SFZ by kinwie. Kick trimmed, tuned and mixed. drumgizmo.org'),
       caption('Metal 4×12 by Darwin’s Cat. Cabinet responses trimmed and applied to guitars. darwinscat.com/audio-tools/guitar-cab-builder')]),
-    interface: page([...reserved([['HUD visibility', 'Full'], ['Minimap', 'Expanded'], ['Chat timestamps', 'Off'], ['Tooltip delay', 'Short'], ['Item labels', 'On'], ['UI safe area', 'Auto']]), later()]),
+    // A phone has room for one bar.
+    interface: page([...(touchMode ? [] : [row('Item and spell bar together', twoBars, 'One spell bar stands above the items')]), ...reserved([['HUD visibility', 'Full'], ['Minimap', 'Expanded'], ['Chat timestamps', 'Off'], ['Tooltip delay', 'Short'], ['Item labels', 'On'], ['UI safe area', 'Auto']]), later()]),
     accessibility: page([row('Reduced flashes', flashes, touchMode ? undefined : 'Spells and hits glow instead of flashing'), ...reserved([['Reduced motion', 'As on your device'], ['High contrast', 'Off'], ['Chat text size', 'Normal'], ['Colour filter', 'None'], ['Hold assist', 'Off']]), later()]),
   };
   const heading = uiFlex({ alignSelf: 'stretch', shrink: 0 });
@@ -243,7 +251,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     if (sizeHost.children.length === 0 || next.length !== sizes.length || next.some((size, n) => size !== sizes[n])) { sizes = next; buildSize(); }
     if (model.interfaceSize && sizeSlider && sizeSlider.props['held'] !== true) { sizeSlider.setProps({ value: sizePlace(sizes, model.interfaceSize.now) }, false); showSize(model.interfaceSize.now); }
     for(const [bus,control] of volumes){const value=model.audioVolumes[bus] ?? .35;control.slider.setProps({value},false);control.value.setProps({text:`${Math.round(value*100)}%`});control.mute.setProps({label:value<=.001?'Unmute':'Mute',tone:value<=.001?'danger':'success'});control.mute.label=`${value<=.001?'Unmute':'Mute'} ${audioLabels[bus]}`;control.mute.invalidate();}
-    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);flashes.setProps({value:model.reducedFlashes??false},false);
+    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);steering.setProps({value:model.shipSteering??false},false);flashes.setProps({value:model.reducedFlashes??false},false);twoBars.setProps({value:model.twoBars??false},false);
     display.setProps({text:`Display mode: ${model.fullscreen?'fullscreen':'windowed'}`, ink: UI_SETTINGS_INKS.label});
     const value=model.lightingModel??'classic';lighting.children[0]!.setProps({value,label:value==='classic'?'Classic':'Unified V2'});
   };

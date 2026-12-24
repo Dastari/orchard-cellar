@@ -5,9 +5,10 @@ import { studioTools } from './tools.js';
 /** What the strip says of the work on this page: the last step, what waits and what is live. */
 interface Work { readonly undoName: string | null; readonly redoName: string | null; readonly undo: () => void; readonly redo: () => void; readonly many: number; readonly sending: boolean; readonly overtaken: boolean; readonly live: string; readonly short: string; readonly before: boolean; readonly wrong: number; readonly showWrong: () => void; readonly open: (panel: 'publish' | 'before') => void }
 function mapWork(app: StudioFrameApp): Work {
-  const map = app.map!, { session, goLive } = map, revision = session.model.publishedDocument()?.revision ?? 0;
-  return { undoName: session.undoName, redoName: session.redoName, undo: () => session.undo(), redo: () => session.redo(), many: session.changes.length, sending: goLive.sending !== null, overtaken: goLive.overtaken, live: `Live: map ${revision}`, short: `Map ${revision}`, before: app.screen === 'map' && map.panel === 'before', wrong: map.wrong, showWrong: () => { app.go('map'); map.showWrong(); },
-    open: panel => { if (app.screen !== 'map') { app.go('map'); map.panel = null; } map.togglePanel(panel); } };
+  const map = app.map!, { session, goLive } = map, marks = map.thingPage?.footprints, revision = session.model.publishedDocument()?.revision ?? 0;
+  return { ...(marks ? { undoName: marks.undoName, redoName: marks.redoName, undo: () => marks.undo(), redo: () => marks.redo() } : { undoName: session.undoName, redoName: session.redoName, undo: () => session.undo(), redo: () => session.redo() }),
+    many: session.changes.length, sending: goLive.sending !== null, overtaken: goLive.overtaken, live: `Live: map ${revision}`, short: `Map ${revision}`, before: app.screen === 'map' && map.panel === 'before', wrong: map.wrong, showWrong: () => { app.go('map'); map.showWrong(); },
+    open: panel => { if (app.screen !== 'map') { app.go('map'); map.panel = null; } if (map.thingPage) map.closeThing(); map.togglePanel(panel); } };
 }
 function contentWork(app: StudioFrameApp): Work | null {
   const { content: page } = app, session = page?.session; if (!page || !session) return null; const { headRevision, conflict, validation } = session.model.snapshot(), many = session.changes.length, stuck = many > 0 && validation.errors.length === 0 ? page.unready?.().length ?? 0 : 0;
@@ -24,11 +25,12 @@ export function studioTopBand(app: StudioFrameApp): UiElement {
   const publish = many === 0 && !work.sending ? studio.word({ id: 'studio.live', label: small ? work.short : work.live, picture: { icon: 'check' }, chosen: work.before, onPress: () => work.open('before') })
     : ui.button({ id: 'studio.publish', label: work.sending ? 'Going live' : work.overtaken ? 'Somebody was first' : small ? `Publish ${many}` : `Publish ${many} ${many === 1 ? 'change' : 'changes'}`, tone: work.overtaken ? 'primary' : work.sending ? 'neutral' : 'success', size: 'md', ...(work.sending ? { icon: 'hourglass' as const } : {}), onPress: () => work.open('publish') });
   return studio.band({ id: 'studio.top', edge: 'top', layout: { width: 'grow', height: uiFixed(UI_STUDIO_TOP), padding: { left: 4, right: 4, bottom: 4 }, gap: 2 }, children: [
-    studio.word({ id: 'studio.home', label: 'Start', picture: { glyph: 'home' }, chosen: app.screen === 'start', onPress: () => app.go('start') }), studio.gap({ tall: 14 }),
-    ...(app.screen === 'start' ? [] : width < 900 ? [studio.word({ id: 'studio.place', label: place, bold: true, after: 'v', onPress: () => app.finder.show('', true) })]
+    app.game ? studio.word({ id: 'studio.game', label: 'Back to game   F4', picture: { glyph: 'home' }, disabled: work.sending, onPress: app.game.back })
+      : studio.word({ id: 'studio.home', label: 'Start', picture: { glyph: 'home' }, chosen: app.screen === 'start', onPress: () => app.go('start') }), studio.gap({ tall: 14 }),
+    ...(app.game || app.screen === 'start' ? [] : width < 900 ? [studio.word({ id: 'studio.place', label: place, bold: true, after: 'v', onPress: () => app.finder.show('', true) })]
       : [...tools.map(tool => studio.word({ id: `studio.tool.${tool.id}`, label: tool.id === 'map' ? 'Main island' : tool.name, chosen: app.screen === tool.id, onPress: () => app.go(tool.id) })), studio.word({ id: 'studio.more', label: 'More', after: 'v', onPress: () => app.finder.show('', true) })]),
     ui.spacer(),
-    studio.find({ id: 'studio.find', label: 'Find or do anything', keys: 'Ctrl K', onPress: () => app.finder.show(''), layout: { width: uiFixed(width < 700 ? 124 : width < 1000 ? 150 : 220) } }), ui.spacer(),
+    app.game ? studio.word({ id: 'studio.map', label: 'Map', chosen: true }) : studio.find({ id: 'studio.find', label: 'Find or do anything', keys: 'Ctrl K', onPress: () => app.finder.show(''), layout: { width: uiFixed(width < 700 ? 124 : width < 1000 ? 150 : 220) } }), ui.spacer(),
     ...(app.screen === 'start' ? [] : [
       studio.word({ id: 'studio.undo', label: undo === null ? 'Undo' : `Undo ${undo}`, picture: { glyph: 'undo' }, disabled: undo === null, onPress: work.undo, layout: { width: uiFixed(undo === null ? 48 : width < 700 ? 96 : 150) } }),
       studio.word({ id: 'studio.redo', label: 'Redo', picture: { glyph: 'redo' }, disabled: work.redoName === null, onPress: work.redo })]),

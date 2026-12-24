@@ -1,27 +1,29 @@
 import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
 import { bowAimFromCursor } from './bow-aim.js';
-import { hasFieldMap, openExplorationMap } from './exploration-map.js';
+import { compassMarks, HomeMemory, questGoalPlace, type CompassPlace } from './compass-marks.js';
+import { mapInstruments, openExplorationMap } from './exploration-map.js';
 import './exploration-map.css';
 import { RegionWalk } from './region-walk.js';
 import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
-import { type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
+import { UNSEEN_LAND, type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
 import { industryHud } from './industry.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
-import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
+import { drawResidentPortrait, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
+import { barKeyStep, BarWheel } from './bar-input.js';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
 import { frozenPaths, SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudCharacterTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
+import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -29,7 +31,7 @@ import { iceCollision } from '@orchard/sim/spell-ice';
 import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
 
 
-import { readReducedFlashes, timingLabels } from '@orchard/ui';
+import { readReducedFlashes, readShipSteering, timingLabels } from '@orchard/ui';
 import { HUD_SHORTCUTS, hudHotbarSize, touchControlLayout, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
@@ -93,6 +95,7 @@ import {runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
 import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
+import { targetKind } from './target-kind.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
 import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
@@ -314,6 +317,8 @@ import {
 import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
+import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmLine, helmRow, seaWeather } from './ship-helm.js';
+import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
@@ -405,6 +410,22 @@ function returnToCamp(arrival: CampArrival): void {
   location.assign(campUrl(arrival));
 }
 network.onSentToCamp = () => returnToCamp('elsewhere');
+const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
+  && localProfilesEnabled && location.hostname === '127.0.0.1' && network.trialConnection
+  ? (await import('./developer-mode.js')).installDeveloperMode({
+    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.trialConnection, view: () => network.view(),
+    ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
+      && !overworldUi.openWindow && !npcInteractionUi.active && !tradeUi.active && !delve.blocking,
+    dialogueAt: event => {
+      const [x, y] = pointerCanvasPosition(event);
+      const target = entityTargetAtWorldPoint(latestCameraX + x / latestRenderedZoom,
+        latestCameraY + y / latestRenderedZoom, latestTargetableEntities);
+      return target?.kind === 'npc' ? latestSnapshot.merchants.get(target.id)?.dialogueId : undefined;
+    },
+    suspend: () => { clearConnectionInput(); releaseDefenseHold(); },
+    notice: words => setToast(words, 'failure'),
+  }) : null;
+if (import.meta.hot) import.meta.hot.dispose(() => developerMode?.dispose());
 setLoadingTraveller({ hero: rememberedHero(), account: readOidcSession()?.displayName, back: () => returnToCamp('change') });
 const industry = industryHud(network, () => {
   // A held key or thumb stick must not keep the owner walking during payroll.
@@ -417,9 +438,9 @@ const industry = industryHud(network, () => {
   clearPointerPresentation();
   network.setMovementIntent('idle', false);
 }, () => {
-  // On a desktop the menus of the workshop and the railway stand on the player's card.
+  // On a desktop the menus of the workshop and the railway stand on the player's frame.
   const scale = currentUiScale(), height = innerHeight / scale;
-  return (height - gameHudCharacterTop(innerWidth / scale, height) + 4) * scale;
+  return (height - gameHudFramesTop(innerWidth / scale, height, overworldUi.twoBars) + 4) * scale;
 });
 /** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
 let homesteadMenus = industry.menus, addedShortcuts = 0;
@@ -499,10 +520,17 @@ const spellCaster = new SpellCaster({
 function pressHotbarSlot(slot: number): void {
   const spell = overworldUi.barSpell(slot);
   if (spell === null) selectSlotOptimistically(slot);
-  else if (!touchControlsBlocked() && !industry.targeting) {
-    spellCaster.press(spell);
-    if (spellCaster.armed) audio.emit(spellAccent(spell, 'aim'));
-  }
+  else pressSpell(spell);
+}
+function pressSpell(spell: Spell): void {
+  if (touchControlsBlocked() || industry.targeting) return;
+  spellCaster.press(spell);
+  if (spellCaster.armed) audio.emit(spellAccent(spell, 'aim'));
+}
+/** The same on a place of a spell bar. An empty one does nothing: the item in hand stays there. */
+function pressSpellSlot(slot: number): void {
+  const spell = overworldUi.spellHand.at(slot);
+  if (spell !== null) pressSpell(spell);
 }
 /** F with a primer or a scroll selected reads it. */
 function readMagicItem(itemKind: string): boolean {
@@ -610,13 +638,16 @@ function landRegions(): readonly MapRegion[] {
   if (manifest !== undefined && namedLand?.manifest !== manifest) namedLand = { manifest, regions: worldChunkMapRegions(manifest) };
   return namedLand?.regions ?? [];
 }
+/** What the round map gets from the bag (UI-D6). Both work from there; nobody has to hold them. */
+function carriedInstruments(snapshot: OverworldView): { readonly compass: boolean; readonly fieldMap: boolean } {
+  return mapInstruments(reachableCarriedRows(snapshot.content.registry,
+    snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets));
+}
 let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
 
 function readChart() {
   if (chart || touchControlsBlocked() || !worldClientReady() || !predicted) return;
-  const carried = hasFieldMap(reachableCarriedRows(latestSnapshot.content.registry,
-    latestSnapshot.playerCells.carried(), latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets));
-  if (!carried) {
+  if (!carriedInstruments(latestSnapshot).fieldMap) {
     setToast('Craft a Field Map at a Workbench', 'info', 150);
     return;
   }
@@ -951,6 +982,20 @@ const renderTickClock = new RenderTickClock();
 const visualTickClock = new VisualTickClock();
 const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
+const steeringChoice = new SteeringChoice();
+const shipHelm = new ShipHelm((boatId, sequence, order) => { void network.steerShip(boatId, sequence, order).catch(() => undefined); });
+/** The ship this player steers under sail, or null: on land, in a rowing boat, or with the new steering switched off. */
+function helmedShip(snapshot: OverworldView): WorldNpc | null {
+  const mount = localMount(snapshot), ship = mount !== null && sailingShip(mount.kind) !== null ? mount : null;
+  return steeringChoice.use(ship?.id ?? null, readShipSteering()) ? ship : null;
+}
+let helmExplained = false;
+const helmWeather = (snapshot: OverworldView) => seaWeather(windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), sailingSkills(snapshot));
+function useAnchor(): void {
+  const down = shipHelm.state?.anchor === 'up', refusal = shipHelm.anchor();
+  if (refusal !== null) setToast(ANCHOR_REFUSALS[refusal], 'failure');
+  else setToast(down ? 'Anchor away' : 'Hauling up the anchor');
+}
 /** Whoever is a few steps further all of a sudden (Blink) is there at once; the view follows in a third of a second. */
 const cameraGlide = new PresentationCorrection(.32);
 const avatarAnimations = new Map<string, AvatarAnimationController>();
@@ -985,6 +1030,8 @@ let latestCameraX = 0;
 let latestCameraY = 0;
 let latestRenderedZoom = worldZoom;
 let selectedEntityTarget: SelectedEntityTarget | null = null;
+/** What a resident near the player said last, and when. */
+let spokenRemark: ResidentRemark | null = null;
 let latestTargetableEntities: readonly TargetableWorldEntity[] = [];
 const resourcePerceptionCache = new ResourcePerceptionCache();
 let minimapTerrainCache: {
@@ -1122,7 +1169,7 @@ function toggleHomesteadBuildMode(): void {
 const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleBuild: () => toggleHomesteadBuildMode(),
   toggleMenu: (menu) => (menu === 'workshop' ? industry.toggleWorkshop() : industry.toggleRailway()),
-  selectHotbar: (slot) => pressHotbarSlot(slot),
+  selectHotbar: (slot) => pressHotbarSlot(slot), pressSpellSlot,
   placeSpell: (spell, slot) => network.setSpellSlot(spell, slot).catch((error: unknown) => { setFailureToast(error); throw error; }),
   clearTarget: id => { if (selectedEntityTarget && targetKey(selectedEntityTarget) === id) selectedEntityTarget = null; },
   setTimeFraction: (fraction) => sendOwnerWorldUpdate(
@@ -1272,7 +1319,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   const rows = Math.ceil(rect.height / pixelsPerTile) + 2;
   const firstTileX = Math.floor(centerTileX - columns / 2);
   const firstTileY = Math.floor(centerTileY - rows / 2);
-  const coastPilot = sailing(snapshot) && sailingSkills(snapshot).pilot;
+  const coastPilot = sailing(snapshot) && sailingSkills(snapshot).pilot, fieldMap = carriedInstruments(snapshot).fieldMap;
   const delveRoom = activeSpaceDefinition.rogueRoom, delveMap = delveRoom === undefined ? null : delvePlace(delveRoom.theme);
   const cacheKey = [
     activeSpaceDefinition.spaceId, delveMap?.name,
@@ -1281,41 +1328,38 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     centerTileX,
     centerTileY,
     identityHex, explored?.revision,
-    pixelsPerTile, coastPilot,
-    Math.ceil(rect.width),
-    Math.ceil(rect.height),
+    columns, rows, coastPilot, fieldMap,
     ...(minimap.key === '' ? [] : [minimap.key]),
   ].join(':');
   if (minimapTerrainCache?.key !== cacheKey) {
     const cacheCanvas = document.createElement('canvas');
-    cacheCanvas.width = Math.ceil(rect.width);
-    cacheCanvas.height = Math.ceil(rect.height);
+    // One dot to a tile; the map draws it as large as its zoom asks for.
+    cacheCanvas.width = columns;
+    cacheCanvas.height = rows;
     const cacheContext = cacheCanvas.getContext('2d');
     if (cacheContext !== null) {
-      cacheContext.imageSmoothingEnabled = false;
       const hazard = coastPilot ? coastHazards(boatCollision, centerTileX, centerTileY,
         (x, y) => ['water', 'freshwater'].includes(terrainBiomeAt(terrain, x, y))) : null;
       for (let row = 0; row < rows; row += 1) {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
-          cacheContext.fillStyle = delveMap !== null ? (Math.min(x, y) < 0 || Math.max(x, y) >= activeSpaceDefinition.sizeTiles ? delveMap.rock : delveMap.floor) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && sight && !within(sight, x + 0.5, y + 0.5)
-            ? explored.color(x, y) : terrainColorAt(terrain, x, y);
-          cacheContext.fillRect(
-            Math.floor(column * pixelsPerTile),
-            Math.floor(row * pixelsPerTile),
-            Math.ceil(pixelsPerTile),
-            Math.ceil(pixelsPerTile),
-          );
+          // Sight ends where the glass does: the tile just past it fills the rim.
+          cacheContext.fillStyle = delveMap !== null ? (Math.min(x, y) < 0 || Math.max(x, y) >= activeSpaceDefinition.sizeTiles ? delveMap.rock : delveMap.floor) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && sight && !within(sight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
+            ? fieldMap ? explored.color(x, y) : UNSEEN_LAND : terrainColorAt(terrain, x, y);
+          cacheContext.fillRect(column, row, 1, 1);
         }
       }
     }
     minimapTerrainCache = { key: cacheKey, canvas: cacheCanvas };
   }
-  context.drawImage(minimapTerrainCache.canvas, Math.floor(rect.x), Math.floor(rect.y));
+  // The player's own tile lies under the middle of the glass.
+  context.imageSmoothingEnabled = false;
+  context.drawImage(minimapTerrainCache.canvas, rect.x + rect.width / 2 - (centerTileX - firstTileX + 0.5) * pixelsPerTile,
+    rect.y + rect.height / 2 - (centerTileY - firstTileY + 0.5) * pixelsPerTile, columns * pixelsPerTile, rows * pixelsPerTile);
   const marker = (worldX: number, worldY: number, color: string, size: number): void => {
     if (!inSight(worldX, worldY)) return;
-    const x = rect.x + rect.width / 2 + (worldX / 16 - centerTileX) * pixelsPerTile;
-    const y = rect.y + rect.height / 2 + (worldY / 16 - centerTileY) * pixelsPerTile;
+    const x = rect.x + rect.width / 2 + (worldX / 16 - centerTileX - 0.5) * pixelsPerTile;
+    const y = rect.y + rect.height / 2 + (worldY / 16 - centerTileY - 0.5) * pixelsPerTile;
     if (x < rect.x || y < rect.y || x >= rect.x + rect.width || y >= rect.y + rect.height) return;
     context.fillStyle = '#2b1914';
     context.fillRect(Math.round(x - size / 2 - 1), Math.round(y - size / 2 - 1), size + 2, size + 2);
@@ -1346,7 +1390,6 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     explorerSkills(snapshot).keenSenses, centerTileX, centerTileY);
   for (const entrance of entrances) drawEntranceMarker(context, minimapEntrancePoint(rect, pixelsPerTile,
     entrance.tileX - centerTileX, entrance.tileY - centerTileY), entrance.leads);
-  marker(centerWorldX, centerWorldY, '#fff3be', 4);
 });
 const homesteadBuildPalette = new HomesteadBuildPalette(kitArt, itemArt, drainBuildPaletteActions,
   () => { if (homesteadBuildMode) toggleHomesteadBuildMode(); });
@@ -1807,6 +1850,21 @@ function questTrackerEntries(entries: readonly QuestLogEntry[]): QuestTrackerEnt
       ? `[Done] ${objective.label}`
       : `${objective.progress === undefined ? '' : `${objective.progress} `}${objective.label}`),
   }));
+}
+
+const homeMemory = new HomeMemory(explorationWorld, () => localStorage);
+/** The arrows of the Pocket Compass on the round map. */
+function compassMarksNow(snapshot: OverworldView, quests: readonly QuestLogEntry[]): readonly UiRoundMapMark[] {
+  if (predicted === null) return [];
+  const { registry } = snapshot.content, live = (id: bigint) => snapshot.npcs.get(id), account = snapshot.identityHex === null ? null : accountHexOf(snapshot.identityHex);
+  let farm: CompassPlace | undefined;
+  for (const row of snapshot.homesteads) if (row.owner.toHexString() === account) farm = { spaceId: TOPSIDE_SPACE_ID, tileX: row.overworldTileX, tileY: row.overworldTileY };
+  return compassMarks({ registry, outdoors: activeSpaceDefinition.environment === 'outdoor', home: homeMemory.at(account, farm), doors: snapshot.portals,
+    here: { spaceId: activeSpaceDefinition.spaceId, tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY: Math.floor(predicted.position.y / TILE_SIZE_FIXED) },
+    goals: quests.filter(quest => quest.pinned).flatMap(quest => {
+      const definition = runtimeQuestDefinition(registry, quest.id, questStageOf(snapshot, quest.id));
+      const place = definition && questGoalPlace(registry, definition, quest.state === 'complete', index => quest.objectives[index]?.complete === true, live); return place ? [place] : [];
+    }) });
 }
 
 /** A quest-authored private resource is derived from private progress rather
@@ -2682,6 +2740,7 @@ function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceColli
 }
 
 function update(): void {
+  if (developerMode?.active) return;
   resetTopsideMapResolution();
   let previous = predicted;
   effectPhase = (effectPhase + 1) % 4;
@@ -2913,7 +2972,11 @@ function update(): void {
   if (discovered !== null) {
     setToast(`New ${discovered === discoveries[1] ? 'coast found' : 'ground explored'}: +${discovered} Journeyman experience`, 'success', 90);
   }
-  const direction = defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking ? 'idle' : directionFromKeys();
+  const vessel = helmedShip(snapshot);
+  if (steeringChoice.changed(readShipSteering())) setToast('The steering changes the next time you board a ship', 'info', 180);
+  const wished = defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking ? 'idle' : directionFromKeys();
+  // A ship under sail has orders of its own; its pilot does not walk.
+  const direction = vessel === null ? wished : 'idle';
   const mount = localMount(snapshot);
   const mounted = mount !== null;
   const land = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
@@ -2934,7 +2997,23 @@ function update(): void {
     network.setMovementIntent(direction, sprintRequested);
   }
   const authoritative = network.ownPosition();
-  if (authoritative !== null) {
+  const helmed = network.watchHelm(vessel?.id ?? null), sailed = shipHelm.update(vessel === null ? null : {
+    boatId: vessel.id, kind: vessel.kind, row: helmed === null ? null : helmRow(helmed), mine: helmed?.pilot?.toHexString() === snapshot.identityHex,
+    direction: wished, water: bare, keepOpen: keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), activeSpaceDefinition.spaceId), weather: helmWeather(snapshot),
+  });
+  if (sailed?.state != null && !helmExplained) {
+    helmExplained = true;
+    setToast(touchControls.available ? 'Push up or down to set the sails, left or right to steer' : 'W and S set the sails, A and D steer', 'info', 360);
+  }
+  if (vessel !== null && shipHelm.tiedUp()) {
+    showResult(network.interactEntity('npc', vessel.id, 'use'), 'Left boat', undefined, [['no_safe_dismount_position', 'Too far from land to step off here']]);
+  }
+  if (sailed?.corrected != null) {
+    const { from, to } = sailed.corrected;
+    if (previous !== null) previous = { ...previous, position: rebaseInterpolationPosition(previous.position, from, to) };
+    if (Math.hypot(from.x - to.x, from.y - to.y) > 24 * TILE_SIZE_FIXED) presentationCorrection.clear(); else presentationCorrection.begin(from, to, glideSeconds(sailed.corrected));
+  }
+  if (authoritative !== null && sailed?.state == null) {
     const reconciliation = network.reconcile(predicted, playerState(authoritative), movementCollision);
     if (reconciliation !== null) {
       if (previous !== null && predicted !== null) {
@@ -2967,7 +3046,8 @@ function update(): void {
       : terrainBiomeAt(renderTerrainFor(snapshot), Math.floor(predicted.position.x / TILE_SIZE_FIXED), Math.floor(predicted.position.y / TILE_SIZE_FIXED)));
     const boatPermille = medium === 'water' ? boatSpeedPermille(sailingSkills(snapshot), mount?.kind ?? '',
       windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), direction === 'idle' ? null : direction) : 1_000;
-    predicted = authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : mounted
+    predicted = sailed?.state != null ? { ...predicted, position: { x: sailed.state.x, y: sailed.state.y }, facing: headingFacing(sailed.state.heading), moving: sailed.state.speed !== 0 }
+      : authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : mounted
       ? movePlayerMounted(predicted, direction === 'idle' ? null : direction, movementCollision, mount?.kind, boatPermille)
       : movementSpeedPermille !== 1_000
         ? movePlayerAtSpeedPermille(
@@ -4151,7 +4231,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
       targetId: targetKey(target), displayName,
       // Exact remote player vitals remain private until the combat-era public
       // percentage projection can be added through the world migration gate.
-      health: 100, maxHealth: 100,
+      kind: 'person', doing: 'Player', health: 100, maxHealth: 100, healthHidden: true,
       portrait: { kind: 'player', playerId: target.id },
     };
   }
@@ -4163,7 +4243,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
       || definition === null || damageable === null) return undefined;
     return {
       targetId: targetKey(target),
-      displayName: definition.displayName,
+      displayName: definition.displayName, kind: 'thing',
       health: Math.ceil(combatTarget.healthCenti / 100),
       maxHealth: Math.max(1, Math.ceil(combatTarget.maxHealthCenti / 100)),
       portrait: { kind: 'combat_target' },
@@ -4173,7 +4253,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
   if (npc === undefined || npc.health === 0 || npc.rider !== undefined || npc.wanderDirection === 'inside_hive') return undefined;
   const profile = wildlifeProfile(snapshot, npc.id);
   const rogueProfile = snapshot.rogueEnemyProfiles.get(npc.id);
-  const authoredHealth = runtimeNpcDefinition(snapshot.content.registry, npc)?.health;
+  const authored = runtimeNpcDefinition(snapshot.content.registry, npc), authoredHealth = authored?.health;
   const outdoorProfile = snapshot.outdoorEnemyProfiles?.get(npc.id);
   const outdoorPresentation=outdoorProfile===undefined?null
     :outdoorEnemyPresentation(snapshot.content.registry,outdoorProfile.enemyKind);
@@ -4189,11 +4269,14 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     : profile === null
     ? Math.max(1, npc.health, 100)
     : Math.ceil(wildlifeStats!.maxHealthCenti / 100);
+  const displayName = outdoorProfile!==undefined&&outdoorPresentation?.warden===true
+    ? outdoorWardenDisplayName(outdoorPresentation,outdoorProfile.wardenPhase)
+    : npc.displayName.trim() || sentenceCase((profile?.species ?? npc.kind).replaceAll('_', ' '));
   return {
     targetId: targetKey(target),
-    displayName: outdoorProfile!==undefined&&outdoorPresentation?.warden===true
-      ? outdoorWardenDisplayName(outdoorPresentation,outdoorProfile.wardenPhase)
-      : npc.displayName.trim() || profile?.species.replaceAll('_', ' ') || npc.kind.replaceAll('_', ' '),
+    displayName,
+    ...targetKind({ name: displayName, species: profile?.species, mount: authored?.mount?.adapter,
+      ...(outdoorProfile === undefined && rogueProfile === undefined ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
     health: npc.health,
     maxHealth: maximumHealth,
     portrait: {
@@ -4690,10 +4773,12 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'horse': return localMount(snapshot) !== null
       ? `[E] Dismount ${horseLabel(target.npc)}`
       : `[E] Ride ${horseLabel(target.npc)}`;
-    case 'boat':
+    case 'boat': {
       if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
-      if (!snapshot.shipHolds?.get(target.npc.id)) return '[E] Leave boat';
-      return touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo';
+      const helm = shipHelm.state === null || shipHelm.ship === null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot), carriedInstruments(snapshot).compass)}  [R] Anchor  `;
+      if (!snapshot.shipHolds?.get(target.npc.id)) return `${helm}[E] Leave boat`;
+      return `${helm}${touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo'}`;
+    }
     case 'orchard': return orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n);
     case 'gatherable': return resourceIsOpen(snapshot.content.registry, target.resource, calendarTickForSnapshot(snapshot))
       ? `[E] Pick up ${target.presentation.promptLabel}` : `${target.presentation.promptLabel} opens only at night`;
@@ -4761,6 +4846,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     }
     case 'boat': {
       const dismounting = runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter === 'boat';
+      if (dismounting && shipHelm.underWay()) { shipHelm.tieUp(); setToast('Lowering the sails to tie up'); return; }
       showResult(network.interactEntity('npc', target.npc.id, 'use'), dismounting ? 'Left boat' : 'Boarded boat');
       return;
     }
@@ -5335,6 +5421,16 @@ function render(alpha = 1): void {
 const gamepadPaging = new GamepadPaging();
 
 function renderFrame(alpha = 1): void {
+  // Keep the last world pass while the character is out of play. In particular, waiting
+  // for a newly committed terrain window must never prevent the editor reading its head.
+  if (developerMode?.active) {
+    const scale = currentUiScale();
+    renderer.compositeWorld();
+    const context = renderer.beginUi(scale);
+    try { developerMode.draw(context, renderer.cssWidth / scale, renderer.cssHeight / scale, scale); }
+    finally { renderer.endUi(); }
+    return;
+  }
   gamepadPaging.poll(overworldUi.openWindow !== null || tradeUi.active || npcInteractionUi.active);
   resetTopsideMapResolution();
   const renderStarted = performance.now();
@@ -6293,6 +6389,7 @@ function renderFrame(alpha = 1): void {
         effectKind: effect.effectKind,
         name: definition.name,
         stacks: effect.stacks,
+        harmful: definition.modifiers.length > 0 && definition.modifiers.every(({ value }) => value < 0),
         remainingTicks,
         durationTicks: definition.durationTicks,
       };
@@ -6338,6 +6435,7 @@ function renderFrame(alpha = 1): void {
   shownCargoId = shipHold?.id;
   const uiLayoutStartedAt = performance.now();
   readHomesteadMenus();
+  const instruments = carriedInstruments(snapshot);
   // Only the named land outdoors; a room keeps its own name, and coming out of one is no arrival.
   const here = localAuthority?.spaceId === TOPSIDE_SPACE_ID && island ? (() => {
     const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
@@ -6377,7 +6475,7 @@ function renderFrame(alpha = 1): void {
     inventory: snapshot.playerCells.carried(),
     cursorStack: snapshot.inventoryCursor,
     ...(playerVitals === null ? {} : { vitals: {
-      playerId: snapshot.identityHex ?? 'local',
+      playerId: snapshot.identityHex ?? 'local', ...(ownProfile ? { name: ownProfile.displayName } : {}),
       ...playerVitals,
       vigour: displayedVigourCenti(playerVitals.vigour),
     } }),
@@ -6459,7 +6557,7 @@ function renderFrame(alpha = 1): void {
     fullscreenAvailable: webFullscreenAvailable,
     pwaUpdateStatus: pwaClient.status,
     interactionSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.connected}`,
-    prompt: aside && speaker ? [prompt, `${speaker.displayName}: ${aside}`].filter(Boolean).join('\n') : prompt,
+    prompt,
     // BUG-043: the whole message; the HUD toast wraps it by words (two lines, then '...').
     toast: toastTicks > 0 ? toast : null,
     toastKind,
@@ -6474,6 +6572,8 @@ function renderFrame(alpha = 1): void {
     }),
     authorityTick,
     minimapTrackingEnabled: skillCapabilities.minimapPlayerTracking,
+    instruments, indoors: activeSpaceDefinition.environment !== 'outdoor',
+    ...(instruments.compass ? { mapMarks: compassMarksNow(snapshot, quests) } : {}),
     contentRegistry: snapshot.content.registry,
     skills: {
       progression: runtimeProgression(snapshot.content.registry),
@@ -6648,6 +6748,7 @@ function renderFrame(alpha = 1): void {
     replyPlayerName: latestIncomingWhisper(snapshot)?.senderDisplayName ?? null,
     touchControls: touchControls.available,
     keyboardInset: softwareKeyboardInset(uiScale),
+    framesTop: overworldUi.touchFramesTop, twoBars: overworldUi.twoBars,
     interactionBlocked: chatInteractionBlocked(),
     messages: [
       ...(snapshot.motd === null ? [] : [{
@@ -6910,6 +7011,18 @@ function renderFrame(alpha = 1): void {
           }
         : edgeSpeechAnchor(screenX, screenY, canvasUiWidth, canvasUiHeight);
       feedbackSpeech.push({ id: `public:${speech.id}`, text: speech.body, kind, ...anchor });
+    }
+    // What a resident says about their day stands over their own head. The action hint is for actions only.
+    const remarkKey = aside && speaker ? `${speaker.id}:${aside}` : undefined;
+    spokenRemark = residentRemark(spokenRemark, remarkKey, feedbackNow);
+    if (aside && speaker && residentRemarkVisible(spokenRemark, remarkKey, feedbackNow)
+      && ![...snapshot.worldSpeech].some((speech) => speech.speakerNpcId === speaker.id && speech.expiresTick > speechAuthorityTick)) {
+      const screenX = anchorOffsetX(speaker.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
+      const screenY = anchorOffsetY(speaker.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
+      if (screenX >= 0 && screenX <= canvasUiWidth && screenY >= 0 && screenY <= canvasUiHeight) {
+        feedbackSpeech.push({ id: `aside:${remarkKey}`, text: aside, kind: 'say',
+          x: screenX, y: screenY - speechBubbleHeadOffset(worldZoom, uiScale), direction: 'down' });
+      }
     }
     // Whispers never enter public world-speech storage. Render the latest
     // recent message per sender from the recipient-filtered chat view so the
@@ -7570,9 +7683,17 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
+  const barStep = barKeyStep(event);
+  if (barStep !== null && overworldUi.spellBars.usable) {
+    overworldUi.turnBar(barStep, true);
+    event.preventDefault();
+    return;
+  }
   const selectedSlot = hotbarSlotForCode(event.code);
   if (selectedSlot !== null && !event.repeat) {
-    pressHotbarSlot(selectedSlot);
+    // The number keys work on the bar that is shown.
+    if (overworldUi.spellBars.shown === 0) pressHotbarSlot(selectedSlot);
+    else pressSpellSlot(overworldUi.spellBars.slot(selectedSlot));
     event.preventDefault();
     return;
   }
@@ -8035,6 +8156,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.code === TOUCH_ACTION_KEY_CODES.dodge && !event.repeat) {
+    if (shipHelm.state !== null) { useAnchor(); event.preventDefault(); return; }
     if (!defenseInputAvailable()) {event.preventDefault();return;}
     const aim=defenseAim();
     showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');
@@ -8076,6 +8198,8 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.code.startsWith('Arrow')) event.preventDefault();
+  if (!event.repeat && (event.code === 'KeyW' || event.code === 'ArrowUp')) shipHelm.tap('up');
+  if (!event.repeat && (event.code === 'KeyS' || event.code === 'ArrowDown')) shipHelm.tap('down');
   keys.add(event.code);
 });
 window.addEventListener('keyup', (event) => {
@@ -8109,6 +8233,7 @@ window.addEventListener('blur', () => {
 });
 function dispatchTouchControlAction(action: TouchControlAction): void {
   if (action === 'movement' || action === 'block') return;
+  if (action === 'dodge' && shipHelm.state !== null) { useAnchor(); return; }
   if (action === 'dodge') { if(!defenseInputAvailable())return; const aim=defenseAim();showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');return; }
   // Control touches are intercepted before world-pointer handling, preserving
   // the last deliberately selected tile without replacing it with this button.
@@ -8651,8 +8776,22 @@ canvas.addEventListener('pointercancel', () => {
   chatOverlay.root.input.cancelPointers();
   overworldUi.pointerLeave();
 });
+/** Ctrl + wheel turns the bars. It watches the key itself, because browsers report a pinch as Ctrl + wheel. */
+const barWheel = new BarWheel();
+for (const name of ['keydown', 'keyup', 'pointermove', 'pointerdown'] as const) {
+  window.addEventListener(name, (event) => barWheel.modifier(event), { capture: true, passive: true });
+}
+window.addEventListener('blur', () => barWheel.release());
 canvas.addEventListener('wheel', (event) => {
   const [x, y] = pointerUiPosition(event);
+  if (!interfaceHidden && overworldUi.openWindow === null && overworldUi.spellBars.usable) {
+    const turn = barWheel.wheel(event, retainedUi.panelAt({ x, y }, 'hud-hotbarVitals'));
+    if (turn !== 'pass') event.preventDefault();
+    if (turn !== 'pass' && turn !== 'panel') {
+      if (turn !== 'hold' && retainedUiAvailable()) overworldUi.turnBar(turn, true);
+      return;
+    }
+  }
   if (!interfaceHidden) {
     const overlayWheel = { point: { x, y },
       deltaX: event.deltaX * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? renderer.cssHeight : 1) / currentUiScale(),

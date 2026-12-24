@@ -58,3 +58,11 @@ export function paintWallSquare(input: WallSquareInput): PaintedWalls | null {
   const fire = falls.some(({ water }) => water === 'lava') || painted.cells.some(({ x, y, level }) => names(x0 + x, y0 + y + level).some(name => FIERY.has(name))) ? glowing(packed.data, true) : null;
   return { key, version: WALL_VERSION, ...packed, ...(fire === null ? {} : { glow: fire }) };
 }
+
+/** Dense forest: painted like a wall, from finished sheets of trees. */
+export {
+  paintWoodRoof, paintWoodSquare, WOOD_KINDS, WOOD_PAINTER_VERSION, WOOD_REACH, WOOD_WAY, woodSquareKey,
+  type PaintedWood, type WoodEdge, type WoodPiece, type WoodSquareInput,
+} from './wood.js';
+export { readWoodSet, type WoodSheet } from './wood-set.js';
+export type { WoodPicture, WoodSet } from './wood/woodsquare.mjs';
