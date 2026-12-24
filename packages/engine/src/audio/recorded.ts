@@ -46,9 +46,9 @@ export function soundFor(event: WorldSound): Recording {
       if (/mount|horse|pony/.test(kind)) return 'hooves';
       if (/boat|swim|water|river|ocean|pond|ford/.test(kind)) return 'splash';
       if (/snow|ice|frost/.test(material)) return 'snow';
-      if (/sand|path|beach|dirt|shore/.test(material)) return 'sand';
-      if (/wood|plank|bridge|indoor|floor/.test(material)) return 'wood_hit';
-      if (/cave|cellar|delve|stone|rock|pavement|paving|volcan|cinder|basalt/.test(material)) return 'stone';
+      if (/sand|path|beach|dirt|shore|desert|dunes|gravel|clay/.test(material)) return 'sand';
+      if (/wood|plank|board|oak_bridge|indoor|^floor$/.test(material)) return 'wood_hit';
+      if (/cave|cellar|delve|stone|rock|pavement|paving|volcan|cinder|basalt|ridge|brick|cobble/.test(material)) return 'stone';
       return 'leaves';
     case 'swing': return toolVoice(kind) ?? 'sweep';
     case 'spell': return 'chime';
@@ -66,11 +66,11 @@ export function soundFor(event: WorldSound): Recording {
       if (/ore|rock|stone|vein/.test(material)) return 'stone';
       return 'cloth';
     case 'hurt': case 'alert': case 'idle':
+      if (/snail|butterfly/.test(kind)) return 'leaves';
       if (/bee|wasp|fly|beetle|insect/.test(kind)) return 'insect';
       if (/camel|cow$|pig|capybara/.test(kind)) return 'grunt';
       if (/horse|pony/.test(kind)) return 'bough';
       if (/chicken|rooster|duck|goose|swan|vulture/.test(kind)) return 'call';
-      if (/snail|butterfly/.test(kind)) return 'leaves';
       if (/scarab/.test(kind)) return 'insect';
       if (/skeleton|skull/.test(kind)) return 'keys';
       if (/smith|carpenter/.test(kind)) return 'hammer';
@@ -87,7 +87,7 @@ export function soundFor(event: WorldSound): Recording {
     case 'machine': {
       const key = kind.replace(/^machine:/u, '');
       if (Object.hasOwn(machines, key)) return machines[key]!;
-      if (/forge|furnace|kiln|burn/.test(kind)) return 'coals';
+      if (/forge|furnace|bread_oven|kiln|burn/.test(kind)) return 'coals';
       if (/steam|boiler|train/.test(kind)) return 'steam';
       if (/wheel|water|pump/.test(kind)) return 'river';
       if (/press|crane|crusher|hammer/.test(kind)) return 'hammer';
@@ -129,7 +129,26 @@ export function chooseTake(count: number, last: number | undefined, random: numb
   return last && index >= last ? index + 1 : index;
 }
 
-type Playing = { source: AudioBufferSourceNode; gain: GainNode; priority: number; level: number };
+/** Draw the take, pitch and level in event order, independent of decode times. */
+export function soundRandom(seed: number): () => number {
+  let state = seed || 1;
+  return () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 4294967296;
+  };
+}
+
+/** The trot takes contain multiple beats and the leaf rustles have different lead-ins.
+ * Use just one contact per stride. Other callers still get the full recording. */
+export function contactWindow(action: SoundAction, clip: Recording, take: number, duration: number) {
+  if (action === 'step' && clip === 'hooves') return { offset: [0.02, 0, 0, 0.06][take - 1]!, length: 0.14 };
+  if (action === 'step' && clip === 'leaves') return { offset: [0.51, 0, 0, 0.24][take - 1]!, length: 0.31 };
+  return { offset: 0, length: duration };
+}
+
+type Playing = { clip: Recording; source: AudioBufferSourceNode; gain: GainNode; priority: number; level: number };
 
 /** The same path handles a local footfall, distant hammer and menu click. */
 export class RecordedSounds {
@@ -141,18 +160,20 @@ export class RecordedSounds {
   private epoch = 0;
 
   constructor(private readonly context: AudioContext, private readonly buses: Record<SoundBus, GainNode>,
-    private readonly duck: GainNode, private readonly random: () => number = Math.random) {}
+    private readonly duck: GainNode, private readonly random: () => number = soundRandom(Math.floor(Math.random() * 4294967296))) {}
 
   stop(): void {
     this.epoch++;
+    this.pending = 0;
+    this.recent.clear();
     for (const voice of this.active) this.retire(voice);
   }
 
-  private retire(voice: Playing): void {
+  private retire(voice: Playing, fade = 0.07): void {
     const now = this.context.currentTime;
     voice.gain.gain.cancelScheduledValues(now);
-    voice.gain.gain.setTargetAtTime(0, now, 0.014);
-    voice.source.stop(now + 0.07);
+    voice.gain.gain.setTargetAtTime(0, now, fade / 5);
+    voice.source.stop(now + fade);
     this.active.delete(voice);
   }
 
@@ -182,14 +203,19 @@ export class RecordedSounds {
     const take = event.take ?? chooseTake(takes[clip], this.last.get(clip), this.random());
     if (!Number.isInteger(take) || take < 1 || take > takes[clip]) return;
     this.last.set(clip, take);
+    const rate = (event.pitch ?? 1) * (0.97 + this.random() * 0.06);
+    const volume = gain * (0.91 + this.random() * 0.15);
     const file = clip + '_' + take + '.mp3';
     const epoch = this.epoch;
     this.pending++;
     let buffer: AudioBuffer;
     try { buffer = await this.load(file); }
     catch { this.cache.delete(file); return; }
-    finally { this.pending--; }
+    finally { if (epoch === this.epoch) this.pending--; }
     if (epoch !== this.epoch || context.state !== 'running' || context.currentTime - now > (priority === 0 ? 2 : 0.38)) return;
+    if (clip === 'rain' || clip === 'coals') {
+      for (const voice of this.active) if (voice.clip === clip) this.retire(voice, 0.55);
+    }
     if (this.active.size >= 14) {
       const victim = [...this.active].sort((a, b) => a.priority - b.priority || a.level - b.level)[0]!;
       if (victim.priority > priority || (victim.priority === priority && victim.level >= gain)) return;
@@ -198,16 +224,25 @@ export class RecordedSounds {
     const at = Math.max(context.currentTime, now + (event.delay ?? 0));
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = (event.pitch ?? 1) * (0.97 + this.random() * 0.06);
+    source.playbackRate.value = rate;
     const tone = context.createBiquadFilter();
     tone.type = 'lowpass';
     tone.frequency.value = Math.min(context.sampleRate * 0.46, cutoff);
     const panner = context.createStereoPanner();
     panner.pan.value = pan;
     const level = context.createGain();
-    level.gain.value = gain * (0.91 + this.random() * 0.15);
-    source.connect(tone).connect(panner).connect(level).connect(this.buses[bus]);
-    const voice = { source, gain: level, priority, level: gain };
+    level.gain.value = volume;
+    const { offset, length } = contactWindow(event.action, clip, take, buffer.duration);
+    const seconds = length / rate;
+    // Keep the edge envelope independent of the fade used to steal or cancel a voice.
+    const edge = context.createGain();
+    const fade = clip === 'rain' || clip === 'coals' ? 0.22 : 0.003;
+    edge.gain.setValueAtTime(0, at);
+    edge.gain.linearRampToValueAtTime(1, at + Math.min(fade, seconds / 3));
+    edge.gain.setValueAtTime(1, at + seconds - Math.min(Math.max(0.018, fade), seconds / 3));
+    edge.gain.linearRampToValueAtTime(0, at + seconds);
+    source.connect(tone).connect(panner).connect(edge).connect(level).connect(this.buses[bus]);
+    const voice = { clip, source, gain: level, priority, level: gain };
     this.active.add(voice);
     source.onended = () => this.active.delete(voice);
     if (priority === 3) {
@@ -215,6 +250,6 @@ export class RecordedSounds {
       this.duck.gain.setTargetAtTime(0.83, at, 0.035);
       this.duck.gain.setTargetAtTime(1, at + 0.24, 0.14);
     }
-    source.start(at);
+    source.start(at, offset, length);
   }
 }

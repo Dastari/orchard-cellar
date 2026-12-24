@@ -1,7 +1,7 @@
 import { dayProgressAtClockTime, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { WorldSound } from '@orchard/engine/audio/recorded';
 import { expect, it } from 'vitest';
-import { behindWall, GameAudioEvents } from './game-audio.js';
+import { behindWall, footSurface, GameAudioEvents } from './game-audio.js';
 
 const origin = { x: 0, y: 0 };
 const scene = { space: 0, day: dayProgressAtClockTime(11), biome: 'grass', cave: false, indoor: false, raining: false,
@@ -62,4 +62,58 @@ it('plays one accent per spell phase, with a second quieter hit for the surface'
     events.spells([view as unknown as import('@orchard/engine/spell-effects').SpellView], 0, () => 'wood');
   }
   expect(sounds.map(sound => sound.recording ?? sound.material)).toEqual(['coals', 'blade', 'sweep', 'pop', 'wood', 'coals']);
+});
+
+it('reads painted ground below the path and above the base biome', () => {
+  expect(footSurface('paving', [{ slot: 'surface', family: 'village_deck' }])).toBe('wood');
+  expect(footSurface('water', [{ slot: 'path:boards', family: 'green' }])).toBe('wood');
+  expect(footSurface('meadow', [{ slot: 'land', family: 'snow' }])).toBe('snow');
+  expect(footSurface('meadow', [{ slot: 'ground', family: 'bogmoss' }])).toBe('bogmoss');
+  expect(footSurface('volcanic_ash', [{ slot: 'ground', family: 'blacksand' }, { slot: 'path:court' }])).toBe('stone');
+  expect(footSurface('paving', [{ slot: 'surface', family: 'village_yard' }])).toBe('dirt');
+  expect(footSurface('forest', [{ slot: 'path:track' }])).toBe('dirt');
+});
+
+it('softens low walking, sounds a climb once and suppresses steps on rails', () => {
+  const sounds: WorldSound[] = [];
+  const events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
+  const walk = { ...scene, biome: 'water', ground: 'wood' };
+  [walk, walk, { ...walk, low: true }, { ...walk, climbing: true }, { ...walk, climbing: true }, { ...walk, rail: true }]
+    .forEach((state, i) => events.observe(250 * i, { x: i * 0.9 * TILE_SIZE_FIXED, y: 0 }, state));
+  expect(sounds.filter(e => e.action === 'step').map(e => [e.recording ?? e.kind, e.gain]))
+    .toEqual([['wood', 0.72], ['wood', 0.32], ['stone', 0.45]]);
+});
+
+it('observes the helm, seat and glass on changes only, and uses coals at an oven', () => {
+  const sounds: WorldSound[] = [];
+  const events = new GameAudioEvents(event => sounds.push(event));
+  for (const [throttle, anchor] of [[1, 'up'], [2, 'up'], [1, 'falling'], [1, 'down'], [1, 'down'], [1, 'raising']] as const)
+    events.observe(0, origin, { ...scene, mount: 'boat', helm: { throttle, anchor } });
+  expect(sounds.map(e => e.recording)).toEqual(['cloth', 'cloth', 'keys', 'splash', 'keys']);
+  events.observe(20, origin, scene);
+  sounds.length = 0;
+  for (const state of [true, true, false]) events.observe(30, origin, { ...scene, looking: state, sitting: state });
+  events.interact('bread_oven');
+  expect(sounds.map(e => e.recording)).toEqual(['cloth', 'click', 'cloth', 'click', 'coals']);
+});
+
+it('leaves the old soundscape before arrival and keeps outdoor sounds out of caves and rooms', () => {
+  const log: string[] = [];
+  const events = new GameAudioEvents(event => log.push(event.recording ?? event.action), () => 0, () => log.push('leave'));
+  const coast = { ...scene, biome: 'volcanic_ash', ground: 'blacksand' };
+  const cave = { ...coast, cave: true, raining: true, space: 1 };
+  const room = { ...coast, indoor: true, space: 2 };
+  for (const [index, state] of [coast, cave, room].entries()) {
+    events.observe(2000 * index, origin, state);
+    events.observe(2000 * index + 1500, origin, state);
+  }
+  expect(log).toEqual(['shore', 'leave', 'open', 'drip', 'leave', 'open', 'wood_cracking']);
+});
+
+it('ignores powered but idle equipment and keeps slow or overloaded machinery audible', () => {
+  const sounds: WorldSound[] = [];
+  const events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
+  for (const [index, state] of ['idle', 'output_full', 'working', 'overloaded', 'low_power'].entries())
+    events.observe(index * 5000, origin, { ...scene, works: [{ state, kind: 'rope_drive', enabled: true, spaceId: 0, tileX: 1, tileY: 0, power: 2 }] });
+  expect(sounds.filter(e => e.action === 'machine')).toHaveLength(3);
 });

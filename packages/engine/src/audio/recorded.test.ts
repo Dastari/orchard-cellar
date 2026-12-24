@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { machines, spellSounds, spellAccent, spellPhases, toolVoice } from './sound-palette.js';
-import { expect, it } from 'vitest';
-import { chooseTake, soundFor, soundMix, takes, type SoundAction } from './recorded.js';
+import { expect, it, vi } from 'vitest';
+import { contactWindow, RecordedSounds, soundRandom, chooseTake, soundFor, soundMix, takes, type SoundAction } from './recorded.js';
 
 const assets = new URL('../../../assets/', import.meta.url);
 it('lists every item, animal, enemy and machine with a missing recording', () => {
@@ -70,4 +70,69 @@ it('requires explicit coverage before shipping a tool, machine or spell', () => 
       expect(takes[soundFor(spellAccent(id, 'impact', material))]).toBeGreaterThan(0);
     }
   }
+});
+
+it('replays the same variations with the same seed', () => {
+  const sequence = (seed: number) => Array.from({ length: 40 }, soundRandom(seed));
+  expect(sequence(42)).toEqual(sequence(42));
+  expect(sequence(42)).not.toEqual(sequence(43));
+  expect(new Set(sequence(0)).size).toBe(40);
+  expect(sequence(42).every(value => value >= 0 && value < 1)).toBe(true);
+});
+
+it('retires delayed voices, discards late decodes and lets the next space play immediately', async () => {
+  const { start, stop, sounds } = recordingRig();
+  vi.stubGlobal('fetch', async () => new Response(new Uint8Array(8)));
+  try {
+    await sounds.play({ action: 'detail', recording: 'thunder', delay: 1.7 });
+    const late = (['rain', 'river', 'gust', 'birds', 'town', 'shore'] as const)
+      .map(recording => sounds.play({ action: 'detail', recording }));
+    sounds.stop();
+    expect(stop).toHaveBeenCalledWith(1.07);
+    await sounds.play({ action: 'detail', recording: 'river' });
+    await Promise.all(late);
+    expect(start.mock.calls).toEqual([[2.7, 0, 8], [1, 0, 8]]);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it('keeps one hoof or leaf contact per step without cutting the wind in the trees', () => {
+  for (let take = 1; take <= 4; take++) {
+    const hoof = contactWindow('step', 'hooves', take, 2.4);
+    const leaf = contactWindow('step', 'leaves', take, 1.4);
+    expect(hoof.offset + hoof.length).toBeLessThan(0.21);
+    expect(leaf.length).toBeLessThan(0.32);
+    expect(contactWindow('detail', 'leaves', take, 1.4)).toEqual({ offset: 0, length: 1.4 });
+  }
+});
+
+it('crossfades repeated weather and fire instead of accumulating whole recordings', async () => {
+  const { context, stop, ramp, sounds } = recordingRig();
+  vi.stubGlobal('fetch', async () => new Response(new Uint8Array(8)));
+  try {
+    for (const at of [1, 7]) {
+      context.currentTime = at;
+      for (const recording of ['rain', 'coals'] as const) await sounds.play({ action: 'detail', recording });
+    }
+    expect(stop.mock.calls).toEqual([[7.55], [7.55]]);
+    expect(ramp).toHaveBeenCalledWith(1, 1.22);
+    expect(ramp).toHaveBeenCalledWith(0, 9);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+function recordingRig() {
+  const start = vi.fn(), stop = vi.fn(), ramp = vi.fn();
+  const node = { connect: () => node, start, stop, playbackRate: { value: 1 }, frequency: { value: 0 }, pan: { value: 0 },
+    gain: { value: 1, setValueAtTime: vi.fn(), linearRampToValueAtTime: ramp, cancelScheduledValues: vi.fn(), setTargetAtTime: vi.fn() } };
+  const context = { state: 'running', currentTime: 1, sampleRate: 44100, decodeAudioData: async () => ({ duration: 8 }),
+    createGain: () => node, createStereoPanner: () => node, createBiquadFilter: () => node, createBufferSource: () => node };
+  const bus = node as unknown as GainNode;
+  const sounds = new RecordedSounds(context as unknown as AudioContext, { sfx: bus, interface: bus, ambience: bus }, bus, () => 0.5);
+  return { context, sounds, start, stop, ramp };
+}
+
+it('matches the ground or moving object before falling back to foliage or metal', () => {
+  expect(['desert', 'blacksand', 'stone_bridge', 'oak_bridge', 'boardwalk', 'snow', 'bogmoss', 'leaffloor']
+    .map(kind => soundFor({ action: 'step', kind }))).toEqual(['sand', 'sand', 'stone', 'wood_hit', 'wood_hit', 'snow', 'leaves', 'leaves']);
+  expect(soundFor({ action: 'machine', kind: 'bread_oven' })).toBe('coals');
+  expect(soundFor({ action: 'idle', kind: 'butterfly' })).toBe('leaves');
 });
