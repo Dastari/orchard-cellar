@@ -13,7 +13,7 @@ import type { MapPrefabDocumentV2 } from './map-prefab.js';
 
 export type ConnectedObjectFamily = string;
 export const MANUAL_OBJECT_CONNECTION_TAG = 'studio.connection.manual';
-const bootstrapCatalogue = parseRuleCatalogue({schemaVersion:1,families:tilesetsJson.flatMap(t => t.ruleCatalogue?.families ?? [])});
+const bootstrapCatalogue = parseRuleCatalogue({schemaVersion:1,families:tilesetsJson.flatMap<unknown>(t => t.ruleCatalogue?.families ?? [])});
 const catalogueCache = new WeakMap<ReadonlyMap<string, TilesetContentDefinition>, RuleCatalogue>();
 /** Legacy content without an envelope uses the committed compatibility catalogue.
  * An explicit empty catalogue is authoritative and disables joins. */

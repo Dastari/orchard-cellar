@@ -14,7 +14,7 @@ describe('things of the map', () => {
   it('go where they belong, also when nobody has used them yet', () => {
     let mine: MapDocumentV3 = normalizeMapDocumentV3({ ...migrateMapDocumentV2(createEmptyMapDocument({ id: 'things', title: 'Things', width: 16, height: 16 })), prefabs: [edge, chair] });
     const model = { document: () => mine, publishedDocument: () => mine, baseRevision: () => mine.revision, dirty: () => false, publishing: () => false, terrainIdentity: () => mine, conflictRevision: () => null, acceptDocument: (next: MapDocumentV3) => { mine = next; } };
-    const session = new MapPaintSession(model as unknown as MapEditorModel, { liveMarkers: () => [] } as unknown as MapEditorController, { cancelTerrainStroke: () => undefined } as unknown as MapEditorRenderer, () => undefined), at = { tileX: 4, tileY: 4 };
+    const session = new MapPaintSession(model as unknown as MapEditorModel, { liveMarkers: () => [] } as unknown as MapEditorController, { cancelTerrainStroke: () => undefined, inspectionTerrain: () => null } as unknown as MapEditorRenderer, () => undefined), at = { tileX: 4, tileY: 4 };
     expect(session.thingAt(edge, at, 'a').layer).toBe('ground'); expect(session.thingAt(chair, at, 'b').layer).toBe('objects');
   });
   it('keep a harbour set together in the palette, its lamps and walls too', () => {

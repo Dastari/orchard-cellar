@@ -14,13 +14,13 @@ type Where = (x: number, y: number) => boolean;
 const within = (x0: number, y0: number, x1: number, y1: number): Where => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
 const tilesOf = (x0: number, y0: number, x1: number, y1: number): Tile[] => Array.from({ length: (x1 - x0 + 1) * (y1 - y0 + 1) }, (_, i) => [x0 + i % (x1 - x0 + 1), y0 + Math.floor(i / (x1 - x0 + 1))] as const);
 
-/** Edges and corners for a quay of any shape. Which of its pictures an edge or the floor shows follows from the tile (`tile-frame.ts` of the engine), so neighbours close without a seam. */
+/** Edges and corners for a quay of any shape. At a corner in the south the wall of the southern edge goes on; the corner itself has the side. Which of its pictures an edge or the floor shows follows from the tile (`tile-frame.ts` of the engine), so neighbours close without a seam. */
 export function quayEdges(tiles: readonly Tile[], quay: Where, sea: Where): Piece[] {
   const found: Piece[] = [], lay = (art: string, frame: number, at: Tile) => found.push({ art, frame, at, flat: true });
   for (const [x, y] of tiles) {
     if (!quay(x, y)) continue;
     const n = sea(x, y - 1), e = sea(x + 1, y), s = sea(x, y + 1), w = sea(x - 1, y);
-    if (n) lay('edge_north', 0, [x, y]); if (w) lay('edge_west', 0, [x, y]); if (e) lay('edge_east', 0, [x, y]); if (s) lay('edge_south', 0, [x, y]);
+    if (n) lay('edge_north', 0, [x, y]); if (w && !s) lay('edge_west', 0, [x, y]); if (e && !s) lay('edge_east', 0, [x, y]); if (s) lay('edge_south', 0, [x, y]);
     ([[s && w, 0], [s && e, 1], [n && w, 2], [n && e, 3], [!s && !w && sea(x - 1, y + 1), 4], [!s && !e && sea(x + 1, y + 1), 5], [!n && !w && sea(x - 1, y - 1), 6], [!n && !e && sea(x + 1, y - 1), 7]] as const).forEach(([here, frame]) => { if (here) lay('corner', frame, [x, y]); });
   }
   return found;
@@ -36,7 +36,7 @@ const things = (art: string, ...at: readonly (readonly [x: number, y: number, fr
 export function harbourPieces(sea: Where): Piece[] {
   const broken = new Set(BROKEN.map(at => key(...at))), quay: Where = (x, y) => onSite(x, y) && !broken.has(key(x, y)), water: Where = (x, y) => broken.has(key(x, y)) || sea(x, y);
   return [
-    ...flat(things('floor', ...tilesOf(...SITE).filter(([x, y]) => quay(x, y)))), ...quayEdges(tilesOf(...SITE), quay, water),
+    ...tilesOf(...SITE).filter(([x, y]) => quay(x, y)).map((at): Piece => ({ art: quay(at[0], at[1] - 1) ? 'floor_joined' : 'floor', frame: 0, at, flat: true })), ...quayEdges(tilesOf(...SITE), quay, water),
     ...flat(things('kerb_west', [643, 203], [643, 204, 1], [643, 207, 2], [643, 208, 3], [643, 209])), ...flat(things('kerb_east', [658, 208], [658, 209, 1])),
     ...flat(things('sea_stair', [648, 215])),
     ...jetty(tilesOf(642, 211, 644, 212)),
@@ -53,7 +53,7 @@ export function harbourPieces(sea: Where): Piece[] {
 
 /** Every piece of the set and what the map editor calls it, one name a picture. All of them go onto the map, used or not: its palette shows what the map knows. Edges, floor and planks have one name for all their pictures: the game takes the one that fits. */
 export const HARBOUR_SET: Readonly<Record<string, readonly string[]>> = {
-  floor: ['Quay floor'],
+  floor: ['Quay floor, where it begins'], floor_joined: ['Quay floor'],
   edge_south: ['Quay edge, south'], edge_north: ['Quay edge, north'], edge_west: ['Quay edge, west'], edge_east: ['Quay edge, east'],
   corner: [...['south-west', 'south-east', 'north-west', 'north-east'].map(side => `Quay corner, ${side}`), ...['south-west', 'south-east', 'north-west', 'north-east'].map(side => `Quay inner corner, ${side}`)],
   kerb_south: ['Kerb, south', 'Kerb, south 2', 'Kerb, south 3', 'Broken kerb, south'], kerb_west: ['Kerb, west', 'Kerb, west 2', 'Kerb, west 3', 'Broken kerb, west'], kerb_east: ['Kerb, east', 'Kerb, east 2', 'Kerb, east 3', 'Broken kerb, east'],

@@ -3,7 +3,7 @@
  * a seam wherever somebody paints or moves them. Every other thing shows the picture that was chosen for it.
  */
 const PATTERNS: Readonly<Record<string, 'x' | 'y' | 'both'>> = {
-  prop_cinder_harbour_floor: 'both',
+  prop_cinder_harbour_floor: 'both', prop_cinder_harbour_floor_joined: 'both',
   prop_cinder_harbour_edge_south: 'x', prop_cinder_harbour_edge_north: 'x', prop_cinder_harbour_edge_west: 'y', prop_cinder_harbour_edge_east: 'y',
 };
 const ROUND = 8, turn = (tile: number): number => (tile % ROUND + ROUND) % ROUND;

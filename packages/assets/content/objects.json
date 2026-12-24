@@ -2579,6 +2579,40 @@
     }
   },
   {
+    "id": "object:cinder_harbour_floor_joined",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Quay Floor, Joined",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_harbour_floor_joined",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:cinder_harbour_jetty_across",
     "kind": "object",
     "schemaVersion": 1,
