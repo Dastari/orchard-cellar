@@ -1227,6 +1227,8 @@ export class OverworldConnection {
     }
     return this.helmRow;
   }
+  /** How a ship in sight lies and moves; null for one that nobody has sailed yet. */
+  shipHelmOf(boatId: bigint): ShipHelmTableRow | null { return this.connection?.db.shipHelm.boatId.find(boatId) ?? null; }
   steerShip(boatId: bigint, sequence: number, order: HelmOrder): Promise<void> {
     this.activitySinceHeartbeat = true;
     return this.reducer(connection => connection.reducers.steerShip({ boatId, sequence, ...order }));
