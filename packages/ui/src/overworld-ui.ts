@@ -3720,7 +3720,7 @@ export class OverworldUi {
 
     if (this.developerTab === 'player') {
       drawPixelTextInRect(context, this.fonts,
-        'Player administration has moved to Orchard Studio.', {
+        'Player administration has moved to Vespertine Studio.', {
           x: developerContent.x + 12, y: developerContent.y + 28,
           width: developerContent.width - 24, height: 24,
         }, { align: 'center', verticalAlign: 'center', color: '#6b4428', overflow: 'ellipsis' });
@@ -3729,7 +3729,7 @@ export class OverworldUi {
 
     if (this.developerTab === 'quests') {
       drawPixelTextInRect(context, this.fonts,
-        'Quest administration has moved to Orchard Studio.', {
+        'Quest administration has moved to Vespertine Studio.', {
           x: developerContent.x + 12, y: developerContent.y + 28,
           width: developerContent.width - 24, height: 24,
         }, { align: 'center', verticalAlign: 'center', color: '#6b4428', overflow: 'ellipsis' });

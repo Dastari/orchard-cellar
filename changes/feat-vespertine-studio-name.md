@@ -1,0 +1,1 @@
+- Studio is now called **Vespertine Studio** everywhere you read its name (browser tab, page headings, loading card, sign-in and in-game links). Its web address (`cellar.dastari.net`) stays the same.
