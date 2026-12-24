@@ -12225,6 +12225,64 @@
     ]
   },
   {
+    "id": "recipe:garden_gate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_gate",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:cut_stone",
+        "count": 8
+      },
+      {
+        "item": "item:iron_rod",
+        "count": 6
+      },
+      {
+        "item": "item:lantern",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:garden_low_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_low_wall",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:sand",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:garden_pavilion",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -15850,6 +15908,34 @@
       ],
       [
         "item:iron_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:old_stone_low_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:old_stone_low_wall",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:coal",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
       ]
     ]
   },

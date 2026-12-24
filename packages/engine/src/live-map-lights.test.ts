@@ -96,7 +96,7 @@ it('lights village lamps by the clock on the map itself, also where town lamps a
 
 it('keeps the fires of Cinderwake alight by day and by night, within the reach of the loaded ground',async()=>{
   const base=fixture(),fires=[...registry.objects.values()].filter(({id,components})=>id.startsWith('object:cinder_')&&components.light!==undefined);
-  expect(fires.map(({id})=>id.slice('object:cinder_'.length)).sort()).toEqual(['basalt_pillar_1','basalt_pillar_2','brazier','crucible','founder_statue','founders_keep','iron_post','key_mould','ledger']);
+  expect(fires.map(({id})=>id.slice('object:cinder_'.length)).sort()).toEqual(['basalt_pillar_1','basalt_pillar_2','brazier','crucible','founder_statue','founders_keep','harbour_lamp','iron_post','key_mould','ledger']);
   for(const {id,components} of fires){
     const name=components.sprite!.animationByState!.default!,document={...base,prefabs:[{...base.prefabs[0]!,placements:[{
       ...base.prefabs[0]!.placements[0]!,assetName:components.sprite!.asset,visual:{kind:name==='burn'?'animation' as const:'state' as const,name,frameIndex:0},

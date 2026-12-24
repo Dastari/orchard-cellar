@@ -116,17 +116,17 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(31);
-    expect(items).toHaveLength(945);
-    expect(callbackIds).toHaveLength(244);
+    expect(lifecycleSource.revision).toBe(32);
+    expect(items).toHaveLength(948);
+    expect(callbackIds).toHaveLength(247);
     expect(inertIds).toHaveLength(233);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 945,
+      bootstrapItemCount: 948,
       dataGraphItemCount: 178,
       transactionItemCount: 249,
-      lifecycleRevision: 31,
+      lifecycleRevision: 32,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 244,
+      authoredCallbackCount: 247,
       inertItemCount: 233,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
@@ -223,7 +223,7 @@ it('proves the additional action owners against the actual registry and resolved
     expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
   // Every piece of the two sets and of the garden can be learned, from one book only.
-  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 9);
+  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
