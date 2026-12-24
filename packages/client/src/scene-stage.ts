@@ -1,7 +1,7 @@
 import type { CelestialLighting } from '@orchard/engine/celestial-lighting';
 import type { RgbColor } from '@orchard/engine/lighting';
 import { TRAVEL } from '@orchard/sim/travel';
-import { questOwnNpcId, questWalkFacing, type QuestSceneFigure, type QuestSceneShown } from '@orchard/sim/quest-engine';
+import { questOwnNpcId, questSceneLook, questWalkFacing, type QuestSceneCalled, type QuestSceneFigure, type QuestSceneLook, type QuestSceneShown } from '@orchard/sim/quest-engine';
 import type { NpcQuestTalk } from '@orchard/ui';
 import type { OwnSceneRecord } from '@orchard/world-bindings/types';
 import type { OwnRow } from './gameplay-own-shown.js';
@@ -21,7 +21,8 @@ export interface SceneHost {
   /** Somebody comes out of a door of light, or goes in. */
   shift(what: Omit<TravelShift, 'draw'>, row: OwnRow): void;
   sound(name: string): void;
-  /** Tells the world that this screen shows the game, so a scene that was broken off can go on. */ look(): void;
+  /** Tells the world that this screen shows the game, so a scene that was called can go on. */ look(): void;
+  /** Whether the pictures of all these are here. It fetches those that are not. */ ready(looks: readonly QuestSceneLook[]): boolean;
   /** Takes the time limit off a question. */ takeTime(step: number): void;
   /** Whether this player wants to answer without a time limit. */ unhurried(): boolean;
 }
@@ -43,6 +44,8 @@ const DOOR_LIFE = 2_400, DOOR_WARNING = 400;
 const SETTLED_TICKS = 20;
 /** How long the world may take to go on before it is told again that somebody is looking. */
 const LOOK_AGAIN_TICKS = 40;
+/** Somebody whose pictures never come still gets to see the scene after this. */
+const LONGEST_WAIT_TICKS = 100;
 /** Doors of the game are counted by their tile, so these begin after the last tile there is. */
 const DOOR_IDS = 2 ** 24;
 
@@ -54,6 +57,8 @@ export class SceneStage {
   private readonly coming: OwnSceneRecord[] = [];
   private readonly doorsById = new Map<string, Door>();
   private light = FULL; private tick = 0; private shows = 0; private looked = -LOOK_AGAIN_TICKS;
+  /** What the world has told last, since when, and the pictures of it that are still missing. */
+  private told: string | undefined; private toldAt = 0; private called = false; private missing: readonly QuestSceneLook[] = [];
   /** Who stands there now, drawn like everybody else that only this player sees. */ rows: readonly OwnRow[] = [];
   constructor(private readonly host: SceneHost) {}
 
@@ -61,12 +66,15 @@ export class SceneStage {
   /** How bright the world is for this player, from 0 to 1. */
   get brightness(): number { return this.light / FULL; }
 
-  update(row: OwnSceneRecord | null, { tick, spaceId, calm }: SceneInput): void {
-    const passed = Math.max(0, tick - this.tick); this.tick = tick;
+  update(told: OwnSceneRecord | null, { tick, spaceId, calm }: SceneInput): void {
+    const row = told?.spaceId === spaceId ? told : null, passed = Math.max(0, tick - this.tick); this.tick = tick;
     // Only pictures of the game come here, none of a loading screen, so a scene never goes on behind one.
     if (passed > SETTLED_TICKS / 2) this.shows = tick;
-    if (row?.shown === '' && row.spaceId === spaceId && tick - this.shows >= SETTLED_TICKS && Math.abs(tick - this.looked) >= LOOK_AGAIN_TICKS) { this.looked = tick; this.host.look(); }
-    if (row === null || row.shown === '' || row.spaceId !== spaceId) { this.step = null; this.coming.length = 0; this.doorsById.clear(); this.rows = []; }
+    if (row?.shown !== this.told) this.hear(row);
+    if (this.missing.length > 0 && this.host.ready(this.missing)) this.missing = [];
+    const drawn = this.missing.length === 0 || tick - Math.max(this.toldAt, this.shows) >= LONGEST_WAIT_TICKS;
+    if (this.called && drawn && tick - this.shows >= SETTLED_TICKS && Math.abs(tick - this.looked) >= LOOK_AGAIN_TICKS) { this.looked = tick; this.host.look(); }
+    if (row === null || this.called) { this.step = null; this.coming.length = 0; this.doorsById.clear(); this.rows = []; }
     else {
       const last = this.coming.at(-1) ?? this.step?.row;
       if (last === undefined || last.step !== row.step || last.stepTick !== row.stepTick) this.coming.push(row);
@@ -76,6 +84,10 @@ export class SceneStage {
     }
     const target = this.step === null ? FULL : this.lightOf(this.step), most = passed * (calm ? CALM_LIGHT_STEP : LIGHT_STEP);
     this.light += Math.max(-most, Math.min(most, target - this.light));
+  }
+  private hear(row: OwnSceneRecord | null): void {
+    const what = row === null ? undefined : JSON.parse(row.shown) as QuestSceneShown | QuestSceneCalled;
+    this.told = row?.shown; this.toldAt = this.tick; this.missing = what?.soon ?? []; this.called = what !== undefined && !('ticks' in what);
   }
   private lightOf({ shown, begins, ends }: Step): number {
     const to = shown.does.findLast((move) => move.kind === 'light');
@@ -153,9 +165,9 @@ export class SceneStage {
   }
 }
 const footOf = ({ tileX, tileY }: { readonly tileX: number; readonly tileY: number }) => ({ x: tileX * 16 + 8, y: (tileY + 1) * 16 });
-function rowOf(spaceId: number, { entry, tileX, tileY, facing, lit, open }: QuestSceneFigure): OwnRow {
-  const look = entry.kind === 'person' ? entry.outfit : 'object' in entry.look ? { ...entry.look, ...(lit === undefined ? {} : { lit }), ...(open === undefined ? {} : { open }) } : entry.look;
-  return { npcId: npcIdOf(entry.id), kind: entry.kind, spaceId, tileX, tileY, facing, name: entry.name, line: undefined, look: JSON.stringify(look), answers: false, glint: false };
+function rowOf(spaceId: number, figure: QuestSceneFigure): OwnRow {
+  const { entry, tileX, tileY, facing } = figure;
+  return { npcId: npcIdOf(entry.id), kind: entry.kind, spaceId, tileX, tileY, facing, name: entry.name, line: undefined, look: JSON.stringify(questSceneLook(figure).look), answers: false, glint: false };
 }
 
 const dim = ({ r, g, b }: RgbColor, part: number): RgbColor => ({ r: r * part, g: g * part, b: b * part });

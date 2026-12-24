@@ -1,0 +1,1 @@
+- A scene that only you see begins when its pictures are there, and fetches the next ones in time, so nobody speaks before you can see them.

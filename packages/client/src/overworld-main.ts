@@ -111,7 +111,7 @@ import { enqueueGameplayProjectiles } from './gameplay-painter-projectiles.js';
 import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { SceneStage } from './scene-stage.js';
-import { drawOwnGlints, enqueueOwnShown, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
+import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import type { PendingBowProjectile, RuntimeSurvivalDecoration, RenderWorldResource } from './gameplay-painter-inputs.js';
 import { gameplayProtocolLighting } from './gameplay-protocol-lighting.js';
@@ -960,6 +960,7 @@ const sceneStage = new SceneStage({
   shift: (what, row) => travel.stage.shift({ ...what, draw: (context, x, y, scale) => { drawWorldResident(context, ownFigure(row), x, y + SOLES, row.facing as Direction, false, 0, 0, 0, scale); } }),
   sound: name => { void audio.playSfx(name).catch(() => undefined); },
   unhurried: readUnhurriedAnswers, takeTime: step => { network.takeTimeInScene(step).catch(() => undefined); }, look: () => { network.lookAtScene().catch(() => undefined); },
+  ready: looks => art !== null && ownArtReady(looks, latestSnapshot.content, art, objectPresentations),
 });
 /** An answer, or '' for silence. That the time was up a moment before is no fault. */
 function answerSceneQuestion(answer: string): boolean {
