@@ -52,21 +52,47 @@ function ending(scene: NamedScene, path: readonly number[], step: string, index:
   for (const place of path.slice(at + 1)) { const { id, does } = scene.steps[place]!, found = does.findIndex(entry => lasting(entry) === name); if (found >= 0) return { step: id, index: found }; } return null;
 }
 interface Put { readonly scene: NamedScene; readonly step: string; readonly index: number }
+/** The moments that can follow this one. Who does not say where it leads goes to the one below. */
+function nextOf(scene: NamedScene, id: string): readonly string[] {
+  const at = scene.steps.findIndex(step => step.id === id), { ask, next } = scene.steps[at]!, below = next === undefined ? scene.steps[at + 1]?.id : next;
+  return [...new Set((ask ? [...ask.answers.map(({ to }) => to ?? below), ask.silence?.to ?? below] : [below]).filter((to): to is string => typeof to === 'string' && to !== ''))];
+}
+/** Every way that leads on from an effect: where something ends it, and the moments of the ways on which nothing does. */
+function follow(scene: NamedScene, step: string, name: string): { readonly ended: readonly { readonly step: string; readonly index: number }[]; readonly open: readonly (readonly string[])[] } {
+  const ended = new Map<string, number>(), open: (readonly string[])[] = [], seen = new Set<string>();
+  const go = (path: readonly string[]): void => {
+    const now = scene.steps.find(({ id }) => id === path.at(-1)); if (!now) return; if (path.length > 1) { const index = now.does.findIndex(move => lasting(move) === name); if (index >= 0) { ended.set(now.id, index); return; } if (seen.has(now.id)) return; seen.add(now.id); }
+    const next = nextOf(scene, now.id); if (next.length === 0) open.push(path); else for (const to of next) go([...path, to]);
+  };
+  go([step]); return { ended: [...ended].map(([id, index]) => ({ step: id, index })), open };
+}
+/** The effect ends on every way, not only on the one that is on the line. `path` names that one: another way gets the end in a moment of its own where it has one. */
+function everywhere(scene: NamedScene, path: ReadonlySet<string>, step: string, move: QuestSceneMove): NamedScene {
+  let made = scene; for (let left = 24; left > 0; left -= 1) {
+    const way = follow(made, step, lasting(move)!).open[0]; if (!way) return made; const own = way.slice(1);
+    made = own.length ? addMove(made, own.findLast(id => !path.has(id)) ?? own.at(-1)!, over(move)).scene : addMoment(made, step, undefined, [over(move)], 1.5).scene;
+  } return made;
+}
+const idsOf = (scene: NamedScene, path: readonly number[]): ReadonlySet<string> => new Set(path.map(index => scene.steps[index]!.id));
 /** A new effect in this moment. What lasts gets its end two moments later, and what covers the picture a dark moment behind it. */
 export function addEffect(scene: NamedScene, path: readonly number[], step: string, move: QuestSceneMove): Put {
-  const first = addMove(scene, step, move), at = path.findIndex(index => scene.steps[index]!.id === step), done = (all: NamedScene): Put => ({ scene: all, step, index: first.index }); if (lasting(move) === null || !begins(move)) return done(first.scene);
+  const first = addMove(scene, step, move), at = path.findIndex(index => scene.steps[index]!.id === step), done = (all: NamedScene): Put => ({ scene: everywhere(all, idsOf(scene, path), step, move), step, index: first.index }); if (lasting(move) === null || !begins(move)) return { scene: first.scene, step, index: first.index };
   if (move.kind === 'cover') { const dark = addMoment(first.scene, step, undefined, [], 2); return done(addMoment(dark.scene, dark.id, undefined, [over(move)], 1.5).scene); }
-  const later = path.slice(at + 1).find((index, far, rest) => (far >= 1 || far === rest.length - 1) && !scene.steps[index]!.ask); if (later !== undefined) return done(addMove(first.scene, scene.steps[later]!.id, over(move)).scene);
-  return done(addMoment(first.scene, step, undefined, [over(move)], 1.5).scene);
+  const later = path.slice(at + 1).find((index, far, rest) => (far >= 1 || far === rest.length - 1) && !scene.steps[index]!.ask); return done(later === undefined ? first.scene : addMove(first.scene, scene.steps[later]!.id, over(move)).scene);
 }
-/** The effect goes, with the move that ends it. */
-export function removeEffect(scene: NamedScene, path: readonly number[], step: string, index: number): NamedScene { const end = ending(scene, path, step, index), less = end ? removeMove(scene, end.step, end.index) : scene; return removeMove(less, step, index); }
+/** The effect goes, with the moves that end it. */
+export function removeEffect(scene: NamedScene, step: string, index: number): NamedScene {
+  const move = scene.steps.find(({ id }) => id === step)?.does[index], name = move && begins(move) ? lasting(move) : null; let made = scene;
+  if (name) for (const end of follow(scene, step, name).ended) if (!begins(scene.steps.find(({ id }) => id === end.step)!.does[end.index]!)) made = removeMove(made, end.step, end.index);
+  return removeMove(made, step, index);
+}
 /** One end of a lasting effect goes to another moment of this way. It always lasts from one moment into a later one. */
 export function stretchEffect(scene: NamedScene, path: readonly number[], block: string, end: 'from' | 'to', moment: string): Put | null {
-  const cut = block.lastIndexOf('.'), step = block.slice(0, cut), index = Number(block.slice(cut + 1)), order = path.map(place => scene.steps[place]!.id), move = scene.steps.find(({ id }) => id === step)?.does[index], last = ending(scene, path, step, index); if (!move || lasting(move) === null) return null;
+  const cut = block.lastIndexOf('.'), step = block.slice(0, cut), index = Number(block.slice(cut + 1)), order = path.map(place => scene.steps[place]!.id), move = scene.steps.find(({ id }) => id === step)?.does[index], last = ending(scene, path, step, index); if (!move || lasting(move) === null || !begins(move)) return null;
   const start = order.indexOf(step), stop = last ? order.indexOf(last.step) : order.length, to = order.indexOf(moment); if (to < 0) return null;
-  if (end === 'to') { if (to <= start || last?.step === moment) return null; const less = last ? removeMove(scene, last.step, last.index) : scene; return { scene: addMove(less, moment, over(move)).scene, step, index }; }
-  if (to >= stop || to === start) return null; const made = addMove(removeMove(scene, step, index), moment, move); return { scene: made.scene, step: moment, index: made.index };
+  const whole = (made: Put): Put => ({ ...made, scene: everywhere(made.scene, new Set(order), made.step, move) });
+  if (end === 'to') { if (to <= start || last?.step === moment) return null; const less = last ? removeMove(scene, last.step, last.index) : scene; return whole({ scene: addMove(less, moment, over(move)).scene, step, index }); }
+  if (to >= stop || to === start) return null; const made = addMove(removeMove(scene, step, index), moment, move); return whole({ scene: made.scene, step: moment, index: made.index });
 }
 
 /** What one can choose from, in the order of the list. */

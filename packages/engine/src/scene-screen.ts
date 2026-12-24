@@ -26,8 +26,9 @@ const clamp = (value: number): number => Math.max(0, Math.min(1, value));
 export const sceneEase = (part: number): number => { const at = clamp(part); return at * at * (3 - 2 * at); };
 
 /** With less movement in the settings nothing trembles, comes nearer, closes or flashes: what covers the picture fades. */
-export function calmSceneScreen({ shake: _shake, near: _near, flash: _flash, cover, ...rest }: SceneScreen): SceneScreen {
-  return { ...rest, ...(cover === undefined ? {} : { cover: { way: 'fade', colour: cover.colour, level: cover.level } }) };
+export function calmSceneScreen(state: SceneScreen): SceneScreen {
+  const { cover } = state, calm = { ...state }; delete calm.shake; delete calm.near; delete calm.flash;
+  return { ...calm, ...(cover === undefined ? {} : { cover: { way: 'fade', colour: cover.colour, level: cover.level } }) };
 }
 /** Where a place of the picture is seen now, for words that belong to somebody in it. */
 export function sceneScreenPoint(state: SceneScreen, width: number, height: number, pixel: number, { x, y }: ScenePoint): ScenePoint {
