@@ -1,3 +1,4 @@
+import { landRuleReason } from '@orchard/sim';
 import { sentenceCase } from '@orchard/ui';
 
 /** Player-facing wording for authority rejections. The HUD toast shows the whole message, wrapping
@@ -96,6 +97,16 @@ export const KNOWN_FAILURES = [
   ['descent_door_out_of_range', 'Go closer to the door'],
   ['descent_inventory_locked', 'Your bag waits above until you leave the Delve'],
   ['equipment_light_required', 'Equip a switchable light in your Off Hand slot'],
+  ['homestead_owner_required', landRuleReason(null, 'homestead_owner_required')],
+  ['homestead_builder_required', landRuleReason(null, 'homestead_builder_required')],
+  ['space_build_disabled', landRuleReason(null, 'space_build_disabled')],
+  ['furniture_requires_residence', landRuleReason(null, 'furniture_requires_residence')],
+  ['homestead_topside_only', landRuleReason(null, 'homestead_topside_only')],
+  ['homestead_gate_owner_only', landRuleReason(null, 'homestead_gate_owner_only')],
+  ['island_placement_camp_only', landRuleReason(null, 'island_placement_camp_only')],
+  ['island_crops_camp_only', landRuleReason(null, 'island_crops_camp_only')],
+  ['starting_island_deeds_closed', landRuleReason(null, 'starting_island_deeds_closed')],
+  ['action_not_allowed_here', landRuleReason(null, 'action_not_allowed_here')],
 ] as const satisfies FailureWording;
 
 export function failureToastText(error: unknown, overrides: FailureWording = []): string {
