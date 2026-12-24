@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, bootstrapContentRegistry, createLiveIslandMapDocument,
   createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3,
-  terrainPlacementRefusal, TOPSIDE_SPACE_ID, applyMapDocumentDelta, type MapPrefabDocumentV2,
+  terrainPlacementRefusal, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, applyMapDocumentDelta, type MapPrefabDocumentV2,
 } from '../packages/sim/src/index.js';
 import { mapHouses } from '../packages/sim/src/map-houses.js';
 import {
-  buildCountryHouseGrounds, COUNTRY_HOUSE_DOOR, COUNTRY_HOUSE_FRAME, COUNTRY_HOUSE_GATE,
+  buildCountryHouseGrounds, estateClearings, COUNTRY_HOUSE_DOOR, COUNTRY_HOUSE_FRAME, COUNTRY_HOUSE_GATE,
   gardenPlants, insideGrounds, isCobble, isEstateWood, isPond, outerWallSpecs, SPECIMEN_TREES, UNDERGROWTH, WALL_VERTICES,
 } from './main-island/country-house.js';
+import { mapCollision } from '../packages/engine/src/island-walker.js';
 import type { ArtEntry } from './main-island/change.js';
 
 const registry = bootstrapContentRegistry();
@@ -120,6 +121,19 @@ describe('country house grounds map step', () => {
     const back = { id: 2, fromSpace: 65500, fromTileX: 11, fromTileY: 16, toSpace: 0, toTileX: 452, toTileY: 454 }, build = (space_portal: object[]) => buildCountryHouseGrounds(base, { space_portal } as never, registry, art.assets, art.revision);
     expect(build([door(...COUNTRY_HOUSE_DOOR), back]).buildingTiles).toBeGreaterThan(0);
     expect(() => build([door(460, 460), back])).toThrow('space_portal at 460,460');
+  });
+
+  it('shuts no animal into its wood: a clearing around the home of a herd, and a way out below the crowns', () => {
+    const middle = (tile: number) => (tile + 0.5) * TILE_SIZE_FIXED, animal = (id: number, kind: string, home: readonly [number, number], at = home) => ({ id, kind, spaceId: 0, x: middle(at[0]), y: middle(at[1]), homeX: middle(home[0]), homeY: middle(home[1]) });
+    const world_npc = [animal(1, 'camel', [467, 461]), animal(2, 'pig', [455, 471]), animal(3, 'mouse', [484, 473], [488, 470]), animal(4, 'horse', [446, 489], [430, 463])];
+    for (const { homeX, homeY } of world_npc.slice(0, 3)) expect(isEstateWood(homeX / TILE_SIZE_FIXED - 0.5, homeY / TILE_SIZE_FIXED - 0.5)).toBe(true);
+    const base = parse(JSON.stringify(createLiveIslandMapDocument())), { document } = buildCountryHouseGrounds(base, { world_npc }, registry, art.assets, art.revision), { open, under } = estateClearings({ world_npc });
+    const { blocked, width } = mapCollision(document), walks = (x: number, y: number) => blocked[y * width + x] !== 1;
+    // Everything a visitor can walk to from the front door.
+    const seen = new Set([COUNTRY_HOUSE_DOOR.join()]), queue: (readonly [number, number])[] = [COUNTRY_HOUSE_DOOR];
+    for (const [x, y] of queue) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) if (insideGrounds(x + a, y + b) && walks(x + a, y + b) && !seen.has([x + a, y + b].join())) { seen.add([x + a, y + b].join()); queue.push([x + a, y + b]); }
+    for (const { kind, x, y, homeX, homeY } of world_npc) for (const at of [[x, y], [homeX, homeY]].map(([a, b]) => [Math.floor(a! / TILE_SIZE_FIXED), Math.floor(b! / TILE_SIZE_FIXED)] as const)) if (insideGrounds(...at)) expect(seen.has(at.join()), `${kind} ${at.join()}`).toBe(true);
+    expect(open.size).toBeGreaterThan(20); expect(under.size).toBeGreaterThan(0); expect(estateClearings({})).toEqual({ open: new Set(), under: new Set() });
   });
 
   it('refuses if a player chest stands inside the grounds or a fruit tree would be cleared', () => {
