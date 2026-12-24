@@ -31,7 +31,7 @@ import type { TerrainArray } from '@orchard/engine/terrain-array';
 import { publicationRegistry } from '../../packages/studio/src/world-chunks/publication-materialize.js';
 import { groundPicture, groundSquareReader, groundSquares, paintGround, type GroundSquare, type SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
 import { hasSeaPictures, hasWallPictures, mapPicturesIn } from '../../packages/studio/src/world-chunks/map-pictures.js';
-import { paintSea, seaPicture, seaPictureAt, seaSquareReader, seaSquares } from '@orchard/engine/map-painting/sea-pictures';
+import { hasSeaPicture, paintSea, seaPicture, seaPictureAt, seaSquareReader, seaSquares } from '@orchard/engine/map-painting/sea-pictures';
 import { WALL_PAINTER, wallPainter, wallPicture, wallSquareReader, wallSquares, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 import { WOOD_PAINTER, woodSquares, type WoodSquare } from '@orchard/engine/map-painting/wood-pictures';
 import { countKinds, makeWoodRoom, type WoodRoom, type WoodRow } from '../../packages/studio/src/world-chunks/wood-room.js';
@@ -172,7 +172,7 @@ async function main(): Promise<void> {
   // What the world shows already has its files there.
   for (const picture of shown) if (!known.has(picture.key)) known.set(picture.key, picture);
   if (process.argv.includes('--list')) {
-    const keys = shown.length > 0 ? new Set(shown.map(({ key }) => key)) : local, old = ground.filter(({ key }) => !keys.has(key)), oldWalls = walls.filter(({ key, certain }) => certain && !keys.has(key)), oldSeas = seas.filter(({ key }) => !keys.has(key)), oldWoods = woods.filter(({ key, certain }) => certain && !keys.has(key));
+    const keys = shown.length > 0 ? new Set(shown.map(({ key }) => key)) : local, old = ground.filter(({ key }) => !keys.has(key)), oldWalls = walls.filter(({ key, certain }) => certain && !keys.has(key)), oldSeas = seas.filter(square => !keys.has(square.key) && hasSeaPicture(square)), oldWoods = woods.filter(({ key, certain }) => certain && !keys.has(key));
     const say = (what: string, { squareX: x, squareY: y }: { readonly squareX: number; readonly squareY: number }): void => { console.log(`${what} ${x},${y}: tiles ${x * 16}..${x * 16 + 15}, ${y * 16}..${y * 16 + 15}`); };
     for (const square of old) say('square', square);
     for (const square of oldWalls) say('cliffs in square', square);

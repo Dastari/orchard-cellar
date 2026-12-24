@@ -59,7 +59,7 @@ export function repaint(terrain: WallTerrain, previous: readonly TerrainPicture[
       if (kept && (kept.key === square.key || seaSquareKey(square.input, kept.version) === kept.key)) { pictures.push(kept); continue; }
       if (!painted({ layer: 'sea', ...square })) continue;
       if (made) { pictures.push(seaPictureAt(made, square)); continue; }
-      const fromPainter = paintSea(square); if (!fromPainter) throw new Error('terrain_picture_missing_sea');
+      const fromPainter = paintSea(square); if (!fromPainter) { if (square.certain) throw new Error('terrain_picture_missing_sea'); continue; }
       const picture = seaPicture(square, fromPainter, [image(fromPainter.sea), ...(fromPainter.shore ? [image(fromPainter.shore)] : [])]);
       fresh.set(square.key, picture); pictures.push(picture);
     }
