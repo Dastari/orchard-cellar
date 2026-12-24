@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, EQUIPMENT_SLOTS, type ContentRegistry, type ItemContentDefinition, type ItemHolds } from '@orchard/sim';
-import { registryWithBook } from '../../sim/src/content/book.fixture.js';
+import { registryWithBook } from '@orchard/sim/content/book-fixture';
 import { cursor, fixture } from './game-host/overworld-menus.fixture.js';
 import { touchMenu } from './game-host/touch-menu.fixture.js';
 import type { OverworldUiInventorySlot } from './overworld-ui.js';

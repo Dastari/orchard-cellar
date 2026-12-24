@@ -3,7 +3,7 @@ import * as sim from '@orchard/sim';
 import { FREIGHT_PLACES, type Car } from '@orchard/sim/railway';
 import { CONTAINER_NUMBER_BASE, filledCellsInSight, stowInWagon, takeFromWagon } from './filled-containers.js';
 import { alice, BOAT, bob, CHEST, row, storageWorld, type Row, type Stack, type StorageWorld } from './storage-world.fixture.js';
-import { registryWithBook } from '../../sim/src/content/book.fixture.js';
+import { registryWithBook } from '@orchard/sim/content/book-fixture';
 vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
 
 /** What moves with something inside (Craft-D5, step 2). After every step the world is asked the same question: is every

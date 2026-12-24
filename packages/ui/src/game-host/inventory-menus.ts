@@ -290,7 +290,7 @@ export class InventoryMenus {
       if (!parts) return uiPlayerInventoryPane(pane);
       // One pane under the other. Search and sort work on all of them and stand in the biggest one. Inside the
       // inventory window there is no title above them, so the first one says whose parts they are.
-      const { filterModel, itemLabel, onClose, count: _all, ...each } = pane, biggest = parts.reduce((best, part) => part.count > best.count ? part : best);
+      const { filterModel, itemLabel, onClose, ...each } = pane, biggest = parts.reduce((best, part) => part.count > best.count ? part : best);
       const heading = 24, most = Math.max(2, (pane.maxRows ?? 4) - Math.ceil((parts.length - 1) * heading / 33));
       return uiFlex({ id: 'pane:inventory.pouch.parts', direction: 'column', gap: 6, shrink: 0 }, parts.map((part, at) => uiPlayerInventoryPane({
         ...each, id: at === 0 ? 'inventory.pouch' : `inventory.pouch.${at + 1}`, label: at === 0 && pouchInside ? `${pouch.title}: ${part.label}` : part.label, columns: part.columns, rows: part.rows,
