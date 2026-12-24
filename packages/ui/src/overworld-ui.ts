@@ -166,7 +166,7 @@ export function mainHandRow<T extends OverworldUiInventorySlot>(inventory: reado
 }
 
 export interface OverworldUiVitals {
-  readonly playerId: string;
+  readonly playerId: string; readonly name?: string;
   readonly health: number; readonly maxHealth: number;
   readonly mana: number; readonly maxMana: number;
   readonly vigour: number; readonly maxVigour: number;
@@ -175,7 +175,11 @@ export interface OverworldUiVitals {
 export interface OverworldUiTargetVitals {
   readonly targetId: string;
   readonly displayName: string;
+  /** What stands there: the frame's rim, sign and colours follow it. */
+  readonly kind?: 'enemy' | 'guardian' | 'person' | 'animal' | 'thing';
+  /** What it is, in a word or two. */ readonly doing?: string;
   readonly health: number; readonly maxHealth: number;
+  /** The health above is only a stand-in, because the game does not tell it. */ readonly healthHidden?: boolean;
   readonly mana?: number; readonly maxMana?: number;
   readonly vigour?: number; readonly maxVigour?: number;
   readonly portrait:
@@ -185,7 +189,7 @@ export interface OverworldUiTargetVitals {
 }
 
 export interface OverworldUiEffect {
-  readonly effectKind: string; readonly name: string; readonly stacks: number;
+  readonly effectKind: string; readonly name: string; readonly stacks: number; readonly harmful?: boolean;
   readonly remainingTicks: number; readonly durationTicks: number;
 }
 
@@ -1368,9 +1372,9 @@ export class OverworldUi {
       inventory: { hotbar: Array.from({ length: HOTBAR_SLOT_COUNT }, (_, index) => ({ index, stack: this.slotGestures.source.stack({ container: 'hotbar', index }) }))
         .filter((row): row is { index: number; stack: ItemStack } => row.stack !== null),
         mainHand: mainHandRow(model.inventory) ?? null, selectedSlot: this.shownSelectedSlot(), balanceBronze: model.balanceBronze ?? 0n },
-      ...(vitals ? { player: { id: vitals.playerId, values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
-      ...(target ? { target: { id: target.targetId, name: target.displayName, values: target } } : {}),
-      effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind })), ticksPerSecond: 20,
+      ...(vitals ? { player: { id: vitals.playerId, ...(vitals.name ? { name: vitals.name } : {}), values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
+      ...(target ? { target: { id: target.targetId, name: target.displayName, values: target, ...(target.kind ? { kind: target.kind } : {}), ...(target.doing ? { doing: target.doing } : {}), healthHidden: target.healthHidden === true } } : {}),
+      effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind, ...(effect.harmful ? { tone: 'danger' as const } : {}) })), ticksPerSecond: 20,
       visible: { zoneMinimap: true, hotbarVitals: !this.isInventoryWindow(this.openWindowValue), targetEffects: !this.isInventoryWindow(this.openWindowValue) },
       controls: { weapon: this.openWindowValue === null && mainHandRow(model.inventory) !== undefined,
         crafting: this.openWindowValue === null, build: this.openWindowValue === null && Boolean(this.callbacks.toggleBuild), system: this.openWindowValue === null,

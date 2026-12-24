@@ -4,13 +4,13 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
 import { uiIcon, type UiIconSource } from './media.js';
 import { uiButton } from './button.js';
-import { drawOutlinedPixelText } from '../../pixel-ui.js';
-import { paintUiHudPlaque } from './hud-game.js';
+import { paintUiUnitEffect, UI_EFFECT_TILE } from './unit-frame-parts.js';
 import { uiTooltip } from './tooltip.js';
 export interface UiStatusEffect {
   readonly id: string;
   readonly name: string;
   readonly icon?: UiIconSource;
+  /** `danger` for one that does harm: a red rim with a barb below, where a good one is golden and stands up. */
   readonly tone?: UiTone;
   readonly remainingTicks: number;
   readonly durationTicks: number;
@@ -31,12 +31,17 @@ export function uiStatusEffectBlinkHidden(effect: UiStatusEffect, reducedMotion:
   return !reducedMotion && effect.durationTicks > 0 && effect.remainingTicks <= effect.durationTicks / 10
     && Math.floor(effect.remainingTicks / 5) % 2 === 0;
 }
+/** The tip of a good tile stands above it. */
+export const UI_STATUS_EFFECTS_HEIGHT = UI_EFFECT_TILE.height + 2;
+const GAP = 2;
+/** The width of a row of this many effects. */
+export const uiStatusEffectsWidth = (count: number): number => Math.max(0, count * (UI_EFFECT_TILE.width + GAP) - GAP);
 /** Retain identity and tooltip timers while authoritative durations change. */
 export function uiStatusEffects(options: UiStatusEffectsOptions): UiElement {
   if (!Number.isFinite(options.ticksPerSecond) || options.ticksPerSecond <= 0) throw new Error('Effects require a positive tick rate');
   const retained = new Map<string, { effect: UiStatusEffect; readonly key: string; readonly cell: UiElement; readonly wrapper: UiElement }>();
   return new UiElement({ id: options.id, kind: 'status-effects', props: { effects: options.effects },
-    style: { display: 'flex', direction: 'row', gap: 2, width: 'grow', height: 'fit', ...options.layout },
+    style: { display: 'flex', direction: 'row', gap: GAP, width: 'grow', height: 'fit', ...options.layout },
     measure(element) {
       const active = new Set<string>(); const ordered: UiElement[] = [];
       for (const effect of element.props['effects'] as readonly UiStatusEffect[]) {
@@ -46,20 +51,19 @@ export function uiStatusEffects(options: UiStatusEffectsOptions): UiElement {
         if (entry?.key !== key) {
           entry?.wrapper.dispose();
           const icon = effect.icon ? uiIcon(effect.icon, { tone: effect.tone }) : undefined;
-          const face = uiButton({ label: '', tone: effect.tone, layout: { width: uiFixed(24), height: uiFixed(24) } });
+          const face = uiButton({ label: '', tone: effect.tone, layout: { width: uiFixed(UI_EFFECT_TILE.width), height: uiFixed(UI_STATUS_EFFECTS_HEIGHT) } });
           const current = { effect };
           const cell = new UiElement({ ...face.hooks, onPointer: undefined, onKey: undefined, pointerMode: 'passthrough', id: `${element.id}:${effect.id}`, kind: 'status-effect', focusable: true,
             paint(node, context) {
               if (uiStatusEffectBlinkHidden(current.effect, context.reducedMotion)) return;
-              // Slot-faced like the hotbar: the effect symbol centred, stacks outlined in the corner.
-              const r = node.rect, inner = { x: r.x + 4, y: r.y + 4, width: 16, height: 16 };
-              if (context.art) paintUiHudPlaque(context.context, context.art, r, { lit: context.hovered || context.focused });
-              if (options.renderIcon) options.renderIcon(context.context, inner, current.effect); else icon?.hooks.paint?.(node, context);
-              if (context.art && (current.effect.stacks ?? 1) > 1) drawOutlinedPixelText(context.context, context.art.pixel, String(current.effect.stacks), r.x + r.width - 2, r.y + r.height - 9, { align: 'right', color: '#fff6e0', outlineColor: '#3f2832' });
+              const r = node.rect, { effect } = current, { art, context: surface } = context; if (!art) return;
+              paintUiUnitEffect(surface, art, r.x, r.y + 2, { good: effect.tone !== 'danger', seconds: Math.max(0, effect.remainingTicks) / options.ticksPerSecond, ...(effect.stacks === undefined ? {} : { stacks: effect.stacks }),
+                icon: (_context, bounds) => { if (options.renderIcon) options.renderIcon(surface, bounds, effect); else icon?.hooks.paint?.(node, context); } });
+              if (context.hovered || context.focused) { surface.fillStyle = '#fff6e0'; surface.fillRect(r.x + 1, r.y + 19, 16, 1); }
             },
           });
           const wrapper = uiTooltip(() => uiStatusEffectLabel(current.effect, options.ticksPerSecond), cell,
-            { width: uiFixed(24), height: uiFixed(24), shrink: 0 });
+            { width: uiFixed(UI_EFFECT_TILE.width), height: uiFixed(UI_STATUS_EFFECTS_HEIGHT), shrink: 0 });
           entry = { get effect() { return current.effect; }, set effect(value) { current.effect = value; }, key, cell, wrapper };
           retained.set(effect.id, entry); element.append(wrapper);
         }

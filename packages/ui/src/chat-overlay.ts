@@ -125,7 +125,7 @@ export function chatOverlayLayout(
     controls.secondaryButton.y,
   ) - 5;
   const keyboardTop = keyboardInset > 0 ? model.height - keyboardInset - 5 : Number.POSITIVE_INFINITY;
-  // Without touch controls the chat stands on the HUD's character card and hunger line.
+  // Without touch controls the chat stands on the player's frame and the row of effects above it.
   const ordinaryBottom = touch ? model.height - 38 : gameHudCharacterTop(model.width, model.height) - 4;
   const inputBottom = Math.min(ordinaryBottom, controlsTop, keyboardTop);
   const inputY = Math.max(8, Math.floor(inputBottom - CHAT_INPUT_HEIGHT));

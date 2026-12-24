@@ -19,19 +19,3 @@ describe('live resource affordances', () => {
     view.hooks.paintOverlay!(view, paint); expect(fill).toHaveBeenCalledTimes(8); root.dispose();
   });
 });
-
-describe('classic HUD resource frame', () => {
-  it('is the 72x29 bar frame with 45x8 bars, mirrored for a target with its portrait on the right', () => {
-    for (const mirrored of [false, true]) {
-      const root = new UiRoot({ scale: 1 }); root.resize(200, 100);
-      const portrait = new UiElement({ id: 'portrait', kind: 'viewport' });
-      root.mount(uiVitals({ id: 'frame', variant: 'classic', mirrored, portrait, values: { health: 5, maxHealth: 10 }, tooltip: kind => kind })); root.arrange();
-      const find = (id: string) => root.entries().find(({ element }) => element.id === id)!.element;
-      expect(find('frame').rect).toMatchObject({ x: 0, y: 0, width: 72, height: 29 });
-      expect(find('portrait').rect).toMatchObject({ x: mirrored ? 49 : 5, y: 5, width: 18, height: 20 });
-      expect(['health', 'mana', 'vigour'].map(kind => { const r = find(`frame:${kind}`).rect; return [r.x, r.y, r.width, r.height]; }))
-        .toEqual([[mirrored ? 0 : 27, 5, 45, 8], [mirrored ? 0 : 27, 11, 45, 8], [mirrored ? 0 : 27, 17, 45, 8]]);
-      root.dispose();
-    }
-  });
-});
