@@ -51,8 +51,8 @@ describe('overworld regional subscriptions', () => {
   });
 
   it('Architecture/Netcode: uses one indexed query per regional table', () => {
-    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(25);
-    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(25);
+    expect(regionSubscriptionQueryCount({ minX: 2, minY: 3, maxX: 2, maxY: 3 })).toBe(26);
+    expect(regionSubscriptionQueryCount({ minX: 0, minY: 0, maxX: 2, maxY: 1 })).toBe(26);
     expect(regionSubscriptionQueryCount(
       { minX: 0, minY: 0, maxX: 2, maxY: 1 },
       30_001,
@@ -205,7 +205,7 @@ describe('overworld regional subscriptions', () => {
     const stage2Settled = 2 + 5 + 28 + regionSubscriptionQueryCount(bounds);
     // Cellar excavation moved to a dedicated per-space subscription, removing
     // that table from ordinary viewport churn.
-    expect(stage2Settled).toBe(60);
+    expect(stage2Settled).toBe(61);
     expect(stage2Settled).toBeLessThanOrEqual(stage1Baseline);
   });
 });

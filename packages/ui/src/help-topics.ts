@@ -288,6 +288,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Press I aboard your boat. Shift-click a stack to move it between your pack and the Cargo hold.',
     'Stop beside clear ground and press E to step ashore.',
   ] },
+  { title: 'Spyglass', touchEntries: [
+    'Stand on a hill or board a boat, choose the Spyglass on your hotbar and tap F.',
+    'Turn it with the thumb pad, or hold a finger where you want to look. Tap E to lower it.',
+    'Everything near you is dark while you look, and you cannot steer.',
+  ], entries: [
+    'Stand on a hill or board a boat, choose the Spyglass and press F. You see a round piece of land or sea 30 to 50 tiles away.',
+    'Turn it with the movement keys, or hold the mouse button where you want to look. Press E to lower it.',
+    'Everything near you is dark while you look. On land a step or a hit lowers the glass; aboard you cannot steer until you lower it.',
+    'With a Field Map in your pack, the land you see through the glass is drawn on it.',
+    'Iona, the archivist in Willowharbour, sells the plan. A jeweller makes the Spyglass at an anvil.',
+  ] },
   { title: 'Railway', entries: [
     'Open Railway on your plot or in your mine. Choose Track and lay a line.',
     'Place a Minecart on the track. Inspect it and choose Board, then Push.',

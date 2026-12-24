@@ -36,6 +36,11 @@ export function spyglassTurn(way: number, wanted: number): number {
   return off === 0 ? way : (way + (off <= round / 2 ? 1 : -1) + round) % round;
 }
 
+/** How a body stands that looks that way. */
+export function spyglassFacing(way: number): 'up' | 'right' | 'down' | 'left' {
+  return way <= 1 || way === 15 ? 'up' : way < 7 ? 'right' : way <= 9 ? 'down' : 'left';
+}
+
 export interface SpyglassPlace {
   /** The outer world: rooms, farms and caves have nothing far away to show. */ readonly outside: boolean;
   /** Aboard any ship or boat, at the helm or not. */ readonly aboard: boolean;

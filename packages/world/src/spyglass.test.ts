@@ -51,6 +51,10 @@ describe('a spyglass in the world', () => {
     w.run(SPYGLASS.turnTicks - 1); w.look(5); expect(w.row()!.way).toBe(4);
     w.run(); w.look(5); expect(w.row()).toMatchObject({ way: 5, start: 1000n });
   });
+  it('turns the body with the glass, but not the one at the helm', () => {
+    w.look(4); expect(w.at().facing).toBe('right'); w.run(SPYGLASS.turnTicks); w.look(9); expect(w.at().facing).toBe('down'); w.run(); expect(w.row()).toBeDefined();
+    w.lower(); w.state.boat = true; w.look(12); expect(w.at().facing).toBe('down');
+  });
   it.each([
     ['a step', () => { w.at().x = (w.at().x as number) + 1; }], ['a hit', () => { w.db.player_travel.insert({ identity: me, fightTick: w.tick() + 1n }); }],
     ['a door', () => { w.at().spaceId = 7; }], ['going away', () => { w.db.player_public.rows[0]!.online = false; }], ['a knock-out', () => { w.state.health = 0; }],

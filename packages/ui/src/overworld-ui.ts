@@ -354,6 +354,8 @@ export interface OverworldUiModel {
   readonly clockInRoom?: boolean;
   /** Tomorrow's weather, while a weather glass hangs in the room the player is in. */
   readonly forecast?: UiForecast;
+  /** One looks through a spyglass: only the minimap stays, everything else on the screen would lie over the round. */
+  readonly lookingFar?: boolean;
   readonly moonIlluminationPerMille?: number;
   readonly raining: boolean;
   readonly weatherMode: WeatherMode;
@@ -1370,7 +1372,7 @@ export class OverworldUi {
       ...(vitals ? { player: { id: vitals.playerId, values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
       ...(target ? { target: { id: target.targetId, name: target.displayName, values: target } } : {}),
       effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind })), ticksPerSecond: 20,
-      visible: { zoneMinimap: true, hotbarVitals: !this.isInventoryWindow(this.openWindowValue), targetEffects: !this.isInventoryWindow(this.openWindowValue) },
+      visible: { zoneMinimap: true, hotbarVitals: !model.lookingFar && !this.isInventoryWindow(this.openWindowValue), targetEffects: !model.lookingFar && !this.isInventoryWindow(this.openWindowValue) },
       controls: { weapon: this.openWindowValue === null && mainHandRow(model.inventory) !== undefined,
         crafting: this.openWindowValue === null, build: this.openWindowValue === null && Boolean(this.callbacks.toggleBuild), system: this.openWindowValue === null,
         ...(this.openWindowValue === null ? model.homesteadMenus : {}) },

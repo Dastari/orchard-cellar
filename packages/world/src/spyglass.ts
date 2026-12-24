@@ -1,5 +1,5 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { isSpyglass, isSpyglassWay, refuseSpyglass, runtimeItemDefinition, runtimeNpcMount, SPYGLASS, terrainPlaneAtPosition, TOPSIDE_SPACE_ID } from '@orchard/sim';
+import { isSpyglass, isSpyglassWay, refuseSpyglass, runtimeItemDefinition, runtimeNpcMount, SPYGLASS, spyglassFacing, terrainPlaneAtPosition, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import type { TravelServices, WorldReducerContext as Context } from './index.js';
 
 /**
@@ -43,6 +43,11 @@ function refuseHands(ctx: Context, s: TravelServices, p: Position, aboard: boole
   return null;
 }
 
+/** The body turns with the glass; aboard, the ship says how one stands. */
+function face(ctx: Context, p: Position, way: number): void {
+  const facing = spyglassFacing(way);
+  if (p.facing !== facing) ctx.db.player_position.identity.update({ ...p, facing });
+}
 /** Raises the glass, or turns it when it is up already. A turn that comes too soon is left out; the client asks again. */
 export function lookThroughGlass(ctx: Context, s: TravelServices, way: number): void {
   if (!isSpyglassWay(way)) throw new SenderError('invalid_spyglass_way');
@@ -50,7 +55,9 @@ export function lookThroughGlass(ctx: Context, s: TravelServices, way: number): 
   if (p === null || tick === undefined) throw new SenderError('player_not_ready');
   const look = ctx.db.spyglass_look.identity.find(ctx.sender);
   if (look !== null) {
-    if (look.way !== way && tick >= look.turned + BigInt(SPYGLASS.turnTicks)) ctx.db.spyglass_look.identity.update({ ...look, way, turned: tick });
+    if (look.way === way || tick < look.turned + BigInt(SPYGLASS.turnTicks)) return;
+    ctx.db.spyglass_look.identity.update({ ...look, way, turned: tick });
+    if (!look.aboard) face(ctx, p, way);
     return;
   }
   if (!carriesGlass(ctx, s, ctx.sender)) throw new SenderError('You carry no spyglass');
@@ -59,6 +66,7 @@ export function lookThroughGlass(ctx: Context, s: TravelServices, way: number): 
     ?? refuseHands(ctx, s, p, aboard, tick);
   if (refused !== null) throw new SenderError(refused);
   ctx.db.spyglass_look.insert({ identity: ctx.sender, spaceId: p.spaceId, chunkX: p.chunkX, chunkY: p.chunkY, way, aboard, x: p.x, y: p.y, start: tick, turned: tick });
+  if (!aboard) face(ctx, p, way);
 }
 export function lowerGlass(ctx: Pick<Context, 'db'>, identity: Identity): void { ctx.db.spyglass_look.identity.delete(identity); }
 /** Whoever looks far away from a ship has no eye and no hand for the helm. */

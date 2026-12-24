@@ -41,6 +41,8 @@ export class TouchControls {
     const enabled = pointerType === 'touch'; if (enabled === this.enabled) return;
     this.enabled = enabled; if (!enabled) this.reset(); this.view.setStyle({ visible: this.visible }); this.root.arrange();
   }
+  /** Leaves the stick and one button, for a while when the others would do nothing; null brings them back. */
+  showOnly(action: Exclude<TouchControlAction, 'movement'> | null): void { if (this.view.showOnly(action)) this.root.arrange(); }
   setBounds(width: number, height: number): void {
     if (this.width !== width || this.height !== height) { this.reset(); this.width = width; this.height = height; }
     this.root.resize(width, height); this.root.arrange();

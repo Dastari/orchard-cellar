@@ -23,6 +23,8 @@ export interface UiTouchControlsElement extends UiElement {
   readonly direction: TouchDirection;
   isHeld(action: UiTouchAction): boolean;
   setPreferences(preferences: TouchControlPreferences): void;
+  /** The stick and this one button, or null for all. Says whether anything changed. */
+  showOnly(action: UiTouchAction | null): boolean;
   reset(): void;
 }
 /** Deliberately multi-pointer: movement, held guard and actions are independent. */
@@ -102,6 +104,7 @@ export function uiTouchControls(options: UiTouchControlsOptions): UiTouchControl
     pointer = undefined; move(joystick, 0, 0);
     for (const button of actions) { held.get(button.props['touchAction'] as UiTouchAction)!.clear(); button.setProps({ pressed: false }, false); }
   };
+  let only: UiTouchAction | null = null;
   const root = options.placement !== 'hud'
     ? uiFlex({ id: options.id, direction: 'row', gap: 16, wrap: true, align: 'center', ...options.layout }, [joystick, uiFlex({ gap: 4 }, actions)])
     : new UiElement({ id: options.id, kind: 'touch-controls', style: { display: 'stack', width: 'grow', height: 'grow', ...options.layout }, children: [joystick, ...actions],
@@ -118,6 +121,16 @@ export function uiTouchControls(options: UiTouchControlsOptions): UiTouchControl
   const control = Object.assign(root, {
     isHeld: (action: UiTouchAction) => (held.get(action)?.size ?? 0) > 0,
     setPreferences(next: TouchControlPreferences) { reset(); preferences = normalizeTouchControlPreferences(next); root.invalidate(); },
+    showOnly(action: UiTouchAction | null) {
+      if (action === only) return false;
+      only = action;
+      for (const button of actions) {
+        const visible = action === null || button.props['touchAction'] === action;
+        if (!visible) { held.get(button.props['touchAction'] as UiTouchAction)!.clear(); button.setProps({ pressed: false }, false); }
+        button.setStyle({ visible });
+      }
+      return true;
+    },
     reset,
   });
   return Object.defineProperty(control, 'direction', { get: () => touchDirectionFromDelta(vector.x, vector.y) }) as UiTouchControlsElement;
