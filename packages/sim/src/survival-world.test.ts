@@ -329,7 +329,7 @@ describe('deterministic survival island', () => {
     }
     for (const [biome, count] of counts) {
       // These roles belong to bounded authored contributions, not the legacy generator.
-      if (['coastal_cliff','volcanic_ash','lava','paving'].includes(biome)) expect(count).toBe(0);
+      if (['coastal_cliff','volcanic_ash','lava','paving','black_beach'].includes(biome)) expect(count).toBe(0);
       else expect(count, biome).toBeGreaterThan(biome === 'waterfall' ? 10 : 40);
     }
   });
