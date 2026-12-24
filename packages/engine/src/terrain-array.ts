@@ -66,6 +66,10 @@ export interface TerrainArray {
   readonly groundPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
   /** 1 on tiles with a road or quay that is laid out in stamps, for the painter of the cliffs. Only a whole map has it, never a window of chunks. */
   readonly masonryStamps?: Uint8Array;
+  /** 1 on tiles with a cliff that is laid out in stamps, for the painter of the sea. Only a whole map has it, never a window of chunks. */
+  readonly cliffStamps?: Uint8Array;
+  /** Finished pictures of the sea, by the same squares. */
+  readonly seaPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
   /** Finished pictures of the cliffs, by square of the screen grid: height l is drawn l rows further north (wall-pictures.ts). */
   readonly wallPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
   /** Visual-only authored farmland from MapDocument features. This dry mask is

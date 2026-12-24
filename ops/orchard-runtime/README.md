@@ -572,6 +572,14 @@ whole map with `--cliffs`, not one place of it. A change of the map within 12 ti
 takes its picture away until it is painted again; `--list` names those as `cliffs in square`.
 Squares near Cinderwake and round caves keep today's cliffs.
 
+**The painted sea** travels the same way with `--sea`; once a map shows it, the option is no longer
+needed. Paint the whole map the first time. The picture lies over the ground of its square, so no
+other picture changes. How deep the sea is follows from the way to land, so new land changes its
+colours for about 40 tiles round it: those squares keep their picture and are named `sea in square`
+by `--list` until they are painted again. Only where the shore itself changed does the old water
+show. `VITE_SEA_PICTURES=off` builds a client with the old water, and
+`localStorage['orchard.sea-pictures'] = 'off'` does it for one browser.
+
 Pictures go into the chunk directory as `0/<hash>.bin` (one file, no siblings), are checked
 over the origin, and are handed to the world with `stageTerrainPictures` before the heads.
 The report says how many squares show a picture (`pictures.squares`), how many show tiles

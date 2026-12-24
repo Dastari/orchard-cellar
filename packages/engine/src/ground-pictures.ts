@@ -30,6 +30,23 @@ export function groundPictureArrivals(): number { return arrived; }
 export const terrainPictureKey = (squareX: number, squareY: number): string => `${squareX},${squareY}`;
 export const isGroundPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => GROUND_PAINTERS.has(painter);
 
+/** Painted sea (wiki: Roadmap/Oceans): it covers the open water of a square, over whatever ground the square has. */
+export const isSeaPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => painter === 'sea';
+let sea = true;
+/** False is the switch back to the old water: the sea pictures of the map are ignored, and nothing moves over them. */
+export function setSeaPictures(on: boolean): void { if (on !== sea) { sea = on; version += 1; } }
+export const seaPictureRecord = (terrain: Pick<TerrainArray, 'seaPictures'>, squareX: number, squareY: number): TerrainPicture | null =>
+  sea && store !== null ? terrain.seaPictures?.get(terrainPictureKey(squareX, squareY)) ?? null : null;
+export const seaPaintedAt = (terrain: Pick<TerrainArray, 'seaPictures'>, tileX: number, tileY: number): boolean =>
+  seaPictureRecord(terrain, Math.floor(tileX / TERRAIN_PICTURE_SQUARE), Math.floor(tileY / TERRAIN_PICTURE_SQUARE)) !== null;
+/** `pending`: the picture is still on its way, and the square shows its old water. */
+export function seaPictureAt(terrain: Pick<TerrainArray, 'seaPictures'>, squareX: number, squareY: number): PaintedGroundSquare | 'pending' | null {
+  const picture = seaPictureRecord(terrain, squareX, squareY);
+  if (picture === null) return null;
+  const images = pictureImages(picture);
+  return images === null || images === 'pending' ? images : new PaintedGroundSquare(picture, images, 'sea');
+}
+
 /** The images of a picture once all of them are here; null when one cannot be had or pictures are off. */
 export function pictureImages(picture: Pick<TerrainPicture, 'images'>): readonly CanvasImageSource[] | 'pending' | null {
   if (store === null) return null;
@@ -49,8 +66,8 @@ export function groundPictureAt(terrain: Pick<TerrainArray, 'groundPictures'>, s
 
 export class PaintedGroundSquare {
   readonly #pieces = new Map<number, TerrainPicturePiece[]>();
-  constructor(readonly picture: TerrainPicture, readonly images: readonly CanvasImageSource[]) {
-    for (const piece of picture.pieces) for (let y = piece.y; y < piece.y + piece.h; y += 1) for (let x = piece.x; x < piece.x + piece.w; x += 1) {
+  constructor(readonly picture: TerrainPicture, readonly images: readonly CanvasImageSource[], only?: string) {
+    for (const piece of picture.pieces) if (only === undefined || piece.layer === only) for (let y = piece.y; y < piece.y + piece.h; y += 1) for (let x = piece.x; x < piece.x + piece.w; x += 1) {
       const at = y * TERRAIN_PICTURE_SQUARE + x, here = this.#pieces.get(at);
       if (here === undefined) this.#pieces.set(at, [piece]); else here.push(piece);
     }
