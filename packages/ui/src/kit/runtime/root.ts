@@ -39,6 +39,7 @@ export class UiRoot {
    * large. Points and sizes a host passes in stay in host pixels; rects of elements are in the root's own. */
   private zoomed = 1;
   private canvas: HTMLCanvasElement | null = null;
+  private canvasSizedExternally = false;
   private frame: number | null = null;
   private cleanup: (() => void) | null = null;
   private cssWidth = 0; private cssHeight = 0;
@@ -55,28 +56,40 @@ export class UiRoot {
   mount(element: UiElement): UiElement { this.tree.append(element); return element; }
   unmount(element: UiElement): void { this.tree.remove(element); }
   resize(width: number, height: number, dpr = this.dpr): void {
+    if (this.canvas) this.canvasSizedExternally = true;
+    this.applyResize(width, height, dpr);
+  }
+  private applyResize(width: number, height: number, dpr = this.dpr): void {
     if (![width, height, dpr].every(Number.isFinite) || dpr <= 0) throw new Error('Invalid UI viewport');
     if (this.cssWidth === width && this.cssHeight === height && this.dpr === dpr
       && this.viewport.width === Math.floor(width / this.scale / this.zoomed) && this.viewport.height === Math.floor(height / this.scale / this.zoomed)
-      && (!this.canvas || this.canvas.width === Math.round(width * dpr) && this.canvas.height === Math.round(height * dpr))) return;
+      && (!this.canvas || this.canvas.width === Math.round(width * dpr) && this.canvas.height === Math.round(height * dpr))) {
+      this.snapCanvasStyle();
+      return;
+    }
     this.cssWidth = Math.max(0, width); this.cssHeight = Math.max(0, height); this.dpr = dpr;
     this.input.touchReach = Math.round(44 / this.scale / this.zoomed);
     this.viewport = { x: 0, y: 0, width: Math.floor(this.cssWidth / this.scale / this.zoomed), height: Math.floor(this.cssHeight / this.scale / this.zoomed) };
     if (this.canvas) {
       this.canvas.width = Math.round(this.cssWidth * dpr); this.canvas.height = Math.round(this.cssHeight * dpr);
-      // Shown at exactly its own pixels: a size in between would make the browser stretch the picture.
-      this.canvas.style.width = `${this.canvas.width / dpr}px`; this.canvas.style.height = `${this.canvas.height / dpr}px`;
+      this.snapCanvasStyle();
     }
     this.tree.invalidate();
   }
+  private snapCanvasStyle(): void {
+    if (!this.canvas || this.canvas.width <= 0 || this.canvas.height <= 0) return;
+    // Shown at exactly its own pixels: a size in between would make the browser stretch the picture.
+    this.canvas.style.width = `${this.canvas.width / this.dpr}px`;
+    this.canvas.style.height = `${this.canvas.height / this.dpr}px`;
+  }
   setScale(scale: UiScale): void {
     if (!(scale > 0 && Number.isFinite(scale))) throw new Error('UI scale must be a positive number');
-    if (scale !== this.scale) { this.scale = scale; this.resize(this.cssWidth, this.cssHeight); }
+    if (scale !== this.scale) { this.scale = scale; this.applyResize(this.cssWidth, this.cssHeight); }
   }
   get zoom(): number { return this.zoomed; }
   setZoom(zoom: 1 | 2): void {
     if (zoom === this.zoomed) return;
-    this.zoomed = zoom; this.resize(this.cssWidth, this.cssHeight); this.tree.invalidate();
+    this.zoomed = zoom; this.applyResize(this.cssWidth, this.cssHeight); this.tree.invalidate();
   }
   invalidate(structure = false): void {
     if (this.disposed) return;
@@ -166,10 +179,11 @@ export class UiRoot {
       y: (y - bounds.top) * this.cssHeight / Math.max(1, bounds.height) / this.scale } : { x: x / this.scale, y: y / this.scale };
   }
   bindCanvas(canvas: HTMLCanvasElement): () => void {
-    this.cleanup?.(); this.canvas = canvas;
+    this.cleanup?.(); this.canvas = canvas; this.canvasSizedExternally = false;
     canvas.tabIndex = 0; canvas.setAttribute('role', 'application'); canvas.setAttribute('aria-label', this.label);
     this.textBridge = new UiTextBridge(canvas, () => this.focus.current, event => this.key(event), element => { const bounds = canvas.getBoundingClientRect(); return { x: bounds.x + element.rect.x * this.scale, y: bounds.y + element.rect.y * this.scale, width: element.rect.width * this.scale, height: element.rect.height * this.scale }; }, () => this.invalidate());
-    const oldTouch = canvas.style.touchAction; canvas.style.touchAction = 'none';
+    const oldTouch = canvas.style.touchAction, oldWidth = canvas.style.width ?? '', oldHeight = canvas.style.height ?? '';
+    canvas.style.touchAction = 'none';
     const abort = new AbortController(), signal = abort.signal;
     const pointer = (type: UiRootPointer['type']) => (event: PointerEvent) => {
       if (type === 'down') { canvas.focus(); canvas.setPointerCapture(event.pointerId); }
@@ -215,21 +229,34 @@ export class UiRoot {
       else this.invalidate();
     };
     document.addEventListener('visibilitychange', visibility, { signal });
-    const observer = new ResizeObserver(entries => {
-      const rect = entries[0]?.contentRect;
-      if (rect) this.resize(rect.width, rect.height, window.devicePixelRatio || 1);
-    });
+    let measuring = false;
+    const measure = () => {
+      if (measuring || this.canvasSizedExternally || this.canvas !== canvas) return;
+      measuring = true;
+      try {
+        // Restore CSS-driven sizing before measuring so our previous pixel-snapped inline dimensions do not pin the canvas (BUG-179).
+        canvas.style.width = oldWidth;
+        canvas.style.height = oldHeight;
+        const bounds = canvas.getBoundingClientRect();
+        this.applyResize(bounds.width, bounds.height, window.devicePixelRatio || 1);
+      } finally {
+        measuring = false;
+      }
+    };
+    const observer = new ResizeObserver(() => measure());
     observer.observe(canvas);
-    window.addEventListener('resize', () => {
-      const bounds = canvas.getBoundingClientRect(); this.resize(bounds.width, bounds.height, window.devicePixelRatio || 1);
-    }, { signal });
-    const rect = canvas.getBoundingClientRect(); this.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+    if (canvas.parentElement) observer.observe(canvas.parentElement);
+    window.addEventListener('resize', measure, { signal });
+    window.visualViewport?.addEventListener('resize', measure, { signal });
+    measure();
     let attached = true;
     const cleanup = () => {
       if (!attached) return;
       attached = false;
       abort.abort(); this.textBridge?.dispose(); this.textBridge = undefined; observer.disconnect(); if (this.frame !== null) cancelAnimationFrame(this.frame);
-      this.frame = null; this.canvas = null; canvas.style.touchAction = oldTouch; this.input.dispose(); this.cleanup = null;
+      this.frame = null; this.canvas = null; this.canvasSizedExternally = false;
+      canvas.style.touchAction = oldTouch; canvas.style.width = oldWidth; canvas.style.height = oldHeight;
+      this.input.dispose(); this.cleanup = null;
     };
     this.cleanup = cleanup;
     return cleanup;
