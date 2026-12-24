@@ -114,9 +114,8 @@ void main() {
   value=original;
   if(operation!=${OPERATION.plain}) {
    vec4 ground=operation==${OPERATION.ground} ? groundLight() : vec4(tint.rgb,1);
-   // Canvas multiplies the straight-alpha light, then restores source coverage. Standing art is tinted on black, so its shadows stay dark.
-   vec3 empty=operation==${OPERATION.ground} ? vec3(1.0-original.a) : vec3(0.0);
-   value.rgb=floor(byteRound(ground.rgb*(original.rgb+empty)+original.rgb*(1.0-ground.a))*255.0*original.a)/255.0;
+   // Canvas multiplies the straight-alpha light on black, then restores source coverage, so semi-transparent shadows stay dark on both ground and standing art.
+   value.rgb=floor(byteRound(ground.rgb*original.rgb+original.rgb*(1.0-ground.a))*255.0*original.a)/255.0;
    if(ground.a==0.0) value.a=byteRound(vec3(original.a*original.a)).r;
    if(operation==${OPERATION.emission}) { value.rgb=byteRound(original.rgb+value.rgb*(1.0-original.a)); value.a=original.a+original.a*(1.0-original.a); }
   }
