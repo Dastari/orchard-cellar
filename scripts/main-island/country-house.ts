@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import {
   activeSurvivalLandmarks, bootstrapContentRows, buildContentRegistry,
   generateSurvivalProceduralDecorations,
-  legacySurfaceOreSlot, normalizeMapDocumentV3, objectBounds, oreFreeTiles,
+  legacySurfaceOreSlot, normalizeMapDocumentV3, objectBounds, oreFreeTiles, TILE_SIZE_FIXED,
   parseMapDocumentV3, SURVIVAL_WORLD_SEED, TOPSIDE_SPACE_ID, wildKindOf,
   type CellPart, type ContentDefinitionRow, type ContentRegistry,
   type MapDocumentV3, type MapDocumentV3CellOverride, type MapObjectInstance,
@@ -30,7 +30,7 @@ import { WOOD_REASON } from '../../packages/studio/src/world-chunks/wood-ground.
 import { woodPainter, woodSquares } from '@orchard/engine/map-painting/wood-pictures';
 import { groundToClose, readEdges, withCells, woodKinds, woodSets, writeEdges } from '../ground-pictures/forest.js';
 import { terrainOf } from '../ground-pictures/paint.js';
-import { rowPlaces } from '../map-change-room.js';
+import { isWildAnimal, rowPlaces } from '../map-change-room.js';
 import type { Row, RowTables } from '../map-change-rows.js';
 import { makeMapChange } from '../map-change-make.js';
 import { isWildTree, type ArtEntry } from './change.js';
@@ -185,6 +185,31 @@ export function isEstateWood(x: number, y: number): boolean {
   for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (isPond(x + dx, y + dy)) return false;
   for (const [, [tx, ty]] of SPECIMEN_TREES) if (Math.abs(x - tx) <= 1 && Math.abs(y - ty) <= 1) return false;
   return true;
+}
+
+/** Animals that keep together around their home. */
+const HERDS: ReadonlySet<string> = new Set(['pig', 'cow', 'sheep', 'capybara', 'camel', 'horse', 'chicken', 'rooster']);
+export interface EstateClearings { /** Tiles around the homes of animals, without trees. */ readonly open: ReadonlySet<string>; /** Trails that lead out from there below the crowns. */ readonly under: ReadonlySet<string> }
+/** No wood may close over a living thing: a home of animals in it keeps a clearing, and a trail leads out of it, and out from under whoever stands deep between the trees. */
+export function estateClearings(tables: RowTables): EstateClearings {
+  const open = new Set<string>(), under = new Set<string>(), wood = (x: number, y: number) => isEstateWood(x, y) && !open.has(key(x, y)) && !under.has(key(x, y));
+  const shut = new Set([...outerWallSpecs(), ...kitchenGardenWallSpecs()].map(({ tile }) => key(...tile))); for (const { tileX, tileY } of estateBuildings().tiles) shut.add(key(tileX, tileY));
+  const trail = (start: Tile, least = 0): void => {
+    const from = new Map<string, Tile | null>([[key(...start), null]]), queue: Tile[] = [start];
+    for (const [x, y] of queue) {
+      if (!isEstateWood(x, y)) { const way: Tile[] = []; for (let at: Tile | null = [x, y]; at !== null; at = from.get(key(...at)) ?? null) if (wood(...at)) way.push(at); if (way.length > least) for (const at of way) under.add(key(...at)); return; }
+      for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) { const next: Tile = [x + a, y + b]; if (!from.has(key(...next)) && insideGrounds(...next) && !shut.has(key(...next)) && !isPond(...next)) { from.set(key(...next), [x, y]); queue.push(next); } }
+    }
+  };
+  const animals = (tables.world_npc ?? []).filter(row => (isWildAnimal(row) || HERDS.has(String(row.kind))) && Number(row.spaceId ?? 0) === TOPSIDE_SPACE_ID), tile = (row: Row, x: string, y: string): Tile => [Math.floor(Number(row[x]) / TILE_SIZE_FIXED), Math.floor(Number(row[y]) / TILE_SIZE_FIXED)];
+  for (const row of animals) {
+    const home = tile(row, 'homeX', 'homeY'), room = HERDS.has(String(row.kind)) ? 3 : 1; if (!isEstateWood(...home)) continue;
+    for (let b = -room; b <= room; b += 1) for (let a = -room; a <= room; a += 1) if (Math.hypot(a, b) <= room + .3 && isEstateWood(home[0] + a, home[1] + b)) open.add(key(home[0] + a, home[1] + b));
+    trail(home);
+  }
+  // A wild animal beside an open tile goes there by itself. A horse or a camel does not.
+  for (const row of animals) { const at = tile(row, 'x', 'y'); if (wood(...at)) trail(at, isWildAnimal(row) ? 1 : 0); }
+  return { open, under };
 }
 
 /** Tiles along the outer wall polygon (including piers, buttresses and ivy). */
@@ -516,6 +541,7 @@ export function buildCountryHouseGrounds(
     }
   }
 
+  const clearings = estateClearings(tables), isWood = (x: number, y: number): boolean => isEstateWood(x, y) && !clearings.open.has(key(x, y));
   const ground = plan.document();
   const cells: Record<string, MapDocumentV3CellOverride> = { ...ground.cells };
   const addCell = (at: string, more: MapDocumentV3CellOverride) => {
@@ -531,18 +557,18 @@ export function buildCountryHouseGrounds(
         continue;
       }
       if (!insideGrounds(x, y)) continue;
-      const wood = isEstateWood(x, y);
-      const nearWood = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => isEstateWood(x + dx!, y + dy!));
+      const wood = isWood(x, y), below = clearings.under.has(key(x, y));
+      const nearWood = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => isWood(x + dx!, y + dy!));
       const parts: CellPart[] = [];
       if (!isGardenBed(x, y)) parts.push({ slot: 'ground', family: nearWood ? 'forest' : 'shade' });
       if (wood) {
         woodCount += 1;
-        parts.push({ slot: 'forest', family: 'pine' });
+        parts.push({ slot: 'forest', family: below ? 'under' : 'pine' });
       } else if (isGardenTrack(x, y)) {
         parts.push(TRODDEN);
       }
       addCell(key(x, y), {
-        ...(wood ? { collision: 'force_block', collisionReason: WOOD_REASON } : {}),
+        ...(wood && !below ? { collision: 'force_block', collisionReason: WOOD_REASON } : {}),
         ...(parts.length > 0 ? { parts } : {}),
       });
     }
@@ -728,9 +754,9 @@ export async function main(words: readonly string[]): Promise<void> {
   );
   const target = await closeCountryHouseWood(parseMapDocumentV3(JSON.stringify(built.document), landmarks), contentRows, directory);
   const { minX: X0, minY: Y0, maxX: X1, maxY: Y1 } = COUNTRY_HOUSE_FRAME;
-  const closes: Tile[] = [];
+  const closes: Tile[] = [], { open, under } = estateClearings(tables);
   for (let y = Y0; y <= Y1; y += 1) for (let x = X0; x <= X1; x += 1) {
-    if (isEstateWood(x, y) || isPond(x, y)) closes.push([x, y]);
+    if (isPond(x, y) || isEstateWood(x, y) && !open.has(key(x, y)) && !under.has(key(x, y))) closes.push([x, y]);
   }
 
   makeMapChange(words, {
