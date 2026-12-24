@@ -48,23 +48,55 @@ describe.each(Object.entries(WINDOWS))('the size of the camp on a %s', (_, windo
 });
 
 describe('the size of the camp', () => {
-  it('offers whole screen pixels only, as many as the window has room for', () => {
-    const of = (width: number, height: number, dpr = 1) => campSizeModel(width, height, dpr, null);
-    expect(of(4096, 1464, 1.25)).toEqual({ auto: true, now: 3.2, sizes: [1.6, 3.2, 4.8] });
-    expect(of(1920, 1080)).toEqual({ auto: true, now: 2, sizes: [2, 4] });
-    for (const [width, height, dpr] of [[390, 844, 3], [844, 390, 3], [360, 600, 1], [1366, 600, 1]] as const) expect(of(width, height, dpr).sizes).toEqual([]);
-    for (const window of Object.values(WINDOWS)) for (const size of [null, .5, 2, 12]) {
-      const { width, height, dpr = 1 } = window, { density, ...design } = campSize(width, height, dpr, size), auto = campSize(width, height, dpr);
-      expect(Number.isInteger(density)).toBe(true);
-      if (density > auto.density) { expect(design.width).toBeGreaterThanOrEqual(646); expect(design.height).toBeGreaterThanOrEqual(540); }
+  it('offers several sizes on every screen of a player, in half steps, and Auto is one of them', () => {
+    const densities = (width: number, height: number, dpr = 1) => campSizeModel(width, height, dpr, null).sizes.map(size => Math.round(size * dpr * 100) / 200);
+    expect(densities(1920, 950)).toEqual([1, 1.5, 2, 2.5]); expect(densities(1280, 720)).toEqual([1, 1.5]); expect(densities(1366, 600)).toEqual([1, 1.5]);
+    expect(densities(1280, 720, 2)).toEqual([1.5, 2, 2.5, 3, 3.5]);
+    expect(densities(390, 844, 3)).toEqual([2.5, 3, 3.5]); expect(densities(844, 390, 3)).toEqual([2.5, 3]); expect(densities(412, 915, 2.625)).toEqual([2, 2.5, 3]);
+    // a small window of a desktop holds the ordinary size only
+    expect(densities(360, 600)).toEqual([]);
+    for (const { width, height, dpr = 1 } of Object.values(WINDOWS)) {
+      const auto = campSize(width, height, dpr); expect(campSizeModel(width, height, dpr, null)).toMatchObject({ auto: true, now: auto.density * 2 / dpr }); expect(Number.isInteger(auto.density)).toBe(true);
+      const all = densities(width, height, dpr); if (all.length > 0) expect(all).toContain(auto.density);
+      for (const size of [.5, 2, 12]) {
+        const { density, ...design } = campSize(width, height, dpr, size); expect(Number.isInteger(density * 2)).toBe(true);
+        if (density > auto.density) expect(design.width > design.height ? design.width >= 664 && design.height >= 376 : design.width >= 312 && design.height >= 480).toBe(true);
+      }
     }
     // the choice of a large window, in a small one and back
-    expect([campSize(4096, 1464, 1.25, 4.8).density, campSize(700, 600, 1.25, 4.8).density, campSize(390, 844, 3, 4.8)]).toEqual([3, 1, { width: 390, height: 844, density: 3 }]);
+    expect([campSize(4096, 1464, 1.25, 4.8).density, campSize(700, 600, 1.25, 4.8).density, campSize(390, 844, 3, 1).density]).toEqual([3, 1, 2.5]);
+  });
+
+  it('keeps every screen and the settings whole in the smallest rooms a size may leave', async () => {
+    const found: string[] = [];
+    for (const touch of [false, true]) for (const [width, height] of [[664, 376], [312, 480], [480, 480]] as const) {
+      const { stage } = await campTestStage({ width, height, touch }); stage.offerSettings(sound(0));
+      for (const [name, screen] of Object.entries(SCREENS)) {
+        const at = `${name} in ${width}x${height}`; stage.show(screen); found.push(...faults(stage.host).map(fault => `${at}: ${fault}`));
+        stage.back.settings!.toggle(true); found.push(...inside(stage).map(fault => `${at}, settings: ${fault}`)); stage.back.settings!.toggle(false);
+      }
+      stage.dispose();
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('draws whole screen pixels between two whole sizes too: no gap and no grey line where things touch', async () => {
+    const { stage, canvas, draw } = await campTestStage({ width: 1277, height: 719 }); changeCampSize(3); resized(stage, { width: 1277, height: 719 }); expect(stage.host.design).toEqual({ width: 852, height: 480, density: 1.5 });
+    const red = '#ff0000', green = '#00ff00';
+    // boards side by side and over each other, as a frame is put together from its parts
+    stage.show(() => ({ name: 'boards', layers: [c => {
+      c.fill(0, 0, c.width, c.height, red);
+      for (let n = 0; n < 40; n += 1) { c.fill(11 + n * 7, 21, 7, 9, green); c.pixels('board', 11 + n * 7, 30, 7, 9, () => green); c.stretch(c.made('run', 1, 1, () => green), 0, 0, 1, 1, 11 + n * 7, 39, 7, 9); }
+    }] }));
+    await draw();
+    const colours = new Map<number, number>(), left = Math.round(11 * 1.5), wide = Math.round(291 * 1.5) - left, top = Math.round(21 * 1.5), high = Math.round(48 * 1.5) - top;
+    for (const pixel of new Uint32Array(canvas.getContext('2d').getImageData(left, top, wide, high).data.buffer)) colours.set(pixel, (colours.get(pixel) ?? 0) + 1);
+    expect([...colours.keys()]).toEqual([0xff00ff00]); stage.dispose();
   });
 
   it('leaves the camp itself as large as it was', async () => {
     const { width, height, dpr } = WINDOWS['very wide']!, auto = campSize(width, height, dpr!).density, drawn = (size: number | null) => { const { density, ...design } = campSize(width, height, dpr!, size); return campZoom('desk', { ...design, density, auto }) * density; };
-    expect([drawn(1.6), drawn(null), drawn(4.8)]).toEqual([5, 5, 5]);
+    expect([drawn(1.6), drawn(2.4), drawn(null), drawn(4), drawn(4.8)]).toEqual([5, 5, 5, 5, 5]);
   });
 
   it('changes at once, also on a window that is made smaller, and comes back', async () => {
@@ -73,7 +105,7 @@ describe('the size of the camp', () => {
     stage.host.press('settings-auto'); expect(readCampSize()).toBeNull();
     changeCampSize(4.8); resized(stage, window); expect(stage.host.design.density).toBe(3);
     // no larger size fits here: the slider leaves, the panel and its button stay
-    resized(stage, { width: 520, height: 420, dpr: 1.25 }); expect(live(stage).map(({ id }) => id)).toEqual(['settings-close', 'settings-music', 'settings-sfx', 'settings-flashes']); expect(inside(stage)).toEqual([]);
+    resized(stage, { width: 340, height: 440 }); expect(live(stage).map(({ id }) => id)).toEqual(['settings-close', 'settings-music', 'settings-sfx', 'settings-flashes']); expect(inside(stage)).toEqual([]);
     resized(stage, window); expect(stage.host.design.density).toBe(3); stage.host.press('settings-auto'); expect(readCampSize()).toBeNull();
     stage.dispose();
   });
@@ -84,8 +116,8 @@ describe('the camp and the game', () => {
     const window = WINDOWS['very wide']!, { stage } = await campTestStage(window), density = () => { resized(stage, window); return stage.host.design.density; };
     stage.offerSettings(sound()); stage.show(choose()); stage.host.press('cog'); expect(density()).toBe(2);
     changeInterfaceSize(4.8); expect(density()).toBe(2); expect(readCampSize()).toBeNull(); expect(stage.host.sizes()).toMatchObject({ auto: true, now: 3.2 });
-    stage.host.focus('settings-size'); stage.host.key({ key: 'ArrowLeft' }); expect([readCampSize(), readInterfaceSize(), density()]).toEqual([1.6, 4.8, 1]);
-    expect(stage.host.controls().find(({ id }) => id === 'settings-size')?.label).toBe('Camp size, 80%');
+    stage.host.focus('settings-size'); stage.host.key({ key: 'ArrowLeft' }); expect([readCampSize(), readInterfaceSize(), density()]).toEqual([2.4, 4.8, 1.5]);
+    expect(stage.host.controls().find(({ id }) => id === 'settings-size')?.label).toBe('Interface size, 120%');
     stage.host.overWorld = true; expect(density()).toBe(3); changeCampSize(3.2); expect(density()).toBe(3); changeInterfaceSize(null); expect(density()).toBe(2);
     stage.host.overWorld = false; changeCampSize(4.8); expect(density()).toBe(3); stage.host.press('settings-auto'); expect([readCampSize(), readInterfaceSize()]).toEqual([null, null]);
     stage.dispose();
@@ -113,7 +145,7 @@ describe('the settings at the camp', () => {
   it('works with the keyboard alone, and Escape leads back to the button', async () => {
     const { stage } = await campTestStage(WINDOWS['very wide']!), own = sound(), deeds = chooseDeeds(), { host } = stage, at = () => host.root.focus.current?.id;
     stage.offerSettings(own); stage.show(choose({}, deeds)); host.key({ key: 'Tab' }); host.focus('cog'); host.key({ key: 'Enter' }); expect(at()).toBe('settings-close');
-    host.key({ key: 'Tab' }); expect(at()).toBe('settings-size'); host.key({ key: 'ArrowLeft' }); expect(readCampSize()).toBe(1.6);
+    host.key({ key: 'Tab' }); expect(at()).toBe('settings-size'); host.key({ key: 'ArrowLeft' }); expect(readCampSize()).toBe(2.4);
     host.focus('settings-music'); host.key({ key: 'ArrowRight' }); expect(own.setVolume).toHaveBeenLastCalledWith('music', .55);
     // nothing behind it hears the keys
     host.key({ key: 'ArrowDown' }); expect(at()).toBe('settings-sfx'); expect(deeds.select).not.toHaveBeenCalled(); expect(deeds.enter).not.toHaveBeenCalled();

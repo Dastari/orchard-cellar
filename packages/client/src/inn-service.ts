@@ -414,7 +414,7 @@ export function drawInnServiceScenePreview(
   ctx.fillStyle = '#f2e3c2';
   ctx.font = '12px system-ui, sans-serif';
   ctx.fillText(
-    `Served ${projection.counts.mealsServed}/${projection.targetBookings} · Fish ${projection.pantry.fishReady} · Lunch ${projection.pantry.pantryLunch} · Dirty ${projection.counts.dirty} · Nell: ${projection.nellMood}`,
+    `Served ${projection.counts.mealsServed}/${projection.targetBookings} · Fish ${projection.pantry.fishReady} · Lunch ${projection.pantry.pantryLunch} · Dirty ${projection.counts.dirty} · ${kitchenMood(projection)}`,
     46,
     37,
   );
@@ -464,6 +464,10 @@ export function seatActionForViewer(
   }
   return null;
 }
+
+/** The world tells who speaks for the kitchen, with the name of today. */
+const kitchenMood = (projection: InnServiceProjection): string =>
+  `${projection.dialogue.find((line) => line.speakerId === 'npc:willow_cook')?.speakerName ?? 'Kitchen'}: ${projection.nellMood}`;
 
 function createSpriteIconCanvas(spriteName: string, pixelScale = 2): HTMLElement {
   const canvas = document.createElement('canvas');
@@ -564,7 +568,7 @@ export function createInnServiceWidget(options: InnServiceWidgetOptions): InnSer
     lastKey = key;
 
     titleText.textContent = `${projection.innName} · ${projection.counts.mealsServed}/${projection.targetBookings} served`;
-    moodBadge.textContent = `Nell: ${projection.nellMood}`;
+    moodBadge.textContent = kitchenMood(projection);
     moodBadge.setAttribute('data-mood', projection.nellMood);
 
     body.replaceChildren();

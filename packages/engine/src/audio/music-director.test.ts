@@ -22,7 +22,7 @@ const assignment: AudioAssignment = {
   format: 'orchard-audio-assignment-v1',
   defaults: { silenceSeconds: [100, 200], entrySilenceSeconds: [10, 20], fadeInSeconds: 3, fadeOutSeconds: 6, stingerCooldownSeconds: 30 },
   rules: [
-    { id: 'title', priority: 1000, when: { scene: ['title'] }, mode: 'continuous', cues: ['theme_title'] },
+    { id: 'title', priority: 1000, when: { scene: ['title'] }, mode: 'continuous', cues: ['audition_camp'] },
     {
       id: 'combat', priority: 900, when: { scene: ['world'], combat: true }, mode: 'combat', cues: ['combat_a'],
       fadeInSeconds: 1, fadeOutSeconds: 3, exitHoldSeconds: 5, enterStinger: 'sting_in', exitStinger: 'sting_out', afterSilenceSeconds: [30, 40],
@@ -58,14 +58,34 @@ describe('music director rule selection', () => {
       [{ biome: 'volcanic_ash' }, 'volcanic'],
       [{ zone: 'cellar' }, 'cellar'],
       [{ zone: 'interior', time: 'night' }, 'interior'],
-      [{ weather: 'rain', time: 'night' }, 'rain'],
+      [{ weather: 'rain', time: 'night' }, 'rain_night'],
+      [{ weather: 'rain', time: 'dusk' }, 'rain_night'],
+      [{ weather: 'rain', time: 'dawn' }, 'rain'],
+      [{ zone: 'interior', tags: ['room:inn'] }, 'inn'],
+      [{ zone: 'delve', tags: ['delve:lobby'] }, 'delve'],
+      [{ biome: 'desert' }, 'desert'],
+      [{ biome: 'oasis' }, 'desert'],
+      [{ biome: 'oasis_water', time: 'night' }, 'night'],
+      [{ biome: 'desert', combat: true }, 'fight_desert'],
       [{ weather: 'rain', zone: 'interior' }, 'interior'],
       [{ time: 'night' }, 'night'],
-      [{ time: 'dusk', zone: 'homestead' }, 'night'],
+      [{ time: 'dusk', zone: 'homestead' }, 'dusk'],
       [{ time: 'dawn', season: 'winter' }, 'day'],
     ];
     for (const [context, rule] of cases) expect(selectMusicRule(shipped, world(context))?.id, JSON.stringify(context)).toBe(rule);
     for (const rule of shipped.rules) for (const song of ruleSongs(rule)) expect(shippedSongs).toContain(song);
+  });
+
+  it('accounts for every song, including recovery and the six Studio-only arrangements', () => {
+    const catalogue = new Set(shipped.rules.flatMap(ruleSongs));
+    for (const rule of shipped.rules) {
+      if (rule.enterStinger) catalogue.add(rule.enterStinger);
+      if (rule.exitStinger) catalogue.add(rule.exitStinger);
+    }
+    for (const suffix of ['empty', 'grief', 'bell', 'repeat', 'afterglow', 'monolith', 'furnace', 'crypt_b', 'caldera_b', 'cavern_b']) {
+      catalogue.add('draft_' + suffix);
+    }
+    expect(shippedSongs).toEqual(catalogue);
   });
 
   it('reports authoring mistakes precisely', () => {
@@ -80,7 +100,7 @@ describe('music director rule selection', () => {
     const errors = validateAudioAssignment(broken, new Set(['day_a']));
     expect(errors).toEqual(expect.arrayContaining([
       'Bad Id: invalid id', 'a: mode must be continuous/sparse/combat', 'a: unknown condition mood', 'a: invalid zone',
-      'a: unknown cue nope', 'a: cue weight must be >= 0', 'a: silenceSeconds must be [min, max] seconds', 'a: unknown enterStinger', 'a: duplicate id',
+      'a: unknown cue nope', 'a: cue weight must be >= 0', 'a: silenceSeconds must be [min, max] seconds', 'a: unknown enterStinger', 'a: duplicate id', 'a: no playable main cue',
     ]));
     expect(validateAudioAssignment({ format: 'v0' }, new Set())).toHaveLength(1);
   });
@@ -176,7 +196,7 @@ describe('music director scheduling', () => {
 
   it('plays continuous rules immediately and loops them', () => {
     const director = new MusicDirector(assignment, seededRandom(9));
-    expect(director.update(world({ scene: 'title' }), 0)).toEqual([{ type: 'play', song: 'theme_title', loop: true, fadeSeconds: 3, rule: 'title' }]);
+    expect(director.update(world({ scene: 'title' }), 0)).toEqual([{ type: 'play', song: 'audition_camp', loop: true, fadeSeconds: 3, rule: 'title' }]);
     expect(director.update(world({ scene: 'title' }), 500)).toEqual([]);
     expect(plays(director.update(world(), 600))).toEqual(['stop:6']);
   });
@@ -272,4 +292,54 @@ it('returns to sparse local music on leaving danger and avoids recent fragments'
     heard.add(song!);
   }
   expect(heard.size).toBe(5);
+});
+
+it('keeps the established rests for new pools, including the pause after combat', () => {
+  const ranges = [
+    [['dusk', 'night', 'rain', 'rain_night', 'desert', 'day'], [20, 60], [150, 360]],
+    [['interior', 'inn', 'cellar'], [10, 40], [120, 300]],
+    [['delve'], [8, 30], [60, 180]],
+    [['home'], [8, 30], [92, 258]],
+  ] as const;
+  for (const [ids, entry, rest] of ranges) for (const id of ids) {
+    const rule = shipped.rules.find(r => r.id === id)!;
+    expect(rule.entrySilenceSeconds ?? shipped.defaults.entrySilenceSeconds, id).toEqual(entry);
+    expect(rule.silenceSeconds ?? shipped.defaults.silenceSeconds, id).toEqual(rest);
+    expect(new Set(rule.fragments).size, id).toBe(6);
+    expect(rule.answerCombat, id).toBeFalsy();
+  }
+  for (const rule of shipped.rules.filter(r => r.mode === 'combat')) expect(rule.afterSilenceSeconds).toEqual([30, 90]);
+  const director = new MusicDirector(shipped, () => 0.5);
+  director.update(world({ combat: true }), 0);
+  expect(director.update(world(), 15).map(c => c.type)).toEqual(['stop']);
+  expect(director.state(15)).toMatchObject({ phase: 'gap', gapRemainingSeconds: 60 });
+});
+
+it('finishes a running piece or silence across a split of the same old rule', () => {
+  const dusk = world({ time: 'dusk' });
+  const night = world({ time: 'night' });
+  const d = new MusicDirector(shipped, () => 0);
+  d.update(dusk, 0);
+  expect(d.update(dusk, 20)).toContainEqual(expect.objectContaining({ song: 'last_orange' }));
+  d.update(night, 21);
+  expect(d.update(night, 24)).toEqual([]);
+  expect(d.state(24)).toMatchObject({ rule: 'night', song: 'last_orange' });
+  const reload = new MusicDirector(shipped, () => 0);
+  reload.restore(d.state(24), 24);
+  expect(reload.state(24)).toEqual(d.state(24));
+  reload.pieceEnded(80);
+  reload.update(dusk, 82);
+  reload.update(dusk, 85);
+  expect(reload.state(85)).toMatchObject({ rule: 'dusk', gapRemainingSeconds: 145 });
+  expect(reload.update(dusk, 229)).toEqual([]);
+  expect(reload.update(dusk, 230)).toContainEqual(expect.objectContaining({ type: 'play' }));
+});
+
+it('discards a retired track before fetching or seeking and schedules a fresh entry', () => {
+  const d = new MusicDirector(shipped, () => 0);
+  d.restore({ rule: 'night', song: 'retired_track', phase: 'playing', gapRemainingSeconds: 0 }, 0);
+  expect(d.state(0)).toMatchObject({ phase: 'idle', rule: null, song: null });
+  const night = world({ time: 'night' });
+  expect(d.update(night, 0)).toEqual([]);
+  expect(d.update(night, 20)).toContainEqual(expect.objectContaining({ song: 'the_well_star' }));
 });

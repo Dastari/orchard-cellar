@@ -30,6 +30,7 @@ import statisticsJson from '../../../assets/content/statistics.json' with { type
 import tilesetsJson from '../../../assets/content/tilesets.json' with { type: 'json' };
 import upgradesJson from '../../../assets/content/upgrades.json' with { type: 'json' };
 
+import { fillNamesIn } from './name-references.js';
 import {
   parseContentDefinition,
   type SupportedContentDefinition,
@@ -53,6 +54,8 @@ function freezeTree<T>(value: T): T {
   }
   return value;
 }
+
+let cachedShown: readonly SupportedContentDefinition[] | undefined;
 
 /**
  * Loads the committed bootstrap pack that is also reviewed and published by
@@ -80,8 +83,17 @@ export function loadBootstrapPackDefinitions(): readonly SupportedContentDefinit
   return cachedDefinitions;
 }
 
+/** The same definitions with the names filled into their texts, as the game shows them. */
+function shownDefinitions(): readonly SupportedContentDefinition[] {
+  if (cachedShown === undefined) {
+    const written = loadBootstrapPackDefinitions(), byId = new Map(written.map((definition) => [definition.id, definition] as const));
+    cachedShown = freezeTree(written.map((definition) => fillNamesIn(definition, byId)));
+  }
+  return cachedShown;
+}
+
 export function bootstrapDefinitionsOfKind<K extends SupportedContentKind>(kind: K) {
-  return loadBootstrapPackDefinitions().filter(
+  return shownDefinitions().filter(
     (definition): definition is Extract<SupportedContentDefinition, { readonly kind: K }> => (
       definition.kind === kind
     ),
