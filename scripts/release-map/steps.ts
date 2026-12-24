@@ -1,15 +1,11 @@
 /**
- * The map changes of release 0.107, made as one publication (`publish.ts --change release-map`). A lane is one island: its steps follow each other,
- * the lanes touch nothing in common and are made side by side. A later release puts its own steps here.
+ * The dense woods of the main island, as a step of `scripts/release-map` (`publish.ts --change release-map`).
+ * A lane is one island: its steps follow each other, the lanes touch nothing in common and are made side by side.
  */
-import { HEARTH_ISLANDS } from '../../packages/sim/src/index.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
 
 export const LANES = [
-  { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['willow-cart', 'willow-shores', 'willow-ramps', 'willow-works'] },
-  { island: 'the main island', place: MAIN_PLACE, steps: ['ramps'] },
-  // The forest last: it keeps clear of what the other steps build.
-  { island: 'Cinderwake', place: HEARTH_ISLANDS.cinderwake, steps: ['cinder-gate', 'cinder-ways', 'cinder-woods'] },
+  { island: 'the main island', place: MAIN_PLACE, steps: ['woods'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];
 export const RELEASE_STEPS: readonly ReleaseStep[] = LANES.flatMap(({ steps }) => [...steps]);

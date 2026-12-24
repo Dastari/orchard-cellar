@@ -87,9 +87,12 @@ export const GLADES: readonly (readonly [x: number, y: number, halfWidth: number
 /** Drawn rocks that a closed wood would swallow: they lie at the glade beside it. */
 export const ROCKS: Readonly<Record<string, Tile>> = { 'main-island-rock-538-489': [543, 490], 'main-island-rock-532-490': [544, 492], 'main-island-rock-535-491': [550, 484] };
 /** Ground that other plans are drawn for. No wood of this change goes there. */
-export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] = [{ minX: 411, minY: 430, maxX: 495, maxY: 500 }, 
+export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] = [{ minX: 411, minY: 430, maxX: 495, maxY: 500 },
   // The head of the moor wall.
-  { minX: 451, minY: 334, maxX: 478, maxY: 352 }];
+  { minX: 451, minY: 334, maxX: 478, maxY: 352 },
+  // The hill of the mage tower.
+  { minX: 453, minY: 375, maxX: 496, maxY: 420 }];
+const leftOut = (x: number, y: number): boolean => LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY);
 const ROOM = { road: 4.5, open: 3.4, path: 2.6, thin: .9 } as const, TENT_ROOM = 9, ROW_ROOM = 4, PLACE_ROOM = 7, BUILT_ROOM = 2, STONE_ROOM = 1, HERD_ROOM = 4, SHORE = 2;
 /** Animals that keep together around their home. */
 const HERDS: ReadonlySet<string> = new Set(['pig', 'cow', 'sheep', 'capybara', 'chicken', 'rooster']);
@@ -143,7 +146,7 @@ export function planWoods(map: MapDocumentV3, tables: RowTables): WoodPlan {
   const near = (x: number, y: number, is: (a: number, b: number) => boolean, reach: number, up = reach, down = reach) => { for (let b = -up; b <= down; b += 1) for (let a = -reach; a <= reach; a += 1) if (is(x + a, y + b)) return true; return false; };
   /** Level green ground, away from water, from the foot of a wall and from its edge, where nothing keeps the wood off. */
   const known = new Map<string, boolean>(), fits = (x: number, y: number): boolean => { const at = key(x, y); let is = known.get(at); if (is === undefined) { const level = plan.level(x, y);
-    is = !free.has(at) && ['grass', 'dry_grass'].includes(plan.ground(x, y)) && !near(x, y, (a, b) => wet(a, b) || plan.ground(a, b) === 'beach', SHORE) && !near(x, y, (a, b) => plan.level(a, b) !== level, 1, 2, 1) && !LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY); known.set(at, is); } return is; };
+    is = !free.has(at) && ['grass', 'dry_grass'].includes(plan.ground(x, y)) && !near(x, y, (a, b) => wet(a, b) || plan.ground(a, b) === 'beach', SHORE) && !near(x, y, (a, b) => plan.level(a, b) !== level, 1, 2, 1) && !leftOut(x, y); known.set(at, is); } return is; };
   const kindAt = (x: number, y: number): string | undefined => { const a = x + .5 + (noise(x, y, 5, 3) - .5) * 5, b = y + .5 + (noise(x, y, 5, 4) - .5) * 5, wood = WOODS.find(({ outline }) => inside(outline, a, b)); return wood?.kinds[Math.min(wood.kinds.length - 1, Math.floor(noise(x, y, 8, 13) * wood.kinds.length))]; };
   /** No map may wall a living thing in. Herds keep a clearing around their home, and a trail leads out of it, and out from under whoever stands deep in a
    * wood to be. The closed wood stays closed: there the publication waits until they have gone. */
@@ -210,7 +213,8 @@ export function withWoods(map: MapDocumentV3, woods: ReadonlyMap<string, string>
 const ASIDE = 16;
 interface Planted { readonly document: MapDocumentV3; readonly plan: WoodPlan; readonly room: WoodRoom; /** Wild trees that found a place beside a way. */ readonly aside: number; /** Plants to stand in that went. */ readonly hides: number }
 export function plantWoods(map: MapDocumentV3, tables: RowTables, registry: ContentRegistry): Planted {
-  const plan = planWoods(map, tables), rows = (tables.world_resource ?? []) as unknown as readonly WoodRow[], ground = new GroundPlan(map), solid = solidTiles(map);
+  const plan = planWoods(map, tables), placed = new Map((map.resourcePlacements ?? []).map(entry => [entry.id, entry])), ground = new GroundPlan(map), solid = solidTiles(map);
+  const rows = ((tables.world_resource ?? []) as unknown as readonly WoodRow[]).map(row => { const to = placed.get(String(row.id)); return to === undefined ? row : { ...row, kind: to.kind ?? row.kind, tileX: to.tileX, tileY: to.tileY }; });
   const closed = (x: number, y: number) => { const kind = plan.cells.get(key(x, y)); return kind !== undefined && kind !== 'under'; };
   const hidePrefabs = new Set(map.prefabs.filter(({ placements }) => HIDE.test(placements[0]?.assetName ?? '')).map(({ id }) => id)), kept = map.objects.filter(({ prefabId, tileX, tileY }) => !hidePrefabs.has(prefabId) || ![-1, 0, 1].some(b => [-1, 0, 1].some(a => closed(tileX + a, tileY + b))));
   const room = makeWoodRoom({ ...withWoods(map, plan.cells), objects: kept.map(object => { const to = ROCKS[object.id]; return to === undefined ? object : { ...object, tileX: to[0], tileY: to[1] }; }) }, registry, rows);
@@ -218,15 +222,16 @@ export function plantWoods(map: MapDocumentV3, tables: RowTables, registry: Cont
   const clear = new Set<string>(); for (const { clear: south, room: wide, line } of WAYS) if (south !== undefined) for (const [x, y] of bent(line)) { const half = wide === 'path' ? 1.6 : 2.6; for (let b = Math.floor(y - half); b <= y + half + south; b += 1) for (let a = Math.floor(x - half); a <= x + half; a += 1) if (Math.hypot(a - x, b > y ? Math.max(0, b - y - south) : y - b) <= half) clear.add(key(a, b)); }
   // Room for a tree: level green ground, nothing beside it.
   const full = new Set<string>(), fill = (x: number, y: number, by: number) => { for (let b = -by; b <= by; b += 1) for (let a = -by; a <= by; a += 1) full.add(key(x + a, y + b)); };
-  for (const { table, row, tileX, tileY } of rowPlaces(tables)) if (table !== 'world_resource') fill(tileX, tileY, 3); else if (!hidden.has(`resource-${String(row.id)}`)) fill(tileX, tileY, 1);
+  for (const { table, tileX, tileY } of rowPlaces(tables)) if (table !== 'world_resource') fill(tileX, tileY, 3);
+  for (const { id, tileX, tileY, spaceId = 0 } of rows) if (spaceId === 0 && !hidden.has(`resource-${String(id)}`)) fill(tileX, tileY, 1);
   for (const { tileX, tileY, enabled, layer } of room.document.objects) if (enabled && layer !== 'ground') fill(tileX, tileY, 1);
   for (const { tileX, tileY } of [...map.anchors, ...map.landmarks]) fill(tileX, tileY, 3);
-  const free = (x: number, y: number) => ['grass', 'dry_grass'].includes(ground.ground(x, y)) && !full.has(key(x, y)) && !clear.has(key(x, y)) && !solid(x, y) && map.cells[key(x, y)]?.feature === undefined && !LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY)
+  const free = (x: number, y: number) => ['grass', 'dry_grass'].includes(ground.ground(x, y)) && !full.has(key(x, y)) && !clear.has(key(x, y)) && !solid(x, y) && map.cells[key(x, y)]?.feature === undefined && !leftOut(x, y)
     && [-1, 0, 1].every(b => [-1, 0, 1].every(a => !closed(x + a, y + b) && ground.level(x + a, y + b) === ground.level(x, y))) && ground.level(x, y - 2) === ground.level(x, y);
-  const placed = new Map((map.resourcePlacements ?? []).map(entry => [entry.id, entry])), gone = [...room.gone, ...taken]; let aside = 0;
+  const gone = [...room.gone, ...taken]; for (const { of, id } of gone) if (of === 'world') placed.delete(id); let aside = 0;
   const near = Array.from({ length: (2 * ASIDE + 1) ** 2 }, (_, i): Tile => [i % (2 * ASIDE + 1) - ASIDE, Math.floor(i / (2 * ASIDE + 1)) - ASIDE]).map((at): readonly [number, Tile] => [Math.hypot(...at) * (.6 + hash(...at, 21) * .8), at]).sort(([a], [b]) => a - b).map(([, at]) => at);
   for (const row of [...rows].sort((a, b) => Number(a.tileY) - Number(b.tileY) || Number(a.tileX) - Number(b.tileX))) {
-    const { kind, tileX, tileY, spaceId = 0 } = row, id = String(row.id); if (spaceId !== 0 || !/^tree_/u.test(kind) || STAYS.has(kind) || !clear.has(key(tileX, tileY)) || hidden.has(`resource-${id}`)) continue;
+    const { kind, tileX, tileY, spaceId = 0 } = row, id = String(row.id); if (spaceId !== 0 || !/^tree_/u.test(kind) || STAYS.has(kind) || !clear.has(key(tileX, tileY)) || leftOut(tileX, tileY) || hidden.has(`resource-${id}`)) continue;
     const to = near.find(([a, b]) => free(tileX + a, tileY + b)), was = placed.get(id);
     if (to === undefined) { hidden.add(`resource-${id}`); placed.delete(id); gone.push({ of: 'world', id, kind, tileX, tileY }); continue; }
     const [x, y] = [tileX + to[0], tileY + to[1]]; fill(x, y, 1); aside += 1; placed.set(id, { ...was, id, originTileX: was?.originTileX ?? tileX, originTileY: was?.originTileY ?? tileY, tileX: x, tileY: y });

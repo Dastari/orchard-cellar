@@ -71,11 +71,15 @@ describe('the first woods of the main island', () => {
 
   it('moves wild trees off the open ways and takes those off that a wood closes', () => {
     const { registry } = buildContentRegistry([...bootstrapContentRows()]), row = (id: string, kind: string, tileX: number, tileY: number) => ({ id, kind, tileX, tileY, spaceId: 0 });
-    const { document, room } = plantWoods(map, { world_resource: [row('77001', 'tree_oak', 516, 471), row('77002', 'tree_oak', 520, 492), row('77003', 'tree_apple', 519, 471), row('77004', 'rock_large', 530, 491)] }, registry);
+    const earlier = { ...map, resourcePlacements: [{ id: '77006', originTileX: 500, originTileY: 490, tileX: 520, tileY: 492 }] };
+    const { document, room } = plantWoods(earlier, { world_resource: [row('77001', 'tree_oak', 516, 471), row('77002', 'tree_oak', 520, 492), row('77003', 'tree_apple', 519, 471), row('77004', 'rock_large', 530, 491), row('77005', 'tree_oak', 493, 488), row('77006', 'tree_oak', 500, 490)] }, registry);
     const moved = document.resourcePlacements!.find(({ id }) => id === '77001')!;
     expect(moved).toMatchObject({ originTileX: 516, originTileY: 471 }); expect(Math.hypot(moved.tileX - 516, moved.tileY - 471)).toBeGreaterThan(2);
     expect(document.cells[key(moved.tileX, moved.tileY)]?.collisionReason).toBeUndefined();
-    expect(document.generatedSuppressions).toEqual(expect.arrayContaining(['resource-77002', 'resource-77004']));
-    expect(document.generatedSuppressions).not.toContain('resource-77003'); expect(document.resourcePlacements!.some(({ id }) => id === '77003')).toBe(false); expect(room.left).toEqual([]);
+    expect(document.generatedSuppressions).toEqual(expect.arrayContaining(['resource-77002', 'resource-77004', 'resource-77006']));
+    expect(document.resourcePlacements!.some(({ id }) => id === '77006')).toBe(false);
+    expect(document.generatedSuppressions).not.toContain('resource-77003'); expect(document.resourcePlacements!.some(({ id }) => id === '77003')).toBe(false);
+    // Trees in areas left out for other plans stay where they are.
+    expect(document.resourcePlacements!.some(({ id }) => id === '77005')).toBe(false); expect(document.generatedSuppressions).not.toContain('resource-77005'); expect(room.left).toEqual([]);
   }, 240_000);
 });
