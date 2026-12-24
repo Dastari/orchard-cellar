@@ -37,7 +37,9 @@ the pages of an older theme, raise `SIGN_IN_STYLE` in `sign-in-style.ts`.
 their order with a game release are on
 [Operations/Auth Ops](https://wiki.orchard.dastari.net/Operations/Auth%20Ops).
 The apply script may be run again for a later change of the theme alone; Keycloak then
-starts once more (about a minute without sign-in).
+starts once more (about a minute without sign-in). To take back only that later change,
+check out the revision before it and run its apply script. The undo script goes further
+back: to the theme and the settings from before the form was shown in the camp at all.
 
 ## Letters
 
