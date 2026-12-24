@@ -78,6 +78,7 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Studio inside the game (F4) has the Quests page. "Try it in the game" plays a scene at its real place from the chosen moment, only for whoever wrote it, and brings them back to where they stood. Nothing of a trial counts.
 - Things that an admin put into the world belong to the world, not to a player, and can be dragged on the map.
 - The groups of things on the map editor show a real picture; loading and missing pictures look different, and a picture that failed to load is tried again.
+- For whoever publishes a map: a step of a release map is made again only when something it plans around has changed, no longer because an animal took a step or a crop grew.
 - Pictures in the Tile Editor stay inside their buttons, the Quest Editor shows the whole quest giver, and bees no longer show as orange squares.
 - Admins can start a quest for a player who does not have it yet.
 - No fine lines on the shelf of Cinderwake at zoom levels in between.

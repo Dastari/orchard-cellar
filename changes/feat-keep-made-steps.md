@@ -1,1 +1,0 @@
-- For whoever publishes a map: a step of a release map is made again only when something it plans around has changed, no longer because an animal took a step or a crop grew.
