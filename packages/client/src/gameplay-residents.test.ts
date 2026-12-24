@@ -1,15 +1,20 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { createCanvas, GifEncoder } from '@napi-rs/canvas';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createCanvas, ImageData, type Canvas } from '@napi-rs/canvas';
+import { setWorldDetail } from '@orchard/engine/world-detail';
 import { bootstrapContentRegistry } from '@orchard/sim';
+import { actorPose, facesLeft, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import {
   drawResidentPortrait,
+  drawTuckedResident,
   drawWorldResident,
   npcLook,
   residentActivity,
   residentAside,
   residentRemark,
   residentRemarkVisible,
+  villagers,
   warmResidentSheets,
 } from './gameplay-residents.js';
 
@@ -32,169 +37,120 @@ const ids = [
   'willow_furnisher',
   'willow_resident_reader',
 ];
-const npc = (kind: string, activity = 'work') => {
-  const look = npcLook(registry.npcs.get('npc:' + kind)!, activity);
-  return look && 'dress' in look ? look : undefined;
+const activities = ['work', 'walking', 'working', 'eating', 'washing', 'sitting', 'sleep'] as const;
+const directions = ['down', 'right', 'up', 'left'] as const;
+const npc = (kind: string, activity = 'work') => npcLook(registry.npcs.get('npc:' + kind)!, activity)!;
+const page = (width = 64, height = 64) => {
+  const canvas = createCanvas(width, height);
+  return { canvas, context: canvas.getContext('2d') as unknown as CanvasRenderingContext2D };
 };
-const canvas = createCanvas(960, ids.length * 164);
-const ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
+const pixels = (canvas: Canvas) => {
+  const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  return new Uint32Array(new Uint8ClampedArray(data).buffer);
+};
 beforeAll(async () => {
-  await warmResidentSheets();
+  vi.stubGlobal('fetch', await wardrobeFetch());
+  vi.stubGlobal('ImageData', ImageData);
   vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
-  ctx.imageSmoothingEnabled = false;
-});
+  await warmResidentSheets(1);
+  await warmResidentSheets(2);
+}, 30_000);
 afterAll(() => vi.unstubAllGlobals());
 
-it('retains authored identities, wardrobe state and unsupported art', () => {
-  expect(npc('willow_innkeeper', 'walking')?.dress.outfit).toBe('travel');
-  expect(npc('willow_innkeeper', 'sleep')?.dress.outfit).toBe('sleep');
-  expect(npc('willow_innkeeper', 'travel')?.person).toBe(npc('willow_innkeeper')?.person);
-  expect(npc('horse')).toBeUndefined();
-  expect(
-    npcLook({ ...registry.npcs.get('npc:willow_innkeeper')!, actorAsset: 'replacement' }, 'work'),
-  ).toBeUndefined();
+it('knows everybody of the village, in their clothes for work, the way and the night', () => {
+  const people = [...registry.npcs.values()].filter((n) => n.actorAsset?.startsWith('npc_cf_')).map((n) => n.id);
+  expect(ids.map((id) => 'npc:' + id).sort()).toEqual(people.sort());
+  expect([...villagers.keys()].sort()).toEqual(people);
+  const clothes = (activity: string) => npc('willow_innkeeper', activity).figure.worn!.body!.piece;
+  expect([clothes('work'), clothes('travel'), clothes('sleep')]).toEqual(['body_villager_white_brown', 'body_villager_purple', 'body_villager_white_brown']);
+  expect(npc('fisherman_fin', 'sleep').figure.worn!.body!.piece).toBe('body_villager_white_brown');
+  expect(npcLook(registry.npcs.get('npc:horse') ?? null, 'work')).toBeUndefined();
+  expect(npcLook({ ...registry.npcs.get('npc:willow_innkeeper')!, actorAsset: 'replacement' }, 'work')).toBeUndefined();
 });
 
-it('renders native gameplay portraits and all four directions for villagers', () => {
-  const rows = [
-    ...ids.map((id) => npc(id)),
-  ];
-  ctx.fillStyle = '#222e36';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  rows.forEach((look, i) => {
-    const y = i * 164;
-    expect(look, ids[i]).toBeDefined();
-    expect(drawResidentPortrait(ctx, look, { x: 160, y: y + 26, width: 92, height: 92 })).toBe(true);
-    ctx.fillStyle = '#fff1cc';
-    ctx.font = '18px sans-serif';
-    ctx.fillText(
-      registry.npcs.get('npc:' + ids[i])!.displayName,
-      24,
-      y + 80,
-    );
-    (['down', 'right', 'up', 'left'] as const).forEach((dir, j) => {
-      expect(
-        drawWorldResident(
-          ctx,
-          look,
-          86 + j * 43,
-          y / 4 + 37,
-          dir,
-          true,
-          2,
-          0,
-          0,
-          4,
-        ),
-      ).toBeDefined();
-    });
-  });
-  if (process.env.RESIDENT_PROOF) writeFileSync(process.env.RESIDENT_PROOF, canvas.toBuffer('image/png'));
-});
+// BUG-195: fifteen of them were put together from the old coarse parts although redrawn sheets existed.
+it('draws nobody from the old coarse parts who has a redrawn sheet', () => {
+  const redrawn = new Set(readdirSync(new URL('../../assets/detail/creatures/', import.meta.url)).map((file) => file.replace('.hd2.png', '')));
+  const people = [...registry.npcs.values()].filter(({ ai, actorAsset }) => (ai.kind === 'stationary' || ai.kind === 'fishing_cycle') && actorAsset !== undefined && redrawn.has(actorAsset));
+  expect(people.length).toBeGreaterThanOrEqual(ids.length);
+  const { wardrobe } = wardrobeArt;
+  for (const person of people) for (const activity of activities) {
+    const look = npcLook(person, activity)!;
+    // Their own face, never one that is there already in the wardrobe of the players.
+    if (!person.outfit) expect(look.figure.worn!.head!.piece, person.id).toBe(person.id.replace('npc:', 'head_'));
+    for (const facing of directions) for (let frame = 0; frame < 6; frame++) {
+      const pose = actorPose(look.figure, { facing, moving: activity === 'walking', frame, ...(look.task ? { task: look.task } : {}) }, wardrobe), where = [person.id, activity, facing, frame].join('/');
+      const figure = wardrobeFigures.figure(look.figure, pose);
+      expect(figure, where).not.toBeNull();
+      if (!person.outfit) for (const { part, sheet } of figure!.layers) if (part !== 'shoes' && part !== 'pants') expect(wardrobe!.sheets.get(sheet)!.groups.has(pose.group), `${where} ${sheet}`).toBe(true);
+      if (frame !== 3) continue;
+      // The denser picture is a finer drawing: it has details that no enlarged coarse part can have.
+      const { image } = figure!.redrawn()!, fine = pixels(image as unknown as Canvas), side = 128;
+      expect([image.width, image.height], where).toEqual([side, side]);
+      let details = 0;
+      for (let y = 0; y < side; y += 2) for (let x = 0; x < side; x += 2) { const at = y * side + x; if (new Set([fine[at], fine[at + 1], fine[at + side], fine[at + side + 1]]).size > 1) details++; }
+      expect(details, where).toBeGreaterThan(60);
+    }
+  }
+  // The parts themselves are out of the game.
+  const client = new URL('./', import.meta.url), files = readdirSync(client).filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'));
+  expect(files.filter((file) => readFileSync(new URL(file, client), 'utf8').includes('resident-kit'))).toEqual([]);
+}, 30_000);
 
-it('takes the portrait directly from each world face without the held prop', () => {
-  const world = createCanvas(64, 64);
-  const portrait = createCanvas(20, 20);
-  for (const look of [
-    ...ids.map((id) => npc(id)),
-  ]) {
-    const scene = world.getContext('2d');
-    const head = portrait.getContext('2d');
-    scene.clearRect(0, 0, 64, 64);
-    head.clearRect(0, 0, 20, 20);
-    drawWorldResident(scene as unknown as CanvasRenderingContext2D, look, 32, 47, 'down', false, 0, 0, 0, 1);
-    drawResidentPortrait(head as unknown as CanvasRenderingContext2D, look, {
-      x: 0,
-      y: 0,
-      width: 20,
-      height: 20,
-    });
-    const pixels = head.getImageData(0, 0, 20, 20).data;
-    expect(pixels.some((value) => value !== 0)).toBe(true);
-    expect(pixels).toEqual(scene.getImageData(22, 16, 20, 20).data);
+it('shows the whole village at work, on its way and at rest in all four directions', () => {
+  for (const id of ids) {
+    const seen = new Set<string>();
+    for (const activity of activities) for (const facing of directions) {
+      const shown = page();
+      expect(drawWorldResident(shown.context, npc(id, activity), 32, 47, facing, activity === 'walking', 2, 0, 0, 1), [id, activity, facing].join('/')).toBeDefined();
+      const drawn = pixels(shown.canvas);
+      expect(drawn.some(Boolean)).toBe(true);
+      // From behind, a wide hat can hide what the hands do.
+      if (facing !== 'up') seen.add(Buffer.from(drawn.buffer).toString('base64'));
+    }
+    // A sleeper lies on the one side or on the other, the rest have three sides.
+    expect(seen.size, id).toBe(activities.length * 3 - 1);
   }
 });
 
-it('renders every human activity through the production sheet loader', () => {
-  const sheet = createCanvas(64 * 6 * 4, 64 * 6);
-  const scene = sheet.getContext('2d') as unknown as CanvasRenderingContext2D;
-  scene.fillStyle = '#456455';
-  scene.fillRect(0, 0, sheet.width, sheet.height);
-  const directions = ['down', 'right', 'up', 'left'] as const;
-  const rows = ['sleep', 'sitting', 'eating', 'working', 'washing', 'walking'].map((activity, i) => ({
-    look: npc(
-      [
-        'willow_cook',
-        'willow_archivist',
-        'willow_innkeeper',
-        'willow_smith',
-        'willow_carpenter',
-        'willow_furnisher',
-      ][i]!,
-      activity,
-    ),
-  }));
-  rows.forEach(({ look }, row) => {
-    for (let frame = 0; frame < 6; frame++) {
-      const anchors = directions.map((dir, i) => {
-        const x = 32 + 64 * (i * 6 + frame),
-          y = row * 64 + 47;
-        const result = drawWorldResident(
-          scene,
-          look,
-          x,
-          y,
-          dir,
-          look?.dress.outfit === 'travel',
-          frame,
-          0,
-          0,
-          1,
-        );
-        expect(result, [row, dir, frame].join('/')).toBeDefined();
-        return result!.hand.x - x;
-      });
-      expect(anchors[1]! + anchors[3]!).toBe(0);
-    }
-  });
-  const pixels = (row: number) =>
-    Buffer.from(scene.getImageData(0, row * 64, 384, 64).data).toString('base64');
-  expect(new Set(rows.map((_, i) => pixels(i))).size).toBe(rows.length);
-  if (process.env.RESIDENT_LAYERS) {
-    writeFileSync(process.env.RESIDENT_LAYERS, sheet.toBuffer('image/png'));
-    const loop = createCanvas(256, sheet.height);
-    const painter = loop.getContext('2d');
-    const gif = new GifEncoder(loop.width, loop.height, { repeat: 0 });
-    for (let frame = 0; frame < 6; frame++) {
-      for (let d = 0; d < 4; d++)
-        painter.drawImage(sheet, (d * 6 + frame) * 64, 0, 64, sheet.height, d * 64, 0, 64, sheet.height);
-      const data = painter.getImageData(0, 0, loop.width, loop.height).data;
-      gif.addFrame(new Uint8Array(data.buffer), loop.width, loop.height, {
-        delay: 150,
-      });
-    }
-    writeFileSync(process.env.RESIDENT_LAYERS + '.gif', gif.finish());
+it('moves while they work, eat, wash and walk, and mirrors what is done to the left', () => {
+  for (const activity of ['walking', 'working', 'eating', 'washing'] as const) {
+    const at = (facing: 'left' | 'right', frame: number) => {
+      const shown = page(), { context } = shown;
+      // The mirror stands one pixel further left, as for every actor.
+      drawWorldResident(context, npc('willow_smith', activity), facing === 'left' ? 31 : 32, 47, facing, activity === 'walking', frame, 0, 0, 1);
+      return pixels(shown.canvas);
+    };
+    expect(new Set([0, 1, 2, 3, 4, 5].map((frame) => at('right', frame).join())).size, activity).toBeGreaterThan(2);
+    const [left, right] = [at('left', 1), at('right', 1)];
+    expect(left.every((colour, i) => colour === right[(i >> 6) * 64 + 63 - (i & 63)]), activity).toBe(true);
+  }
+  expect([facesLeft('left'), facesLeft('right')]).toEqual([true, false]);
+});
+
+it('keeps the tool out of the portrait, and tucks them into bed up to the chin', () => {
+  for (const id of ids) {
+    const [plain, busy] = ['work', 'working'].map((activity) => { const shown = page(20, 20); expect(drawResidentPortrait(shown.context, npc(id, activity), { x: 0, y: 0, width: 20, height: 20 })).toBe(true); return pixels(shown.canvas); });
+    expect(plain!.some(Boolean)).toBe(true);
+    expect(busy).toEqual(plain);
+    const bed = page();
+    expect(drawTuckedResident(bed.context, npc(id, 'sleep'), { x: 32, y: 47 }, 0, 0, 1)).toBeDefined();
+    const rows = pixels(bed.canvas);
+    expect([rows.subarray(33 * 64).some(Boolean), rows.subarray(20 * 64, 33 * 64).some(Boolean)]).toEqual([false, true]);
   }
 });
 
-it('keeps all sixteen named residents drawable throughout each activity', () => {
-  expect(ids.map((id) => 'npc:' + id).sort()).toEqual(
-    [...registry.npcs.values()]
-      .filter((n) => n.actorAsset?.startsWith('npc_cf_'))
-      .map((n) => n.id)
-      .sort(),
-  );
-  for (const id of ids)
-    for (const activity of ['sleep', 'sitting', 'eating', 'working', 'washing', 'walking']) {
-      const look = npc(id, activity);
-      for (const dir of ['down', 'right', 'up', 'left'] as const)
-        for (let i = 0; i < 6; i++) {
-          expect(
-            drawWorldResident(ctx, look, 32, 47, dir, activity === 'walking', i, 0, 0, 1),
-            [id, activity, dir, i].join('/'),
-          ).toBeDefined();
-        }
-    }
+it.runIf(process.env.RESIDENT_PROOF)('writes a picture of all of them for a look', () => {
+  const cell = 128, sheet = page(cell * 24, cell * ids.length * activities.length), { context } = sheet;
+  context.imageSmoothingEnabled = false;
+  setWorldDetail(context, 2);
+  // What the renderer of the world does with a denser picture.
+  const plain = context.drawImage.bind(context) as (...args: unknown[]) => void;
+  context.drawImage = ((image: HTMLCanvasElement, x: number, y: number, width: number, height: number, ...to: number[]) => { const by = image.width / 64; plain(image, x * by, y * by, width * by, height * by, ...to); }) as typeof context.drawImage;
+  ids.forEach((id, row) => activities.forEach((activity, line) => directions.forEach((facing, column) => {
+    for (let frame = 0; frame < 6; frame++) drawWorldResident(context, npc(id, activity), 64 * (column * 6 + frame) + 32, 64 * (row * activities.length + line) + 47, facing, activity === 'walking', frame, 0, 0, 2);
+  })));
+  writeFileSync(process.env.RESIDENT_PROOF!, sheet.canvas.toBuffer('image/png'));
 });
 
 it('keeps all sixteen asides bounded and never displays private routine text', () => {
@@ -227,9 +183,9 @@ it('keeps all sixteen asides bounded and never displays private routine text', (
     service: 'work',
     wash: 'wash',
     rest: 'sit',
-    sleep: 'sleep',
+    sleep: 'lie',
   })) {
-    expect(npc(ids[0]!, residentActivity({ ...npcRow, residentAction }))?.dress.pose).toBe(pose);
+    expect(npc(ids[0]!, residentActivity({ ...npcRow, residentAction })).task).toBe(pose);
   }
 });
 

@@ -57,6 +57,15 @@ describe('layer order', () => {
     expect(parts(both, 'idle_bow_up')!.filter(part => part === 'shield' || part === 'quiver')).toEqual(['shield']);
     expect(parts(both, 'idle_right')!.filter(part => part === 'shield' || part === 'quiver')).toEqual(['shield', 'quiver']);
   });
+  it('puts a villager together from their own head and clothes, waits for all of them, and shows no player in their place', () => {
+    const smith: WardrobeLook = { skin: 'light', eyes: 'dark', hair: null, shirt: 'farmer_blue', pants: 'farmer_black', shoes: 'brown', worn: worn({ head: 'head_willow_smith', body: 'body_villager_blue' }), task: 'hammer' };
+    expect(parts(smith, 'idle_down')).toEqual(['base', 'pants', 'shoes', 'hands', 'body', 'head']);
+    expect(parts(smith, 'work_down')).toEqual(['base', 'pants', 'shoes', 'hands', 'body', 'head', 'held']); expect(parts(smith, 'work_up')![0]).toBe('held');
+    expect([sheetOf(smith, 'work_down', 'base'), sheetOf(smith, 'work_down', 'hands'), sheetOf(smith, 'work_down', 'held')]).toEqual(['base_task', 'hands_task', 'held_task_hammer']);
+    for (const sheet of ['worn_head_willow_smith', 'worn_body_villager_blue', 'held_task_hammer']) expect(parts(smith, 'work_down', 0, name => name !== sheet), sheet).toBeUndefined();
+    expect(parts({ ...smith, shoes: 'none' }, 'lying_right')).not.toContain('shoes');
+    expect(lookSheets(smith, wardrobe)).toEqual(expect.arrayContaining(['base', 'base_task', 'hands_task', 'held_task_hammer', 'worn_head_willow_smith']));
+  });
   it('lets a skirt hang over the shoes and trousers go into them', () => {
     const order = (legs: string): readonly FigurePart[] => parts({ ...person, worn: worn({ legs, feet: 'feet_work_boots' }) }, 'idle_down')!.filter(part => part === 'legs' || part === 'feet');
     expect(order('legs_long_skirt')).toEqual(['feet', 'legs']); expect(order('legs_breeches')).toEqual(['legs', 'feet']);
@@ -184,8 +193,8 @@ describe('sheets', () => {
     expect(() => parseWardrobe({ schemaVersion: 2 })).toThrow('Invalid wardrobe index');
   });
   it('draws every body pose for every layer that is worn on the body', () => {
-    const poses = [...wardrobe.sheets.get('base')!.groups.keys()];
-    for (const [id, piece] of Object.entries(wardrobe.pieces)) for (const pose of poses) {
+    const poses = [...wardrobe.sheets.get('base')!.groups.keys()], tasks = [...wardrobe.sheets.get('hands_task')!.groups.keys()]; expect(tasks).toHaveLength(9);
+    for (const [id, piece] of Object.entries(wardrobe.pieces)) for (const pose of piece.people ? poses.filter(group => /^(idle|walk|sitting|lying)_(down|right|up)$/.test(group)).concat(tasks) : poses) {
       if (piece.slot === 'shield' && pose.startsWith('lying')) continue;
       expect(sheetCell(wardrobe.sheets.get(piece.sheet)!, pose, 0), `${id} ${pose}`).toBeDefined();
     }
