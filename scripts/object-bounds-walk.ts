@@ -13,18 +13,19 @@ import {
   JOIN_BOUNDS, objectBounds, FIXED_UNITS_PER_PIXEL as U, LIVE_ISLAND_MAP_ID, type CollisionMap, type CollisionObstacle, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
 import { mapObjectConnectionMasks } from '@orchard/sim/connected-objects';
-import { serverLiveIslandReference } from '../packages/studio/src/world-chunks/server-reference.js';
+import { placedKind, serverLiveIslandReference } from '../packages/studio/src/world-chunks/server-reference.js';
 
 export interface SourcedObstacle { readonly sourceId: string; readonly obstacle: CollisionObstacle }
 export function islandCollision(mapPath: string, authored: (document: MapDocumentV3, registry: ContentRegistry) => readonly SourcedObstacle[] = (document, registry) => authoredMapObstacles(document, 'ground', registry)) {
   const registry = bootstrapContentRegistry(), document = JSON.parse(readFileSync(mapPath, 'utf8')) as MapDocumentV3;
   const reference = serverLiveIslandReference({ mapId: LIVE_ISLAND_MAP_ID, revision: document.revision, contentHash: 'object-bounds-walk', documentJson: serializeMapDocumentV3(document) }, registry);
   const composed = reference.composed.ground, own = authoredMapObstacles(reference.document, 'ground', registry);
+  const placements = new Map((reference.document.resourcePlacements ?? []).map(placement => [placement.id, placement]));
   const sources: SourcedObstacle[] = (composed.obstacles ?? []).slice(0, (composed.obstacles ?? []).length - own.length).map((obstacle, index) => ({ sourceId: `island:${index}`, obstacle }));
   for (const resource of reference.resources) {
     if (resource.suppressed) continue;
-    const { tileX, tileY } = resource.effectiveTile, obstacle = runtimeResourceObstacle(registry, { kind: resource.kind }, tileX, tileY);
-    if (obstacle !== null) sources.push({ sourceId: `resource:${resource.kind}:${resource.id}`, obstacle });
+    const { tileX, tileY } = resource.effectiveTile, kind = placedKind(resource, placements), obstacle = runtimeResourceObstacle(registry, { kind }, tileX, tileY);
+    if (obstacle !== null) sources.push({ sourceId: `resource:${kind}:${resource.id}`, obstacle });
   }
   sources.push(...authored(reference.document, registry));
   const map = runtimeActorCollision(registry, { ...composed, obstacles: sources.map(source => source.obstacle) }, { kind: 'placement', medium: 'ground' }, 0n);

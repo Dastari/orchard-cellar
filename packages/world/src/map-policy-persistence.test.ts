@@ -26,7 +26,7 @@ function fixture(blocked = false){
     live_map_revision:{insert:(next:unknown)=>{history.push(next);return next;}}}};
   const dependencies={...sim,publicationMapHead,publicationHeadReader,planLiveMapResourceMoves,planLiveMapEntityStates,SenderError:Error,activeTopsideLandmarks:()=>landmarks,insertLegacyAdminAudit:()=>{},settleTownStreetlamps:()=>{},liveIslandCollisionRuntime:()=>null,
     contentRegistry:()=>sim.bootstrapContentRegistry(),archiveLiveMapChunkRevision:(_ctx:unknown,revision:unknown)=>archived.push(revision),
-    runtimeResourceDefinition:()=>[...sim.bootstrapContentRegistry().resources.values()].find(d=>d.runtimeKind==='tree_oak'),
+    runtimeResourceDefinition:(registry:sim.ContentRegistry,row:string|{kind:string})=>typeof row==='string'?sim.runtimeResourceDefinition(registry,row):[...sim.bootstrapContentRegistry().resources.values()].find(d=>d.runtimeKind==='tree_oak'),
     collisionForSpace:()=>({width:832,height:832,blocked:new Uint8Array(832*832).fill(blocked?1:0)}),
     tileOverlapsAnyPlayer:()=>false};
   const commit=new Function(...Object.keys(dependencies),`${javascript};return commitLiveMapSnapshot;`)(...Object.values(dependencies));
@@ -75,6 +75,23 @@ it('rejects blocked tree destinations before applying any resource position',()=
  expect(()=>f.commit(f.ctx,moved,1,'tree-blocked')).toThrow('destination_blocked');
  expect(f.resourceWrites).toEqual([]);expect(f.history).toEqual([]);
  expect(f.resources.get(42n)).toEqual(f.tree);
+});
+
+it('makes trees another kind with the map, keeps their harvest state, and brings the old kind back',()=>{
+ // Nothing is asked about free ground: the tree stands where it stood.
+ const f=fixture(true);
+ const snow={...f.initial,resourcePlacements:[{id:'42',originTileX:3,originTileY:4,tileX:3,tileY:4,originKind:'tree_oak',kind:'tree_spruce'}]};
+ f.commit(f.ctx,snow,1,'snow');
+ expect(f.resources.get(42n)).toEqual({...f.tree,kind:'tree_spruce',definitionId:'resource:tree_spruce'});
+ f.commit(f.ctx,f.initial,2,'back',{preserveUnspecifiedPolicy:false});
+ expect(f.resources.get(42n)).toEqual(f.tree);
+});
+it('leaves a planted tree its kind and takes no other kind than a tree',()=>{
+ const f=fixture(),planted=sim.plantedFruitTreeId(0,3,4);f.resources.set(planted,{...f.tree,id:planted});
+ const change=(id:bigint,kind:string)=>()=>f.commit(f.ctx,{...f.initial,resourcePlacements:[{id:String(id),originTileX:3,originTileY:4,tileX:3,tileY:4,originKind:'tree_oak',kind}]},1,'kind');
+ expect(change(planted,'tree_spruce')).toThrow('kind_not_allowed');
+ expect(change(42n,'tree_of_nowhere')).toThrow('kind_not_allowed');
+ expect(f.resourceWrites).toEqual([]);expect(f.history).toEqual([]);
 });
 
 it('commits growth state once with history and validates conflicts before all writes',()=>{

@@ -32,7 +32,7 @@ import { iceCollision } from '@orchard/sim/spell-ice';
 import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
 
 
-import { readReducedFlashes, timingLabels } from '@orchard/ui';
+import { readReducedFlashes, readShipSteering, timingLabels } from '@orchard/ui';
 import { HUD_SHORTCUTS, hudHotbarSize, touchControlLayout, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
@@ -320,6 +320,8 @@ import {
 import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
+import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmLine, helmRow, seaWeather } from './ship-helm.js';
+import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { groundPicturesWanted, startGroundPictures } from './terrain-picture-loader.js';
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
@@ -409,6 +411,22 @@ function returnToCamp(arrival: CampArrival): void {
   location.assign(campUrl(arrival));
 }
 network.onSentToCamp = () => returnToCamp('elsewhere');
+const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
+  && localProfilesEnabled && location.hostname === '127.0.0.1' && network.trialConnection
+  ? (await import('./developer-mode.js')).installDeveloperMode({
+    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.trialConnection, view: () => network.view(),
+    ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
+      && !overworldUi.openWindow && !npcInteractionUi.active && !tradeUi.active && !delve.blocking,
+    dialogueAt: event => {
+      const [x, y] = pointerCanvasPosition(event);
+      const target = entityTargetAtWorldPoint(latestCameraX + x / latestRenderedZoom,
+        latestCameraY + y / latestRenderedZoom, latestTargetableEntities);
+      return target?.kind === 'npc' ? latestSnapshot.merchants.get(target.id)?.dialogueId : undefined;
+    },
+    suspend: () => { clearConnectionInput(); releaseDefenseHold(); },
+    notice: words => setToast(words, 'failure'),
+  }) : null;
+if (import.meta.hot) import.meta.hot.dispose(() => developerMode?.dispose());
 setLoadingTraveller({ hero: rememberedHero(), account: readOidcSession()?.displayName, back: () => returnToCamp('change') });
 const industry = industryHud(network, () => {
   // A held key or thumb stick must not keep the owner walking during payroll.
@@ -968,6 +986,20 @@ const renderTickClock = new RenderTickClock();
 const visualTickClock = new VisualTickClock();
 const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
+const steeringChoice = new SteeringChoice();
+const shipHelm = new ShipHelm((boatId, sequence, order) => { void network.steerShip(boatId, sequence, order).catch(() => undefined); });
+/** The ship this player steers under sail, or null: on land, in a rowing boat, or with the new steering switched off. */
+function helmedShip(snapshot: OverworldView): WorldNpc | null {
+  const mount = localMount(snapshot), ship = mount !== null && sailingShip(mount.kind) !== null ? mount : null;
+  return steeringChoice.use(ship?.id ?? null, readShipSteering()) ? ship : null;
+}
+let helmExplained = false;
+const helmWeather = (snapshot: OverworldView) => seaWeather(windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), sailingSkills(snapshot));
+function useAnchor(): void {
+  const down = shipHelm.state?.anchor === 'up', refusal = shipHelm.anchor();
+  if (refusal !== null) setToast(ANCHOR_REFUSALS[refusal], 'failure');
+  else setToast(down ? 'Anchor away' : 'Hauling up the anchor');
+}
 /** Whoever is a few steps further all of a sudden (Blink) is there at once; the view follows in a third of a second. */
 const cameraGlide = new PresentationCorrection(.32);
 const avatarAnimations = new Map<string, AvatarAnimationController>(), holding = new HoldingMemory();
@@ -2712,6 +2744,7 @@ function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceColli
 }
 
 function update(): void {
+  if (developerMode?.active) return;
   resetTopsideMapResolution();
   let previous = predicted;
   effectPhase = (effectPhase + 1) % 4;
@@ -2945,7 +2978,11 @@ function update(): void {
   }
   const ownPlace = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
   const climbing = ownPlace !== undefined && climbsStill(snapshot.playerJumps.get(snapshot.identityHex!), ownPlace.actionStartedTick, snapshot.clock?.authorityTick ?? 0n);
-  const direction = defending || climbing || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking ? 'idle' : directionFromKeys();
+  const vessel = helmedShip(snapshot);
+  if (steeringChoice.changed(readShipSteering())) setToast('The steering changes the next time you board a ship', 'info', 180);
+  const wished = defending || climbing || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking ? 'idle' : directionFromKeys();
+  // A ship under sail has orders of its own; its pilot does not walk.
+  const direction = vessel === null ? wished : 'idle';
   const mount = localMount(snapshot);
   const mounted = mount !== null;
   const land = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision;
@@ -2966,7 +3003,23 @@ function update(): void {
     network.setMovementIntent(direction, sprintRequested);
   }
   const authoritative = network.ownPosition();
-  if (authoritative !== null) {
+  const helmed = network.watchHelm(vessel?.id ?? null), sailed = shipHelm.update(vessel === null ? null : {
+    boatId: vessel.id, kind: vessel.kind, row: helmed === null ? null : helmRow(helmed), mine: helmed?.pilot?.toHexString() === snapshot.identityHex,
+    direction: wished, water: bare, keepOpen: keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), activeSpaceDefinition.spaceId), weather: helmWeather(snapshot),
+  });
+  if (sailed?.state != null && !helmExplained) {
+    helmExplained = true;
+    setToast(touchControls.available ? 'Push up or down to set the sails, left or right to steer' : 'W and S set the sails, A and D steer', 'info', 360);
+  }
+  if (vessel !== null && shipHelm.tiedUp()) {
+    showResult(network.interactEntity('npc', vessel.id, 'use'), 'Left boat', undefined, [['no_safe_dismount_position', 'Too far from land to step off here']]);
+  }
+  if (sailed?.corrected != null) {
+    const { from, to } = sailed.corrected;
+    if (previous !== null) previous = { ...previous, position: rebaseInterpolationPosition(previous.position, from, to) };
+    if (Math.hypot(from.x - to.x, from.y - to.y) > 24 * TILE_SIZE_FIXED) presentationCorrection.clear(); else presentationCorrection.begin(from, to, glideSeconds(sailed.corrected));
+  }
+  if (authoritative !== null && sailed?.state == null) {
     const reconciliation = network.reconcile(predicted, playerState(authoritative), movementCollision);
     if (reconciliation !== null) {
       if (previous !== null && predicted !== null) {
@@ -2999,7 +3052,8 @@ function update(): void {
       : terrainBiomeAt(renderTerrainFor(snapshot), Math.floor(predicted.position.x / TILE_SIZE_FIXED), Math.floor(predicted.position.y / TILE_SIZE_FIXED)));
     const boatPermille = medium === 'water' ? boatSpeedPermille(sailingSkills(snapshot), mount?.kind ?? '',
       windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), direction === 'idle' ? null : direction) : 1_000;
-    predicted = authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : mounted
+    predicted = sailed?.state != null ? { ...predicted, position: { x: sailed.state.x, y: sailed.state.y }, facing: headingFacing(sailed.state.heading), moving: sailed.state.speed !== 0 }
+      : authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : mounted
       ? movePlayerMounted(predicted, direction === 'idle' ? null : direction, movementCollision, mount?.kind, boatPermille)
       : movementSpeedPermille !== 1_000
         ? movePlayerAtSpeedPermille(
@@ -4737,10 +4791,12 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'horse': return localMount(snapshot) !== null
       ? `[E] Dismount ${horseLabel(target.npc)}`
       : `[E] Ride ${horseLabel(target.npc)}`;
-    case 'boat':
+    case 'boat': {
       if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
-      if (!snapshot.shipHolds?.get(target.npc.id)) return '[E] Leave boat';
-      return touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo';
+      const helm = shipHelm.state === null || shipHelm.ship === null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot), carriedInstruments(snapshot).compass)}  [R] Anchor  `;
+      if (!snapshot.shipHolds?.get(target.npc.id)) return `${helm}[E] Leave boat`;
+      return `${helm}${touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo'}`;
+    }
     case 'orchard': return orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n);
     case 'gatherable': return resourceIsOpen(snapshot.content.registry, target.resource, calendarTickForSnapshot(snapshot))
       ? `[E] Pick up ${target.presentation.promptLabel}` : `${target.presentation.promptLabel} opens only at night`;
@@ -4808,6 +4864,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     }
     case 'boat': {
       const dismounting = runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter === 'boat';
+      if (dismounting && shipHelm.underWay()) { shipHelm.tieUp(); setToast('Lowering the sails to tie up'); return; }
       showResult(network.interactEntity('npc', target.npc.id, 'use'), dismounting ? 'Left boat' : 'Boarded boat');
       return;
     }
@@ -5382,6 +5439,16 @@ function render(alpha = 1): void {
 const gamepadPaging = new GamepadPaging();
 
 function renderFrame(alpha = 1): void {
+  // Keep the last world pass while the character is out of play. In particular, waiting
+  // for a newly committed terrain window must never prevent the editor reading its head.
+  if (developerMode?.active) {
+    const scale = currentUiScale();
+    renderer.compositeWorld();
+    const context = renderer.beginUi(scale);
+    try { developerMode.draw(context, renderer.cssWidth / scale, renderer.cssHeight / scale, scale); }
+    finally { renderer.endUi(); }
+    return;
+  }
   gamepadPaging.poll(overworldUi.openWindow !== null || tradeUi.active || npcInteractionUi.active);
   resetTopsideMapResolution();
   const renderStarted = performance.now();
@@ -8096,6 +8163,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.code === TOUCH_ACTION_KEY_CODES.dodge && !event.repeat) {
+    if (shipHelm.state !== null) { useAnchor(); event.preventDefault(); return; }
     if (!defenseInputAvailable()) {event.preventDefault();return;}
     const aim=defenseAim();
     showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');
@@ -8137,6 +8205,8 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.code.startsWith('Arrow')) event.preventDefault();
+  if (!event.repeat && (event.code === 'KeyW' || event.code === 'ArrowUp')) shipHelm.tap('up');
+  if (!event.repeat && (event.code === 'KeyS' || event.code === 'ArrowDown')) shipHelm.tap('down');
   keys.add(event.code);
 });
 window.addEventListener('keyup', (event) => {
@@ -8170,6 +8240,7 @@ window.addEventListener('blur', () => {
 });
 function dispatchTouchControlAction(action: TouchControlAction): void {
   if (action === 'movement' || action === 'block') return;
+  if (action === 'dodge' && shipHelm.state !== null) { useAnchor(); return; }
   if (action === 'dodge') { if(!defenseInputAvailable())return; const aim=defenseAim();showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');return; }
   // Control touches are intercepted before world-pointer handling, preserving
   // the last deliberately selected tile without replacing it with this button.
@@ -8720,15 +8791,15 @@ for (const name of ['keydown', 'keyup', 'pointermove', 'pointerdown'] as const) 
 }
 window.addEventListener('blur', () => barWheel.release());
 canvas.addEventListener('wheel', (event) => {
+  const [x, y] = pointerUiPosition(event);
   if (!interfaceHidden && overworldUi.openWindow === null && overworldUi.spellBars.usable) {
-    const turn = barWheel.wheel(event);
-    if (turn !== 'pass') {
+    const turn = barWheel.wheel(event, retainedUi.panelAt({ x, y }, 'hud-hotbarVitals'));
+    if (turn !== 'pass') event.preventDefault();
+    if (turn !== 'pass' && turn !== 'panel') {
       if (turn !== 'hold' && retainedUiAvailable()) overworldUi.turnBar(turn, true);
-      event.preventDefault();
       return;
     }
   }
-  const [x, y] = pointerUiPosition(event);
   if (!interfaceHidden) {
     const overlayWheel = { point: { x, y },
       deltaX: event.deltaX * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? renderer.cssHeight : 1) / currentUiScale(),
