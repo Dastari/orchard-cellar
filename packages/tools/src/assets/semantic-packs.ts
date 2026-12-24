@@ -56,7 +56,7 @@ function playerCorePack(name: string): string {
   // Humanoid actors (angels, goblins, knights, orcs): one pack per family.
   const actor = /^actor_cf_([a-z]+)_/.exec(name)?.[1];
   if (actor !== undefined) return `actor-${actor}`;
-  if (/^horse_cf_/.test(name)) return 'mount-horse';
+  if (/^horse_/.test(name)) return 'mount-horse';
   if (/^avatar_cf_/.test(name)) return 'player-avatar-legacy';
   return 'player-core';
 }

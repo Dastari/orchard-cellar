@@ -2,7 +2,7 @@
  * Which squares of a map get painted cliffs, and what the painter is told about them (wiki: Roadmap/Cliffs). Squares lie on the screen grid: a tile on
  * height l is drawn l rows further north. The walls bring the ground at their foot and on their rim along, so they are only made where the ground is painted too.
  */
-import { SURVIVAL_BIOMES } from '@orchard/sim';
+import { SURVIVAL_BIOMES, type TerrainTransition } from '@orchard/sim';
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import type { TerrainArray } from '@orchard/engine/terrain-array';
@@ -41,7 +41,9 @@ export function wallSquareReader(terrain: WallTerrain, ground: GroundTiles = gro
   };
   const rock = (x: number, y: number): string => (level(x, y) > 0 ? ROCK[terrainCliffFamilyAt(engine, x, y)] : undefined) ?? 'layers';
   const crossings = (terrain.terrainTransitions ?? []).filter(({ kind }) => kind !== 'ladder');
-  const stairs: readonly WallStair[] = crossings.filter(({ direction }) => direction === 'up').map(({ contourLevel, lowerTileX, lowerTileY }) => ({ level: contourLevel, x: lowerTileX, y: lowerTileY }));
+  // The look goes along for the painter; one that does not know it draws steps.
+  const stairs: readonly (WallStair & Pick<TerrainTransition, 'look'>)[] = crossings.filter(({ direction }) => direction === 'up')
+    .map(({ contourLevel, lowerTileX, lowerTileY, look }) => ({ level: contourLevel, x: lowerTileX, y: lowerTileY, ...(look === undefined ? {} : { look }) }));
   // Falls side by side with the same drop are one fall.
   const falls: WallFall[] = [];
   for (let at = 0; at < terrain.elevations.length; at += 1) {
@@ -74,7 +76,7 @@ export function wallSquareReader(terrain: WallTerrain, ground: GroundTiles = gro
     if (sideways.some(({ contourLevel, lowerTileX: x, lowerTileY }) => near({ x, y: lowerTileY - contourLevel }, 3))) return null;
     const here = stairs.filter(({ level: at, x, y }) => near({ x, y: y - at }, REACH)).sort((a, b) => a.level - b.level || a.y - b.y || a.x - b.x);
     const water = falls.filter(({ x, y, w, from }) => near({ x, y: y - from }, REACH) || near({ x: x + w - 1, y: y - from }, REACH));
-    for (const stair of here) seen.push(stair.level, stair.x, stair.y);
+    for (const stair of here) seen.push(stair.level, stair.x, stair.y, ...(stair.look === undefined ? [] : [stair.look]));
     for (const fall of water) seen.push('fall', fall.x, fall.y, fall.w, fall.from, fall.to);
     const part = worldChunkHash(new TextEncoder().encode(seen.join(' '))).slice(0, 32);
     return { squareX, squareY, key: wallKey(part), certain, input: { x0, y0, level, kind: rock, soil, stairs: here, falls: water } };
