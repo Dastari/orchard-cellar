@@ -9,7 +9,7 @@ export interface HelpTopic {
   readonly illustrations?: readonly HelpIllustration[];
 }
 
-/** Player instructions only. Patterns and ingredient lists belong in the recipe book. */
+/** Player instructions only. Patterns and ingredient lists belong in the recipe book. People are written as references, which the book fills in. */
 export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Movement', touchEntries: [
     'Drag the thumb pad to move. Lift to stop.',
@@ -178,12 +178,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Read the station buttons before collecting or cancelling a batch. Make pack space for finished goods and do not mix incompatible inputs.',
   ], illustrations: [{ itemKind: 'barrel', caption: 'Preserving barrel: load a supported batch, start it, then collect the result.' }] },
   { title: 'Building and homesteads', entries: [
-    'Buy a homestead deed from Marlow. Each farmer can claim one; deeds cannot be dropped or sold.',
+    'Buy a homestead deed from {first:npc:marlow}. Each farmer can claim one; deeds cannot be dropped or sold.',
     'On the overworld, select the homestead deed, aim at a clear grass site and press F. A white footprint is valid; red means the site is blocked.',
     'The deed is used only when founding succeeds. Enter through your homestead marker and use its exit to return.',
     'Select a placeable from your pack, aim at a valid highlighted tile and press F. Buildings and stations need room and suitable ground.',
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',
+    'A clock tells time, date and season to everyone in its room: the Wall Clock, the Grandfather Clock and the clocks in the houses of Willowharbour. A worn Watch does so everywhere.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
   { title: 'Workshop', entries: [

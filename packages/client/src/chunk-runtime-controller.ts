@@ -1,6 +1,7 @@
 import { worldChunkHash, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import type { DbConnection, SubscriptionHandle } from '@orchard/world-bindings';
 import { chunkBlobPath, chunkKey, validateRuntimeManifest, verifyRuntimeChunk, type ChunkCollisionSample, type ChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
+import { releaseFile } from '@orchard/ui/release-file';
 import type { BoundedChunkTerrainStore } from '@orchard/engine/bounded-chunk-terrain-store';
 import { ChunkShadowLoader, fetchChunkBlob, withDatabaseBlobFallback } from './chunk-shadow-loader.js';
 import { browserChunkBlobCache, type ChunkBlobCache, type IndexedDbChunkCache } from './chunk-shadow-cache.js';
@@ -333,7 +334,7 @@ export class ChunkRuntimeController {
     return { revision, spaceId, manifest, loader: new ChunkShadowLoader(manifest, fetchBlob, this.#cache) };
   }
   #assetRevision(): Promise<string> {
-    this.#assetHash ??= this.#fetchBlob('/generated/atlas.packs.json', 1024 * 1024).then(worldChunkHash)
+    this.#assetHash ??= this.#fetchBlob(releaseFile('/generated/atlas.packs.json'), 1024 * 1024).then(worldChunkHash)
       .catch(error => { this.#assetHash = undefined; throw error; });
     return this.#assetHash;
   }

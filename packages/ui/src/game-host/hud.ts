@@ -6,7 +6,7 @@ import type { UiKitArt } from '../kit/components/art.js';
 import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
 import { drawOutlinedPixelText, fitPixelText, measurePixelText } from '../pixel-ui.js';
-import { UI_ZONE_BANNER_HEIGHT, uiZoneHeader, uiMinimap, uiZoneFlagWidth, uiZoneHeaderHeight, type UiZoneHeaderElement, type UiMinimapElement, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
+import { UI_ARRIVAL_HEIGHT, UI_ZONE_BANNER_HEIGHT, uiArrival, type UiArrivalModel, uiZoneHeader, uiMinimap, uiZoneFlagWidth, uiZoneHeaderHeight, type UiZoneHeaderElement, type UiMinimapElement, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
 import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
 import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
@@ -30,6 +30,8 @@ export interface GameHudModel {
   readonly sessionKey: string;
   /** Watch data is already gated by the equipped authoritative watch slot. */
   readonly zone: Omit<UiZoneHeaderModel, 'collapsed'> & { readonly description?: string; readonly moon?: { readonly phase: number; readonly label: string } };
+  /** The land somebody has just walked into; its name shows for a few seconds. */
+  readonly arrival?: UiArrivalModel;
   readonly minimapTrackingEnabled: boolean;
   readonly trackedQuestCount?: number;
   readonly touchControls?: { readonly enabled: boolean; readonly preferences: TouchControlPreferences };
@@ -119,6 +121,7 @@ export class GameHud {
   private zoneCollapsed = false; private mapCollapsed = false; private compactMapExpanded = false; private mapZoom = 2;
   private readonly zone: UiZoneHeaderElement;
   private readonly zonePanel: UiElement;
+  private readonly arrival: UiElement;
   private readonly map: UiMinimapElement;
   private readonly moon: UiElement;
   private readonly hotbar: UiElement;
@@ -181,6 +184,7 @@ export class GameHud {
     this.moon = uiTooltip(() => this.model?.zone.moon?.label ?? '', uiViewport({ label: 'Moon phase', render: (context, bounds) => {
       const moon = this.model?.zone.moon; if (moon) this.painters.drawMoon(context, bounds, moon.phase);
     } })); this.moon.children[0]!.focusable = true; mount('zoneMinimap', this.moon);
+    this.arrival = uiArrival({ arrival: () => this.model?.arrival ?? null }); mount('zoneMinimap', this.arrival);
     this.hotbar = scoped(uiHotbar({ id: 'game.hud.hotbar', container: 'inventory', count: 10, columns: 10, digitKeys: false,
       selected: () => this.model?.inventory.selectedSlot ?? -1, stack: index => this.stack(index),
       onSelect: index => { if (this.model) this.callbacks.selectHotbar(index); }, renderContent: (context, bounds, item) => this.painters.drawItem(context, bounds, item),
@@ -427,7 +431,7 @@ export class GameHud {
     const shortcuts = this.shortcuts.filter(node => node.style.visible !== false);
     const purseWidth = Math.min(uiPurseWidth(model.inventory.balanceBronze), HUD_PURSE_MAX, Math.max(0, width - 16));
     const zoneModel = { ...model.zone, collapsed: this.zoneCollapsed }, zoneHeight = uiZoneHeaderHeight(zoneModel);
-    const zoneWidth = this.zoneCollapsed ? 28 : Math.min(uiZoneFlagWidth(model.zone.title) + 60, Math.max(156, width - 140)), flagWidth = Math.max(0, zoneWidth - 60);
+    const zoneWidth = this.zoneCollapsed ? 28 : Math.min(uiZoneFlagWidth(model.zone.title) + 60, Math.max(156, width - 140)), flagWidth = model.zone.title === '' ? 0 : Math.max(0, zoneWidth - 60);
     const touch = model.touchControls?.enabled === true, lane = touch ? this.compactCenter : { x: 0, width };
     const thumbLayout = touch && !this.compactTouchLayout ? touchControlLayout(width, height, model.touchControls?.preferences) : null;
     const thumbs = thumbLayout ? [{ x: thumbLayout.joystickCenter.x - thumbLayout.joystickRadius - 8, y: thumbLayout.joystickCenter.y - thumbLayout.joystickRadius - 8, width: (thumbLayout.joystickRadius + 8) * 2, height: (thumbLayout.joystickRadius + 8) * 2 },
@@ -501,6 +505,9 @@ export class GameHud {
     const mapHeight = Math.min(touch ? 92 : 112, Math.max(56, barY - 70 - 8));
     place(this.map, { x: width - (this.effectiveMapCollapsed ? 28 : 128) - 4, y: 4, width: this.effectiveMapCollapsed ? 28 : 128, height: this.effectiveMapCollapsed ? 24 : mapHeight });
     place(this.effectViewport, { x: 4, y: zoneHeight + 8, width: Math.max(24, Math.min(height < 230 ? 104 : zoneWidth + 36, width - 140)), height: 28 });
+    // Below the flag and the effects, over the head of the player; on a phone between the pages and the thumbs.
+    const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), model.effects.length > 0 ? zoneHeight + 40 : 0);
+    place(this.arrival, { x: 0, y: arrivalY, width, height: UI_ARRIVAL_HEIGHT });
     this.layoutCompact();
     for (const root of Object.values(this.roots)) root.arrange();
     for (const root of bodyFocusedRoots) if (!root.focus.current) root.focus.set(root.entries().find(({ element }) =>

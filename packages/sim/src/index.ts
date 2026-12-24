@@ -132,6 +132,7 @@ export * from './content/npc-definition.js';
 export * from './content/balance-definition.js';
 export * from './content/world-definition.js';
 export * from './content/definitions.js';
+export * from './content/name-references.js';
 export * from './content/registry.js';
 export * from './content/bootstrap-registry.js';
 export * from './content/runtime.js';
@@ -146,6 +147,7 @@ export {
   type NpcContentReference,
 } from './content/npc-runtime.js';
 export * from './combat-regions.js';
+export * from './map-regions.js';
 export * from './hearth-archipelago.js';
 export * from './landmark-ground-walkable.js';
 
@@ -180,6 +182,7 @@ export * from './map-change.js';
 export * from './hearth-lobby.js';
 
 export * from './hearth-interiors.js';
+export * from './room-clock.js';
 export * from './art-styles.js';
 export * from './room-plan.js';
 export * from './room-plan-space.js';

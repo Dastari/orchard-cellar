@@ -13,6 +13,10 @@ export const TERRAIN_ELEVATION_LIMIT = 15;
  * view can show them all at once, so nothing that draws a level may allow fewer. */
 export const TERRAIN_LEVEL_COUNT = TERRAIN_ELEVATION_LIMIT * 2 + 1;
 
+/** How many steps one sheer wall may take between two tiles side by side (wiki: Decisions/World-D2). One or two is an ordinary hill, three to
+ * five a real barrier, and anything above that a rare showpiece. The rules, the painter and the checks carry walls up to the highest. */
+export const TERRAIN_WALL_STEPS = { barrier: 5, highest: 8 } as const;
+
 /** A wide multi-course crossing. The compiler expands this compact source
  * record into ordinary single-contour transitions consumed by movement. */
 export interface StairRun {
