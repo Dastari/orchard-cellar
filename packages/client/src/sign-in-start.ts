@@ -22,7 +22,7 @@ export async function signInAtCamp({ trouble = false }: { readonly trouble?: boo
     canvas, version: `Version ${import.meta.env.VITE_CLIENT_VERSION}`, pressed: () => titleMusic.wake('title'),
     changed: () => { void openCamp().then(({ stage }) => { if (!gone && stage.bound) stage.refresh(); }); },
     leave: () => { void beginOidcLogin('login').catch(signInFailed); },
-    done: () => { gone = true; void import('./camp-main.js').then(({ openCharacterCamp }) => openCharacterCamp()).catch(signInFailed); },
+    done: () => { gone = true; titleMusic.setScreen('camp'); void import('./camp-main.js').then(({ openCharacterCamp }) => openCharacterCamp()).catch(signInFailed); },
   }, { at: 'camp' }, trouble ? 'page' : undefined);
   const { stage } = await openCamp(), host = document.querySelector<HTMLElement>('#game-shell');
   await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, { hour: 'night', empty: true });

@@ -297,6 +297,7 @@ describe('recorded music playback', () => {
       ['audition_day', 'island_day.mp3'],
       ['draft_farm', 'farm.mp3'],
       ['hearth_thread', 'houses.mp3'],
+      ['full_sail', 'full_sail.mp3'],
     ] as const) {
       expect(resolveCueSource(cue, shippedManifest)).toMatchObject({
         source: 'recording',
@@ -406,10 +407,15 @@ describe('recorded music playback', () => {
     expect(titleEl.loop).toBe(true);
     expect(titleEl.playCount).toBe(1);
 
-    // Sign in -> character screen / camp
+    // Quick sign-in at 0.5s holds title so it does not produce a half-second snippet.
+    await vi.advanceTimersByTimeAsync(500);
     bus.setMusicContext({ scene: 'title', tags: ['camp'] });
     await vi.advanceTimersByTimeAsync(20);
+    expect(bus.getStatus()).toMatchObject({ song: 'title', source: 'recording', rule: 'title' });
+    expect(rig.createdAudio).toHaveLength(1);
 
+    // After title's minimum play time (6s), camp enters calmly with a 4s crossfade.
+    await vi.advanceTimersByTimeAsync(6_500);
     expect(bus.getStatus()).toMatchObject({ song: 'audition_camp', source: 'recording', rule: 'camp' });
     const campEl = rig.createdAudio[1]!;
     expect(campEl.src).toBe('/generated/music/recordings/camp.mp3');
@@ -442,6 +448,31 @@ describe('recorded music playback', () => {
     expect(campEl.paused).toBe(true);
     expect(campEl.removedSrc).toBe(true);
     expect(campEl.loadCount).toBe(1);
+    bus.stop();
+  });
+
+  it('hands title straight into the world on a rapid sign-in without a brief camp snippet', async () => {
+    const rig = installFakeBrowserAudio();
+    const bus = new AudioBus({ ambienceEnabled: false, mediaHost: rig.mediaHost });
+    bus.setMusicContext({ scene: 'title', tags: [] });
+    await bus.unlock();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(bus.getStatus()).toMatchObject({ song: 'title', source: 'recording', rule: 'title' });
+
+    // User clicks through sign-in to camp after 0.5s, then enters world after 1.5s.
+    await vi.advanceTimersByTimeAsync(500);
+    bus.setMusicContext({ scene: 'title', tags: ['camp'] });
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(bus.getStatus()).toMatchObject({ song: 'title', source: 'recording', rule: 'title' });
+    expect(rig.createdAudio.map((el) => el.src)).toEqual(['/generated/music/recordings/title.mp3']);
+
+    bus.setMusicContext({ scene: 'world', zone: 'overworld', time: 'day', weather: 'clear', combat: false, tags: ['willowharbour'] });
+    await vi.advanceTimersByTimeAsync(20);
+    expect(bus.getStatus()).toMatchObject({ song: 'draft_willowharbour', source: 'recording', rule: 'willowharbour' });
+    expect(rig.createdAudio.map((el) => el.src)).toEqual([
+      '/generated/music/recordings/title.mp3',
+      '/generated/music/recordings/willowharbour.mp3',
+    ]);
     bus.stop();
   });
 

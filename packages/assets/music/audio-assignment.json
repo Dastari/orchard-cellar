@@ -50,7 +50,8 @@
     "title"
    ],
    "fadeInSeconds": 2.5,
-   "fadeOutSeconds": 4
+   "fadeOutSeconds": 4,
+   "minPlaySeconds": 6
   },
   {
    "id": "crypt_guardian",
@@ -361,6 +362,37 @@
     30,
     90
    ]
+  },
+  {
+   "id": "sea_full_sail",
+   "description": "Under full sail on open sea water.",
+   "priority": 420,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "sea"
+    ],
+    "tags": [
+     "sail:full"
+    ]
+   },
+   "mode": "sparse",
+   "cues": [
+    "full_sail"
+   ],
+   "entrySilenceSeconds": [
+    4,
+    12
+   ],
+   "silenceSeconds": [
+    120,
+    300
+   ],
+   "fadeInSeconds": 3,
+   "fadeOutSeconds": 6,
+   "exitHoldSeconds": 6
   },
   {
    "id": "willowharbour",
@@ -762,7 +794,8 @@
     ],
     "zone": [
      "overworld",
-     "homestead"
+     "homestead",
+     "sea"
     ],
     "weather": [
      "rain"
@@ -800,7 +833,8 @@
     ],
     "zone": [
      "overworld",
-     "homestead"
+     "homestead",
+     "sea"
     ],
     "weather": [
      "rain"

@@ -8,13 +8,18 @@ class TitleMusic {
   private bus: AudioBus | null = null;
   private screen: TitleMusicScreen = 'title';
   private leaving = false;
+  /** Tell the shared bus which pre-world screen is active before any async screen work runs, so a quick sign-in never starts a half-second of title music. */
+  setScreen(screen: TitleMusicScreen): void {
+    if (this.leaving) return;
+    this.screen = screen;
+    if (this.bus !== null) this.bus.setMusicContext(this.contextFor(screen));
+  }
   wake(screen?: TitleMusicScreen): void {
     if (this.leaving) return;
+    if (screen !== undefined) this.screen = screen;
+    const created = this.bus === null;
     const bus = this.ready();
-    if (screen !== undefined && screen !== this.screen) {
-      this.screen = screen;
-      bus.setMusicContext(this.contextFor(screen));
-    }
+    if (!created && screen !== undefined) bus.setMusicContext(this.contextFor(screen));
     void bus.unlock().catch(() => undefined);
   }
   /** The saved volumes, for the settings of the camp. */

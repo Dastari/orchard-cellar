@@ -213,7 +213,7 @@ import { titleMusic } from './title-music.js';
 import { fillNames, isProtectedPlace } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
 import { bridgeSurface, footSurface, GameAudioEvents, indoorSurface, picksFlower } from './game-audio.js';
-import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
+import { CombatMusicSignal, EncounterMusic, nearbyThreat, SailingMusicSignal, worldMusicContext } from './music-context.js';
 import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
 import {
@@ -2230,6 +2230,7 @@ function activeTopsideLandmarks(snapshot: OverworldView) {
 
 const encounter = new EncounterMusic();
 const musicCombat = new CombatMusicSignal();
+const musicSailing = new SailingMusicSignal();
 const watchMarks = new WatchMarks();
 const MUSIC_COMBAT_RADIUS_FIXED = 6 * TILE_SIZE_FIXED;
 let musicStruckEnemy = false;
@@ -2278,9 +2279,30 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   if (live.defeated) musicCombat.reset();
   const harbour = player && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
     snapshot.content.registry, TOPSIDE_SPACE_ID, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
+  const topside = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID;
+  const mount = localMount(snapshot);
+  const ship = mount !== null ? sailingShip(mount.kind) : null;
+  const helmState = ship === null ? null : (shipHelm.state ?? (mount !== null ? network.watchHelm(mount.id) : null));
+  const [windX, windY] = windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n);
+  const windBlowing = Math.hypot(windX, windY) > 0;
+  const inHarbourMouth = player !== null && topside
+    && keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), TOPSIDE_SPACE_ID)
+      .some(({ tileX, tileY, radius }) => Math.hypot(player.x / TILE_SIZE_FIXED - (tileX + 0.5), player.y / TILE_SIZE_FIXED - (tileY + 0.5)) <= radius);
+  const openWater = topside && biome === 'water' && !harbour && !inHarbourMouth;
+  const sailsSet = ship !== null && helmState !== null && helmState.anchor === 'up' && helmState.throttle > ship.neutral && windBlowing;
+  const seaState = musicSailing.observe({
+    nowMs: performance.now(),
+    topside,
+    aboard: ship !== null,
+    openWater,
+    sailsSet,
+    fullSail: sailsSet && ship.throttleIds[helmState.throttle] === 'full',
+    underWay: ship !== null && helmState !== null && Math.abs(helmState.speed) > ship.poleSpeed,
+  });
   const context = worldMusicContext({
     space: activeSpaceDefinition, biome, raining, combat: live.level >= 2,
     inn: activeSpaceDefinition.spaceId === snapshot.content.registry.spaces.get('space:willow_inn')?.spaceId,
+    sailing: seaState,
   });
   audio.observeEncounter(live);
   audio.setMusicContext({ ...context, tags: [...context.tags ?? [], ...live.tags, ...(harbour ? ['willowharbour'] : [])] });

@@ -29,3 +29,16 @@ it('claims the already unlocked camp context once during same-page loading', () 
   expect(dispose).toHaveBeenCalledOnce();
   expect(titleMusic.claim()).not.toBe(buses[0]);
 });
+
+it('starts directly in camp when sign-in transitions before first audio unlock', () => {
+  const before = buses.length;
+  titleMusic.setScreen('camp');
+  expect(buses).toHaveLength(before);
+  titleMusic.wake();
+  expect(buses).toHaveLength(before + 1);
+  const bus = buses[before] as { setMusicContext: ReturnType<typeof vi.fn> };
+  expect(bus.setMusicContext.mock.calls).toEqual([
+    [{ scene: 'title', tags: ['camp'] }],
+  ]);
+  titleMusic.claim();
+});

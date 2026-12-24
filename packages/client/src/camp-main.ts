@@ -22,6 +22,7 @@ const COUNTDOWN_MS = 250;
 
 /** Opens the camp with the characters of the account, or of the local profile the address names. */
 export async function openCharacterCamp(): Promise<void> {
+  titleMusic.setScreen('camp');
   const slot = localProfilesEnabled ? new URLSearchParams(location.search).get('slot') : null, session = readOidcSession(), account = slot ?? session?.displayName;
   document.title = GAME_NAME;
   setLoadingScreenStage({ title: 'Looking for your characters', detail: 'Asking the server', progress: 36 });

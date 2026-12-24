@@ -86,6 +86,15 @@
       "minor": false,
       "integratedLufs": -19.9,
       "truePeakDbtp": -4.6
+    },
+    "full_sail": {
+      "file": "full_sail.mp3",
+      "fallbackScore": "audition_day",
+      "durationSeconds": 90.0,
+      "tonic": 5,
+      "minor": false,
+      "integratedLufs": -19.9,
+      "truePeakDbtp": -5.9
     }
   }
 }

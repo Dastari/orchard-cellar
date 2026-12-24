@@ -36,6 +36,7 @@ const { session, error } = loggingOut ? { session: null, error: null }
 
 /** On to the characters without loading the page again, so the fire keeps burning. */
 async function toCharacters(profile: string | null): Promise<void> {
+  titleMusic.setScreen('camp');
   const search = profile === null ? '/' : `/?${new URLSearchParams({ slot: profile }).toString()}`;
   history.replaceState(null, '', search);
   try { await (await import('./camp-main.js')).openCharacterCamp(); } catch (error) {

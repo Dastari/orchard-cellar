@@ -106,5 +106,17 @@
     "date": "2026-12-25",
     "checked": "2026-12-25",
     "changes": "Linear gain +0.5 dB (to -19.9 LUFS, peak -4.6 dBTP), stereo 48 kHz CBR MP3 160 kbps"
+  },
+  {
+    "file": "full_sail.mp3",
+    "origin": "made for this game",
+    "source": "generated",
+    "author": "OpenAI Sound (generated)",
+    "tool": "OpenAI Sound",
+    "licence": "OpenAI output terms",
+    "licenceUrl": "https://openai.com/policies/terms-of-use/",
+    "date": "2026-12-25",
+    "checked": "2026-12-25",
+    "changes": "Linear gain +0.5 dB (to -19.9 LUFS, peak -5.9 dBTP), stereo 48 kHz CBR MP3 160 kbps"
   }
 ]
