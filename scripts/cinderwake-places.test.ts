@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
+import { parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TILE_SIZE_FIXED, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { CLIFF, GEOLOGY, inIsland, ISLAND, PAVING, readCinderGround } from './cinderwake/ground.js';
 import { type ArtEntry, mendCinderwake } from './cinderwake/mend.js';
 import { misplacedFights, newPockets, onFoot, type OnFoot } from './cinderwake/on-foot.js';
@@ -47,6 +48,8 @@ describe('the places of Cinderwake', () => {
     expect(faults(target)).toEqual([]); expect(terrainPlacementRefusal(today, target)).toBeNull(); expect(terrainPlacementRefusal(target, today)).toBeNull();
     const after = onFoot(target), seen = after.reached; expect(newPockets(before, after)).toEqual([]); expect(places.flatMap(({ goals }) => goals.filter(({ at }) => !seen.has(at.join())))).toEqual([]);
     expect(places.flatMap(place => [...hidden(target, place), ...overhang(target, place)])).toEqual([]);
+    // Between the cliff of the yard and its moat runs a strip one tile wide, the only way east from the stairs: nothing may narrow it.
+    const strip = { left: 714, top: 124.5, right: 729, bottom: 125.5 }; expect(liveMapObjectCollisionObstacles(target).filter(({ left, top, right, bottom }) => right > strip.left * TILE_SIZE_FIXED && left < strip.right * TILE_SIZE_FIXED && bottom > strip.top * TILE_SIZE_FIXED && top < strip.bottom * TILE_SIZE_FIXED)).toEqual([]);
     // Every piece that was drawn for the two places is used.
     expect(new Set(places.flatMap(({ things }) => things.map(({ art }) => art))).size).toBe(37);
     // The Warden stands on the yard: its row goes from height 3 to 4 before the map does.

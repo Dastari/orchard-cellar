@@ -57,7 +57,7 @@ export function foundersGate(): CinderPlace {
     { art: 'founder_statue', at: [MID - 4, y4(6)] }, { art: 'founder_broken', at: [MID + 4, y4(6)] },
     { art: 'door_sun', at: [MID - 11, y4(6)] }, { art: 'door_burnt', at: [MID - 9, y4(6)] }, { art: 'door_hand', at: [MID - 7, y4(6)] }, { art: 'door_tree', at: [MID - 11, y4(1)] }, { art: 'door_moon', at: [MID - 9, y4(1)] }, { art: 'door_ring', at: [MID - 7, y4(1)] },
     { art: 'crucible', at: [MID + 9, y4(6)] }, { art: 'gutter', at: [MID + 9, y4(6)] }, { art: 'key_mould', at: [MID + 8, y4(2)] }, { art: 'anvil', at: [MID + 6, y4(7)] }, { art: 'slag_heap', at: [MID + 11, y4(8)] },
-    { art: 'iron_post', at: [MID - 4, yard + 2] }, { art: 'iron_post', at: [MID + 4, yard + 2] }, { art: 'columns_1', at: [MID - 11, top - 2] }, { art: 'columns_2', at: [MID + 9, top - 2] }, { art: 'columns_3', at: [MID + 10, moat + 2] }, { art: 'blade', at: [MID + 6, moat + 4] }, { art: 'blade', at: [MID - 7, moat + 4] },
+    { art: 'blade', at: [MID - 4, yard + 2] }, { art: 'blade', at: [MID + 4, yard + 2] }, { art: 'columns_1', at: [MID - 11, top - 2] }, { art: 'columns_2', at: [MID + 9, top - 2] }, { art: 'columns_3', at: [MID + 10, moat + 2] }, { art: 'iron_post', at: [MID + 6, moat + 4] }, { art: 'iron_post', at: [MID - 7, moat + 4] },
     { art: 'iron_post', at: [704, 133] }, { art: 'iron_post', at: [708, 133] },
   ];
   return {
