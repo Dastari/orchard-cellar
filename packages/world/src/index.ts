@@ -61,7 +61,8 @@ import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from 
 import { ensureShipHold, pilotHold } from './ship-cargo.js';
 import { layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
-import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
+import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
@@ -8986,7 +8987,7 @@ export const ownCharacterSheets = spacetimedb.view(
   t.array(t.object('OwnCharacterSheet', {
     identity: t.identity(), health: t.u32(), healthMax: t.u32(), vigour: t.u32(), vigourMax: t.u32(),
     hunger: t.u32(), hungerMax: t.u32(), balanceBronze: t.u64(),
-    /** `farm`, or the name of the island or room. Empty when it has none. */
+    /** `farm`, or the name of the region, island or room. Empty when it has none. */
     place: t.string(),
     held: t.array(t.object('OwnCharacterSheetItem', { slot: t.u8(), itemKind: t.string(), quantity: t.u16() })),
     worn: t.array(t.object('OwnCharacterSheetPiece', { slot: t.u8(), itemKind: t.string() })),
@@ -9014,13 +9015,28 @@ export const ownCharacterSheets = spacetimedb.view(
   }),
 );
 
+/** The named regions players see, read once per publication. The manifest is large and only this list of it is kept. */
+let readMapRegions: { readonly publication: string; readonly regions: readonly MapRegion[] } | undefined;
+function publishedMapRegions(ctx: WorldReducerContext): readonly MapRegion[] {
+  const row = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
+  if (row === null) return [];
+  const manifest = row.manifestJson;
+  const publication = `${row.revision}:${row.contentHash}:${manifest.length}`;
+  if (readMapRegions?.publication !== publication) {
+    readMapRegions = { publication, regions: worldChunkMapRegions(JSON.parse(manifest) as WorldChunkManifest) };
+  }
+  return readMapRegions.regions;
+}
+
 function characterPlace(ctx: WorldReducerContext, identity: Identity): string {
   const position = ctx.db.player_position.identity.find(identity);
   if (position === null) return '';
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED), tileY = Math.floor(position.y / TILE_SIZE_FIXED);
   if (position.spaceId === TOPSIDE_SPACE_ID) {
-    return Object.values(HEARTH_ISLANDS).find((island) => tileX >= island.minX && tileX <= island.maxX
-      && tileY >= island.minY && tileY <= island.maxY)?.name ?? 'Orchard Island';
+    // The main island has no name of its own: without a region there is nothing to say.
+    return mapRegionAt(publishedMapRegions(ctx), tileX, tileY)?.name
+      ?? Object.values(HEARTH_ISLANDS).find((island) => tileX >= island.minX && tileX <= island.maxX
+        && tileY >= island.minY && tileY <= island.maxY)?.name ?? '';
   }
   const generator = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId));
   if (generator === null || generator === undefined) return '';
