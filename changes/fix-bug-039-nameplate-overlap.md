@@ -1,0 +1,1 @@
+- Prevented overlapping character nameplates when players or NPCs stand together; stacked plates move upward cleanly while keeping your own nameplate nearest to your character.

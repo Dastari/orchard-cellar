@@ -118,7 +118,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         ),
         x, top, { halfWidth: 9, height: 24 },
       ), x, y));
-      if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, top), name: npc.displayName });
+      if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, top), name: npc.displayName });
       const look = npcLook(definition, gesture);
       const drawMerchant = () => {
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
@@ -151,7 +151,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         ),
         x, y, { halfWidth: 10, height: 24 },
       ), x, y));
-      if (!defeated && npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
+      if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-enemy:${npc.id}`,
@@ -168,7 +168,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const horseAdapter = definition?.mount?.adapter === 'horse' || presentation?.renderer === 'horse';
     if (!horseAdapter && presentation === null) continue;
     if (presentation?.hiddenActivities.includes(npc.wanderDirection) === true) continue;
-    if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, y), name: npc.displayName });
+    if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
     const animationFrame = horseAnimationFrame + Number(npc.id % 19n);
     // The drawn terrain (static world S6: the chunk window on topside), never the generator.
     const biome = terrainBiomeAt(terrain, Math.floor(x / 16), Math.floor(y / 16));

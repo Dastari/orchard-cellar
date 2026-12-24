@@ -92,7 +92,7 @@ export interface GameplayPainterInputs {
   readonly visualTickClock: VisualTickClock;
   readonly frameLightingModel: "classic" | "unified";
   readonly drawSouthFacingReceiver: (footX: number, footY: number, draw: () => void, face?: UnifiedLightReceiver) => void;
-  readonly nameplates: { x: number; y: number; name: string; offline?: boolean; }[];
+  readonly nameplates: { id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; }[];
   readonly worldResourcesIncludingPersonalQuest: (snapshot: OverworldView) => readonly WorldResource[];
   readonly homesteadSurroundingResources: (seed: number) => readonly RenderWorldResource[];
   readonly liveMapSuppressesGeneratedResource: (snapshot: OverworldView, id: bigint) => boolean;
