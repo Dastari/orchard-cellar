@@ -41,7 +41,7 @@ import { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-sett
 import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from './interface-size.js';
 import { SPELL_BAR_CONTAINER, SpellHand, spellLabel, spellOfKind, spellSlots, spellStack, type SpellBarEntry } from './spell-bar.js';
 import { BarHover, SpellBars, type BarStep } from './spell-bars.js';
-import { readTwoBars } from './bars-setting.js';
+import { changeTwoBars, readTwoBars } from './bars-setting.js';
 import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
@@ -1426,7 +1426,7 @@ export class OverworldUi {
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
       nameplates: value => this.callbacks.setNameplatesVisible?.(value),
-      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, interfaceSize: changeInterfaceSize,
+      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, twoBars: changeTwoBars, interfaceSize: changeInterfaceSize,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
@@ -1462,7 +1462,7 @@ export class OverworldUi {
       frame: window === 'settings' ? this.layout.settingsWindow : window === 'developer' ? this.layout.developerWindow : this.layout.systemWindow,
       outdoorRewardCount: this.model.outdoorRewards?.length ?? 0,
       lightingMode: lightingSettingsMode(this.model), dynamicLighting: lightingSettingsMode(this.model) === 'dynamic',
-      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(),
+      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(), twoBars: readTwoBars(),
       touchPreferences: this.model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES,
       renderProtocolLabel: renderProtocolAction.label,
     });
