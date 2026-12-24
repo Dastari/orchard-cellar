@@ -447,7 +447,7 @@ export class GameHud {
     const shortcuts = this.shortcuts.filter(node => node.style.visible !== false);
     const purseWidth = Math.min(uiPurseWidth(model.inventory.balanceBronze), HUD_PURSE_MAX, Math.max(0, width - 16));
     const zoneModel = { ...model.zone, collapsed: this.zoneCollapsed }, zoneHeight = uiZoneHeaderHeight(zoneModel);
-    const zoneWidth = this.zoneCollapsed ? 28 : Math.min(uiZoneFlagWidth(model.zone.title) + 60, Math.max(156, width - 140)), flagWidth = Math.max(0, zoneWidth - 60);
+    const zoneWidth = this.zoneCollapsed ? 28 : Math.min(uiZoneFlagWidth(model.zone.title) + 60, Math.max(156, width - 140)), flagWidth = model.zone.title === '' ? 0 : Math.max(0, zoneWidth - 60);
     const touch = model.touchControls?.enabled === true, lane = touch ? this.compactCenter : { x: 0, width };
     const thumbLayout = touch && !this.compactTouchLayout ? touchControlLayout(width, height, model.touchControls?.preferences) : null;
     const thumbs = thumbLayout ? [{ x: thumbLayout.joystickCenter.x - thumbLayout.joystickRadius - 8, y: thumbLayout.joystickCenter.y - thumbLayout.joystickRadius - 8, width: (thumbLayout.joystickRadius + 8) * 2, height: (thumbLayout.joystickRadius + 8) * 2 },
