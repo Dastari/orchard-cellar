@@ -15,7 +15,7 @@ import { assertMapRecordsReach } from '../../packages/studio/src/world-chunks/ma
 import { boatLine, boatsUnderMapChange } from '../map-change-room.js';
 import { groundToClose, readEdges, withCells, woodKinds, woodSets, writeEdges } from '../ground-pictures/forest.js';
 import { terrainOf } from '../ground-pictures/paint.js';
-import { woodPainter, woodSquares } from '../../packages/studio/src/world-chunks/wood-pictures.js';
+import { woodPainter, woodSquares } from '@orchard/engine/map-painting/wood-pictures';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { inIsland, ISLAND, readCinderGround, type Tile } from './ground.js';
 import type { ArtEntry } from './mend.js';

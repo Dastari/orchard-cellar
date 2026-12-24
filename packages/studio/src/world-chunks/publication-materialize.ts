@@ -10,7 +10,7 @@ import {
 import { canonicalChunkJson, decodeWorldChunk, worldChunkHash } from '@orchard/sim/world-chunk';
 import { liveIslandTerrain, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { prepareLiveMapPublication } from '../../../world/src/live-map-publication.js';
-import { assertLooksWanted } from './land-tiles.js';
+import { assertLooksWanted } from '@orchard/engine/map-painting/land-tiles';
 import { terrainPictureRecord } from '@orchard/sim/terrain-pictures';
 import { repaint } from './repaint.js';
 import { mapPicturesIn, withMapPictures } from './map-pictures.js';

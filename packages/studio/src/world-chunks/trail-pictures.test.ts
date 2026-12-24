@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { cellPartIsPainted, SURVIVAL_BIOMES, type CellPart } from '@orchard/sim';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { planTrail, windingLine } from '@orchard/sim/way-up';
-import { fitGroundPictures, groundPicture, groundSquares, paintGround, TRAIL_SLOT, type GroundTerrain } from './ground-pictures.js';
-import { wallSquares, type WallTerrain } from './wall-pictures.js';
+import { fitGroundPictures, groundPicture, groundSquares, paintGround, TRAIL_SLOT, type GroundTerrain } from '@orchard/engine/map-painting/ground-pictures';
+import { wallSquares, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const SIZE = 64, trodden: readonly CellPart[] = [{ slot: TRAIL_SLOT, family: 'any' }];
 /** Meadow from shore to shore, with a trail on the named tiles. */

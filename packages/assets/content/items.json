@@ -13525,6 +13525,184 @@
     ]
   },
   {
+    "id": "item:garden_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Bench",
+    "icon": {
+      "asset": "prop_garden_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:garden_bench_side",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Bench, from the Side",
+    "icon": {
+      "asset": "prop_garden_bench_side"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:garden_pavilion",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pavilion",
+    "icon": {
+      "asset": "prop_garden_pavilion"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Garden Walls, Hedges and a Pavilion",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 400,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:garden_bench",
+              "recipe:garden_bench_side",
+              "recipe:garden_pavilion",
+              "recipe:garden_rose_arch_red",
+              "recipe:garden_rose_arch_white",
+              "recipe:garden_urn",
+              "recipe:garden_wall",
+              "recipe:hedge",
+              "recipe:old_stone_wall"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:garden_rose_arch_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Rose Arch",
+    "icon": {
+      "asset": "prop_garden_rose_arch_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_rose_arch_white",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Rose Arch",
+    "icon": {
+      "asset": "prop_garden_rose_arch_white"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_urn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Urn",
+    "icon": {
+      "asset": "prop_garden_urn"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:garden_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Garden Wall",
+    "icon": {
+      "asset": "prop_garden_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:garlic",
     "kind": "item",
     "schemaVersion": 1,
@@ -17870,6 +18048,44 @@
     ]
   },
   {
+    "id": "item:hedge",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hedge",
+    "icon": {
+      "asset": "prop_cf_hearth_hedge_horizontal"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.hedge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:hedge_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hedge Cutting",
+    "icon": {
+      "asset": "item_hedge_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw"
+    ],
+    "economy": {
+      "buy": 6,
+      "sell": 2
+    }
+  },
+  {
     "id": "item:helm",
     "kind": "item",
     "schemaVersion": 1,
@@ -20211,6 +20427,26 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:old_stone_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tall Old Stone Wall",
+    "icon": {
+      "asset": "prop_old_stone_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
   },
   {
     "id": "item:onion",

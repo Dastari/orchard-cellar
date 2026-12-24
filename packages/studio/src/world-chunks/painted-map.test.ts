@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SURVIVAL_BIOMES, type CellPart, type SurvivalBiome } from '@orchard/sim';
-import { groundSquareReader } from './ground-pictures.js';
+import { groundSquareReader } from '@orchard/engine/map-painting/ground-pictures';
 import { PaintedMap, type PainterOrder, type PainterReply, type PainterThread } from './painted-map.js';
 import { SquarePainter, type SquareSpot } from './square-painter.js';
-import type { WallTerrain } from './wall-pictures.js';
+import type { WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const SIZE = 96, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome);
 function island(): WallTerrain & { readonly cellParts: Map<number, readonly CellPart[]> } {
@@ -47,6 +47,13 @@ describe('the painted look of a map that is being worked on', () => {
     // Whatever is drawn has its images, squares of open sea that share one picture included.
     for (const list of Object.values(map.lists)) for (const picture of list.values()) expect(brought).toContain(picture);
     const before = names.length; map.look({ ...VIEW, left: 33 }); map.change(terrain, []); all(); expect(painted()).toHaveLength(before);
+  });
+
+  it('paints only the squares it is told to, and puts the others away', () => {
+    const { map, all, painted } = setup(1), sizes = () => Object.values(map.lists).map(({ size }) => size > 0); const none = () => false; map.show(none); map.look(VIEW); map.start(island()); all();
+    expect(painted()).toEqual([]); expect(map.missing).toBe(0);
+    map.show(({ layer, squareX }) => layer === 'ground' && squareX === 2); all(); expect(sizes()).toEqual([true, false, false]); expect([...map.lists.groundPictures.keys()].every(place => place.startsWith('2,'))).toBe(true); expect(painted().every(({ layer, squareX }) => layer === 'ground' && squareX === 2)).toBe(true);
+    map.show(none); expect(sizes()).toEqual([false, false, false]);
   });
 
   it('knows a map that was here before without asking again', () => {

@@ -42,7 +42,10 @@ describe('client optimization boundaries', () => {
   it('keeps rendering independent of live bindings and authentication', () => {
     expect(enginePackage.dependencies).toEqual({
       '@orchard/sim': '*',
+      '@orchard/terrain-painter': '*',
       '@orchard/ui': '*',
     });
+    // The painter of the land brings nothing else in.
+    expect(JSON.parse(readFileSync(new URL('../../terrain-painter/package.json', import.meta.url), 'utf8'))).not.toHaveProperty('dependencies');
   });
 });

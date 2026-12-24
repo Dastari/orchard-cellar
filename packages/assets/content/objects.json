@@ -18810,8 +18810,9 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden"
         ]
       },
       "sprite": {
@@ -18823,11 +18824,28 @@
       "collision": {
         "footprint": [
           [
-            15
+            0,
+            15,
+            0
           ]
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_bench",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -18844,8 +18862,9 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden"
         ]
       },
       "sprite": {
@@ -18858,10 +18877,29 @@
         "footprint": [
           [
             15
+          ],
+          [
+            15
           ]
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_bench_side",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ],
+          [
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -19150,24 +19188,98 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden"
         ]
       },
       "sprite": {
         "asset": "prop_garden_pavilion",
         "animationByState": {
           "default": "base"
-        }
+        },
+        "parts": [
+          {
+            "asset": "prop_garden_pavilion_floor",
+            "flat": true
+          },
+          {
+            "asset": "prop_garden_pavilion_back",
+            "rowsBack": 2
+          }
+        ]
       },
       "collision": {
         "footprint": [
           [
-            15
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            15,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            15,
+            0
+          ],
+          [
+            0,
+            15,
+            0,
+            15,
+            0
           ]
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_pavilion",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -19252,8 +19364,9 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden"
         ]
       },
       "sprite": {
@@ -19265,11 +19378,28 @@
       "collision": {
         "footprint": [
           [
+            15,
+            0,
             15
           ]
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_rose_arch_red",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -19286,8 +19416,9 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden"
         ]
       },
       "sprite": {
@@ -19299,11 +19430,28 @@
       "collision": {
         "footprint": [
           [
+            15,
+            0,
             15
           ]
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_rose_arch_white",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -19388,8 +19536,9 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden"
         ]
       },
       "sprite": {
@@ -19406,6 +19555,19 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_urn",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -19490,15 +19652,18 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden",
+          "build.garden_wall"
         ]
       },
       "sprite": {
         "asset": "prop_garden_wall",
         "animationByState": {
           "default": "base"
-        }
+        },
+        "fenceJoin": true
       },
       "collision": {
         "footprint": [
@@ -19508,6 +19673,19 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_wall",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -20012,6 +20190,152 @@
           "priority": 72
         }
       ]
+    }
+  },
+  {
+    "id": "object:hedge",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hedge",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "garden",
+          "build.hedge"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_join_hedge",
+        "animationByState": {
+          "default": "base"
+        },
+        "fenceJoin": true
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:hedge",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:house_old_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wall Lamp of a Dark House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_house_old_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -17
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:house_pale_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wall Lamp of a Pale House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_house_pale_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          131
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -17
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
     }
   },
   {
@@ -21221,15 +21545,18 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden",
+          "build.garden_wall"
         ]
       },
       "sprite": {
         "asset": "prop_old_stone_wall",
         "animationByState": {
           "default": "base"
-        }
+        },
+        "fenceJoin": true
       },
       "collision": {
         "footprint": [
@@ -21239,6 +21566,19 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:old_stone_wall",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,

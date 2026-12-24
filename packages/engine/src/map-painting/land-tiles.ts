@@ -2,7 +2,7 @@
  * The question before an island changes its look (wiki: Roadmap/Studio Redesign, The land brush). How a map with painted lands is read lies with the painters,
  * in `@orchard/terrain-painter/map-lands`.
  */
-import { SURVIVAL_BIOMES } from '@orchard/sim';
+import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { TERRAIN_PICTURE_SQUARE as SQUARE } from '@orchard/sim/terrain-pictures';
 import { landIsPaintable, landTiles as readLands, paintedIslands, squareName, type LandsOfMap, type LandTiles, type TilesOfMap } from '@orchard/terrain-painter/map-lands';
 import type { GroundTerrain, SquarePlace } from './ground-pictures.js';
@@ -54,7 +54,8 @@ export function assertLooksWanted(live: () => GroundTerrain | null, next: Ground
 }
 const biomeIn = ({ width, height, originX: left = 0, originY: top = 0, biomes }: GroundTerrain) => (x: number, y: number): string => (x < left || y < top || x >= left + width || y >= top + height ? 'water' : SURVIVAL_BIOMES[biomes[(y - top) * width + x - left]!] ?? 'water');
 const islandsOf = (terrain: GroundTerrain): readonly (readonly string[])[] => paintedIslands(terrain, biomeIn(terrain), [...(terrain.cellParts ?? [])].filter(([, parts]) => landIsPaintable(parts)).map(([i]) => i));
-const landSquares = (terrain: GroundTerrain): ReadonlySet<string> => new Set(islandsOf(terrain).flat());
+/** Squares of the islands that have a painted land somewhere: they are painted by the painter of lands as a whole. */
+export const landSquares = (terrain: GroundTerrain): ReadonlySet<string> => new Set(islandsOf(terrain).flat());
 const squareNamed = (name: string): SquarePlace => { const [squareX, squareY] = name.split(',').map(Number) as [number, number]; return { squareX, squareY }; };
 function squaresWithLand(terrain: GroundTerrain): ReadonlySet<string> {
   const { width, height, originX: left = 0, originY: top = 0 } = terrain, biome = biomeIn(terrain), found = new Set<string>();

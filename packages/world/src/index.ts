@@ -210,6 +210,7 @@ import {
   findSurvivalSpawnTile,
   generateSurvivalWildlifeForRegistry,
   generateSurvivalWildlifeHivesForRegistry,
+  hiveRoster,
   hiveProducesHoneyAtTick,
   insertItemStackPartial,
   fillCraftingRecipeFromInventory,
@@ -28187,30 +28188,12 @@ export const stepWorld = spacetimedb.reducer(
         });
       }
     }
-    // Hives own a deterministic roster. A missing bee is recreated inside its
-    // hive on a coarse cadence, preserving a fixed population without a timer
-    // or lifecycle row per insect.
+    // Hives own a fixed roster. A missing bee is recreated inside its hive on a
+    // coarse cadence, preserving a fixed population without a timer or lifecycle
+    // row per insect. Never ask the generated layout here: it takes seconds.
     if (authorityTick % 600n === 0n) {
-      const generatedHives = generateSurvivalWildlifeHivesForRegistry(wildlifeRegistry, wildlifeSeed);
-      const hivesByHome = new Map<string, { readonly beeCount: number }>(
-        generatedHives.map((hive) => [`${hive.tileX},${hive.tileY}`, hive]),
-      );
-      const rosterCounts = new Map<string, number>();
-      for (const animal of generateSurvivalWildlifeForRegistry(wildlifeRegistry, wildlifeSeed)) {
-        if (!runtimeWildlifeUsesHive(wildlifeRegistry, animal.species)) continue;
-        const key = `${animal.homeTileX},${animal.homeTileY}`;
-        const hive = hivesByHome.get(key);
-        if (hive === undefined) continue;
-        const rosterIndex = rosterCounts.get(key) ?? 0;
-        rosterCounts.set(key, rosterIndex + 1);
-        if (rosterIndex >= hive.beeCount) continue;
-        const npcId = BigInt(animal.id);
-        if (ctx.db.world_wildlife_profile.npcId.find(npcId) === null) {
-          ctx.db.world_wildlife_profile.insert(generatedWildlifeProfileRow(wildlifeRegistry, animal));
-        }
-        if (ctx.db.world_npc.id.find(npcId) === null) {
-          ctx.db.world_npc.insert(generatedWildlifeNpcRow(wildlifeRegistry, animal, authorityTick));
-        }
+      for (const animal of hiveRoster(wildlifeRegistry, ctx.db.world_hive.iter(), ctx.db.world_wildlife_profile.iter())) {
+        if (ctx.db.world_npc.id.find(BigInt(animal.id)) === null) ctx.db.world_npc.insert(generatedWildlifeNpcRow(wildlifeRegistry, animal, authorityTick));
       }
     }
     tickStageTiming(telemetryTimingSample, 'collision');

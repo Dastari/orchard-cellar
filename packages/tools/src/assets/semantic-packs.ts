@@ -25,6 +25,9 @@ function semanticFamily(asset: { readonly category: string; readonly name: strin
     if (name.startsWith('prop_tower_')) return 'props-tower';
     // A wall that joins itself has some sixty pictures to a sheet: each stone comes only where a map has such a wall.
     if (/^prop_(?:garden|old_stone)_/.test(name)) return `props-${name.startsWith('prop_garden_') ? 'garden' : 'old-stone'}${/_wall(?:_|$)/.test(name) ? '-wall' : ''}`;
+    // Painted houses: the roofs by the colour of their slates and by their pitch, the walls and what hangs on them by their stone.
+    const house = /^prop_house_(pale|old|later)_(?:(?:roof|slates)_([a-z]+)|(wall|gable|parapet))?/.exec(name);
+    if (house !== null) return `props-house-${house[1]}-${house[2] === undefined ? house[3] === undefined ? 'parts' : 'wall' : `roof-${house[2]}`}`;
     // A sailing ship is some twenty megabytes of drawings: each kind is fetched only where one is in view.
     family = stem.split('_')[0]!;
     if (family === 'ship' || family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;

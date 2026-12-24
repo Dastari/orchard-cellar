@@ -152,7 +152,7 @@ export class MapPaintSession {
     this.#stroke = null; this.#start = this.#last = null;
     if (stroke.empty) { this.renderer.cancelTerrainStroke(); const held = stroke.held().length; this.news = held ? { state: 'needs', title: 'The stairs hold this ground', words: 'Take the stairs away first, then change its height.' } : null; this.invalidate(); return; }
     const from = this.document, cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
-    const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows() });
+    const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows(), grown: this.renderer.grownPlants() });
     this.accept(document, true); this.renderer.finishTerrainStroke(document, this.model.terrainIdentity());
     const standing = new Map(document.objects.map(object => [object.id, object])), loose = stroke.unsettled().flatMap(({ id, reason }) => { const object = standing.get(id); return object ? [{ object, reason }] : []; });
     const fresh = stroke.faults().filter(fault => !fault.before);

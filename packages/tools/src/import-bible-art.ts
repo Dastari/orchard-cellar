@@ -25,6 +25,8 @@ interface Drawing extends DrawingTiming {
   readonly fps?: number;
   /** Colours that shine by themselves: the night does not dim them. */
   readonly emissive?: readonly string[];
+  /** The pictures of a frame are joins or kinds to choose from, not a movement. */
+  readonly variants?: boolean;
   /** What a new sprite needs and an old one keeps. */
   readonly tags?: readonly string[];
   readonly placement?: Readonly<Record<string, unknown>>;
@@ -68,7 +70,7 @@ for (const file of (await readdir(art)).filter(name => name.endsWith('.hd2.png')
     frames: Object.fromEntries(cells.map(([frame, list]) => [frame, list.map(({ cell, shadow }) => Array.from({ length: height }, (_, y) =>
       Array.from(cell.rgba.subarray(y * width, (y + 1) * width), (colour, x) => named.get(colour) ?? (shadow[y * width + x]! >= 2 ? shadowCharacter : '.')).join('')))])),
     // The joins of a fence are pictures to choose from, not a movement: what was a variant stays one.
-    frameKinds: Object.fromEntries(Object.entries(drawing.frames).map(([frame, count]) => [frame, (kept.frameKinds as Record<string, string> | undefined)?.[frame] === 'variant' ? 'variant' : count > 1 ? 'animation' : 'state'])),
+    frameKinds: Object.fromEntries(Object.entries(drawing.frames).map(([frame, count]) => [frame, (kept.frameKinds as Record<string, string> | undefined)?.[frame] === 'variant' || drawing.variants === true ? 'variant' : count > 1 ? 'animation' : 'state'])),
     ...(drawing.fps === undefined ? {} : { fps: drawing.fps }),
     ...(drawing.emissive === undefined ? {} : { emissiveColors: drawing.emissive }),
     ...(old === undefined ? { tags: drawing.tags ?? [], placement: { layer: 'object', footprint: [1, 1], blocksMovement: false, builderAvailable: false, ...drawing.placement } } : {}),
