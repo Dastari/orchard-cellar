@@ -1,0 +1,2 @@
+- A garden gate with two lamp piers that opens and shuts, and low garden walls of pale and of dark stone. They join the walls round them, and the Garden Plans teach them.
+- Sit down on a stone bench in the garden, two people side by side.
