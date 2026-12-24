@@ -1,0 +1,51 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createLiveIslandMapDocument, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { WOOD_KINDS } from '@orchard/terrain-painter/wood';
+import { GroundPlan, key } from './main-island/ground.js';
+import { bent, GLADES, LEFT_OUT, planWoods, WAYS, WOODS, withWoods, type WoodPlan } from './main-island/woods.js';
+
+/** The island as it began. A tent stands in the middle of the eastern wood, and a chest beside its western edge. */
+const TENT = [512, 418] as const, CHEST = [360, 446] as const;
+let map: MapDocumentV3, plan: WoodPlan, ground: GroundPlan;
+const tiles = () => [...plan.cells].map(([at, kind]) => { const [x, y] = at.split(',').map(Number) as [number, number]; return { x, y, kind }; }), trees = () => tiles().filter(({ kind }) => kind !== 'under');
+const is = (x: number, y: number) => plan.cells.get(key(x, y));
+beforeAll(() => {
+  map = createLiveIslandMapDocument(); ground = new GroundPlan(map);
+  plan = planWoods(map, { homestead: [{ spaceId: 9, overworldTileX: TENT[0], overworldTileY: TENT[1] }], world_chest: [{ id: 1, tileX: CHEST[0], tileY: CHEST[1], spaceId: 0 }] });
+}, 240_000);
+
+describe('the first woods of the main island', () => {
+  it('knows its kinds of trees, and plants all of its woods', () => {
+    for (const { kinds } of WOODS) for (const kind of kinds) expect(WOOD_KINDS).toContain(kind);
+    expect(new Set(trees().map(({ kind }) => kind))).toEqual(new Set(WOODS.flatMap(({ kinds }) => kinds)));
+    expect(trees().length).toBeGreaterThan(2500);
+  });
+
+  it('stands on level green ground, not at the water and not at a wall', () => {
+    for (const { x, y } of trees()) {
+      expect(['grass', 'dry_grass']).toContain(ground.ground(x, y));
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, -2]] as const) expect(ground.level(x + a, y + b), `${x},${y}`).toBe(ground.level(x, y));
+    }
+  });
+
+  it('keeps away from tents and from what players put down, and out of the areas of other plans', () => {
+    for (const { x, y } of trees()) {
+      expect(Math.hypot(x - TENT[0], y - TENT[1])).toBeGreaterThan(8); expect(Math.hypot(x - CHEST[0], y - CHEST[1])).toBeGreaterThan(3);
+      expect(LEFT_OUT.some(({ minX, minY, maxX, maxY }) => x >= minX && x <= maxX && y >= minY && y <= maxY)).toBe(false);
+    }
+  });
+
+  it('leaves its glades and every way through it open, the thin ones below the crowns', () => {
+    for (const [x, y] of GLADES) expect(is(x, y)).toBeUndefined();
+    for (const { line, room } of WAYS) for (const [x, y] of bent(line)) { const kind = is(Math.floor(x + .5), Math.floor(y + .5)); if (kind !== undefined) { expect(kind).toBe('under'); expect(room).toBe('thin'); } }
+    expect(tiles().filter(({ kind }) => kind === 'under').length).toBeGreaterThan(40);
+  });
+
+  it('has no gap of one tile that looks like a way, and closes only the ground of its trees', () => {
+    const tree = (x: number, y: number) => is(x, y) !== undefined && is(x, y) !== 'under';
+    // One pocket of a single tile counts as such a gap too.
+    const holes = trees().filter(({ x, y }) => is(x + 1, y) === undefined && tree(x + 2, y) && tree(x + 1, y - 1) && tree(x + 1, y + 1)); expect(holes).toEqual([]);
+    const { cells } = withWoods(map, plan.cells);
+    for (const { x, y, kind } of tiles()) expect(cells[key(x, y)]?.collision).toBe(kind === 'under' ? map.cells[key(x, y)]?.collision : 'force_block');
+  });
+});
