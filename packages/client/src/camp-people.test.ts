@@ -43,7 +43,7 @@ describe('the people at the camp', () => {
     expect([1, 5, 90, 60 * 30, 60 * 24 * 9, 60 * 24 * 70].map(minutes => seenWords(NOW - minutes * 60_000, NOW)))
       .toEqual(['Just now', '5 minutes ago', 'An hour ago', 'Yesterday', '9 days ago', '2 months ago']);
     const [wren, tam] = campPeople(rows, false, NOW);
-    expect(heroOf(wren!).line).toBe('To the farm'); expect(heroOf(tam!).line).toBe('To your island'); expect(heroOf({ ...tam!, where: 'Willow Creek' }).line).toBe('To Willow Creek');
+    expect(heroOf(wren!).line).toBe('To the farm'); expect(heroOf(tam!).line).toBe('To your island'); expect(heroOf({ ...tam!, where: 'Willow Creek' }).line).toBe('To Willow Creek'); expect(heroOf({ ...tam!, where: 'The Quays' }).line).toBe('To the Quays');
     expect(nameIsTaken(new Error('display_name_taken'))).toBe(true);
     expect(refusalWords(new Error('combat_recovery'))).toContain('fight'); expect(refusalWords(new Error('odd'))).toBe('Something went wrong. Please try again.');
   });

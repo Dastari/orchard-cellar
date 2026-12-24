@@ -17,9 +17,9 @@ export class HelpBook {
   private page: { readonly width: number; readonly height: number } | undefined;
   private readonly view: UiHelpBookElement;
 
-  constructor(art: UiKitArt, onClose: () => void, onLink?: (target: UiTextLinkTarget) => void, slotArt?: UiHelpBookOptions['slotArt']) {
+  constructor(art: UiKitArt, onClose: () => void, onLink?: (target: UiTextLinkTarget) => void, slotArt?: UiHelpBookOptions['slotArt'], names?: UiHelpBookOptions['names']) {
     this.root = new UiRoot({ art, scale: 1, label: 'Orchard guide' });
-    this.view = uiHelpBook({ art, onClose, onLink, slotArt });
+    this.view = uiHelpBook({ art, onClose, onLink, slotArt, names });
     this.root.mount(this.view);
   }
 
