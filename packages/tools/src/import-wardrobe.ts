@@ -7,6 +7,8 @@
  * `wardrobe/reduce.ts`), `catalogue.json` (designs, sheets and frame order) and `colours.json` (the one colour table).
  *
  * A sheet holds every pose of one layer of one design: standing, working, riding and lying. Equal cells are kept once.
+ * The arms of the poses in `out/player/new/pose_*` and the things of `carry_*` come from `families/held/holding.mjs`
+ * (wiki: Roadmap/How People Hold Things). `carry.json` says how every design is carried.
  * The sheets are PNG files, not `*.sprite.json`: as text they would be about 180 MB.
  */
 import { createHash } from 'node:crypto';
@@ -73,10 +75,19 @@ interface Tables { readonly frameLists: string[][]; readonly maps: number[][] }
 interface SheetRecord { readonly layout: number; readonly map: number; readonly cells: number; readonly size: number }
 const tables: Tables = { frameLists: [], maps: [] }, sheets: Record<string, SheetRecord> = {};
 const intern = <T>(list: T[], value: T): number => { const key = JSON.stringify(value), found = list.findIndex(item => JSON.stringify(item) === key); return found >= 0 ? found : list.push(value) - 1; };
+/** Poses that nobody takes any more: the arm held out to the side, and the bow beside the face. */
+const RETIRED = /^(hold_idle|hold_walk|ranged_weapon)_/;
+const files = new Set((await readdir(join(art, 'out/player/new'))).filter(name => name.endsWith('.json')).map(name => name.slice(0, -5)));
+/** A worn sheet without the retired poses and with the new ones. */
+async function posed(name: string, groups: Groups): Promise<Groups> {
+  const kept = Object.fromEntries(Object.entries(groups).filter(([group]) => !RETIRED.test(group)));
+  return files.has(`pose_${name}`) ? { ...kept, ...pad(await sheet(`pose_${name}`)) } : kept;
+}
 let written = 0;
 /** The bare body in native pixels, for every worn frame. It tells the reduction what lies under a piece. */
 let body: Groups = {};
-async function store(name: string, groups: Groups, over: 'clothes' | 'head' | 'nothing' = 'nothing'): Promise<string> {
+async function store(name: string, drawn: Groups, over: 'clothes' | 'head' | 'nothing' = 'nothing'): Promise<string> {
+  const groups = await posed(name, drawn);
   const seen = new Map<string, number>(), cells: Cell[] = [], small: Cell[] = [], map: number[] = [];
   for (const [group, list] of Object.entries(groups)) for (const [index, cell] of list.entries()) {
     const native = reduceCell(cell, over === 'nothing' ? undefined : body[group]?.[index], over === 'head');
@@ -102,47 +113,6 @@ function heldWay(source: Source): string {
 }
 
 interface Piece { slot: string; sheet: string; front: boolean; replaces: string | null; hair: string | null; over?: string; low?: boolean; default: Record<string, [string, string]> }
-interface Part { z: number; s: (x: number, y: number) => number; paint?: unknown; fist?: boolean; side?: string }
-interface Skeleton { readonly face: string; readonly s: boolean; readonly hand: Readonly<Record<'l' | 'r', readonly [number, number]>> }
-interface Drawn { readonly width: number; readonly height: number; readonly data: Uint8ClampedArray }
-
-/** Carrying poses for the swords and bows that were only drawn in action. Drawn by the artists' own rig, from the same icon. */
-async function carryPoses(): Promise<{ sword: (icon: string) => Groups; bow: (icon: string) => Groups }> {
-  type Point = readonly [number, number];
-  const [rig, joints, player, armour, tiers, gear, blades, magic] = await Promise.all([
-    module<{ skeleton: (j: unknown) => Skeleton; paintLayer: (parts: Part[], layer: string, options: object) => Drawn }>('player/rig.mjs'),
-    module<{ joints: (set: string, group: string, index: number) => unknown }>('player/joints.mjs'),
-    module<{ dress: (k: Skeleton, own: unknown) => Part[]; STD: unknown }>('player/player.mjs'),
-    module<{ setFor: (group: string) => string }>('player/armour.mjs'),
-    module<{ swordSpec: (icon: string) => unknown; swordFrom: (spec: unknown) => (grip: Point, tip: Point) => Part[]; bowSpec: (icon: string) => unknown; bowFrom: (spec: unknown) => (pose: unknown) => Part[] }>('player/tiers.mjs'),
-    module<{ toolFrame: (context: object, draw: (group: string, index: number, k: Skeleton) => Part[]) => Drawn }>('player/gear.mjs'),
-    module<{ REST: { blade: Record<string, { h: 'l' | 'r'; a: number }> } }>('held/blades-rig.mjs'),
-    module<{ bowPose: (k: Skeleton, group: string, index: number) => { side: string } }>('held/magic-kit.mjs'),
-  ]);
-  const cell = (image: Drawn): Cell => ({ width: image.width, height: image.height, rgba: new Uint32Array(Uint8Array.from(image.data).buffer) });
-  const each = (counts: Record<string, number>, draw: (group: string, index: number) => Cell): Groups => Object.fromEntries(Object.entries(counts)
-    .flatMap(([kind, count]) => ['down', 'right', 'up'].map(face => [`${kind}_${face}`, Array.from({ length: count }, (_, index) => draw(`${kind}_${face}`, index))])));
-  return {
-    sword: icon => {
-      const draw = tiers.swordFrom(tiers.swordSpec(icon));
-      return each({ idle: 6, walk: 6, jump: 6, sitting: 2 }, (group, index) => {
-        const face = group.split('_').at(-1)!, k = rig.skeleton(joints.joints(armour.setFor(group), group, index)), up = face === 'up', rest = blades.REST.blade[face]!;
-        const degrees = group === 'sitting_right' ? 14 : group === 'sitting_up' ? -42 : group === 'jump_right' ? 6 : rest.a, angle = degrees * Math.PI / 180;
-        const grip: Point = [k.hand[rest.h][0] + 16, k.hand[rest.h][1] + 8], tip: Point = [grip[0] + Math.cos(angle) * 11.4, grip[1] + Math.sin(angle) * 11.4];
-        const own = draw(grip, tip).map((part, order) => ({ ...part, z: (up ? 1 : 61) + order * .01 }));
-        const actor = up ? [] : player.dress(k, player.STD).map(part => ({ ...part, z: part.fist === true && part.side === rest.h ? 62 : part.z,
-          s: (x: number, y: number) => part.s(x - 16, y - 8), ...(typeof part.paint === 'function' ? { paint: (x: number, y: number, t: number, d: number) => (part.paint as (...values: number[]) => unknown)(x - 16, y - 8, t, d) } : {}) }));
-        return cell(rig.paintLayer([...actor, ...own], 'tool', { w: 64, h: 64, R: 2 }));
-      });
-    },
-    bow: icon => {
-      const draw = tiers.bowFrom(tiers.bowSpec(icon));
-      return each({ hold_idle: 1, hold_walk: 5, jump: 6 }, (group, index) => cell(gear.toolFrame({ group, i: index, R: 2 }, (name, frame, k) => {
-        const pose = magic.bowPose(k, name, frame); return Object.assign(draw(pose), { grips: [pose.side] });
-      })));
-    },
-  };
-}
 const empty = (cell: Cell): boolean => cell.rgba.every(colour => colour === 0);
 
 await rm(target, { recursive: true, force: true });
@@ -161,10 +131,10 @@ const colours = {
   eyes: people.eyes,
 };
 
-const files = new Set((await readdir(join(art, 'out/player/new'))).filter(name => name.endsWith('.json')).map(name => name.slice(0, -5)));
-const bare = await worn('player_cf_base', 'action_cf_base', 'rider_cf_base', 'player_lying_base');
+const bare = await posed('base', await worn('player_cf_base', 'action_cf_base', 'rider_cf_base', 'player_lying_base'));
 body = Object.fromEntries(Object.entries(bare).map(([group, cells]) => [group, cells.map(cell => reduceCell(cell))]));
 await store('base', bare);
+const carry = await json<{ classes: Record<string, { ready: string; rest: string }>; designs: Record<string, string>; hand: Record<string, [number, number][]> }>(join(art, 'out/player/new/carry.json'));
 const pieces: Record<string, object> = {}, held: Record<string, object> = {}, quivers: Record<string, object> = {};
 for (const [id, piece] of Object.entries(wardrobe.pieces)) {
   const name = `worn_${id}`;
@@ -194,40 +164,24 @@ for (const name of [...files].sort()) {
   const design = /^held_(.+?)(?<!_front|_lying)$/.exec(name)?.[1]; if (design === undefined) continue;
   const source = await json<Source>(join(art, 'out/player/new', `${name}.json`)), way = heldWay(source);
   if (design.startsWith('quiver_')) quivers[design] = { way, sheet: await store(name, await worn(name, `${name}_lying`)), front: await store(`${name}_front`, await worn(`${name}_front`)) };
-  else held[design] = { way, sheet: await store(name, renameAxe(await sheet(name))) };
+  else held[design] = { way, carry: carry.designs[design], sheet: await store(name, await carried(design, renameAxe(await sheet(name)))) };
 }
 /** The axe sheets call their group `axe_*`, the body `swing_axe_*`. One name is enough. */
 function renameAxe(groups: Groups): Groups { return Object.fromEntries(Object.entries(groups).map(([group, cells]) => [group.replace(/^axe_/, 'swing_axe_'), cells])); }
-const carry = await carryPoses();
 for (const tier of ['wooden', 'stone', 'copper', 'iron', 'silver', 'gold', ...RANKS.map(rank => `hearth_${rank}`)]) {
-  const swing = await sheet(tier === 'iron' ? 'tool_cf_iron_sword_action' : `tool_${tier}_sword`), rest = carry.sword(tier.startsWith('hearth') ? `icon_gear_${tier}_sword` : `icon_weapon_${tier}_sword`);
-  // The shipped sword vanishes in the last frame of a swing. Here it goes back to where it is carried.
-  const whole = Object.fromEntries(Object.entries(swing).map(([group, cells]) => [group, cells.map(cell => empty(cell) ? rest[`idle_${group.split('_').at(-1)!}`]![0]! : cell)]));
-  held[`sword_${tier}`] = { sheet: await store(`held_sword_${tier}`, { ...whole, ...rest }) };
-  if (tier === 'stone') continue;
-  held[`bow_${tier}`] = { sheet: await store(`held_bow_${tier}`, { ...await sheet(tier === 'wooden' ? 'tool_cf_wooden_bow_action' : `tool_${tier}_bow`), ...carry.bow(`icon_weapon_${tier}_bow`) }) };
+  const swing = await sheet(tier === 'iron' ? 'tool_cf_iron_sword_action' : `tool_${tier}_sword`), whole = await carried(`sword_${tier}`, swing);
+  // The shipped sword vanishes in the last frame of a swing. Here it stays in the hand.
+  for (const [group, cells] of Object.entries(swing)) whole[group] = cells.map(cell => empty(cell) ? whole[`idle_one_${group.split('_').at(-1)!}`]![0]! : cell);
+  held[`sword_${tier}`] = { carry: carry.designs[`sword_${tier}`], sheet: await store(`held_sword_${tier}`, whole) };
+  if (tier !== 'stone') held[`bow_${tier}`] = { carry: carry.designs[`bow_${tier}`], sheet: await store(`held_bow_${tier}`, await carried(`bow_${tier}`, {})) };
 }
-/** An apple in the hand: its icon at half size, so the icon's own pixels are the 2x picture. The only food that is shown. */
-{
-  const icon = await json<{ sourcePalette: Record<string, string>; frames: Record<string, string[][]> }>(fileURLToPath(new URL('packages/assets/ui/icon_item_apple.sprite.json', workspaceRoot)));
-  const rows = Object.values(icon.frames)[0]![0]!;
-  const pixels = Uint32Array.from(rows.flatMap(row => [...row]).map(key => icon.sourcePalette[key]), colour => {
-    if (colour === undefined || /^#.{6}(?!ff).{2}$/i.test(colour)) return 0;
-    const value = Number.parseInt(colour.slice(1, 7), 16); return (0xff000000 | (value & 255) << 16 | (value & 0xff00) | value >>> 16) >>> 0;
-  });
-  held['apple'] = { sheet: await store('held_apple', handApple(pixels, rows.length)) };
+/** At work a design keeps its own drawings; at rest, in the hand and in a cast it is drawn by its class. */
+async function carried(design: string, drawn: Groups): Promise<Groups> {
+  if (carry.designs[design] === undefined) throw new Error(`${design} has no carry class`);
+  return { ...Object.fromEntries(Object.entries(drawn).filter(([group]) => /^(swing|water|fish)_/.test(group))), ...await sheet(`carry_${design}`) };
 }
-function handApple(pixels: Uint32Array, side: number): Groups {
-  const at = { down: [31, 34], right: [39, 34], up: [31, 31] } as const, groups: Groups = {};
-  for (const [motion, count] of [['hold_idle', 1], ['hold_walk', 5]] as const) for (const [face, [x, y]] of Object.entries(at)) {
-    const rgba = new Uint32Array(128 * 128), left = x * 2 - side / 2, top = y * 2 - side + 6;
-    for (let row = 0; row < side; row += 1) for (let column = 0; column < side; column += 1) {
-      const colour = pixels[row * side + column]!; if (colour >>> 24 === SHADOWLESS) rgba[(top + row) * 128 + left + column] = colour;
-    }
-    groups[`${motion}_${face}`] = Array.from({ length: count }, () => ({ width: 128, height: 128, rgba }));
-  }
-  return groups;
-}
+for (const strap of ['strap', 'strap_bow']) await store(strap, await worn(`carry_${strap}`), 'clothes');
+const hands = Object.fromEntries(Object.entries(carry.hand).filter(([group]) => bare[group] !== undefined));
 await writeFile(join(target, 'colours.json'), `${JSON.stringify(colours)}\n`);
-await writeFile(join(target, 'catalogue.json'), `${JSON.stringify({ schemaVersion: 1, pieces, held, quivers, hair, beards, starters, layouts: tables.frameLists, maps: tables.maps.map(map => map.join(' ')), sheets })}\n`);
+await writeFile(join(target, 'catalogue.json'), `${JSON.stringify({ schemaVersion: 2, pieces, held, carries: carry.classes, hands, quivers, hair, beards, starters, layouts: tables.frameLists, maps: tables.maps.map(map => map.join(' ')), sheets })}\n`);
 console.log(`Imported ${Object.keys(sheets).length} wardrobe sheets, ${(written / 1024 / 1024).toFixed(1)} MB.`);

@@ -9,13 +9,13 @@ describe('powered machine windows', () => {
   it('asks for a shaft only where no machine is on it', () => {
     const facts = UI_LAB_WORKS.wheel.idle(), users = (list: NonNullable<typeof facts.view.power>['users']) => uiPoweredMachineModel({ ...facts, view: { ...facts.view, power: { ...facts.view.power!, users: list } } }).status.text;
     expect(users([])).toBe('Lead a shaft to a machine.');
-    expect(users([{ id: 2, kind: 'mill', name: 'Mill', need: 2 }])).toBe('The machines on it have nothing to do.');
+    expect(users([{ id: 2, kind: 'mill', name: 'Mill', need: 8 }])).toBe('The machines on it have nothing to do.');
   });
   it('shows the numbers of the simulation, not made-up ones', () => {
     const facts = UI_LAB_WORKS.sawmill.working(), { view } = facts, model = uiPoweredMachineModel(facts);
     expect(view.state).toBe('working'); expect(model.running).toBe(true);
     expect(model.cards[0]!.parts[0]).toMatchObject({ kind: 'supply', value: `${view.power!.has} of ${view.power!.need}`, share: 1 });
-    expect(view.power).toMatchObject({ need: 2, gives: 8 });
+    expect(view.power).toMatchObject({ need: 8, gives: 32 });
     expect(model.cards[1]!.parts).toContainEqual({ kind: 'chart', values: view.production.parts });
     expect(model.inputs[0]).toMatchObject({ itemKind: 'wood', words: 'from Hopper', link: 'belt', need: 1 });
     expect(model.goesTo).toEqual([{ words: 'to Bin' }]);
@@ -31,7 +31,7 @@ describe('powered machine windows', () => {
   it('asks for coal where the boiler has none, and says what the engine has left', () => {
     expect(uiPoweredMachineModel(UI_LAB_WORKS.boiler['out-of-coal']()).status).toMatchObject({ title: 'Out of coal', action: { id: 'fuel' } });
     const { view, ...facts } = UI_LAB_WORKS.engine.working(), model = uiPoweredMachineModel({ ...facts, view });
-    expect(view.power).toMatchObject({ need: 0, gives: 8, others: 2 }); expect(model.status.time).toBe('2 of 8');
+    expect(view.power).toMatchObject({ need: 0, gives: 32, others: 8 }); expect(model.status.time).toBe('8 of 32');
   });
   it('blames the shaft only when the shaft is at fault', () => {
     for (const sample of ['out-of-wood', 'full', 'off'] as const) expect(uiPoweredMachineModel(UI_LAB_WORKS.sawmill[sample]()).cards[0]!.parts[0], sample).not.toHaveProperty('short');
@@ -80,6 +80,10 @@ describe('windows of what carries, keeps and is turned by hand', () => {
     expect(uiPoweredCommand('put', { ...facts, mayLoad: () => false }, { itemKind: 'wood', quantity: 1 })).toBeNull();
     expect(uiPoweredCommand('put', first(sawmill), { itemKind: 'wood', quantity: 1 })).toBeNull();
   });
+  it('says that a shaft carries too much, while it still turns', () => {
+    const facts = UI_LAB_WORKS.shaft.turning(), model = uiPoweredMachineModel({ ...facts, view: { ...facts.view, state: 'overloaded', power: { ...facts.view.power!, has: 3 } } });
+    expect(model).toMatchObject({ running: true, status: { state: 'trouble', text: 'It carries 3, and the machines behind it need more.' } });
+  });
   it('says what turns a shaft and what comes along a belt, not that a wheel in a dry place has water', () => {
     expect(uiPoweredMachineModel(first(belt)).inputs[0]).toMatchObject({ words: 'sends goods' });
     for (const facts of Object.values(wheel)) { const { view } = facts(); expect(uiPoweredMachineModel(facts()).inputs[0]).toMatchObject({ words: view.state === 'no_water' ? 'none behind it' : 'runs behind it' }); }
@@ -100,6 +104,8 @@ describe('windows of what carries, keeps and is turned by hand', () => {
     expect(uiFreightCommand('put', facts, { itemKind: 'sword', quantity: 1 })).toBeNull();
     expect(uiFreightCommand('take', facts, facts.cargo[0])).toMatchObject({ op: 'unload', stack: { quantity: 90 } });
     for (const action of ['take', 'port:4']) expect(uiFreightCommand(action, { ...facts, standing: false }, facts.cargo[0]), action).toBeNull();
+    const cliff = uiFreightModel({ ...facts, near: false, across: true, beside: [{ id: 6, name: 'Loader', flow: 'load', stack: null, across: true }] });
+    expect(cliff.status.text).toBe('It stands at another height. Go down or up to it.'); expect(cliff.cards[1]!.parts).toEqual([{ kind: 'pair', name: 'Loader', value: 'across the cliff' }]); expect(cliff.controls.right[0]!.disabled).toBe(true);
     expect(uiFreightCommand('take', { ...facts, near: false }, facts.cargo[0])).toBeNull(); expect(uiFreightModel(facts).controls.right.map(({ disabled }) => disabled)).toEqual([false, true]);
   });
 });

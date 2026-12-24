@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, type TimingProjection } from '@orchard/sim';
-import { timingFuelLabel, timingLabels, drawTimingPane } from './timing.js';
+import { timingFuelLabel, timingLabels, drawTimingPane, withoutTimeLeft } from './timing.js';
 import * as pixel from '../../pixel-ui.js';
 import * as skin from '../../skin.js';
 import * as storage from '../../storage-frame.js';
@@ -15,6 +15,17 @@ describe('kit timing presentation', () => {
     expect(timingFuelLabel({ ...base, fuel: { leftTicks: 2_600, burning: true } })).toBe('Burns 2:10 more');
     expect(timingFuelLabel({ ...base, fuel: { leftTicks: 2_600, burning: false } })).toBe('Embers, 2:10 left');
     expect(timingFuelLabel({ ...base, fuel: { leftTicks: 0, burning: false } })).toBe('Nothing is burning');
+  });
+
+  it('leaves the words and the bar to somebody without a watch or a clock, and takes the minutes away', () => {
+    const blind = withoutTimeLeft({ ...timing, fuel: { leftTicks: 2_600, burning: true } });
+    expect(timingLabels(blind)).toEqual({ status: 'In progress', time: '' });
+    expect(blind.progress).toBe(timing.progress);
+    expect(timingFuelLabel(blind)).toBe('Burning');
+    expect(timingFuelLabel(withoutTimeLeft({ ...timing, fuel: { leftTicks: 2_600, burning: false } }))).toBe('Embers');
+    expect(timingFuelLabel(withoutTimeLeft({ ...timing, fuel: { leftTicks: 0, burning: false } }))).toBe('Nothing is burning');
+    expect(timingLabels(withoutTimeLeft({ ...timing, status: 'ready', reason: 'harvest' })).status).toBe('Ready to harvest');
+    expect(timingLabels(withoutTimeLeft({ ...timing, reason: 'active-growth', confidence: 'estimated' }))).toEqual({ status: 'Growing', time: '' });
   });
 
   it('formats only when displayed precision changes and labels estimates', () => {

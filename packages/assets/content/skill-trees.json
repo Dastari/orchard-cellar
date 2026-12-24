@@ -513,7 +513,7 @@
         "iconAsset": "icon_skill_cliff_climber",
         "track": "explorer",
         "name": "Cliff Climber",
-        "description": "Scale one cliff level per rank, up to three.",
+        "description": "Push against a wall to climb it: one step of height per rank, up to three.",
         "position": [
           -246,
           30
@@ -1998,7 +1998,7 @@
         "iconAsset": "icon_skill_ind_eye",
         "track": "industry",
         "name": "Workshop Eye",
-        "description": "See the speed, the queue and the idle time of a workshop machine without opening it, and the time left on a furnace, press or barrel nearby.",
+        "description": "See the speed, the queue and the idle time of a workshop machine without opening it, and how a furnace, press or barrel nearby is doing.",
         "position": [
           210,
           -63

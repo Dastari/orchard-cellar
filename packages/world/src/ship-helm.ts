@@ -37,6 +37,9 @@ export function mannedHelm(db: HelmDb, boat: Boat | null, rider: Identity): Ship
   return row?.pilot?.isEqual(rider) === true ? row : null;
 }
 
+/** What a pilot orders who looks far away through a spyglass: the sails stay as they are, and the ship goes straight on. */
+export const keepCourse = (row: Pick<ShipHelmRow, 'throttle'> | null, ship: Ship): HelmOrder => ({ throttle: row?.throttle ?? ship.neutral, steer: 0, pole: 0, anchor: 0 });
+
 export type HelmAnswer = 'taken' | 'heard' | 'not_aboard';
 /** An order from the client. The first one takes the helm. One that arrives twice only says that somebody is still there. */
 export function orderHelm(db: HelmDb, boat: Boat | null, pilot: Identity, ship: Ship, berth: ShipBerth, sequence: number, order: HelmOrder,

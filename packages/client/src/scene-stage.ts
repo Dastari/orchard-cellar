@@ -1,7 +1,7 @@
 import type { CelestialLighting } from '@orchard/engine/celestial-lighting';
 import type { RgbColor } from '@orchard/engine/lighting';
 import { TRAVEL } from '@orchard/sim/travel';
-import { questOwnNpcId, questWalkFacing, type QuestSceneFigure, type QuestSceneShown } from '@orchard/sim/quest-engine';
+import { questOwnNpcId, questSceneLook, questWalkFacing, type QuestSceneCalled, type QuestSceneFigure, type QuestSceneLook, type QuestSceneShown } from '@orchard/sim/quest-engine';
 import type { NpcQuestTalk } from '@orchard/ui';
 import type { OwnSceneRecord } from '@orchard/world-bindings/types';
 import type { OwnRow } from './gameplay-own-shown.js';
@@ -21,7 +21,9 @@ export interface SceneHost {
   /** Somebody comes out of a door of light, or goes in. */
   shift(what: Omit<TravelShift, 'draw'>, row: OwnRow): void;
   sound(name: string): void;
-  /** Tells the world that this screen shows the game, so a scene that was broken off can go on. */ look(): void;
+  /** Tells the world that this screen shows the game, so a scene that was called can go on. */ look(): void;
+  /** Whether the pictures of all these are here. It fetches those that are not. */ ready(looks: readonly QuestSceneLook[]): boolean;
+  /** The time to answer has run out before the eyes of the player. */ silence(step: number): void;
   /** Takes the time limit off a question. */ takeTime(step: number): void;
   /** Whether this player wants to answer without a time limit. */ unhurried(): boolean;
 }
@@ -41,8 +43,14 @@ const SHUTTING_TICKS = TRAVEL.doorTicks + 16;
 const DOOR_LIFE = 2_400, DOOR_WARNING = 400;
 /** The game shows for this long before the world hears of it: a loading screen can come back after the first picture. */
 const SETTLED_TICKS = 20;
+/** An answer that says nothing. Written answers have no colon in their name. */
+export const SAY_NOTHING = 'scene:silence';
+/** The line of the time left turns red now. */
+const HURRY_TICKS = 60;
 /** How long the world may take to go on before it is told again that somebody is looking. */
 const LOOK_AGAIN_TICKS = 40;
+/** Somebody whose pictures never come still gets to see the scene after this. */
+const LONGEST_WAIT_TICKS = 100;
 /** Doors of the game are counted by their tile, so these begin after the last tile there is. */
 const DOOR_IDS = 2 ** 24;
 
@@ -54,6 +62,9 @@ export class SceneStage {
   private readonly coming: OwnSceneRecord[] = [];
   private readonly doorsById = new Map<string, Door>();
   private light = FULL; private tick = 0; private shows = 0; private looked = -LOOK_AGAIN_TICKS;
+  /** What the world has told last, since when, and the pictures of it that are still missing. */
+  private told: string | undefined; private toldAt = 0; private called = false; private missing: readonly QuestSceneLook[] = [];
+  /** The question that the player wanted to close, and when the world was told of silence. */ private closed = 0; private timed = -LOOK_AGAIN_TICKS;
   /** Who stands there now, drawn like everybody else that only this player sees. */ rows: readonly OwnRow[] = [];
   constructor(private readonly host: SceneHost) {}
 
@@ -61,21 +72,31 @@ export class SceneStage {
   /** How bright the world is for this player, from 0 to 1. */
   get brightness(): number { return this.light / FULL; }
 
-  update(row: OwnSceneRecord | null, { tick, spaceId, calm }: SceneInput): void {
-    const passed = Math.max(0, tick - this.tick); this.tick = tick;
+  update(told: OwnSceneRecord | null, { tick, spaceId, calm }: SceneInput): void {
+    const row = told?.spaceId === spaceId ? told : null, passed = Math.max(0, tick - this.tick); this.tick = tick;
     // Only pictures of the game come here, none of a loading screen, so a scene never goes on behind one.
     if (passed > SETTLED_TICKS / 2) this.shows = tick;
-    if (row?.shown === '' && row.spaceId === spaceId && tick - this.shows >= SETTLED_TICKS && Math.abs(tick - this.looked) >= LOOK_AGAIN_TICKS) { this.looked = tick; this.host.look(); }
-    if (row === null || row.shown === '' || row.spaceId !== spaceId) { this.step = null; this.coming.length = 0; this.doorsById.clear(); this.rows = []; }
+    if (row?.shown !== this.told) this.hear(row);
+    if (this.missing.length > 0 && this.host.ready(this.missing)) this.missing = [];
+    const drawn = this.missing.length === 0 || tick - Math.max(this.toldAt, this.shows) >= LONGEST_WAIT_TICKS;
+    if (this.called && drawn && tick - this.shows >= SETTLED_TICKS && Math.abs(tick - this.looked) >= LOOK_AGAIN_TICKS) { this.looked = tick; this.host.look(); }
+    if (row === null || this.called) { this.step = null; this.coming.length = 0; this.doorsById.clear(); this.rows = []; }
     else {
       const last = this.coming.at(-1) ?? this.step?.row;
       if (last === undefined || last.step !== row.step || last.stepTick !== row.stepTick) this.coming.push(row);
       // Pictures run a little behind the world. Nobody jumps the last bit of a walk because the next step has begun there.
       while (this.coming.length > 0 && (this.step === null || tick >= Number(this.coming[0]!.stepTick))) this.begin(this.coming.shift()!);
       this.rows = this.step!.figures.flatMap((figure) => this.stand(figure));
+      // The time can be taken off a question while it stands there.
+      if (this.step!.row !== row && this.step!.row.step === row.step && this.step!.row.stepTick === row.stepTick) this.step = { ...this.step!, row };
+      this.keepTime();
     }
     const target = this.step === null ? FULL : this.lightOf(this.step), most = passed * (calm ? CALM_LIGHT_STEP : LIGHT_STEP);
     this.light += Math.max(-most, Math.min(most, target - this.light));
+  }
+  private hear(row: OwnSceneRecord | null): void {
+    const what = row === null ? undefined : JSON.parse(row.shown) as QuestSceneShown | QuestSceneCalled;
+    this.told = row?.shown; this.toldAt = this.tick; this.missing = what?.soon ?? []; this.called = what !== undefined && !('ticks' in what);
   }
   private lightOf({ shown, begins, ends }: Step): number {
     const to = shown.does.findLast((move) => move.kind === 'light');
@@ -95,8 +116,7 @@ export class SceneStage {
     const gone = new Set(shown.does.flatMap((move) => move.kind === 'hide' ? [move.who] : [])), figures: Figure[] = [];
     for (const figure of shown.figures) if (gone.has(figure.entry.id)) this.pass(rowOf(row.spaceId, figure), figure, begins, false); else figures.push(this.figure(row, shown, figure, begins, begins));
     for (const figure of shown.coming) figures.push(this.figure(row, shown, figure, begins, this.pass(rowOf(row.spaceId, figure), figure, begins, true) ? begins + TRAVEL.doorTicks : begins));
-    this.step = { row, shown, begins, ends, figures };
-    if (shown.ask !== undefined && row.dueTick !== undefined && this.host.unhurried()) this.host.takeTime(row.step);
+    this.step = { row, shown, begins, ends, figures }; this.closed = 0; this.timed = -LOOK_AGAIN_TICKS;
   }
   /** How somebody stands in this step. What a step changes at once is changed here. */
   private figure(row: OwnSceneRecord, shown: QuestSceneShown, figure: QuestSceneFigure, begins: number, comesAt: number): Figure {
@@ -144,18 +164,34 @@ export class SceneStage {
       return move.kind !== 'say' || row === undefined ? [] : [{ id: `scene:${step.row.stepTick}:${index}`, text: move.body, ...footOf(row) }];
     });
   }
+  /** Tells the world, until it has heard, that this question may wait, or that its time ran out before the player's eyes. */
+  private keepTime(): void {
+    const { row, shown } = this.step!, waits = this.host.unhurried();
+    if (shown.ask === undefined || row.dueTick === undefined || !waits && this.timeLeft() !== 0 || Math.abs(this.tick - this.timed) < LOOK_AGAIN_TICKS) return;
+    this.timed = this.tick;
+    if (waits) this.host.takeTime(row.step); else this.host.silence(row.step);
+  }
+  /** The ticks there are to answer the question that is open. None for a question that waits. */
+  private timeLeft(): number | undefined {
+    const { step } = this;
+    return step?.shown.ask === undefined || step.row.dueTick === undefined || this.host.unhurried() ? undefined : Math.max(0, step.ends - this.tick);
+  }
+  /** Closing the window is no answer, it could be a slip. To say nothing is offered then, and has to be chosen. */
+  close(): void { this.closed = this.step?.row.step ?? 0; }
   /** The question that is open now, as a talk with the one who asks. */
   question(): { readonly step: number; readonly npcId: bigint; readonly talk: NpcQuestTalk } | null {
     const { step } = this, ask = step?.shown.ask;
-    if (step === null || ask === undefined) return null;
+    const left = this.timeLeft();
+    if (step === null || ask === undefined || left === 0) return null;
     const npcId = npcIdOf(ask.who), speaker = step.figures.find(({ row }) => row.npcId === npcId)?.row.name ?? '';
-    return { step: step.row.step, npcId, talk: { nodeId: `scene:${step.row.step}`, menu: [], page: { speaker, body: ask.body, answers: ask.answers.map(({ id, label }) => ({ id, label, final: false })) } } };
+    return { step: step.row.step, npcId, talk: { nodeId: `scene:${step.row.step}`, menu: [], page: { speaker, body: ask.body, answers: [...ask.answers, ...(left === undefined || this.closed === step.row.step ? [{ id: SAY_NOTHING, label: 'Say nothing' }] : [])].map(({ id, label }) => ({ id, label, final: false })) },
+      ...(left === undefined ? {} : { time: { left: left / step.shown.ticks, hurry: left <= HURRY_TICKS } }) } };
   }
 }
 const footOf = ({ tileX, tileY }: { readonly tileX: number; readonly tileY: number }) => ({ x: tileX * 16 + 8, y: (tileY + 1) * 16 });
-function rowOf(spaceId: number, { entry, tileX, tileY, facing, lit, open }: QuestSceneFigure): OwnRow {
-  const look = entry.kind === 'person' ? entry.outfit : 'object' in entry.look ? { ...entry.look, ...(lit === undefined ? {} : { lit }), ...(open === undefined ? {} : { open }) } : entry.look;
-  return { npcId: npcIdOf(entry.id), kind: entry.kind, spaceId, tileX, tileY, facing, name: entry.name, line: undefined, look: JSON.stringify(look), answers: false, glint: false };
+function rowOf(spaceId: number, figure: QuestSceneFigure): OwnRow {
+  const { entry, tileX, tileY, facing } = figure;
+  return { npcId: npcIdOf(entry.id), kind: entry.kind, spaceId, tileX, tileY, facing, name: entry.name, line: undefined, look: JSON.stringify(questSceneLook(figure).look), answers: false, glint: false };
 }
 
 const dim = ({ r, g, b }: RgbColor, part: number): RgbColor => ({ r: r * part, g: g * part, b: b * part });

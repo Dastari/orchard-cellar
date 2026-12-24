@@ -1,3 +1,5 @@
+import { gameCanOpen } from './embedded-tools.js';
+import { everybody } from './people-session.js';
 import type { MapDocumentV3, MapObjectInstance, MapPoint, MapPrefabDocumentV2 } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource, type UiStudioStageName } from '@orchard/ui/studio';
 import { terrainProjectedDepthForElevation, WALK_SOLES, type TerrainArray, type WalkArea } from '@orchard/engine';
@@ -18,6 +20,7 @@ import { regionShelf, regionsPanel } from './regions-panel.js';
 import { isPaintJob, JOB_SAMPLES, MAP_JOB_KEYS, MAP_JOBS, PAINT_SHAPES, paintSet, paintSetsOf, STEPS_SAMPLE, type MapJob } from './sets.js';
 import { drawnThing, mapThings, THING_KINDS, type Thing, type ThingKind } from './things.js';
 import { ThingPage } from './thing-page.js';
+import { paintedLook } from './painted-look.js';
 
 export type MapPanel = 'layers' | 'publish' | 'before' | 'things' | 'sets' | null;
 /** The parts of the map in the words of the people who work on it. */
@@ -130,6 +133,18 @@ export class MapScreen {
     if (tile !== null && job === 'stairs') { const plan = session.stairsAt(tile); if (plan?.command) session.placeStairs(plan); else { session.news = { state: 'refused', title: 'No steps fit here', words: plan?.error === 'transition_path_length_mismatch' ? 'This cliff is too high for one flight. Put a ledge in between.' : plan?.error ? 'They need a straight cliff with flat ground above and below.' : 'There is no cliff here.' }; this.app.refresh(); } return true; }
     if (tile !== null && (job === 'things' || job === 'walls') && session.thing) { this.#rowStart = tile; session.hover = tile; return true; }
     const near = session.places.length > 0 || session.survey ? this.#pinAt(point) : -1; if (near >= 0) { session.chosenPlace = near; this.app.refresh(); return true; }
+    if (this.app.game && tile && job === 'look' && gameCanOpen(this.app, '/author/npcs')) {
+      const npc = session.standing(session.controller.liveMarkers()).find(marker => marker.entityKind === 'npc'
+        && marker.tileX === tile.tileX && marker.tileY === tile.tileY);
+      const draft = npc && this.app.people.session;
+      const person = npc && draft && everybody(draft).find(entry => entry.id === npc.definitionId || entry.runtimeId === npc.id);
+      if (person) {
+        this.#touches.clear();
+        this.app.people.show(person.id, 'looks');
+        this.app.go('people');
+        return true;
+      }
+    }
     const thing = tile === null || job === 'compare' || job === 'check' ? null : session.thingUnder(tile);
     if (thing) { this.selected = thing.id; this.#moving = { id: thing.id, start: point, went: false }; this.app.refresh(); return true; }
     if (this.selected !== null) { this.selected = null; this.app.refresh(); } this.#pan = { point, camera: { ...this.view } }; return true;
@@ -230,7 +245,7 @@ export class MapScreen {
   }
   #renderLive(context: CanvasRenderingContext2D, bounds: UiRect): void {
     const { session, app } = this, published = this.goLive.beside?.document ?? session.model.publishedDocument(); if (!published || !app.art || this.curtain === null) return;
-    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
+    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.showPainted(paintedLook(1)); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
     const side = this.#liveSide!, at = this.curtain * bounds.width; if (!side.renderer.inspectionTerrain(side.model.terrainIdentity())) { app.root.invalidate(); return; } clipPaintSide(context, { ...bounds, width: at }, () => { side.renderer.draw(context, side.model, session.controller, this.grid, app.art!); }); drawPaintCurtain(context, bounds, bounds.x + at);
   }
   /** The real map as a still picture, for the start page and lists. */

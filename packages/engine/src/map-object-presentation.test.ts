@@ -352,6 +352,20 @@ describe('map object presentation', () => {
     await expect(goldenJson({ ...output, lights })).toMatchFileSnapshot('./map-object-presentation.golden.json');
   });
 
+  it('covers whoever stands in a bush, without an opening to look through', async () => {
+    const base = fixtureDocument(), state = { kind: 'state', name: 'base' } as const;
+    const items = async (front: string, back: string) => {
+      const bush = prefab('tree', { placements: [placement('back', back, state), placement('front', front, state)] });
+      const records = { ...base, prefabs: [bush], objects: [base.objects[0]!] }, found: WorldDepthItem[] = [];
+      await preloadMapObjectAssets(records);
+      enqueueMapObjects(records, { context: recordingContext(), cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, visible: () => true, enqueue: (_x, _y, item) => found.push(item) });
+      return found;
+    };
+    // Every other standing thing opens where somebody is behind it.
+    expect((await items('prop_other_front', 'prop_other_back')).map(({ cover }) => cover !== undefined)).toEqual([true, true]);
+    expect((await items('prop_hide_bush_green_front', 'prop_hide_bush_green_back')).filter(({ cover }) => cover !== undefined)).toHaveLength(1);
+  });
+
   it('draws, lights and occludes plain records exactly as the live document adapter does', async () => {
     const document = fixtureDocument();
     const records = plainRecords(document);

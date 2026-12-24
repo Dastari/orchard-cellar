@@ -202,7 +202,7 @@ describe('Workshop world pass', () => {
   it('renders native icons, machines, tread animation and only snapshot cargo', async () => {
     const art = await loadWorkshopArt(machines, async (name) => native(name));
     const items = { wood: native('item_cf_wood') };
-    const canvas = createCanvas(288, 128),
+    const wide = (parts.length + 2) * 16, canvas = createCanvas(wide, 128),
       ctx = canvas.getContext('2d');
     const context = ctx as unknown as CanvasRenderingContext2D;
     const camera = { spaceId: 1, scale: 1, cameraX: 0, cameraY: 0 };
@@ -212,7 +212,7 @@ describe('Workshop world pass', () => {
     hopper.input = [{ kind: 'wood', count: 1 }];
     const works = step(step(snapshot(hopper, belt, machine('bin', 5, 6)).works, site), site);
     const render = (ms: number) => {
-      ctx.clearRect(0, 0, 288, 128);
+      ctx.clearRect(0, 0, wide, 128);
       parts.forEach((_, i) => {
         ctx.save();
         ctx.translate((i + 2) * 16, 0);

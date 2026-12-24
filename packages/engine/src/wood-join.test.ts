@@ -83,9 +83,15 @@ describe('lines of painted trees in few pieces', () => {
     expect(frame(land, [unknown]).items.length).toBeGreaterThan(2);
   });
 
-  it('keeps trees of two heights apart', () => {
-    const land = landOf([...trees, ...trees.map(piece => ({ ...piece, level: 1 }))]), single = frame(land, [], false).shown;
-    expect(frame(land, [])).toMatchObject({ items: { length: 2 }, shown: single });
+  it('keeps the order of trees of two heights where they cover each other, and leaves them together where they do not', () => {
+    // A tree on the hill stands one row further south on the map than it is drawn.
+    const above = trees.map(piece => ({ ...piece, level: 1 })), land = landOf([...trees, ...above]), single = frame(land, [], false);
+    let last: Frame | undefined;
+    for (let time = 0; time < 10; time += 1) { last = frame(land, []); expect(last.shown).toEqual(single.shown); }
+    expect(last!.made).toBe(0);
+    const beside = landOf([...trees.filter(({ x }) => x < 4).map(piece => ({ ...piece, w: 2 })), ...above.filter(({ x }) => x > 4)]);
+    frame(beside, []);
+    expect(frame(beside, []).items).toHaveLength(2);
   });
 
   it('does nothing on the graphics card', () => {

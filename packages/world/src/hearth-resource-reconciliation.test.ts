@@ -28,7 +28,7 @@ function fixture(patch: Record<string, unknown> = {}, placements: sim.MapResourc
   }, insert: (row: Row) => { writes.push(`insert:${row.id}`); rows.set(row.id, row); } },
   world_resource_mining_claim: { resourceId: { delete: (id: bigint) => { writes.push(`claim:${id}`); claims.delete(id); } } } } };
   const dependencies = { ...sim, TOPSIDE_SPACE_ID: 0, SenderError: Error,
-    contentRegistry: () => sim.bootstrapContentRegistry(),
+    contentRegistry: () => sim.bootstrapContentRegistry(), islandFarmPlots: () => [], farmPlotOver: () => null,
     // Static-world S3c: placements and the generated set both come from the dispatcher's runtime.
     liveIslandCollisionRuntime: () => ({ staticView: { resourcePlacements: placements }, generatedResources: () => [desired] }),
     liveIslandGeneratedResources: (_ctx: unknown, runtime: { generatedResources(): unknown[] }) => runtime.generatedResources(),

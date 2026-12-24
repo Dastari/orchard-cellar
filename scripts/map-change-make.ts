@@ -1,0 +1,59 @@
+/**
+ * What every small change of the ground needs that `willowharbour-village/publish.ts` publishes: it reads the map and the rows of the day, makes the
+ * change, and writes candidate-map.json, candidate-delta.json and way-back-map.json (the map as it was, for an undo) into the directory of the day.
+ * Offline: reads and writes files, talks to no server. The words are `<directory with live-state.json> --rows rows.json [--walkers-later]`.
+ * Refuses when the ground rules refuse the map or its undo, when the ground gets a new fault, when a tile people walk to today or a named one cannot
+ * be reached, and when anything of a player or a boat would be harmed.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { activeSurvivalLandmarks, applyMapDocumentDelta, bootstrapContentRows, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { boatFaultLine, boatReport } from './boat-ways.js';
+import { boatLine, boatsUnderMapChange, solidTiles } from './map-change-room.js';
+import { rowsUnderMapChange, type RowTables } from './map-change-rows.js';
+import { createIslandWalker } from './native-island-validation.js';
+
+type Tile = readonly [x: number, y: number];
+interface Box { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }
+export interface MapChange {
+  /** Where people walk, and where they arrive. */ readonly island: Box & { readonly arrival: { readonly tileX: number; readonly tileY: number } };
+  /** Where the ground is looked over for faults. */ readonly survey: Box;
+  readonly change: (map: MapDocumentV3, tables: RowTables) => MapDocumentV3;
+  /** Everybody must get here from the arrival, and back. */ readonly reaches: readonly Tile[];
+  /** Tiles that become the edge of a cliff, where nobody stands. */ readonly closes?: () => readonly Tile[];
+  /** New faults that begin like this are meant. */ readonly mayBe?: string;
+  readonly says: (base: MapDocumentV3, target: MapDocumentV3) => string;
+}
+const key = ([x, y]: Tile): string => `${x},${y}`;
+
+export function makeMapChange(words: readonly string[], { island: { minX, minY, maxX, maxY, arrival }, survey: box, change, reaches, closes, mayBe, says }: MapChange): void {
+  const directory = resolve(words[0] ?? ''), at = words.indexOf('--rows'); if (at < 0 || words[at + 1] === undefined) throw new Error('--rows is missing');
+  const state = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] | null };
+  const { tables } = JSON.parse(readFileSync(resolve(words[at + 1]!), 'utf8')) as { tables: RowTables };
+  const { registry, report } = buildContentRegistry([...state.contentRows ?? bootstrapContentRows()]); if (!report.valid) throw new Error('the live content is not valid');
+  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base, tables)), landmarks);
+  for (const [from, to, what] of [[base, target, 'map'], [target, base, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
+
+  const survey = (map: MapDocumentV3) => new Set(surveyMapDocument(map, box).flatMap(({ kind, detail, tiles }) => tiles.map(tile => `${kind} (${detail}) at ${tile.join(',')}`))), before = survey(base), after = survey(target);
+  const worse = [...after].filter(fault => !before.has(fault) && (mayBe === undefined || !fault.startsWith(mayBe)));
+  if (worse.length > 0) throw new Error(`the ground would have ${worse.length} new faults: ${worse.slice(0, 12).join('; ')}`);
+
+  /** Every tile a player walks to from the landing and back again. */
+  const reach = (map: MapDocumentV3) => {
+    const { walk } = createIslandWalker(map), seen = new Set([`${arrival.tileX},${arrival.tileY}`]), queue: [number, number][] = [[arrival.tileX, arrival.tileY]];
+    for (const [x, y] of queue) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) { const next = `${x + a},${y + b}`; if (seen.has(next) || x + a < minX || x + a > maxX || y + b < minY || y + b > maxY || !walk(x, y, a, b) || !walk(x + a, y + b, -a, -b)) continue; seen.add(next); queue.push([x + a, y + b]); }
+    return seen;
+  };
+  const walkedBefore = reach(base), walked = reach(target), solid = solidTiles(target), closed = new Set((closes?.() ?? []).map(key)), far = reaches.filter(tile => !walked.has(key(tile))); if (far.length > 0) throw new Error(`nobody can walk to ${far.map(key).join(' and ')}`);
+  const cut = [...walkedBefore].filter(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return !walked.has(tile) && !solid(x, y) && !closed.has(tile); }); if (cut.length > 0) throw new Error(`${cut.length} open tiles can no longer be reached, such as ${cut.slice(0, 40).join('; ')}`);
+
+  const lost = rowsUnderMapChange(base, target, tables, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.filter(({ fate, table }) => fate !== 'stays' && !(words.includes('--walkers-later') && (table === 'player_position' || table === 'world_npc')));
+  if (lost.length > 0) throw new Error(`${lost.length} rows of the world need a decision first. The first: ${lost.slice(0, 8).map(one => `${one.label} ${one.what} at ${one.tileX},${one.tileY} (${one.because})`).join('; ')}`);
+  const boats = boatsUnderMapChange(base, target)(tables); if (boats.length > 0) throw new Error(`${boats.length} boats need a decision first: ${boats.map(boatLine).join('; ')}`);
+  const shut = (map: MapDocumentV3) => new Set(boatReport(map).faults.map(boatFaultLine)), shutBefore = shut(base), shutNow = [...shut(target)].filter(line => !shutBefore.has(line)); if (shutNow.length > 0) throw new Error(`boats lose their way to the sea: ${shutNow.slice(0, 8).join('; ')}`);
+
+  const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parseMapDocumentV3(applyMapDocumentDelta(base, delta), landmarks)) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
+  for (const [file, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['way-back-map.json', base]] as const) writeFileSync(join(directory, file), JSON.stringify(value));
+  console.log([`revision ${state.mapRow.revision} (${state.mapRow.contentHash}) -> ${mapDocumentSemanticHash(target)}`, says(base, target),
+    `faults of the ground around it before: ${before.size}, after: ${after.size}; tiles people can walk on before: ${walkedBefore.size}, after: ${walked.size}`].join('\n'));
+}

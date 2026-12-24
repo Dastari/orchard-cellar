@@ -32,6 +32,25 @@ export function buildTile(id: string, title: string, price: readonly Stack[], av
   };
 }
 
+/** What one more piece of the way costs, for a part that stands in two places. */
+function byLength(kind: string, machines: MachineCatalogue) {
+  const span = machines.machines.get(kind)?.span;
+  if (!span?.cost.length) return '';
+  const { kind: between, tiles } = span, [piece, unit] = between === 'cliff' ? ['step', 'height'] : ['tile', between === 'trestle' ? 'water' : 'way'];
+  return ` · And ${stock(span.cost)} for ${tiles === 1 ? `each ${piece}` : `every ${tiles} ${piece}s`} of ${unit}`;
+}
+/** What to do next with a part that stands in two places, or how long it gets. */
+function spanWords(controller: Workshop, part: string, machines: MachineCatalogue, lacks: string, available: Carried | undefined): string {
+  const { ghost, halfway, span } = controller, trestle = span?.kind === 'trestle', title = name(part, machines);
+  if (span?.kind === 'cliff') return ghost?.plan.drop
+    ? [title, `${ghost.plan.drop} of ${span.reach} steps high`, stock(ghost.cost), available ? missing(ghost.cost, available) : ''].filter(Boolean).join(' · ')
+    : [title, 'Choose the edge of a cliff, or the ground below it', lacks].filter(Boolean).join(' · ');
+  if (!halfway) return [title, trestle ? 'Choose a tile beside the water' : 'Choose where the first wheel stands', lacks].filter(Boolean).join(' · ');
+  if (!ghost?.plan.end) return `${title} · ${trestle ? 'Now choose the water, or the other bank' : 'Now choose where the other wheel stands'}, up to ${span?.reach} tiles`;
+  const { tileX, tileY, end } = ghost.plan, tiles = trestle ? ghost.tiles.length - 2 : Math.ceil(Math.hypot(end[0] - tileX, end[1] - tileY));
+  return [`${tiles} of ${span?.reach} tiles`, stock(ghost.cost), ghost.error === 'materials' && available ? missing(ghost.cost, available) : ghost.reason].filter(Boolean).join(' · ');
+}
+
 /** For somebody who can add to a workshop but take nothing out. */
 export const VISITOR_NOTE = 'What you put in stays in this workshop.';
 
@@ -39,6 +58,8 @@ export const WORKSHOP_MENU = { inspect: 'inspect', rotate: 'rotate', staff: 'sta
 export interface WorkshopMenuFacts {
   readonly title: string;
   readonly art: WorkshopArt | undefined;
+  /** Whether the land here has a cliff. Without one, parts that stand at a cliff are not in the list. */
+  readonly cliffs: boolean;
   /** What the button to the people of the workshop says, where there is one. */
   readonly staff?: string | undefined;
   /** What went wrong. */
@@ -48,10 +69,13 @@ export interface WorkshopMenuFacts {
 export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): GameDockModel {
   const { available, site: { machines } } = controller.read(), { part, ghost } = controller, { art } = facts;
   const facing = label(ghost?.plan.direction ?? controller.direction), warning = ghost?.reason ?? null;
-  const words = ghost?.pieces
+  const lacks = part && available ? missing(cost(part, machines), available) : '';
+  const words = part && controller.span && (controller.halfway || !warning || ghost?.error === 'materials')
+    ? spanWords(controller, part, machines, lacks, available)
+    : ghost?.pieces
     ? [ghost.pieces.length + ' belts', stock(ghost.cost), warning].filter(Boolean).join(' · ')
     : warning ?? (part
-      ? [name(part, machines), facing, available ? missing(cost(part, machines), available) : ''].filter(Boolean).join(' · ')
+      ? [name(part, machines), facing, lacks].filter(Boolean).join(' · ')
       : 'Choose a part to build, or select a machine to open it.');
   return {
     title: facts.title,
@@ -59,17 +83,20 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
       ...(facts.staff === undefined ? [] : [{ kind: 'buttons' as const, buttons: [{ id: WORKSHOP_MENU.staff, label: facts.staff, tone: 'warning' as const }] }]),
       { kind: 'buttons', buttons: [
         { id: WORKSHOP_MENU.inspect, label: 'Inspect', icon: 'search', selected: !part },
-        { id: WORKSHOP_MENU.rotate, label: 'Rotate', icon: 'turn', disabled: !part },
+        { id: WORKSHOP_MENU.rotate, label: 'Rotate', icon: 'turn', disabled: !part || (controller.span !== undefined && controller.span.kind !== 'cliff') },
       ] },
       { kind: 'text', text: words, tone: warning ? 'warn' : 'muted' },
       ...(facts.message ? [{ kind: 'text' as const, text: facts.message, tone: 'warn' as const }] : []),
     ],
-    body: [{ kind: 'tiles', tiles: machines.offered.map(({ kind, definition }) => buildTile(WORKSHOP_MENU.part + kind, definition.displayName,
+    body: [{ kind: 'tiles', tiles: machines.offered.filter(({ span }) => facts.cliffs || span?.kind !== 'cliff').map(({ kind, definition }) => {
+      const tile = buildTile(WORKSHOP_MENU.part + kind, definition.displayName,
       cost(kind, machines), available, kind === part, art && ((context, { x, y }) => {
         context.save();
         context.translate(x, y);
         drawWorkshopIcon(context, art, machines, kind);
         context.restore();
-      }))) }],
+      }));
+      return { ...tile, words: tile.words + byLength(kind, machines) };
+    }) }],
   };
 }

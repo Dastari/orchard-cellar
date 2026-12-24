@@ -6,7 +6,7 @@ import { cartRoadFaults, cartTiles } from './willowharbour-village/cart-road.js'
 import { buildHero, type HeroArt, type HeroFacts } from './willowharbour-village/heroes.js';
 
 /** The hero places in the order in which they go live. A new place belongs here. */
-const PLACES = ['green', 'harbour', 'basin', 'cart'] as const;
+const PLACES = ['green', 'harbour', 'basin', 'cart', 'works'] as const;
 const factsOf = (place: string) => JSON.parse(readFileSync(new URL(`./willowharbour-village/heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts;
 /** Some prefabs stand only in the world's map: older pieces, whose name is in their id. Whatever has feet by now is solid. */
 function older(id: string): MapPrefabDocumentV2 {

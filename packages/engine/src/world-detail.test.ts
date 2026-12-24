@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deriveArtDetail, registerArtDetail } from '@orchard/ui';
-import { copyArt, denseSource, installCanvasDetail, markCanvasDensity, removeCanvasDetail, withNativeArt, worldDetailScale } from './world-detail.js';
+import { copyArt, denseSource, installCanvasDetail, markCanvasDensity, removeCanvasDetail, watchWorldArt, withNativeArt, withRedrawnArt, worldDetailScale } from './world-detail.js';
 import { CanvasWorldPassBackend } from './world-pass-canvas.js';
 
 interface Drawn { readonly image: unknown; readonly at: readonly number[] }
@@ -97,6 +97,24 @@ describe('redrawn art in a Canvas world pass', () => {
     const { context } = surface(), own = vi.fn(); context.drawImage = own;
     installCanvasDetail(context, 2); expect(context.drawImage).not.toBe(own);
     removeCanvasDetail(context); expect(context.drawImage).toBe(own);
+  });
+  it('shows the redrawn art from afar too where that was asked for, averaged, and forgets it again', async () => {
+    const native = picture(), dense = await redrawn(native), { context, drawn } = surface();
+    expect(withRedrawnArt(context, .5, () => {
+      expect(withRedrawnArt(context, .5, () => undefined)).toBe(false); // one within another does not end it
+      context.drawImage(native, 0, 0, 16, 16, 0, 0, 8, 8); expect(worldDetailScale(context)).toBeGreaterThan(1);
+    })).toBe(false);
+    expect(drawn.at(-1)).toEqual({ image: dense, at: [0, 0, 32, 32, 0, 0, 8, 8] });
+    const late = picture(); registerArtDetail(late, { 2: [{ y: 0, height: 64, bytes: 1, load: () => new Promise(() => undefined) }] });
+    expect(withRedrawnArt(context, 2, () => { context.drawImage(late, 0, 0, 16, 16, 0, 0, 32, 32); })).toBe(true);
+    context.drawImage(native, 0, 0, 16, 16, 0, 0, 8, 8);
+    expect(drawn.at(-1)!.image).toBe(native); expect(worldDetailScale(context)).toBe(1);
+    installCanvasDetail(context, 2); context.drawImage(native, 0, 0, 16, 16, 0, 0, 8, 8); expect(drawn.at(-1)!.image).toBe(native);
+  });
+  it('tells a picture that is not drawn every frame when more art has come', async () => {
+    const native = picture(), arrived = vi.fn(), stop = watchWorldArt(arrived, vi.fn());
+    await redrawn(native); expect(arrived).toHaveBeenCalledTimes(1);
+    stop(); await redrawn(picture()); expect(arrived).toHaveBeenCalledTimes(1);
   });
   it('is switched by the pass: only a layout of two or more touches the context', () => {
     const created: ReturnType<typeof surface>[] = [];

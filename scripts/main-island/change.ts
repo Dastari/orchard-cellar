@@ -107,6 +107,13 @@ export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: F
   return { document: withTrees(map, ground, moved), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };
 }
 
+/** Any other change of the ground, with the wild trees that have to make room for it. */
+export function changeGround(map: MapDocumentV3, tables: RowTables, change: (plan: GroundPlan) => void): { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[] } {
+  const plan = new GroundPlan(map); change(plan);
+  const ground = plan.document(), moved = moveTrees(map, ground, plan, tables);
+  return { document: withTrees(map, ground, moved), plan, moved };
+}
+
 /** The shores of the two oases, a change of its own: it works on the mended island as well as on the old one. Whatever is not a wild tree stays where it
  * is, on dry ground or in the pool. The way back is the map as it was. */
 export function changeOases(map: MapDocumentV3, tables: RowTables, fixed: Fixed): MainIslandChange {

@@ -48,6 +48,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   homestead_upgrade: { purchasedBy: 'character' },
   homestead_guest: { guest: 'account', invitedBy: 'character' },
   homestead_deed_claim: { identity: 'account' },
+  farm_entry: { identity: 'character' },
   farm_parcel: { owner: 'account' },
   crop_patch: { owner: 'account' },
   world_crop: { owner: 'account' },
@@ -61,12 +62,17 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
     barrelSealedBy: 'character', cookStartedBy: 'character', processStartedBy: 'character',
   },
 
+  // All characters of a person sell to the same shops.
+  shop_hunger: { account: 'account' },
+  shop_spared: { account: 'account' },
+
   // The character.
   player_public: { identity: 'character' },
   character_profile: { identity: 'character' },
   player_appearance: { identity: 'character' },
   player_position: { identity: 'character' },
   player_input: { identity: 'character' },
+  player_cover: { identity: 'character' },
   player_jump_state: { identity: 'character' },
   player_combat_state: { identity: 'character' },
   player_seat: { identity: 'character' },
@@ -122,7 +128,9 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   travel_cast: { owner: 'character' },
   travel_passage: { owner: 'character' },
   travel_portal: { owner: 'character' },
+  spyglass_look: { identity: 'character' },
   spell_state: { owner: 'character' },
+  climbing_rope: { owner: 'character' },
   bow_charge: { identity: 'character' },
   fishing_cast: { identity: 'character' },
   rail_rider: { identity: 'character' },

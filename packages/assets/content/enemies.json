@@ -133,6 +133,11 @@
     "pattern": "dive",
     "rangeTiles": 3,
     "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 100,
+      "hearingPermille": 2000
+    },
     "speedPermille": 650,
     "behavior": {
       "engine": "orbit",
@@ -161,6 +166,12 @@
     "pattern": "bolt",
     "rangeTiles": 6,
     "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 12,
+      "sightDegrees": 60,
+      "hearingPermille": 1000
+    },
+    "strong": true,
     "speedPermille": 500,
     "behavior": {
       "engine": "kite",
@@ -191,6 +202,11 @@
     "pattern": "charge",
     "rangeTiles": 4,
     "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 8,
+      "sightDegrees": 100,
+      "hearingPermille": 1000
+    },
     "speedPermille": 650,
     "behavior": {
       "engine": "pursue",
@@ -217,6 +233,11 @@
     "pattern": "pulse",
     "rangeTiles": 1.25,
     "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 4,
+      "sightDegrees": 240,
+      "hearingPermille": 1000
+    },
     "speedPermille": 500,
     "behavior": {
       "engine": "pursue",
@@ -242,6 +263,11 @@
     "pattern": "burst",
     "rangeTiles": 1.5,
     "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 100,
+      "hearingPermille": 2000
+    },
     "speedPermille": 650,
     "behavior": {
       "engine": "pursue",

@@ -1,4 +1,6 @@
-import { compileMapDocument, type MapValidationIssue } from './map-compiler.js';
+import { createTileWalker, groundWithoutWayOut, mapArrivals } from './map-change.js';
+import { mapObjectCollisionObstacles } from './object-bounds.js';
+import { collisionMapForCompiledMapDocument, compileMapDocument, type MapValidationIssue } from './map-compiler.js';
 import { mapDocumentUsesSurvivalIslandBase } from './map-document.js';
 import { resolvedMapBiomeAt, terrainDocumentForMapV3, type MapDocumentV3 } from './map-document-v3.js';
 import type { ContentRegistry } from './content/registry.js';
@@ -20,7 +22,7 @@ import { terrainCliffTileSet } from './terrain-tilesets.js';
 export const TERRAIN_FAULT_KINDS = [
   'stair_off_straight_cliff', 'trail_off_its_ledge', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
   'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing', 'ground_on_cliff_rim', 'unseen_wall',
-  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill', 'wall_too_high',
+  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill', 'no_way_out', 'wall_too_high',
 ] as const;
 export type TerrainFaultKind = typeof TERRAIN_FAULT_KINDS[number];
 
@@ -74,6 +76,7 @@ const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSo
   coast_too_regular: { source: 'map', message: 'A coast drawn with a ruler: let it bend' },
   rock_off_its_ground: { source: 'map', message: 'A sea rock belongs in the water, every other rock on land' },
   hidden_by_hill: { source: 'map', message: 'A hill in front of it covers it, only its top may show' },
+  no_way_out: { source: 'map', message: 'Whoever climbs down here does not get out again: it needs a ramp, a trail or steps' },
   unseen_wall: { source: 'map', message: 'Open ground that nobody can walk on, with nothing to show for it' },
   wall_too_high: { source: 'map', message: `One sheer wall takes ${TERRAIN_WALL_STEPS.highest} steps at most; put a ledge in between` },
 };
@@ -300,10 +303,23 @@ function soughtOnMap(document: MapDocumentV3, transitions: readonly TerrainTrans
 
 /** `registry`: the content the map is played with. With it the survey also knows the ways into other places and the wild rocks. */
 export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBox, registry?: ContentRegistry): TerrainFault[] {
-  return surveyTerrain(surveyInputOf(document, registry), box);
+  const compiled = compileMapDocument(terrainDocumentForMapV3(document)), faults = surveyTerrain(surveyInputOf(document, compiled, registry), box);
+  // A way out may lie anywhere, so this is only asked of the whole map.
+  return registry === undefined || box !== undefined ? faults : [...faults, ...placesWithoutWayOut(document, compiled, registry)];
 }
-function surveyInputOf(document: MapDocumentV3, registry?: ContentRegistry): TerrainSurveyInput {
-  const compiled = compileMapDocument(terrainDocumentForMapV3(document));
+/** Ground that a painted forest closes. A trunk may take a tile beside its own, so its neighbours count; without any tree in sight the ground is shut for nothing. */
+function belowTrees({ cells }: MapDocumentV3, tileX: number, tileY: number): boolean {
+  if (cells[`${tileX},${tileY}`]?.collisionReason !== 'forest') return false;
+  return [[0, 0], ...AROUND].some(([dx, dy]) => cells[`${tileX + dx!},${tileY + dy!}`]?.parts?.some(({ slot, family }) => slot === 'forest' && family !== 'under') === true);
+}
+/** Down any wall one can climb, so every place below one needs a way up again. */
+function placesWithoutWayOut(document: MapDocumentV3, compiled: ReturnType<typeof compileMapDocument>, registry: ContentRegistry): TerrainFault[] {
+  const collision = collisionMapForCompiledMapDocument(compiled), walker = createTileWalker(collision, document.objects.flatMap(object => mapObjectCollisionObstacles(document, object)));
+  return groundWithoutWayOut(collision, walker, mapArrivals(registry, TOPSIDE_SPACE_ID)).filter(({ entered }) => entered)
+    .map(({ tiles, level }) => ({ kind: 'no_way_out', source: FACTS.no_way_out.source, detail: `level ${level}`, tileX: tiles[0]![0], tileY: tiles[0]![1], tiles }));
+}
+
+function surveyInputOf(document: MapDocumentV3, compiled: ReturnType<typeof compileMapDocument>, registry?: ContentRegistry): TerrainSurveyInput {
   const cliffs = compiled.tilesets?.tileSetFor(compiled.defaultCliffFamily) ?? terrainCliffTileSet(compiled.defaultCliffFamily);
   const falls = new Map(document.prefabs.filter(({ placements }) => placements.some(({ assetName }) => FALL_OBJECT.test(assetName))).map(({ id, placements }) => [id, placements[0]!]));
   const rocks = new Map(document.prefabs.flatMap(({ id, placements }) => { const name = placements[0]?.assetName ?? ''; return ROCK_OBJECT.test(name) ? [[id, SEA_ROCK_OBJECT.test(name)] as const] : []; }));
@@ -312,7 +328,7 @@ function surveyInputOf(document: MapDocumentV3, registry?: ContentRegistry): Ter
     width: document.width, height: document.height, transitions: compiled.transitions,
     biomeAt: (x, y) => resolvedMapBiomeAt(document, x, y),
     elevationAt: (x, y) => compiledMapElevationAt(compiled, x, y),
-    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1,
+    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1 && !belowTrees(document, x, y),
     rocks: document.objects.flatMap(({ prefabId, tileX, tileY, enabled }) => { const wet = rocks.get(prefabId); return !enabled || wet === undefined ? [] : [{ tileX, tileY, wet }]; }),
     fallObjectAt: (x, y) => crests.has(`${x},${y}`),
     sought: soughtOnMap(document, compiled.transitions, registry), rowsPerLevel: cliffs === null ? 0 : raisedTerrainProjectionRowsPerLevel(cliffs),
@@ -321,8 +337,8 @@ function surveyInputOf(document: MapDocumentV3, registry?: ContentRegistry): Ter
 
 /** The survey as warnings of Studio's map check, and its showpieces as a note. Stairs are left out: `validateMapDocument` already reports them. */
 export function terrainFaultIssues(document: MapDocumentV3, registry?: ContentRegistry): readonly MapValidationIssue[] {
-  const input = surveyInputOf(document, registry);
-  const faults = surveyTerrain(input).filter(({ kind }) => kind !== 'stair_off_straight_cliff').map((fault): MapValidationIssue => ({
+  const compiled = compileMapDocument(terrainDocumentForMapV3(document)), input = surveyInputOf(document, compiled, registry);
+  const faults = [...surveyTerrain(input), ...registry === undefined ? [] : placesWithoutWayOut(document, compiled, registry)].filter(({ kind }) => kind !== 'stair_off_straight_cliff').map((fault): MapValidationIssue => ({
     severity: 'warning', code: `terrain_${fault.kind}_${fault.detail.replaceAll(' ', '_')}`, tileX: fault.tileX, tileY: fault.tileY,
     message: `${fault.tileX},${fault.tileY}: ${terrainFaultMessage(fault)}${fault.tiles.length > 1 ? `, ${fault.tiles.length} tiles` : ''}`,
   }));

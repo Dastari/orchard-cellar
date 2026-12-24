@@ -7,8 +7,9 @@ import { shade, SUNK, type SunkMap } from './ground/sunk.mjs';
 import type { PaintedGround } from './ground.js';
 import { once, ROUND, shown, takeTiles } from './near.js';
 import { packSquare } from './pack.js';
+import { squareTrail, type SquareTrail, type TrailInput } from './trail.js';
 
-export interface LandSquareInput extends LayerSquareInput {
+export interface LandSquareInput extends LayerSquareInput, TrailInput {
   /** Top left map tile of the square. */
   readonly x0: number;
   readonly y0: number;
@@ -40,13 +41,13 @@ interface Tile { readonly ground: string; readonly over: number; readonly water:
 /** What the painter gets to see: everything of the 26 x 26 tiles, and the paths of 36 x 36. */
 interface View { readonly tiles: readonly Tile[]; readonly paths: readonly (string | null)[]; readonly name: string }
 /** The views of a square, and for each of its 16 x 16 tiles the view it is painted from. */
-interface Seen { readonly views: readonly View[]; readonly from: readonly number[]; readonly hollow: Hollow | null }
+interface Seen { readonly views: readonly View[]; readonly from: readonly number[]; readonly hollow: Hollow | null; readonly trail: SquareTrail | null }
 /** What the shade of a hollow depends on, and its part of the name. */
 interface Hollow extends SunkMap { readonly name: string }
 
 const WIDE = SIDE + NEAR * 2, PATH_WIDE = SIDE + PATH_NEAR * 2;
 
-function read({ x0, y0, ground, over, water, path, quiet, level }: LandSquareInput): Seen {
+function read({ x0, y0, ground, over, water, path, quiet, level, trail }: LandSquareInput): Seen {
   const known = (names: ReadonlySet<string>, what: string, name: string, x: number, y: number): string => {
     if (!names.has(name)) throw new Error(`unknown_${what}:${name}:${x},${y}`);
     return name;
@@ -90,7 +91,9 @@ function read({ x0, y0, ground, over, water, path, quiet, level }: LandSquareInp
     }
     from.push(byHeight.get(height)!);
   }
-  return { views, from, hollow: hollowOf(x0, y0, levelAt, (x, y) => tileAt(x, y).ground) };
+  return { views, from, hollow: hollowOf(x0, y0, levelAt, (x, y) => tileAt(x, y).ground),
+    // Water has no ground that feet could wear; its own name says so.
+    trail: squareTrail(x0, y0, trail === undefined ? {} : { trail }, SIDE, (x, y) => tileAt(x, y).ground || tileAt(x, y).water!, levelAt) };
 }
 
 /** null where no tile of the square lies below 0. */
@@ -111,8 +114,8 @@ function hollowOf(x0: number, y0: number, level: SunkMap['level'], ground: (x: n
 }
 
 const letters = (text: string): number[] => [...text].map(letter => letter.charCodeAt(0));
-const nameOf = (x0: number, y0: number, { views, from, hollow }: Seen, version = VERSION): string => fnv([
-  version, x0, y0, ...views.flatMap(view => letters(view.name)), ...(views.length > 1 ? from : []), ...(hollow ? letters(hollow.name) : []),
+const nameOf = (x0: number, y0: number, { views, from, hollow, trail }: Seen, version = VERSION): string => fnv([
+  version, x0, y0, ...views.flatMap(view => letters(view.name)), ...(views.length > 1 ? from : []), ...(hollow ? letters(hollow.name) : []), ...(trail?.name ?? []),
 ]);
 
 /** No land in the square, nor so near that a shore reaches into it, and no boards whose shade does. In a hollow even open water has its shade. */
@@ -152,6 +155,7 @@ export function paintLandSquare(input: LandSquareInput): PaintedGround | null {
   };
   const data = paint(seen.views[0]!);
   seen.views.slice(1).forEach((view, more) => takeTiles(data, paint(view), seen.from, more + 1));
+  seen.trail?.lay(data);
   if (seen.hollow) shade(data, seen.hollow, x0, y0);
   return { key: nameOf(x0, y0, seen), version: VERSION, ...packSquare(shown(data), data) };
 }

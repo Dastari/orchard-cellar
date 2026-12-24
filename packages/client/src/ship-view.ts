@@ -1,5 +1,7 @@
-import { SLOOP_ART, drawShip, type SailSide, type ShipPose } from '@orchard/engine/ship-art';
+import { SLOOP_ART, SHIP_HEADINGS, drawShip, type SailSide, type ShipPose } from '@orchard/engine/ship-art';
 import { facingHeading, headingBetween, headingFacing, headingPicture, sailingShip, type Sailing } from '@orchard/sim/sailing';
+import type { Hull } from '@orchard/engine/ship-water';
+import { SHIP_DATA } from '@orchard/sim/sailing';
 import type { Direction } from '@orchard/sim';
 
 export interface Boat { readonly id: bigint; readonly kind: string; readonly facing: string; readonly rider: unknown }
@@ -25,4 +27,7 @@ export class ShipViews {
 }
 /** Ships that have a drawing for all their headings. Rowing boats are drawn elsewhere. */
 export const shipArtOf = (kind: string) => sailingShip(kind) === null ? null : SLOOP_ART;
+const SLOOP_HULL: Hull = { footprints: SHIP_HEADINGS.map((_, heading) => SLOOP_ART.headings[heading]!.footprint), speed: SHIP_DATA.orchard_sloop!.speed };
+/** What the water needs to know of a ship. */
+export const shipHullOf = (kind: string): Hull | null => shipArtOf(kind) === null ? null : SLOOP_HULL;
 export { drawShip };

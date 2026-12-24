@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DbConnection } from '@orchard/world-bindings';
 import { enterTrial } from '../packages/client/src/developer-mode.js';
 import { liveMap } from '../packages/studio/src/embedded/map-live.js';
-import { mapDrafts } from '../packages/studio/src/embedded/map.js';
+import { gameMapAdapter, mapDrafts } from '../packages/studio/src/embedded/map.js';
 import { chunkHistoryFixture } from '../packages/world/src/live-map-chunk-history.fixture.js';
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -13,6 +13,19 @@ describe('the embedded map', () => {
     await expect(enterTrial({ callReducer }, () => true, load, true)).rejects.toThrow('map_denied');
     expect(callReducer).toHaveBeenCalledWith('begin_developer_map', new Uint8Array());
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('keeps map uploads and restores paused without blocking inspection or content changes', async () => {
+    const write = vi.fn(), read = vi.fn(), publishContentChangeSet = vi.fn();
+    const adapter = gameMapAdapter({
+      publishMap: write, bringBackMap: write, nameMap: write, previousMaps: read, publishContentChangeSet,
+    } as unknown as Parameters<typeof gameMapAdapter>[0]);
+    await expect(adapter.publishMap!({} as never, '', 1)).rejects.toThrow('paused');
+    await expect(adapter.bringBackMap!('1', 2)).rejects.toThrow('paused');
+    await expect(adapter.nameMap!(2, 'Test')).rejects.toThrow('paused');
+    expect(write).not.toHaveBeenCalled();
+    expect(adapter.previousMaps).toBe(read);
+    expect(adapter.publishContentChangeSet).toBe(publishContentChangeSet);
   });
 
   it('keeps a draft across visits only for the current connection', () => {

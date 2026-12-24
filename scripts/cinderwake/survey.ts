@@ -11,6 +11,7 @@ import { activeSurvivalLandmarks, bootstrapContentRegistry, collisionMapForCompi
 import { cinderwakeSeaField } from '../../packages/engine/src/cinderwake-sea.js';
 import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-map-runtime.js';
 import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isLava, isLooseKerb, isOldWall, key, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SIDES, SPAN, tileOf, type CinderGround, type Laid, type Tile } from './ground.js';
+import { BEHIND } from './woods.js';
 
 /** `root`: what has to be mended, the map, the rule that chooses the tiles, or the picture. */
 export const CINDER_FAULTS = {
@@ -36,6 +37,7 @@ export const CINDER_FAULTS = {
   sea_over_land: { root: 'map', words: 'Surf is laid behind high ground and shows on top of it' },
   foam_on_land: { root: 'map', words: 'Surf washes around rocks that stand on dry land' },
   sea_faded_twice: { root: 'map', words: 'A picture of the sea fades by itself, and the game fades it once more: that makes a band' },
+  sea_hole: { root: 'map', words: 'The dark water has a hole: no picture of the sea lies there' },
   sea_cut: { root: 'rules', words: 'The deep water ends in a straight line' },
   feet_stopped: { root: 'map', words: 'Open ground that nobody can walk on, with nothing to show for it' },
   feet_too_free: { root: 'map', words: 'People walk where a wall, lava or the sea is drawn' },
@@ -167,11 +169,22 @@ export function surveyCinderwake(map: MapDocumentV3, cliffSheet?: Parameters<typ
     if (Math.max(Math.abs(mine - right), Math.abs(mine - below), x === 0 || y === 0 ? mine : 0) > SOFT_STEP && kind(ISLAND.minX + (x >> 1), ISLAND.minY + (y >> 1)) === 'sea') mark('sea_cut', 'a hard edge', ISLAND.minX + (x >> 1), ISLAND.minY + (y >> 1));
   }
 
+  // Every tile in the deep water needs a picture of it: a square of swell, a single tile, or surf.
+  const watery = new Set<string>(), prefabs = new Map(map.prefabs.map(prefab => [prefab.id, prefab]));
+  for (const { prefabId, tileX, tileY, enabled } of map.objects) { const prefab = prefabs.get(prefabId); if (enabled && prefab !== undefined && inIsland(tileX, tileY)) for (const { assetName, visual } of prefab.placements) {
+    if (assetName === 'prop_cf_cinder_swell') for (let i = 0; i < 16; i += 1) watery.add(key(tileX - 1 + i % 4, tileY - 1 + Math.floor(i / 4)));
+    else if (assetName === 'tile_cf_cinder_flow_shelf' || assetName === GEOLOGY && (visual.frameIndex >= 35 && visual.frameIndex <= 50 || visual.frameIndex >= 131 && visual.frameIndex <= 140 || visual.frameIndex >= 381)) watery.add(key(tileX, tileY));
+  } }
+  for (let y = ISLAND.minY; y <= ISLAND.maxY; y += 1) for (let x = ISLAND.minX; x <= ISLAND.maxX; x += 1) if (kind(x, y) === 'sea' && !watery.has(key(x, y)) && wallAt(x, y) === undefined && !behindLand(x, y) && !laid(x, y).some(({ asset }) => asset.startsWith('tile_cf_quay')) && field[(y - ISLAND.minY) * 2 * across + (x - ISLAND.minX) * 2]! > SOFT_STEP) mark('sea_hole', 'no water drawn', x, y);
+
   // 7. Feet against the drawing.
   const collision = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(map))), walker = createTileWalker(collision, liveMapObjectCollisionObstacles(map));
+  // A wood closes the ground its trunks stand on, and at its edge a part of the tiles beside them.
+  const treed = (x: number, y: number) => map.cells[key(x, y)]?.parts?.some(({ slot }) => slot === 'forest') === true;
+  const wooded = (x: number, y: number) => { const cell = map.cells[key(x, y)]; return treed(x, y) || cell?.collisionReason === 'forest' || cell?.collisionReason === BEHIND || cell?.parts?.some(({ slot }) => slot === 'solid') === true && AROUND.some(([dx, dy]) => treed(x + dx, y + dy)); };
   for (let y = ISLAND.minY; y <= ISLAND.maxY; y += 1) for (let x = ISLAND.minX; x <= ISLAND.maxX; x += 1) {
     const own = kind(x, y), stands = walker.stand(x, y);
-    if (own === 'ash' && !stands && !behindFort(x, y) && !stairs.has(key(x, y)) && walker.obstaclesOn(x, y).length === 0 && !AROUND.some(([dx, dy]) => walker.obstaclesOn(x + dx, y + dy).length > 0 || !['ash', 'other'].includes(kind(x + dx, y + dy)) || level(x + dx, y + dy) !== level(x, y))) mark('feet_stopped', 'open ash', x, y);
+    if (own === 'ash' && !stands && !behindFort(x, y) && !wooded(x, y) && !stairs.has(key(x, y)) && walker.obstaclesOn(x, y).length === 0 && !AROUND.some(([dx, dy]) => walker.obstaclesOn(x + dx, y + dy).length > 0 || !['ash', 'other'].includes(kind(x + dx, y + dy)) || level(x + dx, y + dy) !== level(x, y))) mark('feet_stopped', 'open ash', x, y);
     if (own === 'lava' && stands) mark('feet_too_free', 'on lava', x, y);
     if (own === 'sea' && stands && !laid(x, y).some(({ asset }) => asset.startsWith('tile_cf_quay') || asset === 'prop_cf_fishing_dock')) mark('feet_too_free', 'on the sea', x, y);
     for (const [dx, dy] of [[1, 0], [0, 1]] as const) if (level(x + dx, y + dy) !== level(x, y) && !stairs.has(key(x, y)) && !stairs.has(key(x + dx, y + dy)) && walker.walk(x, y, dx, dy)) mark('feet_too_free', 'over a cliff', x, y);
