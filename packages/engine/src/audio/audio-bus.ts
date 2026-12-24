@@ -1,4 +1,5 @@
 import { dayProgressAtClockTime, type Season } from '@orchard/sim';
+import { releaseFile } from '@orchard/ui/release-file';
 import {
   DEFAULT_MUSIC_CONTEXT,
   MusicDirector,
@@ -16,7 +17,7 @@ import type { AmbienceTime, SfxSource, SongSource } from './types.js';
 
 const AUDIO_SETTINGS_KEY = 'orchard-cellar.audio';
 const MUSIC_PLAYBACK_KEY = 'orchard-cellar.music-playback';
-const AUDIO_ASSIGNMENT_URL = '/generated/music/audio-assignment.json';
+const AUDIO_ASSIGNMENT_URL = releaseFile('/generated/music/audio-assignment.json');
 const AMBIENCE_NAMES = ['bird_chirp_1', 'bird_chirp_2', 'bird_chirp_3', 'wind_gust'] as const;
 const MUSIC_FIRST_FADE_SECONDS = 2.5;
 const MUSIC_NAVIGATION_FADE_SECONDS = 0.65;
@@ -28,7 +29,7 @@ const SONG_NAME_PATTERN = /^[a-z][a-z0-9_]{0,63}$/u;
 
 export function songUrl(name: string): string {
   if (!SONG_NAME_PATTERN.test(name)) throw new Error(`Invalid song name ${name}`);
-  return `/generated/music/${name}.song.json`;
+  return releaseFile(`/generated/music/${name}.song.json`);
 }
 
 /**
@@ -365,9 +366,8 @@ export class AudioBus implements GameAudio {
   }
 
   private async playPeak(theme: string, controller: AbortController, playback: SongPlayback, context: AudioContext, destination: GainNode) {
-    const root = '/generated/music/guardians/' + theme + '/';
     const read = async (file: string) => {
-      const response = await fetch(root + file, { signal: controller.signal });
+      const response = await fetch(releaseFile('/generated/music/guardians/' + theme + '/' + file), { signal: controller.signal });
       if (!response.ok) throw new Error('Guardian audio unavailable');
       return response;
     };
@@ -783,7 +783,7 @@ export class AudioBus implements GameAudio {
   private loadSfx(name: string): Promise<SfxSource> {
     let promise = this.sfxCache.get(name);
     if (!promise) {
-      promise = loadJson<SfxSource>(`/generated/sfx/${name}.sfx.json`);
+      promise = loadJson<SfxSource>(releaseFile(`/generated/sfx/${name}.sfx.json`));
       promise.catch(() => this.sfxCache.delete(name));
       this.sfxCache.set(name, promise);
     }
