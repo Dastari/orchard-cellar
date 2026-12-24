@@ -9,8 +9,8 @@ const read = (path: string): string => readFileSync(join(ROOT, path), 'utf8');
 const PLACES = ['packages/client', 'packages/engine', 'packages/sim', 'packages/ui', 'packages/world', 'packages/auth', 'packages/assets/content', 'ops', 'scripts', 'README.md', 'CREDITS.md'];
 const SKIP = new Set(['node_modules', 'dist', 'generated', 'output']);
 const TEXTS = new Set(['.ts', '.mjs', '.js', '.json', '.html', '.css', '.webmanifest', '.svg', '.properties', '.ftl', '.md', '.py', '.sh', '.conf', '.service', '.example']);
-/** The only places that may still say the old name: what the game was called before. */
-const HISTORY = new Map([['CREDITS.md', 1]]);
+/** The only places that may still say the old name: what the game was called before, and the stored welcome it replaces. */
+const HISTORY = new Map([['CREDITS.md', 1], ['packages/world/src/chat-policy.ts', 2]]);
 const OLD_NAME = /orchard\s*(?:&|&amp;|&#38;|\\u0026|\+|and)\s*cellar/giu;
 /** Sentences that used the first half of the old name for the game itself. Orchards with trees are none of them. */
 const OLD_WORDS = /[Oo]pening the [Oo]rchard|Welcome to (?:the )?Orchard\b|[Ee]nter the [Oo]rchard|Orchard guide|[Nn]ew [Oo]rchard version|[Tt]end the [Oo]rchard/gu;
