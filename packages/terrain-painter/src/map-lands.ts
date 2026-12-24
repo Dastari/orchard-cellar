@@ -12,6 +12,7 @@ import type { MeetingLand } from './cliffs/mix.mjs';
 import { meet as meetLands, USUAL as USUAL_BELT, WIDEST as WIDEST_BELT } from './ground/meet.mjs';
 import { LAND_NAMES, TABLE as LAND_TABLE } from './ground/table.mjs';
 import { STYLES } from './cliffs/styles.mjs';
+import { GROUND_WAYS } from './ground.js';
 import { LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PATHS, LAND_WATERS, type LandSquareInput } from './land.js';
 import { SQUARE_TILES as SQUARE } from './pack.js';
 
@@ -136,7 +137,8 @@ export function landTiles(terrain: LandsOfMap, { kind, quiet, level, trail, biom
   };
   const path = (x: number, y: number): string | null => {
     const i = at(x, y), laid = i < 0 ? undefined : cellParts?.get(i)?.find(({ slot }) => slot.startsWith('path:') && slot !== TRODDEN); if (laid === undefined) return null;
-    const name = laid.slot.slice('path:'.length), style = laid.family === undefined || laid.family === 'own' ? landOf(x, y) : laid.family, full = `${LAND_TABLE[style]?.looks ?? style}.${name}`;
+    const name = laid.slot.slice('path:'.length); if (GROUND_WAYS.includes(name)) return `volcanic.${name}`;
+    const style = laid.family === undefined || laid.family === 'own' ? landOf(x, y) : laid.family, full = `${LAND_TABLE[style]?.looks ?? style}.${name}`;
     return !PATHS.has(full) ? null : style === laid.family ? full : name;
   };
   const belt = (x: number, y: number): number => { const own = part(x, y, 'belt'); return own !== undefined ? Number(own) : mark(x, y) === 0 ? 0 : LAND_TABLE[landOf(x, y)]!.belt ?? USUAL_BELT; };
