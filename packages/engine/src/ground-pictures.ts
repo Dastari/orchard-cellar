@@ -2,6 +2,7 @@ import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPicturePiece }
 import type { TerrainArray } from './terrain-array.js';
 import { terrainBiomeAt } from './terrain-sampling.js';
 import { TILE_SIZE_PIXELS } from '@orchard/sim';
+import { markCanvasRevision } from './webgl/hooks.js';
 import { denseCanvas } from './world-detail.js';
 
 /**
@@ -110,6 +111,7 @@ export function groundGlowAt(terrain: Pick<TerrainArray, 'groundPictures'>, squa
   context.imageSmoothingEnabled = density > tile;
   for (const { x, y, w, h, sheetX, sheetY } of picture.pieces) context.drawImage(images[image]!, sheetX * density, sheetY * density, w * density, h * density, x * tile, y * tile, w * tile, h * tile);
   denseCanvas(canvas, shown);
+  markCanvasRevision(canvas);
   glows.set(picture, { version, shown, canvas });
   return canvas;
 }

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SURVIVAL_BIOMES, bootstrapContentRegistry, runtimeTilesetResolver } from '@orchard/sim';
 import type { TerrainPicture, TerrainPicturePiece } from '@orchard/sim/terrain-pictures';
 import type { GroundChunkCache } from './ground-cache.js';
@@ -8,6 +8,7 @@ import { enqueueRaisedTerrainDepth } from './raised-terrain-depth.js';
 import { sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
 import { underPaintedFall, underPaintedLand, wallPictureAt, wallStrips } from './wall-pictures.js';
+import { WorldTextures } from './webgl/textures.js';
 
 const piece = (layer: string, x: number, y: number, w = 1, h = 1, more: Partial<TerrainPicturePiece> = {}): TerrainPicturePiece => ({ layer, level: 1, x, y, w, h, sheetX: x, sheetY: y, ...more });
 const pictureOf = (pieces: readonly TerrainPicturePiece[]): TerrainPicture =>
@@ -113,6 +114,20 @@ describe('a hill with a painted wall', () => {
     expect(wallPictureAt(terrain, 1, 0, canvas)).toBeNull();
     setGroundPictures(null);
     expect(wallPictureAt(terrain, 0, 0, canvas)).toBeNull();
+  });
+
+  it('goes to the graphics card once, not for every piece of every frame', () => {
+    class Canvas { width = 0; height = 0; getContext(): unknown { return canvasContext({ name: '' }, () => undefined); } }
+    vi.stubGlobal('HTMLCanvasElement', Canvas);
+    try {
+      setGroundPictures({ image: () => image });
+      const gl = new Proxy({} as Record<string, unknown>, { get: (_, key) => key === 'getParameter' ? () => 4096 : key === 'createTexture' ? () => ({}) : () => 0 }) as unknown as WebGL2RenderingContext;
+      const textures = new WorldTextures(gl), square = wallPictureAt({ wallPictures: new Map([['0,0', pictureOf(painted)]]) }, 0, 0, () => new Canvas() as unknown as HTMLCanvasElement)!;
+      const screen = canvasContext({ name: 'screen' }, () => undefined);
+      for (let frame = 0; frame < 2; frame += 1) { textures.begin(); for (const strip of square.strips) textures.page(square.sheet(screen, strip.image)); }
+      expect(square.strips.length).toBeGreaterThan(1);
+      expect(textures.uploads).toBe(1);
+    } finally { vi.unstubAllGlobals(); }
   });
 });
 
