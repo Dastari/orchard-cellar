@@ -107,7 +107,7 @@ for (const step of steps) {
     if (refused.length > 0) say(`not readable with this token: ${refused.join(', ')}`);
   }
   else if (step === 'doors') { await clock(12); const me = await player('desktop', 'doors');
-    const doors = [...registry.spaces.values()].flatMap(space => (space.portals ?? []).filter(p => p.toSpace === space.id && p.fromTileX >= 64 && p.fromTileX <= 223 && p.fromTileY >= 320 && p.fromTileY <= 479 && (!process.env.VILLAGE_DOORS || process.env.VILLAGE_DOORS.split(' ').includes(`${p.fromTileX},${p.fromTileY}`))).map(p => ({ space, x: p.fromTileX, y: p.fromTileY })));
+    const doors = [...registry.spaces.values()].flatMap(space => (space.portals ?? []).filter(p => p.toSpace === space.id && (process.env.VILLAGE_DOORS ? process.env.VILLAGE_DOORS.split(' ').includes(`${p.fromTileX},${p.fromTileY}`) : p.fromTileX >= 64 && p.fromTileX <= 223 && p.fromTileY >= 320 && p.fromTileY <= 479)).map(p => ({ space, x: p.fromTileX, y: p.fromTileY })));
     for (const { space, x, y } of doors) { try { await me.go(x, y + 1); await me.until('inside', async () => { await me.page.keyboard.press('KeyE'); await sleep(1200); const at = await me.look(); return at?.spaceId === space.spaceId; }, 15_000); await me.shot(`inside-${space.id.split(':')[1]}`, 1800);
       await me.page.keyboard.press('KeyE'); await me.until('outside', async () => { const at = await me.look(); return at?.spaceId === 0 && Math.abs(at.x - x) < 2 && Math.abs(at.y - y) < 3; }, 12_000); say('ok', space.name, `${x},${y}`); } catch (error) { say('FAULT', space.name, String(error)); process.exitCode = 1; } }
     say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }

@@ -4657,6 +4657,1312 @@
     }
   },
   {
+    "id": "object:farmers_union_apple_crate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Apple Crate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_apple_crate",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bales_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Straw Bale",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bales_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bales_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Straw Bales",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bales_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_barrel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Barrel",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_barrel",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bed_cabbage",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trial Bed, Cabbage",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bed_cabbage",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bed_grey",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trial Bed, Grey",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bed_grey",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bed_vine",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trial Bed, Vine",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bed_vine",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bed_wheat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Trial Bed, Wheat",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bed_wheat",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harvest Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bench",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bookshelf_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Bookshelf",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bookshelf_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_bookshelf_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Ledger Shelf",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_bookshelf_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_chair_green",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Visitor Chair",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_chair_green",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_chair_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Office Chair",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_chair_red",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_contracts",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Contract Board",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_contracts",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_desk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Office Desk",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_desk",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_drawers",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Seed Drawers",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_drawers",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_hall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Farmers' Union Hall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "building_farmers_union_hall",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          104
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2200,
+        "profile": "steady",
+        "offsetY": -19
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_hall_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Hall Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_hall_bench",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_hall_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Hall Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_hall_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_hearth",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Long Hearth",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_hearth",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_long_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harvest Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_long_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_member_case",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Member Book Case",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_member_case",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_pantry",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Pantry",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_pantry",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_pantry_seed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Seed Pantry",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_pantry_seed",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_pay_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Pay Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_pay_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_prices",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Price Slate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_prices",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_sacks_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Sacks, Pair",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_sacks_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_sacks_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Sacks",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_sacks_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_sacks_5",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Sack Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_sacks_5",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_scale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Great Scale",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_scale",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_seedling_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Seedling Bed",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_seedling_bed",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_seedling_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Seedling Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_seedling_table",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_steelyard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Steelyard",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_steelyard",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1800,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_stool",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Stool",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_stool",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_strongbox",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Strongbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_strongbox",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_weigh_step",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Weigher Step",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_weigh_step",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:farmers_union_weighbridge",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Weighbridge",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farmers_union_weighbridge",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:fence",
     "kind": "object",
     "schemaVersion": 1,
@@ -25282,6 +26588,40 @@
     }
   },
   {
+    "id": "object:isle_bell_frame",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone Bell Frame",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_bell_frame",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_boundary_stone_1",
     "kind": "object",
     "schemaVersion": 1,
@@ -25588,6 +26928,486 @@
     }
   },
   {
+    "id": "object:isle_farm_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Farm Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_farm_gate",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2000,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_ferry",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lake Ferry",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_ferry",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1800,
+        "profile": "steady",
+        "offsetY": -20
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_ferry_bell",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ferry Bell",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_ferry_bell",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1800,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_fin_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fisherman Hut",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_fin_hut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          105
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2000,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_garden_fence_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Garden Fence",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_garden_fence_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_garden_fence_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Long Low Garden Fence",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_garden_fence_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_grave_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Grave Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_grave_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1800,
+        "profile": "steady",
+        "offsetY": -8
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_hen_house",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hen House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_hen_house",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_hives",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Beehives",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_hives",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_lake_finds",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dock Crate and Nets",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_lake_finds",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_lake_stones",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stones in the Lake",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_lake_stones",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_land_board",
     "kind": "object",
     "schemaVersion": 1,
@@ -25601,6 +27421,74 @@
       },
       "sprite": {
         "asset": "prop_isle_land_board",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_milk_cart",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Milk Cart",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_milk_cart",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_mug_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Table for Two",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_mug_table",
         "animationByState": {
           "default": "base"
         }
@@ -25754,6 +27642,63 @@
     }
   },
   {
+    "id": "object:isle_root_cellar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Root Cellar",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_root_cellar",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1400,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_rug",
     "kind": "object",
     "schemaVersion": 1,
@@ -25792,6 +27737,40 @@
       },
       "sprite": {
         "asset": "prop_isle_ruin_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_ruin_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Broken Wall, Medium",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_ruin_3",
         "animationByState": {
           "default": "base"
         }
@@ -25915,6 +27894,63 @@
     }
   },
   {
+    "id": "object:isle_spire",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lake Bell Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_spire",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          90,
+          205,
+          255
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 2100,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_stone_door",
     "kind": "object",
     "schemaVersion": 1,
@@ -26004,6 +28040,40 @@
     }
   },
   {
+    "id": "object:isle_upturned",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Upturned Boat",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_upturned",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_wagon",
     "kind": "object",
     "schemaVersion": 1,
@@ -26052,6 +28122,40 @@
         "intensityPerMille": 2000,
         "profile": "steady",
         "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:isle_washing",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Washing Line",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_washing",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
       },
       "lighting": {
         "receivesGlobal": true,

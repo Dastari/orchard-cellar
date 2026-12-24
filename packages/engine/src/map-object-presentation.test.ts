@@ -379,6 +379,25 @@ describe('map object presentation', () => {
     expect(mapObjectPointLights(null, registry, 0n)).toEqual([]);
     expect(mapObjectLightOccluders(null, FIXTURE_TERRAIN, directSampler, registry, 0)).toEqual([]);
   });
+
+  it('lights window-lit map-object buildings like the farmhouse and barn at night only', async () => {
+    const base = fixtureDocument(), state = { kind: 'state', name: 'base' } as const;
+    const farm = prefab('farmhouse', { placements: [placement('visual', 'building_cf_farmhouse', state)] });
+    const barn = prefab('barn', { placements: [placement('visual', 'building_cf_barn', state)] });
+    const records = {
+      ...base,
+      prefabs: [farm, barn],
+      objects: [
+        { ...base.objects[0]!, id: 'farmhouse-1', prefabId: 'farmhouse', tileX: 10, tileY: 10 },
+        { ...base.objects[0]!, id: 'barn-1', prefabId: 'barn', tileX: 16, tileY: 8 },
+      ],
+    };
+    await preloadMapObjectAssets(records);
+    expect(mapObjectPointLights(records, registry, 0n, false, undefined, tick(12))).toEqual([]);
+    const lights = mapObjectPointLights(records, registry, 0n, false, undefined, tick(22)); expect(lights).toHaveLength(7);
+    // One light of each stands in the lowest row of its foot, beside its middle: only from there does the front take it.
+    for (const [x, y] of [[168, 176], [264, 144]] as const) expect(lights.filter(light => Math.abs(light.worldX - x) <= 8 && y - light.worldY <= 9 && light.radiusTiles >= 3), `${x},${y}`).toHaveLength(1);
+  });
 });
 
 /** Import boundary: the presentation module must be loadable without the

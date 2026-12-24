@@ -28,6 +28,8 @@ import {
   generateSurvivalResources,
   generateSurvivalDecorations,
   generateSurfaceOreSpawnSites,
+  oreFreeTile,
+  oreFreeTiles,
   generateFishPoolSpawnSites,
   generateMarlowCampPathTiles,
   generateSurvivalLandmarkDecorations,
@@ -1082,5 +1084,11 @@ describe('deterministic survival island', () => {
     expect(cacti.every((cactus) => ['desert', 'desert_shore'].includes(survivalBiomeAt(
       SURVIVAL_WORLD_SEED, cactus.tileX, cactus.tileY,
     )))).toBe(true);
+  });
+
+  it('names the places of ore on built ground for a map', () => {
+    const [site] = generateSurfaceOreSpawnSites();
+    expect(oreFreeTiles((x, y) => x === site!.tileX && y === site!.tileY)).toEqual([oreFreeTile(site!.tileX, site!.tileY)]);
+    expect(oreFreeTiles(() => false)).toEqual([]);
   });
 });

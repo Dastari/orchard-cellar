@@ -1047,7 +1047,7 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       result.push({footX:x,footY:y-projection,elevationLayer:level,
         receiver:{...mask,top:mask.top-projection,elevationLayer:level},
         obstacle:{...base,top:base.top-projection*FIXED_UNITS_PER_PIXEL,bottom:base.bottom-projection*FIXED_UNITS_PER_PIXEL},
-        contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
+        contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost||isFenceRunSouth(placement.assetName)?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
         occludesLocalLight:bridgePost?false:visual.explicitLighting?visual.appearance?.lighting.occludesLight??true:true,
         painterOrder:{footY:y-projection,depthOffset:sampler.projectedSortOffset(sortElevation),
           elevationLayer:Math.ceil(Math.max(0,sortElevation-.001)),depthPhase:'entity',tie}});
@@ -1056,6 +1056,10 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
   }
   return result;
 }
+
+/** A post of a white picket fence that goes on to the south (bit 4 of its number). Its shadow would fall on nothing but the next post
+ * of the same fence, which turned every side of a fence grey beside its white front. It still stands in the way of lamp light. */
+export const isFenceRunSouth=(assetName:string):boolean=>(Number(/^prop_cf_willow_boundary_picket_(\d+)$/u.exec(assetName)?.[1]??0)&4)!==0;
 
 // A colour-only animation must not invalidate the whole window's lighting.
 // Compare each frame with its animation's first frame once, using the same

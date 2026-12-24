@@ -20,7 +20,7 @@ describe('publishing the village', () => {
   it('reads its words, and names the live world only at its own address', () => {
     expect(parseOptions(words)).toMatchObject({ mode: 'publish', host: 'http://127.0.0.1:38461', database: 'orchard-test', tries: 8 });
     expect(parseOptions([...words, '--dry-run']).mode).toBe('dry-run');
-    expect(parseOptions([...words, '--change', 'marlow']).change).toBe('marlow'); expect(parseOptions([...words, '--change', 'plants']).change).toBe('plants'); expect(parseOptions([...words, '--change', 'regions']).change).toBe('regions'); expect(parseOptions([...words, '--change', 'willow-shores']).change).toBe('willow-shores'); expect(parseOptions([...words, '--change', 'willow-ramps']).change).toBe('willow-ramps'); expect(parseOptions([...words, '--change', 'ramps']).change).toBe('ramps'); expect(parseOptions([...words, '--change', 'quarry-wall']).change).toBe('quarry-wall'); expect(parseOptions([...words, '--change', 'moor-wall']).change).toBe('moor-wall'); expect(parseOptions([...words, '--change', 'red-wall']).change).toBe('red-wall'); expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change'); expect(parseOptions([...words, '--change', 'woods']).change).toBe('woods');
+    expect(parseOptions([...words, '--change', 'marlow']).change).toBe('marlow'); expect(parseOptions([...words, '--change', 'bob-farm']).change).toBe('bob-farm'); expect(parseOptions([...words, '--change', 'fin-dock']).change).toBe('fin-dock'); expect(parseOptions([...words, '--change', 'place-woods']).change).toBe('place-woods'); expect(parseOptions([...words, '--change', 'plants']).change).toBe('plants'); expect(parseOptions([...words, '--change', 'regions']).change).toBe('regions'); expect(parseOptions([...words, '--change', 'willow-shores']).change).toBe('willow-shores'); expect(parseOptions([...words, '--change', 'willow-ramps']).change).toBe('willow-ramps'); expect(parseOptions([...words, '--change', 'ramps']).change).toBe('ramps'); expect(parseOptions([...words, '--change', 'quarry-wall']).change).toBe('quarry-wall'); expect(parseOptions([...words, '--change', 'moor-wall']).change).toBe('moor-wall'); expect(parseOptions([...words, '--change', 'red-wall']).change).toBe('red-wall'); expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change'); expect(parseOptions([...words, '--change', 'woods']).change).toBe('woods');
     expect(() => parseOptions([...words, '--dry-run', '--undo'])).toThrow('do not go together');
     expect(() => parseOptions([...words, '--force'])).toThrow('unknown option');
     expect(() => parseOptions(words.slice(0, 5))).toThrow('--token-file is missing');
@@ -54,9 +54,12 @@ describe('publishing the village', () => {
     expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }, { id: 2 }] })).toBe(map);
     expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }] }).resourcePlacements).toEqual([tree('2')]);
     // Somebody who is away stands where the first tree would go back to, or put a chest there: it stays where it is.
-    const both = [{ id: 1, kind: 'tree_oak', tileX: 302, tileY: 301 }, { id: 2, kind: 'tree_oak', tileX: 302, tileY: 302 }], ground = { ...map, cells: { ...map.cells, ...Object.fromEntries([301, 302].map(y => [`302,${y}`, { elevation: 0, surface: 'grass' as const, biome: 'meadow' as const }])) }, objects: [] };
+    const both = [{ id: 1, kind: 'tree_oak', tileX: 302, tileY: 301 }, { id: 2, kind: 'tree_oak', tileX: 302, tileY: 302 }], ground = { ...map, cells: { ...map.cells, ...Object.fromEntries(['300,301', '300,302', '302,301', '302,302'].map(at => [at, { elevation: 0, surface: 'grass' as const, biome: 'meadow' as const }])) }, objects: [] };
     for (const rows of [{ player_position: [{ x: 300 * TILE_SIZE_FIXED + 20, y: 301 * TILE_SIZE_FIXED + 128, spaceId: 0 }] }, { world_chest: [{ id: 9, tileX: 300, tileY: 301, spaceId: 0 }] }])
       expect(withoutGoneTrees(live, ground, { world_resource: both, ...rows }).resourcePlacements).toEqual([tree('1')]);
+    // The old ground is shut where the first tree had grown: the world would refuse it there.
+    const shut = { ...ground, cells: { ...ground.cells, '300,301': { ...ground.cells['300,301'], collision: 'force_block' as const } } };
+    expect(withoutGoneTrees(live, shut, { world_resource: both }).resourcePlacements).toEqual([tree('1')]);
     expect(withoutGoneTrees(live, ground, { world_resource: both, player_position: [{ x: 300 * TILE_SIZE_FIXED, y: 310 * TILE_SIZE_FIXED, spaceId: 0 }] })).toBe(ground);
   });
 
@@ -70,6 +73,8 @@ describe('publishing the village', () => {
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'butterfly' }] }, solid)).toEqual([]);
     // Nor does a boat walk away from water: what it needs is asked in map-change-room.ts.
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'orchard_sloop' }] }, solid)).toEqual([]);
+    // Water becomes land below somebody who stands on a pier: firm ground, nothing to wait for. A player there may sit in a boat.
+    expect(walkersOn(tables, solid, solid, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`]);
     const key = thingsKey(tables);
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);

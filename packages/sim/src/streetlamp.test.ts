@@ -31,5 +31,6 @@ it('materializes stable unique positions and rejects unsupported transforms',()=
  // A village lamp follows the clock too, but nobody switches it, so it needs no world row.
  const village='prop_village_lamp_quay';
  expect([isClockLampAsset('prop_cf_hearth_streetlamp'),isClockLampAsset(village),isClockLampAsset('prop_cf_standing_torch')]).toEqual([true,true,false]);
+ for(const asset of ['prop_isle_farm_gate','prop_isle_root_cellar','prop_isle_grave_lamp','prop_isle_fin_hut','prop_isle_ferry_bell','prop_isle_ferry','prop_isle_spire'])expect(isClockLampAsset(asset),asset).toBe(true);
  expect(mapStreetlampPlans({...document,prefabs:[{...prefab,placements:[{...prefab.placements[0]!,assetName:village}]}]})).toEqual([]);
 });

@@ -6,12 +6,14 @@ export const STREETLAMP_ASSET='prop_cf_hearth_streetlamp';
 /** Lamps that are only drawn from the map. Nobody switches them; they follow the clock like a town lamp left on `auto`. */
 const SCENERY_LAMP_ASSETS:ReadonlySet<string>=new Set(['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse',
  'prop_isle_old_oak','prop_isle_stone_door','prop_isle_stone_door_top','prop_isle_wagon',
+ 'prop_isle_farm_gate','prop_isle_root_cellar','prop_isle_grave_lamp','prop_isle_fin_hut','prop_isle_ferry_bell','prop_isle_ferry','prop_isle_spire',
  'prop_house_pale_lamp','prop_house_old_lamp',
  'prop_garden_wall_pier_lamp','prop_garden_wall_gate_pier',
  'prop_old_stone_wall_pier_lamp','prop_old_stone_gate_pier','prop_old_stone_gate_pier_bell',
  'prop_willow_street_lamp','prop_willow_quay_lamp','prop_willow_crook_lamp','prop_willow_fountain','prop_willow_old_willow','building_willow_lighthouse',
  'building_star_tower','prop_star_tower_lantern',
  'building_willow_smithy','building_willow_workshop','building_willow_coal_shed','building_willow_brick_stack','building_willow_pole_hut','prop_willow_charcoal_mound',
+ 'building_farmers_union_hall','prop_farmers_union_steelyard',
  'prop_bridge_lantern_far','prop_bridge_lantern_near','prop_bridge_lantern_side']);
 /** True for map art with a `base` and an `on` drawing that the time of day chooses between. */
 export const isClockLampAsset=(assetName:string):boolean=>assetName===STREETLAMP_ASSET||SCENERY_LAMP_ASSETS.has(assetName);

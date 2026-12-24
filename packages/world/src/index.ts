@@ -468,6 +468,7 @@ import {
   hungerCostAfterMeal,
   resolveFishingLoot,
   statelessRoll,
+  oreFreeTile,
   surfaceOreRespawnCandidates,
   surfaceOreResourceAtSite,
   fishPoolRespawnCandidates,
@@ -8638,15 +8639,17 @@ function stepHearthResourceRespawns(ctx: WorldReducerContext, tick: bigint, play
 }
 
 /** Surface ore comes back at another of its places, and only where the published island (`ground`) has open ground. Ore
- * whose ground a new map has closed, under a painted wood for one, moves at once. Without a verified island it waits. */
-function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint, ground: CollisionMap | undefined): void {
+ * whose ground a new map has closed, under a painted wood for one, moves at once, and so does ore on a tile the map keeps
+ * free of it (`oreFreeTile` among its suppressions: a paved yard). Without a verified island it waits. */
+function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint, ground: CollisionMap | undefined,
+  suppressions: ReadonlySet<string> = new Set()): void {
   if (authorityTick % MINING_RESPAWN_SWEEP_TICKS !== 0n) return;
   const seed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
   const registry = contentRegistry(ctx);
   const standingSurfaceOres = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
     .filter((resource) => legacySurfaceOreSlot(resource, registry) !== null && !resource.depleted);
   const buriedSurfaceOres = new Set(ground === undefined ? []
-    : standingSurfaceOres.filter((ore) => !oreGroundOpen(ground, ore.tileX, ore.tileY)));
+    : standingSurfaceOres.filter((ore) => suppressions.has(oreFreeTile(ore.tileX, ore.tileY)) || !oreGroundOpen(ground, ore.tileX, ore.tileY)));
   const activeSurfaceOres = standingSurfaceOres.filter((ore) => !buriedSurfaceOres.has(ore));
   const activeFishPools = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
     .filter((resource) => runtimeResourceDefinition(registry, resource)?.respawn?.profile === 'fishing_pool'
@@ -8713,6 +8716,7 @@ function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint,
           candidate.tileX, candidate.tileY, activeSurfaceOres, occupiedSurfaceTiles,
         )
         && oreGroundOpen(ground, candidate.tileX, candidate.tileY)
+        && !suppressions.has(oreFreeTile(candidate.tileX, candidate.tileY))
       ));
       if (site === undefined) continue;
       const generated = surfaceOreResourceAtSite(site, slot, activationOrdinal);
@@ -28354,7 +28358,7 @@ export const stepWorld = spacetimedb.reducer(
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);
-    respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground);
+    respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground, tickLiveMapRuntime?.generatedSuppressions);
     stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
     if (authorityTick % BigInt(TREE_REGROWTH_SWEEP_TICKS) === 0n) {
       const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto';
