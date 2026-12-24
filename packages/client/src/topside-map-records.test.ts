@@ -61,8 +61,8 @@ vi.mock('@orchard/engine/connected-objects', async (original) => ({
 }));
 
 /** Captured from the pre-S4e painters and overworld-main functions on main 11d46f47,
- * refreshed for the 46-minute day clock ticks at 12:00/22:00 (flame flicker phase only). */
-const PRE_S4E_GOLDEN = 'aa937e6645e5385aeac2a1283305fb7fe2b53c6cd9dba1fc8c3bc021df3756b9';
+ * refreshed for the 46-minute day clock ticks and BUG-219 occludesLocalLight on zero-collision flora. */
+const PRE_S4E_GOLDEN = 'fdf5b0acffc804edaa62ab15a12c47f898d0ef020daf3f77b0c4d38fc48471f2';
 
 const registry = bootstrapContentRegistry();
 const tick = (hour: number) => BigInt(Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY));
