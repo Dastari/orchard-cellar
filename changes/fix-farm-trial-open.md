@@ -1,0 +1,2 @@
+- F at the gate of a farm opens and closes it whatever tool is in your hand. Before, F swung the axe there although the hint offered the gate.
+- On a farm on the land of the island the hint at the house door says what the key does: open the farm to visitors, or close it.

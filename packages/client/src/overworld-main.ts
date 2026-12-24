@@ -285,7 +285,7 @@ import {
   selectedItemLifecyclePrompt,
   selectedItemUseAction,
   selectedItemUsePrompt,
-  swingKeyIntent,
+  swingKeyIntent, swingKeyOpensGate,
   selectedWoodcuttingUseWithAction,
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
@@ -4660,6 +4660,12 @@ function targetOwnedHomesteadGate(snapshot: OverworldView): { readonly open: boo
   return dx * dx + dy * dy <= (2 * TILE_SIZE_FIXED) ** 2 ? { open: home.gateOpen } : null;
 }
 
+/** Opens or closes the farm. A farm on the land of the island has no gate, only visitors who may come or not. */
+function toggleFarmGate(gate: { readonly open: boolean }): void {
+  showResult(network.toggleHomesteadGate(), onFarmLand() ? gate.open ? 'The farm is closed to visitors' : 'The farm is open to visitors'
+    : gate.open ? 'Farm gate closed' : 'Farm gate opened');
+}
+
 function canUseHomesteadBuildMode(snapshot: OverworldView): boolean {
   if (snapshot.identityHex === null || !['homestead', 'residence', 'cellar'].includes(activeSpaceDefinition.generator)) return false;
   const home = activeSpaceDefinition.generator !== 'homestead'
@@ -6551,7 +6557,7 @@ function renderFrame(alpha = 1): void {
     : null;
   const basePrompt = debugEntitiesHidden || npcInteractionUi.active ? null
     : network.ownPosition()?.actionKind==='sitting' ? '[E] Stand / move to stand'
-    : farmGate !== null ? `[F] ${farmGate.open ? 'Close' : 'Open'} farm gate`
+    : farmGate !== null ? `[F] ${farmGate.open ? 'Close' : 'Open'} ${onFarmLand() ? 'the farm to visitors' : 'farm gate'}`
     : handsCombatTarget !== null ? '[F] Place Archery Target'
       : facedCombatTarget !== null ? '[F] Carry Archery Target'
         : handsPlaceable !== null ? `[F] Place ${liveItemLabel(snapshot, handsPlaceable.kind)}`
@@ -8121,6 +8127,8 @@ window.addEventListener('keydown', (event) => {
       anvilRepairReady: targetAnvilRepairReady(snapshot, selectedUseDefinition),
       farmToolReady: selectedFarmToolAction(selectedUseDefinition) !== null,
     });
+    const swingGate = swingKeyOpensGate(swingIntent, targetResource(snapshot) !== null, selectedUseDefinition) ? targetOwnedHomesteadGate(snapshot) : null;
+    if (swingGate !== null) { toggleFarmGate(swingGate); event.preventDefault(); return; }
     if (swingIntent === 'dig_cellar') {
       const cellarWall = targetCellarWall(snapshot)!;
       const performed = performToolAction(() => network.useSelected('use_at', {
@@ -8180,7 +8188,7 @@ window.addEventListener('keydown', (event) => {
     }
     const farmGate = targetOwnedHomesteadGate(snapshot);
     if (farmGate !== null) {
-      showResult(network.toggleHomesteadGate(), farmGate.open ? 'Farm gate closed' : 'Farm gate opened');
+      toggleFarmGate(farmGate);
       event.preventDefault();
       return;
     }
