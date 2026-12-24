@@ -897,6 +897,25 @@
     }
   },
   {
+    "id": "item:blue_vase",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Vase",
+    "icon": {
+      "asset": "icon_valuable_blue_vase"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 680
+    }
+  },
+  {
     "id": "item:boat",
     "kind": "item",
     "schemaVersion": 1,
@@ -1339,6 +1358,25 @@
       "slot": "hand",
       "itemLevel": 36,
       "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:brass_candlestick",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brass Candlestick",
+    "icon": {
+      "asset": "icon_valuable_brass_candlestick"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 90
     }
   },
   {
@@ -3707,6 +3745,25 @@
     }
   },
   {
+    "id": "item:crystal_decanter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Decanter",
+    "icon": {
+      "asset": "icon_valuable_crystal_decanter"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 560
+    }
+  },
+  {
     "id": "item:crystal_shard",
     "kind": "item",
     "schemaVersion": 1,
@@ -4247,6 +4304,25 @@
     "economy": {
       "buy": null,
       "sell": 8
+    }
+  },
+  {
+    "id": "item:fat_purse",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fat Purse",
+    "icon": {
+      "asset": "icon_valuable_fat_purse"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 220
     }
   },
   {
@@ -15031,6 +15107,25 @@
     }
   },
   {
+    "id": "item:gold_goblet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Gold Goblet",
+    "icon": {
+      "asset": "icon_valuable_gold_goblet"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 840
+    }
+  },
+  {
     "id": "item:gold_hoe",
     "kind": "item",
     "schemaVersion": 1,
@@ -15733,6 +15828,25 @@
     },
     "equip": {
       "slot": "hand"
+    }
+  },
+  {
+    "id": "item:harbour_seal",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Harbour Seal",
+    "icon": {
+      "asset": "icon_valuable_harbour_seal"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 320
     }
   },
   {
@@ -19474,6 +19588,25 @@
     }
   },
   {
+    "id": "item:house_signet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "House Signet",
+    "icon": {
+      "asset": "icon_valuable_house_signet"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 600
+    }
+  },
+  {
     "id": "item:hunting_spear",
     "kind": "item",
     "schemaVersion": 1,
@@ -19943,6 +20076,25 @@
     }
   },
   {
+    "id": "item:jade_owl",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Jade Owl",
+    "icon": {
+      "asset": "icon_valuable_jade_owl"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 960
+    }
+  },
+  {
     "id": "item:janes_gardening_book",
     "kind": "item",
     "schemaVersion": 1,
@@ -19984,6 +20136,25 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:jewel_box",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Jewel Box",
+    "icon": {
+      "asset": "icon_valuable_jewel_box"
+    },
+    "quality": "epic",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2400
+    }
   },
   {
     "id": "item:kettle_hat",
@@ -20728,6 +20899,44 @@
     "equip": {
       "slot": "hands",
       "itemLevel": 12
+    }
+  },
+  {
+    "id": "item:mantel_clock",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mantel Clock",
+    "icon": {
+      "asset": "icon_valuable_mantel_clock"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1040
+    }
+  },
+  {
+    "id": "item:marble_bust",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Marble Bust",
+    "icon": {
+      "asset": "icon_valuable_marble_bust"
+    },
+    "quality": "epic",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1600
     }
   },
   {
@@ -21735,6 +21944,25 @@
     }
   },
   {
+    "id": "item:oval_portrait",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oval Portrait",
+    "icon": {
+      "asset": "icon_valuable_oval_portrait"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 480
+    }
+  },
+  {
     "id": "item:overalls",
     "kind": "item",
     "schemaVersion": 1,
@@ -22244,6 +22472,25 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:pearl_string",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pearl String",
+    "icon": {
+      "asset": "icon_valuable_pearl_string"
+    },
+    "quality": "epic",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1800
+    }
   },
   {
     "id": "item:pebble",
@@ -24580,6 +24827,25 @@
     }
   },
   {
+    "id": "item:red_ledger",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Ledger",
+    "icon": {
+      "asset": "icon_valuable_red_ledger"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 300
+    }
+  },
+  {
     "id": "item:red_pepper",
     "kind": "item",
     "schemaVersion": 1,
@@ -24818,6 +25084,25 @@
     }
   },
   {
+    "id": "item:ruby_ring",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ruby Ring",
+    "icon": {
+      "asset": "icon_valuable_ruby_ring"
+    },
+    "quality": "epic",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1300
+    }
+  },
+  {
     "id": "item:sabatons",
     "kind": "item",
     "schemaVersion": 1,
@@ -25011,6 +25296,25 @@
     "equip": {
       "slot": "feet",
       "itemLevel": 2
+    }
+  },
+  {
+    "id": "item:sapphire_brooch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sapphire Brooch",
+    "icon": {
+      "asset": "icon_valuable_sapphire_brooch"
+    },
+    "quality": "epic",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1440
     }
   },
   {
@@ -25496,6 +25800,25 @@
     }
   },
   {
+    "id": "item:ship_in_a_bottle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ship in a Bottle",
+    "icon": {
+      "asset": "icon_valuable_ship_in_a_bottle"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 380
+    }
+  },
+  {
     "id": "item:short_cape",
     "kind": "item",
     "schemaVersion": 1,
@@ -25874,6 +26197,44 @@
     }
   },
   {
+    "id": "item:silver_branch_light",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Branch Light",
+    "icon": {
+      "asset": "icon_valuable_silver_branch_light"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 760
+    }
+  },
+  {
+    "id": "item:silver_cutlery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Cutlery",
+    "icon": {
+      "asset": "icon_valuable_silver_cutlery"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 240
+    }
+  },
+  {
     "id": "item:silver_filigree",
     "kind": "item",
     "schemaVersion": 1,
@@ -25892,6 +26253,25 @@
     "economy": {
       "buy": null,
       "sell": 45
+    }
+  },
+  {
+    "id": "item:silver_goblet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Goblet",
+    "icon": {
+      "asset": "icon_valuable_silver_goblet"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 180
     }
   },
   {
@@ -25936,6 +26316,25 @@
       "slot": "hand",
       "avatarAction": "swing_hoe",
       "avatarActionAsset": "tool_silver_hoe"
+    }
+  },
+  {
+    "id": "item:silver_mirror",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Mirror",
+    "icon": {
+      "asset": "icon_valuable_silver_mirror"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 460
     }
   },
   {
@@ -26105,6 +26504,25 @@
     }
   },
   {
+    "id": "item:silver_teapot",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Teapot",
+    "icon": {
+      "asset": "icon_valuable_silver_teapot"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 520
+    }
+  },
+  {
     "id": "item:sinew",
     "kind": "item",
     "schemaVersion": 1,
@@ -26191,6 +26609,25 @@
     }
   },
   {
+    "id": "item:small_sea_painting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Sea Painting",
+    "icon": {
+      "asset": "icon_valuable_small_sea_painting"
+    },
+    "quality": "rare",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1100
+    }
+  },
+  {
     "id": "item:smith_apron",
     "kind": "item",
     "schemaVersion": 1,
@@ -26219,6 +26656,25 @@
     "equip": {
       "slot": "body",
       "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:snuff_box",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Snuff Box",
+    "icon": {
+      "asset": "icon_valuable_snuff_box"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.valuable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 420
     }
   },
   {
