@@ -6334,11 +6334,11 @@ function renderFrame(alpha = 1): void {
   const reader = { x: ownX / 16, y: ownY / 16 };
   const station = debugEntitiesHidden || machineLine?.pointed === true || !ownIndustrySkills(snapshot).eye ? null
     : nearestStation({ registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, rows: snapshot.placeables, ...reader });
-  if (machineLine !== null && (station === null || machineLine.away <= tilesAway(station, reader))) nameplates.push(machineLine);
+  if (machineLine !== null && (station === null || machineLine.away <= tilesAway(station, reader))) nameplates.push({ id: 'machine:label', ...machineLine });
   else if (station !== null) {
     // The pane under the pointer already says it for the station pointed at.
     const timing = station.id === pointedStationId ? null : processorTiming(snapshot, station, renderAuthorityTick);
-    if (timing !== null) nameplates.push({ x: station.tileX * 16 + 8, y: station.tileY * 16 - 4,
+    if (timing !== null) nameplates.push({ id: `station:${station.id}`, x: station.tileX * 16 + 8, y: station.tileY * 16 - 4,
       name: stationLine(timing.object.displayName, timingLabels(timeTold(timing.timing))) });
   }
   const freight = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
@@ -6347,7 +6347,7 @@ function renderFrame(alpha = 1): void {
   if (freight) {
     const [x,y] = freight.frame.cart;
     if (inSight(x,y) && Math.abs(x-localX)<viewportWidth+96 && Math.abs(y-localY)<viewportHeight+96) {
-      nameplates.push({x, y: y-14, name: freight.name});
+      nameplates.push({ id: 'freight:willow-cart', x, y: y-14, name: freight.name });
       worldDepthItems.push({footY:y+12, tie:'willow-cart', elevationLayer:0, depthPhase:'entity',
         draw:()=>drawFreight(context,freight,cameraX,cameraY,scale)});
     }
@@ -7418,9 +7418,12 @@ function renderFrame(alpha = 1): void {
   let feedbackFishing: GameFeedbackModel['world']['fishing'] = null;
   const worldHudHidden = interfaceHidden || sceneStage.hidesHud;
   const feedbackNames = !worldHudHidden && nameplatesVisible ? nameplates.map((nameplate) => ({
+    ...(nameplate.id === undefined ? {} : { id: nameplate.id }),
     x: anchorOffsetX(nameplate.x) * worldZoom / uiScale,
     y: (anchorOffsetY(nameplate.y) - 42) * worldZoom / uiScale,
-    text: nameplate.name, ...(nameplate.offline === true ? { offline: true } : {}),
+    text: nameplate.name,
+    ...(nameplate.offline === true ? { offline: true } : {}),
+    ...(nameplate.own === true ? { own: true } : {}),
   })) : [];
   if (!worldHudHidden && snapshot.fishingCast !== null && snapshot.identityHex !== null) {
     const anchor = renderedPlayerAnchors.get(snapshot.identityHex);
