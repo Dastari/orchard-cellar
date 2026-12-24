@@ -1,0 +1,2 @@
+- Quench on Cinderwake has its first building: the Ashguard Hall. A dark basalt hall with a watch fire on its tower, a paved yard with braziers, a notice board, straw men and a grindstone, and a training ring with stone seats behind it. Go in through the front door: the contract board, the ember pit and the long table, beds on the left, the store on the right. At night the fires and lamps burn.
+- The safe ground of Cinderwake's landing now covers the town as well. It ends at the torches of the upper gate; from the first tile of the bridge on you are on your own again.

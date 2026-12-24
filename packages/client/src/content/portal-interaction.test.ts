@@ -129,6 +129,11 @@ it("labels the Farmers' Union entrance and exit", () => {
     .toEqual({ authored: true, prompt: "Leave The Farmers' Union" });
 });
 
+it('labels both sides of the door of the Ashguard hall', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('ashguard_hall_enter'))).toEqual({ authored: true, prompt: 'Enter Ashguard Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('ashguard_hall_exit'))).toEqual({ authored: true, prompt: 'Leave Ashguard Hall' });
+});
+
 it('labels the country house front door and every doorway between its rooms', () => {
   expect(authoredSpacePortalPrompt(base, portalRow('country_house_enter'))).toEqual({ authored: true, prompt: 'Enter Country House, Entrance Hall' });
   expect(authoredSpacePortalPrompt(base, portalRow('country_house_exit'))).toEqual({ authored: true, prompt: 'Leave Country House, Entrance Hall' });

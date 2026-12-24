@@ -1,6 +1,6 @@
 /**
  * Works out the Founders' gate, the ash shore, the timber dock, the ways and the burnt forest on the map of the day. Offline: reads and writes files, talks to no server.
- *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore,harbour,path,forest [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
+ *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore,harbour,path,forest,shores,stacks,ashguard [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json beside it.
  * Refuses when the ground rules refuse the map or its undo, when the ground gets a fault, when anything of a player or of the world would be buried or cut
  * off, when a goal of the place cannot be reached, when the map reaches further than publishing allows, when a new pocket appears that nobody can get into, and when a fight
@@ -17,6 +17,7 @@ import { groundToClose, readEdges, withCells, woodKinds, woodSets, writeEdges } 
 import { terrainOf } from '../ground-pictures/paint.js';
 import { woodPainter, woodSquares } from '@orchard/engine/map-painting/wood-pictures';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
+import { ASHGUARD_GOALS, buildAshguard } from './ashguard.js';
 import { inIsland, ISLAND, readCinderGround, type Tile } from './ground.js';
 import { buildHarbour } from './harbour.js';
 import type { ArtEntry } from './mend.js';
@@ -59,7 +60,9 @@ const path = (map: MapDocumentV3): Built => ({ ...buildPath(map), label: 'the wa
 const shores = (map: MapDocumentV3): Built => ({ ...buildShores(map, artOf, art.assets, art.revision), label: 'the black sand shores', goals: SHORE_GOALS });
 /** Grey basalt sea stacks in place of the old brown skerries and their blue surf rings. */
 const stacks = (map: MapDocumentV3): Built => { const built = buildStacks(map, artOf, art.revision); return { label: 'the basalt sea stacks', document: built.document, cells: built.cells, things: built.replaced, dropped: built.dropped, goals: [] }; };
-const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built | Promise<Built>>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), harbour, path, forest, shores, stacks }, names = need('--place').split(',');
+/** The hall of the Ashguard with its yard and ring, and the safe ground up to the upper gate. */
+const ashguard = (map: MapDocumentV3): Built => ({ ...buildAshguard(map, tables, registry, name => { const known = art.assets.find(one => one.name === name); if (known === undefined) throw new Error(`run \`npm run assets:build\` first: ${name} is missing`); return known; }, art.revision), label: 'the Ashguard hall', goals: ASHGUARD_GOALS });
+const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built | Promise<Built>>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), harbour, path, forest, shores, stacks, ashguard }, names = need('--place').split(',');
 let document = base; const built: Built[] = []; for (const name of names) { const make = PLACES[name]; if (make === undefined) throw new Error(`unknown place ${name}`); const next = await make(document); document = next.document; built.push(next); }
 const target = parseMapDocumentV3(JSON.stringify(document), landmarks), wrong: string[] = [];
 if (names.includes('forest')) { const open = await openGround(target); if (open.size > 0) wrong.push(`${open.size} tiles are not closed as the ${KIND} forest is painted, such as ${[...open.keys()].slice(0, 8).join('; ')}`); }

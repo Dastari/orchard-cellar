@@ -10,6 +10,10 @@ export interface HighFires {
 const HIGH_FIRES: Readonly<Record<string, HighFires>> = {
   // The Farmers' Union hall: cart gateway, right door and window, left window and slate, and the seed loft hatch.
   building_farmers_union_hall: { lights: [[0, -14, 5], [44, -14, 3], [-52, -14, 3], [0, -54, 2.5]] },
+  // The Ashguard hall: door, the two windows beside it, left wing, stall, the high windows of the tower and the fire on its roof.
+  building_ashguard_hall: { lights: [[0, -14, 4], [-28, -22, 2.5], [28, -22, 2.5], [-74, -20, 3], [63, -20, 3.5], [63, -86, 2.5], [61, -148, 6]] },
+  // The two gate posts of the training ring.
+  prop_ashguard_ring_1: { lights: [[-27, -20, 3], [27, -20, 3]] },
   // The round library, the glass house, the two sides of the porch, the stair windows, the lookout and the ring of light.
   building_star_tower: { lights: [[-110, -28, 5], [127, -40, 6], [-46, -28, 3], [66, -28, 3], [8, -130, 4], [8, -208, 5]] },
   prop_cinder_founders_keep: { lights: [[0, -240, 6], [-118, -180, 3], [118, -180, 3]] },

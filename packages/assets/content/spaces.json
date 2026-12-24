@@ -1,5 +1,559 @@
 [
   {
+    "id": "space:ashguard_hall",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65507,
+    "name": "Ashguard Hall",
+    "sizeTiles": 32,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 134,
+      "g": 122,
+      "b": 140
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "arrival": [
+        16,
+        17
+      ],
+      "exit": [
+        16,
+        18
+      ],
+      "rooms": [
+        {
+          "id": "beds",
+          "shapes": [
+            [
+              53,
+              176,
+              149,
+              282
+            ]
+          ],
+          "height": 40,
+          "wall": "ashguard_hall",
+          "floor": "ashguard_planks",
+          "inlays": [
+            {
+              "look": "ashguard_rug_char",
+              "shape": [
+                75,
+                234,
+                117,
+                253
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hall",
+          "shapes": [
+            [
+              165,
+              115,
+              363,
+              288
+            ]
+          ],
+          "height": 70,
+          "wall": "ashguard_hall",
+          "floor": "ashguard_flags",
+          "inlays": [
+            {
+              "look": "ashguard_step",
+              "shape": [
+                197,
+                121,
+                331,
+                136
+              ]
+            },
+            {
+              "look": "ashguard_rug",
+              "shape": [
+                219,
+                157,
+                309,
+                203
+              ]
+            }
+          ]
+        },
+        {
+          "id": "store",
+          "shapes": [
+            [
+              379,
+              176,
+              459,
+              282
+            ]
+          ],
+          "height": 44,
+          "wall": "ashguard_hall",
+          "floor": "ashguard_store_flags"
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            149,
+            234,
+            165,
+            256
+          ],
+          "floor": "ashguard_planks",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            363,
+            234,
+            379,
+            256
+          ],
+          "floor": "ashguard_store_flags",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            251,
+            288,
+            277,
+            308
+          ],
+          "floor": "ashguard_flags"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:ashguard_board",
+          "at": [
+            264,
+            118
+          ]
+        },
+        {
+          "object": "object:ashguard_board_lamp",
+          "at": [
+            233,
+            116
+          ],
+          "up": 42
+        },
+        {
+          "object": "object:ashguard_board_lamp",
+          "at": [
+            296,
+            116
+          ],
+          "up": 42
+        },
+        {
+          "object": "object:ashguard_framed_paper",
+          "at": [
+            182,
+            116
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:ashguard_trophy_jaw",
+          "at": [
+            341,
+            116
+          ],
+          "up": 29
+        },
+        {
+          "object": "object:ashguard_trophy_hood",
+          "at": [
+            355,
+            116
+          ],
+          "up": 29
+        },
+        {
+          "object": "object:ashguard_desk",
+          "at": [
+            192,
+            168
+          ]
+        },
+        {
+          "object": "object:ashguard_pay_table",
+          "at": [
+            333,
+            168
+          ]
+        },
+        {
+          "object": "object:ashguard_arms_rack",
+          "at": [
+            180,
+            210
+          ]
+        },
+        {
+          "object": "object:ashguard_armour_stand",
+          "at": [
+            349,
+            211
+          ]
+        },
+        {
+          "object": "object:ashguard_small_stone",
+          "at": [
+            349,
+            240
+          ]
+        },
+        {
+          "object": "object:ashguard_ember_pit",
+          "at": [
+            264,
+            189
+          ]
+        },
+        {
+          "object": "object:ashguard_long_table",
+          "at": [
+            264,
+            238
+          ]
+        },
+        {
+          "object": "object:ashguard_stool_red",
+          "at": [
+            235,
+            217
+          ]
+        },
+        {
+          "object": "object:ashguard_stool_yellow",
+          "at": [
+            255,
+            217
+          ]
+        },
+        {
+          "object": "object:ashguard_stool_red",
+          "at": [
+            274,
+            217
+          ]
+        },
+        {
+          "object": "object:ashguard_stool_yellow",
+          "at": [
+            293,
+            217
+          ]
+        },
+        {
+          "object": "object:ashguard_stool_yellow",
+          "at": [
+            235,
+            253
+          ]
+        },
+        {
+          "object": "object:ashguard_stool_red",
+          "at": [
+            255,
+            253
+          ]
+        },
+        {
+          "object": "object:ashguard_stool_red",
+          "at": [
+            293,
+            253
+          ]
+        },
+        {
+          "object": "object:ashguard_bench",
+          "at": [
+            197,
+            269
+          ]
+        },
+        {
+          "object": "object:ashguard_bench",
+          "at": [
+            328,
+            269
+          ]
+        },
+        {
+          "object": "object:ashguard_floor_lamp",
+          "at": [
+            178,
+            270
+          ]
+        },
+        {
+          "object": "object:ashguard_floor_lamp",
+          "at": [
+            352,
+            272
+          ]
+        },
+        {
+          "object": "object:ashguard_bed_1",
+          "at": [
+            66,
+            216
+          ]
+        },
+        {
+          "object": "object:ashguard_bed_2",
+          "at": [
+            90,
+            216
+          ]
+        },
+        {
+          "object": "object:ashguard_bed_3",
+          "at": [
+            114,
+            216
+          ]
+        },
+        {
+          "object": "object:ashguard_bed_4",
+          "at": [
+            138,
+            216
+          ]
+        },
+        {
+          "object": "object:ashguard_wall_key",
+          "at": [
+            78,
+            177
+          ],
+          "up": 13
+        },
+        {
+          "object": "object:ashguard_wall_shield",
+          "at": [
+            102,
+            177
+          ],
+          "up": 16
+        },
+        {
+          "object": "object:ashguard_wall_tools",
+          "at": [
+            126,
+            177
+          ],
+          "up": 16
+        },
+        {
+          "object": "object:ashguard_trunk",
+          "at": [
+            66,
+            270
+          ]
+        },
+        {
+          "object": "object:ashguard_trunk",
+          "at": [
+            90,
+            270
+          ]
+        },
+        {
+          "object": "object:ashguard_boot_bench",
+          "at": [
+            123,
+            274
+          ]
+        },
+        {
+          "object": "object:ashguard_light_stone",
+          "at": [
+            139,
+            250
+          ]
+        },
+        {
+          "object": "object:ashguard_shelves",
+          "at": [
+            395,
+            190
+          ]
+        },
+        {
+          "object": "object:ashguard_wall_gear",
+          "at": [
+            434,
+            177
+          ],
+          "up": 14
+        },
+        {
+          "object": "object:ashguard_counter",
+          "at": [
+            429,
+            226
+          ]
+        },
+        {
+          "object": "object:ashguard_grindstone",
+          "at": [
+            443,
+            272
+          ]
+        },
+        {
+          "object": "object:ashguard_crates_3",
+          "at": [
+            403,
+            275
+          ]
+        },
+        {
+          "object": "object:ashguard_floor_lamp",
+          "at": [
+            387,
+            224
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            264,
+            182
+          ],
+          "radius": 102,
+          "light": "fire",
+          "strength": 950
+        },
+        {
+          "at": [
+            229,
+            90
+          ],
+          "radius": 60,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            299,
+            90
+          ],
+          "radius": 60,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            178,
+            250
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 1000
+        },
+        {
+          "at": [
+            352,
+            251
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 1000
+        },
+        {
+          "at": [
+            192,
+            154
+          ],
+          "radius": 44,
+          "light": "warm",
+          "strength": 600
+        },
+        {
+          "at": [
+            336,
+            154
+          ],
+          "radius": 44,
+          "light": "warm",
+          "strength": 600
+        },
+        {
+          "at": [
+            429,
+            214
+          ],
+          "radius": 66,
+          "light": "warm",
+          "strength": 900
+        },
+        {
+          "at": [
+            387,
+            208
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 700
+        },
+        {
+          "at": [
+            91,
+            202
+          ],
+          "radius": 80,
+          "light": "day",
+          "strength": 650
+        },
+        {
+          "at": [
+            139,
+            240
+          ],
+          "radius": 48,
+          "light": "fire",
+          "strength": 800
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966602",
+        "portalKind": "ashguard_hall_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 671,
+        "fromTileY": 171,
+        "toSpace": "space:ashguard_hall",
+        "toTileX": 16,
+        "toTileY": 17
+      },
+      {
+        "runtimeId": "4294966603",
+        "portalKind": "ashguard_hall_exit",
+        "fromSpace": "space:ashguard_hall",
+        "fromTileX": 16,
+        "fromTileY": 18,
+        "toSpace": "space:island",
+        "toTileX": 671,
+        "toTileY": 172
+      }
+    ]
+  },
+  {
     "id": "space:country_house_dining",
     "kind": "space",
     "schemaVersion": 1,
