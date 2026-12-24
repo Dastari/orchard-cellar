@@ -743,6 +743,9 @@
         "item": "item:old_house_window_plans"
       },
       {
+        "item": "item:old_house_work_plans"
+      },
+      {
         "item": "item:garden_plans"
       }
     ],
