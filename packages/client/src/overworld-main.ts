@@ -15,6 +15,7 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
+import { barKeyStep, BarWheel } from './bar-input.js';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
@@ -417,7 +418,7 @@ const industry = industryHud(network, () => {
 }, () => {
   // On a desktop the menus of the workshop and the railway stand on the player's frame.
   const scale = currentUiScale(), height = innerHeight / scale;
-  return (height - gameHudFramesTop(innerWidth / scale, height) + 4) * scale;
+  return (height - gameHudFramesTop(innerWidth / scale, height, overworldUi.twoBars) + 4) * scale;
 });
 /** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
 let homesteadMenus = industry.menus, addedShortcuts = 0;
@@ -497,10 +498,17 @@ const spellCaster = new SpellCaster({
 function pressHotbarSlot(slot: number): void {
   const spell = overworldUi.barSpell(slot);
   if (spell === null) selectSlotOptimistically(slot);
-  else if (!touchControlsBlocked() && !industry.targeting) {
-    spellCaster.press(spell);
-    if (spellCaster.armed) audio.emit(spellAccent(spell, 'aim'));
-  }
+  else pressSpell(spell);
+}
+function pressSpell(spell: Spell): void {
+  if (touchControlsBlocked() || industry.targeting) return;
+  spellCaster.press(spell);
+  if (spellCaster.armed) audio.emit(spellAccent(spell, 'aim'));
+}
+/** The same on a place of a spell bar. An empty one does nothing: the item in hand stays there. */
+function pressSpellSlot(slot: number): void {
+  const spell = overworldUi.spellHand.at(slot);
+  if (spell !== null) pressSpell(spell);
 }
 /** F with a primer or a scroll selected reads it. */
 function readMagicItem(itemKind: string): boolean {
@@ -1120,7 +1128,7 @@ function toggleHomesteadBuildMode(): void {
 const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleBuild: () => toggleHomesteadBuildMode(),
   toggleMenu: (menu) => (menu === 'workshop' ? industry.toggleWorkshop() : industry.toggleRailway()),
-  selectHotbar: (slot) => pressHotbarSlot(slot),
+  selectHotbar: (slot) => pressHotbarSlot(slot), pressSpellSlot,
   placeSpell: (spell, slot) => network.setSpellSlot(spell, slot).catch((error: unknown) => { setFailureToast(error); throw error; }),
   clearTarget: id => { if (selectedEntityTarget && targetKey(selectedEntityTarget) === id) selectedEntityTarget = null; },
   setTimeFraction: (fraction) => sendOwnerWorldUpdate(
@@ -6638,7 +6646,7 @@ function renderFrame(alpha = 1): void {
     replyPlayerName: latestIncomingWhisper(snapshot)?.senderDisplayName ?? null,
     touchControls: touchControls.available,
     keyboardInset: softwareKeyboardInset(uiScale),
-    framesTop: overworldUi.touchFramesTop,
+    framesTop: overworldUi.touchFramesTop, twoBars: overworldUi.twoBars,
     interactionBlocked: chatInteractionBlocked(),
     messages: [
       ...(snapshot.motd === null ? [] : [{
@@ -7561,9 +7569,17 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
+  const barStep = barKeyStep(event);
+  if (barStep !== null && overworldUi.spellBars.usable) {
+    overworldUi.turnBar(barStep, true);
+    event.preventDefault();
+    return;
+  }
   const selectedSlot = hotbarSlotForCode(event.code);
   if (selectedSlot !== null && !event.repeat) {
-    pressHotbarSlot(selectedSlot);
+    // The number keys work on the bar that is shown.
+    if (overworldUi.spellBars.shown === 0) pressHotbarSlot(selectedSlot);
+    else pressSpellSlot(overworldUi.spellBars.slot(selectedSlot));
     event.preventDefault();
     return;
   }
@@ -8641,7 +8657,21 @@ canvas.addEventListener('pointercancel', () => {
   chatOverlay.root.input.cancelPointers();
   overworldUi.pointerLeave();
 });
+/** Ctrl + wheel turns the bars. It watches the key itself, because browsers report a pinch as Ctrl + wheel. */
+const barWheel = new BarWheel();
+for (const name of ['keydown', 'keyup', 'pointermove', 'pointerdown'] as const) {
+  window.addEventListener(name, (event) => barWheel.modifier(event), { capture: true, passive: true });
+}
+window.addEventListener('blur', () => barWheel.release());
 canvas.addEventListener('wheel', (event) => {
+  if (!interfaceHidden && overworldUi.openWindow === null && overworldUi.spellBars.usable) {
+    const turn = barWheel.wheel(event);
+    if (turn !== 'pass') {
+      if (turn !== 'hold' && retainedUiAvailable()) overworldUi.turnBar(turn, true);
+      event.preventDefault();
+      return;
+    }
+  }
   const [x, y] = pointerUiPosition(event);
   if (!interfaceHidden) {
     const overlayWheel = { point: { x, y },

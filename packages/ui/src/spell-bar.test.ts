@@ -186,6 +186,17 @@ describe('spells on the hotbar', () => {
     expect(Math.max(...[...cells.made('hotbar')].map(({ index }) => index))).toBeLessThan(HOTBAR_SLOT_COUNT);
     f.ui.disposeRetainedHud();
   });
+  it('puts a spell on the bar that is shown, and turns the bar under a carried one', async () => {
+    const f = await fixture(), root = f.ui.enableRetainedHud(f.art, () => {}).hotbarVitals; let now = 1000; const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      expect(f.ui.turnBar(1)).toBe(true); expect(f.ui.putSpellOnBar('wisp')).toBe(true); expect(f.calls.placeSpell).toHaveBeenLastCalledWith('wisp', 32);
+      f.update({}); root.arrange(); const { rect } = root.entries().find(({ element }) => element.id === 'game.hud.bar-switch')!.element;
+      f.ui.spellHand.take('fire'); f.ui.systemCursorMove({ x: rect.x + 4, y: rect.y + rect.height - 4 }); f.update({}); expect(f.ui.spellBars.shown).toBe(1);
+      now += 500; f.update({}); expect(f.ui.spellBars.shown).toBe(2);
+      const place = root.entries().find(({ element }) => element.id === 'game.hud.hotbar.slot.4')!.element.rect; f.ui.spellHand.dropAt({ x: place.x + 5, y: place.y + 5 });
+      expect(f.calls.placeSpell).toHaveBeenLastCalledWith('fire', 68); expect(f.calls.selectHotbar).not.toHaveBeenCalled();
+    } finally { clock.mockRestore(); f.ui.disposeRetainedHud(); }
+  });
   it('gives the skill window one call to put a spell on the first free slot', async () => {
     const f = await fixture();
     expect(f.ui.putSpellOnBar('wisp')).toBe(true); expect(f.calls.placeSpell).toHaveBeenCalledExactlyOnceWith('wisp', 2);

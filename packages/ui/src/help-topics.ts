@@ -15,11 +15,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Drag the thumb pad to move. Lift to stop.',
     'Pinch the world with two fingers to zoom.',
     'Tap a hotbar slot to select an item or use a spell.',
+    'Once you know a spell, tap the arrows beside the bar to turn to your spell bars.',
     'Tap the gear, then Settings to swap sides or raise the controls.',
   ], entries: [
     'WASD or arrows: move in eight directions. On touch devices, drag the left thumb pad.',
     'Hold Shift while moving to sprint. Sprinting spends Vigour; pause to recover when you run low.',
     '1-0: select the item or use the spell on that hotbar slot; 0 is the tenth slot.',
+    'Once you know a spell, three spell bars stand behind the hotbar. Click the arrows beside it, hold Ctrl and turn the wheel, or press the key left of 1. The number keys work on the bar you see.',
     '- / + or the world mouse wheel: change world zoom. Shift - / + changes interface scale.',
     'Use Settings to adjust sound, display and touch controls. The menu offers full screen on supported browsers.',
   ] },

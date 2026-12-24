@@ -15,12 +15,15 @@ export const BAR_HOVER_MS = 400;
  */
 export class SpellBars {
   private bar = 0;
+  private lastSpellBar = 1;
   constructor(private readonly hand: SpellHand) {}
 
   /** A character without spells has only the item bar, and no switch beside it. */
   get usable(): boolean { return this.hand.known().length > 0; }
   get shown(): number { return this.usable ? this.bar : 0; }
-  show(bar: number): void { if (Number.isInteger(bar) && bar >= 0 && bar < BAR_COUNT) this.bar = bar; }
+  /** The spell bar that shows above the item bar when both are on screen: the last one the player turned to. */
+  get upper(): number { return this.lastSpellBar; }
+  show(bar: number): void { if (!Number.isInteger(bar) || bar < 0 || bar >= BAR_COUNT) return; this.bar = bar; if (bar > 0) this.lastSpellBar = bar; }
 
   /** The stored number of a place on the bar shown, for the digit keys and the slots on screen. */
   slot(index: number): number { return barSlot(this.shown, index); }
@@ -35,7 +38,7 @@ export class SpellBars {
     for (let count = 1; count < BAR_COUNT; count += 1) {
       const bar = (this.shown + step * count + BAR_COUNT * count) % BAR_COUNT;
       if (skip && this.empty(bar)) continue;
-      this.bar = bar;
+      this.show(bar);
       return true;
     }
     return false;

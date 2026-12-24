@@ -126,6 +126,7 @@ export * from './action-notice.js';
 
 export * from './status-effects.js';
 export * from './unit-frame.js';
+export * from './bar-switch.js';
 
 export * from './purse.js';
 
