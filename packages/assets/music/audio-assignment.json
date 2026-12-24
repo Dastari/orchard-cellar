@@ -251,7 +251,8 @@
     "combat": true,
     "biome": [
      "volcanic_ash",
-     "lava"
+     "lava",
+     "black_beach"
     ]
    },
    "mode": "combat",
@@ -604,7 +605,8 @@
     ],
     "biome": [
      "volcanic_ash",
-     "lava"
+     "lava",
+     "black_beach"
     ]
    },
    "mode": "sparse",

@@ -115,12 +115,12 @@ describe('the ground floor of the mage tower', () => {
       expect(Math.min(...shapes.map(shape => roomShapeDistance(shape, x + dx, y + dy)))).toBeLessThanOrEqual(2.05);
   });
 
-  it('is closed to visitors on every floor: only the owner may enter, and no door leads there from the island', () => {
+  it('is open to everybody on every floor, and its one door stands on the island', () => {
     const tower = [...registry.spaces.values()].filter(space => space.id.startsWith('space:mage_tower_')), ids = new Set<string>(tower.map(space => space.id));
     expect(tower).toHaveLength(5);
-    expect(tower.every(space => space.ownerOnly === true)).toBe(true);
+    expect(tower.filter(space => space.ownerOnly === true)).toEqual([]);
     const doors = [...registry.spaces.values()].flatMap(entry => entry.portals ?? []).filter(portal => ids.has(portal.toSpace) && !ids.has(portal.fromSpace));
-    expect(doors.map(door => [door.fromSpace, door.toSpace])).toEqual([['space:debug_flat', 'space:mage_tower_ground']]);
+    expect(doors.map(door => [door.fromSpace, door.toSpace])).toEqual([['space:island', 'space:mage_tower_ground']]);
   });
 
   it('brings somebody saved inside a wall back to the door mat', () => {

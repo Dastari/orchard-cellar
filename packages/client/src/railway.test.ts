@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { Railway, directions, type RailWorld, type Rail } from '@orchard/sim/railway';
 import { trackGroup, drawCar, interpolate } from './rail-render.js';
-import { snap, railPresentation } from './railway.js';
+import { snap, railPresentation, RailwayClient } from './railway.js';
 import mapping from '../../assets/props/rail_mapping.json';
 
 const terrain: RailWorld = {
@@ -95,4 +95,20 @@ it('preserves anonymous occupied seats and maps only the viewer to an identity',
   expect(shown.view.cars[0]!.seats.map((s) => s.rider)).toEqual(['', 'viewer']);
   expect(shown.occupied(tile(2))).toBe(true);
   expect(shown.trains[0]!.owner).toBeNull();
+});
+
+it('uses the seated rider and actual motion for the rail sound', () => {
+  const client = new RailwayClient(() => {});
+  const car = passenger();
+  for (const status of ['parked', 'running', 'braking', 'blocked'] as const) {
+    for (const visual of ['minecart', 'passenger_car'] as const) {
+      client.update({ actor: 'viewer', spaceId: 1, terrain, revision: 3, state: {
+        rails: [], cars: [{ ...car, visual, seats: [{ mine: true, occupied: true }] }],
+        trains: [{ id: car.train, mine: false, status, running: true, fuel: 0, water: 0 }],
+      } });
+      expect(client.rideSound('viewer')).toBe(status === 'running' ? visual === 'minecart' ? 'cart' : 'train'
+        : status === 'braking' ? 'braking' : 'stopped');
+      expect(client.rideSound('other')).toBeUndefined();
+    }
+  }
 });

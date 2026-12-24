@@ -117,4 +117,19 @@ describe('compact combined touch reservations', () => {
    expect(normalizeTouchControlPreferences({swapped,bottomOffset}).bottomOffset).toBe(bottomOffset);
   }
  });
+
+ it('re-lays out portrait thumb controls when homestead shortcuts count changes alone (BUG-187)', () => {
+  const { controls } = fixture(true, 390, 844);
+  const interactRect = () => controls.root.entries().find(entry => entry.element.id === 'game.touch-controls:interact')!.element.rect;
+  const baseLayout = touchControlLayout(390, 844, { swapped: false, bottomOffset: 0 });
+  const sixShortcutsLayout = touchControlLayout(390, 844, { swapped: false, bottomOffset: 0, shortcuts: 6 });
+  expect(interactRect()).toEqual(baseLayout.interactButton);
+  expect(sixShortcutsLayout.interactButton.y).toBeLessThan(baseLayout.interactButton.y);
+
+  controls.setPreferences({ swapped: false, bottomOffset: 0, shortcuts: 6 });
+  expect(interactRect()).toEqual(sixShortcutsLayout.interactButton);
+
+  controls.setPreferences({ swapped: false, bottomOffset: 0 });
+  expect(interactRect()).toEqual(baseLayout.interactButton);
+ });
 });

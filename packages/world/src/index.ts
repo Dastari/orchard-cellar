@@ -72,6 +72,7 @@ import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
+import { stepTreeRegrowthResource } from './tree-regrowth.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
@@ -146,7 +147,7 @@ import {
   hearthFurnitureDefinition, planHearthSeating, planOutdoorSeating, outdoorSeats, seatCustodyKey, seatCustodyOf, MAX_OBJECT_SEATS,
   hearthFurnitureRevision, hearthFurnitureStateWithRevision,
   damageOutdoorEncounter, parseEncounterRewardProfile, newOutdoorEncounter, type OutdoorEncounterState,
-  runtimeHearthFerryNetwork, isHearthFerryDock, hearthFerryLanding,
+  runtimeHearthFerryNetwork, isHearthFerryDock, hearthFerryApproachClear, hearthFerryLanding, hearthFerryStandPoint,
   HEARTH_ISLANDS, OUTDOOR_SIGHT_PADDING_TILES,
   activeHearthEncounterDefinitions, runtimeHearthEncounterDefinition, runtimeHearthEnemyDefinition,
   runtimeRogueEnemyAttackPattern,
@@ -492,9 +493,7 @@ import {
   TREE_REGROWTH_PROGRESS_MAX,
   TREE_REGROWTH_SWEEP_TICKS,
   normalizeTreeGrowthStage,
-  treeGrowthStageForProgress,
   treeHealthForGrowthStage,
-  treeRegrowthProgressAtSweep,
   advanceVitals,
   createFullVitalState,
   refreshEffect,
@@ -4570,7 +4569,7 @@ function prepareHearthLobbyPortal(ctx:WorldReducerContext,position:PlayerPositio
   if(handsOccupiedFor(ctx,position.identity))throw new SenderError('hands_occupied');
   if(mountedNpcFor(ctx,position.identity)!==null)throw new SenderError('mounted_action_forbidden');
   const source=collisionForSpace(ctx,portal.fromSpace),destination=collisionForSpace(ctx,portal.toSpace);
-  const landing={x:(portal.toTileX+.5)*TILE_SIZE_FIXED,y:(portal.toTileY+.5)*TILE_SIZE_FIXED};
+  const landing={x:(portal.toTileX+.5)*TILE_SIZE_FIXED,y:(portal.toTileY+.5)*TILE_SIZE_FIXED+PLAYER_HITBOX_FOOT_OFFSET};
   if(!hearthLobbyPortalApproachClear(position,portal,source))
     throw new SenderError('portal_out_of_range');
   if(positionCollides(landing,destination))throw new SenderError('portal_landing_blocked');
@@ -4637,7 +4636,7 @@ function usePortalRow(
     position,
     portal.toSpace,
     portal.toTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-    portal.toTileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+    portal.toTileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
   );
   if (portal.toSpace === MARLOW_TENT_SPACE_ID) {
     const flag = 'marlow_tent_bigger_inside';
@@ -4681,7 +4680,7 @@ export const enterFarm = spacetimedb.reducer({ spaceId: t.u16() }, (ctx, { space
 /** Stepped over the line: back to where they pressed E, or, for who came another way, to the door beside the plot. */
 function leaveFarm(ctx: WorldReducerContext, position: PlayerPositionRow): void {
   const island = collisionForSpace(ctx, TOPSIDE_SPACE_ID), entry = ctx.db.farm_entry.identity.find(position.identity), door = ctx.db.space_portal.id.find(position.spaceId * 2 + 1);
-  const beside = door === null ? null : { x: (door.toTileX + 0.5) * TILE_SIZE_FIXED, y: (door.toTileY + 0.5) * TILE_SIZE_FIXED };
+  const beside = door === null ? null : { x: (door.toTileX + 0.5) * TILE_SIZE_FIXED, y: (door.toTileY + 0.5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET };
   const spot = (entry !== null && entry.spaceId === position.spaceId ? farmReturn(island, entry) : null) ?? (beside === null ? null : farmReturn(island, beside)) ?? beside;
   if (spot !== null) teleportPlayer(ctx, position, TOPSIDE_SPACE_ID, spot.x, spot.y);
 }
@@ -15439,7 +15438,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
           connectedPosition,
           connectedPosition.spaceId,
           CELLAR_ENTRY_TILE.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-          CELLAR_ENTRY_TILE.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+          CELLAR_ENTRY_TILE.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
         );
       }
       // Village rooms are redesigned between releases; nobody should wake up inside a new wall.
@@ -15451,7 +15450,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
           connectedPosition,
           connectedPosition.spaceId,
           doormat.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-          doormat.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+          doormat.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
         );
       }
     }
@@ -19861,7 +19860,8 @@ export const travelHearthFerry=spacetimedb.reducer({fromDock:t.string(),toDock:t
   const position=ctx.db.player_position.identity.find(ctx.sender);
   if(position===null||position.spaceId!==network.spaceId)throw new SenderError('ferry_out_of_reach');
   const source=sourceDestination.threshold;
-  if(!tileTargetWithinFixedReach(position.x,position.y,source,2*TILE_SIZE_FIXED))throw new SenderError('ferry_out_of_reach');
+  const sourcePoint=hearthFerryStandPoint(source.tileX,source.tileY);
+  if((sourcePoint.x-position.x)**2+(sourcePoint.y-position.y)**2>(2*TILE_SIZE_FIXED)**2)throw new SenderError('ferry_out_of_reach');
   const tick=ctx.db.world_clock.id.find(0)?.authorityTick??position.authorityTick;
   if(advancePlayerStats(ctx,ctx.sender,tick).healthCenti<=0)throw new SenderError('ferry_player_unavailable');
   const policy=liveIslandCombatPolicy(ctx);
@@ -19874,9 +19874,7 @@ export const travelHearthFerry=spacetimedb.reducer({fromDock:t.string(),toDock:t
     .some(definition=>ctx.db.outdoor_encounter.id.find(definition.id)===null))
     throw new SenderError('ferry_destination_preparing');
   const collision=collisionForSpace(ctx,network.spaceId);
-  const point={x:(source.tileX+.5)*TILE_SIZE_FIXED,y:(source.tileY+.5)*TILE_SIZE_FIXED};
-  if(positionCollides(point,collision)||combatElevationAt(collision,position.x,position.y)!==combatElevationAt(collision,point.x,point.y)
-    ||combatSegmentObstructed(position,point,collision))throw new SenderError('ferry_out_of_reach');
+  if(!hearthFerryApproachClear(position,sourceDestination,collision))throw new SenderError('ferry_out_of_reach');
   const landing=hearthFerryLanding(destination,collision,
     (tileX,tileY)=>!policy?.allowsHostileDamage({spaceId:network.spaceId,tileX,tileY}));
   if(landing===null)throw new SenderError('ferry_landing_blocked');
@@ -20028,7 +20026,7 @@ export const removeHomesteadMember = spacetimedb.reducer(
       target,
       TOPSIDE_SPACE_ID,
       home.overworldTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-      (home.overworldTileY + 2) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+      (home.overworldTileY + 2) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
     );
   },
 );
@@ -25224,8 +25222,8 @@ function outdoorRecoveryPosition(ctx:WorldReducerContext,policy:CombatRegionPoli
   const arrival=HEARTH_ISLANDS.cinderwake.arrival,collision=prefetchedCollision??outdoorCollisionMap(ctx);
   for(let radius=0;radius<=4;radius++)for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++) {
     if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
-    const point={x:(arrival.tileX+dx+.5)*TILE_SIZE_FIXED,y:(arrival.tileY+dy+.5)*TILE_SIZE_FIXED};
-    if(policy.regionAt({spaceId:TOPSIDE_SPACE_ID,tileX:point.x/TILE_SIZE_FIXED,tileY:point.y/TILE_SIZE_FIXED})?.policy==='sanctuary'
+    const point={x:(arrival.tileX+dx+.5)*TILE_SIZE_FIXED,y:(arrival.tileY+dy+.5)*TILE_SIZE_FIXED+PLAYER_HITBOX_FOOT_OFFSET};
+    if(policy.regionAt({spaceId:TOPSIDE_SPACE_ID,tileX:arrival.tileX+dx+.5,tileY:arrival.tileY+dy+.5})?.policy==='sanctuary'
       &&!positionCollides(point,collision))return point;
   }
   return null;
@@ -28158,27 +28156,56 @@ export const stepWorld = spacetimedb.reducer(
           if (isAxeHarvestableResourceKind(resource.kind)) regrowing.set(resource.id, resource);
         }
       }
+      const regrowthRegistry = contentRegistry(ctx);
+      const industrialBySpace = new Map<number, ReadonlySet<string>>();
+      const farmStairsBySpace = new Map<number, ReadonlySet<string>>();
+      const regrowthDeps = {
+        registry: regrowthRegistry,
+        tileOverlapsAnyPlayer: (spaceId: number, tileX: number, tileY: number) =>
+          tileOverlapsAnyPlayer(ctx, spaceId, tileX, tileY),
+        industrialTileOccupied: (spaceId: number, tileX: number, tileY: number) => {
+          let occupied = industrialBySpace.get(spaceId);
+          if (occupied === undefined) {
+            const tiles = new Set(workshopCells(ctx, spaceId));
+            const railRow = ctx.db.rail_network.spaceId.find(spaceId);
+            if (railRow !== null) {
+              const state: RailwayState = JSON.parse(railRow.stateJson);
+              for (const key of Object.keys(state.network)) tiles.add(key);
+            }
+            occupied = tiles;
+            industrialBySpace.set(spaceId, occupied);
+          }
+          return occupied.has(railKey({ spaceId, tileX, tileY }));
+        },
+        farmStairTileOccupied: (spaceId: number, tileX: number, tileY: number) => {
+          let occupied = farmStairsBySpace.get(spaceId);
+          if (occupied === undefined) {
+            const tiles = new Set<string>();
+            const stairs = [...ctx.db.farm_stair.by_space.filter(spaceId)];
+            if (stairs.length > 0) {
+              const plotRow = firstIndexRow(ctx.db.farm_plot.by_space.filter(spaceId));
+              if (plotRow !== null) {
+                const farm = farmLandOf(plotRow, stairs);
+                for (const stair of stairs) {
+                  if (!isFarmStairKind(stair.kind) || !isFarmStairClimb(stair.climb)) continue;
+                  const steps = farmStairSteps(farm.bare, farm.plot, stair as FarmStair);
+                  for (const cell of farmStairTiles(stair as FarmStair, steps)) {
+                    tiles.add(`${cell.tileX}:${cell.tileY}`);
+                  }
+                }
+              }
+            }
+            occupied = tiles;
+            farmStairsBySpace.set(spaceId, occupied);
+          }
+          return occupied.has(`${tileX}:${tileY}`);
+        },
+      };
       for (const resource of regrowing.values()) {
-        if (isAuthoredHearthResourceSiteId(contentRegistry(ctx), resource.id)) continue;
-        const storedProgress = resource.depleted && resource.health === 0
-          && resource.regrowthProgress >= TREE_REGROWTH_PROGRESS_MAX
-          ? 0
-          : resource.regrowthProgress;
-        if (storedProgress >= TREE_REGROWTH_PROGRESS_MAX) continue;
-        const progress = treeRegrowthProgressAtSweep(storedProgress, authorityTick, raining, Number(resource.id & 0xffffffffn));
-        const nextStage = treeGrowthStageForProgress(progress);
-        const stageChanged = nextStage !== null && nextStage !== resource.growthStage;
-        const returnsToLife = nextStage !== null && resource.depleted;
-        ctx.db.world_resource.id.update({
-          ...resource,
-          growthStage: nextStage ?? resource.growthStage,
-          regrowthProgress: progress,
-          health: stageChanged || returnsToLife
-            ? treeHealthForGrowthStage(nextStage ?? resource.growthStage)
-            : resource.health,
-          depleted: nextStage === null ? resource.depleted : false,
-        });
-        recordTickRowTouch(updateCounters);
+        if (isAuthoredHearthResourceSiteId(regrowthRegistry, resource.id)) continue;
+        if (stepTreeRegrowthResource(ctx.db, resource, authorityTick, raining, regrowthDeps)) {
+          recordTickRowTouch(updateCounters);
+        }
       }
     }
     const statisticSessions = new Map<string, WorldReducerContext['sender']>();
@@ -28411,7 +28438,7 @@ export const stepWorld = spacetimedb.reducer(
             player,
             player.spaceId,
             HOMESTEAD_ENTRY_TILE.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-            HOMESTEAD_ENTRY_TILE.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+            HOMESTEAD_ENTRY_TILE.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
           );
           player = ctx.db.player_position.identity.find(presence.identity);
         }

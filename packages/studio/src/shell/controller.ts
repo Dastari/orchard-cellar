@@ -35,6 +35,7 @@ export class StudioShellController {
   #worldDraftKey = 'shell-default';
   #adapter: StudioLiveAdapter | null = null;
   #activePath = '/build/map';
+  #pendingPath: string | null = null;
   #gridVisible = true;
   #pendingAuthorCommand: 'item.new' | 'recipe.new' | null = null;
 
@@ -66,8 +67,13 @@ export class StudioShellController {
   }
 
   navigate(path: string): boolean {
-    const route = this.tools.resolve(path, this.session.snapshot().role);
-    if (route === null) return false;
+    const { phase, role } = this.session.snapshot();
+    const route = this.tools.resolve(path, role);
+    if (route === null) {
+      if (phase !== 'connected' && this.tools.hasRoute(path)) this.#pendingPath = path;
+      return false;
+    }
+    this.#pendingPath = null;
     this.#activePath = path;
     this.session.setMode(route.tool.mode);
     this.refreshPalette();
@@ -103,9 +109,11 @@ export class StudioShellController {
   disconnect(): void {
     this.#adapter?.disconnect();
     this.#adapter = null;
+    this.#pendingPath = null;
     this.tools.setScopes(undefined);
     this.session.disconnected();
     if (studioModeAccess(null, this.activeRoute().tool.mode) === 'hidden') this.navigate('/build/map');
+    this.refreshPalette();
     this.onChanged();
   }
 
@@ -152,7 +160,13 @@ export class StudioShellController {
     if (view === undefined) return;
     if (view.connected && view.identity !== null && view.role !== null) {
       this.session.connected({ identity: view.identity, role: view.role, contentRevision: view.contentRevision, mapRevision: view.mapRevision });
+      if (this.#pendingPath !== null) {
+        const pending = this.#pendingPath;
+        this.#pendingPath = null;
+        if (this.tools.resolve(pending, view.role) !== null) this.#activePath = pending;
+      }
       this.session.setMode(this.activeRoute().tool.mode);
+      this.refreshPalette();
     } else if (!view.connected && this.session.snapshot().phase === 'connected') this.session.failed(view.error ?? 'Connection lost. Reconnect to continue editing the live map.');
     else if (view.error !== null) this.session.failed(view.error);
     else if (view.connected && !view.synchronizing && view.identity !== null) this.session.failed('studio_role_required');
