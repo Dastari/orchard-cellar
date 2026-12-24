@@ -71,6 +71,7 @@
     "runtimeId": "3",
     "actorAsset": "npc_cf_farmer_bob",
     "displayName": "Farmer Bob",
+    "shortName": "Bob",
     "home": {
       "spaceId": 0,
       "tileX": 382,
@@ -105,6 +106,7 @@
     "runtimeId": "7",
     "actorAsset": "npc_cf_fisherman_fin",
     "displayName": "Fisherman Fin",
+    "shortName": "Fin",
     "home": {
       "spaceId": 0,
       "tileX": 409,
