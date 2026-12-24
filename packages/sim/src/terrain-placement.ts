@@ -1,6 +1,6 @@
 import type { MapDocumentV3 } from './map-document-v3.js';
 import { mapCoordinateInBounds, resolvedMapCellAt, type MapDocumentV2 } from './map-document.js';
-import { northRampBanks, rampBankIssue } from './terrain-elevation.js';
+import { northRampBanks, rampBankIssue, rampPlacementFindings } from './terrain-elevation.js';
 import { terrainTransitionCapability } from './terrain/tileset-registry.js';
 
 export interface TerrainPlacementRefusal {
@@ -19,6 +19,7 @@ function bankFailures(document: MapDocumentV3): Map<string, TerrainPlacementRefu
   const height = (x: number, y: number) => mapCoordinateInBounds(terrain, x, y)
     ? resolvedMapCellAt(terrain, x, y).elevation : terrain.baseElevation;
   const wayRepair = 'A ramp is one or two tiles wide and climbs at most four steps, with two tiles of the same cliff on each side and raised backing.';
+  const trailRepair = 'A trail is at least two tiles deep, with level ground before and behind each step.';
   const stairRepair = 'Use a north slope with at least two lanes, two straight steps on each side and raised backing.';
   // Compact stairs have no authoring contract. Compare records directly so a
   // payload-controlled run width never drives an expansion here.
@@ -31,8 +32,22 @@ function bankFailures(document: MapDocumentV3): Map<string, TerrainPlacementRefu
   for (const t of document.transitions) {
     if (t.direction === 'up' && (t.kind === 'slope' || t.kind === 'stairs')) continue;
     const { lowerTileX: tileX, lowerTileY: tileY, contourLevel } = t;
+    if (t.look === 'trail') {
+      const at = `${t.kind}:${t.direction}:${tileX}:${tileY}:${contourLevel}`;
+      for (const [x, y, wanted] of [[tileX, tileY, contourLevel - 1], [t.upperTileX, t.upperTileY, contourLevel]] as const) {
+        const place = { tileX: x, tileY: y, contourLevel, repair: trailRepair };
+        if (!mapCoordinateInBounds(terrain, x, y)) { failures.set(`${at}:${x}`, { ...place, code: 'transition_out_of_bounds' }); continue; }
+        const { elevation, cliffFamily } = resolvedMapCellAt(terrain, x, y), { supported, code } = terrainTransitionCapability({ ...t, familyId: cliffFamily });
+        if (elevation !== wanted) failures.set(`${at}:${x}:height:${elevation}`, { ...place, code: 'transition_height_mismatch' });
+        if (!supported) failures.set(`${at}:${x}:art:${cliffFamily}`, { ...place, code });
+      }
+      continue;
+    }
     const { code } = terrainTransitionCapability({ ...t, familyId: terrain.defaultCliffFamily ?? 'stone_1' });
     failures.set(`${t.kind}:${t.direction}:${tileX}:${tileY}:${contourLevel}`, { code, tileX, tileY, contourLevel, repair: stairRepair });
+  }
+  for (const { issue, tileX, tileY, contourLevel } of rampPlacementFindings(document.transitions.filter(({ look }) => look === 'trail'), height)) {
+    failures.set(`trail:${issue}:${tileX}:${tileY}:${contourLevel}`, { code: `transition_${issue}`, tileX, tileY, contourLevel, repair: trailRepair });
   }
   for (const bank of northRampBanks(document.transitions)) {
     const { kind, left, right, lowerTileY, contourLevel, look, steps = 1 } = bank, repair = look === undefined ? stairRepair : wayRepair;
