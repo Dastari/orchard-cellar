@@ -2,6 +2,7 @@
  * The map steps of release 0.108, made as one publication (`publish.ts --change release-map`).
  * A lane is one island: its steps follow each other, the lanes touch nothing in common and are made side by side.
  */
+import { HEARTH_ISLANDS } from '../../packages/sim/src/index.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
 
 export const LANES = [
