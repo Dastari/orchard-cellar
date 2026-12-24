@@ -11,6 +11,8 @@ export type NameForm = 'name' | 'first';
 export interface NameReference { readonly form: NameForm; readonly id: string }
 /** Definitions by id, as they are written. */
 export type NamedDefinitions = Pick<ReadonlyMap<string, SupportedContentDefinition>, 'get'>;
+/** For a text that is read before the content is there: a person is then called by the words of their id. */
+export const NO_NAMES: NamedDefinitions = { get: () => undefined };
 
 const REFERENCE = /\{(name|first):([a-z]+(?:_[a-z]+)*:[a-z0-9]+(?:_[a-z0-9]+)*)\}/gu;
 /** What somebody meant as a reference and wrote wrongly. Other braces are not ours: `{percent}` on a card, or data kept as text, which has quotes. */
