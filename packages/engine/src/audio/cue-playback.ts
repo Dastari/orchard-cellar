@@ -49,12 +49,15 @@ export type ResolvedCue =
 export function resolveCueSource(
   cue: string,
   manifest: RecordedMusicManifest | null,
-  base = '/generated/music/recordings/',
+  base?: string,
 ): ResolvedCue {
   if (manifest !== null && Object.hasOwn(manifest.cues, cue)) {
     const entry = manifest.cues[cue];
     if (entry !== undefined && RECORDING_FILE_PATTERN.test(entry.file)) {
-      return { source: 'recording', cue, entry, url: releaseFile(base + entry.file) };
+      const url = base === undefined
+        ? releaseFile(`/generated/music/recordings/${entry.file}`)
+        : releaseFile(base + entry.file);
+      return { source: 'recording', cue, entry, url };
     }
   }
   return { source: 'score', cue };
