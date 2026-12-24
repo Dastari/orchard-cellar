@@ -1,4 +1,5 @@
-import type { QuestShownFigure } from './quest-shown.js';
+import type { QuestConditionContent } from './quest-definition.js';
+import { questShownTexts, type QuestShownFigure } from './quest-shown.js';
 
 /**
  * A scene that only its player sees. Design: wiki `Roadmap/Private Scenes`, "Behind a curtain".
@@ -47,6 +48,8 @@ export interface QuestSceneStep {
   readonly mark?: true;
   /** The step that follows. Left out: the next one. `null`: the scene is over. */
   readonly next?: string | null;
+  /** For a step that ends the scene: what a way of the stage listens for (`scene` in its trigger). Everybody can read it, so it tells nothing. */
+  readonly ends?: string;
 }
 export interface QuestScene {
   readonly spaceId: number;
@@ -54,10 +57,20 @@ export interface QuestScene {
   readonly tileY: number;
   /** It begins when the player comes this near and is free. */
   readonly withinTiles: number;
+  /** It only begins while all of this is so, such as at night. */
+  readonly when?: readonly QuestConditionContent[];
   /** Everybody and everything that can appear. Nobody is there before a step shows them. */
   readonly cast: readonly QuestShownFigure[];
   readonly steps: readonly QuestSceneStep[];
 }
+
+/** While a quest is sealed a mark stands in the place of the whole scene. */
+export type QuestSceneWritten = QuestScene | string;
+
+/** Everything in a scene that is read by the player. */
+export const questSceneTexts = ({ cast, steps }: QuestScene): readonly string[] => [...questShownTexts(cast), ...steps.flatMap(({ does, ask }) => [
+  ...does.flatMap((move) => move.kind === 'say' ? [move.body] : []), ...(ask === undefined ? [] : [ask.body, ...ask.answers.map(({ label }) => label)]),
+])];
 
 /** First values, from the wiki page. */
 export const QUEST_SCENE_LIMITS = Object.freeze({ steps: 60, cast: 12, ticksWithoutQuestion: 90 * 20, awayTiles: 14, forgottenAfterTicks: 10 * 60 * 20 });

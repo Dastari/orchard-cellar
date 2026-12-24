@@ -130,6 +130,18 @@ export function questWalkFacing(from: { readonly tileX: number; readonly tileY: 
   return dx === 0 && dy === 0 ? from.facing ?? 'down' : Math.abs(dx) >= Math.abs(dy) ? dx < 0 ? 'left' : 'right' : dy < 0 ? 'up' : 'down';
 }
 
+/** Every last step that a way through the scene comes to. Empty for a scene without an end. */
+export function questSceneEnds(scene: QuestScene): readonly number[] {
+  const seen = new Set<number>(), last = new Set<number>();
+  const walk = (path: QuestScenePath): void => {
+    const here = path.at(-1)!;
+    if (seen.has(here)) return;
+    seen.add(here);
+    for (const next of ways(scene, path)) if (next === null) last.add(here); else walk(next);
+  };
+  if (scene.steps.length > 0) walk(QUEST_SCENE_BEGIN);
+  return [...last];
+}
 /** Everything that would leave a player in a scene without an end, or with something that is not there. */
 export function questSceneIssues(scene: QuestScene): readonly string[] {
   const issues: string[] = [], cast = new Set(scene.cast.map(({ id }) => id)), names = new Map<string, number>(), { steps } = scene;

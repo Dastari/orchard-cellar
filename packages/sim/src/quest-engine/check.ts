@@ -4,11 +4,12 @@ import {
   QUEST_TALK_MENU,
   type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage, type QuestTalk, type QuestTalkAnswer,
 } from './model.js';
+import { questSceneEnds, questSceneIssues } from './scene.js';
 
 export type QuestIssueCode =
   | 'too_many' | 'duplicate_id' | 'missing_start' | 'missing_target' | 'unreachable' | 'dead_end' | 'no_way_out' | 'may_stick'
   | 'no_good_ending' | 'endless_loop' | 'never_tried' | 'impossible_goal' | 'bad_clock' | 'missing_reference' | 'choice_not_offered'
-  | 'choice_unknown' | 'memory_never_written' | 'invalid_goal' | 'invalid_reward';
+  | 'choice_unknown' | 'memory_never_written' | 'invalid_goal' | 'invalid_reward' | 'bad_scene';
 
 export interface QuestIssue {
   readonly code: QuestIssueCode;
@@ -199,9 +200,15 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
     const timeouts = stage.lines.filter((line) => line.trigger.kind === 'timeout');
     if (stage.clockTicks === undefined && timeouts.length > 0) add({ code: 'bad_clock', at, line: timeouts[0]?.id ?? '', message: 'waits for a clock the stage does not have' });
     if (stage.clockTicks !== undefined && !covers(timeouts)) add({ code: 'bad_clock', at, message: 'the clock can run out with nowhere to go' });
+    const after = stage.lines.filter((line) => line.trigger.kind === 'scene'), scene = typeof stage.scene === 'string' ? undefined : stage.scene;
+    if (stage.scene === undefined && after.length > 0) add({ code: 'dead_end', at, line: after[0]!.id, message: 'waits for a scene the stage does not have' });
+    // A sealed scene was looked at before it was sealed.
+    const sceneLeads = scene === undefined ? after.length > 0 : questSceneEnds(scene).every((index) => covers(after.filter(({ trigger }) => trigger.kind === 'scene' && (trigger.ends === undefined || trigger.ends === scene.steps[index]!.ends))));
+    if (scene !== undefined) for (const message of questSceneIssues(scene)) add({ code: 'bad_scene', at, message });
+    if (after.length > 0 && !sceneLeads && !stage.lines.some((line) => falls(stage, line))) add({ code: 'may_stick', at, message: 'the scene can end in a way that leads nowhere' });
     if (stage.lines.length === 0) add({ code: 'dead_end', at, message: 'no line leads on' });
     // A player can always do something only if some way on asks for nothing beyond itself.
-    else if (!['done', 'handIn', 'timeout', 'choice', 'when'].some((kind) => covers(stage.lines.filter((line) => line.trigger.kind === kind)))) {
+    else if (!sceneLeads && !['done', 'handIn', 'timeout', 'choice', 'when'].some((kind) => covers(stage.lines.filter((line) => line.trigger.kind === kind)))) {
       add({ code: 'may_stick', at, severity: 'warning', message: 'every line that leads on has a condition; a player who meets none stays here' });
     }
     const passed: QuestLine[] = [];

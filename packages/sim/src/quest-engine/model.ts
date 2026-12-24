@@ -1,3 +1,4 @@
+import type { QuestSceneWritten } from '../content/quest-scene.js';
 import type { QuestShownList } from '../content/quest-shown.js';
 import type { StateValue } from '../behaviour/effects.js';
 import type { QuestItemRequirement, QuestObjectiveDefinition, QuestRewardDefinition } from '../quests.js';
@@ -106,7 +107,9 @@ export type QuestLineTrigger =
   /** Something happened since the stage began, such as being seen. */
   | { readonly kind: 'event'; readonly counter: QuestCounter; readonly count: number }
   /** Only the conditions of the line decide. */
-  | { readonly kind: 'when' };
+  | { readonly kind: 'when' }
+  /** The scene of the stage is over. `ends`: only when it ended in this way. */
+  | { readonly kind: 'scene'; readonly ends?: string };
 
 export interface QuestLine {
   readonly id: string;
@@ -177,6 +180,8 @@ export interface QuestStage {
   readonly talks?: readonly QuestTalk[];
   /** People and things that only this player sees, or the mark of a sealed list. */
   readonly shows?: QuestShownList;
+  /** What plays once for this player only, or the mark of a sealed scene. */
+  readonly scene?: QuestSceneWritten;
   /** Tried from top to bottom; the first that fits is taken. */
   readonly lines: readonly QuestLine[];
 }
