@@ -44,6 +44,12 @@ describe('semantic atlas packs', () => {
     expect(semanticAtlasPack({ category: 'props', name: 'prop_tower_orrery' })).toBe('props-tower');
     expect(semanticAtlasPack({ category: 'props', name: 'prop_cf_towel' })).not.toBe('props-tower');
   });
+  it('keeps every kind of sailing ship in a pack of its own', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    expect(pack('ship_sloop_n')).toBe('props-ship-sloop');
+    expect(pack('ship_sloop_wsw')).toBe(pack('ship_sloop_n'));
+    expect(pack('ship_smack_n')).not.toBe(pack('ship_sloop_n'));
+  });
   it('does not repack existing families when another biome is introduced', () => {
     const grass = { category: 'tiles', name: 'tile_cf_grass', width: 16, height: 16, frameCount: 47 };
     const desert = { ...grass, name: 'tile_cf_desert' };
