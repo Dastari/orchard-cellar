@@ -156,6 +156,8 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     const empty = !editor.snapshot().value; if (clear.disabled !== empty) clear.setDisabled(empty);
     if (art && single && !art.missingArt) paintUiSkin(context, art.skin.frame, 'thin', element.rect);
   } });
+  // The frame around the field can't hold the focus. Whoever asks it to take the focus means the field inside.
+  wrapper.requestFocus = () => { edit.requestFocus(); return wrapper; };
   if (multiline && options.resizable) {
     let start: { y: number; height: number } | null = null;
     wrapper.append(new UiElement({ kind: 'textarea-resize', label: `Resize ${options.label}`, focusable: true, pointerMode: 'capture', style: { width: uiFixed(16), height: uiFixed(16) }, children: [uiIcon({ lucide: 'scale' })],
