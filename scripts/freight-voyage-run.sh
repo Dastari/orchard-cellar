@@ -50,7 +50,7 @@ mkdir packages scripts node_modules node_modules/@orchard
 for dep in "$deps"/*; do
   [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
 done
-for name in world sim lifecycle-authoring world-bindings studio engine ui; do
+for name in world sim lifecycle-authoring world-bindings studio engine ui terrain-painter; do
   ln -s "$work/packages/$name" node_modules/@orchard/
 done
 
@@ -101,7 +101,7 @@ git -C "$root" archive "$ref" \
   scripts/chunk-authority-live-rows.ts \
   scripts/chunk-fixture-publication.ts \
   scripts/materialize-world-chunks.ts \
-  packages/{world,sim,lifecycle-authoring,world-bindings,studio,engine,ui}/{src,package.json} \
+  packages/{world,sim,lifecycle-authoring,world-bindings,studio,engine,ui,terrain-painter}/{src,package.json} \
   packages/lifecycle-authoring/{generated,source} \
   packages/world/tsconfig.json \
   packages/assets/{content,props/vehicle_orchard_sloop.ship.json} | tar -x
