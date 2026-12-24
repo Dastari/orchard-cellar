@@ -27,7 +27,8 @@ After a change in the workshop raise `VERSION` in `square.mjs`, run
 
 ## Forest
 
-`src/wood.ts` paints dense forest (wiki: Roadmap/Biomes and Terrain Sets). Give it the forest tiles of a map (`forest` parts: a kind of
+`src/wood.ts` paints dense forest (wiki: Roadmap/Biomes and Terrain Sets). It is an entry of its own, `@orchard/terrain-painter/wood`: whoever paints only
+ground and cliffs does not load it. Give it the forest tiles of a map (`forest` parts: a kind of
 `WOOD_KINDS`, or `under` for a way below the crowns) and heights; it plants whole trees by rule and hands over one finished picture of the square,
 sorted by feet. The tiles are the ground the trunks stand on: they block, and crowns reach over the open ground around, up to a dozen tiles north.
 

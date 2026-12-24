@@ -3,6 +3,10 @@ import { roofOf, VERSION, woodSquare, type WoodCell, type WoodPicture, type Wood
 import { once } from './near.js';
 import { packSquare, SQUARE_TILES, TILE_PIXELS, type PackedPiece, type PackedSquare } from './pack.js';
 
+export { packSquare, SQUARE_TILES, TILE_PIXELS } from './pack.js';
+export { readWoodSet, type WoodSheet } from './wood-set.js';
+export type { WoodPicture, WoodSet } from './wood/woodsquare.mjs';
+
 /** Goes up with every change of a pixel, and is part of a picture's name. */
 export const WOOD_PAINTER_VERSION: number = VERSION;
 
