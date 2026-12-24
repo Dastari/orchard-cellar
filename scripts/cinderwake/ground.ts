@@ -1,5 +1,5 @@
 /** Cinderwake as a grid: the height and the ground of every tile, and the pictures that are laid on it. Read from a map, never changed. */
-import { compileMapDocument, compiledMapElevationAt, resolvedMapBiomeAt, terrainDocumentForMapV3, HEARTH_ISLANDS, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { compileMapDocument, compiledMapElevationAt, madeWayOf, resolvedMapBiomeAt, terrainDocumentForMapV3, HEARTH_ISLANDS, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { isCinderwakeLavaStamp } from '../../packages/engine/src/cinderwake-terrain.js';
 
 export const ISLAND = HEARTH_ISLANDS.cinderwake;
@@ -26,6 +26,8 @@ export interface CinderGround {
   readonly level: (x: number, y: number) => number;
   readonly kind: (x: number, y: number) => Kind;
   readonly laid: (x: number, y: number) => readonly Laid[];
+  /** A way of basalt and ash runs over it: from bank to bank of a river it is a bridge. */
+  readonly way: (x: number, y: number) => boolean;
   readonly stairs: readonly { readonly x: number; readonly y: number; readonly level: number }[];
   readonly falls: readonly { readonly id: string; readonly x: number; readonly y: number; readonly width: number; readonly sea: boolean; readonly name: string }[];
 }
@@ -49,7 +51,7 @@ export function readCinderGround(map: MapDocumentV3): CinderGround {
     const biome = resolvedMapBiomeAt(map, x, y), found: Kind = biome === 'water' ? 'sea' : biome === 'volcanic_ash' ? 'ash' : biome === 'lava' ? 'lava' : 'other';
     kinds.set(at, found); return found;
   };
-  return { kind, level: (x, y) => compiledMapElevationAt(compiled, x, y), laid: (x, y) => cells.get(key(x, y)) ?? [], falls,
+  return { kind, level: (x, y) => compiledMapElevationAt(compiled, x, y), laid: (x, y) => cells.get(key(x, y)) ?? [], way: (x, y) => madeWayOf(map.cells[key(x, y)]?.parts) !== null, falls,
     stairs: map.transitions.filter(({ lowerTileX, lowerTileY }) => inIsland(lowerTileX, lowerTileY)).map(({ lowerTileX, lowerTileY, contourLevel }) => ({ x: lowerTileX, y: lowerTileY, level: contourLevel })) };
 }
 

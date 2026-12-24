@@ -27,10 +27,10 @@ function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write
 }
 
 describe('the page for people', () => {
-  it('stands for everybody, on every job, at every size, and says no code', () => {
-    for (const [width, height, access] of [[640, 360, 'write'], [960, 540, 'read_only'], [1706, 610, 'write']] as const) { const { screen, session, show } = table(width, height, access);
-      for (const { id } of everybody(session)) for (const job of JOBS) { screen.show(id, job); const all = show(), ids = all.flatMap(element => element.id ? [element.id] : []); expect(new Set(ids).size, `${id} ${job}`).toBe(ids.length);
-        for (const element of all) { const said = element.props['label'] ?? element.props['text'] ?? element.label; if (typeof said === 'string') expect(said, `${id} ${job}`).not.toMatch(/\b(npc|dialogue|space|cloth|metal):|undefined|NaN|_/u); } } }
+  it.each([[640, 360, 'write'], [960, 540, 'read_only'], [1706, 610, 'write']] as const)('stands for everybody, on every job, at %i by %i (%s), and says no code', (width, height, access) => {
+    const { screen, session, show } = table(width, height, access), people = everybody(session); expect(people.length).toBeGreaterThan(0);
+    for (const { id } of people) for (const job of JOBS) { screen.show(id, job); const all = show(), ids = all.flatMap(element => element.id ? [element.id] : []); expect(new Set(ids).size, `${id} ${job}`).toBe(ids.length);
+      const code = all.map(element => element.props['label'] ?? element.props['text'] ?? element.label).filter(said => typeof said === 'string' && /\b(npc|dialogue|space|cloth|metal):|undefined|NaN|_/u.test(said)); expect(code, `${id} ${job}`).toEqual([]); }
   });
   it('finds somebody by a name', () => { const { press, screen, show } = table(640, 360); screen.show(SMITH, 'day'); press('people.who'); expect(show().filter(({ id }) => id?.startsWith('people.who.npc:'))).toHaveLength(16); press('people.who.npc:marlow'); expect(screen.person!.id).toBe('npc:marlow'); expect(screen.job).toBe('day'); });
   it('shows every part of the wardrobe with its colours', () => {

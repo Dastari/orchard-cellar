@@ -8,6 +8,7 @@ import type { PaintedGround } from './ground.js';
 import { once, ROUND, shown, takeTiles } from './near.js';
 import { packSquare } from './pack.js';
 import { squareTrail, type SquareTrail, type TrailInput } from './trail.js';
+import { overWays, WAYS } from './volcano/ways.mjs';
 
 export interface LandSquareInput extends LayerSquareInput, TrailInput {
   /** Top left map tile of the square. */
@@ -26,7 +27,9 @@ export const LAND_PAINTER_VERSION: number = VERSION;
 /** The grounds, waters and paths a map tile may name. Every ground carries; water is closed to feet unless boards lie on it, see `landCarries`. */
 export const LAND_GROUNDS: readonly string[] = Object.freeze([...GROUND_NAMES]);
 export const LAND_WATERS: readonly string[] = Object.freeze([...WATER_NAMES]);
-export const LAND_PATHS: readonly string[] = Object.freeze([...PATH_NAMES]);
+/** Ways of the volcanic land. They are one kind of stone, whatever land they run through. */
+const MADE = new Map(WAYS.map(name => [`volcanic.${name}`, name]));
+export const LAND_PATHS: readonly string[] = Object.freeze([...PATH_NAMES, ...MADE.keys()]);
 /** Waters that stay clear away from the shore, so that the game's moving water shows. */
 export const LAND_CLEAR_WATERS: readonly string[] = Object.freeze([...CLEAR]);
 
@@ -146,12 +149,14 @@ export function paintLandSquare(input: LandSquareInput): PaintedGround | null {
   const place = (v: number, from: number, margin: number): number => Math.max(0, Math.min(SIDE + margin * 2 - 1, v - from + margin));
   const paint = ({ tiles, paths }: View): Uint8ClampedArray => {
     const tile = (x: number, y: number): Tile => tiles[place(y, y0, NEAR) * WIDE + place(x, x0, NEAR)]!;
-    return layerSquare({
+    const pathOf = (x: number, y: number): string | null => paths[place(y, y0, PATH_NEAR) * PATH_WIDE + place(x, x0, PATH_NEAR)]!, made = paths.some(one => one !== null && MADE.has(one));
+    const square = layerSquare({
       ground: (x, y) => tile(x, y).ground, over: (x, y) => tile(x, y).over,
       ...(tiles.some(one => one.water !== null) ? { water: (x, y) => tile(x, y).water } : {}),
-      ...(paths.some(one => one !== null) ? { path: (x, y) => paths[place(y, y0, PATH_NEAR) * PATH_WIDE + place(x, x0, PATH_NEAR)]! } : {}),
+      ...(paths.some(one => one !== null) ? { path: (x, y) => { const one = pathOf(x, y); return one !== null && MADE.has(one) ? null : one; } } : {}),
       ...(tiles.some(one => one.quiet) ? { quiet: (x, y) => tile(x, y).quiet } : {}),
     }, x0, y0);
+    return made ? overWays(square, x0, y0, (x, y) => tile(x, y).water === null ? MADE.get(pathOf(x, y) ?? '') ?? null : null) : square;
   };
   const data = paint(seen.views[0]!);
   seen.views.slice(1).forEach((view, more) => takeTiles(data, paint(view), seen.from, more + 1));
