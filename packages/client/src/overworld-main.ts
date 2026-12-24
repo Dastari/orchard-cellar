@@ -5789,10 +5789,11 @@ function renderFrame(alpha = 1): void {
   const island = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID;
   const terrain = renderTerrainFor(snapshot);
   const localTerrainContactY = terrainContactWorldYForPlayer(localY);
-  const projectedLocalY = cameraJump?.climb && far === null ? localY - cameraJump.climb.lift : terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY)
-    + (localY - localTerrainContactY);
   const ownContactY = terrainContactWorldYForPlayer(ownY);
-  nearSight = island ? terrainSight(terrain, ownX, ownY, terrainProjectedWorldYAtFoot(terrain, ownX, ownContactY) + (ownY - ownContactY)) : undefined;
+  // Whoever climbs hangs at no height of the ground: the picture and the round of sight go with them.
+  const projectedOwnY = cameraJump?.climb ? ownY - cameraJump.climb.lift : terrainProjectedWorldYAtFoot(terrain, ownX, ownContactY) + (ownY - ownContactY);
+  const projectedLocalY = far === null ? projectedOwnY : terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY) + (localY - localTerrainContactY);
+  nearSight = island ? terrainSight(terrain, ownX, ownY, projectedOwnY) : undefined;
   // Two tiles more than the round, for what is wider than its feet.
   sight = far === null ? nearSight : { ...terrainSight(terrain, localX, localY, projectedLocalY), radius: SPYGLASS.radius + 2 };
   explored = undefined;
