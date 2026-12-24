@@ -76,15 +76,18 @@ describe('the helm over the game', () => {
     expect(uiHelmWords('Anchor coming up', 60, text => text.length * 6)).toBe('Anchor coming up');
   });
   it('lifts prompt and notice over the helm, and leaves them alone without one', () => {
-    const preferences = { swapped: false, bottomOffset: 0 }, host = hud(640, 360, hudModel(false, preferences, false)), view = new GameHelm(art);
-    const at = (y: number) => ({ text: 'a', anchor: { x: 320, y } }), labels = { prompt: at(280), toast: at(260), tooltip: null };
+    const preferences = { swapped: false, bottomOffset: 0 }, host = hud(390, 844, hudModel(true, preferences, false)), view = new GameHelm(art);
+    const at = (y: number, x = 195) => ({ text: 'a', anchor: { x, y } }), labels = { prompt: at(740), toast: at(720), tooltip: null };
     expect(view.keepClear(labels)).toBe(labels);
-    view.update(helm, { width: 640, height: 360, touch: false, preferences, hud: host.places });
+    view.update(helm, { width: 390, height: 844, touch: true, preferences, hud: host.places });
     const top = view.bounds!.y, lifted = view.keepClear(labels);
     expect([lifted.prompt!.anchor.y, lifted.toast!.anchor.y]).toEqual([top - 4, top - 24]);
     expect(view.keepClear({ ...labels, prompt: null }).toast!.anchor.y).toBe(top - 4);
     const high = { ...labels, prompt: at(80), toast: at(60) }; expect(view.keepClear(high)).toBe(high);
-    host.dispose(); view.dispose();
+    // Over the purse it is not in their way.
+    const wide = hud(640, 360, hudModel(false, preferences, false)), low = { ...labels, prompt: at(280, 320), toast: at(260, 320) };
+    view.update(helm, { width: 640, height: 360, touch: false, preferences, hud: wide.places }); expect(view.bounds!.x).toBeGreaterThan(480); expect(view.keepClear(low)).toBe(low);
+    wide.dispose(); host.dispose(); view.dispose();
   });
   it('shows no north to a captain without a compass: turning ship and wind together changes nothing', () => {
     const host = hud(640, 360, hudModel(false, { swapped: false, bottomOffset: 0 }, false)), view = new GameHelm(art);
