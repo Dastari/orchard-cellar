@@ -1,7 +1,10 @@
 import {
+  fillNames,
+  NO_NAMES,
   TILE_SIZE_FIXED,
   tileTargetWithinFixedReach,
   type ContentRegistry,
+  type NamedDefinitions,
 } from '@orchard/sim';
 import { runtimeHearthInteriorForSpace, type HearthInterior } from '@orchard/sim/hearth-interiors';
 import { farmProduction, spendable } from '@orchard/sim/living/production';
@@ -160,17 +163,18 @@ export function pantryStockSnapshot(state: InnState): InnPantryStockSnapshot {
   };
 }
 
+/** Households have ids of their own (`living/harbour.ts`); this is who stands for them. */
+const HOUSEHOLD_NPCS: Readonly<Record<string, string>> = { nell: 'npc:willow_cook', mara: 'npc:willow_innkeeper' };
+
 function resolveCarrierLabel(registry: ContentRegistry, worker: string): string {
   if (worker.startsWith('porter/')) return 'a travelling porter';
   if (worker.startsWith('resident/')) {
     const id = worker.slice('resident/'.length);
-    const direct = registry.npcs.get(id) ?? registry.npcs.get('npc:' + id);
+    const direct = registry.npcs.get(id) ?? registry.npcs.get(HOUSEHOLD_NPCS[id] ?? 'npc:' + id);
     if (direct) return direct.displayName;
     for (const npc of registry.npcs.values()) {
       if (npc.runtimeId === id) return npc.displayName;
     }
-    if (id === 'nell') return 'Nell';
-    if (id === 'mara') return 'Mara';
     return id.replace(/^npc:(willow_)?/, '').replaceAll('_', ' ');
   }
   return worker;
@@ -604,7 +608,7 @@ function consumeFiniteDish(
           sourceKind: 'farm_pantry',
           sourceReceiptId: `${service.town}/farm-pantry/rev-${state.revision}`,
           carrierActor: null,
-          carrierLabel: 'Otto’s farm',
+          carrierLabel: fillNames('{first:npc:willow_resident_farmer}’s farm', registry.definitions),
           carrierWageBronze: 10,
           cookedTick: null,
           servedTick: tick,
@@ -959,7 +963,7 @@ export function stepNpcSupperService(
   syncInnService(registry, state, tick);
   const events: string[] = [];
   const staffActor = attendance.staffActor ?? 'resident/npc:willow_cook';
-  const staffLabel = attendance.staffLabel ?? 'Nell';
+  const staffLabel = attendance.staffLabel ?? fillNames('{first:npc:willow_cook}', registry.definitions);
   const eatStep = Math.max(1, Math.min(DEFAULT_EAT_TICKS, attendance.eatTicksPerStep ?? 20));
 
   for (const guest of attendance.guests) {
@@ -1075,14 +1079,15 @@ export function stepNpcSupperService(
 export function buildInnServiceProjection(
   state: InnState,
   viewerId: string | null = null,
+  names: NamedDefinitions = NO_NAMES,
 ): InnServiceProjection | null {
   if (!state.service) return null;
-  return projectInnService(state.service, pantryStockSnapshot(state), state.revision, viewerId);
+  return projectInnService(state.service, pantryStockSnapshot(state), state.revision, viewerId, names);
 }
 
 /** Human-readable summary + structured marker appended to innBoard only when evening service is active. */
-export function innServiceBoardSuffix(state: InnState, viewerId: string): string {
-  const projection = buildInnServiceProjection(state, viewerId);
+export function innServiceBoardSuffix(state: InnState, viewerId: string, names: NamedDefinitions = NO_NAMES): string {
+  const projection = buildInnServiceProjection(state, viewerId, names);
   if (!projection) return '';
   const summary =
     `${projection.innName} supper · ${projection.menu.headline} · ` +

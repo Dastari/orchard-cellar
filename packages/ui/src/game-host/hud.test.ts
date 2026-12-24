@@ -46,6 +46,13 @@ describe('production shared HUD compositions', () => {
     }
     expect([0, 700, 3000, 4800].map(uiArrivalStrength)).toEqual([0, 1, 1, 0]);
   });
+  it('shows no flag where the land has no name; the moon and the players online move to its place', () => {
+    const f = fixture(), ids = () => { f.host.roots.zoneMinimap.arrange(); return f.host.roots.zoneMinimap.entries().map(({ element }) => element.id); };
+    const named = f.node('zoneMinimap', 'hud.online-players').rect.x; expect(ids()).toContain('hud.zone');
+    f.host.update({ ...model(), zone: { ...model().zone, title: '' } });
+    expect(ids()).not.toContain('hud.zone'); expect(f.node('zoneMinimap', 'hud.online-players').rect.x).toBeLessThan(named - 90);
+    f.host.update(model()); expect(ids()).toContain('hud.zone');
+  });
   it('routes one selection command and displays only the supplied optimistic/authoritative selection, including rejection', () => {
     const f = fixture(), root = f.host.roots.hotbarVitals;
     f.click('hotbarVitals', 'game.hud.hotbar.slot.2'); expect(f.callbacks.selectHotbar).toHaveBeenCalledExactlyOnceWith(2);
