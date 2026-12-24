@@ -93,5 +93,5 @@ export function ground(O, V, { turf = MEADOW, rich = 1, game = false } = {}) {
   // roots and stones in the far bank
   each(21, 200, (i, j, x, y, q, s) => { if (i < 3 || j < 1 || i > W - 4 || j > H - 3) return; const u = up[j * W + i]; if (m(i, j) !== fresh || u >= 100 || u < 3) return; if (q < .4) tall.push([j, () => S.pebble(A, i, j + 2, 2 + s % 3, s, HONEY.rgb, LOAM.rgb[0])]); else if (q < .8) { let X = i, r = (s % 2 ? 1 : -1) * .5; for (let k = -u + 1; k < 2 + s % 4; k++) { X += r + (hash(k, s, 201) - .5); A(Math.round(X), j + k, LOAM.rgb[5]); A(Math.round(X) + 1, j + k, LOAM.rgb[1]); } } });
   tall.sort((a, b) => a[0] - b[0]).forEach(t => t[1]());
-  return { sf, mat, dw, dg, W, H, m, put, each, clear };
+  return { sf, mat, dw, dg, up, W, H, m, put, each, clear };
 }
