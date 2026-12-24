@@ -1,6 +1,6 @@
 /**
- * Works out the Founders' gate, the ash shore, the timber dock and the burnt forest on the map of the day. Offline: reads and writes files, talks to no server.
- *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore,harbour,forest [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
+ * Works out the Founders' gate, the ash shore, the timber dock, the ways and the burnt forest on the map of the day. Offline: reads and writes files, talks to no server.
+ *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore,harbour,path,forest [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json beside it.
  * Refuses when the ground rules refuse the map or its undo, when the ground gets a fault, when anything of a player or of the world would be buried or cut
  * off, when a goal of the place cannot be reached, when the map reaches further than publishing allows, when a new pocket appears that nobody can get into, and when a fight
@@ -21,6 +21,7 @@ import { inIsland, ISLAND, readCinderGround, type Tile } from './ground.js';
 import { buildHarbour } from './harbour.js';
 import type { ArtEntry } from './mend.js';
 import { guardsAway, misplacedFights, newPockets, onFoot } from './on-foot.js';
+import { buildPath } from './path.js';
 import { ashShore, buildPlace, type CinderPlace, foundersGate } from './places.js';
 import { cliffSheet, surveyCinderwake } from './survey.js';
 import { growWood, KIND, woodGoals } from './woods.js';
@@ -50,7 +51,9 @@ async function forest(map: MapDocumentV3): Promise<Built> {
 }
 /** The charred timber dock. Everybody still gets on board and to the chest, up the road and to every corner of the quay. */
 const harbour = (map: MapDocumentV3): Built => ({ ...buildHarbour(map, artOf, art.revision), label: 'the charred timber dock', goals: [{ at: [ISLAND.arrival.tileX, ISLAND.arrival.tileY], what: 'the landing' }, { at: [644, 207], what: 'the ferry' }, { at: [650, 204], what: 'the supply chest' }, { at: [648, 215], what: 'the stair into the water' }, { at: [657, 210], what: 'the timber deck in the cove' }, { at: [660, 204], what: 'the road' }, { at: [652, 199], what: 'the stairs' }] });
-const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built | Promise<Built>>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), harbour, forest }, names = need('--place').split(',');
+/** The trodden track and the old road in place of the bright paving. They lay nothing on the quay, neither the old one nor the new. */
+const path = (map: MapDocumentV3): Built => ({ ...buildPath(map), label: 'the ways of basalt and ash', things: 0 });
+const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built | Promise<Built>>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), harbour, path, forest }, names = need('--place').split(',');
 let document = base; const built: Built[] = []; for (const name of names) { const make = PLACES[name]; if (make === undefined) throw new Error(`unknown place ${name}`); const next = await make(document); document = next.document; built.push(next); }
 const target = parseMapDocumentV3(JSON.stringify(document), landmarks), wrong: string[] = [];
 if (names.includes('forest')) { const open = await openGround(target); if (open.size > 0) wrong.push(`${open.size} tiles are not closed as the ${KIND} forest is painted, such as ${[...open.keys()].slice(0, 8).join('; ')}`); }

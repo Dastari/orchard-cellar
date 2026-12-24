@@ -2,7 +2,7 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | marlow | plants | hides | regions | cinder-gate | cinder-dock | cinder-woods] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | marlow | plants | hides | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
@@ -20,7 +20,8 @@
  * `--change hides` with bushes and tall grass people can stand in (scripts/main-island/hides.ts),
  * `--change regions` with the names of the land (scripts/map-regions/apply.ts); it moves no tile and no thing, and a world before the named regions does not know it,
  * `--change cinder-gate` with the Founders' gate and the ash shore of Cinderwake (scripts/cinderwake/place.ts), once the content of the same release is live and while the Warden is at home,
- * `--change cinder-dock` with the charred timber dock of Cinderwake in the place of its masonry dock, before the forest grows,
+ * `--change cinder-ways` with the charred timber dock of Cinderwake in the place of its masonry dock and the ways of basalt and ash in the place of the bright paving, before the forest grows.
+ *   Either can go alone: `--change cinder-dock` leaves the old road, `--change cinder-path` the old dock,
  * `--change cinder-woods` with the burnt forest of Cinderwake. Its pictures have to follow at once (scripts/ground-pictures/paint.ts): until then its trees are walls that nobody sees.
  * Run it from the checkout of the release that is live, after its world, content and chunks are published. An Admin token is enough.
  *   1. Reads the map (`readLiveMapPublicationBase`, the private read for owner and Admins), the content and the chunk publication,
@@ -60,7 +61,7 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'marlow' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-dock' | 'cinder-woods';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'marlow' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation: id, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
@@ -90,7 +91,9 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   hides: { place: MAIN_PLACE, make: ['scripts/main-island/hides.ts'], mutation: 'hides', pieces: async () => new Set() },
   regions: { place: MAIN_PLACE, make: ['scripts/map-regions/apply.ts'], mutation: 'regions', pieces: async () => new Set() },
   'cinder-gate': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'gate,shore'], mutation: 'cinder-gate', pieces: async () => new Set([foundersGate(), ashShore()].flatMap(({ things }) => things.map(({ art }) => `prop_cinder_${art}`))) },
+  'cinder-ways': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'harbour,path'], mutation: 'cinder-ways', pieces: async () => new Set(Object.keys(HARBOUR_SET).map(art => `prop_cinder_harbour_${art}`)) },
   'cinder-dock': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'harbour'], mutation: 'cinder-dock', pieces: async () => new Set(Object.keys(HARBOUR_SET).map(art => `prop_cinder_harbour_${art}`)) },
+  'cinder-path': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'path'], mutation: 'cinder-path', pieces: async () => new Set() },
   'cinder-woods': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'forest'], mutation: 'cinder-woods', pieces: async () => new Set() },
 };
 

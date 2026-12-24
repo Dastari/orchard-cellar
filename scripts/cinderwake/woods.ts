@@ -35,6 +35,9 @@ export const WOODS: readonly WoodPlace[] = [
 ];
 /** Ground of other places, in tiles of the picture (a tile stands one row higher for each level): left, top, width, height. They bring their own trees. */
 const KEPT: readonly (readonly [number, number, number, number])[] = [[632, 152, 52, 56], [632, 208, 36, 18], [731, 180, 41, 44], [734, 128, 41, 44], [701, 88, 41, 50]];
+/** Ground the woods left free for the bright old road, whose crowns could not hang over it: left, top, right, bottom. It stays free now that the road lies elsewhere: the woods keep
+ * the outline that was approved, and the lane at the foot of the terrace to the hidden clearing stays open. */
+const OLD_ROAD: readonly (readonly [number, number, number, number])[] = [[704, 150, 724, 155], [711, 178, 734, 182], [703, 182, 703, 184], [670, 211, 697, 212], [670, 213, 688, 215], [670, 216, 673, 217], [709, 214, 718, 216]];
 /** On the west coast the edge of the wood follows the drawn plan: picture row, first and last column. */
 const WEST = { left: 620, top: 107, width: 46, height: 43, rows: new Map<number, readonly Tile[]>([
   [107, [[636, 665]]], [108, [[637, 665]]], [109, [[637, 665]]], [110, [[638, 665]]], [111, [[639, 665]]], [112, [[639, 665]]],
@@ -80,6 +83,7 @@ export function woodOf(map: MapDocumentV3, keep: KeepOff): Wood {
     for (let up = 1; up <= TALL + 1; up += 1) for (let dx = -1; dx <= 1; dx += 1) for (const height of heights) if (stony(x + dx, row - up + height) && level(x + dx, row - up + height) === height) return false; // A crown over a road.
     if (ground.stairs.some(stair => Math.abs(stair.x - x) < 5 && y > stair.y - 6 && y < stair.y + 15)) return false;
     if (keep.camps.some(({ tileX, tileY, radiusTiles }) => (x - tileX) ** 2 + (y - tileY) ** 2 < (radiusTiles + 2) ** 2) || keep.sites.some(([a, b]) => Math.abs(x - a) < 4 && y > b - 3 && y < b + TALL + 2) || keep.rows?.some(([a, b]) => (x - a) ** 2 + (y - b) ** 2 <= 16) === true) return false;
+    if (OLD_ROAD.some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom)) return false;
     return !KEPT.some(([left, top, width, height]) => x >= left && x < left + width && row >= top && row < top + height) && (!west(x, row) || planned(x, row));
   });
   const trees = new Map<string, number>(), under = new Set<string>(), clearing = new Set<string>(), around = [-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx => [dx, dy] as const));
