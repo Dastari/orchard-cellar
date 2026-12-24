@@ -31,16 +31,22 @@ interface Memory { kind: string; /** Last tick of use. */ used: number; /** When
 export class HoldingMemory {
   readonly #players = new Map<string, Memory>();
   readonly #shots = new Map<string, bigint>();
+  /** Start of the draw that somebody is in. */
+  readonly #draws = new Map<string, bigint>();
 
   /** Arrows of this moment: their owners have shot. A row can vanish before its shot is drawn, so the last one is kept. */
   observeShots(projectiles: Iterable<{ readonly owner: { toHexString(): string }; readonly spawnedTick: bigint }>): void {
     for (const { owner, spawnedTick } of projectiles) { const id = owner.toHexString(); if (spawnedTick > (this.#shots.get(id) ?? -1n)) this.#shots.set(id, spawnedTick); }
   }
-  /** Whether another player still draws the bow. The world marks the draw and the shot with the same action; only a shot has an arrow. */
+  /** Whether another player still draws the bow. The world marks the draw and the shot with the same action; only a shot has an arrow.
+   * An arrow can be missed, but a new start straight after a draw is always the shot: whoever gives up a draw has no action in between. */
   drawing(id: string, actionKind: string, startedTick: bigint, tick: number): boolean {
-    if (actionKind !== 'ranged_weapon' || (this.#shots.get(id) ?? -1n) >= startedTick - 1n) return false;
+    if (actionKind !== 'ranged_weapon') { this.#draws.delete(id); return false; }
+    const draw = this.#draws.get(id); if (draw !== undefined && draw < startedTick) { this.#draws.delete(id); this.#shots.set(id, startedTick); }
+    if ((this.#shots.get(id) ?? -1n) >= startedTick - 1n) return false;
     const age = tick - Number(startedTick), known = this.#players.get(id);
-    return age < (known !== undefined && (known.stamp === startedTick || known.seen >= tick - FRESH_TICKS) ? LONGEST_DRAW_TICKS : FRESH_TICKS);
+    const drawing = age < (known !== undefined && (known.stamp === startedTick || known.seen >= tick - FRESH_TICKS) ? LONGEST_DRAW_TICKS : FRESH_TICKS);
+    if (drawing) this.#draws.set(id, startedTick); return drawing;
   }
   /** In the hand at the last look. Who holds a bow ready looks where they aim, everybody else where they walk. */
   out(id: string, kind: string, tick: number): boolean { const memory = this.#players.get(id); return memory !== undefined && memory.kind === kind && tick - memory.used <= READY_TICKS; }
@@ -53,5 +59,5 @@ export class HoldingMemory {
     if (using) { if (tick - memory.used > READY_TICKS) memory.taken = tick; memory.used = Math.max(memory.used, tick); return tick - memory.taken < TAKE_TICKS ? 'reach' : 'ready'; }
     const since = tick - memory.used; return since <= READY_TICKS ? 'ready' : since <= READY_TICKS + PUT_TICKS ? 'reach' : 'rest';
   }
-  forget(id: string): void { this.#players.delete(id); this.#shots.delete(id); }
+  forget(id: string): void { this.#players.delete(id); this.#shots.delete(id); this.#draws.delete(id); }
 }

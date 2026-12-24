@@ -40,6 +40,11 @@ describe('the bow of another player', () => {
     expect(memory.drawing('a', 'ranged_weapon', 270n, 270)).toBe(false); expect(memory.drawing('a', 'ranged_weapon', 300n, 300)).toBe(true);
     expect(memory.drawing('a', 'none', 300n, 301)).toBe(false);
   });
+  it('is loosed by a new start even when nobody saw the arrow, and drawn again after that or after a draw that was given up', () => {
+    const memory = new HoldingMemory(); see(memory, 195, { kind: 'bow' }); const at = (start: bigint, tick: number, actionKind = 'ranged_weapon') => { const drawing = memory.drawing('a', actionKind, start, tick); see(memory, tick, { ...bow, actionKind, startedTick: start, acting: true }); return drawing; };
+    expect([at(200n, 200), at(200n, 215), at(220n, 220), at(220n, 225), at(240n, 240)]).toEqual([true, true, false, false, true]);
+    expect([at(250n, 250, 'none'), at(255n, 255)]).toEqual([false, true]);
+  });
   it('is not taken for drawn when the shot was before they came into view', () => {
     const memory = new HoldingMemory(); expect(memory.drawing('a', 'ranged_weapon', 200n, 200 + AUTHORITY_HZ * 3)).toBe(false);
   });
