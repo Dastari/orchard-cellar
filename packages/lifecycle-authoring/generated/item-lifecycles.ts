@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "638660b4d118972a36f22bac896f776700c1ceb4ef30946f4b327466404e48a0" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "6ba8365ceff4fcbfba18f16abcaad5b2dc1ecc9ce9c8a2c9564b4c98d7362ce5" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -323,6 +323,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       if (targetTile === undefined) context.block('farm_tile_required');
       else context.emit({ plantSeed: targetTile });
       context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bookbinders_bench",
+    id: "item:bookbinders_bench.place",
+    prompt: "PLACE BOOKBINDER'S BENCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:bookbinders_bench', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   ...defineItemOnUseHandlers({
@@ -5484,6 +5501,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:beetroot_seeds","event":"onUse","id":"item.beetroot-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:boat","event":"onUse","id":"item:boat.place","prompt":"LAUNCH BOAT","triggers":["place"]}),
   Object.freeze({"itemId":"item:bob_fast_strawberry_seeds","event":"onUse","id":"item.bob-fast-strawberry-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:bookbinders_bench","event":"onUse","id":"item:bookbinders_bench.place","prompt":"PLACE BOOKBINDER'S BENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:bow","event":"onUse","id":"item:bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:bow_horn","event":"onUse","id":"item:bow_horn.on_use","prompt":"USE HORN BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:bow_long","event":"onUse","id":"item:bow_long.on_use","prompt":"USE LONG BOW","triggers":["useWith","aimedUse"]}),

@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 948,
-    "lifecycleRevision": 32,
-    "lifecycleBundleSha256": "638660b4d118972a36f22bac896f776700c1ceb4ef30946f4b327466404e48a0",
-    "authoredCallbackCount": 247,
-    "inertItemCount": 233,
+    "bootstrapItemCount": 951,
+    "lifecycleRevision": 33,
+    "lifecycleBundleSha256": "6ba8365ceff4fcbfba18f16abcaad5b2dc1ecc9ce9c8a2c9564b4c98d7362ce5",
+    "authoredCallbackCount": 248,
+    "inertItemCount": 235,
     "dataGraphItemCount": 178,
     "transactionItemCount": 249
   },
@@ -84,6 +84,7 @@
         "item:full_moon_draught",
         "item:glass_pane",
         "item:glass_tube",
+        "item:glue",
         "item:gold_filigree",
         "item:grave_dust",
         "item:graveroot",
@@ -99,6 +100,7 @@
         "item:moon_powder",
         "item:moonwort",
         "item:nails",
+        "item:paper",
         "item:parchment",
         "item:pebble",
         "item:plank",

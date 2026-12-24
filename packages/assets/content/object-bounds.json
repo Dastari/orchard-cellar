@@ -4,6 +4,7 @@
   "objects": {
     "automation_bin": { "line": 0, "feet": [[-7, -12, 7, 0]] },
     "automation_boiler": { "line": 0, "feet": [[-7, -12, 7, 0]] },
+    "automation_bookbinders_bench": { "line": 0, "height": 33, "feet": [[-7, -14, 23, 0]], "use": [["south", -4, 20]] },
     "automation_bucket_lift": { "line": 0, "height": 20, "feet": [[-7, -12, 7, 0]] },
     "automation_cauldron": { "line": 0, "height": 24, "feet": [[-7, -14, 23, 0]], "use": [["south", -4, 20]] },
     "automation_chute": { "line": 0, "feet": [[-7, -12, 7, 0]] },

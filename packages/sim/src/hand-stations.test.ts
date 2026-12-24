@@ -9,6 +9,7 @@ import { benchRecipes } from './trades.js';
 const registry = bootstrapContentRegistry();
 /** Every station worked by hand, and what is made there. Its powered machine runs on the same tag. */
 const STATIONS: Readonly<Record<string, readonly string[]>> = {
+  bookbinding: ['glue', 'ink', 'ink', 'paper'],
   saw: ['beam', 'cut_stone'],
   crusher: ['charged_dust', 'crystal_shard', 'fire_salt', 'grave_dust', 'moon_powder'],
   still: ['bottled_storm', 'cinder_heart', 'ember_phial', 'full_moon_draught', 'moon_oil', 'storm_glass'],
@@ -21,6 +22,14 @@ describe('stations worked by hand', () => {
     const object = [...registry.objects.values()].find(({ components }) => components.identity?.tags.includes(`station.${station}`));
     expect(object?.components.frame?.ref).toBe('frame:bench');
     expect(registry.compiled.recipes[object!.id.slice('object:'.length)]?.station).toBe('workbench');
+  });
+
+  it('writes and draws with ink in the tower, and leaves coal to what burns', () => {
+    const tower = [...registry.recipes.values()].filter(({ id }) => id.startsWith('recipe:furniture_tower_'));
+    const using = (item: string) => tower.filter((recipe) => JSON.stringify(recipe).includes(`"item:${item}"`)).map(({ id }) => id.slice('recipe:furniture_tower_'.length)).sort();
+    expect(using('coal')).toEqual(['black_candles', 'brazier']);
+    expect(using('ink')).toEqual(['bookcase_narrow', 'desk_cloth', 'notice_board', 'portrait_blue', 'portrait_red', 'raven', 'scribe_desk', 'star_chart', 'star_chart_small']);
+    expect(using('paper')).toEqual(['bookcase', 'bookcase_narrow', 'notice_board']);
   });
 
   it('grinds the same amounts by hand and in the powered crusher', () => {

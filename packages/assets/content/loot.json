@@ -38,6 +38,31 @@
             }
           }
         ]
+      },
+      {
+        "id": "pond_slime",
+        "rollTag": "dig.pond_slime",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "dig.pond_slime",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 4
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "pond_slime",
+            "weight": 1,
+            "target": {
+              "item": "item:pond_slime",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
