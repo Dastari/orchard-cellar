@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { globSync } from 'node:fs';
 import { AUTHORITY_TICKS_PER_DAY, applyMapDocumentDelta, bootstrapContentRegistry, dayProgressAtClockTime, parseMapDocumentDelta, parseMapDocumentV3, activeSurvivalLandmarks, serializeMapDocumentV3, TOPSIDE_SPACE_ID } from '../../packages/sim/src/index.js';
+import { Identity } from 'spacetimedb';
 import { assertSoakTarget } from '../chunk-authority-live-rows.js';
 import { OwnerWorld, type AcceptanceOptions } from '../chunk-runtime-browser-acceptance.js';
 import { createIslandWalker } from '../native-island-validation.js';
@@ -37,6 +38,22 @@ async function spawn(definitionId: string, tileX: number, tileY: number) {
   const reducers = owner.world.connection.reducers; await reducers.adminSpawnEntity({ ...common, dryRun: true, expectedBaseVersion: '', previewFingerprint: undefined }); await sleep(400);
   const preview = [...owner.db.ownAdminMutationPreviews.iter()].find(row => row.clientMutationId === clientMutationId); if (!preview) throw new Error(`no preview for ${clientMutationId}`);
   await reducers.adminSpawnEntity({ ...common, dryRun: false, expectedBaseVersion: preview.baseVersion, previewFingerprint: preview.fingerprint });
+}
+/** Gives a player a Wooden Boat and lets them launch it onto the tile they look at, as in the game. */
+async function launch(me: Awaited<ReturnType<typeof player>>, way: 'ArrowRight' | 'ArrowDown') {
+  const id = (await me.look())!.id, identity = Identity.fromString(id), reducers = owner.world.connection.reducers;
+  // The preview is out of date as soon as anything in the bag changes, so try again.
+  for (let attempt = 1; ; attempt++) {
+    const clientMutationId = `village-boat-${Date.now()}`, common = { identity, reason: 'village play test', clientMutationId, stacks: [{ itemKind: 'boat', quantity: 1, durability: undefined }] };
+    try {
+      const { version } = JSON.parse(await owner.world.connection.procedures.adminPlayerInventory({ identity: id })) as { version: string };
+      await reducers.adminGiveItems({ ...common, dryRun: true, expectedBaseVersion: version, previewFingerprint: undefined });
+      const preview = await me.until('a preview for the boat', async () => [...owner.db.ownAdminMutationPreviews.iter()].find(row => row.clientMutationId === clientMutationId) ?? null, 5000);
+      await reducers.adminGiveItems({ ...common, dryRun: false, expectedBaseVersion: preview.baseVersion, previewFingerprint: preview.fingerprint }); break;
+    } catch (error) { if (attempt > 8 || !String(error).includes('admin_preview_stale')) throw error; }
+  }
+  const slot = await me.until('the boat in the hotbar', async () => { const at = await me.page.evaluate(`(() => { const cell = [...window.__orchardOverworld.snapshot().playerCells].find(c => c.container === 'hotbar' && c.itemKind === 'boat' && c.quantity > 0); return cell ? cell.index + 1 : 0; })()`) as number; return at; }, 10_000);
+  await me.page.keyboard.press(`Digit${slot % 10}`); await sleep(500); await me.page.keyboard.press(way); await sleep(500); await me.page.keyboard.press('KeyF'); await sleep(1500);
 }
 const clock = async (hour: number) => { await owner.world.connection.reducers.setWorldTime({ calendarTick: BigInt(Math.round((3 + dayProgressAtClockTime(hour)) * AUTHORITY_TICKS_PER_DAY)) }); await owner.trySetWeather('clear'); };
 
@@ -99,7 +116,7 @@ for (const step of steps) {
   else if (step === 'row') { await clock(12); const me = await player('desktop', 'row'), aboard = async () => await me.page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(), hex = v => v?.toHexString?.() ?? String(v); return [...s.npcs].some(n => n.kind === 'boat' && n.rider && hex(n.rider) === s.identityHex); })()`) as boolean;
     const drive = async (what: string, slack: number, ...corners: [number, number][]) => { const stuck = await me.page.evaluate(DRIVE, { corners, slack }) as string | null; if (stuck) { await me.shot('row-stuck'); throw new Error(`${what}: stuck ${stuck}`); } say('ok', what, corners.at(-1)!.join(',')); };
     const board = async (on: boolean, what: string) => { await me.until(what, async () => { if (await aboard() === on) return true; await me.page.keyboard.press('KeyE'); await sleep(1500); return await aboard() === on; }, 15_000); const at = (await me.look())!; say('ok', what, `${at.x.toFixed(1)},${at.y.toFixed(1)}`); return at; };
-    await me.go(220, 394); await spawn('npc:boat', 222, 395); await sleep(1500); await board(true, 'aboard at the head of the pier'); await drive('rowed in', 0.2, [226, 395], [226, 397], [218, 397]); await me.shot('row-tied-up');
+    await me.go(220, 394); await launch(me, 'ArrowRight'); await board(true, 'aboard at the head of the pier'); await drive('rowed in', 0.2, [226, 395], [226, 397], [218, 397]); await me.shot('row-tied-up');
     const ashore = await board(false, 'ashore'); if (Math.floor(ashore.y) > 395 || Math.floor(ashore.x) < 212) throw new Error(`landed at ${ashore.x},${ashore.y}, not on the pier`); await drive('walked on the pier', 0.06, [Math.floor(ashore.x), 394], [214, 394], [218, 394], [218, 395]); await me.shot('row-ashore');
     await board(true, 'aboard again'); await drive('rowed out', 0.2, [218, 397], [228, 397]); await drive('rowed into the northern basin', 0.2, [228, 389], [214, 389]); await me.shot('row-north'); await drive('rowed out of it', 0.2, [228, 389]); say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
   else if (/^at:\d+,\d+$/u.test(step)) { const [x, y] = step.slice(3).split(',').map(Number) as [number, number], me = await player('desktop', `at${x}x${y}`); await me.go(x, y); await me.shot(step.replace(/\W/gu, '-'), 9000); await me.close(); }
