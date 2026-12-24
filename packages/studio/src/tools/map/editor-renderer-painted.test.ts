@@ -1,5 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import { createEmptyMapDocument, migrateMapDocumentV2, TerrainStroke, type MapDocumentV3, type TerrainPaint } from '@orchard/sim';
+import type { TerrainArray } from '@orchard/engine/terrain-array';
+import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
+import type { LiveForest } from '../../world-chunks/live-forest.js';
 import type { PaintedMap } from '../../world-chunks/painted-map.js';
 import { MapEditorRenderer } from './editor-renderer.js';
 
@@ -31,4 +34,16 @@ it('shows tiles where the hand digs, keeps the picture under a painted land, and
   stroke(SNOW); expect(told).toEqual([expect.stringMatching(/^change/)]); told.length = 0;
   expect(renderer.beginTerrainStroke(now)).toBe(true); renderer.cancelTerrainStroke(); expect(told).toEqual(['cover']);
   told.length = 0; renderer.dispose(); expect(told).toEqual(['stop']);
+});
+
+it('draws the forests from the pictures of the live map, and lets go of them at the end', async () => {
+  const asked: unknown[] = [], redraws: string[] = [], renderer = new MapEditorRenderer(() => { redraws.push('again'); }), first = map(), here = {};
+  const forest = { pictures: new Map(), set: (live: unknown) => { asked.push(live); return true; }, stop: () => { asked.push('stop'); } } as unknown as LiveForest;
+  const inside = renderer as unknown as { terrainFor(document: MapDocumentV3, identity: object): TerrainArray | null };
+  inside.terrainFor(first, here); await vi.waitFor(() => { expect(inside.terrainFor(first, here)).not.toBeNull(); }); expect(inside.terrainFor(first, here)!.woodPictures).toBeUndefined();
+  renderer.showForest(() => forest); expect(inside.terrainFor(first, here)!.woodPictures).toBe(forest.pictures);
+  // The list is a living one: a stroke and its end keep it.
+  await vi.waitFor(() => { expect(renderer.beginTerrainStroke(first)).toBe(true); }); renderer.cancelTerrainStroke(); expect(inside.terrainFor(first, here)!.woodPictures).toBe(forest.pictures);
+  redraws.length = 0; const live: TerrainPicture[] = []; renderer.asLive({ forest: live }); expect(asked).toEqual([live]); expect(redraws).toEqual(['again']);
+  renderer.dispose(); expect(asked).toEqual([live, 'stop']);
 });

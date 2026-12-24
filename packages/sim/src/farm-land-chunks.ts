@@ -4,6 +4,7 @@
  */
 import type { FarmIsland } from './farm-land.js';
 import { FARM_PLOT, type FarmPlotPlace, type IslandTile, type PlotIsland } from './farm-land-plots.js';
+import type { CellPart } from './map-cell-parts.js';
 import { SURVIVAL_BIOMES } from './survival-biomes.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 import { WORLD_CHUNK_HALO, WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, type ChunkJson, type WorldChunk, type WorldChunkManifest } from './world-chunk.js';
@@ -13,6 +14,9 @@ export interface FarmGround extends FarmIsland, PlotIsland {
   /** What a plot keeps its distance from: houses, bridges, lamps and whatever else people or the story put there. */
   readonly places: readonly IslandTile[];
 }
+
+/** The part of a tile that says which road or floor lies on it. */
+export const isRoadPart = ({ slot }: Pick<CellPart, 'slot'>): boolean => slot === 'surface' || (slot.startsWith('path:') && slot !== 'path:trodden' && slot !== 'path:boards');
 
 /** So many island tiles round a plot decide what its farm looks like. */
 export const FARM_LAND_REACH = 12;
@@ -58,10 +62,10 @@ export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlac
       cliffs[i] = rock === 0 ? family : families[rock - 1] ?? family;
       fixed[i] = Number(solidBlocked?.[from] ?? 0);
     }
-    // A path or a floor that was laid on the ground.
+    // A path or a floor that was laid on the ground. A trodden trail leaves it land.
     for (const [local, parts] of Object.entries(chunk.cellParts ?? {})) {
       const i = at(left + Number(local) % WORLD_CHUNK_SIZE, top + Math.floor(Number(local) / WORLD_CHUNK_SIZE));
-      if (i >= 0 && (parts as readonly Fields[]).some(part => part['slot'] === 'surface')) kinds[i] = 'paving';
+      if (i >= 0 && (parts as unknown as readonly CellPart[]).some(isRoadPart)) kinds[i] = 'paving';
     }
     /** Trees the map made another kind of; their own records still name the first one. */
     const changed: (readonly [number, string])[] = [];

@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { DEEP_SEA_COLOR } from '@orchard/engine/ground-pictures';
 import { SURVIVAL_BIOMES, type SurvivalBiome } from '@orchard/sim';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
-import type { GroundTerrain } from './ground-pictures.js';
+import type { GroundTerrain } from '@orchard/engine/map-painting/ground-pictures';
 import { fitMapPictures, mapPicturesIn, withMapPictures } from './map-pictures.js';
 import type { WorldChunkSnapshot } from './materialize.js';
-import { fitSeaPictures, seaPicture, seaPictureAt, seaSquareReader, seaSquares, type SeaSquare } from './sea-pictures.js';
-import type { WallTerrain } from './wall-pictures.js';
+import { fitSeaPictures, seaPicture, seaPictureAt, seaSquareReader, seaSquares, type SeaSquare } from '@orchard/engine/map-painting/sea-pictures';
+import type { WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const SIZE = 208, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome), image = { hash: 'a'.repeat(64), byteLength: 9, width: 512, height: 512 };
 /** Open sea with an island of 8 x 8 tiles at 20..27. */
@@ -66,6 +66,15 @@ describe('painted sea of a map', () => {
     expect(names(fit.stale)).toEqual(['2,2']);
     expect(names(fit.older)).toEqual(expect.arrayContaining(['1,2', '2,1', '3,3']));
     expect(fit.pictures.length).toBe(13 * 13 - 1);
+  });
+
+  it('misses a picture beside the water only where the painter has one', () => {
+    // Low ground has a rim of the water; a high bank keeps it away from the ground behind.
+    const land = island(put => { for (let y = 0; y < 32; y += 1) for (let x = 0; x < 32; x += 1) put(x, y, 'meadow'); });
+    const high = { ...land, elevations: new Int16Array(SIZE * SIZE).map((_, at) => at < SIZE * 32 && at % SIZE < 32 && (at % SIZE > 27 || at >= SIZE * 28) ? 2 : 0) };
+    const missed = (terrain: WallTerrain, x: number, y: number): readonly unknown[] => fitSeaPictures(terrain, all(terrain).filter(({ squareX, squareY }) => squareX !== x || squareY !== y), true).stale;
+    expect([land, high].map(terrain => seaSquareReader(terrain, true)(1, 1)?.certain)).toEqual([false, false]);
+    expect([missed(land, 1, 1), missed(high, 1, 1), missed(high, 2, 1)]).toEqual([[{ squareX: 1, squareY: 1 }], [], [{ squareX: 2, squareY: 1 }]]);
   });
 
   it('goes through a publication', () => {

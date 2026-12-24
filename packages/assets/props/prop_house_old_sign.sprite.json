@@ -1,0 +1,71 @@
+{
+  "name": "prop_house_old_sign",
+  "category": "props",
+  "size": [
+    12,
+    24
+  ],
+  "anchor": [
+    6,
+    23
+  ],
+  "frames": {
+    "base": [
+      [
+        ".1111111111.",
+        "150300000001",
+        "100330000001",
+        "140220000001",
+        "100220000001",
+        "100020000001",
+        "100022000001",
+        "100022000001",
+        "100002200001",
+        "100002200001",
+        "100000200001",
+        ".1000022001.",
+        ".1000022001.",
+        "..10000221..",
+        "...100021...",
+        "...100001...",
+        "....1111....",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "structure",
+    "build.house",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#82877f",
+    "1": "#10121c",
+    "2": "#474c57",
+    "3": "#636a71",
+    "4": "#a2a394",
+    "5": "#c6c1ae"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_house_old_sign.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_house_old_sign.hd2.png"
+}

@@ -4,8 +4,8 @@ import { resolve } from 'node:path';
 import type { MapCellOverride } from '@orchard/sim';
 import type { TerrainPicture, TerrainPictureImage } from '@orchard/sim/terrain-pictures';
 import { WOOD_WAY, readWoodSet, type WoodEdge, type WoodPicture, type WoodSet, type WoodSheet } from '@orchard/terrain-painter/wood';
-import { withOutline, woodPainter, woodPicture, woodRoofs, woodTiles, type WoodSquare, type WoodTerrain } from '../../packages/studio/src/world-chunks/wood-pictures.js';
-import type { SquarePlace } from '../../packages/studio/src/world-chunks/ground-pictures.js';
+import { withOutline, woodPainter, woodPicture, woodRoofs, woodTiles, type WoodSquare, type WoodTerrain } from '@orchard/engine/map-painting/wood-pictures';
+import type { SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
 import { squaresToJudge, woodCellChanges } from '../../packages/studio/src/world-chunks/wood-ground.js';
 
 const DATA = new URL('../../packages/terrain-painter/src/wood/data/', import.meta.url);

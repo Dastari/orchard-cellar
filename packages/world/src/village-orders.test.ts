@@ -24,7 +24,7 @@ function fixture(){
   const known=new Map<string,{recipeId:string;identity:typeof owner}>();
   const npc={id:BigInt(registry.npcs.get('npc:willow_storekeeper')!.runtimeId),spaceId:10};
   const active={npcId:npc.id,dialogueId:'willow_storekeeper',nodeId:'greeting'};
-  const position={spaceId:10};let inReach=true,alive=true,locked=false,mounted=false,hands=false;
+  const position={spaceId:10};let seen:{gone:boolean;standIn?:{spaceId:number;tileX:number;tileY:number}}={gone:false};let inReach=true,alive=true,locked=false,mounted=false,hands=false;
   const writes:string[]=[],statistics=vi.fn(),receiptRead=vi.fn((identity:typeof owner)=>identity===owner?receipt:null);
   const ctx={sender:owner,senderAuth:{jwt:null},db:{membership:{identity:{find:()=>null}},
     active_dialogue:{identity:{find:()=>active}},player_position:{identity:{find:()=>position}},
@@ -37,17 +37,17 @@ function fixture(){
   const rememberInteraction=vi.fn();
   const dependencies={...sim,rememberInteraction,cropCalendarTick:()=>80n,SenderError:Error,contentRegistry:()=>registry,requireAuthorizedSender:vi.fn(),
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},
-    npcWithinInteractionReach:()=>inReach,advancePlayerStats:()=>({healthCenti:alive?100:0}),
+    questServices:{},questPersonSeen:()=>seen,npcWithinInteractionReach:()=>inReach,advancePlayerStats:()=>({healthCenti:alive?100:0}),
     mountedNpcFor:()=>mounted?{}:null,handsOccupiedFor:()=>hands,villageOrderVintageRank:()=>0,
     loadPlayerInventory:()=>({containers:inventory,rowBySlot:new Map()}),
     writePlayerInventory:(_ctx:unknown,_rows:unknown,_old:unknown,next:typeof inventory)=>{writes.push('inventory');inventory=next;},
     updateEquippedFromInventory:vi.fn(),refreshSenderQuestsFromInventory:vi.fn(),recordPlayerStatistic:statistics};
-  const code=ts.transpile(['activeMerchantSession','fulfillVillageOrder','ownVillageOrders'].map(declaration).join('\n')+';return {fulfillVillageOrder,ownVillageOrders};',{target:ts.ScriptTarget.ES2022});
+  const code=ts.transpile(['activeMerchantSession','personWithinReach','fulfillVillageOrder','ownVillageOrders'].map(declaration).join('\n')+';return {fulfillVillageOrder,ownVillageOrders};',{target:ts.ScriptTarget.ES2022});
   const api=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as {
     fulfillVillageOrder:(ctx:unknown,args:{orderId:string;expectedRevision:bigint;expectedContentHash:string;expectedTotalBronze:bigint})=>void;
     ownVillageOrders:(ctx:unknown)=>Array<{id:string;revision:bigint;totalBronze:bigint;learnedMeals:string[];milestoneTitle:string}>};
   const request={orderId:'market_carrots',expectedRevision:0n,expectedContentHash:registry.contentHash,expectedTotalBronze:530n};
-  return {ctx,other,npc,rememberInteraction,position,active,registry,api,writes,statistics,receiptRead,request,
+  return {see:(next:typeof seen)=>{seen=next;},ctx,other,npc,rememberInteraction,position,active,registry,api,writes,statistics,receiptRead,request,
     snapshot:()=>structuredClone({inventory,wallet,progress:progress===null?null:{rawKinds:progress.rawKinds,preservedKinds:progress.preservedKinds,bottleDelivered:progress.bottleDelivered},known:[...known.keys()],receipt:receipt===null?null:{revision:receipt.revision,lastOrderId:receipt.lastOrderId}}),
     restock:(kind:string,quantity:number)=>{inventory={...inventory,hotbar:{id:'hotbar',capacity:1,slots:[{itemKind:kind,quantity}]}};},
     corruptProgress:()=>{progress={identity:owner,rawKinds:['carrot','carrot'],preservedKinds:[],bottleDelivered:false};},
@@ -76,6 +76,13 @@ describe('actual village order reducer and private quote view with fake database
     }
     const f=fixture();expect(()=>f.deliver({...f.request,orderId:'inn_vintage',expectedTotalBronze:5350n})).toThrow('order_wrong_merchant');
     f.position.spaceId=11;expect(()=>f.deliver()).toThrow('merchant_out_of_range');expect(f.writes).toEqual([]);
+  });
+  it('takes an order through whoever stands in for the merchant, where that one stands, and through nobody when nobody does',()=>{
+    const f=fixture();f.see({gone:true});expect(()=>f.deliver()).toThrow('npc_not_interactable');
+    f.see({gone:true,standIn:{spaceId:11,tileX:1,tileY:1}});expect(()=>f.deliver()).toThrow('merchant_out_of_range');expect(f.writes).toEqual([]);
+    f.position.spaceId=11;f.deliver();expect(f.writes).toContain('wallet');
+    // The one who is gone does not thank the player for it.
+    expect(f.rememberInteraction).not.toHaveBeenCalled();
   });
   it('rejects changed content/quotes and shortage without inventory, wallet or receipt writes',()=>{
     for(const args of [{expectedContentHash:'old'},{expectedTotalBronze:1n},{orderId:'market_grapes'}]){

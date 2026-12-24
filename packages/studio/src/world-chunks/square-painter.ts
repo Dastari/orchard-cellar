@@ -5,9 +5,9 @@
  */
 import type { TerrainPicture, TerrainPictureImage } from '@orchard/sim/terrain-pictures';
 import type { PackedSquare } from '@orchard/terrain-painter';
-import { groundPicture, groundSquareReader, groundTiles, paintGround } from './ground-pictures.js';
-import { paintSea, seaPicture, seaSquareReader } from './sea-pictures.js';
-import { wallPainter, wallPicture, wallSquareReader, type WallTerrain } from './wall-pictures.js';
+import { groundPicture, groundSquareReader, groundTiles, paintGround } from '@orchard/engine/map-painting/ground-pictures';
+import { paintSea, seaPicture, seaSquareReader } from '@orchard/engine/map-painting/sea-pictures';
+import { wallPainter, wallPicture, wallSquareReader, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 /** The ground of a square, its cliffs, and the sea over its open water. Cliffs lie by the grid of the screen: height l is drawn l rows further north. */
 export type SquareLayer = 'ground' | 'wall' | 'sea';

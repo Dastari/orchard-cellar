@@ -72,8 +72,6 @@ const ALLOWLIST: Readonly<Record<string, Counts>> = {
   'ui/src/game-host/hud.ts': { 'item-painter': 3 },
   // Page-row icon well (unused by callers) (S8, uiSlotFace).
   'ui/src/kit/components/character-book.ts': { 'item-icon-asset': 3, 'item-art-pixels': 1 },
-  // Gateway logo board draws the cask item art (found by this scan; S6, uiSlot well).
-  'ui/src/kit/components/gateway-game.ts': { 'slot-internals': 3, 'item-art-pixels': 4 },
   // Item tooltip icon well (S6).
   'ui/src/kit/components/item-tooltip.ts': { 'item-art-pixels': 1 },
   // Merchant rows (S6).

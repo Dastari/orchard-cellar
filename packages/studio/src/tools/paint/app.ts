@@ -25,7 +25,7 @@ import { RoomPictures } from './room-picture.js';
 import { QuestScreen } from './quest-screen.js';
 import { TalkScreen } from './talk-screen.js';
 import { studioTopBand } from './top-band.js';
-import { paintedLook } from './painted-look.js';
+import { forestLook, paintedLook } from './painted-look.js';
 
 /** The Studio frame. Every tool stands in it the same way: a strip on top, the jobs on the left, a shelf at the foot, and all the
  * room that is left for the thing being made. */
@@ -152,7 +152,7 @@ export class StudioFrameApp {
       this.game?.drafts ?? localStorage, 1500);
     model.reconcileLiveHead(); const palette = liveTerrainAuthoringPalette([...(this.registry?.tilesets.values() ?? [])], this.#contentKey || 'none');
     const interaction = new MapEditorController(model, redraw, palette), renderer = new MapEditorRenderer(redraw, palette);
-    interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.showPainted(paintedLook()); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
+    interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.showPainted(paintedLook()); renderer.showForest(forestLook(() => controller.liveAdapter())); renderer.asLive(controller.liveAdapter()?.view().mapDocument); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
     const session = new MapPaintSession(model, interaction, renderer, () => this.refresh()); this.map = new MapScreen(this, session, palette);
     // Only what is small enough to read whole; trees and animals come with the camera.
     void controller.liveAdapter()?.thingsOnTheIsland?.().then(tables => { session.known = quietRows(tables); }, () => undefined);

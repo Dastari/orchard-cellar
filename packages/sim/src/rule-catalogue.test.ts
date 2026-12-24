@@ -17,7 +17,7 @@ describe('versioned rule catalogue', () => {
     expect(parsed.ruleCatalogue).toEqual(source());
     const legacy = {...tilesets[0],ruleCatalogue:undefined};
     expect(parseTilesetDefinition(legacy).ruleCatalogue).toBeUndefined();
-    expect(connectedObjectCatalogue(new Map())).toEqual(parsed.ruleCatalogue);
+    expect(connectedObjectCatalogue(new Map())).toEqual({schemaVersion:1,families:tilesets.flatMap<unknown>(set=>set.ruleCatalogue?.families ?? [])});
     expect(connectedObjectCatalogue(new Map([[parsed.id,{...parsed,ruleCatalogue:{schemaVersion:1,families:[]}}]]))).toEqual({schemaVersion:1,families:[]});
   });
   it('rejects ambiguous exact membership instead of depending on content row order', () => {

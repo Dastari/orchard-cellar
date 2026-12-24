@@ -1,1 +1,0 @@
-- Studio: a new ground for the map brush, Sooty earth, for the places before a forge or a kiln. It joins the packed earth of a yard, the paving and the grass by itself.

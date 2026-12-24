@@ -42,6 +42,7 @@ import { takingOrderInDialogue, townServiceAttending } from './town-authority.js
 import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
+import { residentGround } from './resident-route.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
 import { vesselAtPort } from '@orchard/sim/living/freight';
@@ -50,9 +51,10 @@ import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
   character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
+import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
-import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
+import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
@@ -130,9 +132,9 @@ import {
   SUPPORTED_CONTENT_KINDS,
   AUTHORITY_HZ,
   hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile, roomPlanRescueTile,
-  hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments,
+  hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments, hearthFurnitureShapeAt,
   hearthFurnitureStateWithSupport, type HearthFurniturePlacement,
-  hearthFurnitureDefinition, planHearthSeating,
+  hearthFurnitureDefinition, planHearthSeating, planOutdoorSeating, outdoorSeats, seatCustodyKey, seatCustodyOf, MAX_OBJECT_SEATS,
   hearthFurnitureRevision, hearthFurnitureStateWithRevision,
   damageOutdoorEncounter, parseEncounterRewardProfile, newOutdoorEncounter, type OutdoorEncounterState,
   runtimeHearthFerryNetwork, isHearthFerryDock, hearthFerryLanding,
@@ -197,7 +199,7 @@ import {
   CELLAR_ENTRY_TILE,
   CELLAR_EXIT_TILE,
   boundaryObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles,
-  placedObjectObstacles, spaceSurfaceObstacles, standingObjectObstacles, CHEST_ASSET, standingRoomRescue,
+  openedGate, placedJoinTiles, placedObjectObstacles, type PlacedObjectRow, spaceSurfaceObstacles, standingObjectObstacles, CHEST_ASSET, standingRoomRescue,
   homesteadTentFootprint,
   homesteadMarkerPlacementTiles,
   homesteadBlocksPortal,
@@ -210,6 +212,7 @@ import {
   findSurvivalSpawnTile,
   generateSurvivalWildlifeForRegistry,
   generateSurvivalWildlifeHivesForRegistry,
+  hiveRoster,
   hiveProducesHoneyAtTick,
   insertItemStackPartial,
   fillCraftingRecipeFromInventory,
@@ -495,7 +498,7 @@ import {
   statisticSubjectIsValidForDefinition,
   statisticValueAfterDefinition,
   normalizeCharacterName,
-  dialogueChoice,
+  dialogueChoice, dialogueWorkChoice,
   runtimeDialogueDefinition,
   questContentGoals,
   npcFacingTowardPoint,
@@ -569,7 +572,7 @@ import {
   type AdminJsonObject,
 } from '@orchard/sim';
 import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition } from '@orchard/sim';
-import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type CollisionObstacle, type ObjectContentReference, type SurvivalBiome } from '@orchard/sim';
+import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type CollisionObstacle, type SurvivalBiome } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -654,6 +657,7 @@ import {
 import {
   accountOf, accountOnly, actAs, characterOf, playAsCharacters, playedCharacter, sameAccount, type ActiveCharacterDb,
 } from './account-characters.js';
+import { homesteadMembersFor } from './homestead-members.js';
 import { adminRoleCanMutate, adminRoleCanRead, resolveAdminEffectiveRole } from './admin/auth-policy.js';
 import {
   adminItemContentReference,
@@ -852,6 +856,7 @@ import {
   CHAT_CHANNEL_HISTORY_LIMIT,
   CHAT_SEND_COOLDOWN_MICROS,
   DEFAULT_MESSAGE_OF_DAY,
+  messageOfDayToday,
   GENERAL_CHAT_CHANNEL_ID,
   GENERAL_CHAT_CHANNEL_SLUG,
   SESSION_CHAT_NOTICE_LIMIT,
@@ -4669,11 +4674,6 @@ interface PrefetchedSpaceCollisionRows {
   readonly chunkScope?: ReadonlySet<string>;
 }
 
-/** A gate: it only blocks while it is closed. */
-function canOpen(registry: ContentRegistry, reference: ObjectContentReference): boolean {
-  return placeableObjectDefinition(registry, reference)?.components.collision?.when !== undefined;
-}
-
 function collisionForSpace(
   ctx: WorldReducerContext,
   spaceId: number,
@@ -4685,6 +4685,8 @@ function collisionForSpace(
   excludeArchitecture = false,
   excludeMachines = false,
   gatesOpen = false,
+  /** One placed thing that does not count, such as the bench somebody sits on. */
+  withoutPlaceable?: bigint,
 ) {
   const registry = contentRegistry(ctx);
   const unifiedChestReads = chestMigrationReadsUsePlaceables(ctx);
@@ -4701,8 +4703,8 @@ function collisionForSpace(
     .filter((row) => row.carriedBy === undefined
       && (runtimeChestObjectDefinition(registry, row) === null || unifiedChestReads
         || ctx.db.chest_migration_mapping.placeableId.find(row.id) === null));
-  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null
-    && !(gatesOpen && canOpen(registry, row)));
+  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null && row.id !== withoutPlaceable)
+    .map((row) => gatesOpen ? openedGate(registry, row) ?? row : row);
   const standingObstacles = placedObjectObstacles(registry, standingRows);
   const placeables = standingRows.map((row, index) => ({
     tileX: row.tileX, tileY: row.tileY, obstacles: standingObstacles[index]!,
@@ -9187,11 +9189,9 @@ export const ownHomesteadMembers = spacetimedb.view(
   { name: 'own_homestead_members', public: true },
   t.array(homestead_guest.rowType),
   (ctx) => {
-    const owned = homesteadForOwner(ctx, ctx.sender);
-    // A guest is an account; show the character they play, whose name the owner knows.
-    if (owned !== null) return [...ctx.db.homestead_guest.by_space.filter(owned.spaceId)]
-      .map((member) => ({ ...member, guest: playedCharacter(ctx.db, member.guest) }));
-    return [...ctx.db.homestead_guest.by_guest.filter(accountOf(ctx.sender))];
+    // A guest is an account; an owner sees the character they play, whose name the owner knows.
+    return homesteadMembersFor(homesteadForOwner(ctx, ctx.sender)?.spaceId ?? null, (spaceId) => ctx.db.homestead_guest.by_space.filter(spaceId),
+      ctx.db.homestead_guest.by_guest.filter(accountOf(ctx.sender)), (account) => playedCharacter(ctx.db, account));
   },
 );
 
@@ -12935,8 +12935,10 @@ function worldBehaviourEffectWriter(
       if (survival === null || restored === null || effect.restoreHunger !== restored) {
         throw new SenderError('food_not_edible');
       }
+      // A good dish is eaten for what it does, so a full stomach does not stop it.
       if (survival.hungerCenti >= HUNGER_MAX_CENTI
-        && !runtimeItemHasTag(registry, selected.itemKind, 'crop.fruit')) {
+        && !runtimeItemHasTag(registry, selected.itemKind, 'crop.fruit')
+        && !runtimeItemHasTag(registry, selected.itemKind, 'food.dish')) {
         throw new SenderError('hunger_full');
       }
       plannedHungerRestore = restored;
@@ -14859,6 +14861,8 @@ function prepareConnection(ctx: WorldReducerContext, waiting: boolean): void {
       updatedAt: ctx.timestamp,
       updatedBy: ctx.databaseIdentity,
     });
+  } else if (messageOfDayToday(motd.body) !== motd.body) {
+    motd = ctx.db.world_motd.id.update({ ...motd, body: messageOfDayToday(motd.body), updatedAt: ctx.timestamp });
   }
   ctx.db.connection_notice.insert({
     connectionId: ctx.connectionId,
@@ -15211,6 +15215,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
   }
   ensurePlayerStats(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   syncDelveCompletionKeepsake(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  const followingRecipes = learnRecipesAddedToReadBooks(ctx.db, ctx.sender, contentRegistry(ctx), ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  if (followingRecipes > 0) recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', BigInt(followingRecipes), ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   const ridden = mountedNpcFor(ctx, ctx.sender);
   if (ridden && runtimeNpcMount(contentRegistry(ctx), ridden)?.adapter === 'boat') {
     ensureShipHold(ctx.db, ridden.id, ridden.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
@@ -17618,7 +17624,7 @@ function writeAdminObjectPlan(ctx: WorldReducerContext, mutation: AdminObjectMut
     return;
   }
   const id = BigInt(before.entityId);
-  if(ctx.db.player_seat.placeableId.find(id)!==null)throw new SenderError('furniture_in_use');
+  if(takenPlaces(ctx,id).size>0)throw new SenderError('furniture_in_use');
   if (mutation.operation === 'despawn_entity') {
     const lifecycleTarget = resolvedBehaviourTarget(
       ctx,
@@ -21225,13 +21231,20 @@ function closesLastWayOut(ctx: WorldReducerContext, spaceId: number, added: read
 function requireWayOut(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number, reference?: { readonly kind: string; readonly definitionId?: string }): void {
   if (spaceId < FIRST_HOMESTEAD_SPACE_ID) return;
   const registry = contentRegistry(ctx);
-  if (reference !== undefined && canOpen(registry, reference)) return;
-  // A fence joins its neighbours, so theirs are looked at again too.
-  const beside = reference === undefined ? [] : [...ctx.db.world_placeable.by_chunk.filter(spaceId)].filter((row) => row.carriedBy === undefined
-    && Math.max(Math.abs(row.tileX - tileX), Math.abs(row.tileY - tileY)) <= 2 && hearthFurnitureShapeForPlaceable(registry, row) === null && !canOpen(registry, row));
-  const added = reference === undefined ? standingObjectObstacles(CHEST_ASSET, tileX, tileY)
-    : placedObjectObstacles(registry, [...beside, { open: false, kind: reference.kind, tileX, tileY, ...(reference.definitionId === undefined ? {} : { definitionId: reference.definitionId }) }])
-      .filter((_, i) => i === beside.length || Math.max(Math.abs(beside[i]!.tileX - tileX), Math.abs(beside[i]!.tileY - tileY)) === 1).flat();
+  if (reference === undefined) {
+    if (closesLastWayOut(ctx, spaceId, standingObjectObstacles(CHEST_ASSET, tileX, tileY))) throw new SenderError('closes_way_out');
+    return;
+  }
+  const placed: PlacedObjectRow = { open: false, kind: reference.kind, tileX, tileY, ...(reference.definitionId === undefined ? {} : { definitionId: reference.definitionId }) };
+  // A gate counts as open: what stays then are its leaves and its piers, or nothing at all.
+  const opened = openedGate(registry, placed), standing = opened ?? placed;
+  if (opened !== null && placedObjectObstacles(registry, [opened]).flat().length === 0) return;
+  // A fence joins its neighbours, so theirs are looked at again too. A gate joins with its piers, some tiles from its middle.
+  const tiles = placedJoinTiles(registry, placed), away = (row: PlacedObjectRow) => Math.min(...placedJoinTiles(registry, row).flatMap((a) =>
+    tiles.map((b) => Math.max(Math.abs(a.tileX - b.tileX), Math.abs(a.tileY - b.tileY)))));
+  const beside = [...ctx.db.world_placeable.by_chunk.filter(spaceId)].filter((row) => row.carriedBy === undefined
+    && hearthFurnitureShapeForPlaceable(registry, row) === null && away(row) <= 2).map((row) => openedGate(registry, row) ?? row);
+  const added = placedObjectObstacles(registry, [...beside, standing]).filter((_, i) => i === beside.length || away(beside[i]!) === 1).flat();
   if (closesLastWayOut(ctx, spaceId, added)) throw new SenderError('closes_way_out');
 }
 
@@ -21860,6 +21873,19 @@ function resetHearthSeatMovement(ctx:WorldReducerContext,identity:WorldReducerCo
     creditStartedAtMicros:ctx.timestamp.microsSinceUnixEpoch,creditedSteps:0n});
 }
 
+/** Which places of a bench somebody sits on. */
+function takenPlaces(ctx:WorldReducerContext,placeableId:bigint):ReadonlySet<number>{
+  return new Set(Array.from({length:MAX_OBJECT_SEATS},(_,place)=>place).filter(place=>ctx.db.player_seat.placeableId.find(seatCustodyKey(placeableId,place))!==null));
+}
+/** The room round a bench on a farm, for sitting down and for getting up. */
+function planBenchSeating(ctx:WorldReducerContext,row:WorldPlaceableRow,actor:PlayerPositionRow,taken:ReadonlySet<number>){
+  const registry=contentRegistry(ctx);
+  return planOutdoorSeating({seats:outdoorSeats(placeableObjectDefinition(registry,row),row.tileX,row.tileY),taken,actor,
+    bench:placedObjectObstacles(registry,[row]).flat(),
+    collision:collisionForSpace(ctx,row.spaceId,undefined,undefined,undefined,false,undefined,false,false,false,row.id),
+    occupants:[...ctx.db.player_position.by_chunk.filter(row.spaceId)].filter(other=>!other.identity.isEqual(actor.identity))});
+}
+
 /** Standing recomputes current geometry; an old admission destination is never
  * trusted after another player has moved or furnished the room. */
 function standHearthSeat(ctx:WorldReducerContext,identity:WorldReducerContext['sender']):boolean{
@@ -21870,14 +21896,19 @@ function standHearthSeat(ctx:WorldReducerContext,identity:WorldReducerContext['s
   if(position===null||position.spaceId!==custody.spaceId||position.x!==custody.seatedX||position.y!==custody.seatedY){
     ctx.db.player_seat.identity.delete(identity);return true;
   }
-  const furniture=furnitureInResidence(ctx,position.spaceId),seat=furniture.find(item=>item.id===custody.placeableId.toString());
-  if(!seat){
+  const {placeableId,place}=seatCustodyOf(custody.placeableId),bench=ctx.db.world_placeable.id.find(placeableId);
+  const outdoors=bench!==null&&bench.carriedBy===undefined&&bench.spaceId===position.spaceId
+    &&placeableObjectDefinition(contentRegistry(ctx),bench)?.components.seats!==undefined;
+  const furniture=outdoors?[]:furnitureInResidence(ctx,position.spaceId),seat=furniture.find(item=>item.id===placeableId.toString());
+  if(!seat&&!outdoors){
     if(positionCollides(position,collisionForSpace(ctx,position.spaceId)))return false;
     ctx.db.player_seat.identity.delete(identity);
     ctx.db.player_position.identity.update({...position,actionKind:'none',moving:false});
     return true;
   }
-  const plan=planHearthSeating({seat,furniture,actor:position,seatOccupied:false,
+  // Getting up asks for this very place again: all others count as taken.
+  const plan=outdoors?planBenchSeating(ctx,bench,position,new Set(Array.from({length:MAX_OBJECT_SEATS},(_,at)=>at).filter(at=>at!==place)))
+    :planHearthSeating({seat:seat!,furniture,actor:position,seatOccupied:false,
     collision:collisionForSpace(ctx,position.spaceId,undefined,undefined,undefined,true),
     occupants:[...ctx.db.player_position.by_chunk.filter(position.spaceId)].filter(row=>!row.identity.isEqual(identity))});
   if(plan.failure!==null)return false;
@@ -21896,30 +21927,34 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
   if(ctx.db.player_seat.identity.find(ctx.sender)!==null)throw new SenderError('already_seated');
   if((ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti??0)<=0)throw new SenderError('player_not_alive');
   if(mountedNpcFor(ctx,ctx.sender)!==null||handsOccupiedFor(ctx,ctx.sender))throw new SenderError('hands_occupied');
+  const row=ctx.db.world_placeable.id.find(placeableId);
+  if(row===null||row.spaceId!==position.spaceId||row.carriedBy!==undefined)throw new SenderError('not_a_seat');
+  const definition=authoredPlaceableDefinition(ctx,row),outdoors=definition?.components.seats!==undefined;
+  // Whoever may walk about on a farm may sit down there; a chair in a house is for whoever is asked in.
   const home=homesteadForSpace(ctx,position.spaceId);
-  if(home===null||home.residenceSpaceId!==position.spaceId||homesteadRoleFor(ctx,home,ctx.sender)===null)throw new SenderError('furniture_requires_residence');
+  if(!outdoors&&(home===null||home.residenceSpaceId!==position.spaceId||homesteadRoleFor(ctx,home,ctx.sender)===null))throw new SenderError('furniture_requires_residence');
   requireCombatActionReady(ctx,ctx.sender,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
   if(ctx.db.player_jump_state.identity.find(ctx.sender)!==null||ctx.db.bow_charge.identity.find(ctx.sender)!==null)throw new SenderError('action_in_progress');
   const movementInput=ctx.db.player_input.identity.find(ctx.sender);
   if(movementInput!==null&&(movementInput.settleSteps>0||(movementInput.direction!=='idle'
     &&!inputIsStale(movementInput.updatedAtMicros,ctx.timestamp.microsSinceUnixEpoch))))throw new SenderError('stop_before_sitting');
-  const row=ctx.db.world_placeable.id.find(placeableId);
-  if(row===null||row.spaceId!==position.spaceId||row.carriedBy!==undefined)throw new SenderError('not_a_seat');
-  const definition=authoredPlaceableDefinition(ctx,row);
-  const eligible=hearthFurnitureDefinition(contentRegistry(ctx),definition?.components.placement?.item.slice(5)??'');
-  if(eligible===null||eligible.definition.id!==definition?.id
-    ||eligible.shape.seatPoseOffsetPixels===undefined)throw new SenderError('not_a_seat');
-  const furniture=furnitureInResidence(ctx,position.spaceId),seat=furniture.find(item=>item.id===row.id.toString());
-  if(!seat)throw new SenderError('not_a_seat');
-  const plan=planHearthSeating({seat,furniture,actor:position,
-    seatOccupied:ctx.db.player_seat.placeableId.find(placeableId)!==null,
-    collision:collisionForSpace(ctx,position.spaceId,undefined,undefined,undefined,true),
-    occupants:[...ctx.db.player_position.by_chunk.filter(position.spaceId)].filter(other=>!other.identity.isEqual(ctx.sender))});
+  const indoors=()=>{
+    const eligible=hearthFurnitureDefinition(contentRegistry(ctx),definition?.components.placement?.item.slice(5)??'');
+    if(eligible===null||eligible.definition.id!==definition?.id
+      ||eligible.shape.seatPoseOffsetPixels===undefined)throw new SenderError('not_a_seat');
+    const furniture=furnitureInResidence(ctx,position.spaceId),seat=furniture.find(item=>item.id===row.id.toString());
+    if(!seat)throw new SenderError('not_a_seat');
+    return {place:0,...planHearthSeating({seat,furniture,actor:position,
+      seatOccupied:ctx.db.player_seat.placeableId.find(placeableId)!==null,
+      collision:collisionForSpace(ctx,position.spaceId,undefined,undefined,undefined,true),
+      occupants:[...ctx.db.player_position.by_chunk.filter(position.spaceId)].filter(other=>!other.identity.isEqual(ctx.sender))})};
+  };
+  const plan=outdoors?planBenchSeating(ctx,row,position,takenPlaces(ctx,placeableId)):indoors();
   if(plan.failure!==null)throw new SenderError(plan.failure);
   const tick=ctx.db.world_clock.id.find(0)?.authorityTick??position.authorityTick;
   cancelFishingCastFor(ctx,ctx.sender,tick);
   resetHearthSeatMovement(ctx,ctx.sender);
-  ctx.db.player_seat.insert({identity:ctx.sender,placeableId,spaceId:position.spaceId,seatedX:plan.seated.x,seatedY:plan.seated.y});
+  ctx.db.player_seat.insert({identity:ctx.sender,placeableId:seatCustodyKey(placeableId,plan.place??0),spaceId:position.spaceId,seatedX:plan.seated.x,seatedY:plan.seated.y});
   ctx.db.player_position.identity.update({...position,x:plan.seated.x,y:plan.seated.y,chunkX:chunkAt(plan.seated.x),chunkY:chunkAt(plan.seated.y),
     facing:'down',moving:false,actionKind:'sitting',actionStartedTick:tick,authorityTick:tick});
 });
@@ -22084,7 +22119,7 @@ export const placeHearthFurniture = spacetimedb.reducer(
     const eligible = hearthFurnitureDefinition(contentRegistry(ctx), itemKind);
     if (eligible === null) throw new SenderError('furniture_definition_unavailable');
     const { definition, shape } = eligible;
-    const candidate = { id: 'new', shape, tileX, tileY, ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
+    const candidate = { id: 'new', shape: hearthFurnitureShapeAt(shape, supportId?.toString()), tileX, tileY, ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
     requireFurnitureDestination(ctx, position, candidate);
     const item = removePlayerBuildItem(ctx, itemKind);
     const row = insertWorldPlaceable(ctx, position, definition.id, tileX, tileY);
@@ -22103,7 +22138,8 @@ export const moveHearthFurniture = spacetimedb.reducer(
     const revision = hearthFurnitureRevision(row.stateJson);
     if (revision !== expectedRevision) throw new SenderError('furniture_changed');
     const candidate = { id: row.id.toString(),
-      shape: hearthFurnitureShapeForPlaceable(contentRegistry(ctx), row)!, tileX, tileY,
+      // Without the state of the row: where the piece goes decides how it stands, not where it stood.
+      shape: hearthFurnitureShapeAt(hearthFurnitureShapeForPlaceable(contentRegistry(ctx), { kind: row.kind, definitionId: row.definitionId })!, supportId?.toString()), tileX, tileY,
       ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
     requireFurnitureDestination(ctx, position, candidate);
     const stateJson = hearthFurnitureStateWithRevision(hearthFurnitureStateWithSupport(row.stateJson, candidate.supportId), revision + 1n);
@@ -22454,10 +22490,16 @@ function activeMerchantSession(ctx: WorldReducerContext, requireShop: boolean) {
       throw new SenderError('merchant_shop_not_open');
     }
   }
-  if (npc.spaceId !== position.spaceId || !npcWithinInteractionReach(position, npc)) {
-    throw new SenderError('merchant_out_of_range');
-  }
-  return { active, merchant, npc, position };
+  const seen = questPersonSeen(ctx, questServices, active.npcId, active.nodeId);
+  if (!personWithinReach(position, npc, seen)) throw new SenderError('merchant_out_of_range');
+  return { active, merchant, npc, position, seen };
+}
+
+/** Close enough to somebody whom everybody sees, or to the one who does their work while they are gone for this player. */
+function personWithinReach(position: { spaceId: number; x: number; y: number }, npc: { spaceId: number; x: number; y: number }, { gone, standIn }: ReturnType<typeof questPersonSeen>): boolean {
+  if (gone && standIn === undefined) throw new SenderError('npc_not_interactable');
+  const at = standIn === undefined ? npc : { spaceId: standIn.spaceId, x: standIn.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: (standIn.tileY + 1) * TILE_SIZE_FIXED };
+  return at.spaceId === position.spaceId && npcWithinInteractionReach(position, at);
 }
 
 function questRequirementMatches(
@@ -22544,26 +22586,30 @@ function chooseWithOwn(ctx: WorldReducerContext, active: ActiveDialogueRow, choi
  * caller, while the reusable dialogue definition determines available nodes. */
 export const interactNpc = spacetimedb.reducer(
   { npcId: t.u64() },
-  (ctx, { npcId }) => {
+  (ctx, { npcId: spokenTo }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    // Whoever stands in for somebody is spoken to as that one.
+    const npcId = isQuestOwnNpcId(spokenTo) ? questStandsFor(ctx, questServices, spokenTo) ?? spokenTo : spokenTo;
     if (isQuestOwnNpcId(npcId)) { interactWithOwn(ctx, npcId); return; }
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const npc = ctx.db.world_npc.id.find(npcId);
     const merchant = ctx.db.world_merchant.npcId.find(npcId);
     const registry = contentRegistry(ctx);
     const npcDefinition = runtimeNpcDefinition(registry, npc);
+    const seen = questPersonSeen(ctx, questServices, npcId);
     if (position === null || npc === null || merchant === null || npcDefinition === null
-      || npc.spaceId !== position.spaceId) {
+      || (seen.standIn ?? npc).spaceId !== position.spaceId) {
       throw new SenderError('npc_not_interactable');
     }
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
-    if (!npcWithinInteractionReach(position, npc)) throw new SenderError('npc_out_of_range');
+    if (!personWithinReach(position, npc, seen)) throw new SenderError('npc_out_of_range');
     const definition = runtimeDialogueDefinition(registry, merchant.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? npc.authorityTick;
-    updateWorldNpc(ctx, {
+    // The one everybody else sees goes on with their day while this player speaks to a stand-in.
+    if (seen.standIn === undefined) updateWorldNpc(ctx, {
       ...npc,
       facing: npcFacingTowardPoint(
         { x: npc.x, y: npc.y },
@@ -22582,7 +22628,8 @@ export const interactNpc = spacetimedb.reducer(
       npcId,
       dialogueId: merchant.dialogueId,
       nodeId: definition.initialNodeId,
-      socialGreeting: rememberInteraction(ctx, cropCalendarTick(ctx), {
+      // A stand-in is not somebody the player knows by this name, and does not greet with their memories.
+      socialGreeting: seen.standIn !== undefined ? '' : rememberInteraction(ctx, cropCalendarTick(ctx), {
         kind: 'dialogue_open', npcId, dialogueId: merchant.dialogueId,
       }),
       judgedTick: authorityTick,
@@ -22608,14 +22655,16 @@ export const chooseDialogueOption = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const own = ctx.db.active_dialogue.identity.find(ctx.sender);
     if (own !== null && isQuestOwnNpcId(own.npcId)) { chooseWithOwn(ctx, own, choiceId); return; }
-    const { active } = activeMerchantSession(ctx, false);
+    const { active, seen } = activeMerchantSession(ctx, false);
     const definition = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     refreshPlayerQuests(ctx, ctx.sender, authorityTick);
     if (readQuestTalkNode(active.nodeId) !== null || readQuestTalkNode(choiceId) !== null) {
-      const { nodeId, questAction } = chooseInQuestTalk(ctx, questServices, active, definition.initialNodeId, choiceId, authorityTick);
-      rememberInteraction(ctx, cropCalendarTick(ctx), {
+      const { nodeId: said, questAction } = chooseInQuestTalk(ctx, questServices, active, definition.initialNodeId, choiceId, authorityTick);
+      // An answer can send them away, or bring them back. Then the player speaks to nobody until they turn to whoever is there.
+      const then = said === definition.initialNodeId ? questPersonSeen(ctx, questServices, active.npcId) : seen, nodeId = then.gone !== seen.gone || then.standIn?.id !== seen.standIn?.id ? null : said;
+      if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), {
         kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId, nodeId: active.nodeId, choiceId, ...(questAction && { questAction }),
       });
       if (nodeId === null) ctx.db.active_dialogue.identity.delete(ctx.sender);
@@ -22625,6 +22674,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
     }
     const choice = dialogueChoice(definition, active.nodeId, choiceId);
     if (choice === null) throw new SenderError('dialogue_choice_not_found');
+    if (seen.standIn !== undefined && !dialogueWorkChoice(definition, choice)) throw new SenderError('dialogue_choice_unavailable');
     // The lifecycle snapshot currently represents absent quests as available.
     // Preserve prerequisite gating until quest availability becomes an
     // explicit snapshot value rather than allowing a forged choice to skip it.
@@ -22633,7 +22683,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
     )) throw new SenderError('dialogue_choice_unavailable');
     raiseDialogueChoiceEvent(ctx, active.npcId, active.nodeId, choiceId);
     if(choice.quest?.action==='accept')creditQuestSpeaker(ctx, questServices, choice.quest.questId, active.npcId, authorityTick);
-    rememberInteraction(ctx, cropCalendarTick(ctx), {
+    if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), {
       kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId,
       nodeId: active.nodeId, choiceId: choice.id,
       ...(choice.tone && { tone: choice.tone }),
@@ -22661,7 +22711,7 @@ export const closeNpcDialogue = spacetimedb.reducer({}, (ctx) => {
   if (active !== null) {
     const dialogue = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     // Leaving a shop or a conversation after replying is a normal goodbye.
-    if (dialogue?.initialNodeId === active.nodeId && dialogue.nodes[active.nodeId]?.mode !== 'shop') {
+    if (dialogue?.initialNodeId === active.nodeId && dialogue.nodes[active.nodeId]?.mode !== 'shop' && questPersonSeen(ctx, questServices, active.npcId).standIn === undefined) {
       rememberInteraction(ctx, cropCalendarTick(ctx), {
         kind: 'dialogue_close', npcId: active.npcId, dialogueId: active.dialogueId, completed: false,
       });
@@ -23324,7 +23374,7 @@ function updateEquippedFromInventory(
  * and commit inventory, deed claim, currency, and statistics in one reducer
  * transaction. Any rejection rolls the entire cart back. */
 function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly MerchantCartLine[]): void {
-  const { merchant, active } = activeMerchantSession(ctx, true);
+  const { merchant, active, seen } = activeMerchantSession(ctx, true);
   const registry = contentRegistry(ctx);
   const stockedItems = new Set<string>(runtimeMerchantOffers(registry, merchant.shopId));
   if (lines.some((line) => !stockedItems.has(line.itemKind))) {
@@ -23376,14 +23426,14 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(line.quantity), authorityTick, line.itemKind);
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', planned.totalBronze, authorityTick);
-  rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
+  if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
 }
 
 /** Sales remove the exact mixed cart from the current authoritative hotbar and
  * backpack snapshot before paying anything. Moving or dropping an item before
  * this reducer executes therefore rejects the whole stale cart. */
 function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly MerchantCartLine[]): void {
-  const { active } = activeMerchantSession(ctx, true);
+  const { active, seen } = activeMerchantSession(ctx, true);
   const inventory = loadPlayerInventory(ctx, ctx.sender);
   const planned = planMerchantSale(
     inventory.containers, lines, merchantContent(ctx), inventory.containers.backpack!.capacity,
@@ -23422,7 +23472,7 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
     recordPlayerStatistic(ctx, ctx.sender, 'items_sold', BigInt(line.quantity), authorityTick, line.itemKind);
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', saleTotal, authorityTick);
-  rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
+  if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
 }
 
 const innTown = 'willowharbour';
@@ -23496,7 +23546,7 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
   (ctx,{orderId,expectedRevision,expectedContentHash,expectedTotalBronze})=>{
     requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx,ctx.sender);
-    const {active}=activeMerchantSession(ctx,false);
+    const {active,seen}=activeMerchantSession(ctx,false);
     const tick=ctx.db.world_clock.id.find(0)?.authorityTick??0n;
     if(advancePlayerStats(ctx,ctx.sender,tick).healthCenti<=0)throw new SenderError('player_not_alive');
     if(mountedNpcFor(ctx,ctx.sender)!==null)throw new SenderError('mounted_action_forbidden');
@@ -23518,7 +23568,7 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
     const rewards=villageOrderRewards(registry,nextProgress,known);
     writePlayerInventory(ctx, inventory,inventory.containers,plan.containers);
     ctx.db.player_wallet.identity.update({...wallet,balanceBronze:plan.nextBalanceBronze});
-    rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'delivery' });
+    if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'delivery' });
     const nextReceipt={identity:ctx.sender,revision:plan.nextRevision,lastOrderId:orderId,completedTick:tick};
     if(receipt===null)ctx.db.player_village_order_receipt.insert(nextReceipt);
     else ctx.db.player_village_order_receipt.identity.update(nextReceipt);
@@ -28187,30 +28237,12 @@ export const stepWorld = spacetimedb.reducer(
         });
       }
     }
-    // Hives own a deterministic roster. A missing bee is recreated inside its
-    // hive on a coarse cadence, preserving a fixed population without a timer
-    // or lifecycle row per insect.
+    // Hives own a fixed roster. A missing bee is recreated inside its hive on a
+    // coarse cadence, preserving a fixed population without a timer or lifecycle
+    // row per insect. Never ask the generated layout here: it takes seconds.
     if (authorityTick % 600n === 0n) {
-      const generatedHives = generateSurvivalWildlifeHivesForRegistry(wildlifeRegistry, wildlifeSeed);
-      const hivesByHome = new Map<string, { readonly beeCount: number }>(
-        generatedHives.map((hive) => [`${hive.tileX},${hive.tileY}`, hive]),
-      );
-      const rosterCounts = new Map<string, number>();
-      for (const animal of generateSurvivalWildlifeForRegistry(wildlifeRegistry, wildlifeSeed)) {
-        if (!runtimeWildlifeUsesHive(wildlifeRegistry, animal.species)) continue;
-        const key = `${animal.homeTileX},${animal.homeTileY}`;
-        const hive = hivesByHome.get(key);
-        if (hive === undefined) continue;
-        const rosterIndex = rosterCounts.get(key) ?? 0;
-        rosterCounts.set(key, rosterIndex + 1);
-        if (rosterIndex >= hive.beeCount) continue;
-        const npcId = BigInt(animal.id);
-        if (ctx.db.world_wildlife_profile.npcId.find(npcId) === null) {
-          ctx.db.world_wildlife_profile.insert(generatedWildlifeProfileRow(wildlifeRegistry, animal));
-        }
-        if (ctx.db.world_npc.id.find(npcId) === null) {
-          ctx.db.world_npc.insert(generatedWildlifeNpcRow(wildlifeRegistry, animal, authorityTick));
-        }
+      for (const animal of hiveRoster(wildlifeRegistry, ctx.db.world_hive.iter(), ctx.db.world_wildlife_profile.iter())) {
+        if (ctx.db.world_npc.id.find(BigInt(animal.id)) === null) ctx.db.world_npc.insert(generatedWildlifeNpcRow(wildlifeRegistry, animal, authorityTick));
       }
     }
     tickStageTiming(telemetryTimingSample, 'collision');
@@ -28232,7 +28264,7 @@ export const stepWorld = spacetimedb.reducer(
       const seated=ctx.db.player_seat.identity.find(presence.identity);
       if(seated!==null){
         const input=ctx.db.player_input.identity.find(presence.identity);
-        if(ctx.db.world_placeable.id.find(seated.placeableId)===null||player===null||player.actionKind!=='sitting'||player.spaceId!==seated.spaceId
+        if(ctx.db.world_placeable.id.find(seatCustodyOf(seated.placeableId).placeableId)===null||player===null||player.actionKind!=='sitting'||player.spaceId!==seated.spaceId
           ||player.x!==seated.seatedX||player.y!==seated.seatedY
           ||(input!==null&&(input.settleSteps>0||input.direction!=='idle')&&!inputIsStale(input.updatedAtMicros,ctx.timestamp.microsSinceUnixEpoch))){
           standHearthSeat(ctx,presence.identity);
@@ -28986,7 +29018,7 @@ export const stepWorld = spacetimedb.reducer(
         } else {
           const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry, additional.compiled) : undefined;
           const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
-          map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+          map = residentGround(activeContentRegistry, ground, () => waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
           // Read the post-movement footprint, including when nobody is on the street.
           if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
         }

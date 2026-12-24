@@ -28,6 +28,8 @@ import { resolveObjectLight } from '@orchard/sim/behaviour/data-graph';
 import { connectedObjectIsTall, mapObjectConnectionMasks, type MapObjectConnectionRecords } from '@orchard/sim/connected-objects';
 import { NATURAL_OBJECT_ASSET_ALIASES } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
+import { HOUSE_STOREY } from '@orchard/sim/house-set';
+import { mapHouses } from '@orchard/sim/map-houses';
 import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab } from '@orchard/sim/map-object-records';
 import { objectBounds } from '@orchard/sim/object-bounds';
 import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
@@ -38,11 +40,13 @@ import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFra
 import { isCinderwakeShore, cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
 import { columnFrame, connectedObjectPicture, drawConnectedObject, preloadConnectedObjectArt, slantColumns, type PictureColumn } from './connected-objects.js';
+import { tileFrame } from './tile-frame.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import type { ActorCover } from './player-cover.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
+import { enqueueMapHouses, mapHouseShape, mapHouseSheets } from './map-houses.js';
 import { mapShadowContacts } from './map-shadow-contacts.js';
 import { highFires } from './high-fires.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
@@ -118,6 +122,7 @@ export async function preloadMapObjectAssets(records: MapObjectRecords): Promise
     if (prefab === null) continue;
     for (const placement of prefab.placements) assetNames.add(resolveObjectAppearance(placement,prefab.presentation,object.state).placement.assetName);
   }
+  for (const sheet of mapHouseSheets(records)) assetNames.add(sheet);
   const families=new Set([...mapObjectConnectionMasks(records).values()].map(entry=>entry.family));
   await Promise.all([...assetNames].map(requestAsset).concat([...families].map(family=>preloadConnectedObjectArt(family).catch(()=>undefined))));
 }
@@ -130,6 +135,7 @@ export function mapObjectAssetsReady(records: MapObjectRecords): boolean {
       if (!assets.has(resolveObjectAppearance(placement,prefab.presentation,object.state).placement.assetName)) return false;
     }
   }
+  for (const sheet of mapHouseSheets(records)) if (!assets.has(sheet)) return false;
   return true;
 }
 
@@ -358,8 +364,10 @@ function stampSpatialIndex(records: MapObjectRecords): StampSpatialIndex {
   let maxCellX = Number.NEGATIVE_INFINITY;
   let minCellY = Number.POSITIVE_INFINITY;
   let maxCellY = Number.NEGATIVE_INFINITY;
+  const houses = mapHouses(records);
   for (const object of records.objects) {
-    if (!object.enabled) continue;
+    // A painted house is drawn as a whole (map-houses.ts).
+    if (!object.enabled || houses.tiles.has(object.id) || houses.parts.has(object.id)) continue;
     const prefab = mapObjectPrefab(records, object);
     if (!prefab) continue;
     for (const original of prefab.placements) {
@@ -475,7 +483,8 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
   const visual = lamp
     ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
-    : placement.visual;
+    : placement.visual.kind === 'variant'
+      ? { ...placement.visual, frameIndex: tileFrame(asset.name, placement.visual.frameIndex, object.tileX, object.tileY) } : placement.visual;
   const frame = visualFrame(asset, visual, options.timeMs);
   if (frame === null) return null;
   // Ground tile stamps cover their logical cell. Sprite feet anchors
@@ -505,8 +514,8 @@ export function enqueueMapObjects(
   options: MapObjectRenderOptions,
 ): number {
   if (records === null) return 0;
-  const index = stampSpatialIndex(records);
-  if (index.stamps.length === 0) return 0;
+  const index = stampSpatialIndex(records), houses = enqueueMapHouses(records, options, loadedAsset);
+  if (index.stamps.length === 0) return houses;
   const connections = mapObjectConnectionMasks(options.connectionDocument ?? records);
   const flags = options.contentRegistry ? registryReceiverFlags(options.contentRegistry) : undefined;
   const { viewport, scale, projectionAt, visibleBounds } = options;
@@ -548,7 +557,7 @@ export function enqueueMapObjects(
   } else {
     candidates = index.stamps;
   }
-  let count = 0;
+  let count = houses;
   for (const stamp of candidates) {
     const { worldX, worldFootY, object } = stamp;
     if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY, stamp.appearance.placement.visual.frameIndex)) continue;
@@ -579,9 +588,13 @@ export function enqueueMapObjects(
     const joinedPicture = connection !== undefined && isClockLampAsset(stamp.appearance.placement.assetName)
       && streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base';
     const draw = (column?: PictureColumn) => {
-      const { asset, frame, groundTopOffset, objectScale, seaSize, aligned } = sprite;
+      const { groundTopOffset, objectScale, seaSize, aligned } = sprite;
       const { placement } = stamp.appearance;
-      if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale,undefined,joinedPicture,...(column ? [column] as const : []))) return;
+      // Planks lie flat and take the light of the ground, so they are drawn like every other flat piece, with the picture that fits their neighbours.
+      const flat = connection !== undefined && object.layer === 'ground' ? connectedObjectPicture(connection.family, connection.mask, worldX, worldFootY) : null;
+      const joined = flat && selectAtlasFrame(flat.asset.metadata, 'base', flat.frame);
+      const asset = flat && joined ? flat.asset : sprite.asset, frame = joined ?? sprite.frame;
+      if (connection && !joined && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale,undefined,joinedPicture,...(column ? [column] as const : []))) return;
       const flatLighting = hasGroundSpriteSource(options.context);
       // Upright receivers already carry their lighting in the source. Place
       // untransformed stamps directly in the caller's projected coordinates.
@@ -795,7 +808,7 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
     minEmitterCellY: Number.POSITIVE_INFINITY, maxEmitterCellY: Number.NEGATIVE_INFINITY,
     maxEmitterReachPx: 0, animations: [], casters: [],
   };
-  const prefabs = new Map<string, MapPrefabDocumentV2>();
+  const prefabs = new Map<string, MapPrefabDocumentV2>(), houses = mapHouses(records);
   for (const object of records.objects) {
     if (!object.enabled) continue;
     let prefab = prefabs.get(object.prefabId);
@@ -831,8 +844,11 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       let seed = 0n;
       for (const character of `${object.id}/${placement.id}`) seed = (seed * 31n + BigInt(character.charCodeAt(0))) & 0xffffffffffffffffn;
       const delta = transformedDelta(placement.tileX, placement.tileY, prefab, object);
-      const x = (object.tileX + delta.tileX) * 16 + 8;
+      const part = houses.parts.get(object.id);
+      const x = (object.tileX + delta.tileX) * 16 + 8 + (part?.shift ?? 0);
       const y = (object.tileY + delta.tileY + 1) * 16;
+      // The lamp of a painted house hangs at the height of its storey.
+      if (part !== undefined && component !== null) component = { ...component, offsetY: (component.offsetY ?? 0) - (part.storey - 1) * HOUSE_STOREY - part.raise };
       const scale = (object.scale ?? 1) * scalePermille / 1000;
       // The light of the content, and the fires high on a tall building: the same fire, each with a flicker of its own.
       const own = component, fires = own === null ? [own]
@@ -955,13 +971,16 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
     retained={terrain,terrainVersion:terrain.version,sampler,registry,readiness,objects:new Map()};
     retainedMapShadows.set(records,retained);
   }
-  const result:LightTrunkOccluder[]=[];
+  const result:LightTrunkOccluder[]=[],houses=mapHouses(records);
   for (const { object, prefab, animations } of mapLightingIndex(records, registry).casters) {
     const frameKey = animations.length === 0 ? '' : animations.map(animation => shadowFrameKey(animation, timeMs)).join(':');
     const previous=retained.objects.get(object);
     if(previous?.frameKey===frameKey){result.push(...previous.casters);continue;}
     const objectStart=result.length;
     const visuals=[];
+    const house=houses.tiles.has(object.id)||houses.parts.has(object.id),shape=house?mapHouseShape(records,object.id,loadedAsset):null;
+    // A window lies on its wall, which has cast the shadow already.
+    if(house&&shape===null){retained.objects.set(object,{frameKey,casters:[]});continue;}
     for(const originalPlacement of prefab.placements){
       const mapAppearance=resolveObjectAppearance(originalPlacement,prefab.presentation,object.state);
       const placement=mapAppearance.placement;
@@ -977,7 +996,7 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       const frame=visualFrame(asset,placement.visual,timeMs);
       if(!frame)continue;
       if(!explicitLighting&&nativeLavaLight(asset,frame,false)!==null)continue;
-      const native=createFrameLightOccluder(asset,frame,0,0);
+      const native=shape??createFrameLightOccluder(asset,frame,0,0);
       if(!native)continue;
       const delta=transformedDelta(placement.tileX,placement.tileY,prefab,object);
       const x=(object.tileX+delta.tileX)*16+8,y=(object.tileY+delta.tileY+1)*16;

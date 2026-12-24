@@ -1,2 +1,0 @@
-- Studio's map editor shows the same art as the game: things, houses, trees and ground are drawn from the redrawn pictures at every zoom, near and far, and so are the rooms and people on the people page.
-- A picture that is slow to arrive is asked for again with more time, in the game and in Studio. When it comes after all, it takes the place of the pink question mark by itself; before, the question mark stayed until the page was loaded again.

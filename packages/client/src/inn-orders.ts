@@ -6,7 +6,7 @@ import {
   innServiceMarker,
   type InnServiceProjection,
 } from '../../sim/src/living/inn-service.js';
-import { boardAction, readWorkNotice, renderTownBoard } from './shortage-contracts.js';
+import { boardAction, minutesLeft, readWorkNotice, renderTownBoard } from './shortage-contracts.js';
 import { fillNames, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldConnection } from './net/overworld-connection.js';
 
@@ -20,6 +20,10 @@ const cinderwake = portLabel('cinderwake:quay', 'Cinderwake');
 
 // The three hints only affect discoverability. The reducer resolves the
 // actual sites against live content and checks the server position.
+/** Where the work panel begins, in CSS pixels: under the round map with its name, its clock and the number of players. */
+export function underTheMap(map: { readonly y: number; readonly height: number }, uiScale: number): string {
+  return Math.ceil((map.y + map.height + 6) * uiScale) + 'px';
+}
 export function installInnOrders(network: OverworldConnection, visible: () => boolean) {
   const panel = document.createElement('details');
   panel.hidden = true;
@@ -140,7 +144,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
       board.revision,
       p.spaceId,
       issuer,
-      live.length,
+      live.map((o) => minutesLeft(o, tick)),
       view.identityHex,
       stable,
       shipment,
@@ -242,6 +246,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
         async (reply) => {
           await network.innOrder(boardAction(live, reply), reply.revision);
         },
+        tick,
         issuer,
       );
       if (live.length < parsed.offers.length)

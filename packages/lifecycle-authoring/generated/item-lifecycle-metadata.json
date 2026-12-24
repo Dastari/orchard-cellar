@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 30,
-  "bundleSha256": "20dae53f687df3bcc95906af74ecbba8decbad138e14544d8f2f8747da928bc6",
+  "revision": 32,
+  "bundleSha256": "638660b4d118972a36f22bac896f776700c1ceb4ef30946f4b327466404e48a0",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -722,6 +722,87 @@
       ]
     },
     {
+      "itemId": "item:garden_bench",
+      "event": "onUse",
+      "id": "item:garden_bench.place",
+      "prompt": "PLACE STONE BENCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_bench_side",
+      "event": "onUse",
+      "id": "item:garden_bench_side.place",
+      "prompt": "PLACE STONE BENCH, FROM THE SIDE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_gate",
+      "event": "onUse",
+      "id": "item:garden_gate.place",
+      "prompt": "PLACE GARDEN GATE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_low_wall",
+      "event": "onUse",
+      "id": "item:garden_low_wall.place",
+      "prompt": "PLACE LOW GARDEN WALL",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_pavilion",
+      "event": "onUse",
+      "id": "item:garden_pavilion.place",
+      "prompt": "PLACE PAVILION",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_rose_arch_red",
+      "event": "onUse",
+      "id": "item:garden_rose_arch_red.place",
+      "prompt": "PLACE RED ROSE ARCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_rose_arch_white",
+      "event": "onUse",
+      "id": "item:garden_rose_arch_white.place",
+      "prompt": "PLACE WHITE ROSE ARCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_urn",
+      "event": "onUse",
+      "id": "item:garden_urn.place",
+      "prompt": "PLACE STONE URN",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:garden_wall",
+      "event": "onUse",
+      "id": "item:garden_wall.place",
+      "prompt": "PLACE GARDEN WALL",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:garlic",
       "event": "onUse",
       "id": "item:garlic.on_use",
@@ -985,6 +1066,15 @@
       ]
     },
     {
+      "itemId": "item:hedge",
+      "event": "onUse",
+      "id": "item:hedge.place",
+      "prompt": "PLACE HEDGE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:hoe",
       "event": "onUse",
       "id": "item:hoe.on_use",
@@ -1228,6 +1318,24 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:old_stone_low_wall",
+      "event": "onUse",
+      "id": "item:old_stone_low_wall.place",
+      "prompt": "PLACE LOW OLD STONE WALL",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:old_stone_wall",
+      "event": "onUse",
+      "id": "item:old_stone_wall.place",
+      "prompt": "PLACE TALL OLD STONE WALL",
+      "triggers": [
+        "place"
       ]
     },
     {

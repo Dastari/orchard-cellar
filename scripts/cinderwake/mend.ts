@@ -4,7 +4,7 @@ import { cinderwakeLavaFrame } from '../../packages/engine/src/cinderwake-terrai
 import { ashFrame } from '../cinderwake-geology-art.js';
 import { shoreFrame } from '../cinderwake-shore.js';
 import { settleBridge } from './bridge.js';
-import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isHotAsh, isLava, isLooseKerb, isOldWall, isPlainAsh, key, LAVAFALL, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SPAN, tileOf } from './ground.js';
+import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isHotAsh, isLava, isLooseKerb, isOldWall, isPlainAsh, isQuay, key, LAVAFALL, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SPAN, tileOf } from './ground.js';
 import { FALLS, lavaTiles } from './lava.js';
 
 export interface ArtEntry { readonly assetId: number; readonly name: string }
@@ -42,7 +42,7 @@ export function mendCinderwake(before: MapDocumentV3, art: readonly ArtEntry[], 
   if (before.objects.some(({ id }) => id.startsWith(MARK))) throw new Error('the cliffs of Cinderwake are already mended');
   const map = settleBridge(before);
   const ground = readCinderGround(map), { laid } = ground, level = (x: number, y: number) => NEW_LAND.get(key(x, y)) ?? ground.level(x, y), kind = (x: number, y: number) => NEW_LAND.has(key(x, y)) ? 'ash' : ground.kind(x, y), prefabs = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), added: MapObjectInstance[] = [];
-  const bridge = (x: number, y: number) => laid(x, y).some(({ asset }) => asset === SPAN || asset === RAIL), quay = (x: number, y: number) => laid(x, y).some(({ asset }) => asset.startsWith('tile_cf_quay'));
+  const bridge = (x: number, y: number) => laid(x, y).some(({ asset }) => asset === SPAN || asset === RAIL), quay = (x: number, y: number) => laid(x, y).some(({ asset }) => isQuay(asset));
   const was = (x: number, y: number) => kind(x, y) === 'lava', lava = lavaTiles(was, bridge, (x, y) => taken.has(key(x, y)) && !was(x, y)), sea = (x: number, y: number) => kind(x, y) === 'sea' && !quay(x, y);
   for (const tile of lava) { const [x, y] = tileOf(tile); if (kind(x, y) !== 'ash' && kind(x, y) !== 'lava') throw new Error(`the lava would leave the island at ${tile}`); }
   const near = (x: number, y: number, far: number) => { for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) if (dx * dx + dy * dy <= far * far + 1 && lava.has(key(x + dx, y + dy))) return true; return false; };

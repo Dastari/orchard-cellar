@@ -1,1 +1,0 @@
-- The freight cart of Willowharbour reaches the quay again. A shed had grown nine pixels into its road and stopped it for good; the shed now stands one step further south. The rowing boat at the head of the freight quay lies beside the timber pier, out of the way of the ships.

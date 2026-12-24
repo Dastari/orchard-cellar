@@ -55,7 +55,7 @@ describe('furniture acquisition', () => {
       { ...recipe, kind: 'shapeless', inputs: { wood: 10 } });
     expect(unchanged).toMatchObject({ ok: true, movedQuantity: 0, containers: incompatible });
   });
-  it.each([['tower', 72], ['old_house', 59]] as const)('teaches the pieces of the set %s from books of plans, and nobody can sell them on at a gain', (set, count) => {
+  it.each([['tower', 75], ['old_house', 100]] as const)('teaches the pieces of the set %s from books of plans, and nobody can sell them on at a gain', (set, count) => {
     const pieces = Object.keys(HEARTH_FURNITURE_SHAPES).filter(id => id.startsWith(`furniture_${set}_`));
     expect(pieces).toHaveLength(count);
     const books = registry.shops.get('shop:willow_furnisher')!.offers.map(offer => (offer.item as string).slice(5)).filter(id => id.startsWith(`furniture_${set}_`) || id.startsWith(`${set}_`));
@@ -65,6 +65,8 @@ describe('furniture acquisition', () => {
       const item = registry.items.get(`item:${id}`)!, recipe = registry.recipes.get(`recipe:${id}`)!;
       expect(recipe.output).toEqual({ item: item.id, count: 1 });
       expect(recipe.stationRequirement, id).toEqual({ objectTag: 'station.workbench' });
+      // Laying the parts out by hand is not enough: the books of the old house cost money, so nobody builds without them.
+      if (set === 'old_house') expect(runtimeRecipeDefinition(registry, id)?.requiresKnowledge, id).toBe(true);
       const cells = recipe.recipeKind === 'shaped' ? recipe.pattern.flat() : recipe.inputs.flatMap(input => Array(input.count).fill(input.item) as string[]);
       expect(item.economy.sell, id).toBeLessThan(cells.reduce((sum, cell) => sum + (cell === null ? 0 : registry.items.get(cell as `item:${string}`)!.economy.sell), 0));
     }
@@ -101,7 +103,7 @@ describe('furniture acquisition', () => {
   });
   it('reserves the one earned keepsake for Delve recipe knowledge rather than a shop or plan', () => {
     const id = 'delver_memorial_planter';
-    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(234);
+    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(278);
     expect(HEARTH_FURNITURE_SHAPES[id]).toBeDefined();
     const reward = delveCompletionRecipe(registry)!;
     expect(reward.id).toBe(`recipe:${id}`);

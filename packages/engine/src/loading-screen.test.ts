@@ -54,12 +54,12 @@ describe('the loading screen of a page', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
   const last = () => camp.loadingScreen.mock.lastCall![1] as Record<string, unknown>, words = () => camp.arrivalScreen.mock.lastCall![1] as Record<string, unknown>;
 
-  it('says every step on the camp and to screen readers', async () => {
+  it('shows no words while it loads, and tells screen readers how far it is', async () => {
     await screen.initializeLoadingScreen(); expect(camp.stage.bind).toHaveBeenCalledOnce(); expect(camp.stage.prepared).toEqual([{ hour: 'night', empty: true }]);
     screen.setLoadingScreenStage({ title: 'Growing your island', detail: 'Reading terrain', progress: 78 });
     // nobody is known yet: the quiet camp, without a bar
-    expect(words()).toMatchObject({ words: 'Growing your island…' }); expect(camp.loadingScreen).not.toHaveBeenCalled();
-    expect(nodes.get('#loading-title')?.textContent).toBe('Growing your island'); expect(nodes.get('#loading-screen')?.setAttribute).toHaveBeenLastCalledWith('aria-label', 'Growing your island. 78%');
+    expect(words()).toEqual({}); expect(camp.loadingScreen).not.toHaveBeenCalled();
+    expect(nodes.get('#loading-title')?.textContent).toBe('Loading'); expect(nodes.get('#loading-screen')?.setAttribute).toHaveBeenLastCalledWith('aria-label', 'Loading. 78%');
     const count = camp.stage.screens; screen.setLoadingScreenStage({ title: 'Growing your island', detail: 'Reading terrain', progress: 78 }); expect(camp.stage.screens).toBe(count);
   });
   it('shows the one who is played at dawn, and offers the way back when it takes long', async () => {
@@ -71,11 +71,12 @@ describe('the loading screen of a page', () => {
   });
   it('turns an error into a card with a button', async () => {
     await screen.initializeLoadingScreen(); screen.setLoadingScreenStage({ title: 'No way into the world', detail: 'Check your connection, then try again.', progress: 100, error: true });
+    expect(nodes.get('#loading-screen')?.setAttribute).toHaveBeenLastCalledWith('aria-label', 'No way into the world. Check your connection, then try again.');
     expect(camp.cardScreen.mock.lastCall![1]).toMatchObject({ title: 'No way into the world', notice: { text: 'Check your connection, then try again.' }, main: { label: 'Try again' } });
   });
   it('hands the canvas to the next screen, to the world, and back', async () => {
     await screen.initializeLoadingScreen(); await screen.takeCamp(); expect(nodes.get('#loading-screen')?.hidden).toBe(true); expect(camp.stage.bind).toHaveBeenCalledTimes(2);
-    await screen.reopenLoadingScreen({ title: 'Opening the gate', detail: '', progress: 24 }); expect(nodes.get('#loading-screen')?.hidden).toBe(false); expect(words()).toMatchObject({ words: 'Opening the gate…' }); expect(camp.stage.bound).toBe(true);
+    await screen.reopenLoadingScreen({ title: 'Opening the gate', detail: '', progress: 24 }); expect(nodes.get('#loading-screen')?.hidden).toBe(false); expect(words()).toEqual({}); expect(camp.stage.bound).toBe(true);
     screen.dismissLoadingScreen(); expect(camp.stage.bound).toBe(false); expect(nodes.get('#game-shell')?.setAttribute).toHaveBeenLastCalledWith('aria-busy', 'false');
     const count = camp.stage.screens; screen.setLoadingScreenStage({ title: 'Late', detail: '', progress: 99 }); vi.advanceTimersByTime(60_000); expect(camp.stage.screens).toBe(count);
   });

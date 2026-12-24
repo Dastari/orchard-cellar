@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
@@ -52,7 +53,7 @@ import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventor
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
 import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, barSlot, isSpellBarSlot, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE_COLUMNS, clickContainerSlot, craftingRecipeOutput, itemContainerContentResolver, itemDefinition, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveAllMatchingStacks, type SlotRestriction } from '@orchard/sim/item-containers';
-import { recipeDefinition } from '@orchard/sim/recipes';
+import { recipeDefinition, recipeIngredientStacks } from '@orchard/sim/recipes';
 import { weatherModeName } from '@orchard/sim/weather';
 import { forecastLabel, type UiForecast } from './kit/components/forecast-line.js';
 import type { LoadedAsset } from './assets.js';
@@ -1714,6 +1715,7 @@ export class OverworldUi {
     const recipeId = this.currentRecipeId();
     const pattern = this.selectedCraftingRecipeId === null ? null
       : craftingRecipeStacks(this.selectedCraftingRecipeId, this.model.knownRecipeIds ?? [], registry);
+    const needed = this.recipeDefinition(recipeId ?? (pattern ? this.selectedCraftingRecipeId : null) ?? '');
     this.retainedMenus.update({ width: this.model.width, height: this.model.height, definition: frame.definition, touchControls: this.model.touchControls,
       aliases: { backpack: 'backpack', hotbar: 'hotbar', equipment: 'equipment', crafting: 'crafting',
         entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
@@ -1740,6 +1742,7 @@ export class OverworldUi {
           ingredients: entry.ingredients.map(ingredient => ({ ...ingredient, name: this.itemDefinition(ingredient.itemKind)?.displayName ?? ingredient.itemKind })) })),
         selected: this.selectedCraftingRecipeId, pattern: (pattern ?? []).map(stack => stack?.itemKind ?? null),
         output: this.recipeOutput(recipeId ?? ''),
+        ...(needed ? { needs: recipeIngredientStacks(needed) } : {}),
         experience: this.recipeExperience(recipeId ?? this.selectedCraftingRecipeId),
         byHand: !(this.model.nearbyCraftingStations ?? []).includes('workbench'),
         requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'Recipe requirements not met' : undefined,
@@ -3223,7 +3226,7 @@ export class OverworldUi {
       x: frame.x + 10, y: frame.y + 13, width: frame.width - 20, height: frame.height - 23,
     });
     this.windowRibbon.draw(context, 'Update ready', frame.x + frame.width / 2, frame.y - 5);
-    drawLabel(context, this.fonts, 'A new Orchard version is ready.', frame.x + frame.width / 2, frame.y + 32, {
+    drawLabel(context, this.fonts, `A new version of ${GAME_NAME} is ready.`, frame.x + frame.width / 2, frame.y + 32, {
       align: 'center', color: '#6b4428',
     });
     drawLabel(context, this.fonts, 'Refresh now to use it, or continue safely.', frame.x + frame.width / 2, frame.y + 45, {

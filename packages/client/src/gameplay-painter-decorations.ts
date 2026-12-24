@@ -23,6 +23,10 @@ import { FARM_TENT_ASSET } from './farm-miniature-plan.js';
 import { farmPiecePlace } from './farm-neighbours.js';
 import { farmPlotTiles } from '@orchard/sim/farm-site';
 import type { ContentRegistry } from '@orchard/sim';
+import { resolveObjectLight } from '@orchard/sim/behaviour/data-graph';
+import { placeableObjectDefinition } from '@orchard/sim/crafting';
+import { placedPosts } from '@orchard/sim/object-bounds';
+import { isClockLampAsset } from '@orchard/sim/streetlamp';
 import type { GameplayPainterInputs, RuntimeSurvivalDecoration } from './gameplay-painter-inputs.js';
 
 const DECORATION_CELL_PIXELS = 256;
@@ -260,6 +264,14 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       ? presentation.light === null ? null
         : placeablePointLight(placeable, snapshot.clock?.authorityTick ?? 0n, presentation.light)
       : placeablePointLight(placeable, snapshot.clock?.authorityTick ?? 0n);
+    const posts = presentation.sprite === null || !windowsLit ? [] : placedPosts(snapshot.content.registry, placeableObjectDefinition(snapshot.content.registry, placeable), placeable.tileX, placeable.tileY);
+    for (const [index, { definition, tileX, tileY }] of posts.entries()) {
+      // The lamps on the piers of a gate burn by the clock, as they do on the map.
+      const lamp = definition.components.light, asset = definition.components.sprite?.asset;
+      const glow = lamp === undefined || asset === undefined || !isClockLampAsset(asset) ? null
+        : placeablePointLight({ id: placeable.id + BigInt(index), kind: placeable.kind, tileX, tileY }, snapshot.clock?.authorityTick ?? 0n, resolveObjectLight(lamp, { lit: true }));
+      if (glow !== null && worldPointVisible(glow.worldX, glow.worldY, lightVisible)) pointLights.push(projectedLight(glow));
+    }
     if (light === null) {
       for (const glow of litHouseLights(presentation.sprite?.asset?.name, coarseX, coarseY, windowsLit)) pointLights.push(projectedLight(glow, coarseY));
       continue;

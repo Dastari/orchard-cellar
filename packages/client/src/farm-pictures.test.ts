@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setGroundPictures } from '@orchard/engine/ground-pictures';
+import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import type { TerrainTransition } from '@orchard/sim/terrain-elevation';
 import type { FarmPaintAnswer, FarmPaintOrder } from './farm-paint.worker.js';
 import { FARM_PICTURE_WAIT_MS, FarmArrival, farmPaintHands, FarmPictures, type FarmPaintWorker } from './farm-pictures.js';
 
-const SIDE = 64;
+const SIDE = 64, DRY = SURVIVAL_BIOMES.indexOf('meadow'), WET = SURVIVAL_BIOMES.indexOf('water');
 type Land = Parameters<FarmPictures['of']>[0];
-const land = (more: Partial<Land> = {}): Land => ({ spaceId: 9, width: SIDE, height: SIDE, biomes: new Uint8Array(SIDE * SIDE), elevations: new Int16Array(SIDE * SIDE), cliffFamilies: new Uint8Array(SIDE * SIDE), cliffFamilyIds: ['stone_1'], terrainTransitions: [], ...more });
+const land = (more: Partial<Land> = {}): Land => ({ spaceId: 9, width: SIDE, height: SIDE, biomes: new Uint8Array(SIDE * SIDE).fill(DRY), dirtTerraces: new Uint8Array(SIDE * SIDE), elevations: new Int16Array(SIDE * SIDE), cliffFamilies: new Uint8Array(SIDE * SIDE), cliffFamilyIds: ['stone_1'], terrainTransitions: [], ...more });
 const stair = (x: number, y: number): TerrainTransition => ({ contourLevel: 1, kind: 'stairs', direction: 'up', made: 'wood', lowerTileX: x, lowerTileY: y, upperTileX: x, upperTileY: y - 1 });
+const PIECES = [{ layer: 'cap', level: 1, x: 0, y: 0, w: 1, h: 1, sheetX: 0, sheetY: 0 }];
 class Hand implements FarmPaintWorker {
   onmessage: FarmPaintWorker['onmessage'] = null; onerror: FarmPaintWorker['onerror'] = null;
   readonly orders: FarmPaintOrder[] = [];
@@ -16,13 +19,13 @@ class Hand implements FarmPaintWorker {
   /** Answers the last order. */
   paint(picture: 'made' | 'none' = 'made', job = this.jobs().at(-1)!.job): { close: ReturnType<typeof vi.fn> } {
     const image = { close: vi.fn() };
-    this.onmessage!({ data: { job, picture: picture === 'none' ? null : { pieces: [{ layer: 'cap', level: 1, x: 0, y: 0, w: 1, h: 1, sheetX: 0, sheetY: 0 }], image: image as unknown as ImageBitmap } } satisfies FarmPaintAnswer });
+    this.onmessage!({ data: { job, picture: picture === 'none' ? null : { painter: 'ground', pieces: PIECES, sheets: [{ width: 32, height: 32, image: image as unknown as ImageBitmap }] } } satisfies FarmPaintAnswer });
     return image;
   }
 }
 const setup = () => { const hand = new Hand(), start = vi.fn(() => hand), clock = { now: 0 }; return { hand, start, clock, pictures: new FarmPictures(start, 1, () => clock.now) }; };
 const name = (map: Land['terrainTransitions'] | undefined | ReadonlyMap<string, { readonly images: readonly { readonly hash: string }[] }>, place: string): string => (map as ReadonlyMap<string, { readonly images: readonly { readonly hash: string }[] }>).get(place)!.images[0]!.hash;
-afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); setGroundPictures(null); });
 
 describe('pictures of a farm', () => {
   it('starts no worker before a picture is asked for, and paints one after the other', () => {
@@ -76,6 +79,41 @@ describe('pictures of a farm', () => {
     expect(hand.paint('made', job).close).toHaveBeenCalledOnce();
     expect(pictures.image(name(first.groundPictures, '0,0'))).toBeNull();
     expect(pictures.image(name(second.groundPictures, '0,0'))).toBe('pending');
+  });
+
+  it.each(['freshwater', 'oasis_water', 'waterfall'] as const)('has the painter of the sea paint %s too, with the bank beside it', biome => {
+    setGroundPictures({ image: () => null });
+    const { pictures } = setup(), biomes = new Uint8Array(SIDE * SIDE).fill(DRY);
+    biomes[40 * SIDE + 16] = SURVIVAL_BIOMES.indexOf(biome);
+    expect([...pictures.of(land({ biomes })).seaPictures!.keys()].sort()).toEqual(['0,2', '1,2']);
+  });
+
+  it('has sea and forest only where there may be some, and one roof for all squares of a forest', () => {
+    setGroundPictures({ image: () => null });
+    const { hand, pictures } = setup(), biomes = new Uint8Array(SIDE * SIDE).fill(DRY), at = (x: number, y: number) => y * SIDE + x;
+    biomes[at(2, 40)] = WET;
+    const { seaPictures, woodPictures } = pictures.of(land({ biomes, cellParts: new Map([[at(40, 24), [{ slot: 'forest', family: 'pine' }]], [at(60, 60), [{ slot: 'forest', family: 'under' }]]]) }));
+    expect([...seaPictures!.keys()]).toEqual(['0,2']);
+    // Crowns reach over the squares round their trunks, most of all to the north.
+    expect([...woodPictures!.keys()].sort()).toEqual(['1,0', '1,1', '1,2', '2,0', '2,1', '2,2', '3,0', '3,1', '3,2']);
+    const sheet = () => ({ width: 32, height: 32, image: { close: vi.fn() } as unknown as ImageBitmap }), roofs = [sheet(), sheet()];
+    for (const [n, place] of ['1,1', '2,1'].entries()) {
+      pictures.image(name(woodPictures, place));
+      hand.onmessage!({ data: { job: hand.jobs().at(-1)!.job, picture: { painter: 'wood', pieces: PIECES, sheets: [sheet(), { roof: 'pine' }] }, roofs: [{ ...roofs[n]!, roof: 'pine' }] } });
+    }
+    const [one, two] = ['1,1', '2,1'].map(place => woodPictures!.get(place)!.images);
+    expect([one!.length, one![0]!.hash === two![0]!.hash, one![1]!.hash === two![1]!.hash]).toEqual([2, false, true]);
+    expect(pictures.image(one![1]!.hash)).toBe(roofs[0]!.image);
+    expect([roofs[0]!.image.close, roofs[1]!.image.close].map(close => (close as ReturnType<typeof vi.fn>).mock.calls.length)).toEqual([0, 1]);
+    expect(pictures.of(land())).not.toHaveProperty('woodPictures');
+    expect(roofs[0]!.image.close).toHaveBeenCalledOnce();
+  });
+
+  it('paints everything again where the land looks different, and nothing where it only has other stairs', () => {
+    const { hand, pictures } = setup(), look = new Map([[0, [{ slot: 'land' as const, family: 'snow' }]]]), before = pictures.of(land({ cellParts: look }));
+    pictures.image(name(before.groundPictures, '3,3')); hand.paint();
+    expect(pictures.of(land({ cellParts: look, terrainTransitions: [stair(5, 6)] })).groundPictures!.get('3,3')).toBe(before.groundPictures!.get('3,3'));
+    expect(pictures.of(land({ cellParts: new Map() })).groundPictures!.get('3,3')).not.toBe(before.groundPictures!.get('3,3'));
   });
 
   it('goes on with tiles when no worker can be had', () => {

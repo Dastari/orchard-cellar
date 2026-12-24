@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { onArtDetailReady } from '../../art-density.js';
 import { nearestSize, onCampSize, readCampSize, readInterfaceSize, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
 import { pixelTextRevision, setPixelTextDensity } from '../../pixel-ui.js';
@@ -110,7 +111,7 @@ export class CampHost {
   private leaving: { readonly picture: CampCanvas; readonly since: number } | null = null;
   private painted = '';
   constructor(private readonly options: CampHostOptions) {
-    this.root = new UiRoot({ scale: 2, label: 'Orchard & Cellar', onInvalidate: options.onInvalidate, reducedMotion: options.reducedMotion });
+    this.root = new UiRoot({ scale: 2, label: GAME_NAME, onInvalidate: options.onInvalidate, reducedMotion: options.reducedMotion });
     this.scene = new CampScene(options.pictures, options.art);
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D unavailable');

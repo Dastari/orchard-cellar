@@ -1,7 +1,7 @@
 import { wardrobeArt } from '@orchard/ui/wardrobe';
 import { HoldingMemory, isUse } from './gameplay-holding.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
-import {seatedFurnitureForPlayer,hearthSeatedFrame} from './hearth-seating.js';
+import {seatedFurnitureForPlayer,outdoorSeatOfPlayer,hearthSeatedFrame} from './hearth-seating.js';
 import {drawHearthSeatedGroup} from '@orchard/engine/hearth-seating-scene';
 import {DEFAULT_PLAYER_APPEARANCE} from '@orchard/engine/overworld-art';
 import { drawPlayerDefenseCue } from '@orchard/engine/combat-telegraph';
@@ -107,6 +107,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const local = id === snapshot.identityHex;
     if (input.passengerAt?.(local, player.x, player.y)) continue;
     const seated=seatedFurnitureForPlayer(player,snapshot.placeables,snapshot.content.registry);
+    const bench=seated===null?outdoorSeatOfPlayer(player,snapshot.placeables,snapshot.content.registry):null;
     const offline = worldPlayerIsOffline(local, snapshot.profiles.get(id)?.online);
     const display = local ? null : remoteDisplay.get(id) ?? null;
     const previousDisplay = local || display === null ? null : previousRemoteDisplay.get(id) ?? display;
@@ -117,13 +118,13 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const jumpPresentation = playerJumpPose(input.terrain, jumpState, player, renderTickClock.renderTick), climb = jumpPresentation?.climb;
     const xFixed = seated ? seated.anchor.x*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.x : jumpPresentation?.x
       ?? (local ? renderedLocal?.x ?? player.x : renderedRemote?.x ?? player.x);
-    const yFixed = seated ? (seated.anchor.y+seated.placement.shape.seatPoseOffsetPixels!)*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.y : jumpPresentation?.y
+    const yFixed = seated ? (seated.anchor.y+seated.placement.shape.seatPoseOffsetPixels!)*FIXED_UNITS_PER_PIXEL : bench ? bench.y*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.y : jumpPresentation?.y
       ?? (local ? renderedLocal?.y ?? player.y : renderedRemote?.y ?? player.y);
-    const footYFixed = seated ? seated.anchor.y*FIXED_UNITS_PER_PIXEL : jumpPresentation?.footY ?? yFixed;
+    const footYFixed = seated ? seated.anchor.y*FIXED_UNITS_PER_PIXEL : bench ? bench.footY*FIXED_UNITS_PER_PIXEL : jumpPresentation?.footY ?? yFixed;
     const x = xFixed / FIXED_UNITS_PER_PIXEL;
     const y = yFixed / FIXED_UNITS_PER_PIXEL;
     const footY = footYFixed / FIXED_UNITS_PER_PIXEL;
-    const terrainContactY = seated?.anchor.y ?? terrainContactWorldYForPlayer(footY);
+    const terrainContactY = seated?.anchor.y ?? bench?.footY ?? terrainContactWorldYForPlayer(footY);
     const playerProjection = climb?.lift ?? projectionAt(x, terrainContactY);
     renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection });
     const inView = worldPointVisible(x, y, visible);
@@ -247,6 +248,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     if (pose !== null && mount !== null) shipOnWater(mount, pose, x, y);
     enqueueWorldDepth(x, footY, {
       footY,
+      // On a bench one sits before its back edge, whatever the names of the two say.
+      ...(bench !== null && { depthOffset: 1 }),
       tie: `player:${id}`,
       draw: () => {
         const controller = avatarAnimations.get(id) ?? new AvatarAnimationController();
@@ -312,7 +315,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           : null;
         const fishingCast = (local ? snapshot.fishingCast : null) ?? snapshot.fishingCasts.get(id) ?? null;
         const fishing = fishingCast !== null && actionKind === 'fish_cast';
-        const actionFrame = chargedBowFrame
+        const actionFrame = bench !== null ? hearthSeatedFrame(renderTick, player.actionStartedTick, reducedMotionPreference.matches) : chargedBowFrame
           ?? (animation.channel === 'action' && !animation.fallback ? animation.frame
             // Once cast, the rod stays over the water as long as the line is out.
             : fishing && actionVisual !== null && !moving ? actionFrames - 1 : null);

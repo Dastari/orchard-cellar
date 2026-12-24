@@ -15,6 +15,8 @@ import {
   type MapObjectInstance,
   type MapPrefabDocumentV2,
 } from '@orchard/sim';
+import { HOUSE_STOREY } from '@orchard/sim/house-set';
+import { HOUSE_TILE_PROPERTIES, housePartProperties, mapHouses } from '@orchard/sim/map-houses';
 import type { AssetFrameSource, AtlasFrame, LoadedAsset } from '@orchard/ui';
 import { withGroundSpriteSource } from './ground-light-source.js';
 import {
@@ -64,7 +66,7 @@ vi.mock('@orchard/ui', async (original) => {
       name,
       emissiveFrames: name==='tile_cf_volcano_design_sheet'?{base:[[],Array.from({length:16},(_,y)=>[y,0,16]).flat()]}:name==='prop_cf_cinder_lavafall_flow'?{base:[[10,20,48,11,20,48,12,20,48]]}:undefined,
       metadata: {
-        variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:{},
+        variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:name.startsWith('prop_cinder_harbour_')?{base:Array.from({length:64},(_,index)=>frame(index*16,16))}:{},
         image: `${name}.png`,
         animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
         animationMeta: { sway: { fps: 5 } },
@@ -487,6 +489,17 @@ describe('map object presentation import boundary', () => {
   });
 });
 
+
+it('gives a quay the picture of its tile, and lights joined planks like the ground', async () => {
+  const flat = (name: string) => prefab(name, { placements: [placement(name, `prop_cinder_harbour_${name}`, { kind: 'state', name: 'base' }, { layer: 'ground', visual: { kind: 'variant', name: 'base', frameIndex: 0 } })] });
+  const lies = (id: string, tileX: number, tileY: number): MapObjectInstance => ({ id: `${id}-${tileX}`, prefabId: id, prefabRevision: flat(id).revision, tileX, tileY, elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false, enabled: true });
+  const map: MapObjectRecords = { id: 'quay', layers: [{ id: 'ground', order: 0 }], prefabs: [flat('floor'), flat('jetty_across')], objects: [lies('floor', 10, 3), lies('jetty_across', 20, 3), lies('jetty_across', 21, 3)] };
+  await preloadMapObjectAssets(map);
+  const { items } = drawSpecs((context, enqueue) => enqueueMapObjects(map, { context, enqueue, connectionDocument: map, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, visible: () => true }));
+  const drawn = items.map(({ calls }) => (calls.find(call => Array.isArray(call) && call[0] === 'drawImage') as unknown[])[2]);
+  expect(drawn).toEqual([(3 * 8 + 2) * 16, 2 * 32, 8 * 32]);
+  expect(items.map(({ calls }) => calls.some(call => Array.isArray(call) && call[0] === 'ground-source'))).toEqual([true, true, true]);
+});
 
 it('aligns native ground tiles and their emissive source to the logical cell without shifting painter feet', async () => {
   const tile = prefab('native-ground', {placements:[placement('tile','tile_native_ground_fixture',{kind:'state',name:'base'},{layer:'ground'})]});
@@ -980,4 +993,34 @@ describe('measured map-object spatial lookup and viewport culling', () => {
     expect(expectedReaching.length).toBeGreaterThan(0);
     expect(spatialReaching).toEqual(expectedReaching);
   });
+});
+
+it('a house painted tile by tile is drawn as one house, throws one shadow for each tile and lifts the light of its lamp', async () => {
+  const of = (id: string, asset: string, properties: ReturnType<typeof housePartProperties>) => prefab(id, {
+    placements: [placement('picture', asset, { kind: 'state', name: 'base' })], presentation: { properties, rules: [] },
+  });
+  const at = (id: string, prefabId: string, tileX: number, tileY: number, state: NonNullable<MapObjectInstance['state']> = {}): MapObjectInstance => ({ id, prefabId, prefabRevision: 0, tileX, tileY, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true, state });
+  const map = (storey: number): MapObjectRecords => ({
+    id: 'houses', layers: [{ id: 'objects', order: 0 }],
+    prefabs: [of('house', 'prop_house_old_wall', HOUSE_TILE_PROPERTIES), of('lamp', 'prop_house_old_lamp', housePartProperties('lamp')), prefab('torch', { placements: [placement('flame', 'prop_cf_standing_torch', { kind: 'animation', name: 'burn' })] })],
+    objects: [...Array.from({ length: 15 }, (_, n) => at(`tile-${n}`, 'house', n % 5, Math.floor(n / 5), { storeys: 2 })), at('lamp', 'lamp', 1, 2, { storey }), at('torch', 'torch', 9, 2)],
+  });
+  const records = map(2), { pieces, parts } = mapHouses(records);
+  expect(parts.has('lamp')).toBe(true);
+  expect(mapObjectAssetsReady({ ...records, objects: [] })).toBe(true);
+  expect(mapObjectAssetsReady(records)).toBe(false);
+  await preloadMapObjectAssets(records);
+  expect(mapObjectAssetsReady(records)).toBe(true);
+
+  const context = recordingContext(), items: WorldDepthItem[] = [];
+  const count = enqueueMapObjects(records, { context, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, calendarTick: tick(12), visible: () => true, enqueue: (_x, _y, item) => { items.push(item); } });
+  // Every picture of the house once, and the torch beside it.
+  expect([count, items.length]).toEqual([pieces.length + 1, pieces.length + 1]);
+
+  const casters = mapObjectLightOccluders(records, { version: 1 } as TerrainArray, directSampler, registry, 0);
+  expect(casters).toHaveLength(15 + mapObjectLightOccluders({ ...records, objects: records.objects.slice(-1) }, { version: 1 } as TerrainArray, directSampler, registry, 0).length);
+
+  const light = (storey: number) => mapObjectPointLights({ ...map(storey), objects: map(storey).objects.slice(0, -1) }, registry, tick(22), false, undefined, tick(22));
+  expect(light(1)).toHaveLength(1);
+  expect(light(2)[0]).toMatchObject({ worldX: light(1)[0]!.worldX, worldY: light(1)[0]!.worldY - HOUSE_STOREY });
 });

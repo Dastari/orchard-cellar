@@ -5234,6 +5234,26 @@
     }
   },
   {
+    "id": "item:furniture_old_house_apple_trays",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trays of Apples",
+    "icon": {
+      "asset": "prop_old_house_apple_trays"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
     "id": "item:furniture_old_house_armchair",
     "kind": "item",
     "schemaVersion": 1,
@@ -5311,6 +5331,47 @@
     "economy": {
       "buy": null,
       "sell": 57
+    }
+  },
+  {
+    "id": "item:furniture_old_house_barrel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Banded Oak Barrel",
+    "icon": {
+      "asset": "prop_old_house_barrel"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_bathtub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bathtub on Brass Feet",
+    "icon": {
+      "asset": "prop_old_house_bathtub"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
     }
   },
   {
@@ -5396,6 +5457,66 @@
     "containerSize": "large"
   },
   {
+    "id": "item:furniture_old_house_boot_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Boot Rack",
+    "icon": {
+      "asset": "prop_old_house_boot_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 45
+    }
+  },
+  {
+    "id": "item:furniture_old_house_bottle_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Table with Bottles",
+    "icon": {
+      "asset": "prop_old_house_bottle_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    }
+  },
+  {
+    "id": "item:furniture_old_house_broadleaf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Broad-leaved Plant in an Urn",
+    "icon": {
+      "asset": "prop_old_house_broadleaf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
     "id": "item:furniture_old_house_bust",
     "kind": "item",
     "schemaVersion": 1,
@@ -5413,6 +5534,46 @@
     "economy": {
       "buy": null,
       "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_old_house_candle_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Candles",
+    "icon": {
+      "asset": "prop_old_house_candle_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_old_house_casks",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stacked Casks",
+    "icon": {
+      "asset": "prop_old_house_casks"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
     }
   },
   {
@@ -5496,6 +5657,26 @@
     }
   },
   {
+    "id": "item:furniture_old_house_chalkboard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chalkboard",
+    "icon": {
+      "asset": "prop_old_house_chalkboard"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
     "id": "item:furniture_old_house_chest",
     "kind": "item",
     "schemaVersion": 1,
@@ -5517,6 +5698,26 @@
     "containerSize": "large"
   },
   {
+    "id": "item:furniture_old_house_chopping_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chopping Table",
+    "icon": {
+      "asset": "prop_old_house_chopping_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
     "id": "item:furniture_old_house_clock",
     "kind": "item",
     "schemaVersion": 1,
@@ -5534,6 +5735,26 @@
     "economy": {
       "buy": null,
       "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_old_house_coal_heap",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Heap of Coal",
+    "icon": {
+      "asset": "prop_old_house_coal_heap"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
     }
   },
   {
@@ -5577,6 +5798,26 @@
     }
   },
   {
+    "id": "item:furniture_old_house_council_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Table with a Cloth",
+    "icon": {
+      "asset": "prop_old_house_council_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
     "id": "item:furniture_old_house_curtained_bed",
     "kind": "item",
     "schemaVersion": 1,
@@ -5617,6 +5858,26 @@
     }
   },
   {
+    "id": "item:furniture_old_house_embroidery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Embroidery Frame",
+    "icon": {
+      "asset": "prop_old_house_embroidery"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
     "id": "item:furniture_old_house_fireplace",
     "kind": "item",
     "schemaVersion": 1,
@@ -5634,6 +5895,46 @@
     "economy": {
       "buy": null,
       "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_old_house_flour_sacks",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sacks of Flour",
+    "icon": {
+      "asset": "prop_old_house_flour_sacks"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 111
+    }
+  },
+  {
+    "id": "item:furniture_old_house_folding_screen",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Folding Screen",
+    "icon": {
+      "asset": "prop_old_house_folding_screen"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 36
     }
   },
   {
@@ -5657,6 +5958,46 @@
     }
   },
   {
+    "id": "item:furniture_old_house_hams",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hams on a Rail",
+    "icon": {
+      "asset": "prop_old_house_hams"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 195
+    }
+  },
+  {
+    "id": "item:furniture_old_house_herbs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Herbs Hung to Dry",
+    "icon": {
+      "asset": "prop_old_house_herbs"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
     "id": "item:furniture_old_house_house_picture",
     "kind": "item",
     "schemaVersion": 1,
@@ -5674,6 +6015,88 @@
     "economy": {
       "buy": null,
       "sell": 39
+    }
+  },
+  {
+    "id": "item:furniture_old_house_ice_chest",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ice Chest",
+    "icon": {
+      "asset": "prop_old_house_ice_chest"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_key_board",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Board of Keys",
+    "icon": {
+      "asset": "prop_old_house_key_board"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_old_house_label_drawers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chest of Small Drawers",
+    "icon": {
+      "asset": "prop_old_house_label_drawers"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 17
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_lamp_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Lamps",
+    "icon": {
+      "asset": "prop_old_house_lamp_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
     }
   },
   {
@@ -5695,6 +6118,47 @@
       "buy": null,
       "sell": 5
     }
+  },
+  {
+    "id": "item:furniture_old_house_linen_basket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Basket of Washing",
+    "icon": {
+      "asset": "prop_old_house_linen_basket"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_old_house_linen_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Linen Shelf",
+    "icon": {
+      "asset": "prop_old_house_linen_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 70
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_old_house_log_rack",
@@ -5757,6 +6221,26 @@
     }
   },
   {
+    "id": "item:furniture_old_house_map_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Table with a Map",
+    "icon": {
+      "asset": "prop_old_house_map_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
     "id": "item:furniture_old_house_mirror",
     "kind": "item",
     "schemaVersion": 1,
@@ -5775,6 +6259,109 @@
       "buy": null,
       "sell": 32
     }
+  },
+  {
+    "id": "item:furniture_old_house_palm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "House Palm in a Tub",
+    "icon": {
+      "asset": "prop_old_house_palm"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_old_house_pantry_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pantry Shelf",
+    "icon": {
+      "asset": "prop_old_house_pantry_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_paper_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shelf of Papers",
+    "icon": {
+      "asset": "prop_old_house_paper_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_piano",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Upright Piano",
+    "icon": {
+      "asset": "prop_old_house_piano"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 238
+    }
+  },
+  {
+    "id": "item:furniture_old_house_plate_dresser",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plate Dresser",
+    "icon": {
+      "asset": "prop_old_house_plate_dresser"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_old_house_portrait_black_coat",
@@ -5897,6 +6484,46 @@
     }
   },
   {
+    "id": "item:furniture_old_house_practice_dummy",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Practice Dummy",
+    "icon": {
+      "asset": "prop_old_house_practice_dummy"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 35
+    }
+  },
+  {
+    "id": "item:furniture_old_house_range",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Kitchen Range",
+    "icon": {
+      "asset": "prop_old_house_range"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 247
+    }
+  },
+  {
     "id": "item:furniture_old_house_rocking_horse",
     "kind": "item",
     "schemaVersion": 1,
@@ -5914,6 +6541,46 @@
     "economy": {
       "buy": null,
       "sell": 17
+    }
+  },
+  {
+    "id": "item:furniture_old_house_rope_coil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Thick Coil of Rope",
+    "icon": {
+      "asset": "prop_old_house_rope_coil"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 52
+    }
+  },
+  {
+    "id": "item:furniture_old_house_rope_rail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rail with Coils of Rope",
+    "icon": {
+      "asset": "prop_old_house_rope_rail"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
     }
   },
   {
@@ -5954,6 +6621,46 @@
     "economy": {
       "buy": null,
       "sell": 43
+    }
+  },
+  {
+    "id": "item:furniture_old_house_school_desk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "School Desk",
+    "icon": {
+      "asset": "prop_old_house_school_desk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:furniture_old_house_seedlings",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Table of Seedlings",
+    "icon": {
+      "asset": "prop_old_house_seedlings"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
     }
   },
   {
@@ -6017,6 +6724,27 @@
     }
   },
   {
+    "id": "item:furniture_old_house_silver_case",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silver Cupboard",
+    "icon": {
+      "asset": "prop_old_house_silver_case"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    },
+    "containerSize": "large"
+  },
+  {
     "id": "item:furniture_old_house_small_table",
     "kind": "item",
     "schemaVersion": 1,
@@ -6037,6 +6765,26 @@
     }
   },
   {
+    "id": "item:furniture_old_house_speaking_tubes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Speaking Tubes",
+    "icon": {
+      "asset": "prop_old_house_speaking_tubes"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
     "id": "item:furniture_old_house_stick_stand",
     "kind": "item",
     "schemaVersion": 1,
@@ -6054,6 +6802,26 @@
     "economy": {
       "buy": null,
       "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_old_house_stone_sink",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Sink with a Pump",
+    "icon": {
+      "asset": "prop_old_house_stone_sink"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 61
     }
   },
   {
@@ -6157,6 +6925,27 @@
     }
   },
   {
+    "id": "item:furniture_old_house_trunk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Travelling Trunk",
+    "icon": {
+      "asset": "prop_old_house_trunk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 36
+    },
+    "containerSize": "large"
+  },
+  {
     "id": "item:furniture_old_house_wardrobe",
     "kind": "item",
     "schemaVersion": 1,
@@ -6176,6 +6965,46 @@
       "sell": 16
     },
     "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_wash_stand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wash Stand with a Mirror",
+    "icon": {
+      "asset": "prop_old_house_wash_stand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_old_house_wash_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wash Tub",
+    "icon": {
+      "asset": "prop_old_house_wash_tub"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 26
+    }
   },
   {
     "id": "item:furniture_old_house_washing_line",
@@ -10004,6 +10833,66 @@
     }
   },
   {
+    "id": "item:furniture_tower_plain_desk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Walnut Desk",
+    "icon": {
+      "asset": "prop_tower_plain_desk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_tower_plain_long",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Walnut Table",
+    "icon": {
+      "asset": "prop_tower_plain_long"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_tower_plain_side",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Walnut Table",
+    "icon": {
+      "asset": "prop_tower_plain_side"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
     "id": "item:furniture_tower_planter_glow",
     "kind": "item",
     "schemaVersion": 1,
@@ -13523,6 +14412,226 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:garden_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Bench",
+    "icon": {
+      "asset": "prop_garden_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:garden_bench_side",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Bench, from the Side",
+    "icon": {
+      "asset": "prop_garden_bench_side"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:garden_gate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Garden Gate",
+    "icon": {
+      "asset": "prop_garden_gate_shut"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 500
+    }
+  },
+  {
+    "id": "item:garden_low_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Low Garden Wall",
+    "icon": {
+      "asset": "prop_garden_low_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:garden_pavilion",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pavilion",
+    "icon": {
+      "asset": "prop_garden_pavilion"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Garden Walls, Hedges and a Pavilion",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 400,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:garden_bench",
+              "recipe:garden_bench_side",
+              "recipe:garden_gate",
+              "recipe:garden_low_wall",
+              "recipe:garden_pavilion",
+              "recipe:garden_rose_arch_red",
+              "recipe:garden_rose_arch_white",
+              "recipe:garden_urn",
+              "recipe:garden_wall",
+              "recipe:hedge",
+              "recipe:old_stone_low_wall",
+              "recipe:old_stone_wall"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:garden_rose_arch_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Rose Arch",
+    "icon": {
+      "asset": "prop_garden_rose_arch_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_rose_arch_white",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Rose Arch",
+    "icon": {
+      "asset": "prop_garden_rose_arch_white"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_urn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Urn",
+    "icon": {
+      "asset": "prop_garden_urn"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:garden_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Garden Wall",
+    "icon": {
+      "asset": "prop_garden_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
   },
   {
     "id": "item:garlic",
@@ -17870,6 +18979,44 @@
     ]
   },
   {
+    "id": "item:hedge",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hedge",
+    "icon": {
+      "asset": "prop_cf_hearth_hedge_horizontal"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.hedge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:hedge_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hedge Cutting",
+    "icon": {
+      "asset": "item_hedge_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw"
+    ],
+    "economy": {
+      "buy": 6,
+      "sell": 2
+    }
+  },
+  {
     "id": "item:helm",
     "kind": "item",
     "schemaVersion": 1,
@@ -20089,6 +21236,7 @@
               "recipe:furniture_old_house_armchair_up",
               "recipe:furniture_old_house_bookcase",
               "recipe:furniture_old_house_bookcase_narrow",
+              "recipe:furniture_old_house_broadleaf",
               "recipe:furniture_old_house_bust",
               "recipe:furniture_old_house_chair",
               "recipe:furniture_old_house_chair_left",
@@ -20101,6 +21249,8 @@
               "recipe:furniture_old_house_log_rack",
               "recipe:furniture_old_house_long_table",
               "recipe:furniture_old_house_long_table_side",
+              "recipe:furniture_old_house_palm",
+              "recipe:furniture_old_house_piano",
               "recipe:furniture_old_house_settle",
               "recipe:furniture_old_house_settle_left",
               "recipe:furniture_old_house_settle_right",
@@ -20211,6 +21361,119 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:old_house_work_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Working Rooms of an Old House",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 700,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_old_house_apple_trays",
+              "recipe:furniture_old_house_barrel",
+              "recipe:furniture_old_house_bathtub",
+              "recipe:furniture_old_house_boot_rack",
+              "recipe:furniture_old_house_bottle_table",
+              "recipe:furniture_old_house_candle_shelf",
+              "recipe:furniture_old_house_casks",
+              "recipe:furniture_old_house_chalkboard",
+              "recipe:furniture_old_house_chopping_table",
+              "recipe:furniture_old_house_coal_heap",
+              "recipe:furniture_old_house_council_table",
+              "recipe:furniture_old_house_embroidery",
+              "recipe:furniture_old_house_flour_sacks",
+              "recipe:furniture_old_house_folding_screen",
+              "recipe:furniture_old_house_hams",
+              "recipe:furniture_old_house_herbs",
+              "recipe:furniture_old_house_ice_chest",
+              "recipe:furniture_old_house_key_board",
+              "recipe:furniture_old_house_label_drawers",
+              "recipe:furniture_old_house_lamp_shelf",
+              "recipe:furniture_old_house_linen_basket",
+              "recipe:furniture_old_house_linen_shelf",
+              "recipe:furniture_old_house_map_table",
+              "recipe:furniture_old_house_pantry_shelf",
+              "recipe:furniture_old_house_paper_shelf",
+              "recipe:furniture_old_house_plate_dresser",
+              "recipe:furniture_old_house_practice_dummy",
+              "recipe:furniture_old_house_range",
+              "recipe:furniture_old_house_rope_coil",
+              "recipe:furniture_old_house_rope_rail",
+              "recipe:furniture_old_house_school_desk",
+              "recipe:furniture_old_house_seedlings",
+              "recipe:furniture_old_house_silver_case",
+              "recipe:furniture_old_house_speaking_tubes",
+              "recipe:furniture_old_house_stone_sink",
+              "recipe:furniture_old_house_trunk",
+              "recipe:furniture_old_house_wash_stand",
+              "recipe:furniture_old_house_wash_tub"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:old_stone_low_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Low Old Stone Wall",
+    "icon": {
+      "asset": "prop_old_stone_low_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:old_stone_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tall Old Stone Wall",
+    "icon": {
+      "asset": "prop_old_stone_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
   },
   {
     "id": "item:onion",
@@ -26689,6 +27952,9 @@
               "recipe:furniture_tower_lectern",
               "recipe:furniture_tower_notice_board",
               "recipe:furniture_tower_parchment_line",
+              "recipe:furniture_tower_plain_desk",
+              "recipe:furniture_tower_plain_long",
+              "recipe:furniture_tower_plain_side",
               "recipe:furniture_tower_reading_table",
               "recipe:furniture_tower_scribe_desk",
               "recipe:furniture_tower_scroll_rack",

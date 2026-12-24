@@ -35,7 +35,7 @@ export const processInputs = (process: ProcessContentDefinition) => [process.inp
 const slug = (id: string) => id.startsWith('item:') ? id.slice(5) : id;
 const lower = (name: string) => name.toLowerCase();
 /** "Iron Bar" reads "Iron bar" in a window. */
-const UNCOUNTED = /(ore|coal|wood|bread|must|pomace|sand|clay|corn|garlic|wheat|barley|spinach|lettuce|rice|cotton|flax|beef|pork|mutton|chicken|fish|leather|hide|glass|s)$/u;
+const UNCOUNTED = /(ore|coal|wood|bread|must|pomace|sand|clay|corn|garlic|wheat|barley|spinach|lettuce|rice|cotton|flax|beef|pork|mutton|chicken|fish|leather|hide|glass|flour|dough|salt|s)$/u;
 /** "3 grapes", "14 iron ore", "1 tomato". Names that are already many, or cannot be counted, stay as they are. */
 export function uiCountOf(count: number, name: string): string { return `${count} ${uiManyOf(count, name)}`; }
 export function uiManyOf(count: number, name: string): string {
@@ -170,7 +170,7 @@ function jobCard(facts: UiStationFacts): UiMachineCard[] {
 // ---------- press and cask, and a fire the server says nothing about: they only take time ----------
 const TIMED = {
   press: { frame: 'workshop', caption: 'Presses and strains', needs: 'Each jug needs', link: 'arrow', art: 'press', run: 'run', put: 'Put in fruit', take: 'Take fruit out', empty: ['No fruit in the press', 'Put in grapes or any fruit from a tree.'] },
-  cask: { frame: 'cellar', caption: 'Keep it cool, dark and closed', needs: 'One bottle needs', link: 'pipe', art: 'cask', run: 'rest', put: 'Fill the cask', take: 'Empty the cask', empty: ['The cask is empty', 'Put in 3 must, or 6 fruit of one kind for wine.'] },
+  cask: { frame: 'cellar', caption: 'Keep it cool, dark and closed', needs: 'One bottle needs', link: 'pipe', art: 'cask', run: 'rest', put: 'Fill the cask', take: 'Empty the cask', empty: ['The cask is empty', 'Put in 3 must, 6 fruit of one kind, or wine to age.'] },
   furnace: { frame: 'hearth', caption: 'Ore in, bars out', needs: 'One bar needs', link: 'arrow', art: 'furnace', run: 'burn', put: 'Load ore', take: 'Take ore out', empty: ['Nothing to smelt', 'Bring ore, clay or sand.'] },
   crucible: { frame: 'hearth', caption: 'Mixes metals', needs: 'One pour needs', link: 'arrow', art: 'crucible', run: 'run', put: 'Load metal', take: 'Take metal out', empty: ['Nothing to melt', 'Bring copper bars and tin bars.'] },
   campfire: { frame: 'hearth', caption: 'Roasts fish and meat', needs: 'One meal needs', link: 'arrow', art: 'campfire', run: 'burn', put: 'Add food', take: 'Take food off', empty: ['Nothing to cook', 'Add raw fish or meat.'] },
@@ -243,7 +243,7 @@ function benchModel(facts: UiStationFacts): UiMachineModel {
   const byHand = facts.bench?.byHand === true, bench = facts.bench ?? { recipes: [], selected: null, pattern: [], output: null }, recipe = bench.recipes.find(r => r.id === bench.selected), output = bench.output ?? null, locked = bench.requirement;
   const laid = Array.from({ length: 9 }, (_, index) => facts.benchStack?.(index) ?? null), any = laid.some(Boolean), planned = bench.pattern.some(Boolean), shown = output ?? (planned ? recipe?.output : undefined), able = !!output && !locked;
   // What the chosen recipe needs, and what still lies missing from its pattern.
-  const needs = new Map<string, number>(); for (const kind of bench.pattern) if (kind) needs.set(kind, (needs.get(kind) ?? 0) + 1); if (!needs.size) for (const stack of laid) if (stack) needs.set(stack.itemKind, (needs.get(stack.itemKind) ?? 0) + 1);
+  const needs = new Map<string, number>(bench.needs?.map(({ itemKind, quantity }) => [itemKind, quantity])); if (!needs.size) for (const kind of bench.pattern) if (kind) needs.set(kind, (needs.get(kind) ?? 0) + 1); if (!needs.size) for (const stack of laid) if (stack) needs.set(stack.itemKind, (needs.get(stack.itemKind) ?? 0) + 1);
   const owned = (kind: string) => facts.carried(kind) + laid.reduce((sum, stack) => sum + (stack?.itemKind === kind ? stack.quantity : 0), 0);
   const list = [...needs].map(([kind, need]) => ({ kind: 'need' as const, itemKind: kind, name: facts.name(kind), have: owned(kind), need })), missing = list.find(item => item.have < item.need);
   const here = byHand ? bench.recipes.filter(r => r.status !== 'station') : bench.recipes, ready = bench.recipes.filter(r => (r.status ?? 'ready') === 'ready').length, recipes = act(UI_STATION_ACTIONS.recipes, 'Recipes', { icon: 'list' });

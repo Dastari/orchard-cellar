@@ -6,7 +6,7 @@ import type { MapChangeRowTables } from '@orchard/engine';
 import { StudioRowsProjection, type StudioLiveAdapter, type StudioPreviousMaps } from '../shell/studio-connection.js';
 import { loadChunkMapHead, type ChunkMapHead, type ChunkMapLoadProgress } from '../world-chunks/map-head.js';
 import { publishLiveMapWithChunks, type LiveMapPublicationProgress } from '../world-chunks/publication.js';
-import { studioChunkBlobReader, studioChunkPublicationPort, STUDIO_GAME_ATLAS_INDEX_PATH } from '../world-chunks/studio-port.js';
+import { studioChunkBlobReader, studioChunkPublicationPort, studioTerrainPictureReader, STUDIO_GAME_ATLAS_INDEX_PATH } from '../world-chunks/studio-port.js';
 
 /** Studio normally reaches the game through its proxy. Here we are already on the game origin. */
 const gameFetch: typeof fetch = (path, init) => {
@@ -74,6 +74,7 @@ export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<Re
       mapPublishProgress: progress, publishingMap: !!progress, worldMutating: false, error: null, rows: rows.rows(),
     }),
     thingsOnTheIsland: async () => JSON.parse(await active().procedures.thingsOnTheIsland({})) as MapChangeRowTables,
+    terrainPicture: async hash => studioTerrainPictureReader(active(), gameFetch)(hash),
     previousMaps: async limit => JSON.parse(await active().procedures.previousLiveMaps({ limit })) as StudioPreviousMaps,
     previousMapDocument: async id => active().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }),
     bringBackMap: async (id, expectedRevision) => active().reducers.bringBackLiveMap({

@@ -5,7 +5,7 @@ import { fnv } from './ground/golden.mjs';
 import { groundSquare } from './ground/square.mjs';
 import { layerSquare, NEAR, PATH_NEAR, SIDE } from './ground/layer-square.mjs';
 import {
-  LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PAINTER_VERSION, LAND_PATHS, LAND_WATERS, landCarries, landSquareKey, paintLandSquare, type LandSquareInput, type PaintedGround,
+  GROUND_WAYS, LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PAINTER_VERSION, LAND_PATHS, LAND_WATERS, landCarries, landSquareKey, paintLandSquare, type LandSquareInput, type PaintedGround,
 } from './index.js';
 
 const golden = JSON.parse(readFileSync(new URL('./ground/data/layer-golden.json', import.meta.url), 'utf8')) as Readonly<Record<string, string>>;
@@ -40,7 +40,9 @@ describe('land painter', () => {
       const wet = square.water?.(square.x0 + x, square.y0 + y);
       seen.add(wet ?? square.ground(square.x0 + x, square.y0 + y)).add(square.path?.(square.x0 + x, square.y0 + y));
     }
-    expect([...LAND_GROUNDS, ...LAND_PATHS, ...LAND_WATERS].filter(name => !seen.has(name))).toEqual([]);
+    // The made ways lie over the finished ground, see `volcano/ways.test.ts`.
+    const made = new Set(GROUND_WAYS.map(name => `volcanic.${name}`));
+    expect([...LAND_GROUNDS, ...LAND_PATHS, ...LAND_WATERS].filter(name => !seen.has(name) && !made.has(name))).toEqual([]);
   });
 
   it('uses no function that browsers round in their own way', () => {

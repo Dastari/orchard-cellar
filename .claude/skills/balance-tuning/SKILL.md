@@ -1,9 +1,9 @@
 ---
 name: balance-tuning
-description: Change game-economy numbers (costs, rates, formulas, prestige curves, pacing) for Orchard & Cellar safely. Use whenever editing packages/sim/src/balance.ts, the economy tables on the wiki page Systems/Economy, or when a playtest shows pacing problems.
+description: Change game-economy numbers (costs, rates, formulas, prestige curves, pacing) for Vespertine safely. Use whenever editing packages/sim/src/balance.ts, the economy tables on the wiki page Systems/Economy, or when a playtest shows pacing problems.
 ---
 
-# Balance Tuning — Orchard & Cellar
+# Balance Tuning — Vespertine
 
 The economy's numbers live in `packages/sim/src/balance.ts` and the authored
 content under `packages/assets/content`, pinned by golden-number Vitest tests. The
