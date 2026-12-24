@@ -400,6 +400,7 @@ function frameForRampCourse(
   laneIndex: number,
   width: number,
 ): number {
+  if (width === 1) return course.middle[0] ?? course.left;
   if (laneIndex === 0) return course.left;
   if (laneIndex === width - 1) return course.right;
   return course.middle[(laneIndex - 1) % course.middle.length] ?? course.left;
