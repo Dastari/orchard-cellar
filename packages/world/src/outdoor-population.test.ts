@@ -198,7 +198,7 @@ describe('outdoor population authority',()=>{
     f.api.stepCommittedRogueAttack(f.ctx,npc,attack,114n,f.collision,{players:[f.player],policy:f.policy(),definition});
     const recovered=f.db.player_position.identity.find(f.player.identity)!;
     expect(recovered.x).toBe((sim.HEARTH_ISLANDS.cinderwake.arrival.tileX+.5)*f.unit);
-    expect(recovered.y).toBe((sim.HEARTH_ISLANDS.cinderwake.arrival.tileY+.5)*f.unit);
+    expect(recovered.y).toBe((sim.HEARTH_ISLANDS.cinderwake.arrival.tileY+.5)*f.unit+sim.PLAYER_HITBOX_FOOT_OFFSET);
     expect(f.db.player_stats.identity.find(f.player.identity)?.healthCenti).toBe(3500);
     expect(f.db.player_stats.identity.find(f.player.identity)?.vigourCenti).toBe(2500);
     f.api.stepCommittedRogueAttack(f.ctx,npc,{...attack,hitIdentities:[]},114n,f.collision,{players:[f.player],policy:f.policy(),definition});

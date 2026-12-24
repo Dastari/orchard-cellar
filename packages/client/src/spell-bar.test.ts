@@ -27,6 +27,8 @@ describe('spell bar entries', () => {
     const dust = (quantity: number, container = 'hotbar') => ({ container, index: 3, itemKind: 'charged_dust', quantity, durability: 0 });
     const frost = (carried: readonly typeof wand[], more = {}) => spellBarEntries([row('frost_shard')], { ...state, manaCenti: 9000, carried: [wand, ...carried], itemName: () => 'Charged Dust', ...more }, book)[0]!;
     expect(frost([dust(2)], { opened: new Map([['frost_shard', 7]]) })).toMatchObject({ lack: null, uses: 47, ingredient: 'Charged Dust' });
+    expect(frost([], { pouchGoods: [{ itemKind: 'charged_dust', quantity: 3 }] })).toMatchObject({ lack: null, uses: 60, ingredient: 'Charged Dust' });
+    expect(frost([dust(2)], { pouchGoods: [{ itemKind: 'charged_dust', quantity: 3 }], opened: new Map([['frost_shard', 5]]) })).toMatchObject({ lack: null, uses: 105 });
     expect(frost([], { opened: new Map([['frost_shard', 1]]) })).toMatchObject({ lack: null, uses: 1 });
     expect(frost([])).toMatchObject({ lack: 'item', uses: 0 });
     expect(frost([], { delve: true })).toEqual({ spell: 'frost_shard', row: of('frost_shard'), slot: 0, lack: null, cooldown: null });

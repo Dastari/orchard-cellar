@@ -46,7 +46,7 @@ const LOOSE = /^(loose_stone|rock_|fallen_branch)/u;
 export const placeMark = (id: string): string => `isle-${id}-`;
 
 /** The picture and what it blocks: every tile that its feet touch. The foot table then says how much of the tile. */
-function prefabOf(art: ArtEntry, ground: boolean, open: boolean, look: string, assetRegistryRevision: string): MapPrefabDocumentV2 {
+export function prefabOf(art: ArtEntry, ground: boolean, open: boolean, look: string, assetRegistryRevision: string): MapPrefabDocumentV2 {
   const feet = ground || open ? [] : objectBounds(art.name)?.feet ?? [];
   if (!ground && !open && feet.length === 0) throw new Error(`${art.name} has no feet in object-bounds.json`);
   const left = Math.min(0, ...feet.map(([l]) => Math.floor((l + 8) / 16))), right = Math.max(0, ...feet.map(([, , r]) => Math.floor((r + 7) / 16))), up = Math.max(0, ...feet.map(([, t]) => Math.ceil(-t / 16) - 1)), pivot = { tileX: -left, tileY: up };

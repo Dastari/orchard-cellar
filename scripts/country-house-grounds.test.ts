@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   activeSurvivalLandmarks, bootstrapContentRegistry, createLiveIslandMapDocument,
   createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3,
-  terrainPlacementRefusal, TOPSIDE_SPACE_ID, applyMapDocumentDelta,
+  terrainPlacementRefusal, TOPSIDE_SPACE_ID, applyMapDocumentDelta, type MapPrefabDocumentV2,
 } from '../packages/sim/src/index.js';
 import { mapHouses } from '../packages/sim/src/map-houses.js';
 import {
   buildCountryHouseGrounds, COUNTRY_HOUSE_DOOR, COUNTRY_HOUSE_FRAME, COUNTRY_HOUSE_GATE,
-  insideGrounds, isEstateWood, isPond, outerWallSpecs, SPECIMEN_TREES, WALL_VERTICES,
+  gardenPlants, insideGrounds, isCobble, isEstateWood, isPond, outerWallSpecs, SPECIMEN_TREES, UNDERGROWTH, WALL_VERTICES,
 } from './main-island/country-house.js';
 import type { ArtEntry } from './main-island/change.js';
 
@@ -88,6 +88,31 @@ describe('country house grounds map step', () => {
     // Round-trip delta produces the identical map hash.
     const delta = createMapDocumentDelta(base, target);
     expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(base, delta)))).toBe(mapDocumentSemanticHash(target));
+  });
+
+  it('keeps trees, ore, bushes and plants to stand in off the forecourt, the drive and the lawns', () => {
+    const start = createLiveIslandMapDocument(), hide: MapPrefabDocumentV2 = {
+      schemaVersion: 2, kind: 'map_prefab', id: 'hide', title: 'a bush', width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision: art.revision, tags: [], collection: { id: 'main-island', label: 'Main island', color: '#5fa8d3' }, behaviors: [{ kind: 'static' }], cells: [],
+      placements: [{ id: 'visual', assetId: 1, assetName: 'prop_hide_bush_green_back', visual: { kind: 'state', name: 'base', frameIndex: 0 }, tileX: 0, tileY: 0, elevation: 0, layer: 'object', quarterTurns: 0, flipX: false }],
+    };
+    const base = {
+      ...start, prefabs: [...start.prefabs, hide],
+      objects: [...start.objects, { id: 'hide-452-458', prefabId: 'hide', prefabRevision: 1, tileX: 452, tileY: 458, elevation: 0, layer: 'objects' as const, quarterTurns: 0 as const, flipX: false, enabled: true }],
+      // An earlier step sent one tree onto the forecourt and one away from it.
+      resourcePlacements: [{ id: '201', originTileX: 400, originTileY: 455, tileX: 451, tileY: 457 }, { id: '202', originTileX: 453, originTileY: 457, tileX: 400, tileY: 456 }],
+    };
+    const built = buildCountryHouseGrounds(base, {
+      world_resource: [{ id: 201, kind: 'tree_spruce', tileX: 400, tileY: 455, spaceId: 0, growthStage: 3 }, { id: 202, kind: 'tree_spruce', tileX: 453, tileY: 457, spaceId: 0, growthStage: 3 }],
+    }, registry, art.assets, art.revision), { generatedSuppressions: gone, objects, resourcePlacements } = built.document;
+    expect(gone).toContain('resource-201'); expect(gone).not.toContain('resource-202');
+    expect(resourcePlacements!.map(({ id }) => id)).toEqual(['202']);
+    expect(objects.some(({ id }) => id === 'hide-452-458')).toBe(false);
+    expect(gone).toContain('ore-at-453-455');
+    for (const { asset, at: [x, y] } of [...UNDERGROWTH, ...SPECIMEN_TREES.map(([asset, at]) => ({ asset, at }))]) {
+      expect(insideGrounds(x, y) && !isPond(x, y) && !isEstateWood(x, y), `${asset} ${x},${y}`).toBe(true);
+      expect(isCobble(x, y), `${asset} ${x},${y}`).toBe(false);
+    }
+    expect(gardenPlants()).toHaveLength(24);
   });
 
   it('refuses if a player chest stands inside the grounds or a fruit tree would be cleared', () => {

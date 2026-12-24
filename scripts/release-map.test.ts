@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, activeSurvivalLandmarks, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { CHUNK_MANIFEST_MAX_LENGTH } from '../packages/sim/src/chunk-runtime.js';
+import { manifestRoom } from './release-map/manifest-room.js';
 import { mergeLanes, words } from './release-map/merge.js';
 import { LANES, leftOutSteps, RELEASE_STEPS } from './release-map/steps.js';
 import { CHANGES, parseOptions } from './willowharbour-village/publish.js';
@@ -27,7 +29,14 @@ describe('the map of a release', () => {
   });
 
   it('can leave a step out, by its name', () => {
-    expect([...leftOutSteps('cinder-woods,ramps')]).toEqual(['cinder-woods', 'ramps']); expect(leftOutSteps(undefined).size).toBe(0);
-    expect(() => leftOutSteps('hides')).toThrow('names no step of this release: hides');
+    expect([...leftOutSteps('moor-wall,hides')]).toEqual(['moor-wall', 'hides']); expect(leftOutSteps(undefined).size).toBe(0);
+    expect(() => leftOutSteps('ramps')).toThrow('names no step of this release: ramps');
+  });
+
+  it('says before the release how full the chunk manifest is, warns early and refuses what the world refuses', () => {
+    expect(manifestRoom('x'.repeat(74), 100)).toBe('the chunk manifest has 74 of 100 characters (74 %)');
+    expect(manifestRoom('x'.repeat(75), 100)).toMatch(/^WARNING: .*75 of 100/u); expect(manifestRoom('x'.repeat(100), 100)).toMatch(/^WARNING/u);
+    expect(() => manifestRoom('x'.repeat(101), 100)).toThrow('chunk_manifest_too_large');
+    expect(() => manifestRoom(' '.repeat(CHUNK_MANIFEST_MAX_LENGTH + 1))).toThrow('chunk_manifest_too_large');
   });
 });

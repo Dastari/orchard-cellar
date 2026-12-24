@@ -902,7 +902,7 @@
     "id": "item:bob_fast_strawberry_seeds",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Bob's Fast Strawberry Seeds",
+    "displayName": "{first:npc:farmer_bob}'s Fast Strawberry Seeds",
     "icon": {
       "asset": "item_cf_strawberry_seeds"
     },
@@ -985,6 +985,25 @@
     "economy": {
       "buy": 12,
       "sell": 2
+    }
+  },
+  {
+    "id": "item:bookbinders_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bookbinder's Bench",
+    "icon": {
+      "asset": "item_bookbinders_bench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.bookbinding"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
     }
   },
   {
@@ -4742,7 +4761,7 @@
     "id": "item:fishing_handbook",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Fin's Fish & Fire Handbook",
+    "displayName": "{first:npc:fisherman_fin}'s Fish & Fire Handbook",
     "icon": {
       "asset": "icon_cf_marlow_book"
     },
@@ -14804,6 +14823,25 @@
     }
   },
   {
+    "id": "item:glue",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Glue",
+    "icon": {
+      "asset": "item_glue"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.scribing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    }
+  },
+  {
     "id": "item:gold_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -20637,7 +20675,7 @@
     "id": "item:marlow_book",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Marlow's Book",
+    "displayName": "{first:npc:marlow}'s Book",
     "icon": {
       "asset": "icon_cf_marlow_book"
     },
@@ -21753,6 +21791,25 @@
     }
   },
   {
+    "id": "item:paper",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Paper",
+    "icon": {
+      "asset": "item_paper"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.scribing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:parchment",
     "kind": "item",
     "schemaVersion": 1,
@@ -22423,8 +22480,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.animal",
-      "material.pending_source"
+      "material.animal"
     ],
     "economy": {
       "buy": 20,
@@ -24780,6 +24836,25 @@
     }
   },
   {
+    "id": "item:saddlers_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saddler's Bench",
+    "icon": {
+      "asset": "item_saddlers_bench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.saddler"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:sallet",
     "kind": "item",
     "schemaVersion": 1,
@@ -26215,6 +26290,32 @@
     "equip": {
       "slot": "hand",
       "itemLevel": 20
+    }
+  },
+  {
+    "id": "item:spell_pouch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spell Pouch",
+    "icon": {
+      "asset": "item_spell_pouch"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    },
+    "containerSize": "small",
+    "holds": {
+      "places": 12,
+      "columns": 4,
+      "words": "Spell ingredients",
+      "takes": [
+        "spell.ingredient"
+      ]
     }
   },
   {

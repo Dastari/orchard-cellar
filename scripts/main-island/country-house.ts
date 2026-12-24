@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import {
   activeSurvivalLandmarks, bootstrapContentRows, buildContentRegistry,
   generateSurvivalProceduralDecorations,
-  legacySurfaceOreSlot, normalizeMapDocumentV3, objectBounds,
+  legacySurfaceOreSlot, normalizeMapDocumentV3, objectBounds, oreFreeTiles,
   parseMapDocumentV3, SURVIVAL_WORLD_SEED, TOPSIDE_SPACE_ID, wildKindOf,
   type CellPart, type ContentDefinitionRow, type ContentRegistry,
   type MapDocumentV3, type MapDocumentV3CellOverride, type MapObjectInstance,
@@ -75,7 +75,9 @@ export const COUNTRY_HOUSE_GOALS: readonly Tile[] = [
 ];
 
 const MARK = 'country-house-';
-const COBBLE: CellPart = { slot: 'surface', family: 'village_setts' };
+/** Bushes and tall grass that people can stand in (scripts/main-island/hides.ts). */
+const HIDE = /^prop_hide_/u;
+const COBBLE: CellPart = { slot: 'surface', family: 'village_worn' };
 const TRODDEN: CellPart = { slot: 'path:trodden', family: 'any' };
 
 /** Smooth polyline interpolation matching the winding drive and garden walks. */
@@ -148,7 +150,7 @@ const toWalk = (x: number, y: number): number => Math.min(...WALKS.map(w => dist
 export const isPond = (x: number, y: number): boolean =>
   box(x, y, 418, 450, 422, 454) || box(x, y, 417, 451, 423, 453);
 const isForecourt = (x: number, y: number): boolean => ellipse(x, y, 452, 456.5, 9.2, 3.4);
-const isCobble = (x: number, y: number): boolean =>
+export const isCobble = (x: number, y: number): boolean =>
   isForecourt(x, y)
   || (y <= 498 && toDrive(x, y) < 2.05)
   || (box(x, y, 461, 454, 474, 456) && insideGrounds(x, y));
@@ -243,6 +245,18 @@ const wallPrefab = (art: ArtEntry, assetRegistryRevision: string): MapPrefabDocu
   cells: [{ id: 'solid-0-0', tileX: 0, tileY: 0, elevation: 0, collisionMask: 65535 }],
   placements: [{ id: 'visual', assetId: art.assetId, assetName: art.name, visual: { kind: 'variant', name: 'base', frameIndex: 0 }, tileX: 0, tileY: 0, elevation: 0, layer: 'object', quarterTurns: 0, flipX: false }],
 });
+
+/** A full-grown plant of the kitchen garden. People can step over it. */
+const plantPrefab = (art: ArtEntry, assetRegistryRevision: string): MapPrefabDocumentV2 => {
+  const made = wallPrefab(art, assetRegistryRevision);
+  return { ...made, id: `${made.id}-grown`, cells: [], placements: made.placements.map(shown => ({ ...shown, visual: { kind: 'variant', name: 'base', frameIndex: 3 } })) };
+};
+/** A fern: it stops nobody. */
+const fernPrefab = (art: ArtEntry, assetRegistryRevision: string): MapPrefabDocumentV2 => {
+  const made = wallPrefab(art, assetRegistryRevision);
+  return { ...made, cells: [], placements: made.placements.map(shown => ({ ...shown, visual: { kind: 'state', name: 'base', frameIndex: 0 } })) };
+};
+const FERN = /_fern(?:_big)?$/u;
 
 /** Scenery prefab whose blocked tiles match its feet in object-bounds.json. */
 function sceneryPrefab(art: ArtEntry, assetRegistryRevision: string): MapPrefabDocumentV2 {
@@ -377,16 +391,47 @@ function estateBuildings(): { readonly tiles: readonly HouseTileSpec[]; readonly
 
 /** Specimen single trees kept inside the open park, along the drive verge and by the pond. */
 export const SPECIMEN_TREES: readonly (readonly [kind: string, tile: Tile])[] = [
-  ['tree_oak', [441, 461]], ['tree_oak', [447, 464]], ['tree_oak', [462, 461]],
-  ['tree_oak', [455, 465]], ['tree_birch', [433, 455]], ['tree_oak', [438, 458]],
+  ['tree_oak', [441, 461]], ['tree_oak', [443, 465]], ['tree_oak', [462, 461]],
+  ['tree_oak', [477, 447]], ['tree_birch', [433, 455]], ['tree_oak', [438, 458]],
   ['tree_oak', [417, 448]], ['tree_oak', [476, 492]], ['tree_oak', [483, 489]],
   ['tree_oak', [477, 485]], ['tree_oak', [483, 479]], ['tree_oak', [476, 476]],
 ];
 
 /** Kitchen garden earth beds (4 tidy beds inside the low stone wall). */
 const isGardenBed = (x: number, y: number): boolean =>
-  (box(x, y, 427, 442, 429, 443) || box(x, y, 432, 442, 434, 443)
-    || box(x, y, 427, 446, 429, 447) || box(x, y, 432, 446, 434, 447));
+  (box(x, y, 427, 441, 429, 442) || box(x, y, 432, 441, 434, 442)
+    || box(x, y, 427, 445, 429, 446) || box(x, y, 432, 445, 434, 446));
+
+/** What grows in the beds: one kind in each, a plant on every tile. */
+export const gardenPlants = (): readonly { readonly asset: string; readonly at: Tile }[] => {
+  const plants: { asset: string; at: Tile }[] = [];
+  for (let y = 440; y <= 449; y += 1) for (let x = 425; x <= 436; x += 1) if (isGardenBed(x, y)) {
+    plants.push({ asset: y < 444 ? x < 431 ? 'crop_cf_cabbage' : 'crop_cf_leek' : x < 431 ? 'crop_cf_garlic' : 'crop_cf_cabbage', at: [x, y] });
+  }
+  return plants;
+};
+
+/** Low green at the foot of the house, on the verge of the drive and where the wood begins. */
+export const UNDERGROWTH: readonly { readonly asset: string; readonly at: Tile }[] = [
+  { asset: 'prop_isle_bush_wide', at: [446, 453] },
+  { asset: 'prop_isle_bush', at: [444, 453] },
+  { asset: 'prop_isle_bush', at: [460, 453] },
+  { asset: 'prop_isle_bush_wide', at: [458, 453] },
+  { asset: 'prop_isle_bush', at: [467, 453] },
+  { asset: 'prop_isle_bush', at: [475, 453] },
+  { asset: 'prop_isle_bush_wide', at: [465, 462] },
+  { asset: 'prop_isle_bush', at: [446, 462] },
+  { asset: 'prop_isle_bush', at: [482, 484] },
+  { asset: 'prop_isle_bush_wide', at: [476, 489] },
+  { asset: 'prop_star_tower_fern', at: [439, 456] },
+  { asset: 'prop_star_tower_fern_big', at: [460, 461] },
+  { asset: 'prop_star_tower_fern', at: [448, 462] },
+  { asset: 'prop_star_tower_fern', at: [472, 465] },
+  { asset: 'prop_star_tower_fern_big', at: [474, 473] },
+  { asset: 'prop_star_tower_fern', at: [482, 475] },
+  { asset: 'prop_star_tower_fern', at: [464, 448] },
+  { asset: 'prop_star_tower_fern_big', at: [428, 453] },
+];
 
 /** Exterior scenery pieces placed in the grounds (gatehouse, open gate, piers, lamps, gravestones, garden details). */
 const GROUNDS_SCENERY: readonly { readonly asset: string; readonly at: Tile }[] = [
@@ -395,8 +440,8 @@ const GROUNDS_SCENERY: readonly { readonly asset: string; readonly at: Tile }[] 
   { asset: 'prop_old_stone_gate_open', at: COUNTRY_HOUSE_GATE },
   { asset: 'prop_old_stone_gate_pier_bell', at: [482, 498] },
   // Forecourt and drive lamps (lit automatically at night via SCENERY_LAMP_ASSETS)
-  { asset: 'prop_willow_street_lamp', at: [442, 455] },
-  { asset: 'prop_willow_street_lamp', at: [462, 455] },
+  { asset: 'prop_willow_street_lamp', at: [444, 458] },
+  { asset: 'prop_willow_street_lamp', at: [459, 458] },
   { asset: 'prop_willow_street_lamp', at: [463, 463] },
   { asset: 'prop_willow_street_lamp', at: [477, 475] },
   { asset: 'prop_willow_street_lamp', at: [483, 494] },
@@ -421,6 +466,7 @@ export const COUNTRY_HOUSE_ASSETS: readonly string[] = [
   'prop_willow_street_lamp',
   'prop_willow_stones',
   'prop_tower_grave_altar',
+  ...new Set([...gardenPlants(), ...UNDERGROWTH].map(({ asset }) => asset)),
 ];
 
 export interface CountryHouseChange {
@@ -533,8 +579,11 @@ export function buildCountryHouseGrounds(
   }
 
   // Gatehouse, open iron gate, gate piers, lamps, chapel stones and garden furniture
-  for (const { asset, at } of GROUNDS_SCENERY) {
-    const prefab = registerPrefab(sceneryPrefab(entry(asset), assetRegistryRevision));
+  for (const { asset, at } of gardenPlants()) {
+    pushObject(`${MARK}${asset.replace(/^crop_cf_/u, 'bed-')}-${at[0]}-${at[1]}`, registerPrefab(plantPrefab(entry(asset), assetRegistryRevision)), at);
+  }
+  for (const { asset, at } of [...GROUNDS_SCENERY, ...UNDERGROWTH]) {
+    const prefab = registerPrefab((FERN.test(asset) ? fernPrefab : sceneryPrefab)(entry(asset), assetRegistryRevision));
     pushObject(`${MARK}${asset.replace(/^(prop|building)_/u, '').replaceAll('_', '-')}-${at[0]}-${at[1]}`, prefab, at);
   }
 
@@ -560,19 +609,23 @@ export function buildCountryHouseGrounds(
     return distanceToWall(x, y) > margin;
   };
   const hidden = new Set(map.generatedSuppressions);
+  const placements = new Map((map.resourcePlacements ?? []).map(p => [p.id, p]));
+  // An earlier step may have moved a tree here, or away from here: it counts where the map puts it.
+  const standsAt = (row: Row): Tile => { const to = placements.get(String(row.id)); return to === undefined ? [Number(row.tileX), Number(row.tileY)] : [to.tileX, to.tileY]; };
+  const cleared = (x: number, y: number): boolean => box(x, y, X0, Y0, X1, Y1) && !keepOutside(x, y);
   const rows = (tables.world_resource ?? []).filter(row =>
     Number(row.spaceId ?? 0) === TOPSIDE_SPACE_ID
-    && box(Number(row.tileX), Number(row.tileY), X0, Y0, X1, Y1)
-    && !keepOutside(Number(row.tileX), Number(row.tileY))
+    && cleared(...standsAt(row))
     && !hidden.has(`resource-${String(row.id)}`));
+  // No ore on the forecourt, the drive or the lawns, and none comes back there; the world gives it another place.
+  for (const name of oreFreeTiles(cleared, map.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED, registry)) hidden.add(name);
 
   const ore = rows.filter(row => legacySurfaceOreSlot({ id: BigInt(String(row.id)), kind: String(row.kind), spaceId: TOPSIDE_SPACE_ID }, registry) !== null);
   const going = rows.filter(row => !ore.includes(row));
   const moved: MapResourcePlacement[] = [];
-  const placements = new Map((map.resourcePlacements ?? []).map(p => [p.id, p]));
 
   for (const [kind, [tileX, tileY]] of SPECIMEN_TREES) {
-    const dist = (row: Row) => Math.hypot(Number(row.tileX) - tileX, Number(row.tileY) - tileY);
+    const dist = (row: Row) => { const [x, y] = standsAt(row); return Math.hypot(x - tileX, y - tileY); };
     const tree = going
       .filter(row => isWildTree(row) && row.kind === kind)
       .sort((a, b) => Number(b.growthStage ?? 0) - Number(a.growthStage ?? 0) || dist(a) - dist(b) || Number(a.id) - Number(b.id))[0];
@@ -608,7 +661,7 @@ export function buildCountryHouseGrounds(
   // Remove decorative wild rocks inside the grounds; never touch other built objects.
   const prefabNames = new Map(map.prefabs.map(({ id, title, placements: shown }) => [id, shown[0]?.assetName ?? title]));
   const rocks = new Set(map.objects
-    .filter(({ id, prefabId, tileX, tileY }) => box(tileX, tileY, X0, Y0, X1, Y1) && !keepOutside(tileX, tileY) && (id.startsWith('main-island-rock-') || wildKindOf(prefabNames.get(prefabId) ?? '') !== null))
+    .filter(({ id, prefabId, tileX, tileY }) => box(tileX, tileY, X0, Y0, X1, Y1) && !keepOutside(tileX, tileY) && (id.startsWith('main-island-rock-') || HIDE.test(prefabNames.get(prefabId) ?? '') || wildKindOf(prefabNames.get(prefabId) ?? '') !== null))
     .map(({ id }) => id));
   const built = map.objects.filter(({ id, tileX, tileY, enabled }) => enabled && box(tileX, tileY, X0, Y0, X1, Y1) && !keepOutside(tileX, tileY) && !rocks.has(id));
   if (built.length > 0) throw new Error(`something stands on the country house grounds: ${built.slice(0, 6).map(({ id }) => id).join(', ')}`);

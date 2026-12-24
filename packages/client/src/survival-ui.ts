@@ -154,6 +154,34 @@ export function facedResource<T extends TargetableResource>(
   return target;
 }
 
+/** Selects the nearest faced gatherable resource within the world's tile-center
+ * pickup radius so prompts never offer something the server rejects (BUG-206). */
+export function facedGatherableResource<T extends TargetableResource>(
+  playerX: number,
+  playerY: number,
+  facing: Direction,
+  resources: Iterable<T>,
+  reachFixed = ITEM_PICKUP_REACH_FIXED,
+): T | null {
+  const [facingX, facingY] = FACING_VECTOR[facing];
+  const reachSquared = reachFixed ** 2;
+  let target: T | null = null;
+  let targetDistance = Number.POSITIVE_INFINITY;
+  for (const resource of resources) {
+    if (resource.depleted) continue;
+    const dx = resource.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 - playerX;
+    const dy = resource.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 - playerY;
+    const distance = dx * dx + dy * dy;
+    if (distance > reachSquared) continue;
+    if (distance > 0 && dx * facingX + dy * facingY <= 0) continue;
+    if (distance < targetDistance || (distance === targetDistance && resource.id < (target?.id ?? resource.id + 1n))) {
+      target = resource;
+      targetDistance = distance;
+    }
+  }
+  return target;
+}
+
 /** Selects the nearest ground item anywhere inside the circular pickup area. */
 export function nearbyWorldItem<T extends TargetableWorldItem>(
   playerX: number,

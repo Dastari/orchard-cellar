@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.57.0",
+  "version": "0.58.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -43,6 +43,8 @@
     "./chunk-runtime-fixture": "./src/chunk-runtime.fixture.ts",
     "./map-object-records": "./src/map-object-records.ts",
     "./connected-objects": "./src/connected-objects.ts",
+    "./bridge-prefabs": "./src/bridge-prefabs.ts",
+    "./bridge-set": "./src/bridge-set.ts",
     "./house-brush": "./src/house-brush.ts",
     "./house-prefabs": "./src/house-prefabs.ts",
     "./house-set": "./src/house-set.ts",
@@ -79,6 +81,7 @@
     "./art-styles": "./src/art-styles.ts",
     "./room-plan": "./src/room-plan.ts",
     "./room-plan-space": "./src/room-plan-space.ts",
+    "./room-dark": "./src/room-dark.ts",
     "./hearth-lobby": "./src/hearth-lobby.ts",
     "./roguelike": "./src/roguelike.ts",
     "./delve-boon-card": "./src/delve-boon-card.ts",
@@ -141,6 +144,7 @@
     "./tree-regrowth": "./src/tree-regrowth.ts",
     "./content/payload-hash": "./src/content/payload-hash.ts",
     "./content/registry": "./src/content/registry.ts",
+    "./content/names": "./src/content/names.ts",
     "./content/name-references": "./src/content/name-references.ts",
     "./content/world-definition": "./src/content/world-definition.ts",
     "./behaviour/handlers/processors": "./src/behaviour/handlers/processors.ts",
