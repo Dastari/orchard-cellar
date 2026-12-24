@@ -307,7 +307,7 @@ export function terrainPlaneAtPosition(position: Vec2Fixed, map: CollisionMap): 
  * destination-only collision check so contour edges block at its current
  * height while lower-plane actors remain free behind projected wall art. */
 export function movementPositionAllowed(from: Vec2Fixed, to: Vec2Fixed, map: CollisionMap): boolean {
-  if (map.clearance && !map.clearance(to)) return false;
+  if (map.clearance && !map.clearance(to, from)) return false;
   if (movementCrossesBlockedElevation(from, to, map) || !obstacleMovementAllowed(from, to, map)) return false;
   const destinationOverlap = terrainCollisionOverlapArea(to, map);
   if (destinationOverlap === 0) return true;
