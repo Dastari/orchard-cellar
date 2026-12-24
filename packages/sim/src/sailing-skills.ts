@@ -47,8 +47,9 @@ export function boatSpeedPermille(
 export function movePlayerMounted(
   player: PlayerState, direction: Direction | null, map: CollisionMap, mountKind: string | undefined, permille: number,
 ): PlayerState {
-  return permille <= 1000 ? movePlayerAtSpeed(player, direction, map, mountedSpeed(mountKind))
-    : movePlayerAtSpeedPermille(player, direction, map, mountedSpeed(mountKind) * permille);
+  const speed = mountedSpeed(mountKind);
+  return permille <= 1000 && Number.isInteger(speed) ? movePlayerAtSpeed(player, direction, map, speed)
+    : movePlayerAtSpeedPermille(player, direction, map, Math.round(speed * permille));
 }
 
 /** Whether the discovery region of a tile has a coast: open sea and land to stand on. Sailing there for the first time is

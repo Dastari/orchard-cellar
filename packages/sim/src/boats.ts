@@ -147,5 +147,7 @@ export function vesselCollision(map: CollisionMap, kind: string | undefined): Co
 }
 
 export function mountedSpeed(kind: string | undefined): number {
-  return kind === 'orchard_sloop' ? 3 : 2;
+  if (kind === 'orchard_sloop') return 3;
+  if (kind === 'boat') return 1.4;
+  return 2;
 }
