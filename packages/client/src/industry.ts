@@ -108,7 +108,7 @@ const tileOf = (spaceId: number, at: { readonly x: number; readonly y: number })
   ({ spaceId, tileX: Math.floor(at.x / TILE_SIZE_FIXED), tileY: Math.floor(at.y / TILE_SIZE_FIXED) });
 
 /** `free` is how many CSS pixels a menu leaves free under itself on a desktop, for what the game shows there. */
-export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, free?: () => number, sortBag?: () => void) {
+export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, free?: () => number, sortBag?: () => void, clock?: () => boolean) {
   const host = document.createElement('div');
   // The menus stand on a canvas, so whoever listens hears here what went wrong.
   const feedback = document.createElement('div');
@@ -175,6 +175,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     return openWindow(workshopSubject(control, {
       send: (cmd) => send(cmd, control.read().works.revision),
       art: () => art,
+      ...(clock ? { clock } : {}),
       staff: () => (control.machine && enterprise.available
         ? enterpriseMachineStaffSummary(enterprise.snapshot, control.machine, current?.site.machines) : null),
       openStaff: (staffed) => {
