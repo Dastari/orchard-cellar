@@ -11,8 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { bridgePieces, type BridgePlan } from '@orchard/sim/bridge-set';
-import { layBridge, withBridge } from '@orchard/sim/bridge-brush';
-import { HEARTH_ISLANDS, type MapDocumentV3, type MapObjectInstance } from '../../packages/sim/src/index.js';
+import { HEARTH_ISLANDS, layBridge, withBridge, type MapDocumentV3, type MapObjectInstance } from '../../packages/sim/src/index.js';
 import { makeMapChange } from '../map-change-make.js';
 import { cartRoadFaults } from './cart-road.js';
 
