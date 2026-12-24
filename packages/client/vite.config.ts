@@ -134,7 +134,9 @@ export default defineConfig(({ command, mode }) => {
             { name: 'world-bindings', test: /packages\/world-bindings\/src\// },
             { name: 'simulation', test: /packages\/sim\/src\// },
             { name: 'client-network', test: /packages\/client\/src\/net\// },
-            // Fetched when a player comes near a delve (delve-gate.ts), never with the game.
+            // Fetched when a player comes near a delve (delve-gate.ts) or takes a deed in the hand (farm-deed-gate.ts), never with the game. Both write with the same letters.
+            { name: 'title-letters', minSize: 0, includeDependenciesRecursively: false, test: /packages\/ui\/src\/kit\/delve\/title-face\.ts$/ },
+            { name: 'deed', includeDependenciesRecursively: false, test: /packages\/ui\/src\/kit\/deed\// },
             { name: 'delve', includeDependenciesRecursively: false, test: /packages\/ui\/src\/kit\/delve\// },
             {
               name: 'game-ui',
