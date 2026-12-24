@@ -56,7 +56,7 @@ import { boatLine, boatsIn, isBoat, isWildAnimal, solidTiles, takenTiles, type H
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
-import { RELEASE_STEPS } from '../release-map/steps.js';
+import { LANES, RELEASE_STEPS } from '../release-map/steps.js';
 import { heroNews, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
@@ -98,7 +98,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'cinder-dock': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'harbour'], mutation: 'cinder-dock', pieces: async () => new Set(Object.keys(HARBOUR_SET).map(art => `prop_cinder_harbour_${art}`)) },
   'cinder-path': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'path'], mutation: 'cinder-path', pieces: async () => new Set() },
   'cinder-woods': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'forest'], mutation: 'cinder-woods', pieces: async () => new Set() },
-  'release-map': { place: HEARTH_ISLANDS.willowharbour, also: [MAIN_PLACE, HEARTH_ISLANDS.cinderwake], make: ['scripts/release-map/make.ts'], mutation: 'release-map',
+  'release-map': { place: LANES[0].place, also: LANES.slice(1).map(({ place }) => place), make: ['scripts/release-map/make.ts'], mutation: 'release-map',
     pieces: async () => new Set((await Promise.all(RELEASE_STEPS.map(step => CHANGES[step].pieces()))).flatMap(pieces => [...pieces])) },
 };
 
