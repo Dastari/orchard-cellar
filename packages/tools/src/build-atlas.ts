@@ -450,7 +450,7 @@ export async function buildAtlases(): Promise<void> {
   // Its own file: atlas.packs.json is the world's asset revision, and detail art must not change it.
   await writeFile(new URL('atlas.detail.json', outputRoot), JSON.stringify({ schemaVersion: 1, pages: detailPages }));
   console.log(`Built detail art for ${Object.keys(detailPages).length} pages.`);
-  console.log(`Published ${await publishWardrobe(outputRoot)} wardrobe sheets.`);
+  console.log(`Published ${await publishWardrobe(outputRoot, detailArt)} wardrobe sheets.`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await buildAtlases();
