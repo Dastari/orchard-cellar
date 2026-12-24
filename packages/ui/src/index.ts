@@ -3,6 +3,7 @@ export * from './assets.js';
 export type { BuiltBakedShadow, BuiltBakedShadowFrame } from './baked-shadow.js';
 export * from './asset-request-queue.js';
 export * from './art-density.js';
+export * from './device-pixels.js';
 export * from './sprite.js';
 export * from './pixel-ui.js';
 export * from './layout.js';

@@ -1,6 +1,6 @@
 import type { ActorCover, PaintedCover } from './player-cover.js';
 import { comparePreparedWorldDepthItems, worldMapY, type WorldItemKind, type WorldItemIdentity } from './painter-depth.js';
-import { disposeHudDisplayCaches, hudDisplayCacheDiagnostics, setPixelTextDensity } from '@orchard/ui';
+import { beginWholePixels, disposeHudDisplayCaches, endWholePixels, hudDisplayCacheDiagnostics, setPixelTextDensity } from '@orchard/ui';
 export { WorldItemKind, worldMapY } from './painter-depth.js';
 import type { WorldScalePolicy } from './world-pass-present.js';
 import { CanvasWorldPassBackend } from './world-pass-canvas.js';
@@ -286,8 +286,9 @@ export class UnifiedRenderer {
     const backingHeight = Math.max(1, Math.round(this.cssHeightValue * this.dprValue));
     if (this.canvas.width !== backingWidth) this.canvas.width = backingWidth;
     if (this.canvas.height !== backingHeight) this.canvas.height = backingHeight;
-    this.canvas.style.width = `${this.cssWidthValue}px`;
-    this.canvas.style.height = `${this.cssHeightValue}px`;
+    // Shown at exactly its own pixels: a size in between would make the browser stretch the picture.
+    this.canvas.style.width = `${backingWidth / this.dprValue}px`;
+    this.canvas.style.height = `${backingHeight / this.dprValue}px`;
     this.reserveWorldPass();
     this.assertNearestNeighbour();
   }
@@ -339,10 +340,12 @@ export class UnifiedRenderer {
     this.displayContext.imageSmoothingEnabled = false;
     this.displayContext.globalCompositeOperation = 'source-over';
     this.displayContext.globalAlpha = 1;
+    beginWholePixels(this.displayContext);
     return this.displayContext;
   }
 
   endUi(): void {
+    endWholePixels(this.displayContext);
     this.displayContext.restore();
     this.displayContext.imageSmoothingEnabled = false;
   }

@@ -7,6 +7,7 @@ import { UI_TONE_FILLS } from '../skin/contrast.js';
 import { UI_GROUNDS } from '../skin/grounds.js';
 import { paintUiSkin } from './art.js';
 import { uiIcon } from './media.js';
+import { paintUiKitIcon, UI_KIT_ICON_SIZE } from './parts.js';
 import { uiGlyphButton } from './window.js';
 export interface UiInputOptions {
   readonly id?: string; readonly label: string; readonly value?: string; readonly placeholder?: string;
@@ -17,6 +18,8 @@ export interface UiInputOptions {
   readonly tone?: UiTone; readonly size?: UiControlSize; readonly disabled?: boolean; readonly readOnly?: boolean;
   readonly error?: string; readonly maxLength?: number; readonly layout?: UiStyle;
   readonly leading?: UiElement; readonly trailing?: UiElement; readonly clearable?: boolean;
+  /** A magnifier before the text, for every field that searches. */
+  readonly search?: boolean;
   readonly onChange?: (value: string) => void; readonly onSubmit?: (value: string) => void;
 }
 export interface UiTextAreaOptions extends UiInputOptions { readonly rows?: number; readonly lineCount?: boolean; readonly resizable?: boolean }
@@ -46,6 +49,12 @@ function offsetAt(line: string, x: number): number {
   for (const char of line) { if (x < (pens[index]! + pens[index + 1]!) / 2) break; offset += char.length; index++; }
   return offset;
 }
+/** The lip under a carved field makes its face lie this much above the middle of its box; what is written in it goes along. */
+const LIP = 1;
+/** The magnifier, in the middle of the face like the text beside it. */
+const searchSign = (): UiElement => new UiElement({ kind: 'search-sign', style: { width: uiFixed(UI_KIT_ICON_SIZE), alignSelf: 'stretch', shrink: 0 },
+  paint(element, { context, art }) { const r = element.rect;
+    if (art && !art.missingArt) paintUiKitIcon(context, art, 'search', r.x, r.y + (r.height - UI_KIT_ICON_SIZE) / 2 - LIP - .5, '#5a2c1c'); } });
 function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
   const tone = options.error ? 'danger' : options.tone ?? 'neutral', size = options.size ?? 'md', metrics = UI_SIZE_METRICS[size];
   if (options.editor && (options.value !== undefined || options.maxLength !== undefined)) throw new Error('An external UI editor owns its initial value and length limit');
@@ -124,9 +133,10 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
       if (!multiline) offsetX = focused ? Math.max(0, Math.ceil(caretAt(state.value, state.focus) - room)) : 0;
       // The amber field carries its own ink whatever the window is made of; a field on glass writes light on dark.
       const glass = element.props['darkField'] === true, ink = glass ? UI_GROUNDS.glass.text : '#3f2832', hint = glass ? UI_GROUNDS.glass.muted : '#6e3d2b';
-      context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip();
+      const lift = !multiline && !glass && (!element.props['chromeless'] || element.parent?.kind === 'input-field') ? LIP : 0;
+      context.save(); context.beginPath(); context.rect(r.x, r.y - lift, r.width, r.height + lift); context.clip();
       for (let index = offsetY; index < Math.min(lines.length, offsetY + rows); index++) {
-        const line = lines[index]!, left = r.x + gutter - offsetX, y = r.y + (multiline ? (index - offsetY) * 10 : Math.floor((r.height - 7) / 2));
+        const line = lines[index]!, left = r.x + gutter - offsetX, y = r.y + (multiline ? (index - offsetY) * 10 : Math.floor((r.height - 7) / 2) - lift);
         if (focused && state.caretEnd > line.start && state.caretStart < line.start + line.text.length) {
           const from = caretAt(line.text, state.caretStart - line.start), to = caretAt(line.text, state.caretEnd - line.start);
           context.fillStyle = UI_TONE_FILLS.info; context.fillRect(left + from, y - 1, to - from, 10);
@@ -141,7 +151,8 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
     },
   });
   edit.setProps({ setValue: (value: string) => { editor.setValue(value); notify(edit); } }, false);
-  if (!options.leading && !options.trailing && !options.clearable && !(multiline && options.resizable)) return edit;
+  const leading = options.search ? searchSign() : options.leading;
+  if (!leading && !options.trailing && !options.clearable && !(multiline && options.resizable)) return edit;
   // Inline clear sits inside the field chrome and only appears once there is text to clear.
   const clear = uiGlyphButton({ glyph: 'glyph.cross.primary', chrome: 'none', hideWhenDisabled: true, label: `Clear ${options.label}`, onPress: () => { editor.setValue(''); notify(edit); } });
   const single = !multiline;
@@ -149,7 +160,7 @@ function field(options: UiTextAreaOptions, multiline: boolean): UiElement {
   // Single-line fields draw one shared chrome around the leading glyph, text and inline clear.
   const wrapper = new UiElement({ kind: 'input-field', style: { display: 'flex', direction: 'row', gap: 2, align: 'center', width: 'grow',
     ...(single ? { height: uiFixed(metrics.controlHeight), padding: { left: 4, right: 4 } } : {}), ...options.layout }, children: [
-    ...(options.leading ? [options.leading] : []), edit.setStyle(single ? { padding: { left: 0, right: 0, top: 4, bottom: 4 } } : {}),
+    ...(leading ? [leading] : []), edit.setStyle(single ? { padding: { left: 0, right: 0, top: 4, bottom: 4 } } : {}),
     ...(options.clearable ? [clear] : []),
     ...(options.trailing ? [options.trailing] : []),
   ], paint(element, { context, art }) {

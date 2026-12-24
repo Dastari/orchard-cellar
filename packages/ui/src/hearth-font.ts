@@ -1,4 +1,5 @@
 import { HEARTH_FACE_DATA, type HearthFaceData } from './hearth-font-data.js';
+import { withFreePixels } from './device-pixels.js';
 
 /** Hearth, the game's own letters (wiki: Decisions/UI-D2). Letters have different widths, so text is always measured,
  * never counted. `pixel-ui.ts` decides which face and size a line of text gets; this file knows the letters. */
@@ -192,13 +193,14 @@ export function drawHearthLine(
   const smoothing = context.imageSmoothingEnabled;
   context.imageSmoothingEnabled = !whole;
   let index = 0;
-  for (const character of text) {
+  // The line stands on the screen's pixels as one piece; letters moved one by one would stand unevenly.
+  withFreePixels(context, () => { for (const character of text) {
     const glyph = glyphOf(face, character), pen = pens[index]!; index += 1;
     if (glyph.rows.length === 0) continue;
     const place = placeOf(name, character), shown = glyph.width + 2;
     context.drawImage(sheet.image, place % COLUMNS * width * sheet.zoom, Math.floor(place / COLUMNS) * height * sheet.zoom,
       shown * sheet.zoom, height * sheet.zoom,
       x + (pen + glyph.left - 1) * size, y + (face.above - 1) * size, shown * size, height * size);
-  }
+  } });
   context.imageSmoothingEnabled = smoothing;
 }
