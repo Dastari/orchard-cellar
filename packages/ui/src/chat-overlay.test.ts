@@ -99,6 +99,10 @@ describe('chat overlay helpers', () => {
     expect(keyboardReserved.history.y).toBeGreaterThanOrEqual(4);
   });
 
+  it('stands above the player\'s frame on touch', () => {
+    const bottom = (framesTop: number | null) => { const { input } = chatOverlayLayout({ width: 390, height: 844, touchControls: true, framesTop }, [8, 8, 8, 8]); return input.y + input.height; };
+    expect(bottom(600)).toBe(596); expect(bottom(null)).toBeGreaterThan(600);
+  });
   it('moves the complete chat composition from the toggle anchor and clamps it safely', () => {
     const base = chatOverlayLayout({ width: 480, height: 270, touchControls: false });
     const moved = positionedChatOverlayLayout(base, { width: 480, height: 270 }, { x: 160, y: 40 });
