@@ -3,7 +3,8 @@ import { SURVIVAL_BIOMES, type CellPart, type SurvivalBiome } from '@orchard/sim
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { LAND_PAINTER_VERSION, landSquareKey } from '@orchard/terrain-painter';
 import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, groundTiles, paintGround, type GroundSquare } from './ground-pictures.js';
-import { landIsKnown, landTiles } from './land-tiles.js';
+import { assertLooksWanted, islandsWithNewLook, landIsKnown, landTiles } from './land-tiles.js';
+import { mapRefusalWords } from './refusal-words.js';
 import { wallPainter, wallSquareReader, wallSquares, type WallTerrain } from './wall-pictures.js';
 
 const WIDE = 160, HIGH = 64, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome);
@@ -94,5 +95,38 @@ describe('lands that are painted on a map', () => {
     expect(fitGroundPictures(terrain, groundSquares(islands()).map(painted), true).stale.every(({ squareX }) => squareX < 5)).toBe(true);
     const older = groundSquares(terrain).map(square => square.lands ? { ...painted(square), version: 1, key: landSquareKey(square.lands, 1)! } : painted(square));
     const kept = fitGroundPictures(terrain, older, true); expect(kept.stale).toEqual([]); expect(kept.older).toHaveLength(16);
+  });
+
+  describe('the look of a whole island', () => {
+    const stroke = islands(({ parts }) => { parts(20, 20, { land: 'snow' }); }), first = '0,0,63,63,16';
+    it('never changes unnoticed: one stroke names the island that it would change', () => {
+      expect(islandsWithNewLook(islands(), islands())).toEqual([]);
+      const [island, ...more] = islandsWithNewLook(islands(), stroke); expect(more).toEqual([]);
+      expect(island).toMatchObject({ id: first, tiles: { left: 0, top: 0, right: 63, bottom: 63 } }); expect(island!.squares).toHaveLength(16);
+      // Every picture that changes far from the stroke lies on an island that is asked about.
+      const now = new Map(groundSquares(islands()).map(({ squareX, squareY, key }) => [`${squareX},${squareY}`, key])), changed = groundSquares(stroke).filter(({ squareX, squareY, key }) => now.get(`${squareX},${squareY}`) !== key);
+      expect(changed.length).toBeGreaterThan(9); for (const { squareX, squareY } of changed) expect(island!.squares).toContainEqual({ squareX, squareY });
+      // Once it has the look, further strokes on it are no question. Another island is one of its own, and so is one that is tied to it.
+      expect(islandsWithNewLook(stroke, snowy())).toEqual([]);
+      expect(islandsWithNewLook(stroke, snowy(({ parts }) => { parts(130, 30, { land: 'swamp' }); })).map(({ tiles }) => tiles.left)).toEqual([96]);
+      expect(islandsWithNewLook(stroke, snowy(({ biome }) => { box(52, 30, 108, 32, (x, y) => { biome(x, y, 'meadow'); }); })).map(({ tiles }) => tiles.left)).toEqual([96]);
+    });
+
+    it('comes back completely when the stroke is undone, pictures included', () => {
+      const before = groundSquares(islands()).map(painted); expect(fitGroundPictures(stroke, before).stale).toHaveLength(16);
+      expect(fitGroundPictures(islands(), before)).toEqual({ pictures: before, older: [], stale: [] });
+      expect(groundSquares(islands()).map(({ key }) => key)).toEqual(before.map(({ key }) => key));
+    });
+
+    it('does not go live without a yes to this island, nor without its pictures', () => {
+      const shown = groundSquares(islands()).map(painted), fresh = groundSquares(stroke).map(painted);
+      const publish = (pictures: readonly TerrainPicture[], wanted?: readonly string[]) => (): void => { assertLooksWanted(islands, stroke, fitGroundPictures(stroke, pictures).stale, wanted); };
+      // No is what happens when nobody was asked, and a yes to something else is none.
+      for (const wanted of [undefined, [], ['0,0,15,15,1']]) expect(publish(fresh, wanted)).toThrow(`island_new_look_not_confirmed:${first}`);
+      expect(publish(shown, [first])).toThrow(`island_new_look_not_painted:${first}`); expect(publish([...shown, ...fresh], [first])).not.toThrow();
+      // Taking the stroke back, and any change of a map without painted lands, asks nothing.
+      expect(() => { assertLooksWanted(() => stroke, islands(), [], []); assertLooksWanted(() => { throw new Error('not read'); }, islands(({ biome }) => { biome(20, 20, 'freshwater'); }), []); }).not.toThrow();
+      expect(mapRefusalWords(`island_new_look_not_confirmed:${first}`)).toBe('Not published: a land you painted would change the look of the whole island, and nobody has said yes to that yet.');
+    });
   });
 });

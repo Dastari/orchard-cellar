@@ -6,10 +6,10 @@
  * share a square, so their shores never meet. The land of ash and fire keeps the painter that draws its sea cliffs and its glow at night: an island with
  * ash or lava that nobody painted as a land is not painted by lands yet.
  */
-import { landIsWritten, type CellPart } from '@orchard/sim';
+import { SURVIVAL_BIOMES, landIsWritten, type CellPart } from '@orchard/sim';
 import { TERRAIN_PICTURE_SQUARE as SQUARE } from '@orchard/sim/terrain-pictures';
 import { LAND_GROUNDS, LAND_NAMES, LAND_PATHS, LAND_TABLE, LAND_WATERS, USUAL_BELT, WALL_KINDS, WIDEST_BELT, meetLands, type LandSquareInput, type MeetingLand } from '@orchard/terrain-painter';
-import type { GroundTerrain, GroundTiles } from './ground-pictures.js';
+import type { GroundTerrain, GroundTiles, SquarePlace } from './ground-pictures.js';
 
 const GROUNDS: ReadonlySet<string> = new Set(LAND_GROUNDS), WATERS: ReadonlySet<string> = new Set(LAND_WATERS), PATHS: ReadonlySet<string> = new Set(LAND_PATHS), ROCKS: ReadonlySet<string> = new Set(WALL_KINDS);
 /** Grounds of today's painter that have another name in the painter of lands, and its waters. */
@@ -40,11 +40,13 @@ export interface LandTiles {
 /** A land that may lie on a map: known to the painter, and approved. */
 export const landIsKnown = (name: string): boolean => LAND_TABLE[name] !== undefined && LAND_TABLE[name]!.draft !== true;
 
+const isPainted = (parts: readonly CellPart[]): boolean => landIsWritten(parts) && landIsKnown(parts.find(({ slot }) => slot === 'land')?.family ?? '');
+
 /** Null on a map without painted lands. */
 export function landTiles(terrain: GroundTerrain, { kind, quiet, level, trail, biome }: GroundTiles & { readonly biome: (x: number, y: number) => string }): LandTiles | null {
   const { width, height, cellParts } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
-  const painted = [...(cellParts ?? [])].filter(([, parts]) => landIsWritten(parts) && landIsKnown(parts.find(({ slot }) => slot === 'land')?.family ?? ''));
-  const islands = paintedIslands(terrain, biome, painted.map(([i]) => i));
+  const painted = [...(cellParts ?? [])].filter(([, parts]) => isPainted(parts));
+  const islands = new Set(paintedIslands(terrain, biome, painted.map(([i]) => i)).flat());
   if (islands.size === 0) return null;
   const at = (x: number, y: number): number => x < left || y < top || x >= left + width || y >= top + height ? -1 : (y - top) * width + x - left;
   const part = (x: number, y: number, slot: CellPart['slot']): string | undefined => { const i = at(x, y); return i < 0 ? undefined : cellParts?.get(i)?.find(one => one.slot === slot)?.family; };
@@ -99,27 +101,73 @@ export function landTiles(terrain: GroundTerrain, { kind, quiet, level, trail, b
   };
 }
 
+/** An island that a change hands to the painter of lands as a whole. */
+export interface IslandLook {
+  /** Names the island and what is asked about it: a yes to one question is no yes to another. */
+  readonly id: string;
+  /** Squares of 16 x 16 tiles with land in them that look different from now on. */
+  readonly squares: readonly SquarePlace[];
+  /** The tiles round them, the last ones included, for its name and for a picture of it. */
+  readonly tiles: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+}
+
+/**
+ * Which islands get a new look with this change. One stroke of a land is enough to change a whole island, far beyond the tiles it painted, so nobody may do that
+ * without a question: Studio asks and shows both looks, and a publication refuses an island that nobody said yes to. An island that is painted by lands
+ * already is not asked about again, unless the change ties another one to it.
+ */
+export function islandsWithNewLook(before: GroundTerrain, after: GroundTerrain): readonly IslandLook[] {
+  const was = landSquares(before), had = squaresWithLand(before);
+  return islandsOf(after).flatMap(island => {
+    const squares = island.filter(name => had.has(name) && !was.has(name)).map(squareNamed).sort((a, b) => a.squareY - b.squareY || a.squareX - b.squareX); if (squares.length === 0) return [];
+    const xs = squares.map(({ squareX }) => squareX), ys = squares.map(({ squareY }) => squareY), tiles = { left: Math.min(...xs) * SQUARE, top: Math.min(...ys) * SQUARE, right: Math.max(...xs) * SQUARE + SQUARE - 1, bottom: Math.max(...ys) * SQUARE + SQUARE - 1 };
+    return [{ id: [tiles.left, tiles.top, tiles.right, tiles.bottom, squares.length].join(','), squares, tiles }];
+  });
+}
+/**
+ * Refuses a publication that gives an island a new look nobody said yes to, and one without the pictures of that look: all of the island would show tiles.
+ * `live` is the map the players see now; it is only read when the new map has painted lands.
+ */
+export function assertLooksWanted(live: () => GroundTerrain | null, next: GroundTerrain, stale: readonly SquarePlace[], wanted: readonly string[] = []): void {
+  if (![...next.cellParts?.values() ?? []].some(isPainted)) return;
+  const now = live(); if (now === null) throw new Error('live_map_head_unavailable');
+  const changed = islandsWithNewLook(now, next), refused = changed.find(({ id }) => !wanted.includes(id));
+  if (refused !== undefined) throw new Error(`island_new_look_not_confirmed:${refused.id}`);
+  const missing = new Set(stale.map(({ squareX, squareY }) => squareName(squareX, squareY))), bare = changed.find(({ squares }) => squares.some(({ squareX, squareY }) => missing.has(squareName(squareX, squareY))));
+  if (bare !== undefined) throw new Error(`island_new_look_not_painted:${bare.id}`);
+}
+const biomeIn = ({ width, height, originX: left = 0, originY: top = 0, biomes }: GroundTerrain) => (x: number, y: number): string => (x < left || y < top || x >= left + width || y >= top + height ? 'water' : SURVIVAL_BIOMES[biomes[(y - top) * width + x - left]!] ?? 'water');
+const islandsOf = (terrain: GroundTerrain): readonly (readonly string[])[] => paintedIslands(terrain, biomeIn(terrain), [...(terrain.cellParts ?? [])].filter(([, parts]) => isPainted(parts)).map(([i]) => i));
+const landSquares = (terrain: GroundTerrain): ReadonlySet<string> => new Set(islandsOf(terrain).flat());
+const squareName = (x: number, y: number): string => `${x},${y}`;
+const squareNamed = (name: string): SquarePlace => { const [squareX, squareY] = name.split(',').map(Number) as [number, number]; return { squareX, squareY }; };
+function squaresWithLand(terrain: GroundTerrain): ReadonlySet<string> {
+  const { width, height, originX: left = 0, originY: top = 0 } = terrain, biome = biomeIn(terrain), found = new Set<string>();
+  for (let i = 0; i < width * height; i += 1) { const x = left + i % width, y = top + Math.floor(i / width); if (biome(x, y) !== 'water') found.add(squareName(Math.floor(x / SQUARE), Math.floor(y / SQUARE))); }
+  return found;
+}
+
 /** The squares of every island that has one of these painted tiles, with the shore round it. Islands with less than a whole square of open sea between them count as one. */
-function paintedIslands({ width, height, originX: left = 0, originY: top = 0 }: GroundTerrain, biome: (x: number, y: number) => string, tiles: readonly number[]): ReadonlySet<string> {
-  const own = new Set(tiles), fire = new Set<string>(), land = new Set<string>(), name = (x: number, y: number): string => `${x},${y}`, squareOf = (i: number): readonly [number, number] => [Math.floor((left + i % width) / SQUARE), Math.floor((top + Math.floor(i / width)) / SQUARE)];
+function paintedIslands({ width, height, originX: left = 0, originY: top = 0 }: GroundTerrain, biome: (x: number, y: number) => string, tiles: readonly number[]): readonly (readonly string[])[] {
+  const own = new Set(tiles), fire = new Set<string>(), land = new Set<string>(), squareOf = (i: number): readonly [number, number] => [Math.floor((left + i % width) / SQUARE), Math.floor((top + Math.floor(i / width)) / SQUARE)];
   for (let i = 0; i < width * height; i += 1) {
     const what = biome(left + i % width, top + Math.floor(i / width)); if (what === 'water') continue;
-    const square = name(...squareOf(i)); land.add(square); if ((what === 'volcanic_ash' || what === 'lava') && !own.has(i)) fire.add(square);
+    const square = squareName(...squareOf(i)); land.add(square); if ((what === 'volcanic_ash' || what === 'lava') && !own.has(i)) fire.add(square);
   }
-  const found = new Set<string>(), all = new Set<string>();
+  const found = new Set<string>(), all: string[][] = [];
   for (const tile of tiles) {
-    if (found.has(name(...squareOf(tile)))) continue;
+    if (found.has(squareName(...squareOf(tile)))) continue;
     const island = new Set<string>(), next = [squareOf(tile)]; let burns = false;
     for (let square = next.pop(); square !== undefined; square = next.pop()) {
-      if (found.has(name(...square))) continue;
-      found.add(name(...square)); burns ||= fire.has(name(...square));
+      if (found.has(squareName(...square))) continue;
+      found.add(squareName(...square)); burns ||= fire.has(squareName(...square));
       for (let b = -2; b <= 2; b += 1) for (let a = -2; a <= 2; a += 1) {
         const to = [square[0] + a, square[1] + b] as const;
-        if (Math.abs(a) < 2 && Math.abs(b) < 2) island.add(name(...to));
-        if (land.has(name(...to)) && !found.has(name(...to))) next.push(to);
+        if (Math.abs(a) < 2 && Math.abs(b) < 2) island.add(squareName(...to));
+        if (land.has(squareName(...to)) && !found.has(squareName(...to))) next.push(to);
       }
     }
-    if (!burns) for (const square of island) all.add(square);
+    if (!burns) all.push([...island]);
   }
   return all;
 }

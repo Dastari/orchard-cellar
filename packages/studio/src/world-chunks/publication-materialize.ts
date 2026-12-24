@@ -8,8 +8,9 @@ import {
   type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
 import { canonicalChunkJson, decodeWorldChunk, worldChunkHash } from '@orchard/sim/world-chunk';
-import type { LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
+import { liveIslandTerrain, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { prepareLiveMapPublication } from '../../../world/src/live-map-publication.js';
+import { assertLooksWanted } from './land-tiles.js';
 import { mapPicturesIn, withMapPictures } from './map-pictures.js';
 import { assertMapRecordsReach, captureWorldChunkSnapshot, materializeWorldChunks, verifyWorldChunkParity } from './materialize.js';
 import {
@@ -63,7 +64,9 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
   });
   const assetRevision = worldChunkHash(new TextEncoder().encode(input.atlasIndexSource));
   onPhase('materialising');
-  const { snapshot, fit } = withMapPictures(captureWorldChunkSnapshot(row, registry), mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))));
+  const { snapshot, fit } = withMapPictures(captureWorldChunkSnapshot(row, registry), [...mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []]);
+  const lives: LiveMapDocumentRow = { mapId: LIVE_ISLAND_PUBLICATION_MAP_ID, revision: input.head.revision, documentJson: input.head.documentJson, contentHash: worldChunkHash(new TextEncoder().encode(input.head.documentJson)) };
+  assertLooksWanted(() => liveIslandTerrain(lives, registry), snapshot.terrain, fit.stale, input.newLooks);
   const result = materializeWorldChunks(snapshot, row, registry, { atlasPackIdsForAssets, assetRevision, includeAuthoredDocument: true });
   onPhase('verifying');
   verifyWorldChunkParity(snapshot, result);

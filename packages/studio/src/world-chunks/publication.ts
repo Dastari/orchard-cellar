@@ -11,6 +11,7 @@
  *      lost race or an unservable publication is refused there and nothing changes.
  */
 import type { ContentDefinitionRow } from '@orchard/sim';
+import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import type { LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 
 export const LIVE_ISLAND_PUBLICATION_MAP_ID = 'live-island';
@@ -27,6 +28,10 @@ export interface LiveMapPublicationInput {
   readonly atlasIndexSource: string;
   /** The chunks the world shows now. Painted ground in them is kept where it still fits the edited map. */
   readonly publishedChunks?: readonly Uint8Array[];
+  /** Pictures that somebody painted for the edited map. */
+  readonly painted?: readonly TerrainPicture[];
+  /** Islands whose look may change as a whole (`IslandLook.id`): somebody saw both looks and said yes. Without it such a change is refused. */
+  readonly newLooks?: readonly string[];
 }
 
 export interface MaterializedLiveMapPublication {

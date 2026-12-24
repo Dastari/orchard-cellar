@@ -1,1 +1,2 @@
 - A land that is painted on the map (snow, swamp, jungle, mushrooms, desert) now shows in the ground, the rivers, the paths and the cliffs of its island, and thins out into the land beside it. Nothing changes on an island where no land is painted.
+- One stroke of a land never changes a whole island by itself: a publication refuses an island with a new look until somebody has said yes to exactly that island and its pictures are painted. Taking the stroke back brings the old pictures back.
