@@ -216,6 +216,26 @@ describe('the shore', () => {
       expect(canTurnRound(big, state, quay), `heading ${turn}`).toBe(true);
     }
   });
+  it('lets it sail away under sail and after its anchor is up too, and never into the quay', () => {
+    const quay = chart(Array.from({ length: 60 }, (_, y) => (y < 20 ? '#' : '.').repeat(60))), depth = (state: Sailing) => state.y - 20 * TILE_SIZE_FIXED;
+    for (let turn = 0; turn < 16; turn += 1) for (const gap of [30, 33, 37]) for (const anchored of [false, true]) {
+      const parked = startSailing(sloop, { x: 30 * TILE_SIZE_FIXED, y: 20 * TILE_SIZE_FIXED + gap * 16, heading: turn * HEADING_TURN / 16 }), note = `heading ${turn}, ${gap} pixels, ${anchored ? 'at anchor' : 'under sail'}`;
+      let state = parked;
+      if (anchored) {
+        // The anchor holds, also while the ship swings.
+        state = run(lowerAnchor(state, sloop), 300, sloop, quay); expect(state.anchor, note).toBe('down'); expect(pixels(parked, state), note).toBeLessThan(8);
+        state = run(raiseAnchor(state, sloop), 600, sloop, quay); expect(state.anchor, note).toBe('up');
+      }
+      const dry = (now: Sailing) => { expect(depth(now), note).toBeGreaterThan(sloop.radius); };
+      // Ahead under sail, then with the pole astern and round, as anybody would.
+      state = run(orderSteer(orderThrottle(state, sloop, full(sloop)), 1), 240, sloop, quay, side, dry);
+      for (let tries = 0; tries < 6 && !canTurnRound(sloop, state, quay); tries += 1) {
+        state = run(leaveHelm(state, sloop), 120, sloop, quay, side, dry);
+        state = run(orderSteer(orderPole(state, sloop, tries % 2 === 0 ? -1 : 1), (tries % 3 - 1) as Helm), 240, sloop, quay, side, dry);
+      }
+      expect(canTurnRound(sloop, state, quay), note).toBe(true);
+    }
+  });
   /** Small harbours full of rocks. */
   const random = (seed: number) => () => { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ (seed >>> 12)) >>> 0) / 2 ** 32; };
   const rocky = (next: () => number): CollisionMap => {

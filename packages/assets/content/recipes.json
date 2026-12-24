@@ -3978,7 +3978,7 @@
       ],
       [
         "item:linen_cloth",
-        "item:ink",
+        "item:coal",
         "item:linen_cloth"
       ],
       [
@@ -4177,7 +4177,7 @@
       [
         "item:plank",
         "item:linen_cloth",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -4210,7 +4210,7 @@
       [
         "item:plank",
         "item:linen_cloth",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -4243,7 +4243,7 @@
       [
         "item:plank",
         "item:linen_cloth",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -4276,7 +4276,7 @@
       [
         "item:plank",
         "item:linen_cloth",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -5185,7 +5185,7 @@
       [
         "item:parchment",
         "item:candle",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",

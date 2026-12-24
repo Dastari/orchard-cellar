@@ -45,6 +45,17 @@ describe('what grows wild gives way to a stroke', () => {
     expect(document.objects).toHaveLength(1);
   });
 
+  it('takes plants that the island grows by itself out of the way too, and one undo has them back', () => {
+    const grown = [{ id: 11, kind: 'nature_flower', ...p(20, 12) }, { id: 12, kind: 'nature_lily_pad', ...p(20, 13) }, { id: 13, kind: 'nature_grass', ...p(30, 14) }, { id: 14, kind: 'nature_grass', ...p(21, 12) }];
+    const before = { ...field(), generatedSuppressions: ['decoration:14', 'resource-3'] }, river = new TerrainStroke(before, RIVER); river.add(box(19, 8, 3, 8));
+    const wet = clearWildGrowth(river.finish(), { before, ...river.closed(), rows: [], grown });
+    // The flower drowns, the lily does not, and what was gone before is not counted again.
+    expect(wet.cleared).toBe(1); expect(wet.document.generatedSuppressions).toEqual(['decoration-11', 'decoration:14', 'resource-3']);
+    expect(before.generatedSuppressions).toEqual(['decoration:14', 'resource-3']);
+    const land = new TerrainStroke(wet.document, { kind: 'ground', biome: 'meadow' }); land.add(box(19, 8, 3, 8));
+    expect(clearWildGrowth(land.finish(), { before: wet.document, ...land.closed(), rows: [], grown }).document.generatedSuppressions).toContain('decoration-12');
+  });
+
   it('keeps water plants in the water and takes them when it is filled in', () => {
     const lake = new TerrainStroke(withThings([['nature_cf_lily_pad_09', 20, 12]]), RIVER); lake.add(box(16, 8, 9, 9)); const wet = lake.finish();
     expect(clearWildGrowth(wet, { before: wet, ...lake.closed(), rows: [] }).document.objects).toHaveLength(1);
