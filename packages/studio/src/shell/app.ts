@@ -236,7 +236,12 @@ export class StudioShellApp {
     // Portrait phones (320×568, 390×844) have enough vertical space for the inspector's
     // own schema-form scroll area without wrapping it in a second outer scroll container.
     const shortInspector = height < 420;
-    const route = this.controller.activeRoute(), key = JSON.stringify([route.path,route.access,this.controller.session.snapshot().role,this.controller.session.snapshot().phase,this.controller.session.snapshot().mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),this.controller.session.snapshot().error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
+    const session = this.controller.session.snapshot();
+    const route = this.controller.activeRoute();
+    if (route.path !== this.#layoutRoute && (session.environment === 'sandbox' || session.phase === 'connected')) {
+      this.restoreLayoutSession(route.path);
+    }
+    const key = JSON.stringify([route.path,route.access,session.role,session.phase,session.mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),session.error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
     const layout = JSON.stringify([short, shortInspector, compact]);
     // Keep the native editor and its selection alive while a phone keyboard
     // or rotation changes breakpoints. Route and session changes still win.
