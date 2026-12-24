@@ -60,7 +60,8 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
   if (motion.climbing && wardrobe?.sheets.get('base')?.groups.has(`climb_${face}`)) return { group: `climb_${face}`, index: frame % 6 };
   const low = motion.low && !jump ? lowStride(face, moving, frame) : undefined;
   const stride = jump ? jumpStride(face, action.frame) : low ?? (moving ? { group: `walk_${face}`, index: frame % 6, bob: strideBob(frame) } : undefined);
-  const arms = (name: string, index = 0): FigurePose => ({ group: `idle_${name}_${face}`, index, ...(stride ? { stride } : {}) });
+  // The arms of somebody who walks low stay above the knee, and what they hold off the ground.
+  const arms = (name: string, index = 0): FigurePose => ({ group: `${low ? 'low' : 'idle'}_${name}_${face}`, index, ...(stride ? { stride } : {}) });
   if (cast) return arms('cast', cast.gesture === 'call' ? 2 : cast.released ? 1 : 0);
   // The first moment of a use, when the thing comes off the back.
   if (action && !jump && hold === 'reach' && carry?.rest === 'back') return arms('reach');
@@ -74,8 +75,7 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
     return { group: `${action.kind}_${face}`, index: action.frame };
   }
   const flame = Math.max(0, Math.floor(motion.flame ?? frame)) % 6;
-  // Who walks low lifts the lantern, so that it does not drag on the ground.
-  if (hand && (carry === undefined || carry.rest === 'hand')) return arms(low && hand === 'light' ? 'light_low' : hand, carry === undefined ? 0 : flame);
+  if (hand && (carry === undefined || carry.rest === 'hand')) return arms(hand, carry === undefined ? 0 : flame);
   if (hand && hold === 'ready') return arms(hand);
   if (carry?.rest === 'back' && hold === 'reach') return arms('reach');
   if (low) return { group: low.group, index: low.index };
