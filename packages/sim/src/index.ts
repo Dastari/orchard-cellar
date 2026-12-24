@@ -146,6 +146,7 @@ export {
   type NpcContentReference,
 } from './content/npc-runtime.js';
 export * from './combat-regions.js';
+export * from './map-regions.js';
 export * from './hearth-archipelago.js';
 export * from './landmark-ground-walkable.js';
 
