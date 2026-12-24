@@ -123,8 +123,8 @@ import { enqueueGameplayResources, resourceListSelector } from './gameplay-paint
 import { enqueueGameplayProjectiles } from './gameplay-painter-projectiles.js';
 import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
-import { SceneStage } from './scene-stage.js';
-import { drawOwnGlints, enqueueOwnShown, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
+import { SAY_NOTHING, SceneStage } from './scene-stage.js';
+import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import type { PendingBowProjectile, RuntimeSurvivalDecoration, RenderWorldResource } from './gameplay-painter-inputs.js';
 import { gameplayProtocolLighting } from './gameplay-protocol-lighting.js';
@@ -1036,13 +1036,19 @@ travel.stage.sound = (name, x, y) => {
 const sceneStage = new SceneStage({
   shift: (what, row) => travel.stage.shift({ ...what, draw: (context, x, y, scale) => { drawWorldResident(context, ownFigure(row), x, y + SOLES, row.facing as Direction, false, 0, 0, 0, scale); } }),
   sound: name => { void audio.playSfx(name).catch(() => undefined); },
-  unhurried: readUnhurriedAnswers, takeTime: step => { network.takeTimeInScene(step).catch(() => undefined); }, look: () => { network.lookAtScene().catch(() => undefined); },
+  unhurried: readUnhurriedAnswers, silence: step => { network.answerScene(step, '').catch(() => undefined); }, takeTime: step => { network.takeTimeInScene(step).catch(() => undefined); }, look: () => { network.lookAtScene().catch(() => undefined); },
+  ready: looks => art !== null && ownArtReady(looks, latestSnapshot.content, art, objectPresentations),
 });
-/** An answer, or '' for silence. That the time was up a moment before is no fault. */
+/** The window of a question stays, and points at the answer that says nothing. */
+function closeSceneQuestion(): boolean {
+  if (latestSnapshot.activeDialogue !== null || sceneStage.question() === null) return false;
+  sceneStage.close(); npcInteractionUi.pointAt(SAY_NOTHING); return true;
+}
+/** An answer, or to say nothing. That the time was up a moment before is no fault. */
 function answerSceneQuestion(answer: string): boolean {
   const question = latestSnapshot.activeDialogue === null ? sceneStage.question() : null;
   if (question === null) return false;
-  network.answerScene(question.step, answer).catch((error: unknown) => { if (!String(error).includes('scene_question_over')) setFailureToast(error); });
+  network.answerScene(question.step, answer === SAY_NOTHING ? '' : answer).catch((error: unknown) => { if (!String(error).includes('scene_question_over')) setFailureToast(error); });
   return true;
 }
 /** The light a traveller goes through. Deep, not white: at night a pale screen would blind. */
@@ -1583,7 +1589,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   fulfillVillageOrder:offer=>network.fulfillVillageOrder(offer.id,offer.revision,offer.contentHash,offer.totalBronze),
   chooseDialogueOption: (choiceId) => { if (!answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), 'Dialogue updated'); },
   sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
-  closeDialogue: () => { if (!answerSceneQuestion('')) void network.closeNpcDialogue().catch(() => undefined); },
+  closeDialogue: () => { if (!closeSceneQuestion()) void network.closeNpcDialogue().catch(() => undefined); },
   buy: (lines) => showReportedResult(network.buyMerchantCart(lines), 'Purchase complete'),
   sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
