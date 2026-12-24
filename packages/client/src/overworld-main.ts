@@ -105,7 +105,7 @@ import {activeHearthLobbyDefinition,cellarLadderApproachClear,cellarLadderPortal
   hearthLobbyPortalApproachClear,
   runtimeHearthLobbyDefinition,runtimeSpaceDefinition} from '@orchard/sim';
 import {bindAuthoredNpcArt} from '@orchard/engine/authored-npc-art';
-import {runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
+import {hearthFerryApproachClear,hearthFerryStandPoint,runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
 import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
@@ -4750,8 +4750,8 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       const installed=topsideMapRecords(snapshot)?.combatRegions
         ?.some(region=>region.id===destination.availabilityRegion)===true;
       if(destination.home&&!installed)continue;
-      const dock=destination.id,point=tileInteractionPoint(destination.threshold.tileX,destination.threshold.tileY);
-      if((point.x-predicted.position.x)**2+(point.y-predicted.position.y)**2<=(2*TILE_SIZE_FIXED)**2)
+      const dock=destination.id,point=hearthFerryStandPoint(destination.threshold.tileX,destination.threshold.tileY);
+      if(hearthFerryApproachClear(predicted.position,destination,worldCollision))
         candidates.push({kind:'ferry',dock,...point,stableId:`ferry:${dock}`});
     }
   }
