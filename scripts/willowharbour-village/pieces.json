@@ -955,6 +955,25 @@
   },
   "from": "drawn for the village"
  },
+ "tile_village_soot": {
+  "size": [
+   16,
+   16
+  ],
+  "footprint": [
+   1,
+   1
+  ],
+  "facing": null,
+  "note": "Before a forge or a kiln: the earth of the yard, dark with soot. blob = lying in grass, over = laid over another paving (nothing outside), full = more tiles for mask 255, sill = its border on the tile of a neighbouring paving.",
+  "groups": {
+   "blob": 47,
+   "over": 47,
+   "full": 7,
+   "sill": 20
+  },
+  "from": "drawn for the village"
+ },
  "tile_village_trail": {
   "size": [
    16,

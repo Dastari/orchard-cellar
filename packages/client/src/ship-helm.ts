@@ -59,6 +59,8 @@ export class ShipHelm {
   constructor(private readonly send: SendHelm) {}
 
   get state(): Sailing | null { return this.manned ? this.prediction.state : null; }
+  /** The ship this player is on, while it goes by this helm. */
+  get boat(): bigint | null { return this.boatId; }
   get ship(): Ship | null { return this.sea?.ship ?? null; }
 
   /** A key that went down, for one that is let go again before the next step looks. */

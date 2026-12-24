@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { patch as patches } from './wood/woodgolden.mjs';
 import { woodSquare, type WoodPicture, type WoodSet } from './wood/woodsquare.mjs';
-import { packSquare, paintWoodRoof, paintWoodSquare, readWoodSet, WOOD_REACH, WOOD_WAY, woodSquareKey, type PaintedWood, type WoodSheet, type WoodSquareInput } from './index.js';
+import { packSquare, paintWoodRoof, paintWoodSquare, readWoodSet, WOOD_REACH, WOOD_WAY, woodSquareKey, type PaintedWood, type WoodSheet, type WoodSquareInput } from './wood.js';
 
 const file = (name: string): URL => new URL(`./wood/data/${name}`, import.meta.url);
 const sets: Record<string, WoodSet> = {};
@@ -27,6 +27,18 @@ describe('forest painter', () => {
       for (const [, from] of text.matchAll(/from '([^']+)'/g)) open.push(new URL(from!, next).href);
     }
     expect(seen.size).toBeGreaterThan(5);
+  });
+
+  it('is not loaded by whoever paints ground and cliffs only', () => {
+    const seen = new Set<string>(), open = [new URL('./index.ts', import.meta.url).href];
+    while (open.length > 0) {
+      const next = open.pop()!;
+      if (seen.has(next)) continue;
+      seen.add(next);
+      for (const [, from] of readFileSync(new URL(next), 'utf8').matchAll(/from '(\.[^']+)'/g)) open.push(new URL(from!.replace(/\.js$/, '.ts'), next).href);
+    }
+    expect(seen.size).toBeGreaterThan(10);
+    expect([...seen].filter(name => /\/wood/.test(name))).toEqual([]);
   });
 
   it('reads far enough: the rest of the map changes nothing', () => {
