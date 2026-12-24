@@ -132,7 +132,7 @@ describe('the ground floor of the mage tower', () => {
 });
 
 describe("the Farmers' Union hall", () => {
-  const UNION_HALL = 65_500;
+  const UNION_HALL = 65_506;
   const registry = bootstrapContentRegistry();
   const space = registry.spaces.get('space:farmers_union_hall')!;
   const plan = roomPlanForSpace(registry, UNION_HALL)!.plan;
