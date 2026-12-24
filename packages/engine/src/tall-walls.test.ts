@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, expandStairRun, runtimeTilesetResolver, SURVIVAL_BIOMES, type TerrainTransition } from '@orchard/sim';
+import { bootstrapContentRegistry, expandStairRun, PLAYER_HITBOX_FOOT_OFFSET, runtimeTilesetResolver, SURVIVAL_BIOMES, type TerrainTransition } from '@orchard/sim';
 import type { TerrainPicture, TerrainPicturePiece } from '@orchard/sim/terrain-pictures';
 import type { GroundChunkCache } from './ground-cache.js';
 import type { OverworldArt } from './overworld-art.js';
 import { enqueueRaisedTerrainDepth, raisedTerrainSurfaceRuns } from './raised-terrain-depth.js';
 import { sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
-import { terrainElevationAt, terrainLyingMapY, terrainProjectedDepthAtFoot } from './terrain-sampling.js';
+import { terrainContactWorldYForPlayer, terrainElevationAt, terrainElevationAtWorldFoot, terrainLyingMapY, terrainProjectedDepthAtFoot, terrainStandingMapY } from './terrain-sampling.js';
 import * as pictures from './ground-pictures.js';
 import { climbsStill, playerJumpPose } from './player-jump.js';
 
@@ -83,6 +83,21 @@ describe('people, trees and sheer walls', () => {
     for (let map = 0; map < 100; map += 1) {
       const cells = Array.from({ length: 64 }, () => random() < 0.4 ? 0 : Math.floor(random() * 9));
       expect(wrongPlaces(terrainOf((x, y) => cells[(y >> 2) * 8 + (x >> 2)]!)), `map ${map}`).toEqual([]);
+    }
+  });
+
+  it('covers whoever presses against the back of a hill, though their foot line lies on its first row', () => {
+    for (const level of HEIGHTS) {
+      const terrain = terrainOf((x, y) => x >= 6 && x < 18 && y >= 12 && y < 22 ? level : 0), ground = queued(terrain);
+      // The last pixels before the hill, in its middle and right beside its corner.
+      for (const x of [12 * 16, 6 * 16 - 3]) for (let foot = 12 * 16 - 2; foot <= 12 * 16 + PLAYER_HITBOX_FOOT_OFFSET / 16; foot += 1) {
+        const contact = terrainContactWorldYForPlayer(foot), me: WorldDepthItem = { footY: foot, mapY: terrainStandingMapY(terrain, x, foot, contact), elevationLayer: 0, depthPhase: 'entity', tie: 'me', draw: () => undefined };
+        const order = sortWorldDepthItems([...ground, me]), at = order.indexOf(me);
+        expect(terrainElevationAtWorldFoot(terrain, x, contact)).toBe(0);
+        expect(order.slice(0, at).filter(item => (rockOf(item)?.level ?? 0) > 0), `level ${level}, foot ${foot}`).toEqual([]);
+      }
+      // On flat ground and on top nothing changes.
+      expect(terrainStandingMapY(terrain, 40, 12 * 16 + 3, 12 * 16 - 3)).toBe(12 * 16 + 3); expect(terrainStandingMapY(terrain, 12 * 16, 15 * 16 + 3, 15 * 16 - 3)).toBe(15 * 16 + 3);
     }
   });
 
