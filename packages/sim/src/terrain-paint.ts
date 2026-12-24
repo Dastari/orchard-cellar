@@ -1,4 +1,5 @@
 import type { MapBiomeId } from './biomes.js';
+import { applyLandBelt, applyLandPaint, landIsPainted, LAND_BELT_AROUND, LAND_BELT_REACH, type LandPaint } from './land-paint.js';
 import { canonicalCellParts, cellPartContourLevel, upsertCellPart, type CellPart } from './map-cell-parts.js';
 import {
   canonicalCell, mapCellKey, resolvedMapCellAt, type MapCellOverride, type MapFeatureKind, type MapSurfaceKind,
@@ -26,6 +27,7 @@ export type TerrainPaint =
   | { readonly kind: 'ground'; readonly biome: MapBiomeId; readonly surface: MapSurfaceKind; readonly surfaceFamily?: TerrainSurfaceFamilyId }
   | { readonly kind: 'water'; readonly biome: 'freshwater' | 'water' }
   | { readonly kind: 'path'; readonly family: string }
+  | LandPaint
   | { readonly kind: 'height'; readonly change: number; readonly cliffFamily?: string }
   | { readonly kind: 'level'; readonly elevation: number; readonly cliffFamily?: string };
 
@@ -57,6 +59,7 @@ const REACH = 2, REACH_DOWN = REACH + FALL_ROWS * FALL_LEVELS;
 /** Room the survey needs around the tiles it is asked about to see a whole ledge, bank or waterfall. */
 const SURVEY_ROOM = 2;
 
+const clamp = (value: number, size: number) => Math.max(0, Math.min(size - 1, value));
 const wetSurface = (cell: Cell): boolean => cell.surface === 'water' || cell.feature === 'river';
 /** Water itself, not the grass bank that is drawn with it. */
 const freshWater = (cell: Cell): boolean => wetSurface(cell) && (cell.biome === 'freshwater' || cell.biome === 'waterfall');
@@ -67,7 +70,7 @@ const plainGrass = (cell: Cell): boolean => (cell.surface === 'grass' || cell.su
 /** Water with its bank, on a map that has them written. */
 const riverbed = (cell: Cell): boolean => freshWater(cell) || plainGrass(cell) && cell.biome === 'freshwater';
 
-function applyPaint(cell: Cell, paint: TerrainPaint): Cell {
+function applyPaint(cell: Cell, paint: Exclude<TerrainPaint, LandPaint>): Cell {
   if (paint.kind === 'height' || paint.kind === 'level') {
     const elevation = Math.max(-TERRAIN_ELEVATION_LIMIT, Math.min(TERRAIN_ELEVATION_LIMIT, paint.kind === 'level' ? paint.elevation : cell.elevation + paint.change));
     if (elevation === cell.elevation) return cell;
@@ -133,15 +136,18 @@ export class TerrainStroke {
       if (!Number.isInteger(tileX) || !Number.isInteger(tileY) || !this.#inside(tileX, tileY)) continue;
       const index = this.#at(tileX, tileY);
       if (this.#painted.has(index)) continue;
-      if (this.paint.kind !== 'ground' && this.paint.kind !== 'path' && this.#stairs.has(mapCellKey(tileX, tileY))) { this.#held.add(index); continue; }
-      this.#painted.set(index, applyPaint(this.#baseAt(tileX, tileY), this.paint)); fresh.push(index);
+      if (this.paint.kind !== 'ground' && this.paint.kind !== 'path' && this.paint.kind !== 'land' && this.#stairs.has(mapCellKey(tileX, tileY))) { this.#held.add(index); continue; }
+      const base = this.#baseAt(tileX, tileY);
+      this.#painted.set(index, this.paint.kind === 'land' ? applyLandPaint(base, this.paint, this.#carriesWall(tileX, tileY)) : applyPaint(base, this.paint)); fresh.push(index);
     }
     if (fresh.length === 0) return { changed: [] };
     const near = new Set<number>();
     for (const index of fresh) {
       const { tileX, tileY } = this.#point(index);
-      for (let y = Math.max(0, tileY - REACH); y <= Math.min(this.#height - 1, tileY + REACH_DOWN); y += 1) {
-        for (let x = Math.max(0, tileX - REACH); x <= Math.min(this.#width - 1, tileX + REACH); x += 1) near.add(this.#at(x, y));
+      // A land changes no height and no shape of water, but its belt reaches further.
+      const reach = this.paint.kind === 'land' ? LAND_BELT_REACH : REACH, down = this.paint.kind === 'land' ? LAND_BELT_REACH : REACH_DOWN;
+      for (let y = Math.max(0, tileY - reach); y <= Math.min(this.#height - 1, tileY + down); y += 1) {
+        for (let x = Math.max(0, tileX - reach); x <= Math.min(this.#width - 1, tileX + reach); x += 1) near.add(this.#at(x, y));
       }
     }
     const changed: MapPoint[] = [];
@@ -155,15 +161,15 @@ export class TerrainStroke {
     return { changed };
   }
 
-  /** The tile as the stroke leaves it. */
-  cellAt(tileX: number, tileY: number): Readonly<Cell> { return this.#result.get(this.#at(tileX, tileY)) ?? this.#baseAt(tileX, tileY); }
+  /** The tile as the stroke leaves it. The map goes on past its edge as it ends. */
+  cellAt(tileX: number, tileY: number): Readonly<Cell> { if (!this.#inside(tileX, tileY)) return this.cellAt(clamp(tileX, this.#width), clamp(tileY, this.#height)); return this.#result.get(this.#at(tileX, tileY)) ?? this.#baseAt(tileX, tileY); }
   /** What the stroke writes: a whole cell for every tile it changes, and nothing for the others. */
   cells(): ReadonlyMap<string, MapDocumentV3CellOverride> { return new Map([...this.#result.keys()].map(index => { const point = this.#point(index); return [mapCellKey(point.tileX, point.tileY), this.override(point.tileX, point.tileY)!]; })); }
   override(tileX: number, tileY: number): MapDocumentV3CellOverride | undefined {
     const index = this.#at(tileX, tileY), cell = this.#result.get(index), key = mapCellKey(tileX, tileY), written = this.document.cells[key];
     if (cell === undefined) return written;
     // Painted ground is open again; a tile that was only lifted keeps what was closed by hand.
-    const repainted = this.#painted.has(index) && this.paint.kind !== 'height' && this.paint.kind !== 'level';
+    const repainted = this.#painted.has(index) && this.paint.kind !== 'land' && this.paint.kind !== 'height' && this.paint.kind !== 'level';
     const closed = repainted ? {} : { collision: written?.collision, collisionReason: written?.collisionReason };
     const override = cell.elevation === this.#baseAt(tileX, tileY).elevation ? { terrainOverride: written?.terrainOverride } : {};
     // `canonicalCell` leaves out what is undefined.
@@ -209,6 +215,8 @@ export class TerrainStroke {
   /** Tiles nothing can grow on any more: new water with its banks, sand and paving where grass was, and both sides of a new cliff
    * with the rocks below it. And the tiles that were water and are dry now. `clearWildGrowth` takes it from here. */
   closed(): { readonly closed: readonly MapPoint[]; readonly drained: readonly MapPoint[] } {
+    // Everything grows on in another land; its trees change with it.
+    if (this.paint.kind === 'land') return { closed: [], drained: [] };
     const closed = new Set<number>(), drained: MapPoint[] = [], steps = new Set<number>();
     const green = (cell: Cell) => plainGrass(cell) && cell.biome !== 'freshwater' || cell.biome === 'savanna' && !wetSurface(cell) && pavingFamilyOf(cell.parts) === null;
     for (const [index, cell] of this.#result) {
@@ -224,7 +232,6 @@ export class TerrainStroke {
       for (let up = 2; up <= FALL_ROWS * FALL_LEVELS; up += 1) { const above = height(tileX, tileY - up); if (above !== own) return above > own && up <= FALL_ROWS * (above - own); }
       return false;
     };
-    const clamp = (value: number, size: number) => Math.max(0, Math.min(size - 1, value));
     for (const index of steps) {
       const { tileX, tileY } = this.#point(index);
       if (rock(tileX, tileY, (x, y) => this.cellAt(clamp(x, this.#width), clamp(y, this.#height)).elevation) && !rock(tileX, tileY, (x, y) => this.#clampedBase(x, y).elevation)) closed.add(index);
@@ -236,6 +243,7 @@ export class TerrainStroke {
   #point(index: number): MapPoint { return { tileX: index % this.#width, tileY: Math.floor(index / this.#width) }; }
   #inside(tileX: number, tileY: number): boolean { return tileX >= 0 && tileY >= 0 && tileX < this.#width && tileY < this.#height; }
   #baseAt(tileX: number, tileY: number): Cell {
+    if (!this.#inside(tileX, tileY)) return this.#clampedBase(tileX, tileY);
     const index = this.#at(tileX, tileY), known = this.#base.get(index);
     if (known !== undefined) return known;
     const written = this.document.cells[mapCellKey(tileX, tileY)], { surface, feature, elevation } = resolvedMapCellAt(this.#terrain, tileX, tileY);
@@ -276,9 +284,20 @@ export class TerrainStroke {
     }
     return false;
   }
+  /** The tile as painted, with the belt between two lands on both sides of their border. */
+  #landed(tileX: number, tileY: number): Cell {
+    const cell = this.#paintedAt(tileX, tileY), paint = this.paint;
+    return paint.kind !== 'land' || this.#isPainted(tileX, tileY) || !LAND_BELT_AROUND.some(({ tileX: x, tileY: y }) => this.#isPainted(tileX + x, tileY + y)) ? cell : applyLandBelt(cell, paint);
+  }
+  /** Rock shows on it, or on a hollow beside it. */
+  #carriesWall(tileX: number, tileY: number): boolean {
+    const { elevation } = this.#baseAt(tileX, tileY); if (elevation > 0) return true;
+    for (let y = -1; y <= 1; y += 1) for (let x = -1; x <= 1; x += 1) if (this.#clampedBase(tileX + x, tileY + y).elevation !== elevation) return true;
+    return false;
+  }
   /** The tile with its surroundings taken into account. */
   #settled(tileX: number, tileY: number): Cell {
-    const cell = this.#paintedAt(tileX, tileY), wet = freshWater(cell);
+    const cell = this.#landed(tileX, tileY), wet = freshWater(cell);
     if (!wet && !plainGrass(cell)) return cell;
     const bank = !wet && this.#bank(tileX, tileY, cell);
     if (wet || bank) {
@@ -291,7 +310,7 @@ export class TerrainStroke {
       }
     }
     if (wet) return cell;
-    const sea = this.paint.kind === 'water' ? (x: number, y: number) => this.#isPainted(x, y) : this.paint.kind === 'ground' && this.#isPainted(tileX, tileY) ? () => true : null;
+    const sea = this.paint.kind === 'water' ? (x: number, y: number) => this.#isPainted(x, y) : (this.paint.kind === 'ground' || this.paint.kind === 'land' && this.paint.parts.ground !== undefined) && this.#isPainted(tileX, tileY) ? () => true : null;
     if (sea !== null && this.#around(tileX, tileY, COAST, (other, x, y) => other.elevation === cell.elevation && other.biome === 'water' && wetSurface(other) && sea(x, y))) return { ...cell, biome: 'beach', surface: 'sand', surfaceFamily: undefined };
     if (bank) return cell.biome === 'freshwater' ? cell : { ...cell, biome: 'freshwater', surface: 'grass' };
     // The river beside this bank is gone, so it is a meadow again, of the kind around it.
@@ -344,14 +363,18 @@ function wholeFalls(box: TerrainSurveyBox, width: number, height: number, falls:
   return { minX, minY, maxX, maxY };
 }
 
+/** What only the drawn tiles cannot show. A painter of lands gives every ground an edge of its own, down to a single tile. */
+const OF_TILES: ReadonlySet<TerrainFaultKind> = new Set(['ground_too_thin', 'ground_border_missing', 'ground_on_cliff_rim']);
+
 /** Every tile of the box that has a fault, by the rules of the terrain survey and one of painting itself. */
 function terrainPaintFaults(width: number, height: number, cellAt: (x: number, y: number) => Cell, document: Pick<MapDocumentV3, 'transitions'>, box: TerrainSurveyBox): Omit<TerrainPaintFault, 'before'>[] {
   const found: Omit<TerrainPaintFault, 'before'>[] = [];
   const inBox = (x: number, y: number) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
   const near = (document.transitions ?? []).filter(({ lowerTileX: x, lowerTileY: y }) => x >= box.minX - 8 && x <= box.maxX + 8 && y >= box.minY - 4 && y <= box.maxY + 4);
+  const ownEdges = (x: number, y: number) => { for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (landIsPainted(cellAt(x + dx, y + dy).parts)) return true; return false; };
   const survey = wholeFalls(box, width, height, (x, y) => cellAt(x, y).biome === 'waterfall');
   for (const { kind, detail, tiles } of surveyTerrain({ width, height, transitions: near, biomeAt: (x, y) => cellAt(x, y).biome, elevationAt: (x, y) => cellAt(x, y).elevation }, survey)) {
-    for (const [tileX, tileY] of tiles) if (inBox(tileX, tileY)) found.push({ kind, detail, tileX, tileY });
+    for (const [tileX, tileY] of tiles) if (inBox(tileX, tileY) && !(OF_TILES.has(kind) && ownEdges(tileX, tileY))) found.push({ kind, detail, tileX, tileY });
   }
   for (let y = Math.max(1, box.minY); y <= Math.min(height - 2, box.maxY); y += 1) for (let x = Math.max(1, box.minX); x <= Math.min(width - 2, box.maxX); x += 1) {
     const cell = cellAt(x, y);

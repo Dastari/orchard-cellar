@@ -44,3 +44,11 @@ export function paintWallSquare(input: WallSquareInput): PaintedWalls | null {
   if (painted.cells.length === 0) return null;
   return { key, version: WALL_VERSION, ...packSquare(painted.cells, painted.data) };
 }
+
+/** Dense forest: painted like a wall, from finished sheets of trees. */
+export {
+  paintWoodRoof, paintWoodSquare, WOOD_KINDS, WOOD_PAINTER_VERSION, WOOD_REACH, WOOD_WAY, woodSquareKey,
+  type PaintedWood, type WoodEdge, type WoodPiece, type WoodSquareInput,
+} from './wood.js';
+export { readWoodSet, type WoodSheet } from './wood-set.js';
+export type { WoodPicture, WoodSet } from './wood/woodsquare.mjs';

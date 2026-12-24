@@ -60,3 +60,10 @@ it('retains authored tree positions and harvest state through repeated generator
  expect(f.rows.has(2n)).toBe(true);
  expect(f.claims.has(2n)).toBe(true);
 });
+
+it('retains the kind a map gave a tree, with its harvest state',()=>{
+ const f=fixture({},[{id:'1',originTileX:401,originTileY:400,tileX:401,tileY:400,originKind:'tree_oak',kind:'tree_spruce'}]);
+ const tree={...f.rows.get(1n)!,kind:'tree_spruce',definitionId:'resource:tree_spruce',tileX:401,chunkX:25,chunkY:25};f.rows.set(1n,tree);
+ f.run();f.run();
+ expect(f.rows.get(1n)).toEqual(tree);
+});

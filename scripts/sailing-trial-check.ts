@@ -1,0 +1,220 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { tables } from '@orchard/world-bindings';
+import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
+import {
+  CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, bootstrapContentRegistry, cargoAddress, isWindDirectionMode, runtimeHearthFerryNetwork,
+  windVectorForMode, type CollisionMap, type Vec2Fixed,
+} from '@orchard/sim';
+import { DEFAULT_FREIGHT_PORTS } from '@orchard/sim/living/freight';
+import { keptOpen, sailingShip, shipClear } from '@orchard/sim/sailing';
+import { LatencyInjector } from '../packages/client/src/net/netcode.js';
+import { ShipHelm, helmRow, seaWeather } from '../packages/client/src/ship-helm.js';
+import { assembleChunkLiveIslandRuntime, composeChunkIslandCollision } from '../packages/world/src/content/chunk-authority-runtime.js';
+import { connectWorld, loadMaterialized, subscribeChunkInputs, withTimeout, type WorldConnection } from './chunk-authority-live-rows.js';
+import { publishFixtureMap } from './chunk-fixture-publication.js';
+import { planSloopRouteToPort, simplifySloopWaypoints, tileCenterFixed, tileOfFixed } from './freight-voyage-helpers.js';
+import { TrialPilot } from './sailing-trial-pilot.js';
+
+/**
+ * Two players sail their sloops in a real world at the same time, with the same helm the game client uses: one over a good line, one over a slow and
+ * uneven one that breaks at full sail. Run with WORLD_CHECK=sailing-trial scripts/freight-voyage-run.sh <live-map.json>.
+ */
+const port = Number(process.argv[2]), mapPath = process.argv[3]!;
+assert(Number.isInteger(port) && port > 3000 && port <= 65535, 'Expected valid loopback port');
+const target = { host: `http://127.0.0.1:${port}`, database: `orchard-freight-voyage-${port}` };
+const registry = bootstrapContentRegistry(), ship = sailingShip('orchard_sloop')!, keepOpen = keptOpen(runtimeHearthFerryNetwork(registry), TOPSIDE_SPACE_ID);
+const QUAY = DEFAULT_FREIGHT_PORTS['orchard:quay']!, START = [[222, 401], [223, 403], [221, 403]] as const;
+const round = (value: number) => Math.round(value * 10) / 10;
+
+async function until(label: string, check: () => boolean, timeoutMs = 60_000): Promise<void> {
+  for (const end = Date.now() + timeoutMs; !check(); await sleep(40)) if (Date.now() > end) throw Error(`Timeout waiting for ${label}`);
+}
+
+class Sailor {
+  world!: WorldConnection; boatId = 0n; row: ShipHelmTableRow | null = null; helm!: ShipHelm; pilot: TrialPilot | null = null;
+  readonly corrections: number[] = []; sent = 0; steps = 0; refused = '';
+  private pulse?: NodeJS.Timeout; private clock?: NodeJS.Timeout; private latency!: LatencyInjector;
+  constructor(readonly index: number, readonly name: string, private readonly lagMs: number, private readonly jitterMs: number) {}
+  get db() { return this.world.connection.db; }
+  get reducers() { return this.world.connection.reducers; }
+  get boat() { return this.db.worldNpc.id.find(this.boatId); }
+  get place() { return this.db.playerPosition.identity.find(this.world.identity)!; }
+  get hold() { return [...this.db.ownShipHolds.iter()].find(row => row.boatId === this.boatId); }
+  get cargo() { return JSON.stringify([...this.hold?.cells ?? []].sort((a, b) => a.index - b.index).map(({ index, itemKind, quantity, durability, lit }) => [index, itemKind, quantity, durability, lit])); }
+
+  async join(): Promise<void> {
+    const { token } = JSON.parse(readFileSync(`identity-${this.index}.json`, 'utf8')) as { token: string };
+    const world = this.world = await connectWorld(target, token, 60_000), { connection } = world;
+    this.latency = new LatencyInjector(this.lagMs, this.jitterMs); this.row = null;
+    this.helm = new ShipHelm((boatId, sequence, order) => {
+      this.sent += 1;
+      void this.latency.outgoing(() => connection.reducers.steerShip({ boatId, sequence, ...order })).catch(error => { if (connection.isActive) this.refused = String(error); });
+    });
+    await connection.reducers.acknowledgeInventoryProtocol({ version: CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION });
+    this.pulse = setInterval(() => { void connection.reducers.heartbeat({ active: true }).catch(() => undefined); }, 5_000);
+    const hear = (row: ShipHelmTableRow) => this.latency.incoming(() => { if (row.boatId === this.boatId) this.row = row; });
+    connection.db.shipHelm.onInsert((_, row) => hear(row));
+    connection.db.shipHelm.onUpdate((_, _old, row) => hear(row));
+    await withTimeout(`sailing_subscription_${this.index}`, new Promise<void>((resolve, reject) => {
+      connection.subscriptionBuilder().onApplied(() => resolve()).onError(() => reject(Error('subscription failed'))).subscribe([
+        tables.worldNpc.where(row => row.kind.eq('orchard_sloop')), tables.shipHelm, tables.playerPosition, tables.ownPlayerContainerCells, tables.ownShipHolds,
+        tables.worldClock, tables.worldWind, tables.contentHead, tables.ownAdminMutationPreviews,
+      ]);
+    }), 60_000);
+  }
+  leave(): void { this.ashore(); clearInterval(this.pulse); this.world.connection.disconnect(); }
+  /** The loop of the game client: sixty steps a second. */
+  aboard(water: CollisionMap): void {
+    const began = performance.now(); let done = 0;
+    this.clock = setInterval(() => {
+      for (const due = Math.floor((performance.now() - began) * .06); done < due; done += 1) {
+        const { row, helm } = this, mode = this.db.worldWind.id.find(0)?.direction ?? 'auto', state = helm.state;
+        const wind = windVectorForMode(isWindDirectionMode(mode) ? mode : 'auto', this.db.worldClock.id.find(0)?.authorityTick ?? 0n);
+        const result = helm.update({
+          boatId: this.boatId, kind: 'orchard_sloop', row: row === null ? null : helmRow(row), mine: row?.pilot?.toHexString() === this.world.identityHex,
+          direction: state === null || this.pilot === null ? 'idle' : this.pilot.hold(helm, state, ship), water, keepOpen, weather: seaWeather(wind, { legs: 0, trim: 0 }),
+        });
+        this.steps += 1;
+        if (result?.corrected != null) this.corrections.push(Math.hypot(result.corrected.to.x - result.corrected.from.x, result.corrected.to.y - result.corrected.from.y) / 16);
+        if (helm.state !== null && !shipClear(ship, helm.state, water)) this.refused = 'the predicted hull is in the land';
+      }
+    }, 8);
+  }
+  ashore(): void { clearInterval(this.clock); }
+  summary() {
+    const sorted = [...this.corrections].sort((a, b) => a - b), at = (part: number) => round(sorted[Math.floor((sorted.length - 1) * part)] ?? 0);
+    return { reports: 'corrected ' + sorted.length, half: at(.5), most95: at(.95), most: at(1), sent: this.sent, seconds: round(this.steps / 60), backedOff: this.pilot?.backed };
+  }
+}
+const owner = new Sailor(0, 'good line', 8, 4), guest = new Sailor(1, 'slow line', 125, 50);
+
+let serial = 0;
+type Slot = { area: string; index: number; itemKind: string; quantity: number };
+async function admin(who: Sailor, change: Slot | { spaceId: number; tileX: number; tileY: number }): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    const clientMutationId = `sailing-trial-${Date.now()}-${serial++}`;
+    const apply = async (preview?: { baseVersion: string; fingerprint: string }) => {
+      const common = { clientMutationId, reason: 'Sailing trial setup', dryRun: preview === undefined, previewFingerprint: preview?.fingerprint, identity: who.world.identity };
+      if (!('area' in change)) return owner.reducers.adminTeleportPlayer({ ...common, ...change, expectedBaseVersion: preview?.baseVersion ?? '' });
+      const { area, index, itemKind, quantity } = change;
+      const version = async () => (JSON.parse(await owner.world.connection.procedures.adminPlayerInventory({ identity: who.world.identityHex })) as { version: string }).version;
+      return owner.reducers.adminSetSlot({ ...common, area, index, stack: { itemKind, quantity, durability: undefined }, expectedBaseVersion: preview?.baseVersion ?? await version() });
+    };
+    try {
+      await apply();
+      const find = () => [...owner.db.ownAdminMutationPreviews.iter()].find(row => row.clientMutationId === clientMutationId);
+      await until('admin preview', () => find() !== undefined);
+      return void await apply(find()!);
+    } catch (error) { if (attempt >= 60 || !/admin_world_revision_conflict|admin_preview_stale|admin_version_conflict/.test(String(error))) throw error; }
+  }
+}
+const topside = (tileX: number, tileY: number) => ({ spaceId: TOPSIDE_SPACE_ID, tileX, tileY });
+
+async function launch(who: Sailor): Promise<void> {
+  await admin(who, { area: 'hotbar', index: 0, itemKind: 'orchard_sloop', quantity: 1 });
+  await admin(who, topside(219, 401));
+  await who.reducers.selectHotbar({ slot: 0 });
+  const before = new Set([...who.db.worldNpc.iter()].map(({ id }) => id));
+  let refusal: unknown;
+  for (const [tileX, tileY] of START) {
+    try { await who.reducers.useSelected({ verb: 'place', targetKind: '', entityId: 0n, tileX, tileY, actionId: '', quantity: 0, phase: '', aimX: 0, aimY: 0, chargeMs: 0, equipmentIndex: 0 }); refusal = undefined; break; }
+    catch (error) { refusal = error; }
+  }
+  if (refusal !== undefined) throw refusal;
+  await until('the launched sloop', () => [...who.db.worldNpc.iter()].some(({ id }) => !before.has(id)));
+  who.boatId = [...who.db.worldNpc.iter()].find(({ id }) => !before.has(id))!.id;
+  await who.reducers.interactHorse({ horseId: who.boatId });
+  await until('the boarded sloop', () => who.boat?.rider?.toHexString() === who.world.identityHex && who.hold !== undefined);
+}
+const wayTo = (water: CollisionMap, from: Vec2Fixed, end: Vec2Fixed) => {
+  // The ship lies free, but the middle of its tile need not be: then the way begins on the next one.
+  const { tileX, tileY } = tileOfFixed(from), near = [[0, 0], [1, 0], [0, -1], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, -1], [-1, 1], [2, 0], [0, -2], [0, 2], [-2, 0]] as const;
+  for (const [x, y] of near) { const tiles = planSloopRouteToPort(water, { tileX: tileX + x, tileY: tileY + y }, QUAY); if (tiles !== null) return [...simplifySloopWaypoints(water, tiles, 40).slice(1), end]; }
+  throw Error('Expected a way over water');
+};
+
+async function run(): Promise<void> {
+  await owner.join(); await guest.join();
+  await subscribeChunkInputs(owner.world);
+  await publishFixtureMap(owner.world, readFileSync(mapPath, 'utf8').trim(), 0, `${process.cwd()}/fixture`);
+  await owner.reducers.setChunkAuthority({ mode: 'on' });
+  const made = await loadMaterialized(`${process.cwd()}/fixture/chunks`), blobs = new Map(made.blobs.map(({ contentHash, bytes }) => [contentHash, bytes]));
+  const island = assembleChunkLiveIslandRuntime(made.manifest, hash => blobs.get(hash), registry);
+  assert(island.complete);
+  const water = composeChunkIslandCollision(island, 'water');
+
+  // --- A full hold, and the guest takes the helm -----------------------------------------------------------------------------
+  await launch(guest);
+  const capacity = guest.hold!.capacity;
+  for (let index = 0; index < capacity; index += 1) {
+    await admin(guest, { area: 'backpack', index: 1, itemKind: index % 2 === 0 ? 'plank' : 'apple', quantity: index + 1 });
+    await guest.reducers.moveInventoryItem({ fromContainer: 'backpack', fromIndex: 1, toContainer: cargoAddress(guest.hold!.id), toIndex: index, quantity: index + 1 });
+  }
+  await until('a full hold', () => guest.hold?.cells.length === capacity);
+  const cargo = guest.cargo;
+  console.log(`PASS the sloop lies at the quay with all ${capacity} places of its hold full`);
+  assert.equal([...owner.db.shipHelm.iter()].length, 0, 'A boat that nobody steers the new way must have no row');
+  guest.aboard(water);
+  await until('the helm', () => guest.helm.state !== null, 10_000);
+  guest.pilot = new TrialPilot(wayTo(water, guest.place, tileCenterFixed(445, 291)));
+  await until('full sail', () => (guest.row?.speed ?? 0) > ship.topSpeed / 2, 30_000);
+  await assert.rejects(guest.reducers.interactHorse({ horseId: guest.boatId }), /ship_under_way/);
+  console.log('PASS the ship sails, and nobody steps off while it does');
+
+  // --- The owner follows, and the guest's line breaks at full sail -------------------------------------------------------------
+  await launch(owner);
+  owner.aboard(water);
+  await until('the second helm', () => owner.helm.state !== null, 10_000);
+  owner.pilot = new TrialPilot(wayTo(water, owner.place, tileCenterFixed(449, 291)));
+  await until('two ships under sail', () => (owner.row?.speed ?? 0) > ship.topSpeed / 2, 30_000);
+  await until('full sail before the break', () => (guest.row?.throttle ?? 0) === 2 && (guest.row?.speed ?? 0) > ship.topSpeed * .7, 40_000);
+  const seen = () => owner.db.shipHelm.boatId.find(guest.boatId)!, broke = seen(), brokeAt = performance.now();
+  console.log('Both under sail:', { guest: guest.summary(), owner: owner.summary() });
+  guest.leave();
+  await until('the sails to come down by themselves', () => seen().throttle === 0 && seen().speed === 0, 15_000);
+  const drifted = Math.hypot(seen().x - broke.x, seen().y - broke.y) / TILE_SIZE_FIXED, rest = { x: seen().x, y: seen().y };
+  console.log('PASS the line broke at full sail:', { stillAfterSeconds: round((performance.now() - brokeAt) / 1000), driftedTiles: round(drifted) });
+  await sleep(1_500);
+  assert.deepEqual({ x: seen().x, y: seen().y }, rest, 'A ship at rest must stay where it is');
+
+  await guest.join();
+  await until('the ship again', () => guest.boat !== undefined && guest.boat !== null && guest.hold !== undefined);
+  assert.equal(guest.boat!.rider?.toHexString(), guest.world.identityHex, 'Coming back must find the pilot aboard');
+  assert.deepEqual({ x: guest.place.x, y: guest.place.y }, rest);
+  assert.equal(guest.cargo, cargo, 'The hold must be as before');
+  guest.aboard(water);
+  guest.pilot = new TrialPilot(wayTo(water, guest.place, tileCenterFixed(445, 291)));
+
+  // --- Both arrive -----------------------------------------------------------------------------------------------------------
+  await until('both ships at the Orchard quay', () => guest.pilot!.arrived && owner.pilot!.arrived, 150_000);
+  await sleep(600);
+  for (const who of [guest, owner]) {
+    const { x, y, heading, speed } = who.row!, there = who.helm.state!;
+    assert.deepEqual([there.x, there.y, there.heading, there.speed], [x, y, heading, speed], `${who.name}: ship and prediction must lie at the same place`);
+    assert.deepEqual([who.place.x, who.place.y, who.boat!.x, who.boat!.y], [x, y, x, y], `${who.name}: pilot, boat and helm must be together`);
+    assert.equal(who.refused, '');
+    console.log(`PASS ${who.name} arrived:`, { tileX: round(x / TILE_SIZE_FIXED), tileY: round(y / TILE_SIZE_FIXED), ...who.summary() });
+  }
+
+  // --- Anchor, stepping off and boarding again -------------------------------------------------------------------------------
+  assert.equal(guest.helm.anchor(), null, 'The anchor must hold at the Orchard quay');
+  await until('the anchor', () => guest.row?.anchor === 'down', 10_000);
+  const lying = { x: guest.row!.x, y: guest.row!.y };
+  guest.pilot = null; guest.ashore();
+  await guest.reducers.interactHorse({ horseId: guest.boatId });
+  await until('the guest on the quay', () => guest.boat?.rider === undefined);
+  await until('the empty helm', () => seen().pilot === undefined, 10_000); assert.equal(seen().anchor, 'down');
+  assert.notDeepEqual({ x: guest.place.x, y: guest.place.y }, lying);
+  await guest.reducers.interactHorse({ horseId: guest.boatId });
+  await until('the guest aboard again', () => guest.boat?.rider?.toHexString() === guest.world.identityHex);
+  guest.helm.update(null); guest.aboard(water);
+  await until('the helm again', () => guest.helm.state?.anchor === 'down', 10_000);
+  assert.equal(guest.helm.anchor(), null);
+  await until('the anchor up', () => guest.row?.anchor === 'up', 10_000);
+  assert.deepEqual({ x: guest.boat!.x, y: guest.boat!.y }, lying);
+  assert.equal(guest.cargo, cargo, 'The hold must be as before the voyage');
+  console.log('PASS anchor, stepping off, boarding again, and the hold as it was');
+}
+try { await run(); } finally { for (const who of [owner, guest]) { try { who.leave(); } catch { /* It never joined. */ } } }
