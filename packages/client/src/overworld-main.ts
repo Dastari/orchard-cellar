@@ -316,7 +316,7 @@ import {
 import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
-import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmLine, helmModel, helmRow, seaWeather } from './ship-helm.js';
+import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow, seaWeather } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { ShipViews, type Boat } from './ship-view.js';
 import { groundPicturesWanted, startGroundPictures } from './terrain-picture-loader.js';
@@ -2995,7 +2995,7 @@ function update(): void {
   });
   if (sailed?.state != null && !helmExplained) {
     helmExplained = true;
-    setToast(touchControls.available ? 'Pull the tiller to steer, set the sails with the right thumb' : 'W and S set the sails, A and D steer', 'info', 360);
+    setToast(helmHint(touchControls.available), 'info', 360);
   }
   if (vessel !== null && shipHelm.tiedUp()) {
     showResult(network.interactEntity('npc', vessel.id, 'use'), 'Left boat', undefined, [['no_safe_dismount_position', 'Too far from land to step off here']]);

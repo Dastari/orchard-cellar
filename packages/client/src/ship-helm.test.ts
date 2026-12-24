@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED, type CollisionMap, type Direction } from '@orchard/sim';
 import { HEADING_TURN, sailingShip, startSailing, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
-import { ShipHelm, SteeringChoice, glideSeconds, helmLine, helmModel, type ShipHelmRow } from './ship-helm.js';
+import { ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, type ShipHelmRow } from './ship-helm.js';
 
 const ship = sailingShip('orchard_sloop')!, weather: SailingWeather = { wind: HEADING_TURN / 4, legs: 0, trim: 0 };
 /** Water with land from the 60th column on. */
@@ -160,4 +160,10 @@ describe('the helm under the keys', () => {
     near.hold('idle'); far.hold('idle');
     expect([near.helm.anchorRefused, far.helm.anchorRefused]).toEqual([false, true]);
   });
+});
+
+it('tells people with a touch screen nothing about keys', () => {
+  expect(helmHint(true)).toBe('Drag the tiller to steer, tap the sails');
+  expect(helmHint(true)).not.toMatch(/\b[WASD]\b/);
+  expect(helmHint(false)).toMatch(/\bW\b.*\bS\b.*\bA\b.*\bD\b/);
 });
