@@ -1,0 +1,1 @@
+- The desert on the main island can get its red wall, as a map change of its own: six steps high, seen from far, with no way up. Nobody climbs it, with or without a rope.
