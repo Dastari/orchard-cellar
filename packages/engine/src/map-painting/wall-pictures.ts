@@ -181,10 +181,8 @@ export function wallPainter(terrain: WallTerrain, tiles = groundTiles(terrain, t
 const FALL_FPS = 5, LAVA_FPS = 3;
 /** The record of a painted square, once its picture has a name. */
 export function wallPicture({ squareX, squareY, key, input: { y0, falls = [] } }: Pick<WallSquare, 'squareX' | 'squareY' | 'key' | 'input'>, { pieces }: Pick<PaintedWalls, 'pieces'>, ...images: readonly TerrainPictureImage[]): TerrainPicture {
-  /** The river drawn out above the lip lies on the high ground, or the water of the map would cover it. */
-  const above = (x: number, y: number, from: number): boolean => falls.some(fall => fall.from === from && x >= fall.x - 1 && x <= fall.x + fall.w && y < fall.y - from && y >= fall.y - from - 3);
-  /** The painter names the height the water comes from. People in front of it stand on the one it falls to. */
-  const downTo = (x: number, y: number, from: number): number => above(x, y, from) ? from : falls.find(fall => fall.from === from && x >= fall.x - 2 && x < fall.x + fall.w + 2 && y >= fall.y - from - 2 && y <= fall.y - fall.to + 5)?.to ?? from - 1;
+  /** The painter names the height the water comes from, and one more for the river above the edge, which lies on that height. People in front of it stand on the one it falls to. */
+  const downTo = (x: number, y: number, from: number): number => falls.find(fall => fall.from === from && x >= fall.x - 2 && x < fall.x + fall.w + 2 && y >= fall.y - from - 2 && y <= fall.y - fall.to + 5)?.to ?? from - 1;
   return { squareX, squareY, painter: WALL_PAINTER, version: WALL_PAINTER_VERSION, key, density: TILE_PIXELS, ...(pieces.some(({ frames }) => frames !== undefined) ? { fps: falls.some(({ water }) => water === 'lava') ? LAVA_FPS : FALL_FPS } : {}), images,
     pieces: pieces.map(piece => piece.layer === 'fall' ? { ...piece, level: downTo(squareX * TERRAIN_PICTURE_SQUARE + piece.x, y0 + piece.y, piece.level) + 1 } : piece) };
 }
