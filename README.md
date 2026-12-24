@@ -1,6 +1,6 @@
-# Orchard & Cellar
+# Vespertine
 
-Orchard & Cellar is a work-in-progress cooperative pixel-art farming and survival
+Vespertine is a work-in-progress cooperative pixel-art farming and survival
 game. Players restore an orchard, build a cellar, explore a persistent shared
 overworld, and carry a family estate through successive generations.
 
@@ -32,7 +32,7 @@ See [Studio development and deployment](packages/studio/README.md).
 ## Art credits and licensing
 
 - The **Cute Fantasy** premium packs and **Cute Fantasy Free** are by
-  **[Kenmi Art](https://kenmi-art.itch.io/)**. Orchard & Cellar uses reviewed and
+  **[Kenmi Art](https://kenmi-art.itch.io/)**. Vespertine uses reviewed and
   modified game assets under the applicable pack terms. The purchased source packs
   are not redistributed. Cute Fantasy Free is licensed for non-commercial use, so
   this project remains non-commercial while those derived assets are present.
@@ -46,7 +46,7 @@ See [Studio development and deployment](packages/studio/README.md).
   by the Lucide contributors under the ISC license. The vendored originals and
   license notice live together under `packages/client/public/ui/lucide/`.
 - Game design, code, bespoke art, and synthesized audio are original to the
-  Orchard & Cellar project.
+  Vespertine project.
 
 See [`CREDITS.md`](CREDITS.md) for the project credit record. Public availability of
 this source does not grant permission to extract or redistribute third-party art;

@@ -1,12 +1,13 @@
 {
   "name": "@orchard/sim",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "private": true,
   "type": "module",
   "exports": {
     "./living/freight": "./src/living/freight.ts",
     "./quest-engine": "./src/quest-engine/index.ts",
     ".": "./src/index.ts",
+    "./game-name": "./src/game-name.ts",
     "./railway": "./src/railway/index.ts",
     "./automation": "./src/automation/index.ts",
     "./industrial-layout": "./src/industrial-layout.ts",

@@ -212,6 +212,22 @@ describe('production build palette retained host', () => {
     palette.root.focus.set(close); palette.root.key({ key: 'Enter' }); expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('folds after a choice outdoors where the open window would lie over the player, and opens again', () => {
+    // A phone on its side: every tile within reach (three tiles of 32) of the player in the middle lay under the window.
+    const width = 844, height = 390, reach = 3 * 32, phone = { ...base, furnishing: false, width, height, entries: base.entries, counts: { piece_3: 4 } };
+    const palette = fixture(phone), beside = { x: width / 2 - 64, y: height / 2 }, press = (pointerId: number) => palette.root.pointer({ type: 'down', point: beside, pointerId, button: 0, pointerType: 'touch' });
+    palette.showCatalogue(); palette.root.arrange();
+    expect(palette.bounds.x).toBeLessThan(width / 2 - reach); expect(press(7)).toBe(true); palette.root.input.cancelPointers();
+    click(palette, 'item.piece_3', 'touch'); palette.root.arrange();
+    expect(palette.selection).toEqual({ kind: 'place', itemKind: 'piece_3' });
+    expect(palette.bounds.y + palette.bounds.height).toBeLessThan(height / 2 - 2 * 32);
+    palette.root.key({ key: 'x' }); expect(palette.selection).toEqual({ kind: 'remove' });
+    expect(press(8)).toBe(false);
+    key(palette, 'change'); palette.root.arrange(); expect(palette.bounds.height).toBeGreaterThan(height / 2);
+    // A tall window leaves the player free, so it stays open.
+    const tall = fixture({ ...phone, height: 1080 }); click(tall, 'item.piece_3'); expect(tall.bounds.height).toBeGreaterThan(200);
+  });
+
   it.each(['catalogue', 'empty', 'construction', 'review', 'pending', 'expansion', 'locked', 'error'] as const)('renders real %s art and letters across compact/wide scales and fractional DPR', view => {
     const directory = process.env['ORCHARD_BUILD_PALETTE_EVIDENCE'];
     for (const scale of [1, 2, 3]) for (const dpr of [1, 1.25]) for (const width of [320, 640]) {

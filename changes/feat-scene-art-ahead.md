@@ -1,3 +1,0 @@
-- A scene that only you see begins when its pictures are there, and fetches the next ones in time, so nobody speaks before you can see them.
-- A question with little time shows a line that gets shorter. To let it run out is an answer of its own: nobody chooses for you, and closing the window by accident is not silence.
-- With "answers without a time limit" there is no line, and "Say nothing" is one of the answers.

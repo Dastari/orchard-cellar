@@ -44,6 +44,14 @@ export function isSeat(registry:ContentRegistry,row:SeatRow):boolean{
   return hearthFurniturePlacementFromRow(registry,row)?.shape.seatPoseOffsetPixels!==undefined
     ||(placeableObjectDefinition(registry,row)?.components.seats?.length??0)>0;
 }
+/** Whether somebody can still sit down on this seat, as far as one can see. */
+export function seatHasRoom(registry:ContentRegistry,row:SeatRow,players:Iterable<Parameters<typeof outdoorSeatOfPlayer>[0]>):boolean{
+  if(!isSeat(registry,row))return false;
+  const places=Math.max(1,placeableObjectDefinition(registry,row)?.components.seats?.length??0);
+  let taken=0;
+  for(const player of players)if(seatedFurnitureForPlayer(player,[row],registry)!==null||outdoorSeatOfPlayer(player,[row],registry)!==null)taken+=1;
+  return taken<places;
+}
 export function hearthSeatedFrame(renderTick:number,startedTick:bigint,reducedMotion=false):number{
   if(reducedMotion)return 0;
   return Math.floor(Math.max(0,renderTick-Number(startedTick))*2/AUTHORITY_HZ)%2;

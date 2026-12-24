@@ -1,1 +1,0 @@
-- Climbing takes strength. How high you can throw a climbing rope depends on your Dexterity: two steps for a new player, more with training. Every step up a wall costs Vigour, less with Dexterity and Constitution, and none comes back while you hang there. If it does not last, you slide back to the foot unhurt. The hint at the wall tells you beforehand. Climbing down stays free.

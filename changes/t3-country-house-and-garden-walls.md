@@ -1,2 +1,0 @@
-- New building pieces for Studio, not placed anywhere yet: a pale country house with wings and lit windows in the evening, and a tall garden wall that joins itself: corners, ends, branches, ivy, piers with and without a lamp, and an iron gate, open and shut, for walls that run either way. Beside them a pavilion one can stand in, two fountains, clipped yews, urns, benches, rose bushes and a rose arch.
-- A tall wall opens round whoever walks behind it, like a house, and the lamps on its piers burn at night.

@@ -1,4 +1,3 @@
-import type { LoadedAsset } from '../../assets.js';
 import { scrollUiElement } from '../layout/scroll.js';
 import { UiElement } from '../runtime/element.js';
 import { CanvasTextEditor } from '../runtime/text-editor.js';
@@ -18,7 +17,7 @@ export interface UiGatewayModel {
 }
 export interface UiGatewayOptions {
   readonly preserveNameOnNavigate?: boolean;
-  readonly model: UiGatewayModel; readonly emblem?: LoadedAsset; readonly cask?: LoadedAsset; readonly layout?: UiStyle;
+  readonly model: UiGatewayModel; readonly layout?: UiStyle;
   readonly onAction: (action: UiGatewayAction, name?: string) => void;
   readonly onSelectProfile: (index: number) => void; readonly onNameChange?: (name: string) => void;
 }
@@ -31,8 +30,6 @@ export interface UiGatewayElement extends UiElement {
   invokeAction(action: UiGatewayAction): void;
   clearName(): void;
 }
-
-export const UI_GATEWAY_TAGLINE = 'Tend the orchard, fill the cellar, share the island.';
 
 /** Account entry and local profiles share the title flow's one constant frame (logo sign over the fixed
  * wood window). Signed out: WELCOME with Sign in and the Create/Recover links; signed in: WELCOME BACK
@@ -73,7 +70,7 @@ export function uiGateway(options: UiGatewayOptions): UiGatewayElement {
   ]);
   const toggle = link('toggle-preview', 'Local preview', true);
 
-  const frame = uiTitleFrame({ id: 'game.gateway', bodyId: 'gateway.content', title: 'WELCOME', apple: options.emblem, cask: options.cask,
+  const frame = uiTitleFrame({ id: 'game.gateway', bodyId: 'gateway.content', title: 'WELCOME',
     version: model.version, corner: toggle, layout: options.layout, body: [notice, says, signedOut, signedIn, local] });
   const clearName = () => { editor.setValue(''); frame.invalidate(); };
   const selectProfile = (index: number, clear = true) => { if (model.busy || !model.localPreview || !model.profiles[index]) return; if (clear) clearName(); options.onSelectProfile(index); };
@@ -84,9 +81,7 @@ export function uiGateway(options: UiGatewayOptions): UiGatewayElement {
     frame.setTitle(isLocal ? 'LOCAL PREVIEW' : isSignedIn ? 'WELCOME BACK' : 'WELCOME');
     frame.setVersion(model.version);
     notice.setText(error); notice.setStyle({ visible: error !== '' });
-    // Idle sign-in shows the island's tagline; while busy the host's status replaces it.
-    says.setProps({ text: isSignedOut && !model.busy ? UI_GATEWAY_TAGLINE : message })
-      .setStyle({ visible: isLocal ? message !== '' : isSignedOut && error === '' });
+    says.setProps({ text: message }).setStyle({ visible: !isSignedIn && message !== '' && (isLocal || error === '') });
     signedOut.setStyle({ visible: isSignedOut }); signedIn.setStyle({ visible: isSignedIn }); local.setStyle({ visible: isLocal });
     name.setProps({ text: model.displayName ?? '' });
     status.setProps({ text: model.busy ? message : 'Signed in' });

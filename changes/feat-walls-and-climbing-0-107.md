@@ -1,2 +1,0 @@
-- The shade of painted dense forest on a hill lies on that hill like its ground, below everybody who walks there, and trees of two heights keep their order where they cover each other. No map has such forest yet.
-- Whoever presses against the back of a hill is covered by it down to the last pixel.

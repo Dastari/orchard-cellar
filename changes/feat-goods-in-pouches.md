@@ -1,1 +1,0 @@
-- What lies in a pouch you carry counts as yours: a quest or an order that asks for arrows finds those in your quiver and takes them from there, and a bench works with them. The loose ones are always used first.

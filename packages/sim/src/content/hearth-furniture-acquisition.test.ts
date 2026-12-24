@@ -65,6 +65,8 @@ describe('furniture acquisition', () => {
       const item = registry.items.get(`item:${id}`)!, recipe = registry.recipes.get(`recipe:${id}`)!;
       expect(recipe.output).toEqual({ item: item.id, count: 1 });
       expect(recipe.stationRequirement, id).toEqual({ objectTag: 'station.workbench' });
+      // Laying the parts out by hand is not enough: the books of the old house cost money, so nobody builds without them.
+      if (set === 'old_house') expect(runtimeRecipeDefinition(registry, id)?.requiresKnowledge, id).toBe(true);
       const cells = recipe.recipeKind === 'shaped' ? recipe.pattern.flat() : recipe.inputs.flatMap(input => Array(input.count).fill(input.item) as string[]);
       expect(item.economy.sell, id).toBeLessThan(cells.reduce((sum, cell) => sum + (cell === null ? 0 : registry.items.get(cell as `item:${string}`)!.economy.sell), 0));
     }
