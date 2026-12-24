@@ -10,10 +10,10 @@ const stopped = (piece: string, x: number, y: number): boolean => {
   return positionCollides({ x: 20.5 * TILE_SIZE_FIXED + x * FIXED_UNITS_PER_PIXEL, y: 21 * TILE_SIZE_FIXED + y * FIXED_UNITS_PER_PIXEL }, map);
 };
 
-describe('the pieces of the gate and of the ash shore', () => {
+describe('the pieces of the gate, of the ash shore and of the harbour', () => {
   it('has a row for every picture, and shows a picture that is there', () => {
     const rows = [...registry.objects.values()].filter(({ id }) => id.startsWith('object:cinder_'));
-    expect(pieces).toHaveLength(37); expect(rows.map(({ components }) => components.sprite!.asset).sort()).toEqual(pieces.map(({ name }) => name).sort());
+    expect(pieces).toHaveLength(69); expect(rows.map(({ components }) => components.sprite!.asset).sort()).toEqual(pieces.map(({ name }) => name).sort());
     for (const { id, components } of rows) expect(Object.keys(pieces.find(({ name }) => name === components.sprite!.asset)!.frames), id).toEqual([components.sprite!.animationByState!.default]);
   });
 
@@ -24,7 +24,9 @@ describe('the pieces of the gate and of the ash shore', () => {
 
   it('blocks where something stands, and nowhere else', () => {
     const open = pieces.map(({ name }) => name.slice('prop_cinder_'.length)).filter(name => objectBounds(`prop_cinder_${name}`) === null);
-    expect(open).toEqual(['blade', 'gate_deck', 'gutter']); // A thin blade, the slabs of a bridge and a gutter in the ground.
+    expect(open.filter(name => !name.startsWith('harbour_'))).toEqual(['blade', 'gate_deck', 'gutter']); // A thin blade, the slabs of a bridge and a gutter in the ground.
+    // Floor, edges, planks and what hangs down to the water.
+    expect(open.filter(name => name.startsWith('harbour_')).map(name => name.slice('harbour_'.length))).toEqual(['coil', 'corner', 'edge_east', 'edge_north', 'edge_south', 'edge_west', 'floor', 'jetty_across', 'jetty_along', 'kerb_east', 'kerb_south', 'kerb_west', 'ladder', 'sea_stair', 'wall']);
     for (const { name } of pieces) expect(objectBounds(name)?.solid ?? true, name).toBe(true); // The map piece itself carries no blocked tiles: a wide one would reach past the ground a player has loaded.
   });
 
@@ -37,5 +39,5 @@ describe('the pieces of the gate and of the ash shore', () => {
     expect(stopped('founders_keep', 0, 18)).toBe(false); expect(stopped('founders_keep', 0, 0)).toBe(true); expect(stopped('founders_keep', 110, -30)).toBe(true); expect(stopped('founders_keep', 0, -92)).toBe(false);
   });
 
-  it('lets arrows pass over what is lower than they fly', () => { expect(['ash_heap_small', 'chain', 'slag_heap'].every(name => LOW_OBJECTS.has(`prop_cinder_${name}`))).toBe(true); });
+  it('lets arrows pass over what is lower than they fly', () => { expect(['ash_heap_small', 'chain', 'slag_heap', 'harbour_bollard', 'harbour_mooring_line', 'harbour_columns_4', 'harbour_columns_5'].every(name => LOW_OBJECTS.has(`prop_cinder_${name}`))).toBe(true); });
 });

@@ -3,7 +3,7 @@
  * Each place is a rough shape with a ragged edge. The rules cut it back, so that no wood closes or covers what has to stay free.
  */
 import type { MapDocumentV3 } from '../../packages/sim/src/index.js';
-import { inIsland, ISLAND, key, PAVING, readCinderGround, type Tile, tileOf } from './ground.js';
+import { inIsland, ISLAND, isQuay, key, PAVING, readCinderGround, type Tile, tileOf } from './ground.js';
 import { onFoot } from './on-foot.js';
 
 export const KIND = 'charred';
@@ -72,7 +72,7 @@ export interface Wood {
 export function woodOf(map: MapDocumentV3, keep: KeepOff): Wood {
   const ground = readCinderGround(map), level = (x: number, y: number) => ground.kind(x, y) === 'sea' ? -1 : ground.level(x, y), heights = [...new Set(Object.entries(map.cells).filter(([at]) => inIsland(...tileOf(at))).flatMap(([, { elevation }]) => elevation === undefined ? [] : [elevation]))];
   const memo = <T>(read: (x: number, y: number) => T) => { const known = new Map<string, T>(); return (x: number, y: number): T => { const at = key(x, y); if (!known.has(at)) known.set(at, read(x, y)); return known.get(at)!; }; };
-  const lava = (x: number, y: number) => ground.kind(x, y) === 'lava', stony = memo((x, y) => ground.laid(x, y).some(({ asset }) => asset === PAVING || asset.startsWith('tile_cf_quay')));
+  const lava = (x: number, y: number) => ground.kind(x, y) === 'lava', stony = memo((x, y) => ground.laid(x, y).some(({ asset }) => asset === PAVING || isQuay(asset)) || (map.cells[key(x, y)]?.parts ?? []).some(({ slot }) => slot.startsWith('path:')));
   const near = (x: number, y: number, reach: number, is: (x: number, y: number) => boolean) => { const n = Math.ceil(reach); for (let dy = -n; dy <= n; dy += 1) for (let dx = -n; dx <= n; dx += 1) if (dx * dx + dy * dy <= reach * reach && is(x + dx, y + dy)) return true; return false; };
   const free = memo((x, y): boolean => {
     if (!inIsland(x, y) || ground.kind(x, y) !== 'ash' || stony(x, y)) return false;

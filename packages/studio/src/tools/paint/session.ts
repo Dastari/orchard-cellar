@@ -327,7 +327,7 @@ export class MapPaintSession {
   // ---------- things ----------
   thingAt(prefab: MapPrefabDocumentV2, tile: MapPoint, id: string): MapObjectInstance {
     const known = this.document.objects.find(object => object.prefabId === prefab.id);
-    return { ...(known ?? { layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }), id, prefabId: prefab.id, prefabRevision: prefab.revision, tileX: tile.tileX, tileY: tile.tileY, elevation: this.elevationAt(tile), enabled: true } as MapObjectInstance;
+    return { ...(known ?? { layer: prefab.placements[0]?.layer === 'ground' ? 'ground' : 'objects', quarterTurns: 0, flipX: false, enabled: true }), id, prefabId: prefab.id, prefabRevision: prefab.revision, tileX: tile.tileX, tileY: tile.tileY, elevation: this.elevationAt(tile), enabled: true } as MapObjectInstance;
   }
   footprint(object: MapObjectInstance): readonly MapPoint[] { return mapEditorObjectOccupiedCells(this.document, object); }
   inTheWay(object: MapObjectInstance): string | null { return mapEditorObjectPlacementConflict(this.document, object); }
