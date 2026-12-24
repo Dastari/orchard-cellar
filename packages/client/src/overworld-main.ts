@@ -384,7 +384,7 @@ let lightingFailure: string | null = null;
 let lightingPreview: { clockHours: number; continuousDay: number; lunarProgress: number; lunarIllumination: number; cloudCover?: number; cameraX?: number; cameraY?: number } | null = null;
 function releaseDynamicLighting(): void {
   lightmap.reset(); celestialPass.resetRenderer();
-  lightOcclusion = undefined; baseLightOcclusion = undefined; authoredLightFrameKey = ''; celestialPass.clearStatic();
+  lightOcclusion = undefined; baseLightOcclusion = undefined; lightOcclusionKey = ''; lightTerrainPrewarmedKey = ''; authoredLightFrameKey = ''; celestialPass.clearStatic();
   worldStaticProjection.releaseLighting(); resetSpriteLightMasks(); clearLiveMapShadowCaches();
 }
 const rain = new RainWeather(art.rainStreak, art.rainSplash);
@@ -893,6 +893,8 @@ let boatCollision: CollisionMap = INITIAL_COLLISION;
 let projectileCollision: CollisionMap = projectileTraversalCollision(worldCollision, boatCollision);
 let lightOcclusion: LightOcclusionMap | undefined;
 let baseLightOcclusion: LightOcclusionMap | undefined;
+let lightOcclusionKey = '';
+let lightTerrainPrewarmedKey = '';
 let authoredLightFrameKey = '';
 const initialSpaceDefinition = clientSpaceDefinition(latestSnapshot.content.registry, TOPSIDE_SPACE_ID);
 if (initialSpaceDefinition === undefined) throw new Error('topside_space_definition_missing');
@@ -932,7 +934,7 @@ let lightingModel: LightingModel = lightingModelFromStoredValue(storedLightingMo
 
 function setLightingModel(model: LightingModel): void {
   if (lightingModel !== model) {
-    releaseDynamicLighting(); atlasPresentation.reset(); lightingFailure = null; collisionKey = '';
+    releaseDynamicLighting(); atlasPresentation.reset(); lightingFailure = null;
   }
   lightingModel = model;
   localStorage.setItem(LIGHTING_MODEL_KEY, model);
@@ -2743,7 +2745,7 @@ function refreshCollision(snapshot: OverworldView): void {
   const chunkCollision = topsideChunkCollision(snapshot);
   const standing = industry.machinesOnGround(snapshot, activeSpaceDefinition.spaceId);
   appliedMachines = standing.key;
-  const nextKey = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}:${lightingQuality.effective}:${chunkCollision === undefined ? 'none' : `chunks:${chunkCollision.serial}:${farmPlotsOf(snapshot.homesteads).map(({ tileX, tileY }) => `${tileX},${tileY}`).join(';')}`}:${homesteadIslandKey()}:${standing.key}`;
+  const nextKey = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}:${chunkCollision === undefined ? 'none' : `chunks:${chunkCollision.serial}:${farmPlotsOf(snapshot.homesteads).map(({ tileX, tileY }) => `${tileX},${tileY}`).join(';')}`}:${homesteadIslandKey()}:${standing.key}`;
   if (collisionKey === nextKey) return;
   collisionKey = nextKey;
   appliedChunkCollisionSerial = chunkCollision?.serial ?? 0;
@@ -2771,7 +2773,7 @@ function refreshCollision(snapshot: OverworldView): void {
     `${terrain.version}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}`,
     authoredGroundWalkableTiles,
     art.cliff,
-    !lightingEffectsDisabled,
+    false,
   ), ...(farm === null ? {} : { ground: farm.ground, water: farm.water }) };
   const baseCollision = createClientCollisionMap(
     terrain,
@@ -2814,16 +2816,7 @@ function refreshCollision(snapshot: OverworldView): void {
   boatCollision = runtimeActorCollision(snapshot.content.registry, boatCollision, { kind: 'placement', medium: 'water' }, snapshot.clock?.authorityTick ?? 0n, solidGeometry);
   projectileCollision = runtimeActorCollision(snapshot.content.registry, worldStaticProjection.projectile(worldCollision, boatCollision),
     { kind: 'projectile' }, snapshot.clock?.authorityTick ?? 0n, traversalSolidGeometry(worldCollision, boatCollision));
-  baseLightOcclusion = lightingEffectsDisabled ? undefined : createLightOcclusionMap(
-    terrain,
-    [],
-    [],
-    [...elevatedLightOccluders(snapshot, seed, terrain), ...treeLightOccluders(snapshot, terrain)],
-    art.cliff,
-    prepared.light,
-  );
-  lightOcclusion = baseLightOcclusion;
-  authoredLightFrameKey = '';
+  if (!lightingEffectsDisabled) refreshLightOcclusion(snapshot);
 }
 
 /** Live obstacles appended after the static composition, identical in every
@@ -2879,13 +2872,97 @@ function dynamicCollisionOverlays(snapshot: OverworldView): CollisionObstacle[] 
  */
 /** A chunk window's light preparation, reusing the tiles it shares unchanged with
  * the last window prepared (static world S4f); identical to a full preparation. */
-function prepareChunkWindowLight(window: ChunkTerrainWindow) {
-  return worldStaticProjection.prepareWindowLight(window, art.cliff, !lightingEffectsDisabled);
+function prepareChunkWindowLight(window: ChunkTerrainWindow, force = false) {
+  return worldStaticProjection.prepareWindowLight(window, art.cliff, force || !lightingEffectsDisabled);
+}
+
+interface LightOcclusionInputs {
+  readonly key: string;
+  readonly terrain: TerrainArray;
+  readonly chunkWindow: ChunkTerrainWindow | undefined;
+  readonly seed: number;
+}
+
+function currentLightOcclusionInputs(snapshot: OverworldView): LightOcclusionInputs | null {
+  const seed = snapshot.worldSeed?.seed ?? SURVIVAL_WORLD_SEED;
+  const version = snapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION;
+  const rogueRoom = activeSpaceDefinition.rogueRoom;
+  const rogueKey = rogueRoom === undefined ? ''
+    : `${rogueRoom.seed}:${rogueRoom.roomNumber}:${rogueRoom.roomKind}:${rogueRoom.theme}`;
+  const chunkCollision = topsideChunkCollision(snapshot);
+  if (chunkCollision !== undefined) {
+    const key = `${activeSpaceDefinition.spaceId}:${seed}:${version}:chunks:${chunkCollision.serial}:${network.resourceRevision}:${snapshot.content.registry.contentHash}`;
+    return { key, terrain: chunkCollision.terrain, chunkWindow: chunkCollision.window, seed };
+  }
+  if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) return null;
+  const terrain = spaceTerrainForSnapshot(snapshot);
+  const key = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${terrain.version}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}`;
+  return { key, terrain, chunkWindow: undefined, seed };
+}
+
+/**
+ * Spreads static terrain light occlusion and base tree/cliff occluder map
+ * builds across `preparing` frames before flipping from Basic to Dynamic
+ * lighting, avoiding a single-frame activation hitch (BUG-013).
+ */
+function prewarmDynamicLightingStep(snapshot: OverworldView): boolean {
+  const inputs = currentLightOcclusionInputs(snapshot);
+  if (inputs === null) return true;
+  if (baseLightOcclusion !== undefined && lightOcclusionKey === inputs.key) return true;
+  if (lightTerrainPrewarmedKey !== inputs.key) {
+    if (inputs.chunkWindow !== undefined) prepareChunkWindowLight(inputs.chunkWindow, true);
+    else worldStaticProjection.prepareLight(inputs.terrain, art.cliff, true);
+    lightTerrainPrewarmedKey = inputs.key;
+    return false;
+  }
+  const preparedLight = inputs.chunkWindow !== undefined
+    ? prepareChunkWindowLight(inputs.chunkWindow, true)
+    : worldStaticProjection.prepareLight(inputs.terrain, art.cliff, true);
+  baseLightOcclusion = createLightOcclusionMap(
+    inputs.terrain,
+    [],
+    [],
+    [...elevatedLightOccluders(snapshot, inputs.seed, inputs.terrain), ...treeLightOccluders(snapshot, inputs.terrain)],
+    art.cliff,
+    preparedLight,
+  );
+  lightOcclusion = baseLightOcclusion;
+  authoredLightFrameKey = '';
+  lightOcclusionKey = inputs.key;
+  return false;
+}
+
+function refreshLightOcclusion(snapshot: OverworldView): void {
+  if (lightingEffectsDisabled) {
+    baseLightOcclusion = undefined;
+    lightOcclusion = undefined;
+    lightOcclusionKey = '';
+    lightTerrainPrewarmedKey = '';
+    authoredLightFrameKey = '';
+    return;
+  }
+  const inputs = currentLightOcclusionInputs(snapshot);
+  if (inputs === null) return;
+  if (baseLightOcclusion !== undefined && lightOcclusionKey === inputs.key) return;
+  const preparedLight = inputs.chunkWindow !== undefined
+    ? prepareChunkWindowLight(inputs.chunkWindow, true)
+    : worldStaticProjection.prepareLight(inputs.terrain, art.cliff, true);
+  baseLightOcclusion = createLightOcclusionMap(
+    inputs.terrain,
+    [],
+    [],
+    [...elevatedLightOccluders(snapshot, inputs.seed, inputs.terrain), ...treeLightOccluders(snapshot, inputs.terrain)],
+    art.cliff,
+    preparedLight,
+  );
+  lightOcclusion = baseLightOcclusion;
+  authoredLightFrameKey = '';
+  lightOcclusionKey = inputs.key;
+  lightTerrainPrewarmedKey = inputs.key;
 }
 
 function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceCollision): void {
   const registry = snapshot.content.registry;
-  const seed = snapshot.worldSeed?.seed ?? SURVIVAL_WORLD_SEED;
   const tick = snapshot.clock?.authorityTick ?? 0n;
   resourceTargetPolicy = new CombatRegionPolicy(chunks.collision.combatRegions);
   const live = clientLiveRowObstacles(snapshot.resources, snapshot.chests, snapshot.placeables,
@@ -2903,17 +2980,7 @@ function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceColli
   boatCollision = open(maps.boat);
   projectileCollision = maps.projectile;
   // Lighting reads the render window, the terrain this frame draws.
-  const terrain = chunks.terrain;
-  baseLightOcclusion = lightingEffectsDisabled ? undefined : createLightOcclusionMap(
-    terrain,
-    [],
-    [],
-    [...elevatedLightOccluders(snapshot, seed, terrain), ...treeLightOccluders(snapshot, terrain)],
-    art.cliff,
-    prepareChunkWindowLight(chunks.window),
-  );
-  lightOcclusion = baseLightOcclusion;
-  authoredLightFrameKey = '';
+  if (!lightingEffectsDisabled) refreshLightOcclusion(snapshot);
 }
 
 function update(): void {
@@ -5705,7 +5772,7 @@ function renderFrame(alpha = 1): void {
   const showDonation = touchControls.available && canDonateApples();
   if (donateApples.hidden === showDonation) donateApples.hidden = !showDonation;
   const previousQuality = lightingQuality.effective;
-  atlasPresentation.prepare(lightingQuality, lightingModel, lightingFailure);
+  atlasPresentation.prepare(lightingQuality, lightingModel, lightingFailure, () => prewarmDynamicLightingStep(snapshot));
   const frameLightingModel = atlasPresentation.model;
   lightingEffectsDisabled = lightingQuality.effective === 'basic';
   if (previousQuality !== lightingQuality.effective || atlasPresentation.modelChanged) {
@@ -5713,9 +5780,9 @@ function renderFrame(alpha = 1): void {
     if (lightingEffectsDisabled) {
       releaseDynamicLighting();
       for (const stage of ['lightingBoundsResize', 'lightingOcclusionRaster', 'lightingSolve', 'lightingMerge', 'lightingUpload', 'lightingReceiver', 'lightingComposite'] as const) renderMetrics.resetStage(stage);
+    } else {
+      refreshLightOcclusion(snapshot);
     }
-    collisionKey = '';
-    refreshCollision(snapshot);
   }
   const dynamicLighting = !lightingEffectsDisabled;
   const seasonalDynamic = dynamicLighting && frameLightingModel === 'unified';
