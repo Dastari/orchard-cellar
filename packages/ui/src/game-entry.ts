@@ -15,5 +15,6 @@ export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from 
 export { showMemoryStones, type MemoryStoneView } from './item-durability.js';
 export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
 export { gameHudFramesTop } from './game-host/hud.js';
+export type { UiRoundMapMark } from './kit/components/round-map.js';
 export { GameDockMenu, type GameDockModel, type GameDockPart, type GameDockPrice, type GameDockTile } from './game-host/dock-menu.js';
 export { GameMachineWindow, UI_POWERED_ACTIONS, gameFreightPane, gameMachinePane, uiFreightCommand, uiPoweredCommand, type GameMachinePane, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture, type UiPoweredMachineFacts } from './game-host/machine-window.js';

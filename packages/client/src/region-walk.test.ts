@@ -25,7 +25,10 @@ describe('walking over named land', () => {
     for (let x = 9; x < 16; x += 1) w.to(x, 8); expect(w.to(16, 8)).toEqual({ title: 'West', arrival: camp.arrival });
   });
   it('gets there at once by a jump, and calls the water between two islands the sea', () => {
-    const w = walk(); w.to(30, 20); expect(w.to(70, 20)).toMatchObject({ title: 'The Quay', arrival: { above: 'Port Island' } }); for (let x = 69; x > 54; x -= 1) w.to(x, 20, x < 60); expect(w.to(54, 20, true)).toMatchObject({ title: 'The sea', arrival: { id: 'quay' } }); expect(walk().to(50, 20).title).toBe('Unnamed land');
+    const w = walk(); w.to(30, 20); expect(w.to(70, 20)).toMatchObject({ title: 'The Quay', arrival: { above: 'Port Island' } }); for (let x = 69; x > 54; x -= 1) w.to(x, 20, x < 60); expect(w.to(54, 20, true)).toMatchObject({ title: 'The sea', arrival: { id: 'quay' } });
+  });
+  it('says nothing on land without a name', () => {
+    const w = walk(); expect(w.to(50, 20)).toEqual({ arrival: null }); expect(w.to(15, 20).title).toBe('West'); expect(w.to(50, 20).title).toBeUndefined();
   });
   it('arrives on narrow land after some steps', () => { const w = walk([...LAND, { id: 'spit', name: 'The Spit', kind: 'region', parentId: 'isle', rows: rows(40, 10, 59, 11) }]); w.to(38, 10); let title: string | undefined; for (let x = 39; x < 58; x += 1) title = w.to(x, 10).title; expect(title).toBe('The Spit'); });
 });
