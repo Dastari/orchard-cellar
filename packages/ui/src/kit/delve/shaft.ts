@@ -17,6 +17,8 @@ const beside = (c: DelveUi, at: Inside, first: string, second: string, down = 8,
 export interface DelveEntranceModel {
   /** Deepest room so far and longest run; 0 and null for somebody who was never down. */
   readonly best: number; readonly longest: string | null; readonly wins: number;
+  /** Whose tent stands over the way down. */
+  readonly tentOf: string;
   /** Three things that go down with the player, and three that wait up here. */
   readonly goes: readonly string[]; readonly stays: readonly string[];
   readonly notice?: string;
@@ -37,7 +39,7 @@ export function entranceScreen(model: DelveEntranceModel, deeds: DelveGoDeeds): 
     const { width: W, height: H } = c, prize = known ? 'Yours already' : 'If you win for the first time';
     if (c.form === 'desk') {
       const ox = Math.round((W - 1280) / 2), oy = Math.round(Math.max(0, H - 720) / 2), placed = backdrop(c, 'shaft-night'), tight = H < 700, lift = tight ? -92 : 0;
-      c.say(ox + 452, oy + 18, 'The Cellar Delve', { face: 'display', colour: '#ffeccb' }); c.say(ox + 452, oy + 56, 'Under Marlow’s tent. Twelve rooms, and every way leads down.', { colour: '#dfe6ff' });
+      c.say(ox + 452, oy + 18, 'The Cellar Delve', { face: 'display', colour: '#ffeccb' }); c.say(ox + 452, oy + 56, `Under ${model.tentOf}’s tent. Twelve rooms, and every way leads down.`, { colour: '#dfe6ff' });
       if (best > 0) roomMark(c, placed, best, `Best: ${best}`, 'left');
       if (!tight) STEPS.forEach(([picture, words], n) => { const x = ox + 474 + n * 200; plaque(c, x, oy + 104, 72, 'planter', `${picture}:64`); c.say(x + 36, oy + 184, words, { align: 'center' }); if (n < 3) c.icon(x + 118, oy + 130, 'right', '#ffd98a', '#c88a4a'); });
       const top = oy + 224 + lift, low = oy + 420 + lift;
