@@ -42,4 +42,11 @@ describe('single squares of a map that is being worked on', () => {
     expect(painter.make({ layer: 'ground', squareX: 90, squareY: 90 })).toBeNull();
     painter.change({ ...tilesToPaint({ ...terrain, biomes: new Uint8Array(SIZE * SIZE) }, [1300]) }); expect(terrain.biomes[1300]).toBe(code('meadow'));
   });
+
+  it('draw the cliffs of slate land in slate, with the stones at their foot', () => {
+    const plain = island(), slate = { ...island(), defaultCliffFamily: 'stone_4' }, rock = (terrain: WallTerrain) => { const { input } = wallSquareReader(terrain)(1, 1)!; return [[26, 26], [26, 33], [26, 36]].map(([x, y]) => input.kind(x!, y!)); };
+    expect(rock(plain)).toEqual(['layers', 'layers', 'layers']);
+    expect(rock(slate)).toEqual(['forest', 'forest', 'layers']);
+    expect(wallSquareReader(slate)(1, 1)!.key).not.toBe(wallSquareReader(plain)(1, 1)!.key);
+  });
 });

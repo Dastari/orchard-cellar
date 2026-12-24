@@ -25,6 +25,7 @@ import { isBoat, isWildAnimal, NEEDS_NO_GROUND, rowPlaces, solidTiles } from '..
 import type { RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
 import { GroundPlan, inMainIsland, key, MAIN_PLACE } from './ground.js';
+import { FRAME as TOWER_HILL } from './tower-hill.js';
 
 type Tile = readonly [x: number, y: number];
 export interface Wood { readonly name: string; /** Kinds of trees; several of them take turns in large patches. */ readonly kinds: readonly string[]; /** A lower kind, where open ground lies close behind the trees: they would hide it. */ readonly lower?: string; /** Nothing keeps a hole open in it: small stones and rocks go. */ readonly closed?: true; /** How far its edge wanders, in tiles; 5 when it does not say. A narrow belt wanders less, or it would have gaps. */ readonly fray?: number; readonly outline: readonly Tile[] }
@@ -92,7 +93,7 @@ export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; 
   // The head of the moor wall.
   { minX: 451, minY: 334, maxX: 478, maxY: 352 },
   // The hill of the mage tower.
-  { minX: 453, minY: 375, maxX: 496, maxY: 420 }];
+  TOWER_HILL];
 /** One planting: its woods, and what they keep open. `shore`: tiles between the trees and a beach. */
 export interface WoodScheme {
   readonly woods: readonly Wood[]; readonly ways: readonly Way[]; readonly glades: typeof GLADES; readonly rocks: typeof ROCKS; readonly leftOut: typeof LEFT_OUT; readonly shore: number;

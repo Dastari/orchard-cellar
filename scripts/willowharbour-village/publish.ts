@@ -2,7 +2,7 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | marlow | bob-farm | fin-dock | place-woods | plants | hides | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | tower | marlow | bob-farm | fin-dock | place-woods | plants | hides | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
@@ -20,6 +20,8 @@
  * `--change moor-wall` raises the head of the moor, five steps high with one winding way up (scripts/main-island/moor-wall.ts), in any order with the others,
  * `--change red-wall` raises the red wall in the desert, six steps high and shut for everybody (scripts/main-island/red-wall.ts), in any order with the others,
  * `--change woods` with the dense woods of the main island (scripts/main-island/woods.ts), before `hides`. Its pictures have to follow at once, as with `cinder-woods`,
+ * `--change tower` builds the hill of the mage tower with the tower, its pines and its terraces (scripts/main-island/tower-hill.ts). The content of the same release
+ *   has to be live, its pictures have to follow at once, and it comes after `woods`, which leave its ground free,
  * `--change marlow`, `--change bob-farm` and `--change fin-dock` with Marlow's camp, Bob's farm and Fin's dock on the main island (scripts/main-island/place.ts),
  * `--change place-woods` with the closed woods around the farm and the lake (scripts/main-island/place-woods.ts), after `bob-farm` and `fin-dock`. Its pictures have to follow at once, as with `woods`,
  * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
@@ -57,10 +59,13 @@ import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
 import { HARBOUR_SET } from '../cinderwake/harbour.js';
 import { ashShore, foundersGate } from '../cinderwake/places.js';
+import { SHORE_PIECES } from '../cinderwake/shores.js';
+import { STACK_PIECES } from '../cinderwake/stacks.js';
 import { savePublishedChunks } from '../ground-pictures/published.js';
 import { boatLine, boatsIn, isBoat, isWildAnimal, NEEDS_NO_GROUND, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
+import { HILL_PIECES } from '../main-island/tower-hill.js';
 import { LANES, RELEASE_STEPS } from '../release-map/steps.js';
 import { heroNews, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
@@ -68,7 +73,7 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string, mutation = id) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
@@ -99,6 +104,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'moor-wall': { place: MAIN_PLACE, make: ['scripts/main-island/moor-wall.ts'], mutation: 'moor-wall', pieces: async () => new Set() },
   'red-wall': { place: MAIN_PLACE, make: ['scripts/main-island/red-wall.ts'], mutation: 'red-wall', pieces: async () => new Set() },
   woods: { place: MAIN_PLACE, make: ['scripts/main-island/woods.ts'], mutation: 'woods', pieces: async () => new Set() },
+  tower: { place: MAIN_PLACE, make: ['scripts/main-island/tower-hill.ts'], mutation: 'tower', pieces: async () => new Set(HILL_PIECES) },
   marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
   'bob-farm': { place: MAIN_PLACE, ...storyPlace('bob', 'bob-farm') },
   'fin-dock': { place: MAIN_PLACE, ...storyPlace('fin', 'fin-dock') },
@@ -111,6 +117,8 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'cinder-dock': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'harbour'], mutation: 'cinder-dock', pieces: async () => new Set(Object.keys(HARBOUR_SET).map(art => `prop_cinder_harbour_${art}`)) },
   'cinder-path': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'path'], mutation: 'cinder-path', pieces: async () => new Set() },
   'cinder-woods': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'forest'], mutation: 'cinder-woods', pieces: async () => new Set() },
+  'cinder-shores': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'shores'], mutation: 'cinder-shores', pieces: async () => new Set(SHORE_PIECES) },
+  'cinder-stacks': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'stacks'], mutation: 'cinder-stacks', pieces: async () => new Set(STACK_PIECES) },
   'release-map': { place: LANES[0].place, also: LANES.slice(1).map(({ place }) => place), make: ['scripts/release-map/make.ts'], mutation: 'release-map',
     pieces: async () => new Set((await Promise.all(RELEASE_STEPS.map(step => CHANGES[step].pieces()))).flatMap(pieces => [...pieces])) },
 };

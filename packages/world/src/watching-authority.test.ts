@@ -164,6 +164,7 @@ it('hears what hands and feet do', () => {
 it('knows the ground by its biome, and boards indoors', () => {
   expect(stepGround({ biomeAt: null }, 0, 0)).toBe('boards');
   expect(stepGround({ biomeAt: () => 'paving' }, 0, 0)).toBe('hard');
+  expect(stepGround({ biomeAt: () => 'black_beach' }, 0, 0)).toBe('hushed');
   expect(stepGround({ biomeAt: () => 'meadow' }, 0, 0)).toBe('soft');
 });
 

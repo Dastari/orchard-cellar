@@ -19,7 +19,7 @@ const GREEN: ReadonlySet<string> = new Set(['highland', 'ridge']);
 /** Earth is part of the picture; every other path is laid on top of it. */
 const EARTH: ReadonlySet<string> = new Set(['dirt_terrace', 'dirt_ridge']);
 /** Land that the painter of ash and fire draws. */
-const EMBER: ReadonlySet<string> = new Set(['volcanic_ash', 'lava']);
+const EMBER: ReadonlySet<string> = new Set(['volcanic_ash', 'lava', 'black_beach']);
 const WET: ReadonlySet<string> = new Set(['freshwater', 'oasis_water']);
 const AROUND = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 const KINDS: ReadonlySet<string> = new Set(GROUND_KINDS);
@@ -59,7 +59,7 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
   const heightOf = (x: number, y: number): number => { const i = at(x, y); return i < 0 ? 0 : terrain.elevations[i]!; };
   // Ash that somebody painted as a land is drawn by the painter of lands.
   const ember = emberLand({ left, top, width, height, biome: (x, y) => { const own = biome(x, y); return EMBER.has(own) && landIsWritten(terrain.cellParts?.get(at(x, y))) ? 'plains' : own; }, level: heightOf });
-  const level = (x: number, y: number): number => cliffs && ember?.lowSea(x, y) === true ? -1 : heightOf(x, y);
+  const level = (x: number, y: number): number => cliffs && (ember?.lowSea(x, y) === true || ember?.lowSand(x, y) === true) ? -1 : heightOf(x, y);
   /** Beside a drop to dry land. The ground of such a tile shows a little beyond the drawn wall, where water would hang in the air. */
   const onRim = (x: number, y: number): boolean => {
     const own = level(x, y);

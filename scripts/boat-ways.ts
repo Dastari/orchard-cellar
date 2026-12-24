@@ -21,7 +21,7 @@ interface Hull { readonly long: number; readonly broad: number; readonly x: numb
 export const VESSELS: Readonly<Record<string, Hull | 'ashore'>> = {
   prop_village_rowboat_red: { long: 39, broad: 17, x: 0, y: -7 }, prop_village_rowboat_blue: { long: 39, broad: 17, x: 0, y: -7 },
   vehicle_cf_boat: { long: 39, broad: 17, x: 0, y: 0 }, prop_willow_black_boat: { long: 39, broad: 17, x: 0, y: -7 }, scenery_village_smack: { long: 58, broad: 22, x: -5, y: -25 },
-  prop_village_boat_ashore: 'ashore', prop_village_boat_upturned: 'ashore',
+  prop_village_boat_ashore: 'ashore', prop_village_boat_upturned: 'ashore', prop_cinder_beach_boat: 'ashore',
 };
 /** A hull on the slip goes into the water at the nearest place. */
 export const SLIPS: Readonly<Record<string, Hull>> = { scenery_village_ship_on_slip: { long: 118, broad: 26, x: -7, y: -25 } };

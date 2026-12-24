@@ -15,8 +15,8 @@ import { landTiles, type LandTiles } from './land-tiles.js';
 type WallFall = NonNullable<WallSquareInput['falls']>[number];
 type WallWay = NonNullable<WallSquareInput['ways']>[number];
 export const WALL_PAINTER = 'wall';
-/** The rock of each kind of cliff on the map. A square near any other keeps its tiles: the caves have a look of their own. */
-const ROCK: Readonly<Record<string, string>> = { ...Object.fromEntries(PAINTED_CLIFF_FAMILIES.map(family => [family, 'layers'])), volcanic: 'basalt' };
+/** The rock of each kind of cliff on the map: `stone_4` is the wet dark slate of the pine hills. A square near any other keeps its tiles: the caves have a look of their own. */
+const ROCK: Readonly<Record<string, string>> = { ...Object.fromEntries(PAINTED_CLIFF_FAMILIES.map(family => [family, 'layers'])), stone_4: 'forest', volcanic: 'basalt' };
 /** The painter looks at most this far, and so does the ground under it. */
 const REACH = 12, HIGHEST = 15;
 
@@ -45,13 +45,23 @@ export function wallSquareReader(terrain: WallTerrain, ground: ReturnType<typeof
     // The common cliff of a high desert is sandstone, without the green rim.
     return rock === 'layers' && biome(x, y) === 'desert' ? 'desert' : rock;
   };
+  /** The stones at the foot of a slate cliff are slate too. Elsewhere what lies on low land is the common rock. */
+  const slate = new Set<string>();
+  terrain.elevations.forEach((from, at) => {
+    const x = (terrain.originX ?? 0) + at % terrain.width, y = (terrain.originY ?? 0) + Math.floor(at / terrain.width);
+    if (from > 0 && rockOf(x, y) === 'forest') for (let b = -2; b <= 2; b += 1) for (let a = -2; a <= 2; a += 1) slate.add(`${x + a},${y + b}`);
+  });
   /** The low sea ends somewhere in open water. A square that sees no land of fire is told nothing of it, so the end is never drawn as a step. */
-  const flat = (x: number, y: number): number => Math.max(0, levelOf(x, y)), layers = (x: number, y: number): string => (levelOf(x, y) > 0 ? rockOf(x, y) : 'layers');
+  const flat = (x: number, y: number): number => Math.max(0, levelOf(x, y)), layers = (x: number, y: number): string => (levelOf(x, y) > 0 ? rockOf(x, y) : slate.size > 0 && slate.has(`${x},${y}`) ? 'forest' : 'layers');
   /** No loose stone lies on a road or a quay. */
   const built = (x: number, y: number): boolean => quiet(x, y) || wayOf(x, y) !== null || terrain.masonryStamps?.[(y - (terrain.originY ?? 0)) * terrain.width + x - (terrain.originX ?? 0)] === 1;
   const crossings = (terrain.terrainTransitions ?? []).filter(({ kind }) => kind !== 'ladder');
   const stairs: readonly WallStair[] = crossings.filter(({ direction }) => direction === 'up')
-    .map(({ contourLevel, lowerTileX, lowerTileY, look }) => ({ level: contourLevel, x: lowerTileX, y: lowerTileY, ...(look === 'ramp' ? { look } : {}) }));
+    .flatMap(({ contourLevel, lowerTileX, lowerTileY, look }) => {
+      const step = { level: contourLevel, x: lowerTileX, y: lowerTileY, ...(look === 'ramp' ? { look } : {}) };
+      // A ramp down to black sand goes on over the low step of the shore.
+      return contourLevel === 1 && ember?.lowSand(lowerTileX, lowerTileY + 1) === true ? [{ ...step, level: 0, y: lowerTileY + 1 }, step] : [step];
+    });
   // Falls side by side with the same drop are one fall.
   const falls: WallFall[] = [];
   for (let at = 0; at < terrain.elevations.length; at += 1) {
@@ -157,6 +167,8 @@ export function wallPainter(terrain: WallTerrain, tiles = groundTiles(terrain, t
   const size = SQUARE_TILES * TILE_PIXELS;
   /** Land is never see-through; water in the shade of a wall can be, a little. */
   const ground = (mapX: number, mapY: number): readonly number[] | null => {
+    // Beside black sand the ground has a painted shore. The sea lies below the walls, so they take nothing from it.
+    if (tiles.ember?.lowSea(Math.floor(mapX / TILE_PIXELS), Math.floor(mapY / TILE_PIXELS)) === true) return null;
     const flat = sheetOf(Math.floor(mapX / size), Math.floor(mapY / size));
     if (flat === null) return null;
     const at = ((mapY - Math.floor(mapY / size) * size) * size + mapX - Math.floor(mapX / size) * size) * 4;

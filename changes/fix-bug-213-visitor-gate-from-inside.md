@@ -1,1 +1,0 @@
-- Visitors without a farm role can now open and shut player-built gates from the inside (or from either side when the wall does not close anything in), while gates stay shut from the outside.
