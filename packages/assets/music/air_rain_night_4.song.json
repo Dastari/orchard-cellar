@@ -1,0 +1,135 @@
+{
+ "name": "air_rain_night_4",
+ "kind": "sting",
+ "loop": false,
+ "bpm": 75,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 3,
+ "masterGainDb": -9,
+ "humanize": 0.42,
+ "sharedPulse": true,
+ "quotesMotif": "orchard_home",
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "pedal": [
+  [
+   0,
+   "down"
+  ],
+  [
+   16,
+   "half"
+  ],
+  [
+   32,
+   "down"
+  ]
+ ],
+ "channels": [
+  {
+   "sample": "cellos",
+   "patch": "strings",
+   "pan": -0.16,
+   "vol": 0.42,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "line1"
+   ]
+  },
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "pan": -0.27,
+   "vol": 0.62,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "echo1"
+   ]
+  }
+ ],
+ "patterns": {
+  "line1": {
+   "steps": 48,
+   "notes": [
+    [
+     6,
+     "D3",
+     8,
+     0.48,
+     {
+      "endVolume": 0.81
+     }
+    ],
+    [
+     14,
+     "F3",
+     8,
+     0.51,
+     {
+      "endVolume": 0.81
+     }
+    ],
+    [
+     22,
+     "A3",
+     10,
+     0.57,
+     {
+      "endVolume": 0.48
+     }
+    ]
+   ]
+  },
+  "echo1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "D4",
+     5,
+     0.37
+    ],
+    [
+     8,
+     "A4",
+     5,
+     0.393
+    ],
+    [
+     18,
+     "F4",
+     5,
+     0.439
+    ],
+    [
+     28,
+     "E4",
+     5,
+     0.347
+    ]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "rain_night",
+  "affinity": "rain_night",
+  "reply": 1
+ }
+}

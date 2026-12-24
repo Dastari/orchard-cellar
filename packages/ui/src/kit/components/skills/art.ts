@@ -1,12 +1,13 @@
 import { announceArt } from '../../../art-density.js';
 import { assetRequestQueue } from '../../../asset-request-queue.js';
 import { loadHtmlImage } from '../../../html-image.js';
+import { releaseFile } from '../../../release-file.js';
 
 /** The painted lands and little scenes of the skill window. They are big, so each is asked for the first time it is drawn: the land of a
  * track when its tab opens, a scene when its skill is chosen. Until it is there the caller paints the ground of the frame. */
 export type SkillPictureLoader = (name: string) => Promise<CanvasImageSource>;
 const RETRY_MS = 15_000;
-const browser: SkillPictureLoader = name => assetRequestQueue.run(() => loadHtmlImage(`/ui/skills/${name}.png`, `the picture ${name} of the skill window`));
+const browser: SkillPictureLoader = name => assetRequestQueue.run(() => loadHtmlImage(releaseFile(`/ui/skills/${name}.png`), `the picture ${name} of the skill window`));
 let load = browser;
 const pictures = new Map<string, CanvasImageSource | { readonly failedAt: number } | null>();
 /** Tests and the design sheets read the pictures from disk. Without an argument the browser's loader comes back. */

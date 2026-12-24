@@ -1,0 +1,138 @@
+{
+ "name": "air_home_2",
+ "kind": "sting",
+ "loop": false,
+ "bpm": 78,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 3,
+ "masterGainDb": -9,
+ "humanize": 0.42,
+ "sharedPulse": true,
+ "quotesMotif": "orchard_home",
+ "markers": {
+  "tonic": 0,
+  "minor": false,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "pedal": [
+  [
+   0,
+   "down"
+  ],
+  [
+   16,
+   "half"
+  ],
+  [
+   32,
+   "down"
+  ]
+ ],
+ "channels": [
+  {
+   "sample": "flute",
+   "patch": "flute",
+   "pan": 0.2,
+   "vol": 0.42,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "line1"
+   ]
+  },
+  {
+   "sample": "cellos",
+   "patch": "strings",
+   "pan": -0.16,
+   "vol": 0.42,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "echo1"
+   ]
+  }
+ ],
+ "patterns": {
+  "line1": {
+   "steps": 48,
+   "notes": [
+    [
+     8,
+     "D4",
+     4,
+     0.48,
+     {
+      "endVolume": 0.81
+     }
+    ],
+    [
+     12,
+     "E4",
+     4,
+     0.51,
+     {
+      "endVolume": 0.81
+     }
+    ],
+    [
+     16,
+     "C4",
+     14,
+     0.57,
+     {
+      "endVolume": 0.48
+     }
+    ]
+   ]
+  },
+  "echo1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "C3",
+     10,
+     0.37,
+     {
+      "endVolume": 0.48
+     }
+    ],
+    [
+     16,
+     "E3",
+     8,
+     0.393,
+     {
+      "endVolume": 0.81
+     }
+    ],
+    [
+     24,
+     "G3",
+     10,
+     0.439,
+     {
+      "endVolume": 0.48
+     }
+    ]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "home",
+  "affinity": "home",
+  "reply": 5
+ }
+}

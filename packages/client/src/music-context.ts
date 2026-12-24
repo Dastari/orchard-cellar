@@ -76,9 +76,11 @@ export function worldMusicContext(input: {
   readonly space: Pick<SpaceDefinition, 'generator' | 'environment' | 'audioBed' | 'rogueRoom'>;
   readonly biome: string | null;
   readonly raining: boolean;
+  readonly inn?: boolean;
   readonly combat: boolean;
 }): MusicContextUpdate {
   const { zone, tags } = musicSpaceContext(input.space);
+  if (zone === 'interior' && input.inn) tags.push('room:inn');
   return {
     scene: 'world',
     zone,
