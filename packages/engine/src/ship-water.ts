@@ -154,7 +154,9 @@ export interface BoatOnWater {
   /** 0 furled to 2 full. */ readonly sails: number;
   readonly hull: Hull;
 }
-const LIFE_MS = 1_200, STEP = 5, JUMP = 64;
+const LIFE_MS = 1_200, KEEP_MS = 3_500, STEP = 5, JUMP = 64;
+/** A boat that makes no step for so long lies still. The slowest one that has a wake makes one in less. */
+const REST_MS = 450;
 
 /** How the boat has moved: its speed 0..1, and where it was some way back. Exported for tests. */
 export class BoatTracks {
@@ -168,14 +170,14 @@ export class BoatTracks {
     if (moved < STEP) return;
     const early = track.steps.find(({ at }) => now - at < 300) ?? last, time = Math.max(1, now - early.at);
     track.steps.push({ x: boat.x, y: boat.y, at: now, way: last.way + moved, go: Math.min(1, (last.way + moved - early.way) / time * 1_000 / boat.hull.speed) });
-    while (track.steps.length > 2 && now - track.steps[1]!.at > LIFE_MS * 1.5) track.steps.shift();
+    while (track.steps.length > 2 && now - track.steps[1]!.at > KEEP_MS) track.steps.shift();
   }
   /** Tracks of boats that are gone stay until their wake has faded. */
   *all(now: number): IterableIterator<{ readonly boat: BoatOnWater; readonly here: boolean; readonly go: number; readonly steps: readonly Step[] }> {
     for (const [id, track] of this.#tracks) {
       if (now - track.seen > LIFE_MS) { this.#tracks.delete(id); continue; }
       const last = track.steps.at(-1)!;
-      yield { boat: track.boat, here: now === track.seen, go: now - last.at > 250 ? 0 : last.go, steps: track.steps };
+      yield { boat: track.boat, here: now === track.seen, go: now - last.at > REST_MS ? 0 : last.go, steps: track.steps };
     }
   }
 }
@@ -232,11 +234,13 @@ export class ShipWater {
     for (const { boat, here, go, steps } of this.#tracks.all(now)) {
       const { x, y, heading, sails, hull } = boat, known = shapes.has(hull.footprints[heading]!), { long, half } = shapeOf(hull.footprints[heading]!, heading), thick = Math.round(half), last = steps.at(-1)!, ahead = Math.hypot(x - last.x, (y - last.y) / SLANT), way = last.way + ahead;
       if (!known) this.#large = 0;
-      const line = [...steps, { x, y, at: now, way, go: last.go }];
-      for (let piece = Math.floor((way - long * .8 / DENSE) / GAP); piece * GAP > steps[0]!.way; piece -= 1) {
-        const place = placeBack(line, piece * GAP);
-        if (place === null || place.go < .05) continue;
-        const age = (now - place.at) / (LIFE_MS * (.35 + .65 * place.go));
+      // A boat at rest does not reach the end of its way again and again: its wake grows old from where it stopped.
+      const line = [...steps, { x, y, at: go === 0 ? last.at : now, way, go: last.go }], stern = long * .8 / DENSE;
+      for (let piece = Math.floor((way - stern) / GAP); piece * GAP > steps[0]!.way; piece -= 1) {
+        const place = placeBack(line, piece * GAP), passed = placeBack(line, Math.min(way, piece * GAP + stern));
+        if (place === null || passed === null || place.go < .05) continue;
+        // Its age counts from when the stern was there, not the turning point: a slow boat needs long for that way, and its wake would be old before it shows.
+        const age = (now - passed.at) / (LIFE_MS * (.6 + .4 * place.go));
         if (age >= 1) break;
         const kind = piece % KINDS, stage = Math.floor(age * STAGES);
         lay(this.#small(`w${place.heading},${thick},${kind},${stage}`, () => wakePiece(place.heading, half, kind, stage)), place.x, place.y);

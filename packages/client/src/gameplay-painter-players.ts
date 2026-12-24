@@ -228,6 +228,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         lit: handsLit,
         stateJson: carriedObjectStateJson(handsDefinition, handsPlaceable.stateJson, handsLit),
       });
+    // The water at a ship is drawn with the ground, so it has to know of the ship before anything of this frame is drawn.
+    const ship = mount === null || runtimeNpcMount(snapshot.content.registry, mount)?.adapter !== 'boat' ? null : shipArtOf(mount.kind), pose = ship === null || mount === null ? null : shipPose(mount, mountFacing, moving);
+    if (pose !== null && mount !== null) shipOnWater(mount, pose, x, y);
     enqueueWorldDepth(x, footY, {
       footY,
       tie: `player:${id}`,
@@ -289,8 +292,6 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           : null;
         const actionFrame = chargedBowFrame
           ?? (animation.channel === 'action' && !animation.fallback ? animation.frame : null);
-        const ship = mount === null || runtimeNpcMount(snapshot.content.registry, mount)?.adapter !== 'boat' ? null : shipArtOf(mount.kind), pose = ship === null || mount === null ? null : shipPose(mount, mountFacing, moving);
-        if (pose !== null && mount !== null) shipOnWater(mount, pose, x, y);
         const drawPlayer = (): void => {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {

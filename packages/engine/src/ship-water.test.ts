@@ -45,8 +45,8 @@ describe('where a boat has been', () => {
   it('knows its speed, and that it lies still again', () => {
     const tracks = new BoatTracks(), now = sail(tracks, 60, step => [step * 2.88, 0]);
     expect([...tracks.all(now)][0]!.go).toBeCloseTo(1, 1);
-    for (let step = 1; step < 20; step += 1) tracks.note(boat(59 * 2.88, 0), now + step * FRAME);
-    expect([...tracks.all(now + 19 * FRAME)][0]!.go).toBe(0);
+    for (let step = 1; step < 31; step += 1) tracks.note(boat(59 * 2.88, 0), now + step * FRAME);
+    expect([...tracks.all(now + 30 * FRAME)][0]!.go).toBe(0);
   });
   it('bends with the turn', () => {
     const tracks = new BoatTracks(), now = sail(tracks, 80, step => step < 40 ? [step * 2.88, 0] : [40 * 2.88, (step - 40) * 2.3]), { steps } = [...tracks.all(now)][0]!, way = steps.at(-1)!.way;
@@ -79,6 +79,33 @@ describe('drawing it', () => {
     expect(drawn).toBeGreaterThan(15);
     expect(drawn).toBeLessThan(50);
     expect(water.bytes).toBeLessThan(6 * 1024 * 1024);
+  });
+  // The slower, the less white water, but never none: it came and went below half speed.
+  it.each([[1, 200], [.8, 200], [.6, 150], [.5, 120], [.4, 90], [.3, 50], [.2, 8]])('keeps white water behind the stern all the time at %f of full speed', (speed, least) => {
+    const water = new ShipWater(canvas), surface = createCanvas(1200, 400), context = surface.getContext('2d'), step = hull.speed * FRAME / 1_000 * speed, stern = Math.min(...hull.footprints[4]!.map(([x]) => x));
+    // Far enough for the whole wake, then a second of pictures.
+    const first = Math.ceil(120 / step), frames = first + 62, bare: number[] = [];
+    for (let at = 0; at < frames; at += 1) {
+      const now = at * FRAME, x = 60 + at * step;
+      context.clearRect(0, 0, 1200, 400); water.note(boat(x, 100), now); water.draw(context as unknown as CanvasRenderingContext2D, 0, 0, 2, 600, 200, now, () => true);
+      if (at < first) continue;
+      const { data } = context.getImageData(Math.round((x + stern - 14) * 2), 160, 24, 80);
+      let foam = 0;
+      for (let pixel = 0; pixel < data.length; pixel += 4) if (white(data[pixel]!, data[pixel + 1]!, data[pixel + 2]!, data[pixel + 3]! + 60)) foam += 1;
+      if (foam < least) bare.push(at);
+    }
+    expect(bare).toEqual([]);
+  });
+  it('lets the wake of a boat that stops grow old', () => {
+    const water = new ShipWater(canvas), surface = createCanvas(800, 400), context = surface.getContext('2d'), behind = (now: number): number => {
+      context.clearRect(0, 0, 800, 400); water.draw(context as unknown as CanvasRenderingContext2D, 0, 0, 2, 400, 200, now, () => true);
+      const { data } = context.getImageData(0, 0, 330, 400); let sum = 0; for (let pixel = 3; pixel < data.length; pixel += 4) if (data[pixel]! > 0) sum += 1; return sum;
+    };
+    let now = 0;
+    for (let step = 0; step < 60; step += 1) { now = step * FRAME; water.note(boat(40 + step * 2.88, 100), now); water.draw(context as unknown as CanvasRenderingContext2D, 0, 0, 2, 400, 200, now, () => true); }
+    expect(behind(now)).toBeGreaterThan(300);
+    for (let step = 1; step < 110; step += 1) water.note(boat(40 + 59 * 2.88, 100), now + step * FRAME);
+    expect(behind(now + 109 * FRAME)).toBe(0);
   });
   it('stays off quays and land', () => {
     const { painted } = voyage(tileX => tileX < 18);
