@@ -193,7 +193,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       car: () => rail.freightCar(train, index),
       around: () => camera && catalogueNow ? {
         machines: current?.works.machines ?? [], catalogue: catalogueNow, ports: role === 'owner' && !!current,
-        player: tileOf(camera.spaceId, standing), bag: bag(),
+        player: tileOf(camera.spaceId, standing), bag: bag(), ...(hills?.heights ? { level: hills.heights.level } : {}),
         look: (animation) => carArt && { asset: carArt, animation },
       } : null,
       revision: () => current?.works.revision ?? 0,

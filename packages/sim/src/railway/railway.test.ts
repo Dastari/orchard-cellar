@@ -169,6 +169,12 @@ describe('light railway', () => {
     };
     expect(r.transfer('a', { ...q, port: { ...q.port, direction: 'west' } }, () => bin)).toBe(false);
     expect(r.transfer('b', q, () => bin)).toBe(false);
+    // Neither from the top of a cliff nor up to it.
+    for (const height of [3, -3]) {
+      r.world.level = ({ tileY }) => (tileY > 0 ? height : 0);
+      expect(r.transfer('a', q, () => bin)).toBe(false);
+    }
+    r.world.level = ({ tileY }) => (tileY > 1 ? 3 : 0);
     expect(r.transfer('a', q, () => bin)).toBe(true);
     expect(bin.stacks).toEqual([]);
     r = resume(r);

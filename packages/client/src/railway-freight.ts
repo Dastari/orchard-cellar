@@ -25,6 +25,8 @@ export interface FreightSurroundings {
   /** Only the owner of the workshop may move goods between it and a car. */
   readonly ports: boolean;
   readonly player: Tile;
+  /** How high the land lies. Left out where all of it is flat. */
+  readonly level?: (tile: Tile) => number;
   readonly bag: readonly (ItemStack | null)[];
   readonly look: (animation: string) => UiMachineWorldPicture | undefined;
 }
@@ -50,16 +52,19 @@ function roomInCar(cargo: readonly Stack[], kind: string) {
 }
 
 export function freightFacts(car: FreightCar, around: FreightSurroundings): UiFreightFacts {
-  const { machines, catalogue, player, bag } = around, { cargo } = car;
+  const { machines, catalogue, player, bag, level } = around, { cargo } = car, beside = besideCar(car, player);
+  /** Goods get over a cliff in a chute or a lift, not into a car. */
+  const apart = (tile: Tile) => car.at !== null && level !== undefined && level(tile) !== level(car.at);
   const look = around.look((cargo.length ? 'loaded_' : '') + car.facing[0]);
   return {
     id: `${car.train}.${car.index}`,
     cargo: cargo.map(({ kind, count }) => ({ itemKind: kind, quantity: count })), places: FREIGHT_PLACES,
     most: (kind) => maxStackFor(kind) ?? 0, name: (kind) => catalogue.itemName(kind),
-    standing: car.at !== null, near: besideCar(car, player), bag, takes: (kind) => FREIGHT_GOODS.includes(kind),
+    standing: car.at !== null, near: beside && !apart(player), ...(beside && apart(player) ? { across: true } : {}), bag, takes: (kind) => FREIGHT_GOODS.includes(kind),
     beside: !around.ports ? [] : machines.flatMap((m) => {
       const found = port(car, m, catalogue);
       if (!found) return [];
+      if (apart(found.tile)) return [{ id: found.id, name: found.name, flow: found.flow, stack: null, across: true }];
       const from = found.flow === 'load' ? m.input : cargo;
       const room = (kind: string) => (found.flow === 'load' ? roomInCar(cargo, kind) : roomFor(m, kind, catalogue)?.count ?? 0);
       const goods = from.find(({ kind }) => room(kind) > 0);

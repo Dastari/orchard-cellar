@@ -25,6 +25,19 @@ it('finds the loader that faces the car and the hopper that turns its back to it
   expect(freightFacts({ ...car, at: null }, around())).toMatchObject({ standing: false, near: false, beside: [] });
 });
 
+it('gives nothing over the edge of a cliff, and says so', () => {
+  // The car stands on a hill, the loader north of it too. The hopper and the player are on low ground.
+  const level = ({ tileX, tileY }: { tileX: number; tileY: number }) => (tileX >= 5 && tileY <= 5 ? 3 : 0), facts = freightFacts(car, around({ level }));
+  expect(facts).toMatchObject({ standing: true, near: false, across: true });
+  expect(facts.beside).toEqual([
+    { id: 1, name: 'Loader', flow: 'load', stack: { itemKind: 'wood', quantity: 32 } },
+    { id: 3, name: 'Hopper', flow: 'unload', stack: null, across: true },
+  ]);
+  for (const action of ['take', 'put', 'port:3']) expect(uiFreightCommand(action, facts, { itemKind: 'plank', quantity: 5 }), action).toBeNull();
+  const top = freightFacts(car, around({ level: () => 3 }));
+  expect([top.near, top.across, top.beside]).toEqual([true, undefined, freightFacts(car, around()).beside]);
+});
+
 it('sends what the world asks for: a port with its side, or goods from the hand', () => {
   const facts = freightFacts(car, around());
   expect(freightAction(car, uiFreightCommand('port:1', facts)!, around(), 7)).toEqual({

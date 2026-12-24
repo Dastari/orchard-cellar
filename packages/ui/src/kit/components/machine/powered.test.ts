@@ -104,6 +104,8 @@ describe('windows of what carries, keeps and is turned by hand', () => {
     expect(uiFreightCommand('put', facts, { itemKind: 'sword', quantity: 1 })).toBeNull();
     expect(uiFreightCommand('take', facts, facts.cargo[0])).toMatchObject({ op: 'unload', stack: { quantity: 90 } });
     for (const action of ['take', 'port:4']) expect(uiFreightCommand(action, { ...facts, standing: false }, facts.cargo[0]), action).toBeNull();
+    const cliff = uiFreightModel({ ...facts, near: false, across: true, beside: [{ id: 6, name: 'Loader', flow: 'load', stack: null, across: true }] });
+    expect(cliff.status.text).toBe('It stands at another height. Go down or up to it.'); expect(cliff.cards[1]!.parts).toEqual([{ kind: 'pair', name: 'Loader', value: 'across the cliff' }]); expect(cliff.controls.right[0]!.disabled).toBe(true);
     expect(uiFreightCommand('take', { ...facts, near: false }, facts.cargo[0])).toBeNull(); expect(uiFreightModel(facts).controls.right.map(({ disabled }) => disabled)).toEqual([false, true]);
   });
 });

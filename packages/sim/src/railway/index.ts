@@ -179,7 +179,7 @@ export class Railway {
     t.cars.push(car(kind, p, facing));
     return true;
   }
-  /** Nobody steps up or down a cliff to get on or off. */
+  /** Nobody and nothing goes up or down a cliff to get on or off a train. */
   private level(a: Tile, b: Tile) {
     return (this.world.level?.(a) ?? 0) === (this.world.level?.(b) ?? 0);
   }
@@ -301,6 +301,7 @@ export class Railway {
       c.kind !== 'freight_car' ||
       !aligned(t) ||
       key(step(port, port.direction)) !== key(c.at) ||
+      !this.level(port, c.at) ||
       !this.world.loaded(port) ||
       !this.world.loaded(c.at) ||
       !this.world.travel(actor, c.at)
