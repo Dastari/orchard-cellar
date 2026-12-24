@@ -1,0 +1,5 @@
+- A new farm is now a piece of the island itself. Hold a homestead deed and point at the land: the deed draws the place, says what the land gives, and says why when no farm can lie there. Press F and the land is yours, with its cliffs, water, trees and ground.
+- Press E on the land of a farm to enter it, or to visit it when it is somebody else's. Walk out over any side to be back where you came from. On the island everybody can still walk over the land.
+- Wooden and stone stairs lead up the cliffs of your own farm. Taking one down gives all its material back.
+- Farms that exist already stay exactly as they are.
+- A visitor who tries to farm on somebody else's land now reads that only the owner farms it.
