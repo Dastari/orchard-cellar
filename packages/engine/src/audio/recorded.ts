@@ -1,3 +1,4 @@
+import { releaseFile } from '@orchard/ui/release-file';
 import { decodeClip } from './decode.js';
 import { machines, toolVoice } from './sound-palette.js';
 
@@ -162,7 +163,7 @@ export class RecordedSounds {
       this.cache.set(file, cached);
       return cached;
     }
-    const promise = fetch('/generated/sfx/recordings/' + file, { signal: AbortSignal.timeout(12_000) }).then(async response => {
+    const promise = fetch(releaseFile('/generated/sfx/recordings/' + file), { signal: AbortSignal.timeout(12_000) }).then(async response => {
       if (!response.ok) throw new Error('Unavailable recording ' + file);
       return decodeClip(this.context, await response.arrayBuffer());
     });

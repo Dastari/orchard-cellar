@@ -78,7 +78,7 @@ it('opens issuer replies alongside dialogue and rebinds only the current board a
         content: {
           registry: {
             npcs: new Map([[offer.issuer, { id: offer.issuer, runtimeId: '1', displayName: 'Nell' }]]),
-            items: new Map(),
+            items: new Map(), definitions: new Map(),
           },
         },
       }),
@@ -138,7 +138,7 @@ it('limits shipping controls to the stable or an active shipment and clears them
       innBoard: data as typeof data | null,
       shipment: null as null | { lotId: string; status: string; destination: string },
       shipFreight: vi.fn(),
-      view: () => ({ content: { registry: { npcs: new Map() } } }),
+      view: () => ({ content: { registry: { npcs: new Map(), definitions: new Map() } } }),
     };
     installInnOrders(network as unknown as OverworldConnection, () => true);
     const find = (name: string) => body.all().find((n) => n.textContent === name);
