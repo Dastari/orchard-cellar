@@ -38,7 +38,7 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   const add = (name: string, x: number, y: number, more: Record<string, unknown> = {}) => {
     const identity = { toString: () => name, toHexString: () => name };
     position.held.set(name, { identity, x: tiles(x), y: tiles(y), chunkX: 0, chunkY: 0, spaceId: 0, moving: false, low: false, shroud: 0,
-      actionKind: 'none', equippedKind: 'none', equippedLit: false, ...more });
+      actionKind: 'none', actionStartedTick: 0n, equippedKind: 'none', equippedLit: false, ...more });
     input.held.set(name, { identity, sprinting: more['running'] === true });
   };
   const tick = (now: bigint, npc?: object) => {
@@ -130,10 +130,14 @@ describe('a shy animal', () => {
 });
 
 it('hears what hands and feet do', () => {
-  expect(noiseOf({ moving: true, low: true, actionKind: 'none' }, false)).toBe('low');
-  expect(noiseOf({ moving: true, low: false, actionKind: 'none' }, true)).toBe('run');
-  expect(noiseOf({ moving: false, low: false, actionKind: 'none' }, true)).toBe('still');
-  expect(noiseOf({ moving: false, low: true, actionKind: 'swing_axe' }, false)).toBe('work');
+  const doing = (actionKind: string, moving: boolean, low: boolean, running = false, tick = 100n) => noiseOf({ moving, low, actionKind, actionStartedTick: 100n }, running, tick);
+  expect(doing('none', true, true)).toBe('low');
+  expect(doing('none', true, false, true)).toBe('run');
+  expect(doing('none', false, false, true)).toBe('still');
+  expect(doing('swing_axe', false, true)).toBe('work');
+  // The swing stays on the row of the player, but nobody hears it half a second later.
+  expect(doing('swing_sword', true, true, false, 109n)).toBe('fight');
+  expect(doing('swing_sword', true, true, false, 110n)).toBe('low');
 });
 it('knows the ground by its biome, and boards indoors', () => {
   expect(stepGround({ biomeAt: null }, 0, 0)).toBe('boards');

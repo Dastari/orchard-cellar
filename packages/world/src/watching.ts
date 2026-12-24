@@ -47,13 +47,16 @@ export function stepGround(place: Pick<WatchedPlace, 'biomeAt'>, tileX: number, 
   return HARD_GROUND.has(biome) ? 'hard' : HUSHED_GROUND.has(biome) ? 'hushed' : 'soft';
 }
 
+/** How long a blow or a jump can be heard. The last action stays on the row of a player long after it is over. */
+export const DEED_TICKS = 10n;
 /** What hands and feet are doing, as the loudest noise of the moment. */
-export function noiseOf(player: Pick<Player, 'moving' | 'low' | 'actionKind'>, running: boolean): NoiseKind {
+export function noiseOf(player: Pick<Player, 'moving' | 'low' | 'actionKind' | 'actionStartedTick'>, running: boolean, tick: bigint): NoiseKind {
+  const gait: Gait = !player.moving ? 'still' : player.low ? 'low' : running ? 'run' : 'walk';
+  if (tick >= player.actionStartedTick + DEED_TICKS) return gait;
   if (player.actionKind === 'swing_axe' || player.actionKind === 'swing_pickaxe') return 'work';
   if (player.actionKind === 'swing_sword') return 'fight';
-  if (player.actionKind === 'ranged_weapon') return player.moving && running ? 'run' : 'arrow';
+  if (player.actionKind === 'ranged_weapon') return gait === 'run' ? gait : 'arrow';
   if (player.actionKind === 'jump') return 'jump';
-  const gait: Gait = !player.moving ? 'still' : player.low ? 'low' : running ? 'run' : 'walk';
   return gait;
 }
 
@@ -113,7 +116,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
       known.set(key, seen = {
         cover: ctx.db.player_cover.identity.find(player.identity)?.cover ?? 0,
         lit: carriesLight(player),
-        noise: noiseReach(noiseOf(player, input?.sprinting === true), {
+        noise: noiseReach(noiseOf(player, input?.sprinting === true, tick), {
           ground: place === undefined ? 'soft' : stepGround(place, Math.floor(player.x / 256), Math.floor(player.y / 256)),
           rain: place?.raining === true,
         }),
