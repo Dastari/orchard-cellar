@@ -17,6 +17,7 @@ class Hand implements PainterThread {
   send(order: PainterOrder): void { this.orders.push(order); }
   listen(answer: (reply: PainterReply) => void): void { this.#answer = answer; }
   stop(): void { this.orders.length = 0; }
+  lose(): void { this.orders.length = 0; this.#answer({ kind: 'lost', message: 'gone' }); }
   step(): boolean {
     const order = this.orders.shift(); if (order === undefined) return false;
     if (order.kind === 'map') this.#painter.take(order.map); if (order.kind === 'tiles') this.#painter.change(order.change);
@@ -46,6 +47,25 @@ describe('the painted look of a map that is being worked on', () => {
     // Whatever is drawn has its images, squares of open sea that share one picture included.
     for (const list of Object.values(map.lists)) for (const picture of list.values()) expect(brought).toContain(picture);
     const before = names.length; map.look({ ...VIEW, left: 33 }); map.change(terrain, []); all(); expect(painted()).toHaveLength(before);
+  });
+
+  it('knows a map that was here before without asking again', () => {
+    const { map, all, hands } = setup(), terrain = island(), tile = { tileX: 40, tileY: 40 }, i = 40 * SIZE + 40, before = {}, after = {}; map.look(VIEW); map.start(terrain, before); all();
+    const old = map.lists.groundPictures.get('2,2')!; terrain.biomes[i] = code('freshwater'); map.uncover([tile], () => 0); map.change(terrain, [tile], after); all(); const fresh = map.lists.groundPictures.get('2,2')!;
+    for (const [state, biome, picture] of [[before, 'meadow', old], [after, 'freshwater', fresh], [before, 'meadow', old]] as const) {
+      terrain.biomes[i] = code(biome); map.uncover([tile], () => 0); map.change(terrain, [tile], state);
+      expect(map.lists.groundPictures.get('2,2')).toBe(picture); expect(map.missing).toBe(0); expect(hands.flatMap(hand => hand.orders).every(({ kind }) => kind === 'tiles')).toBe(true);
+    }
+  });
+
+  it('goes on with the other threads when one is lost, and with tiles when all are', () => {
+    const quiet = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    for (const gone of [0, 1]) {
+      const { map, all, hands } = setup(), terrain = island(); map.look(VIEW); map.start(terrain); hands[gone]!.step(); hands[gone]!.lose(); all();
+      expect(map.missing).toBe(0); for (const list of [map.lists.groundPictures, map.lists.seaPictures]) expect(list.size).toBeGreaterThan(0);
+      hands[1 - gone]!.lose(); map.uncover([{ tileX: 40, tileY: 40 }], () => 0); map.change(terrain, [{ tileX: 40, tileY: 40 }]); all(); expect(map.missing).toBe(0); expect(map.lists.groundPictures.has('2,2')).toBe(false);
+    }
+    quiet.mockRestore();
   });
 
   it('shows tiles where one paints, keeps the rest, and brings the old picture back with undo', () => {

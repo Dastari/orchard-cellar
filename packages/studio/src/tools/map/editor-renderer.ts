@@ -571,7 +571,7 @@ export class MapEditorRenderer {
   private paintedFrom(terrain: TerrainArray, document: MapDocumentV3): TerrainArray {
     if (this.#painted === null) return terrain;
     const { width, height } = terrain, masonryStamps = masonryStampTiles(document, width, height), cliffStamps = cliffStampTiles(document, width, height);
-    this.#painted.start({ ...terrain, ...(masonryStamps === undefined ? {} : { masonryStamps }), ...(cliffStamps === undefined ? {} : { cliffStamps }) });
+    this.#painted.start({ ...terrain, ...(masonryStamps === undefined ? {} : { masonryStamps }), ...(cliffStamps === undefined ? {} : { cliffStamps }) }, document);
     return { ...terrain, ...this.#painted.lists };
   }
   /** A new height, new water or another ground shows at once, as tiles. A land that is painted over the ground keeps the picture until the new one is there:
@@ -982,7 +982,7 @@ export class MapEditorRenderer {
     if(this.#terrainDerivationTimer!==null)clearTimeout(this.#terrainDerivationTimer);
     this.#terrainDerivationTimer=null;
     this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;
-    this.#painted?.change(terrain,changed);
+    this.#painted?.change(terrain,changed,mapDocument);
     this.#overviewCache.adoptSparse(terrainIdentity,(image,layer)=>{
       if(layer==='generated_base')return;
       const ctx=image.getContext('2d');if(!ctx)return;const pixel=new Uint8ClampedArray(4);

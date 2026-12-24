@@ -16,8 +16,10 @@ export type PainterReply =
   | { readonly kind: 'ready' }
   | { readonly kind: 'names'; readonly round: number; readonly names: readonly (string | null)[] }
   | { readonly kind: 'paint'; readonly round: number; readonly spot: SquareSpot; readonly painting: { readonly key: string; readonly picture: TerrainPicture; readonly images: readonly CanvasImageSource[] } | null }
-  | { readonly kind: 'failed'; readonly order: PainterOrder['kind']; readonly message: string };
-/** A thread that paints, or something that stands in for one in a test. It answers each order once, in turn. */
+  | { readonly kind: 'failed'; readonly order: PainterOrder['kind']; readonly message: string }
+  /** The thread itself is gone, for example because its code could not be loaded. It answers nothing any more. */
+  | { readonly kind: 'lost'; readonly message: string };
+/** A thread that paints, or something that stands in for one in a test. It answers each order once, in turn, until it is lost. */
 export interface PainterThread { send(order: PainterOrder): void; listen(answer: (reply: PainterReply) => void): void; stop(): void }
 
 export interface PaintedMapHost {
@@ -46,8 +48,11 @@ export class PaintedMap {
   readonly #shown: Readonly<Record<SquareLayer, Map<string, TerrainPicture>>> = { ground: new Map(), wall: new Map(), sea: new Map() };
   /** What the squares are called on the map as it is now. Null where a square has no picture. */
   #names = new Map<string, string | null>();
+  /** The same for the maps that were here before, for as long as somebody holds them. */
+  readonly #known = new WeakMap<object, Map<string, string | null>>();
   readonly #asked = new Set<string>();
   readonly #busy: (SquareSpot | null)[];
+  readonly #lost = new Set<number>();
   #wanted: readonly SquareSpot[] = [];
   #box: TileBox | null = null;
   /** Goes up with every change of the map: answers about an older one are dropped. */
@@ -55,7 +60,7 @@ export class PaintedMap {
   #sent = false;
   #stopped = false;
 
-  /** The last thread takes the sea, whose first square takes seconds; the first one gives the names. */
+  /** The last thread there is takes the sea, whose first square takes seconds; the first one gives the names. */
   constructor(private readonly threads: readonly PainterThread[], private readonly host: PaintedMapHost, readonly shelf: PictureShelf = new Map()) {
     this.#busy = threads.map(() => null);
     threads.forEach((thread, at) => { thread.listen(reply => { if (!this.#stopped) this.#take(at, reply); }); });
@@ -64,17 +69,18 @@ export class PaintedMap {
   /** Live lists for the terrain that is drawn: they change as pictures come and go. */
   get lists(): Pick<Required<import('@orchard/engine/terrain-array').TerrainArray>, 'groundPictures' | 'wallPictures' | 'seaPictures'> { return { groundPictures: this.#shown.ground, wallPictures: this.#shown.wall, seaPictures: this.#shown.sea }; }
   /** Squares in view whose picture is still to come. */
-  get missing(): number { return this.#wanted.filter(spot => { const name = this.#names.get(nameOf(spot)); return name === undefined || (name !== null && this.#shown[spot.layer].get(placeOf(spot))?.key !== name); }).length; }
+  get missing(): number { return this.#lost.size === this.threads.length ? 0 : this.#wanted.filter(spot => { const name = this.#names.get(nameOf(spot)); return name === undefined || (name !== null && this.#shown[spot.layer].get(placeOf(spot))?.key !== name); }).length; }
 
   /** Another map, or one that changed as a whole. */
-  start(terrain: WallTerrain): void { const map = mapToPaint(terrain); this.#sent = true; for (const thread of this.threads) thread.send({ kind: 'map', map }); this.#anew(); }
-  /** These tiles are different now. Pictures that are still right stay, and come back if they were put away. */
-  change(terrain: WallTerrain, points: readonly TilePlace[]): void {
-    if (!this.#sent) { this.start(terrain); return; }
-    if (points.length === 0) return;
+  start(terrain: WallTerrain, state?: object): void { const map = mapToPaint(terrain); this.#sent = true; for (const thread of this.threads) thread.send({ kind: 'map', map }); this.#anew(state); }
+  /** These tiles are different now. Pictures that are still right stay, and come back if they were put away. `state` stands for the map as it is now, as in
+   * `start`: a map that was here before, as after undo, is known at once. */
+  change(terrain: WallTerrain, points: readonly TilePlace[], state?: object): void {
+    if (!this.#sent) { this.start(terrain, state); return; }
+    if (points.length === 0) { if (state !== undefined) this.#known.set(state, this.#names); return; }
     const left = terrain.originX ?? 0, top = terrain.originY ?? 0, change = tilesToPaint(terrain, points.map(({ tileX, tileY }) => (tileY - top) * terrain.width + tileX - left));
     for (const thread of this.threads) thread.send({ kind: 'tiles', change });
-    this.#anew();
+    this.#anew(state);
   }
   /** Puts the pictures away that show these tiles, while they are being painted. `heightOf` as it was or as it is now: call it for both when it changes. */
   uncover(points: readonly TilePlace[], heightOf: (tileX: number, tileY: number) => number): void {
@@ -97,10 +103,13 @@ export class PaintedMap {
   }
   stop(): void { this.#stopped = true; for (const thread of this.threads) thread.stop(); }
 
-  #anew(): void { this.#round += 1; this.#names = new Map(); this.#asked.clear(); this.#plan(); }
+  #anew(state?: object): void {
+    this.#round += 1; this.#names = (state === undefined ? undefined : this.#known.get(state)) ?? new Map(); if (state !== undefined) this.#known.set(state, this.#names);
+    this.#asked.clear(); this.#plan();
+  }
 
   #plan(): void {
-    const box = this.#box; if (box === null || !this.#sent) return;
+    const box = this.#box; if (box === null || !this.#sent || this.#lost.size === this.threads.length) return;
     const x = (box.left + box.right) / 2 / SQUARE - .5, y = (box.top + box.bottom) / 2 / SQUARE - .5, seen: { readonly spot: SquareSpot; readonly rank: number }[] = [];
     // The ground of high land lies further south than it is drawn.
     for (let squareY = Math.floor((box.top - ROUND) / SQUARE); squareY <= Math.floor((box.bottom + ROUND + HIGHEST) / SQUARE); squareY += 1) for (let squareX = Math.floor((box.left - ROUND) / SQUARE); squareX <= Math.floor((box.right + ROUND) / SQUARE); squareX += 1) {
@@ -110,8 +119,8 @@ export class PaintedMap {
     this.#wanted = seen.sort((a, b) => a.rank - b.rank).map(({ spot }) => spot);
     const near = new Set(this.#wanted.map(nameOf));
     for (const layer of LAYERS) for (const picture of [...this.#shown[layer].values()]) { const spot = { layer, squareX: picture.squareX, squareY: picture.squareY }; if (!near.has(nameOf(spot))) this.#hide(spot); }
-    const sea = this.threads.length - 1, unnamed = this.#wanted.filter(spot => { const name = nameOf(spot); return !this.#names.has(name) && !this.#asked.has(name); });
-    for (const [at, spots] of [[0, unnamed.filter(({ layer }) => layer !== 'sea')], [sea, unnamed.filter(({ layer }) => layer === 'sea')]] as const) {
+    const [first, sea] = this.#ends(), unnamed = this.#wanted.filter(spot => { const name = nameOf(spot); return !this.#names.has(name) && !this.#asked.has(name); });
+    for (const [at, spots] of [[first, unnamed.filter(({ layer }) => layer !== 'sea')], [sea, unnamed.filter(({ layer }) => layer === 'sea')]] as const) {
       if (spots.length === 0) continue;
       for (const spot of spots) this.#asked.add(nameOf(spot));
       this.#lists[at] = [...this.#lists[at] ?? [], spots];
@@ -123,7 +132,13 @@ export class PaintedMap {
   readonly #lists: SquareSpot[][][] = [];
 
   #take(at: number, reply: PainterReply): void {
-    if (reply.kind === 'ready') return;
+    if (reply.kind === 'ready' || this.#lost.has(at)) return;
+    if (reply.kind === 'lost') {
+      // The others take over what it had to do. When none is left the map goes on showing its tiles.
+      console.warn('A painting thread was lost', reply.message);
+      for (const spot of this.#lists[at]?.flat() ?? []) this.#asked.delete(nameOf(spot));
+      this.#lost.add(at); this.#lists[at] = []; this.#busy[at] = null; this.#plan(); return;
+    }
     if (reply.kind === 'failed') {
       // Such a square keeps its tiles until the map changes: asking again would end the same way.
       console.warn('A part of the map could not be painted', reply.message);
@@ -159,10 +174,13 @@ export class PaintedMap {
       this.#shown[spot.layer].set(placeOf(spot), picture); this.host.changed(spot);
     }
   }
+  /** The thread that gives names and the one that paints the sea. */
+  #ends(): readonly [number, number] { const here = this.threads.map((_, at) => at).filter(at => !this.#lost.has(at)); return [here[0]!, here.at(-1)!]; }
   #order(): void {
-    const sea = this.threads.length - 1, taken = new Set(this.#busy.flatMap(spot => (spot === null ? [] : [nameOf(spot)])));
+    if (this.#lost.size === this.threads.length) return;
+    const [, sea] = this.#ends(), taken = new Set(this.#busy.flatMap(spot => (spot === null ? [] : [nameOf(spot)])));
     this.threads.forEach((thread, at) => {
-      if (this.#busy[at] !== null) return;
+      if (this.#busy[at] !== null || this.#lost.has(at)) return;
       const mine = this.#wanted.filter(spot => { const key = this.#names.get(nameOf(spot)); return key !== undefined && key !== null && !this.shelf.has(key) && !taken.has(nameOf(spot)) && (at === sea || spot.layer !== 'sea'); });
       const spot = mine[0]; if (spot === undefined) return;
       this.#busy[at] = spot; taken.add(nameOf(spot)); thread.send({ kind: 'paint', round: this.#round, spot });
@@ -183,6 +201,6 @@ export function painterThreads(count = Math.max(1, Math.min(4, Math.floor((globa
   if (typeof Worker === 'undefined') return null;
   return Array.from({ length: count }, (_, at): PainterThread => {
     const worker = new Worker(new URL('./square-painter.worker.ts', import.meta.url), { type: 'module', name: `square-painter-${at}` });
-    return { send: order => { worker.postMessage(order); }, listen: answer => { worker.onmessage = (event: MessageEvent<PainterReply>) => { answer(event.data); }; worker.onerror = event => { answer({ kind: 'failed', order: 'map', message: event.message || 'square_painter_failed' }); }; }, stop: () => { worker.terminate(); } };
+    return { send: order => { worker.postMessage(order); }, listen: answer => { worker.onmessage = (event: MessageEvent<PainterReply>) => { answer(event.data); }; worker.onerror = event => { answer({ kind: 'lost', message: event.message || 'its code could not be loaded' }); }; }, stop: () => { worker.terminate(); } };
   });
 }
