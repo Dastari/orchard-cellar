@@ -136,20 +136,21 @@ describe('unified renderer zoom math', () => {
     ]);
   });
 
-  it('World/Map & Terrain: composites raised caps above lower actors while wall faces retain foot-Y sorting', () => {
+  it('World/Map & Terrain: a hill covers whoever stands behind it and is covered by whoever stands before it', () => {
     const items = [
-      { footY: 44, elevationLayer: 0, depthPhase: 'entity' as const, tie: 'lower-behind' },
-      { footY: 48, elevationLayer: 0, depthPhase: 'boundary' as const, tie: 'lower-wall-face' },
-      { footY: 48, elevationLayer: 1, depthPhase: 'entity' as const, tie: 'upper-on-top' },
-      { footY: 52, elevationLayer: 0, depthPhase: 'entity' as const, tie: 'lower-in-front' },
-      { footY: 48, elevationLayer: 1, depthPhase: 'surface' as const, tie: 'upper-cap' },
+      // A hill three steps high and one tile deep, in the row from 48 to 64; its top is drawn from 0 to 16.
+      { footY: 44, elevationLayer: 0, depthPhase: 'entity' as const, tie: 'behind-it' },
+      { footY: 64, mapY: 48, elevationLayer: 0, depthPhase: 'boundary' as const, tie: 'wall-face' },
+      { footY: 12, elevationLayer: 3, depthPhase: 'entity' as const, tie: 'on-top' },
+      { footY: 66, elevationLayer: 0, depthPhase: 'entity' as const, tie: 'before-it' },
+      { footY: 16, mapY: 48, elevationLayer: 3, depthPhase: 'surface' as const, tie: 'cap' },
     ];
     expect(sortWorldDepthItems(items).map(({ tie }) => tie)).toEqual([
-      'lower-behind',
-      'lower-wall-face',
-      'lower-in-front',
-      'upper-cap',
-      'upper-on-top',
+      'behind-it',
+      'wall-face',
+      'cap',
+      'on-top',
+      'before-it',
     ]);
   });
 

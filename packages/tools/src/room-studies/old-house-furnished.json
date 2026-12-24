@@ -1,0 +1,206 @@
+{
+  "sizeTiles": 40,
+  "ambient": {
+    "r": 204,
+    "g": 196,
+    "b": 206
+  },
+  "roomPlan": {
+    "arrival": [
+      7,
+      13
+    ],
+    "exit": [
+      7,
+      16
+    ],
+    "rooms": [
+      {
+        "id": "parlour",
+        "shapes": [
+          [
+            32,
+            128,
+            224,
+            240
+          ]
+        ],
+        "height": 64,
+        "wall": "old_green_cloth",
+        "floor": "old_laid_wood",
+        "inlays": [
+          {
+            "look": "old_carpet",
+            "shape": [
+              96,
+              160,
+              160,
+              204
+            ]
+          }
+        ]
+      }
+    ],
+    "doors": [
+      {
+        "bounds": [
+          108,
+          240,
+          148,
+          272
+        ],
+        "floor": "old_laid_wood",
+        "posts": "front"
+      }
+    ],
+    "things": [
+      {
+        "object": "object:furniture_old_house_window_wide_curtains",
+        "at": [
+          88,
+          129
+        ],
+        "up": 3
+      },
+      {
+        "object": "object:furniture_old_house_window_wide_curtains",
+        "at": [
+          168,
+          129
+        ],
+        "up": 3
+      },
+      {
+        "object": "object:furniture_old_house_portrait_red_coat",
+        "at": [
+          128,
+          129
+        ],
+        "up": 33
+      },
+      {
+        "object": "object:furniture_old_house_bookcase_narrow",
+        "at": [
+          49,
+          138
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_chest",
+        "at": [
+          88,
+          139
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_fireplace",
+        "at": [
+          128,
+          141
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_log_rack",
+        "at": [
+          160,
+          138
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_clock",
+        "at": [
+          214,
+          137
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_settle_right",
+        "at": [
+          40,
+          184
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_armchair_right",
+        "at": [
+          101,
+          190
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_tea_table",
+        "at": [
+          128,
+          186
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_armchair_left",
+        "at": [
+          155,
+          190
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_chair",
+        "at": [
+          194,
+          172
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_small_table",
+        "at": [
+          194,
+          190
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_chair_up",
+        "at": [
+          194,
+          205
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_coat_stand",
+        "at": [
+          42,
+          234
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_stick_stand",
+        "at": [
+          55,
+          236
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_bust",
+        "at": [
+          215,
+          236
+        ]
+      }
+    ],
+    "lamps": [
+      {
+        "at": [
+          128,
+          142
+        ],
+        "radius": 104,
+        "light": "fire"
+      },
+      {
+        "at": [
+          194,
+          178
+        ],
+        "radius": 72,
+        "light": "warm"
+      }
+    ]
+  }
+}

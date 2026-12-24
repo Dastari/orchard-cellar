@@ -52,7 +52,7 @@ export function hearthLobbyOutsideDoor(context:CanvasRenderingContext2D,art:Over
     : activeHearthLobbyDefinition(registry);
   if(lobby===null)return null;
   const point=lobby.points.exit,x=(point.tileX+.5)*16,y=(lobby.sizeTiles-2)*16-1;
-  return {footY:y,elevationLayer:1,depthPhase:'entity',tie:'hearth-lobby:door:outside',
+  return {footY:y,mapY:lobby.sizeTiles*16,elevationLayer:1,depthPhase:'entity',tie:'hearth-lobby:door:outside',
     draw:()=>drawHearthOutsideDoor(context,art,x,y,cameraX,cameraY,scale)};
 }
 

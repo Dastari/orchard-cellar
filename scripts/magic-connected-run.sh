@@ -10,6 +10,8 @@ bin=${SPACETIME_BIN_DIR:-$HOME/.local/share/spacetime/bin/current}
 deps=${STAGE_ONE_NODE_MODULES:-$root/node_modules}
 test -x "$bin/spacetimedb-standalone"
 test -f "$deps/tsx/dist/cli.mjs"
+# shellcheck source=scripts/trial-checkout.sh
+source "$root/scripts/trial-checkout.sh"
 work=$(mktemp -d /tmp/orchard-magic-connected.XXXXXXXX)
 pid=
 stop() {
@@ -27,13 +29,6 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 cd "$work"
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/share" RAYON_NUM_THREADS=1 TOKIO_WORKER_THREADS=1
-mkdir packages scripts node_modules node_modules/@orchard
-for dep in "$deps"/*; do
-  [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
-done
-for name in world sim lifecycle-authoring world-bindings studio engine ui; do
-  ln -s "$work/packages/$name" node_modules/@orchard/
-done
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 (( port > 3000 ))
 host="http://127.0.0.1:$port"
@@ -63,11 +58,7 @@ caster=$(jq -r .identity identity-0.json)
 [[ $caster =~ ^[0-9a-f]{64}$ ]]
 publish() {
   echo "Publishing $1"
-  git -C "$root" archive "$1" package.json scripts/chunk-authority-live-rows.ts \
-    packages/{world,sim,lifecycle-authoring,world-bindings,studio,engine,ui}/{src,package.json} \
-    packages/lifecycle-authoring/{generated,source} packages/world/tsconfig.json \
-    packages/assets/{content,props/vehicle_orchard_sloop.ship.json} | tar -x
-  find packages/world/src -name '*.test.ts' -delete
+  trial_checkout "$1"
   auth=packages/world/src/auth-policy.ts
   index=packages/world/src/index.ts
   [[ $(grep -Fc "export const OIDC_CLIENT_IDS: readonly string[] = ['orchard-web', 'orchard-studio'];" "$auth") == 1 ]]

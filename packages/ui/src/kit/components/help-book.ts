@@ -1,3 +1,5 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
+import { fillNames, NO_NAMES, type NamedDefinitions } from '@orchard/sim/content/name-references';
 import { uiSlot } from './inventory.js';
 import type { UiSlotArt } from './slot-art.js';
 import { uiFixed } from '../layout/box.js';
@@ -30,11 +32,13 @@ export const UI_HELP_CHAPTERS: readonly UiHelpChapter[] = CHAPTER_TOPICS.map((ch
   topics: HELP_TOPICS.filter(topic => chapter.titles.includes(topic.title) || index === CHAPTER_TOPICS.length - 1 && !CHAPTER_TOPICS.some(entry => entry.titles.includes(topic.title)))
     .map(topic => ({ ...topic, id: anchorOf(topic.title) })) }));
 /** Every topic as one authored markdown source, in chapter order (kept for content checks and the migration lab). */
-export const UI_HELP_BOOK_SOURCE = UI_HELP_CHAPTERS.flatMap(chapter => chapter.topics).map(topic => `## ${topic.title}\n\n${topic.entries.map(entry => `- ${entry}`).join('\n')}`).join('\n\n');
+export const UI_HELP_BOOK_SOURCE = UI_HELP_CHAPTERS.flatMap(chapter => chapter.topics).map(topic => `## ${topic.title}\n\n${topic.entries.map(entry => `- ${fillNames(entry, NO_NAMES)}`).join('\n')}`).join('\n\n');
 
 export interface UiHelpBookOptions {
   readonly slotArt?: UiSlotArt;
   readonly art?: UiKitArt; readonly onClose?: () => void; readonly onLink?: (target: UiTextLinkTarget) => void; readonly layout?: UiStyle;
+  /** Where the names of people come from, asked again whenever a topic opens. */
+  readonly names?: () => NamedDefinitions | undefined;
   /** Leaf size; defaults to the approved desktop spread. */
   readonly page?: { readonly width: number; readonly height: number };
 }
@@ -66,7 +70,7 @@ function paragraph(source: string, action: (target: UiTextLinkTarget) => void): 
   });
 }
 
-/** The Orchard guide: its own book, chapters as tabs, topics on the left leaf and the chosen topic on the right. */
+/** The game's guide: its own book, chapters as tabs, topics on the left leaf and the chosen topic on the right. */
 export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
   const chapters = UI_HELP_CHAPTERS.filter(chapter => chapter.topics.length);
   const topics = chapters.flatMap(chapter => chapter.topics.map(topic => ({ chapter, topic })));
@@ -86,7 +90,7 @@ export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
   const renderTopic = () => {
     for (const child of [...headingHost.children, ...body.children]) child.dispose();
     headingHost.append(uiWrappedPageHeading(topic.title));
-    const entries = touch && topic.touchEntries ? topic.touchEntries : topic.entries;
+    const names = options.names?.() ?? NO_NAMES, entries = (touch && topic.touchEntries ? topic.touchEntries : topic.entries).map(entry => fillNames(entry, names));
     const appendInstructions = () => {
       for (const entry of entries) for (const node of paragraph(entry, link)) body.append(node);
     };
@@ -150,9 +154,9 @@ export function uiHelpBook(options: UiHelpBookOptions): UiHelpBookElement {
     if (key === 'End') return step('last', true);
     return false;
   };
-  const frame = new UiElement({ id: 'game.help.frame', kind: 'flex', label: 'Orchard guide', props: { touchScroll: true }, style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', width: 'grow', height: 'grow' },
+  const frame = new UiElement({ id: 'game.help.frame', kind: 'flex', label: `${GAME_NAME} guide`, props: { touchScroll: true }, style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', width: 'grow', height: 'grow' },
     pointerMode: 'capture', onPointer: () => true, onWheel: () => true });
-  const host = new UiElement({ id: 'game.help', kind: 'help-book', label: 'Orchard guide',
+  const host = new UiElement({ id: 'game.help', kind: 'help-book', label: `${GAME_NAME} guide`,
     style: { display: 'stack', width: 'grow', height: 'grow', ...options.layout }, children: [frame],
     onKeyCapture(event) {
       if (event.ctrlKey || event.metaKey || event.altKey) return false;

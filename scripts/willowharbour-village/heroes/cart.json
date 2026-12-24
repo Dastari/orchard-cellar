@@ -1,0 +1,17 @@
+{
+ "id": "cart",
+ "label": "the free road of the freight cart",
+ "window": [115, 395, 222, 444],
+ "ground": "643d54371042",
+ "heights": [],
+ "stairs": [],
+ "paving": [],
+ "swaps": [],
+ "gone": [],
+ "moved": [
+  { "was": "building_cf_shed", "at": [115, 443], "to": [115, 444] },
+  { "was": "vehicle_cf_boat", "at": [221, 400], "to": [222, 395] }
+ ],
+ "things": [],
+ "goals": { "door of the shed": [115, 445], "loading pad of the stable": [109, 445], "stone pier": [218, 400], "head of the pier": [220, 394], "farmhouse": [120, 439] }
+}

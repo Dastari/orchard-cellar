@@ -37,4 +37,9 @@ describe('chat commands', () => {
     expect(chatCommandSuggestions('/w Na', ['Nathan'], false)[0]?.completion).toBe('/w Nathan ');
     expect(chatCommandSuggestions('/r ', ['Nathan'], false, 'Nathan')[0]?.label).toContain('To Nathan');
   });
+
+  it('offers the test scene only to people who test the game', () => {
+    expect(parseChatSubmission('/testscene', true)).toEqual({ kind: 'test-scene' }); expect(parseChatSubmission('/testscene', false)).toEqual({ kind: 'error', message: 'Unknown command' }); expect(parseChatSubmission('/testscene now', true)).toEqual({ kind: 'error', message: 'Unknown command' });
+    expect(chatCommandSuggestions('/te', [], true).map(({ completion }) => completion)).toEqual(['/tell ', '/testscene ']); expect(chatCommandSuggestions('/te', [], false).map(({ completion }) => completion)).toEqual(['/tell ']);
+  });
 });

@@ -60,25 +60,31 @@ describe('bootstrap authored object behaviour parity', () => {
   it('contains the exact reviewed object graph migration batch', () => {
     // Scenery is only looked at: validate.ts refuses any behaviour on it, so it has nothing to migrate.
     const scenery = objects.filter(({ components }) => components.identity?.tags.includes('scenery.only'));
-    // Pieces of the mage tower that only its rooms hold; nobody places or uses them.
-    const rooms = objects.filter(({ components }) => components.identity?.tags.includes('tower') && components.placement === undefined);
+    // Pieces of the mage tower and of the old house that only their rooms hold; nobody places or uses them.
+    const rooms = objects.filter(({ components }) => components.identity?.tags.some(tag => tag === 'tower' || tag === 'old_house') && components.placement === undefined);
     expect(rooms.every(({ components }) => components.interactions === undefined && components.container === undefined)).toBe(true);
     expect(objects.filter((definition) => !scenery.includes(definition) && !rooms.includes(definition)).map(({ id }) => id)).toEqual([
-      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive',
+      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive', 'object:bread_oven',
       'object:camp_cooking_fire', 'object:campfire', 'object:cauldron',
       'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:crystal_bed', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
       'object:fermentation_cask', 'object:forge_hearth', 'object:fruit_press', 'object:furnace', 'object:greenhouse',
       'object:lantern', 'object:ore_mortar', 'object:quench_trough', 'object:sawbench', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',
       'object:standing_torch', 'object:workbench',
+      // What players build in a garden.
+      'object:garden_wall', 'object:old_stone_wall', 'object:hedge', 'object:garden_bench', 'object:garden_bench_side', 'object:garden_urn',
+      'object:garden_rose_arch_red', 'object:garden_rose_arch_white', 'object:garden_pavilion',
+      'object:garden_gate', 'object:garden_low_wall', 'object:old_stone_low_wall',
       'object:hearth_streetlamp', 'object:willow_farm_hay_bale',
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
     // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places.
-    // The 23 pieces of Willowharbour (houses, lamps, quay goods), the 22 of Marlow's camp and the 37 of Cinderwake have a picture, a foot and at most a light.
-    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder)_/u.test(id));
-    expect(heroes).toHaveLength(23 + 22 + 37);
+    // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 22 of Marlow's camp, the 37 of Cinderwake and the 33 of its harbour,
+    // the 22 of the country house and its garden and the 13 of the old stone walls that nobody can build, and the 2 wall lamps of
+    // houses from tiles have a picture, a foot and at most a light.
+    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house)_/u.test(id));
+    expect(heroes).toHaveLength(34 + 22 + 37 + 33 + 22 + 13 + 2);
     expect(scenery).toHaveLength(77 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);

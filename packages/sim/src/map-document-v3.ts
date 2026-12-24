@@ -3,9 +3,10 @@ import { LIVE_ISLAND_MAP_ID } from './live-island-map-id.js';
 import {parseMapEntityStates,type MapEntityStateEdit} from './map-entity-state.js';
 import {parseObjectPropertyState,type ObjectPropertyState} from './object-presentation.js';
 import {surroundMapMaterial, surroundMapMaterialGeometry} from './map-material-surround.js';
-import {parseMapResourcePlacements,type MapResourcePlacement} from './map-resource-placement.js';
+import {parseMapResourcePlacements,resourcePlacementChanges,type MapResourcePlacement} from './map-resource-placement.js';
 export type {MapResourcePlacement} from './map-resource-placement.js';
 import { parseCombatRegions, type CombatRegion } from './combat-regions.js';
+import { parseMapRegions, type MapRegion } from './map-regions.js';
 import { MAP_BIOME_IDS, type MapBiomeId } from './biomes.js';
 import {
   canonicalCell,
@@ -152,6 +153,8 @@ export interface MapDocumentV3 extends Omit<MapDocumentV2, 'schemaVersion' | 'ce
   readonly resourcePlacements?: readonly MapResourcePlacement[];
   /** Authored authority policy; absent on historical maps means peaceful. */
   readonly combatRegions?: readonly CombatRegion[];
+  /** Names of the land (map-regions.ts); absent when nobody has painted any. */
+  readonly regions?: readonly MapRegion[];
 }
 
 export type AuthoredMapContentKind = 'landmark' | 'object';
@@ -381,9 +384,10 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
   const terrain = normalizeMapDocument({ ...document, schemaVersion: 2, cells: {} }) as MapDocumentV2 & {resourcePlacements?:readonly MapResourcePlacement[]};
   delete terrain.resourcePlacements;
   delete (terrain as MapDocumentV2 & {entityStates?:unknown}).entityStates;
+  delete (terrain as MapDocumentV2 & { regions?: unknown }).regions;
   const entityStates=parseMapEntityStates(document.entityStates??[]);
   const resourcePlacements=parseMapResourcePlacements(document.resourcePlacements??[],document.width,document.height);
-  const base={...document};delete base.resourcePlacements;delete base.entityStates;
+  const base={...document};delete base.resourcePlacements;delete base.entityStates;delete base.regions;
   const cells: Record<string, MapDocumentV3CellOverride> = {};
   const generated = mapDocumentUsesSurvivalIslandBase(document);
   for (const key of Object.keys(document.cells).sort((a, b) => a.localeCompare(b))) {
@@ -398,6 +402,7 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
   }
   const suppliedLayers = new Map(document.layers.map((layer) => [layer.id, layer] as const));
   const layers = DEFAULT_MAP_CONTENT_LAYERS.map((fallback) => suppliedLayers.get(fallback.id) ?? fallback);
+  const regions = parseMapRegions(document.regions ?? [], document.width, document.height);
   return {
     ...base,
     ...terrain,
@@ -417,6 +422,7 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
     )),
     generatedSuppressions: [...new Set(document.generatedSuppressions)].sort(),
     ...(document.combatRegions === undefined ? {} : {combatRegions:parseCombatRegions(document.combatRegions,document.width,document.height)}),
+    ...(regions.length ? { regions } : {}),
   };
 }
 
@@ -520,6 +526,7 @@ export function parseMapDocumentV3(
     ...(candidate['entityStates']===undefined?{}:{entityStates:parseMapEntityStates(candidate['entityStates'])}),
     ...(candidate['resourcePlacements']===undefined?{}:{resourcePlacements:parseMapResourcePlacements(candidate['resourcePlacements'],terrain.width,terrain.height)}),
     ...(candidate['combatRegions'] === undefined ? {} : {combatRegions:parseCombatRegions(candidate['combatRegions'],terrain.width,terrain.height)}),
+    ...(candidate['regions'] === undefined ? {} : { regions: parseMapRegions(candidate['regions'], terrain.width, terrain.height) }),
     cells,
     layers: layers as MapContentLayerDefinition[],
     prefabs,
@@ -626,9 +633,11 @@ export function applyMapDocumentV3Edit(
     const [placement]=parseMapResourcePlacements([command.placement],document.width,document.height);
     const previous=document.resourcePlacements?.find(value=>value.id===placement!.id);
     if(previous&&(previous.originTileX!==placement!.originTileX||previous.originTileY!==placement!.originTileY))throw new TypeError('map_resource_origin_changed');
-    if(JSON.stringify(previous)===JSON.stringify(placement))return {document,changed:[]};
+    // Moving a tree leaves its kind as the map has it.
+    const moved=placement!.kind===undefined&&previous?.kind!==undefined?{...placement!,originKind:previous.originKind!,kind:previous.kind}:placement!;
+    if(JSON.stringify(previous)===JSON.stringify(moved))return {document,changed:[]};
     const placements=(document.resourcePlacements??[]).filter(value=>value.id!==placement!.id);
-    if(placement!.tileX!==placement!.originTileX||placement!.tileY!==placement!.originTileY)placements.push(placement!);
+    if(resourcePlacementChanges(moved))placements.push(moved);
     return {document:normalizeMapDocumentV3({...document,revision:document.revision+1,resourcePlacements:placements}),changed:[]};
   }
   if (command.kind === 'terrain') {

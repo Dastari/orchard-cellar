@@ -378,7 +378,8 @@
     "fragment_willow_6",
     "fragment_willow_7",
     "fragment_willow_8"
-   ]
+   ],
+   "answerCombat": true
   },
   {
    "id": "home",
@@ -407,6 +408,14 @@
    ],
    "cues": [
     "draft_farm"
+   ],
+   "fragments": [
+    "air_home_1",
+    "air_home_2",
+    "air_home_3",
+    "air_home_4",
+    "air_home_5",
+    "air_home_6"
    ]
   },
   {
@@ -444,7 +453,8 @@
     "fragment_pine_6",
     "fragment_pine_7",
     "fragment_pine_8"
-   ]
+   ],
+   "answerCombat": true
   },
   {
    "id": "delve_cave",
@@ -478,7 +488,8 @@
     "draft_delve_cavern_air_2",
     "draft_delve_cavern_air_3",
     "draft_delve_cavern_air_4"
-   ]
+   ],
+   "answerCombat": true
   },
   {
    "id": "delve_crypt",
@@ -512,7 +523,8 @@
     "draft_ichor_air_2",
     "draft_ichor_air_3",
     "draft_ichor_air_4"
-   ]
+   ],
+   "answerCombat": true
   },
   {
    "id": "delve_volcanic",
@@ -546,11 +558,12 @@
     "draft_cinderwake_air_2",
     "draft_cinderwake_air_3",
     "draft_cinderwake_air_4"
-   ]
+   ],
+   "answerCombat": true
   },
   {
    "id": "delve",
-   "description": "Delve lobby and cave/dungeon rooms.",
+   "description": "Delve lobby and fallback for unthemed rooms.",
    "priority": 500,
    "when": {
     "scene": [
@@ -562,7 +575,7 @@
    },
    "mode": "sparse",
    "cues": [
-    "piece_cellar"
+    "one_step_down"
    ],
    "silenceSeconds": [
     60,
@@ -571,6 +584,14 @@
    "entrySilenceSeconds": [
     8,
     30
+   ],
+   "fragments": [
+    "air_delve_lobby_1",
+    "air_delve_lobby_2",
+    "air_delve_lobby_3",
+    "air_delve_lobby_4",
+    "air_delve_lobby_5",
+    "air_delve_lobby_6"
    ]
   },
   {
@@ -603,7 +624,8 @@
     "draft_cinderwake_air_2",
     "draft_cinderwake_air_3",
     "draft_cinderwake_air_4"
-   ]
+   ],
+   "answerCombat": true
   },
   {
    "id": "cellar",
@@ -619,7 +641,7 @@
    },
    "mode": "sparse",
    "cues": [
-    "piece_cellar"
+    "oak_and_slate"
    ],
    "silenceSeconds": [
     120,
@@ -628,6 +650,51 @@
    "entrySilenceSeconds": [
     10,
     40
+   ],
+   "fragments": [
+    "air_cellar_1",
+    "air_cellar_2",
+    "air_cellar_3",
+    "air_cellar_4",
+    "air_cellar_5",
+    "air_cellar_6"
+   ]
+  },
+  {
+   "id": "inn",
+   "description": "The inn after closing.",
+   "priority": 405,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "interior"
+    ],
+    "tags": [
+     "room:inn"
+    ]
+   },
+   "mode": "sparse",
+   "cues": [
+    "chairs_on_tables"
+   ],
+   "silenceSeconds": [
+    120,
+    300
+   ],
+   "entrySilenceSeconds": [
+    10,
+    40
+   ],
+   "silenceGroup": "interior",
+   "fragments": [
+    "air_inn_1",
+    "air_inn_2",
+    "air_inn_3",
+    "air_inn_4",
+    "air_inn_5",
+    "air_inn_6"
    ]
   },
   {
@@ -644,7 +711,7 @@
    },
    "mode": "sparse",
    "cues": [
-    "piece_hearth"
+    "hearth_thread"
    ],
    "silenceSeconds": [
     120,
@@ -653,11 +720,19 @@
    "entrySilenceSeconds": [
     10,
     40
+   ],
+   "fragments": [
+    "air_houses_1",
+    "air_houses_2",
+    "air_houses_3",
+    "air_houses_4",
+    "air_houses_5",
+    "air_houses_6"
    ]
   },
   {
-   "id": "rain",
-   "description": "Rain outdoors, any time of day.",
+   "id": "rain_night",
+   "description": "Outdoor rain after sundown.",
    "priority": 300,
    "when": {
     "scene": [
@@ -669,28 +744,6 @@
     ],
     "weather": [
      "rain"
-    ]
-   },
-   "mode": "sparse",
-   "cues": [
-    "piece_rain",
-    {
-     "song": "piece_lantern",
-     "weight": 0.5
-    }
-   ],
-   "silenceSeconds": [
-    150,
-    360
-   ]
-  },
-  {
-   "id": "night",
-   "description": "Dusk and night outdoors.",
-   "priority": 200,
-   "when": {
-    "scene": [
-     "world"
     ],
     "time": [
      "dusk",
@@ -699,12 +752,158 @@
    },
    "mode": "sparse",
    "cues": [
-    "piece_lantern",
-    "theme_night"
+    "roof_after_midnight"
    ],
    "silenceSeconds": [
     150,
     360
+   ],
+   "silenceGroup": "rain",
+   "fragments": [
+    "air_rain_night_1",
+    "air_rain_night_2",
+    "air_rain_night_3",
+    "air_rain_night_4",
+    "air_rain_night_5",
+    "air_rain_night_6"
+   ]
+  },
+  {
+   "id": "rain",
+   "description": "Outdoor rain in daylight.",
+   "priority": 300,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "overworld",
+     "homestead"
+    ],
+    "weather": [
+     "rain"
+    ],
+    "time": [
+     "dawn",
+     "day"
+    ]
+   },
+   "mode": "sparse",
+   "cues": [
+    "open_windows"
+   ],
+   "silenceSeconds": [
+    150,
+    360
+   ],
+   "fragments": [
+    "air_rain_day_1",
+    "air_rain_day_2",
+    "air_rain_day_3",
+    "air_rain_day_4",
+    "air_rain_day_5",
+    "air_rain_day_6"
+   ]
+  },
+  {
+   "id": "dusk",
+   "description": "Last light outdoors.",
+   "priority": 200,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "time": [
+     "dusk"
+    ]
+   },
+   "mode": "sparse",
+   "cues": [
+    "last_orange"
+   ],
+   "silenceSeconds": [
+    150,
+    360
+   ],
+   "silenceGroup": "night",
+   "fragments": [
+    "air_dusk_1",
+    "air_dusk_2",
+    "air_dusk_3",
+    "air_dusk_4",
+    "air_dusk_5",
+    "air_dusk_6"
+   ]
+  },
+  {
+   "id": "night",
+   "description": "Night outdoors.",
+   "priority": 200,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "time": [
+     "night"
+    ]
+   },
+   "mode": "sparse",
+   "cues": [
+    "the_well_star"
+   ],
+   "silenceSeconds": [
+    150,
+    360
+   ],
+   "fragments": [
+    "air_night_1",
+    "air_night_2",
+    "air_night_3",
+    "air_night_4",
+    "air_night_5",
+    "air_night_6"
+   ]
+  },
+  {
+   "id": "desert",
+   "description": "Desert and oasis in daylight.",
+   "priority": 150,
+   "when": {
+    "scene": [
+     "world"
+    ],
+    "zone": [
+     "overworld"
+    ],
+    "biome": [
+     "desert",
+     "desert_shore",
+     "desert_ridge",
+     "oasis",
+     "oasis_water",
+     "savanna"
+    ],
+    "time": [
+     "dawn",
+     "day"
+    ]
+   },
+   "mode": "sparse",
+   "cues": [
+    "salt_mirage"
+   ],
+   "silenceSeconds": [
+    150,
+    360
+   ],
+   "silenceGroup": "day",
+   "fragments": [
+    "air_desert_1",
+    "air_desert_2",
+    "air_desert_3",
+    "air_desert_4",
+    "air_desert_5",
+    "air_desert_6"
    ]
   },
   {
@@ -724,6 +923,14 @@
    "silenceSeconds": [
     150,
     360
+   ],
+   "fragments": [
+    "air_open_land_1",
+    "air_open_land_2",
+    "air_open_land_3",
+    "air_open_land_4",
+    "air_open_land_5",
+    "air_open_land_6"
    ]
   }
  ]

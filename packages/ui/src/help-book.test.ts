@@ -9,6 +9,8 @@ import type { UiElement } from './kit/runtime/element.js';
 import { UI_HELP_BOOK_SOURCE, UI_HELP_CHAPTERS } from './kit/components/help-book.js';
 import { uiText } from './kit/components/text.js';
 import { UiRoot } from './kit/runtime/root.js';
+import { fillNames, NO_NAMES, type SupportedContentDefinition } from '@orchard/sim';
+import { uiHelpBook } from './kit/components/help-book.js';
 
 let art: UiKitArt;
 let glyphs: string[] = [];
@@ -92,9 +94,9 @@ describe('production help book retained adapter', () => {
 
   it('places every unchanged topic in exactly one chapter of its own book', () => {
     const { guide } = fixture(); expect(guide.root.scale).toBe(1);
-    expect(node(guide, 'game.help').label).toBe('Orchard guide');
+    expect(node(guide, 'game.help').label).toBe('Vespertine guide');
     expect(topics).toHaveLength(HELP_TOPICS.length); expect(new Set(topics.map(entry => entry.topic)).size).toBe(HELP_TOPICS.length);
-    for (const topic of HELP_TOPICS) { expect(UI_HELP_BOOK_SOURCE).toContain(topic.title); for (const entry of topic.entries) expect(UI_HELP_BOOK_SOURCE).toContain(entry); }
+    for (const topic of HELP_TOPICS) { expect(UI_HELP_BOOK_SOURCE).toContain(topic.title); for (const entry of topic.entries) expect(UI_HELP_BOOK_SOURCE).toContain(fillNames(entry, NO_NAMES)); }
     for (const chapter of UI_HELP_CHAPTERS) expect(node(guide, `book.tab.${chapter.id}`).kind).toBe('tab');
     // The guide is not the player's book: none of its chapter tabs appear.
     expect(guide.root.entries().some(entry => entry.element.id === 'book.tab.quests')).toBe(false);
@@ -210,4 +212,13 @@ it('swipes the guide independently on both leaves and keeps the chosen topic in 
   expect(page.scroll.y).toBeGreaterThan(0);
   gesture(guide.root.entries().find(entry => entry.element.label === 'Close book')!.element);
   expect(close).toHaveBeenCalledOnce();
+});
+
+it('calls people by the name they have when a topic opens', () => {
+  let name = 'Somebody';
+  const book = uiHelpBook({ art, names: () => new Map([['npc:marlow', { id: 'npc:marlow', kind: 'npc', displayName: name } as unknown as SupportedContentDefinition]]) });
+  const words = (element: UiElement): string => [element.label, ...element.children.map(words)].join('\n');
+  book.openTopic('building-and-homesteads'); expect(words(book)).toContain('Buy a homestead deed from Somebody.');
+  name = 'Another'; book.openTopic('building-and-homesteads'); expect(words(book)).toContain('Buy a homestead deed from Another.');
+  book.dispose();
 });

@@ -1,4 +1,3 @@
-import { AUTHORITY_TICKS_PER_DAY } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
 import {
   animationFrameForProgress,
@@ -10,7 +9,6 @@ import {
   rainMotionScale,
   rainStreakTarget,
   rainVisualScale,
-  rainActiveAtTick,
   screenParticleScale,
   weatherCameraOffset,
 } from './particles.js';
@@ -53,12 +51,6 @@ describe('pooled weather particles', () => {
     const context = { fillStyle: '', fillRect } as unknown as CanvasRenderingContext2D;
     expect(pool.draw(context, 0, 0, 1, '#fff', 1, 1, null, null, 0, 20)).toBe(1);
     expect(fillRect).toHaveBeenCalledTimes(1);
-  });
-
-  it('schedules deterministic rain windows', () => {
-    expect(rainActiveAtTick(0n)).toBe(false);
-    expect(rainActiveAtTick(BigInt(AUTHORITY_TICKS_PER_DAY) + BigInt(Math.floor(AUTHORITY_TICKS_PER_DAY * 0.2)))).toBe(true);
-    expect(rainActiveAtTick(BigInt(AUTHORITY_TICKS_PER_DAY) * 2n)).toBe(false);
   });
 
   it('uses the full authored splash range without wrapping', () => {

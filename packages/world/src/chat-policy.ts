@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { coinPurseFromBronze } from '@orchard/sim';
 
 export const GENERAL_CHAT_CHANNEL_ID = 1n;
@@ -10,7 +11,10 @@ export const LAST_CONNECTION_EVENT_LIMIT = 12;
 export const LAST_CONNECTION_DEDUPE_WINDOW_MICROS = 5_000_000n;
 export const BALANCE_LEADERBOARD_LIMIT = 10;
 export const CHAT_SEND_COOLDOWN_MICROS = 350_000n;
-export const DEFAULT_MESSAGE_OF_DAY = 'Welcome to Orchard & Cellar! Be kind, share the island, and have fun.';
+export const DEFAULT_MESSAGE_OF_DAY = `Welcome to ${GAME_NAME}! Be kind, share the island, and have fun.`;
+/** Worlds from before the new name keep the old sentence stored. Only that very sentence changes; one an administrator wrote stays. */
+const FORMER_DEFAULT_MESSAGE_OF_DAY = 'Welcome to Orchard & Cellar! Be kind, share the island, and have fun.';
+export const messageOfDayToday = (stored: string): string => stored === FORMER_DEFAULT_MESSAGE_OF_DAY ? DEFAULT_MESSAGE_OF_DAY : stored;
 export const MESSAGE_OF_DAY_MAX_CODE_POINTS = 240;
 
 export type ChatChannelKind = 'general' | 'custom' | 'group';

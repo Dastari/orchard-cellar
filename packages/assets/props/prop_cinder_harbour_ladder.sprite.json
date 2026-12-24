@@ -1,0 +1,75 @@
+{
+  "name": "prop_cinder_harbour_ladder",
+  "category": "props",
+  "size": [
+    10,
+    32
+  ],
+  "anchor": [
+    5,
+    4
+  ],
+  "frames": {
+    "base": [
+      [
+        "00......30",
+        "0011111100",
+        "00......30",
+        "00......30",
+        "00......30",
+        "0022222200",
+        "0011111100",
+        "00......30",
+        "00......30",
+        "00......30",
+        "0022222200",
+        "0011111100",
+        "00......30",
+        "00......30",
+        "00......30",
+        "0022222200",
+        "0011111100",
+        "00......30",
+        "00......30",
+        "00......30",
+        "0022222200",
+        "0011111100",
+        "00......30",
+        "00......30",
+        "00......30",
+        "0022222200",
+        "0011111100",
+        "00......30",
+        "00......30",
+        "00......30",
+        "0022222200",
+        "0011111100"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "cinderwake"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#0b0910",
+    "1": "#1b1720",
+    "2": "#a08d8a",
+    "3": "#49404b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_cinder_harbour_ladder.hd2.png",
+  "sourcePath": "packages/assets/detail/cinder/prop_cinder_harbour_ladder.hd2.png"
+}

@@ -24,6 +24,15 @@ export interface ActorCover {
   readonly flipX?: boolean;
 }
 
+/** A finished picture of many things, such as a line of trees (wood-pictures.ts), where it is drawn on the ground as projected. */
+export interface PaintedCover {
+  readonly left: number; readonly top: number; readonly right: number; readonly bottom: number;
+  readonly opaque: (x: number, y: number) => boolean;
+  /** Draws it open: what touches the opening through the mask, and the rest as ever. */
+  readonly open: (touches: (part: Rect) => boolean, masked: (draw: () => void) => void) => void;
+}
+type Rect = Parameters<typeof terrainCutawayOverlapsRect>[1];
+
 /** Below the first share nothing opens: behind a barrel the head tells enough. */
 export const OPEN_FROM = 0.45;
 export const OPEN_FULLY = 0.7;
@@ -80,12 +89,18 @@ export function openCoverRoundPlayer(items: WorldDepthItem[], view: CoverView): 
   depth.fill(0);
   let tests = 0;
   // The area is wider than the body: whatever is above the player and reaches into it opens as well.
-  const over: WorldDepthItem[] = [];
+  const over: WorldDepthItem[] = [], painted = new Map<WorldDepthItem, PaintedCover>();
   for (let index = at + 1; index < items.length; index += 1) {
     const item = items[index]!;
     if (item.cover === undefined || item.place === undefined) continue;
     const cover = item.cover();
     if (cover === undefined) continue;
+    if ('opaque' in cover) {
+      if (!terrainCutawayOverlapsRect(focus, cover)) continue;
+      tests += 1; over.push(item); painted.set(item, cover);
+      for (let row = 0; row < ROWS; row += 1) for (let column = 0; column < COLUMNS; column += 1) if (cover.opaque(sampleX[column]!, sampleY[row]!)) depth[row * COLUMNS + column]! += 1;
+      continue;
+    }
     const { frame, scale, left } = cover, top = cover.top - item.place.projection;
     if (!terrainCutawayOverlapsRect(focus, { left, top, right: left + frame.width * scale, bottom: top + frame.height * scale })) continue;
     tests += 1; over.push(item);
@@ -111,10 +126,12 @@ export function openCoverRoundPlayer(items: WorldDepthItem[], view: CoverView): 
   if (share <= 0.01) return { tests, opened: 0 };
   let mask: TerrainCutawayMask | undefined;
   for (const item of over) {
-    const { draw } = item;
+    const { draw } = item, cover = painted.get(item);
+    (item as { opened?: boolean }).opened = true;
     (item as { draw: () => void }).draw = () => {
       mask ??= createTerrainCutawayMask(view.context, { ...focus, visibility: share, layers }, view.cameraX, view.cameraY, view.scale);
-      drawWithTerrainCutaway(view.context, mask, draw);
+      const masked = (part: () => void): void => { drawWithTerrainCutaway(view.context, mask!, part); };
+      if (cover === undefined) masked(draw); else cover.open(rect => terrainCutawayOverlapsRect(focus, rect), masked);
     };
   }
   return { tests, opened: over.length };

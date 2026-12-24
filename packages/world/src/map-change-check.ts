@@ -9,6 +9,8 @@ import {
   runtimeNpcMount, runtimeObjectFootprintTiles, runtimeWildlifeDefinition, TOPSIDE_SPACE_ID,
   type CollisionMap, type ContentRegistry, type MapChangeGround, type MapChangeRow, type MapChangeRowReport, type MapChangeTable,
 } from '@orchard/sim';
+import { farmPlotOfMarker, farmPlotTiles } from '@orchard/sim/farm-site';
+import { isFarmLand } from '@orchard/sim/spaces';
 import type { LiveIslandCollisionRuntime } from './content/chunk-authority-runtime.js';
 import { composeLiveIslandCollision } from './content/live-island-composition.js';
 import type { WorldReducerContext } from './index.js';
@@ -53,7 +55,7 @@ export function thingsOnTheIsland(db: Db, registry: ContentRegistry): MapChangeT
     player_spawn: here(db.player_spawn.iter()).map(row => ({ id: '', tileX: row.tileX, tileY: row.tileY })),
     memory_mark: here(db.memory_mark.iter()).map(row => ({ id: '', tileX: row.tileX, tileY: row.tileY })),
     rogue_run_member: [...db.rogue_run_member.iter()].map(row => ({ id: '', returnSpaceId: row.returnSpaceId, returnX: row.returnX, returnY: row.returnY })),
-    homestead: [...db.homestead.iter()].map(row => ({ id: String(row.spaceId), overworldTileX: row.overworldTileX, overworldTileY: row.overworldTileY, tiles: covers(homesteadMarkerPlacementTiles(row.overworldTileX, row.overworldTileY)) })),
+    homestead: [...db.homestead.iter()].map(row => ({ id: String(row.spaceId), overworldTileX: row.overworldTileX, overworldTileY: row.overworldTileY, tiles: covers(isFarmLand(row) ? farmPlotTiles(farmPlotOfMarker(row)) : homesteadMarkerPlacementTiles(row.overworldTileX, row.overworldTileY)) })),
     space_portal: [...db.space_portal.iter()].map(row => ({ id: String(row.id), what: '', fromSpace: row.fromSpace, fromTileX: row.fromTileX, fromTileY: row.fromTileY, toSpace: row.toSpace, toTileX: row.toTileX, toTileY: row.toTileY })),
   };
 }

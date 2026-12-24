@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { furniturePlacementPlace, furniturePlacementPrompt, furniturePlacementRefusal } from './furniture-placement-guidance.js';
+import { swingKeyIntent } from './selected-item-use.js';
 
 describe('held furniture guidance (BUG-015)', () => {
   it('is ready only in a home the player may build in', () => {
@@ -21,9 +22,9 @@ describe('held furniture guidance (BUG-015)', () => {
       expect(furniturePlacementPrompt(place, 'Rustic Bed', false)).not.toContain('[F]');
     }
     expect(furniturePlacementPrompt('outside', 'Rustic Bed', false)).toBe('Rustic Bed goes inside your home');
-    expect(furniturePlacementRefusal('outside', true)).toContain('Go in');
-    expect(furniturePlacementRefusal('outside', false)).toContain('Marlow');
-    expect(furniturePlacementRefusal('no_access', true)).toContain('builder');
+    expect(furniturePlacementRefusal('outside', true, 'Somebody')).toContain('Go in');
+    expect(furniturePlacementRefusal('outside', false, 'Somebody')).toContain('Somebody sells homestead deeds');
+    expect(furniturePlacementRefusal('no_access', true, 'Somebody')).toContain('builder');
   });
 
   it('places from the F key through the furnish-mode check, and explains itself only after every other action', () => {
@@ -32,7 +33,10 @@ describe('held furniture guidance (BUG-015)', () => {
     const place = handler.indexOf('placeFurnitureAt(tile, furniture.itemKind)');
     const refuse = handler.indexOf('furniturePlacementRefusal(');
     expect(place).toBeGreaterThan(0);
-    expect(place).toBeLessThan(handler.indexOf('toggleHomesteadGate()'));
+    // The gate is asked before a tool swings, but furniture never swings: with a piece in hand it is placed first.
+    expect(handler).toContain('toggleFarmGate(farmGate)');
+    expect(place).toBeLessThan(handler.indexOf('toggleFarmGate(farmGate)'));
+    expect(swingKeyIntent({ hasAuthoredSwing: false, resourceTargeted: false, cellarWallInReach: false, cellarToolReady: false })).toBe('contextual');
     expect(refuse).toBeGreaterThan(handler.indexOf("'Chest picked up'"));
     expect(source.match(/network\.placeHearthFurniture\(/g)).toHaveLength(1);
   });

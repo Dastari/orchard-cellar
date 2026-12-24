@@ -1,31 +1,35 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '@orchard/sim/time';
-import { litHouseLights, litHousePicture, windowHour } from './window-lights.js';
+import { litHouseLights, litHousePicture, windowHour, windowsLitAt } from './window-lights.js';
 
 const tick = (hour: number) => BigInt(Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY));
 
-const HOUSES = ['building_cf_farmhouse', 'building_cf_barn', 'building_willow_inn', 'building_willow_archive', 'building_willow_provisions', 'building_willow_fisher_house',
+const TOWN_CLOCK_HOUSES = ['building_cf_farmhouse', 'building_cf_barn', 'building_country_house', 'building_country_house_rose', 'building_old_stone_gatehouse'];
+const VILLAGE_HOUSES = ['building_willow_inn', 'building_willow_archive', 'building_willow_provisions', 'building_willow_fisher_house', 'building_willow_workshop',
   'building_cf_hearth_smith', 'building_cf_hearth_carpenter', 'building_cf_hearth_furnisher', 'building_cf_hearth_garden_cottage', 'building_cf_hearth_orchard_cottage', 'building_cf_windmill',
   'building_village_farmhouse', 'building_village_river_cottage', 'building_village_river_hut'];
+const HOUSES = [...TOWN_CLOCK_HOUSES, ...VILLAGE_HOUSES];
 
 it('reads the hour from the time of day', () => {
   for (const hour of [0, 5, 12, 17.5, 23]) expect(windowHour(tick(hour))).toBeCloseTo(hour, 1);
 });
 
-it('lights the windows of a farm from six in the evening to six in the morning, like the town lamps', () => {
-  for (const [hour, picture] of [[6, 'base'], [12, 'base'], [17, 'base'], [18, 'on'], [22, 'on'], [0, 'on'], [5, 'on']] as const) {
-    expect(litHousePicture('building_cf_farmhouse', hour), `${hour}:00`).toBe(picture);
+it('lights the windows of a farm and country house from six in the evening to six in the morning, like the town lamps', () => {
+  for (const [hour, picture, lit] of [[6, 'base', false], [12, 'base', false], [17, 'base', false], [18, 'on', true], [22, 'on', true], [0, 'on', true], [5, 'on', true]] as const) {
+    expect(windowsLitAt(tick(hour)), `${hour}:00`).toBe(lit);
+    for (const name of TOWN_CLOCK_HOUSES) expect(litHousePicture(name, hour), `${name} ${hour}:00`).toBe(picture);
   }
   expect(litHouseLights('building_cf_farmhouse', 100, 200, 12)).toEqual([]);
 });
 
 it('lets every house of the village go to bed at its own hour, and all of them sleep before dawn', () => {
-  const awake = (hour: number) => HOUSES.slice(2).filter(name => litHousePicture(name, hour) === 'on').length, all = HOUSES.length - 2;
+  const awake = (hour: number) => VILLAGE_HOUSES.filter(name => litHousePicture(name, hour) === 'on').length, all = VILLAGE_HOUSES.length;
   expect([awake(12), awake(16), awake(19.5), awake(4)]).toEqual([0, 0, all, 0]);
   const evening = [19.5, 21, 22, 23, 0.5, 1.5, 3].map(awake);
   expect(evening).toEqual([...evening].sort((a, b) => b - a)); expect(new Set(evening).size).toBeGreaterThan(5);
   expect([litHousePicture('building_willow_inn', 1.5), litHousePicture('building_willow_inn', 2)]).toEqual(['on', 'base']);
+  expect([litHousePicture('building_willow_workshop', 17.5), litHousePicture('building_willow_workshop', 21)]).toEqual(['on', 'base']);
 });
 
 it('leaves a house with one drawing as it is', () => {
@@ -35,7 +39,7 @@ it('leaves a house with one drawing as it is', () => {
   }
 });
 
-it.each(HOUSES)('%s: every light sits at a window that the evening drawing lights', name => {
+it.each(HOUSES.filter(name => name !== 'building_old_stone_gatehouse'))('%s: every light sits at a window that the evening drawing lights', name => {
   const sprite = JSON.parse(readFileSync(new URL(`../../assets/buildings/${name}.sprite.json`, import.meta.url), 'utf8')) as {
     anchor: [number, number]; frames: Record<string, string[][]> };
   const [day, night] = [sprite.frames['base']![0]!, sprite.frames['on']![0]!], [ax, ay] = sprite.anchor;

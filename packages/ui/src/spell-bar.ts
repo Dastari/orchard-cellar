@@ -1,8 +1,9 @@
 import type { ItemStack, Spell, SpellContentDefinition } from '@orchard/sim';
+import { isHotbarSlot, isSpellBarSlot } from '@orchard/sim/inventory-layout';
 import type { UiSlotCooldown, UiSlotLack } from './kit/components/inventory.js';
 import type { UiSlotAuthority, UiSlotRef, UiSlotSource } from './kit/components/slot-controller.js';
 
-/** One learned spell as the hotbar shows it. `slot` is a hotbar index, or -1 off the bar. */
+/** One learned spell as the bars show it. `slot` is a hotbar index, a place on a spell bar (`barSlot`), or -1 off the bars. */
 export interface SpellBarEntry {
   readonly spell: Spell;
   /** Its name, price, icon and target. */
@@ -20,6 +21,9 @@ export interface SpellBarEntry {
 export const OFF_BAR = -1;
 /** The container id of the row of known spells beside the hotbar: a place to take spells from, never one for items. */
 export const SPELL_CONTAINER = 'spells';
+/** The container id of the spell bars: places for spells, never for items. A ref's index is the stored number, so every
+ * place of every bar has a ref of its own and two bars can be on screen at once. */
+export const SPELL_BAR_CONTAINER = 'spellbar';
 const PREFIX = 'spell:';
 
 /** A spell in an item slot. Slots draw stacks, so a spell shows as a stack with a kind no item has. It only exists on
@@ -72,7 +76,7 @@ export class SpellHand {
   entryAt(slot: number): SpellBarEntry | null { return this.known().find(row => row.slot === slot) ?? null; }
   at(slot: number): Spell | null { return this.entryAt(slot)?.spell ?? null; }
   entryOf(ref: UiSlotRef): SpellBarEntry | null {
-    if (ref.container === 'hotbar') return this.entryAt(ref.index);
+    if (onBar(ref)) return this.entryAt(ref.index);
     return ref.container === SPELL_CONTAINER ? this.known()[ref.index] ?? null : null;
   }
 
@@ -81,7 +85,7 @@ export class SpellHand {
     this.held = spell; this.heldFrom = row.slot;
   }
   putDown(): void { this.held = null; this.heldFrom = OFF_BAR; }
-  /** Puts a spell on a hotbar slot. What stood there swaps with it: the server states the rule for items. */
+  /** Puts a spell on a place of the hotbar or a spell bar. What stood there swaps with it: the server states the rule for items. */
   place(spell: Spell, slot: number): void {
     const from = this.known().find(row => row.spell === spell)?.slot;
     if (from === undefined || from === slot) return;
@@ -101,28 +105,36 @@ export class SpellHand {
     if (slot === null || this.held === null) { this.putDown(); return false; }
     this.placeHeld(slot); return true;
   }
-  /** Puts a spell on the first slot `free` allows; false when the bar is full. */
-  putOnBar(spell: Spell, free: (slot: number) => boolean, slots: number): boolean {
-    for (let slot = 0; slot < slots; slot += 1) if (this.at(slot) === null && free(slot)) { this.place(spell, slot); return true; }
+  /** Puts a spell on the first of these slots that `free` allows; false when the bar is full. */
+  putOnBar(spell: Spell, free: (slot: number) => boolean, slots: number | readonly number[]): boolean {
+    for (const slot of typeof slots === 'number' ? Array.from({ length: slots }, (_, index) => index) : slots) if (this.at(slot) === null && free(slot)) { this.place(spell, slot); return true; }
     return false;
   }
   /** A spell was sent to this slot and the server has not answered. */
   arriving(slot: number): boolean { return this.moving.some(move => move.slot === slot); }
   /** The slot whose item a leaving spell swaps with: until the server answers, that item shows in the spell's old slot. */
   swapSource(slot: number): number | null {
-    return this.moving.find(move => move.from === slot && move.slot >= 0)?.slot ?? null;
+    return this.moving.find(move => move.from === slot && isHotbarSlot(move.slot))?.slot ?? null;
   }
+}
+
+/** A place a spell can stand on: a hotbar cell or a place on a spell bar. */
+function onBar(ref: UiSlotRef): boolean {
+  return ref.container === 'hotbar' || (ref.container === SPELL_BAR_CONTAINER && isSpellBarSlot(ref.index));
 }
 
 /** Adds spells to an inventory window's slot gestures: the same press, drag, Shift-click and keys that move an item
  * move a spell, and the item gestures never see one. An item placed on a spell takes its slot (the server moves the
- * spell aside); when the item came from another hotbar slot, the spell goes there, so the two swap. */
+ * spell aside); when the item came from another hotbar slot, the spell goes there, so the two swap. A spell bar
+ * refuses items: the gestures flash the slot and the item stays in hand. `shown` names the slots a Shift-click from the
+ * list of known spells fills. */
 export function spellSlots(
   hand: SpellHand, source: UiSlotSource, authority: UiSlotAuthority, hotbarSlots: number,
+  shown: () => readonly number[] = () => Array.from({ length: hotbarSlots }, (_, slot) => slot),
 ): { readonly source: UiSlotSource; readonly authority: UiSlotAuthority } {
   let itemOrigin: number | null = null;
   const itemAt = (index: number) => source.stack({ container: 'hotbar', index });
-  const free = (slot: number) => itemAt(slot) === null;
+  const free = (slot: number) => !isHotbarSlot(slot) || itemAt(slot) === null;
   const spellAt = (ref: UiSlotRef): Spell | null => {
     if (ref.container !== 'hotbar') return hand.entryOf(ref)?.spell ?? null;
     // An item in the cell wins, except while the spell is on its way there.
@@ -130,21 +142,23 @@ export function spellSlots(
   };
   const stack = (ref: UiSlotRef): ItemStack | null => {
     const spell = spellAt(ref);
-    if (spell !== null) return hand.held === spell && ref.container === 'hotbar' ? null : spellStack(spell);
+    if (spell !== null) return hand.held === spell && onBar(ref) ? null : spellStack(spell);
+    if (ref.container === SPELL_BAR_CONTAINER) return null;
     const swap = ref.container === 'hotbar' ? hand.swapSource(ref.index) : null;
     return source.stack(ref) ?? (swap === null ? null : itemAt(swap));
   };
-  const onBar = (ref: UiSlotRef) => ref.container === 'hotbar';
+  /** A place no item ever enters or leaves. */
+  const spellsOnly = (container: string) => container === SPELL_CONTAINER || container === SPELL_BAR_CONTAINER;
   return {
     source: {
       cursor: () => hand.held === null ? source.cursor() : spellStack(hand.held),
-      has: ref => ref.container === SPELL_CONTAINER ? hand.entryOf(ref) !== null : source.has(ref),
+      has: ref => ref.container === SPELL_CONTAINER ? hand.entryOf(ref) !== null : ref.container === SPELL_BAR_CONTAINER ? onBar(ref) : source.has(ref),
       stack,
       accepts: (ref, itemKind) => spellOfKind(itemKind) !== null ? onBar(ref) || ref.container === SPELL_CONTAINER
-        : ref.container !== SPELL_CONTAINER && source.accepts(ref, itemKind),
+        : !spellsOnly(ref.container) && source.accepts(ref, itemKind),
       maxStack: itemKind => spellOfKind(itemKind) !== null ? 1 : source.maxStack(itemKind),
       // A held spell is its own click region, so taking one and quickly placing it is never a double-click.
-      quickMoveSources: container => hand.held !== null || container === SPELL_CONTAINER ? [container, SPELL_CONTAINER] : source.quickMoveSources(container),
+      quickMoveSources: container => hand.held !== null || spellsOnly(container) ? [container, SPELL_CONTAINER] : source.quickMoveSources(container),
       slotAt: point => source.slotAt(point),
     },
     authority: {
@@ -158,12 +172,12 @@ export function spellSlots(
         }
         const carrying = source.cursor() !== null;
         if (!carrying && spell !== null) { hand.take(spell); return true; }
-        if (ref.container === SPELL_CONTAINER) return false;
+        if (spellsOnly(ref.container)) return false;
         if (carrying && spell !== null && itemOrigin !== null && itemOrigin !== ref.index && stack({ container: 'hotbar', index: itemOrigin }) === null) {
           hand.place(spell, itemOrigin);
         }
         const clicked = authority.click(ref, button);
-        if (clicked) itemOrigin = !carrying && onBar(ref) && button === 'left' ? ref.index : null;
+        if (clicked) itemOrigin = !carrying && ref.container === 'hotbar' && button === 'left' ? ref.index : null;
         return clicked;
       },
       // A spell dragged with the button down lands where it is let go. (An item stays held: its next click places it.)
@@ -184,11 +198,12 @@ export function spellSlots(
         const spell = spellAt(ref);
         if (spell === null) authority.quickMove(ref);
         else if (onBar(ref)) hand.remove(spell);
-        else hand.putOnBar(spell, free, hotbarSlots);
+        else hand.putOnBar(spell, free, shown());
       },
       quickMoveAll: (itemKind, container) => { if (spellOfKind(itemKind) === null) authority.quickMoveAll(itemKind, container); },
       collect: () => { if (hand.held === null) authority.collect(); },
       drop: button => { if (hand.held === null) authority.drop(button); else hand.dropHeld(); },
+      open: ref => hand.held === null && spellAt(ref) === null && authority.open?.(ref) === true,
       return: () => { if (hand.held === null) authority.return(); else hand.putDown(); },
     },
   };

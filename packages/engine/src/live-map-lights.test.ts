@@ -3,6 +3,7 @@ import {clearMapObjectShadowCaches,mapObjectLightFrameKey,mapObjectPointLights} 
 import {bootstrapContentRegistry,createLiveIslandMapDocument,createMapPrefabDocument,type MapObjectInstance} from '@orchard/sim';
 import {liveMapObjectPointLights,preloadLiveMapObjectAssets} from './live-map-runtime.js';
 import {chunkMapRecordsReach} from './chunk-map-records.js';
+import {mapRecordsExtent} from './map-records-extent.js';
 import {projectPointLightToTerrain} from './light-projection.js';
 import type {TerrainArray} from './terrain.js';
 vi.mock('@orchard/ui',async importOriginal=>({...await importOriginal<typeof import('@orchard/ui')>(),
@@ -80,7 +81,7 @@ it('lights the native streetlamp from its lantern and rejects mismatched or reti
 
 it('lights village lamps by the clock on the map itself, also where town lamps are world rows',async()=>{
   const base=fixture();
-  for(const assetName of ['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse']){
+  for(const assetName of ['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse','prop_house_old_lamp','prop_house_pale_lamp']){
     const document={...base,prefabs:[{...base.prefabs[0]!,placements:[{
       ...base.prefabs[0]!.placements[0]!,assetName,visual:{kind:'state' as const,name:'base',frameIndex:0},
     }]}]};
@@ -95,15 +96,28 @@ it('lights village lamps by the clock on the map itself, also where town lamps a
 
 it('keeps the fires of Cinderwake alight by day and by night, within the reach of the loaded ground',async()=>{
   const base=fixture(),fires=[...registry.objects.values()].filter(({id,components})=>id.startsWith('object:cinder_')&&components.light!==undefined);
-  expect(fires.map(({id})=>id.slice('object:cinder_'.length)).sort()).toEqual(['basalt_pillar_1','basalt_pillar_2','brazier','crucible','founder_statue','founders_keep','iron_post','key_mould','ledger']);
+  expect(fires.map(({id})=>id.slice('object:cinder_'.length)).sort()).toEqual(['basalt_pillar_1','basalt_pillar_2','brazier','crucible','founder_statue','founders_keep','harbour_lamp','iron_post','key_mould','ledger']);
   for(const {id,components} of fires){
     const name=components.sprite!.animationByState!.default!,document={...base,prefabs:[{...base.prefabs[0]!,placements:[{
       ...base.prefabs[0]!.placements[0]!,assetName:components.sprite!.asset,visual:{kind:name==='burn'?'animation' as const:'state' as const,name,frameIndex:0},
     }]}]};
     await preloadLiveMapObjectAssets(document);
-    for(const tick of [0n,9000n])expect(liveMapObjectPointLights(document,registry,tick,true),id).toHaveLength(1);
+    for(const tick of [0n,9000n])expect(liveMapObjectPointLights(document,registry,tick,true),id).toHaveLength(id==='object:cinder_founders_keep'?4:1);
     expect(chunkMapRecordsReach(document.prefabs,registry,4).fits,id).toBe(true);
   }
+});
+
+it('lights the crown and both towers of the keep, and a map without the keep pays nothing for it',async()=>{
+  const base=fixture(),prefab=base.prefabs[0]!,object={...base.objects[0]!,scale:1 as const};
+  const document={...base,prefabs:[{...prefab,placements:[{...prefab.placements[0]!,assetName:'prop_cinder_founders_keep'}]}],objects:[object]};
+  await preloadLiveMapObjectAssets(document);
+  const at=(objects:MapObjectInstance[])=>liveMapObjectPointLights({...document,objects},registry,0n,true).map(light=>[light.worldX-168,light.worldY-176,Math.round(light.radiusTiles),light.receiverDirectionWorldY]);
+  expect(at([object])).toEqual([[0,0,6,176],[0,-240,6,176],[-118,-180,3,176],[118,-180,3,176]]);
+  expect(at([{...object,flipX:true}]).slice(1).map(([x])=>x===0?0:x)).toEqual([0,118,-118]);
+  // The crown shines 16 tiles above the foot, and seven more round itself.
+  expect(mapRecordsExtent(document).pictureTiles).toBe(23);
+  expect(chunkMapRecordsReach(document.prefabs,registry,5,mapRecordsExtent(document)).fits).toBe(true);
+  expect(chunkMapRecordsReach(document.prefabs,registry,4)).toEqual(chunkMapRecordsReach([...base.prefabs],registry,4));
 });
 
 it('binds a newly authored lamp without adding an engine asset mapping',async()=>{

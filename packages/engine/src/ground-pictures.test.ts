@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { groundPictureArrived, groundPictureAt, groundPicturesOn, groundPicturesVersion, PaintedGroundSquare, setGroundPictures, terrainPictureKey, waterUnder, type GroundPictureStore } from './ground-pictures.js';
+import { groundGlowAt, groundPictureArrived, groundPictureAt, groundPicturesOn, groundPicturesVersion, PaintedGroundSquare, setGroundPictures, terrainPictureKey, waterUnder, type GroundPictureStore } from './ground-pictures.js';
 import type { TerrainArray } from './terrain-array.js';
 import { SURVIVAL_BIOMES } from '@orchard/sim';
 import { GroundChunkCache } from './ground-cache.js';
 import type { OverworldArt } from './overworld-art.js';
+import { canvasRevision } from './webgl/hooks.js';
 
 const picture: TerrainPicture = { squareX: 2, squareY: 3, painter: 'ground', version: 2, key: 'k', density: 32, images: [{ hash: 'a', byteLength: 1, width: 512, height: 512 }], pieces: [
   { layer: 'ground', level: 0, x: 0, y: 0, w: 16, h: 2, sheetX: 0, sheetY: 4, solid: true }, { layer: 'ground', level: 0, x: 3, y: 5, w: 2, h: 1, sheetX: 0, sheetY: 0 }] };
@@ -43,6 +44,22 @@ describe('painted ground of a square', () => {
     expect(waterUnder(row, 2, 0)).toBe('sea');
     // Beyond the map lies the sea.
     expect(waterUnder(at(['meadow', 'meadow', 'meadow']), 1, 0)).toBe('sea');
+  });
+});
+
+describe('fire in painted ground', () => {
+  it('has a picture of its own for the night, laid out like the square and made once', () => {
+    const calls: unknown[][] = [], light = {} as CanvasImageSource, lit: TerrainPicture = { ...picture, images: [...picture.images, { hash: 'b', byteLength: 1, width: 512, height: 512, glowOf: 0 }] };
+    const canvas = () => ({ getContext: () => ({ drawImage: (...args: unknown[]) => { calls.push(args); } }) }) as unknown as HTMLCanvasElement;
+    const at = (shown: TerrainPicture) => groundGlowAt({ groundPictures: new Map([['2,3', shown]]) }, 2, 3, 2, canvas);
+    expect(at(lit)).toBeNull();
+    setGroundPictures({ image: hash => (hash === 'b' ? light : image) });
+    expect(at(picture)).toBeNull();
+    const made = at(lit);
+    expect(calls).toEqual([[light, 0, 128, 512, 64, 0, 0, 512, 64], [light, 0, 0, 64, 32, 96, 160, 64, 32]]);
+    expect(at(lit)).toBe(made);
+    // Marked as finished, or the graphics card would get it again on every draw.
+    expect(canvasRevision(made!)).toBe(0);
   });
 });
 

@@ -929,7 +929,7 @@
             352,
             147
           ],
-          "up": 1
+          "up": 15
         },
         {
           "object": "object:furniture_tower_bone_orrery",
@@ -2079,7 +2079,7 @@
             352,
             147
           ],
-          "up": 1
+          "up": 15
         },
         {
           "object": "object:furniture_tower_bone_orrery",
@@ -2773,7 +2773,7 @@
     "ferry": [
       [
         "orchard",
-        "Orchard Island",
+        "Bell Lake",
         408,
         317,
         407,

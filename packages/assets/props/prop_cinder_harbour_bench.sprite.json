@@ -1,0 +1,67 @@
+{
+  "name": "prop_cinder_harbour_bench",
+  "category": "props",
+  "size": [
+    34,
+    15
+  ],
+  "anchor": [
+    7,
+    13
+  ],
+  "frames": {
+    "base": [
+      [
+        ".1111111111111111111111111111.....",
+        ".1224444444444444444222222221.....",
+        ".1333333333333333333333333331.....",
+        ".1222222222222222222224444221.....",
+        ".1000000000000000000000000001.....",
+        ".1000000000000000000000000001.....",
+        ".1000000000000000000000000001.....",
+        ".1111111111111111111111111111.....",
+        "..69aaa976SSSSSSSSSS69aaa986SS....",
+        ".S68955766SSSSSSSSSS69555886SSSSS.",
+        "SSS977777SSSSSSSSSSSS955588SSSSSSS",
+        "SSSS5587SSSSSSSSSSSSSS5558SSSSSSSS",
+        ".SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.",
+        "....SSSSSSSSSSSSSSSSSSSSSSSSSS....",
+        "..........SSSSSSSSSSSSSS.........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "cinderwake"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#2a2126",
+    "1": "#0c090d",
+    "2": "#645352",
+    "3": "#1a1418",
+    "4": "#4e4042",
+    "5": "#46465e",
+    "6": "#0d0c18",
+    "7": "#1b1a2b",
+    "8": "#2e2d42",
+    "9": "#65677e",
+    "a": "#bcc0c6",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_cinder_harbour_bench.hd2.png",
+  "sourcePath": "packages/assets/detail/cinder/prop_cinder_harbour_bench.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

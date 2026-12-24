@@ -1,0 +1,111 @@
+{
+  "name": "prop_old_house_coat_rail",
+  "category": "props",
+  "size": [
+    46,
+    36
+  ],
+  "anchor": [
+    23,
+    35
+  ],
+  "frames": {
+    "base": [
+      [
+        ".00000000000000000000000000000000000000000000.",
+        "0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0",
+        "0eeeeeeaaeeeeeeeeaaeeeeeeeeaaeeeeeeeeaaeeeeee0",
+        "0111111sq11111111sq11111111sq11111111sq1111110",
+        "0111111qr11111111qr11111111qr11111111qr1111110",
+        ".00072922i2700g4n4454g00b3c33c3b0008188h80000.",
+        "....7t922f27..g6n4454g..buc33cmb..01k88h80....",
+        "....7t922fl7..g6n445pg..bdc33cjb..01k88ho0....",
+        "....79922ff7..gnn4455g..bcc33cjb..01k88hh0....",
+        "....79i22ff7..gnn4455g..bcc33jjb..01k88hh0....",
+        "....7ii22ff7..g664455g..bcc33jjb..01k88ho0....",
+        "...79ii22ff27g66644554gbdcc33jj3b0e1k88ho80...",
+        "...79ii22fl27g66644554gbddc33jj3b0e1k88ho80...",
+        "...79ii22fl27g66644554gbddc33jj3b0e1k88ho80...",
+        "...79ii22fll7g6664455pgbddc33jjmb0e1k88ho80...",
+        "...79ii22fll7g6664455pgbddc33jjmb0e1k88hho0...",
+        "...79ii22ffl7g6664455pgbddc33jjmb0e1k88hho0...",
+        "...799i22ffl7g66644555gbddc33jjmb0e1k88hho0...",
+        "...799i22ffl7g66644555gbddc33cjmb0e1k88hhh0...",
+        "...799i22ffl7g66644555gbddc33cjmb0e1k88hhh0...",
+        "...799i22ffl7g66n44555gbddc33cjmb011k88hkh0...",
+        "...799i22ffl7g66n44555gbddc33cjmb011k88hkh0...",
+        "..7v99i22ffl2666n445554dddc33cjm3e11k88hkkh0..",
+        "..79i9i22ffl2666n445554dddc33cjm3e11k88hkk80..",
+        "..79i9i22ffl2666n445554dddc33cjm3e11k88hkkh0..",
+        "..7999i22ffll666n445554dddc33cjm3e11k88hkko0..",
+        "..7999i22ffll666n445554dddc33cjmm111k88hkkh0..",
+        "..7999i22ffll666n44555pdddc33cjmm111k88hhhh0..",
+        "..7999i22ffll666n44555pdddc33cjmmb000000000...",
+        "..7999i22ifll666n4455ppdddc33cjmmb............",
+        "..7999i22ifll266n4455p4uddc33jjmmb............",
+        "..7999i22ifll7ggggggggbdddc33jjmmb............",
+        "..7999i22ifll7........bcccc33jmm3b............",
+        "..79i9i22ffl27.........bbbbbbbbbb.............",
+        "...7777777777.................................",
+        ".............................................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "furniture",
+    "old_house"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#090508",
+    "1": "#624034",
+    "2": "#0b0a12",
+    "3": "#0a0e19",
+    "4": "#14080f",
+    "5": "#421a27",
+    "6": "#794049",
+    "7": "#07060c",
+    "8": "#0e080c",
+    "9": "#4c4757",
+    "a": "#b08f74",
+    "b": "#070a13",
+    "c": "#313d50",
+    "d": "#465469",
+    "e": "#86614c",
+    "f": "#25222e",
+    "g": "#0e050a",
+    "h": "#2e1a1a",
+    "i": "#363240",
+    "j": "#212a3b",
+    "k": "#452a24",
+    "l": "#17151f",
+    "m": "#141a29",
+    "n": "#5c2835",
+    "o": "#1c1014",
+    "p": "#280f1a",
+    "q": "#cfae6e",
+    "r": "#86602f",
+    "s": "#ecd9a4",
+    "t": "#6c6677",
+    "u": "#63728a",
+    "v": "#938d9c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_old_house_coat_rail.hd2.png",
+  "sourcePath": "packages/assets/detail/old-house/prop_old_house_coat_rail.hd2.png"
+}

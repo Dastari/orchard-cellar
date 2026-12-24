@@ -11,6 +11,7 @@ const field = (size = SIZE): MapDocumentV3 => migrateMapDocumentV2(createEmptyMa
 const RIVER: TerrainPaint = { kind: 'water', biome: 'freshwater' }, SEA: TerrainPaint = { kind: 'water', biome: 'water' };
 const GRASS: TerrainPaint = { kind: 'ground', biome: 'meadow', surface: 'grass' }, SAND: TerrainPaint = { kind: 'ground', biome: 'beach', surface: 'sand' };
 const RAISE: TerrainPaint = { kind: 'height', change: 1 }, LOWER: TerrainPaint = { kind: 'height', change: -1 }, SETTS: TerrainPaint = { kind: 'path', family: 'village_setts' };
+const resolved = (document: MapDocumentV3, x: number, y: number) => new TerrainStroke(document, RAISE).cellAt(x, y);
 const p = (tileX: number, tileY: number): MapPoint => ({ tileX, tileY });
 const box = (x: number, y: number, w: number, h: number): MapPoint[] => Array.from({ length: w * h }, (_, i) => p(x + i % w, y + Math.floor(i / w)));
 const stroke = (document: MapDocumentV3, paint: TerrainPaint, points: readonly MapPoint[]) => { const made = new TerrainStroke(document, paint); made.add(points); return made; };
@@ -65,6 +66,20 @@ describe('painting terrain', () => {
     expect(picture(stroke(made.finish(), LOWER, box(4, 4, 16, 8)), 8, 10, 6, 4)).toEqual(['0b~~b0', '0b~~b0', '0b~~b0', '0b~~b0']);
   });
 
+  it.each([3, 5, 8])('lets a river fall over a sheer wall of %i steps, as wide as its water', (steps) => {
+    const hill = painted(field(40), { kind: 'level', elevation: steps }, box(4, 4, 16, 8)), made = stroke(hill, RIVER, box(10, 6, 2, 32));
+    const rows = picture(made, 8, 11, 6, 2 * steps + 3);
+    expect(rows.slice(0, 1)).toEqual([`${steps}FFFF${steps}`]);
+    expect(rows.slice(1, 1 + 2 * steps)).toEqual(Array.from({ length: 2 * steps }, () => '0FFFF0'));
+    expect(rows.slice(1 + 2 * steps)).toEqual(['0b~~b0', '0b~~b0']);
+    expect(faults(made)).toEqual([]);
+  });
+
+  it.each([4, 8])('clears what grew on the rocks below a new wall of %i steps, down to its foot', (steps) => {
+    const { closed } = stroke(field(40), { kind: 'level', elevation: steps }, box(10, 6, 6, 6)).closed(), rows = closed.filter(({ tileX }) => tileX === 12).map(({ tileY }) => tileY);
+    expect(Math.max(...rows)).toBe(11 + 2 * steps);
+  });
+
   it('names a river that runs over the side or the back of a hill, where no waterfall is drawn', () => {
     const hill = painted(field(), RAISE, box(8, 8, 8, 8));
     expect(faults(stroke(hill, RIVER, box(4, 11, 8, 2)))).toContain('water_drop_without_fall');
@@ -110,6 +125,19 @@ describe('painting terrain', () => {
     const closed = { ...field(), cells: { '9,9': { collision: 'force_block' as const, collisionReason: 'fallen tree' } } };
     expect(painted(closed, SETTS, box(9, 9, 1, 1)).cells['9,9']).toEqual({ elevation: 0, surface: 'stone', biome: 'paving', parts: [{ slot: 'surface', family: 'village_setts' }] });
     expect(painted(closed, RAISE, box(9, 9, 2, 2)).cells['9,9']).toMatchObject({ elevation: 1, collision: 'force_block', collisionReason: 'fallen tree' });
+  });
+
+  it('lays a way of basalt and ash on the ground that is there: lava makes room for a bridge, water does not', () => {
+    const way = (family: string): TerrainPaint => ({ kind: 'path', family }), start = field(), fire = { surface: 'dirt', biome: 'lava', elevation: 0 } as const;
+    const lava = { ...start, cells: { ...start.cells, ...Object.fromEntries(box(12, 0, 3, SIZE).map(({ tileX, tileY }) => [`${tileX},${tileY}`, { ...start.cells[`${tileX},${tileY}`]!, ...fire }])) } };
+    const made = stroke(lava, way('court'), box(8, 10, 10, 2)), was = resolved(lava, 8, 10);
+    expect(made.cellAt(8, 10)).toMatchObject({ surface: was.surface, biome: was.biome, elevation: was.elevation, parts: [{ slot: 'path:court', family: 'volcanic' }] });
+    expect(made.cellAt(13, 10)).toMatchObject({ biome: 'volcanic_ash', parts: [{ slot: 'path:court', family: 'volcanic' }] }); expect(made.cellAt(13, 9).biome).toBe('lava');
+    // One path at a time, whichever comes last.
+    const again = stroke(made.finish(), way('ashway'), box(8, 10, 2, 1)); expect(again.cellAt(8, 10).parts).toEqual([{ slot: 'path:ashway', family: 'volcanic' }]);
+    const setts = stroke(again.finish(), SETTS, box(8, 10, 1, 1)); expect((setts.cellAt(8, 10).parts ?? []).some(({ slot }) => slot === 'path:ashway')).toBe(false);
+    const sea = painted(field(), SEA, box(6, 6, 10, 10)); expect(stroke(sea, way('oldroad'), box(9, 9, 3, 3)).cellAt(10, 10)).toEqual(resolved(sea, 10, 10));
+    expect(() => parseMapDocumentV3(serializeMapDocumentV3(setts.finish()))).not.toThrow();
   });
 
   it('gives the same map in any order, step by step or at once, and the document stays valid', () => {

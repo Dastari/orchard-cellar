@@ -2,15 +2,17 @@ import { bootstrapContentRegistry, TOPSIDE_SPACE_ID } from '@orchard/sim';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '@orchard/sim/time';
 import type { PointLight } from '@orchard/engine/lighting';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
+import { litHousePicture, windowHour } from '@orchard/engine/window-lights';
 import { expect, it, vi } from 'vitest';
 import { enqueueGameplayDecorations } from './gameplay-painter-decorations.js';
 import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 
-const drawn = vi.hoisted(() => ({ landmark: vi.fn<(...args: unknown[]) => void>(), building: vi.fn<(...args: unknown[]) => boolean>(() => true) }));
+const drawn = vi.hoisted(() => ({ room: vi.fn<(registry: unknown, plan: unknown, frame: { readonly night: boolean }) => void>(), landmark: vi.fn<(...args: unknown[]) => void>(), building: vi.fn<(...args: unknown[]) => boolean>(() => true) }));
 vi.mock('@orchard/engine/overworld-art', async importOriginal => ({ ...await importOriginal<typeof import('@orchard/engine/overworld-art')>(),
   drawOverworldPoiDecoration: drawn.landmark, drawAuthoredOverworldObject: drawn.building }));
+vi.mock('@orchard/engine/room-things', async importOriginal => ({ ...await importOriginal<typeof import('@orchard/engine/room-things')>(), enqueueRoomThings: drawn.room }));
 
-const tick = (hour: number) => BigInt(Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY)), registry = bootstrapContentRegistry();
+const tick = (hour: number, minute = 0) => BigInt(Math.round(dayProgressAtClockTime(hour, minute) * AUTHORITY_TICKS_PER_DAY)), registry = bootstrapContentRegistry();
 const barn = { id: 7n, kind: 'barn', definitionId: 'object:barn', stateJson: '{}', tileX: 5, tileY: 6, spaceId: 9, open: false, lit: false };
 const house = { id: 3, kind: 'farm_house', tileX: 8, tileY: 9, variant: 0, animationOffset: 0 };
 /** The farmhouse gets the hour and picks its drawing itself. The age of the world says noon all the time; only the time of day moves. */
@@ -48,4 +50,20 @@ it('gives no light where lights are not collected, but still draws the lit windo
   const picture = paint(22, { collectLights: false });
   expect(picture.house).toHaveLength(1); expect(picture.house[0]).toBeCloseTo(22, 1);
   expect([picture.lights, picture.barn]).toEqual([[], ['on']]);
+});
+
+it('shows the night in the windows of a room in just the minutes in which the houses outside are lit', () => {
+  const tower = registry.spaces.get('space:mage_tower_ground')!, hours: string[] = [];
+  let before: boolean | undefined;
+  for (let minute = 0; minute < 24 * 60; minute += 15) {
+    const calendarTick = tick(0, minute), room = { ...tower, generator: 'room_plan' }; drawn.room.mockClear();
+    enqueueGameplayDecorations({ collectLights: false, debugEntitiesHidden: false, activeSpaceDefinition: room, visible: {}, lightVisible: {}, pointLights: [], topsideDecorations: () => [],
+      snapshot: { content: { registry }, placeables: [], homesteads: [], portals: [], clock: { authorityTick: tick(12) }, environment: { calendarTick } } } as unknown as Parameters<typeof enqueueGameplayDecorations>[0]);
+    expect(drawn.room).toHaveBeenCalledTimes(1);
+    const { night } = drawn.room.mock.calls[0]![2];
+    expect(night, `${minute} minutes`).toBe(litHousePicture('building_cf_farmhouse', windowHour(calendarTick)) === 'on');
+    if (before !== undefined && night !== before) hours.push(`${minute / 60}:00 ${night ? 'night' : 'day'}`);
+    before = night;
+  }
+  expect(hours).toEqual(['6:00 day', '18:00 night']);
 });

@@ -1,5 +1,6 @@
 import type { DbConnection } from '@orchard/world-bindings';
 import { validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
+import { TERRAIN_PICTURE_MAX_BYTES } from '@orchard/sim/terrain-pictures';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
 import type { LiveMapPublicationPort } from './publication.js';
 import type { ChunkMapBlobReader } from './map-head.js';
@@ -18,7 +19,17 @@ export const STUDIO_GAME_WORLD_PREFIX = '/game/world/';
  * The caller verifies the bytes against its manifest.
  */
 export function studioChunkBlobReader(connection: DbConnection, fetchImpl: typeof fetch = fetch): ChunkMapBlobReader {
-  return async (head, signal) => {
+  const read = blobReader(fetchImpl);
+  return (head, signal) => read(head, head.byteLength, () => connection.procedures.readWorldChunkBlob({ spaceId: BigInt(head.spaceId), cx: head.cx, cy: head.cy, contentHash: head.contentHash }), signal);
+}
+/** Reads a picture of the live map by its hash, from the same two places. The caller verifies the bytes. */
+export function studioTerrainPictureReader(connection: DbConnection, fetchImpl: typeof fetch = fetch): (hash: string) => Promise<Uint8Array> {
+  const read = blobReader(fetchImpl);
+  return async contentHash => Uint8Array.from(await read({ spaceId: Number(TOPSIDE_SPACE), contentHash }, TERRAIN_PICTURE_MAX_BYTES, () => connection.procedures.readTerrainPicture({ contentHash })));
+}
+type WorldAnswer = Awaited<ReturnType<DbConnection['procedures']['readWorldChunkBlob']>>;
+function blobReader(fetchImpl: typeof fetch) {
+  return async (head: { readonly spaceId: number; readonly contentHash: string }, most: number, fromWorld: () => Promise<WorldAnswer>, signal?: AbortSignal): Promise<Uint8Array> => {
     const response = await fetchImpl(`${STUDIO_GAME_WORLD_PREFIX}${head.spaceId}/${head.contentHash}.bin`, { cache: 'force-cache', credentials: 'omit', signal: signal === undefined ? AbortSignal.timeout(15_000) : AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
     if (response.ok) {
       const reader = response.body?.getReader();
@@ -30,7 +41,7 @@ export function studioChunkBlobReader(connection: DbConnection, fetchImpl: typeo
           const next = await reader.read();
           if (next.done) break;
           length += next.value.byteLength;
-          if (length > head.byteLength) { await reader.cancel(); throw new Error('chunk_response_too_large'); }
+          if (length > most) { await reader.cancel(); throw new Error('chunk_response_too_large'); }
           chunks.push(next.value);
         }
       } finally { reader.releaseLock(); }
@@ -42,8 +53,7 @@ export function studioChunkBlobReader(connection: DbConnection, fetchImpl: typeo
     if (response.status !== 404) throw new Error(`chunk_fetch_${response.status}`);
     return new Promise<Uint8Array>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('chunk_database_read_timeout')), 15_000);
-      connection.procedures.readWorldChunkBlob({ spaceId: BigInt(head.spaceId), cx: head.cx, cy: head.cy, contentHash: head.contentHash })
-        .then(bytes => { clearTimeout(timer); resolve(bytes); }, (error: unknown) => { clearTimeout(timer); reject(error); });
+      fromWorld().then(bytes => { clearTimeout(timer); resolve(bytes); }, (error: unknown) => { clearTimeout(timer); reject(error); });
     });
   };
 }

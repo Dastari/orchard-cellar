@@ -267,7 +267,7 @@ if (typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined') {
   });
 }
 
-/** Adopt an active login from another same-origin Orchard & Cellar tab without
+/** Adopt an active login from another same-origin Vespertine tab without
  * persisting credentials beyond this tab. This lets a separately-opened Map
  * Editor attach to the same live account as the game. */
 export async function requestOidcSessionFromPeer(

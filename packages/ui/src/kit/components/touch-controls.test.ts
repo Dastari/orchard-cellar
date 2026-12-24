@@ -23,3 +23,18 @@ it('labels the dodge disc with the key the world actually binds', async () => {
   const dodge = controls.children.find(child => child.props['touchAction'] === 'dodge')!;
   expect(dodge.props['label']).toBe('R');
 });
+
+it('leaves only the stick and one button while the others would do nothing, and lets go of what was held', () => {
+  const root = new UiRoot({ scale: 1 }); root.resize(480, 270);
+  const onAction = vi.fn(), view = uiTouchControls({ id: 'touch', placement: 'hud', onAction }); root.mount(view); root.arrange();
+  const layout = touchControlLayout(480, 270), at = (rect: { x: number; y: number }) => ({ x: rect.x + 3, y: rect.y + 3 });
+  const down = (pointerId: number, point: { x: number; y: number }) => root.pointer({ type: 'down', point, pointerId, button: 0, pointerType: 'touch', isPrimary: true });
+  down(1, at(layout.blockButton)); expect(view.isHeld('block')).toBe(true);
+  expect(view.showOnly('interact')).toBe(true); expect(view.showOnly('interact')).toBe(false); root.arrange();
+  expect(view.isHeld('block')).toBe(false); onAction.mockClear();
+  down(2, at(layout.secondaryButton)); expect(onAction).not.toHaveBeenCalled();
+  down(3, at(layout.interactButton)); expect(onAction).toHaveBeenLastCalledWith('interact');
+  down(4, layout.joystickCenter); root.pointer({ type: 'move', point: { x: layout.joystickCenter.x, y: layout.joystickCenter.y - 20 }, pointerId: 4, button: 0, pointerType: 'touch', isPrimary: true });
+  expect(view.direction).toBe('up');
+  view.showOnly(null); root.arrange(); down(5, at(layout.jumpButton)); expect(onAction).toHaveBeenLastCalledWith('jump'); root.dispose();
+});

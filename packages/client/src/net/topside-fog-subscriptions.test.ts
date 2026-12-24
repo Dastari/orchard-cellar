@@ -99,7 +99,7 @@ class FakeConnection {
   readonly db = new Proxy({}, { get: (_target, key) => this.table(String(key)) });
   readonly reducers = {
     acknowledgeInventoryProtocol: vi.fn(async () => undefined),
-    setInput: vi.fn(async () => undefined),
+    setMovement: vi.fn(async () => undefined),
     heartbeat: vi.fn(async () => undefined),
   };
   readonly disconnect = vi.fn();
@@ -444,6 +444,25 @@ describe('OverworldConnection topside exploration fog integration', () => {
     expect(network.topsideFogState().staticRetention.activeTileBounds).toEqual(initialFog.staticRetention.activeTileBounds);
   });
 
+  it('asks for one more small piece of the world only while the world says that one looks through a spyglass', async () => {
+    const { network, connection } = await createReadyTopside(400, 400);
+    const before = connection.subscriptions.length, table = connection.table('spyglassLook');
+    const look = { identity, spaceId: TOPSIDE_SPACE_ID, chunkX: 0, chunkY: 0, way: 4, aboard: false };
+    table.rows = [look]; table.inserted[0]?.({ event: { id: 'look' } }, look); await flush();
+    expect(connection.subscriptions).toHaveLength(before + 1);
+    const far = connection.subscriptions.at(-1)!; far.applied(); await flush();
+    expect(network.ownSpyglassLook()).toMatchObject({ way: 4 });
+    expect(far.sql.some(sql => sql.includes('world_npc') && sql.includes(String((440 - 14) * TILE_SIZE_FIXED)))).toBe(true);
+    expect(network.gameplayReady).toBe(true);
+    // One stands on: nothing is asked for again. The usual window stays as it was all the while.
+    await moveAuthoritative(connection, 400, 400, TOPSIDE_SPACE_ID, 105n);
+    expect(connection.subscriptions).toHaveLength(before + 1);
+    expect(network.topsideFogState().dynamicTileBounds).toEqual({ minX: 368, minY: 368, maxX: 432, maxY: 432 });
+    table.rows = []; table.deleted[0]?.({ event: { id: 'lowered' } }, look); await flush();
+    expect(far.isActive()).toBe(false); expect(network.ownSpyglassLook()).toBeNull();
+    expect(connection.subscriptions).toHaveLength(before + 1);
+  });
+
   it('removes willow_cart, active_fishing_casts, and own_shipment from globals and scopes willow_cart to Willowharbour', async () => {
     const { network, connection } = await createReadyTopside(600, 200);
     const globalSql = connection.subscriptions[1]!.sql;
@@ -452,17 +471,17 @@ describe('OverworldConnection topside exploration fog integration', () => {
     expect(globalSql.some((sql) => sql.includes('own_shipment'))).toBe(false);
     expect(connection.subscriptions[2]!.sql.some((sql) => sql.includes('own_shipment'))).toBe(true);
     expect(network.topsideFogState().includesWillowCart).toBe(false);
-    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(25);
+    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(28);
 
     // Teleport into Willowharbour cart corridor: willow_cart joins the dynamic subscription.
     await moveAuthoritative(connection, 130, 435, TOPSIDE_SPACE_ID, 120n);
     expect(network.topsideFogState().includesWillowCart).toBe(true);
-    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(26);
+    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(29);
 
     // Teleport back out of Willowharbour: willow_cart is unsubscribed again.
     await moveAuthoritative(connection, 600, 200, TOPSIDE_SPACE_ID, 121n);
     expect(network.topsideFogState().includesWillowCart).toBe(false);
-    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(25);
+    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(28);
   });
 
   it('actually unsubscribes departed static subscriptions within 60 seconds even with ZERO subsequent movement', async () => {
@@ -594,7 +613,7 @@ describe('OverworldConnection topside exploration fog integration', () => {
     // Walk + 60s stationary expiry + teleport guarantees:
     expect(report.walkAndExpiry.peakRetainedLeases).toBeLessThanOrEqual(TOPSIDE_MAX_RETAINED_STATIC_LEASES);
     expect(report.walkAndExpiry.settledRetainedLeasesAfter60s).toBe(0);
-    expect(report.walkAndExpiry.settledRegionalQueriesAfter60s).toBe(25);
+    expect(report.walkAndExpiry.settledRegionalQueriesAfter60s).toBe(28);
     expect(report.walkAndExpiry.teleportEvictedLeases).toBeGreaterThanOrEqual(2);
     expect(report.walkAndExpiry.totalUnsubscribes).toBeGreaterThan(0);
   });

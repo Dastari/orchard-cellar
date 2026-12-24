@@ -31,6 +31,8 @@ import {
   terrainBiomeAt,
   terrainElevationAt,
   terrainElevationCacheRevision,
+  terrainLaidMapY,
+  terrainLyingMapY,
   terrainMaximumElevation,
   terrainMinimumElevation,
   terrainProjectedRowsPerLevel,
@@ -42,6 +44,7 @@ import {
   type TerrainArray,
 } from './terrain-sampling.js';
 import type { WorldDepthItem } from './renderer.js';
+import { LAID_AHEAD_ROWS, LAID_FIRST } from './painter-depth.js';
 import { terrainContains, terrainIndexAt } from './terrain-index.js';
 import type { LoadedAsset } from '@orchard/ui';
 import {
@@ -75,6 +78,7 @@ export interface RaisedTerrainSurfaceRun {
   readonly elevation: number;
   readonly footY: number;
   readonly visualOffset: number;
+  readonly mapY: number;
 }
 
 export interface TerrainLedgePlan {
@@ -158,11 +162,12 @@ export function raisedTerrainSurfaceRuns(
         tileX += 1;
         continue;
       }
-      const runStart = tileX;
+      const runStart = tileX, mapY = terrainLaidMapY(terrain, tileX, tileY, elevation);
       const chunkX = Math.floor(tileX / SURVIVAL_CHUNK_TILES);
       while (tileX + 1 <= lastX
         && Math.floor((tileX + 1) / SURVIVAL_CHUNK_TILES) === chunkX
         && terrainElevationAt(terrain, tileX + 1, tileY) === elevation
+        && terrainLaidMapY(terrain, tileX + 1, tileY, elevation) === mapY
         && projectsAsOpaqueSurface(tileX + 1, tileY, elevation)) tileX += 1;
       const visualOffset = terrainProjectedDepthOffset(
         elevation,
@@ -177,6 +182,7 @@ export function raisedTerrainSurfaceRuns(
         elevation,
         footY: (tileY + 1) * TILE_SIZE_PIXELS - visualOffset,
         visualOffset,
+        mapY,
       });
       tileX += 1;
     }
@@ -400,6 +406,7 @@ function frameForRampCourse(
   laneIndex: number,
   width: number,
 ): number {
+  if (width === 1) return course.middle[0] ?? course.left;
   if (laneIndex === 0) return course.left;
   if (laneIndex === width - 1) return course.right;
   return course.middle[(laneIndex - 1) % course.middle.length] ?? course.left;
@@ -545,6 +552,16 @@ export function raisedTerrainDepthLayers(
   return layers;
 }
 
+/** The rock below an edge belongs to the last row of the hill, everything else to the tile it is drawn for. */
+export function raisedTerrainLayerMapY(
+  terrain: TerrainArray,
+  entry: Pick<RaisedTerrainDepthEntry, 'tileX' | 'tileY' | 'contourLevel' | 'plan'>,
+  layer: Pick<RaisedTerrainDepthLayer, 'stratum'>,
+): number {
+  const depth = layer.stratum === 'cap' ? 0 : entry.plan.faceLayers.find((face) => face.direct)?.depth ?? 1;
+  return terrainLaidMapY(terrain, entry.tileX, entry.tileY - depth, entry.contourLevel);
+}
+
 function drawEntryStratum(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -685,6 +702,9 @@ function drawWallStrip(context: CanvasRenderingContext2D, square: PaintedWallSqu
     left, top + level * TILE_SIZE_PIXELS);
   const destination = snapRectForContext(context, { x: (left - cameraX) * scale, y: (top - cameraY) * scale, width: width * scale, height: height * scale });
   context.drawImage(source.image, source.x, source.y, source.width, source.height, destination.x, destination.y, destination.width, destination.height);
+  // The light of the hour lies on the rock only, not on the fire in it.
+  const glow = square.glow(context, strip.image);
+  if (glow !== null) context.drawImage(glow, strip.sourceX + moment * width, strip.sourceY, width, height, destination.x, destination.y, destination.width, destination.height);
 }
 
 const RAISED_CHUNK_KEY_BIAS = 0x100000;
@@ -697,12 +717,39 @@ interface CachedRaisedEntry {
   readonly entry: RaisedTerrainDepthEntry;
   readonly layers: readonly RaisedTerrainDepthLayer[];
   /** Painter place of a whole flight of stairs; only on the entry that draws it. */
-  readonly stairGround: { readonly footY: number; readonly elevationLayer: number } | null;
+  readonly stairGround: { readonly footY: number; readonly elevationLayer: number; readonly mapY: number } | null;
+  /** Place from back to front on the map, for each of `layers`. */
+  readonly mapYs: readonly number[];
   readonly visualOffset: number;
   readonly minWorldX: number;
   readonly maxWorldX: number;
   readonly minWorldY: number;
   readonly maxWorldY: number;
+}
+
+/** A painted square on this terrain: its strips cut where their place from back to front changes. */
+interface PlacedWalls { readonly square: PaintedWallSquare; readonly strips: readonly { readonly strip: WallStrip; readonly mapY: number }[] }
+
+function placeWalls(terrain: TerrainArray, square: PaintedWallSquare): PlacedWalls {
+  // A flight is cut into the hill, so the ground of every step lies in its tiles too. It comes after all of that.
+  const size = TILE_SIZE_PIXELS, under = new Map<string, number>(), stairsLast = [...square.strips].sort((a, b) => Number(a.layer === 'stair') - Number(b.layer === 'stair'));
+  const strips = stairsLast.flatMap((strip) => {
+    if (strip.layer === 'stand') return [{ strip, mapY: strip.footY + strip.level * size }];
+    // Water takes the height of the rim or rock it falls over; the ground at the foot of a wall is one height lower than the wall.
+    const level = strip.layer === 'foot' ? strip.level - 1 : strip.layer === 'fall' ? strip.elevationLayer + (strip.depthPhase === 'surface' ? 0 : 1) : strip.level;
+    if (level <= 0) return [{ strip, mapY: LAID_FIRST }];
+    const tileY = strip.top / size + level - (strip.layer === 'face' ? 1 : 0), first = Math.floor(strip.left / size), wide = Math.min(size, strip.width), cut: { strip: WallStrip; mapY: number }[] = [];
+    for (let at = 0; at < strip.width / size; at += 1) {
+      const place = `${first + at},${strip.top}`, laid = terrainLaidMapY(terrain, first + at, tileY, level), known = under.get(place) ?? laid, last = cut.at(-1);
+      const mapY = strip.layer === 'stair' ? Math.max(laid, known) : laid;
+      if (strip.layer !== 'stair' && strip.layer !== 'fall') under.set(place, Math.max(laid, known));
+      if (last?.mapY === mapY) last.strip = { ...last.strip, width: last.strip.width + size };
+      // Steps come in parts of a tile, which stay as narrow as they are.
+      else cut.push({ mapY, strip: { ...strip, left: strip.left + at * size, sourceX: strip.sourceX + at * size, width: wide } });
+    }
+    return cut;
+  });
+  return { square, strips };
 }
 
 interface CachedLedgeEntry {
@@ -726,6 +773,7 @@ interface CachedLadderEntry {
   readonly elevation: number;
   readonly visualOffset: number;
   readonly footY: number;
+  readonly mapY: number;
   readonly depthOffset: number;
   readonly tie: string;
   readonly minWorldX: number;
@@ -750,7 +798,7 @@ interface RaisedTerrainCache {
   readonly maxVisualOffset: number;
   readonly chunks: Map<number, RaisedTerrainChunkData>;
   /** Painted walls that are here, by square of the screen grid. */
-  readonly painted: Map<number, PaintedWallSquare>;
+  readonly painted: Map<number, PlacedWalls>;
   readonly laddersByChunk: Map<number, readonly CachedLadderEntry[]>;
   readonly hasLadders: boolean;
 }
@@ -786,6 +834,7 @@ function raisedTerrainCacheFor(terrain: TerrainArray): RaisedTerrainCache {
       elevation,
       visualOffset,
       footY: (transition.lowerTileY + 1) * TILE_SIZE_PIXELS - visualOffset,
+      mapY: terrainLyingMapY(terrain, transition.lowerTileX * TILE_SIZE_PIXELS, (transition.lowerTileY + 1) * TILE_SIZE_PIXELS),
       depthOffset: terrainProjectedSortOffset(elevation),
       tie: `0-ladder:${elevation}:${transition.lowerTileY}:${transition.lowerTileX}`,
       minWorldX: (transition.lowerTileX - 1) * TILE_SIZE_PIXELS,
@@ -826,9 +875,9 @@ function raisedTerrainCacheFor(terrain: TerrainArray): RaisedTerrainCache {
 function adoptPaintedWalls(terrain: TerrainArray, cache: RaisedTerrainCache, startX: number, startY: number, endX: number, endY: number): void {
   const levels = Math.ceil(terrainMaximumElevation(terrain) / SURVIVAL_CHUNK_TILES);
   for (let squareY = startY; squareY <= endY; squareY += 1) for (let squareX = startX; squareX <= endX; squareX += 1) {
-    const key = raisedChunkKey(squareX, squareY), before = cache.painted.get(key), now = wallPictureAt(terrain, squareX, squareY) ?? undefined;
-    if (now === before) continue;
-    if (now === undefined) cache.painted.delete(key); else cache.painted.set(key, now);
+    const key = raisedChunkKey(squareX, squareY), now = wallPictureAt(terrain, squareX, squareY) ?? undefined;
+    if (now === cache.painted.get(key)?.square) continue;
+    if (now === undefined) cache.painted.delete(key); else cache.painted.set(key, placeWalls(terrain, now));
     // A tile on level l is drawn l rows further north, so the tiles of this square may lie in the next chunk to the south.
     for (let south = 0; south <= levels; south += 1) cache.chunks.delete(raisedChunkKey(squareX, squareY + south));
   }
@@ -855,7 +904,7 @@ function raisedTerrainChunkData(
     return empty;
   }
   const paintedAt = cache.painted.size === 0 ? undefined : (tileX: number, screenTileY: number): PaintedWallSquare | undefined =>
-    cache.painted.get(raisedChunkKey(Math.floor(tileX / SURVIVAL_CHUNK_TILES), Math.floor(screenTileY / SURVIVAL_CHUNK_TILES)));
+    cache.painted.get(raisedChunkKey(Math.floor(tileX / SURVIVAL_CHUNK_TILES), Math.floor(screenTileY / SURVIVAL_CHUNK_TILES)))?.square;
   const rawEntries = cache.flat ? [] : raisedTerrainDepthEntries(terrain, startX, startY, endX, endY);
   const entries: CachedRaisedEntry[] = [];
   for (const entry of rawEntries) {
@@ -875,13 +924,17 @@ function raisedTerrainChunkData(
         maxWorldY = Math.max(maxWorldY, (lastRow + 1) * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS);
         // Steps lie on the ground below them: whoever stands in front of a stair or on it is in front of the picture.
         const flight = terrainStairFlightAtTile(terrain, entry.tileX, entry.tileY);
-        stairGround = { footY: (lastRow + 1) * TILE_SIZE_PIXELS + 0.25, elevationLayer: flight?.bottomLevel ?? entry.contourLevel - 1 };
+        stairGround = { footY: (lastRow + 1) * TILE_SIZE_PIXELS + 0.25, elevationLayer: flight?.bottomLevel ?? entry.contourLevel - 1,
+          // The flight reaches as many rows down the map as it has steps; it lies over all of them.
+          mapY: Math.max(terrainLaidMapY(terrain, entry.tileX, entry.tileY, entry.contourLevel),
+            (entry.tileY + entry.contourLevel - (flight?.bottomLevel ?? entry.contourLevel - 1) - LAID_AHEAD_ROWS) * TILE_SIZE_PIXELS) };
       }
     }
     entries.push({
       entry,
       layers,
       stairGround,
+      mapYs: layers.map((layer) => raisedTerrainLayerMapY(terrain, entry, layer)),
       visualOffset,
       minWorldX: (entry.tileX - 1) * TILE_SIZE_PIXELS,
       maxWorldX: (entry.tileX + 2) * TILE_SIZE_PIXELS,
@@ -972,7 +1025,7 @@ export function enqueueRaisedTerrainDepth(
   const drawTerrainReceiver = (
     receiver: Pick<
       WorldDepthItem,
-      'footY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase'
+      'footY' | 'mapY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase'
     >,
     overlapsCutaway: boolean,
     draw: () => void,
@@ -1000,19 +1053,23 @@ export function enqueueRaisedTerrainDepth(
     for (let squareY = startY; squareY <= endY; squareY += 1) for (let squareX = startX; squareX <= endX; squareX += 1) {
       const painted = cache.painted.get(raisedChunkKey(squareX, squareY));
       if (painted === undefined) continue;
-      for (const strip of painted.strips) {
+      // The foot of a coast lies below the land, but there is no lower light than that of the lowest land.
+      const lowest = Math.min(0, terrainMinimumElevation(terrain));
+      for (const { strip, mapY } of painted.strips) {
         const { left: stripLeft, top: stripTop, layer, level } = strip, stripRight = stripLeft + strip.width, stripBottom = stripTop + strip.height;
         if (stripRight <= viewLeft || stripLeft >= viewRight || stripBottom <= viewTop || stripTop >= viewBottom) continue;
         if (circle && outsideWorldCircle(circle, stripLeft, stripTop, stripRight, stripBottom)) continue;
         const receiver = {
           footY: strip.footY,
+          mapY,
           depthOffset: terrainProjectedSortOffset(strip.order, true),
           elevationLayer: strip.elevationLayer,
           depthPhase: strip.depthPhase,
           tie: `0-painted:${level}:${layer}:${stripTop}:${stripLeft}`,
         };
-        // Lying things take the light of the ground they lie on; rock and stones that of the place they stand on, as one colour.
-        const lying = layer === 'foot' || layer === 'cap' || layer === 'stair', litLevel = layer === 'cap' ? level : strip.elevationLayer;
+        // Lying things take the light of the ground they lie on; rock and stones that of the place they stand on, as one colour. Steps climb the face of the
+        // hill and are lit like the rock beside them: the low ground they lead up from is inside the hill there, and no lamp reaches it. The top one lies on the rim.
+        const onTop = layer === 'cap' || strip.onRim === true, lying = layer === 'foot' || onTop, litLevel = Math.max(lowest, onTop ? level : strip.elevationLayer);
         const lightY = layer === 'stand' ? strip.footY + level * TILE_SIZE_PIXELS : stripTop + level * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
         target.push({
           ...receiver,
@@ -1020,7 +1077,7 @@ export function enqueueRaisedTerrainDepth(
             receiver,
             cutawayFocus !== undefined && terrainCutawayOverlapsRect(cutawayFocus, { left: stripLeft, top: stripTop, right: stripRight, bottom: stripBottom }),
             () => lightReceiver((stripLeft + stripRight) / 2, lightY, litLevel, lying ? 'flat' : 'south',
-              () => drawWallStrip(context, painted, strip, litLevel, cameraX, cameraY, scale)),
+              () => drawWallStrip(context, painted.square, strip, litLevel, cameraX, cameraY, scale)),
           ),
         });
         submitted += 1;
@@ -1041,6 +1098,7 @@ export function enqueueRaisedTerrainDepth(
           if (circle && outsideWorldCircle(circle, runLeft, runTop, runRight, runBottom)) continue;
           const receiver = {
             footY: run.footY,
+            mapY: run.mapY,
             elevationLayer: run.elevation,
             depthPhase: 'surface' as const,
             tie: `0-surface:${run.elevation}:${run.tileY}:${run.firstTileX}`,
@@ -1080,6 +1138,7 @@ export function enqueueRaisedTerrainDepth(
           const { tileX, tileY, elevation, visualOffset, plan } = ledge;
           const receiver = {
             footY: ledge.footY,
+            mapY: (tileY + 1) * TILE_SIZE_PIXELS,
             depthOffset: ledge.depthOffset,
             elevationLayer: elevation,
             depthPhase: 'boundary' as const,
@@ -1114,11 +1173,12 @@ export function enqueueRaisedTerrainDepth(
             || cachedEntry.maxWorldY <= viewTop || cachedEntry.minWorldY >= viewBottom) continue;
           if (circle && outsideWorldCircle(circle, cachedEntry.minWorldX, cachedEntry.minWorldY,
             cachedEntry.maxWorldX, cachedEntry.maxWorldY)) continue;
-          const { entry, layers, stairGround, visualOffset } = cachedEntry;
+          const { entry, layers, mapYs, stairGround, visualOffset } = cachedEntry;
           for (let layerIndex = 0; layerIndex < layers.length; layerIndex += 1) {
             const layer = layers[layerIndex]!;
             const receiver = {
               footY: stairGround?.footY ?? entry.footY,
+              mapY: stairGround?.mapY ?? mapYs[layerIndex]!,
               depthOffset: stairGround === null ? entry.depthOffset : 0,
               elevationLayer: stairGround?.elevationLayer ?? layer.elevationLayer,
               depthPhase: layer.depthPhase,
@@ -1168,6 +1228,7 @@ export function enqueueRaisedTerrainDepth(
             );
             target.push({
               footY: ladder.footY,
+              mapY: ladder.mapY,
               depthOffset: ladder.depthOffset,
               elevationLayer: elevation,
               depthPhase: 'surface',

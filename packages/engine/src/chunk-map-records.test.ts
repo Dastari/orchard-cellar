@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, createMapPrefabDocument, type MapPrefabDocumentV2 } from '@orchard/sim';
 import type { WorldChunk, WorldChunkManifest, WorldChunkRecord } from '@orchard/sim/world-chunk';
 import { buildChunkWindowMapRecords, chunkMapRecordsReach, chunkMapViewAllowanceTiles } from './chunk-map-records.js';
+import { mapRecordsExtent } from './map-records-extent.js';
 import { CHUNK_WINDOW_MARGIN_TILES } from './chunk-terrain-window.js';
 import type { TerrainArray } from './terrain-array.js';
 
@@ -109,6 +110,49 @@ describe('chunk window map records (static world S4e)', () => {
     expect(() => buildChunkWindowMapRecords(source, { rect, present, manifest: source.manifest }, { reach: { registry, viewTiles: view } }))
       .toThrow(/^chunk_map_records_reach_exceeds_margin:prefab=25,/u);
     expect(buildChunkWindowMapRecords(source, { rect, present, manifest: source.manifest }).objects).toHaveLength(3);
+  });
+
+  describe('with the size the objects of the map really have', () => {
+    const registry = bootstrapContentRegistry();
+    const prefab = (id: string, assetName: string, far = 0): MapPrefabDocumentV2 => ({ ...createMapPrefabDocument({ id, title: id, width: 1, height: 1 }), pivot: { tileX: 0, tileY: 0 },
+      placements: [0, far].map((tileX, index) => ({ id: `part-${index}`, assetId: assetName, assetName, visual: { kind: 'variant', name: 'base', frameIndex: 0 }, tileX, tileY: 0, elevation: 0, layer: 'object', quarterTurns: 0, flipX: false })) } as unknown as MapPrefabDocumentV2);
+    const inn = prefab('inn', 'prop_cinder_brazier', 6), keep = prefab('keep', 'prop_cinder_founders_keep'), prefabs = [inn, keep];
+    const extent = (...objects: { prefabId: string; scale?: 1 | 2 }[]) => mapRecordsExtent({ prefabs, objects });
+    const reach = (of: ReturnType<typeof extent> | undefined, view = 5) => chunkMapRecordsReach(prefabs, registry, view, of);
+
+    it('counts a building at the scale it stands at, not at the largest there is', () => {
+      const plain = extent({ prefabId: 'inn' }, { prefabId: 'keep' });
+      expect(plain.objectScales).toEqual({});
+      expect(reach(plain)).toMatchObject({ prefabTiles: 7, fits: true });
+      // One large copy among many is enough, wherever it stands.
+      const large = extent({ prefabId: 'inn' }, { prefabId: 'inn', scale: 2 }, { prefabId: 'inn' });
+      expect(large.objectScales).toEqual({ inn: 2 });
+      expect(reach(large)).toMatchObject({ prefabTiles: 13, fits: false });
+    });
+
+    it('refuses a picture that is too tall, though its prefab is one tile', () => {
+      expect(extent({ prefabId: 'keep' }).pictureTiles).toBe(23);
+      expect(reach(extent({ prefabId: 'keep' })).fits).toBe(true);
+      expect(extent({ prefabId: 'keep', scale: 2 }).pictureTiles).toBe(45);
+      expect(reach(extent({ prefabId: 'keep', scale: 2 })).fits).toBe(false);
+    });
+
+    it('counts what a state of the object makes of it', () => {
+      const rule = { when: { grown: true }, placementId: 'part-0', appearance: { assetId: 'a', assetName: 'prop_cinder_founders_keep', visual: { kind: 'variant', name: 'base', frameIndex: 0 } }, scalePermille: 2000 };
+      const grows = { ...inn, presentation: { properties: {}, rules: [rule] } } as unknown as MapPrefabDocumentV2;
+      expect(mapRecordsExtent({ prefabs: [grows], objects: [{ prefabId: 'inn' }] }).pictureTiles).toBe(45);
+    });
+
+    it('reads the published extent, and assumes the largest scale without a sound one', () => {
+      const read = (published?: unknown) => {
+        const source = { manifest: manifest({ document: { ...document, prefabs, ...(published === undefined ? {} : { extent: published }) }, authority }), peekChunk: (cx: number, cy: number) => chunks.get(`${cx}:${cy}`) };
+        return () => buildChunkWindowMapRecords(source, { rect, present, manifest: source.manifest }, { reach: { registry, viewTiles: 5 } });
+      };
+      expect(read(extent({ prefabId: 'inn' }))).not.toThrow();
+      expect(read(extent({ prefabId: 'inn', scale: 2 }))).toThrow(/^chunk_map_records_reach_exceeds_margin:prefab=13,/u);
+      for (const unsound of [undefined, null, {}, { objectScales: { inn: 'small' }, pictureTiles: 3 }, { objectScales: {} }]) expect(read(unsound)).toThrow(/^chunk_map_records_reach_exceeds_margin:prefab=13,/u);
+      expect(reach(undefined, 4)).toMatchObject({ prefabTiles: 13, pictureTiles: 0, fits: true });
+    });
   });
 
   it('is generator-free: its value imports are the shared chunk-collision and world-chunk leaves and the window modules', () => {

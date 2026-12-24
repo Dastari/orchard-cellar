@@ -69,15 +69,33 @@ export interface ChunkWindowMapRecords extends TopsideMapRecords {
   readonly evicted: readonly string[];
 }
 
-/** The largest object scale (MapObjectInstance.scale is 1 or 2). */
+/** The largest object scale (MapObjectInstance.scale is 1 or 2): assumed for every prefab of a manifest without an extent. */
 const MAX_OBJECT_SCALE = 2;
+
+/**
+ * How large the objects of one published map really stand (`metadata.document.extent`). A chunk window sees
+ * only the objects near it, so the publisher measures them all once and the client reads the result.
+ */
+export interface MapRecordsExtent {
+  /** Largest scale per prefab id, for prefabs that stand larger than 1. */
+  readonly objectScales: Readonly<Record<string, number>>;
+  /** Farthest edge of an object's picture from its anchor tile, at its own scale. */
+  readonly pictureTiles: number;
+}
+/** The largest scale any state of the prefab gives its pictures. */
+export const maximumPermille = (prefab: MapPrefabDocumentV2): number =>
+  Math.max(1000, ...(prefab.presentation?.rules ?? []).map(rule => rule.scalePermille ?? 1000));
+export const offsetTiles = (prefab: MapPrefabDocumentV2, part: { readonly tileX: number; readonly tileY: number }): number =>
+  Math.max(Math.abs(part.tileX - prefab.pivot.tileX), Math.abs(part.tileY - prefab.pivot.tileY));
 
 /** How far, in tiles, authored map content can reach from its anchor, and what the window allows. */
 export interface ChunkMapRecordsReach {
-  /** Farthest placement or collision cell foot from an object's anchor, at the largest object scale. */
+  /** Farthest placement or collision cell foot from an object's anchor, at the scale its objects have. */
   readonly prefabTiles: number;
   /** Largest light radius plus its scaled offset, from the content registry. */
   readonly lightTiles: number;
+  /** Farthest edge of a picture; 0 for a manifest that does not say. */
+  readonly pictureTiles: number;
   /** The painters' visible margin beyond the camera's view (the terrain projection margin). */
   readonly viewTiles: number;
   /** CHUNK_WINDOW_MARGIN_TILES. */
@@ -85,19 +103,18 @@ export interface ChunkMapRecordsReach {
   readonly fits: boolean;
 }
 
-const prefabReachCache = new WeakMap<readonly MapPrefabDocumentV2[], { tiles: number; permille: number }>();
-function prefabReach(prefabs: readonly MapPrefabDocumentV2[]): { tiles: number; permille: number } {
+const prefabReachCache = new WeakMap<readonly MapPrefabDocumentV2[], { extent: MapRecordsExtent | undefined; tiles: number; scale: number }>();
+function prefabReach(prefabs: readonly MapPrefabDocumentV2[], extent: MapRecordsExtent | undefined): { tiles: number; scale: number } {
   let cached = prefabReachCache.get(prefabs);
-  if (cached === undefined) {
-    let extent = 0, permille = 1000;
+  if (cached === undefined || cached.extent !== extent) {
+    let tiles = 1, scale = 1;
     for (const prefab of prefabs) {
-      for (const part of [...(prefab.placements ?? []), ...(prefab.cells ?? [])]) {
-        extent = Math.max(extent, Math.abs(part.tileX - prefab.pivot.tileX), Math.abs(part.tileY - prefab.pivot.tileY));
-      }
-      for (const rule of prefab.presentation?.rules ?? []) permille = Math.max(permille, rule.scalePermille ?? 1000);
+      const own = extent === undefined ? MAX_OBJECT_SCALE : Object.hasOwn(extent.objectScales, prefab.id) ? extent.objectScales[prefab.id]! : 1;
+      // A placement's foot is its tile's south edge: one more tile than the offset.
+      for (const part of [...(prefab.placements ?? []), ...(prefab.cells ?? [])]) tiles = Math.max(tiles, Math.ceil(offsetTiles(prefab, part) * own) + 1);
+      scale = Math.max(scale, own * maximumPermille(prefab) / 1000);
     }
-    // A placement's foot is its tile's south edge: one more tile than the offset.
-    cached = { tiles: Math.ceil(extent * MAX_OBJECT_SCALE) + 1, permille };
+    cached = { extent, tiles, scale: extent === undefined ? Math.max(scale, MAX_OBJECT_SCALE) : scale };
     prefabReachCache.set(prefabs, cached);
   }
   return cached;
@@ -134,15 +151,17 @@ export function chunkMapViewAllowanceTiles(terrain: TerrainArray): number {
  * The window-edge premise: content anchored outside a window never reaches the
  * view the window serves. A placement lands at most `prefabTiles` from its anchor,
  * its light reaches `lightTiles` further, and the painters draw `viewTiles` beyond
- * the view; together they must fit in CHUNK_WINDOW_MARGIN_TILES.
+ * the view; together they must fit in CHUNK_WINDOW_MARGIN_TILES, and so must the
+ * tallest picture with the view. Without an extent every prefab counts at the
+ * largest scale there is.
  */
 export function chunkMapRecordsReach(prefabs: readonly MapPrefabDocumentV2[], registry: Pick<ContentRegistry, 'objects'>,
-  viewTiles: number): ChunkMapRecordsReach {
-  const prefab = prefabReach(prefabs), light = lightReach(registry);
+  viewTiles: number, extent?: MapRecordsExtent): ChunkMapRecordsReach {
+  const prefab = prefabReach(prefabs, extent), light = lightReach(registry), pictureTiles = extent?.pictureTiles ?? 0;
   // +1: the flame flicker widens a radius by a fraction of a tile.
-  const lightTiles = Math.ceil(light.radius + light.offsetPixels * MAX_OBJECT_SCALE * prefab.permille / 1000 / 16) + 1;
-  return { prefabTiles: prefab.tiles, lightTiles, viewTiles, marginTiles: CHUNK_WINDOW_MARGIN_TILES,
-    fits: prefab.tiles + lightTiles + viewTiles <= CHUNK_WINDOW_MARGIN_TILES };
+  const lightTiles = Math.ceil(light.radius + light.offsetPixels * prefab.scale / 16) + 1;
+  return { prefabTiles: prefab.tiles, lightTiles, pictureTiles, viewTiles, marginTiles: CHUNK_WINDOW_MARGIN_TILES,
+    fits: Math.max(prefab.tiles + lightTiles, pictureTiles) + viewTiles <= CHUNK_WINDOW_MARGIN_TILES };
 }
 
 /** The manifest's prefabs (its `metadata.document.prefabs`), for the reach check. */
@@ -208,8 +227,14 @@ interface ManifestMapMetadata {
   readonly id: string;
   readonly layers: readonly Pick<MapContentLayerDefinition, 'id' | 'order'>[];
   readonly prefabs: readonly MapPrefabDocumentV2[];
+  readonly extent: MapRecordsExtent | undefined;
   readonly combatRegions: readonly CombatRegion[];
   readonly generatedSuppressions: readonly string[];
+}
+/** The published extent; anything else than a well-formed one counts as none, which assumes the largest scale. */
+function manifestExtent(value: unknown): MapRecordsExtent | undefined {
+  return record(value) && finite(value['pictureTiles']) && record(value['objectScales']) && Object.values(value['objectScales']).every(finite)
+    ? value as unknown as MapRecordsExtent : undefined;
 }
 /** Keyed by manifest identity (published manifests are never mutated). */
 const manifestMetadata = new WeakMap<WorldChunkManifest, ManifestMapMetadata>();
@@ -223,7 +248,7 @@ function mapMetadata(manifest: WorldChunkManifest): ManifestMapMetadata {
       throw new Error('chunk_map_records_document_missing');
     }
     cached = { id: document['id'], layers: document['layers'] as unknown as ManifestMapMetadata['layers'],
-      prefabs: document['prefabs'] as unknown as ManifestMapMetadata['prefabs'],
+      prefabs: document['prefabs'] as unknown as ManifestMapMetadata['prefabs'], extent: manifestExtent(document['extent']),
       combatRegions: authority.combatRegions, generatedSuppressions: authority.generatedSuppressions };
     manifestMetadata.set(manifest, cached);
   }
@@ -253,9 +278,9 @@ export function buildChunkWindowMapRecords(source: ChunkWindowSource,
   if (source.manifest !== manifest) throw new Error('chunk_map_records_manifest_mismatch');
   const meta = mapMetadata(manifest);
   if (options.reach !== undefined) {
-    const reach = chunkMapRecordsReach(meta.prefabs, options.reach.registry, options.reach.viewTiles);
+    const reach = chunkMapRecordsReach(meta.prefabs, options.reach.registry, options.reach.viewTiles, meta.extent);
     if (!reach.fits) {
-      throw new Error(`chunk_map_records_reach_exceeds_margin:prefab=${reach.prefabTiles},light=${reach.lightTiles},view=${reach.viewTiles}>${reach.marginTiles}`);
+      throw new Error(`chunk_map_records_reach_exceeds_margin:prefab=${reach.prefabTiles},light=${reach.lightTiles},picture=${reach.pictureTiles},view=${reach.viewTiles}>${reach.marginTiles}`);
     }
   }
   const views: ChunkMapRecordsView[] = [];

@@ -14,7 +14,7 @@ import { uiButton } from './button.js';
 import { paintUiRowWash, uiHeading } from './parts.js';
 import { uiInput } from './input.js';
 import { uiItemFrame, uiSlot, type UiSlotOptions } from './inventory.js';
-import { uiGlyph, uiGlyphButton } from './window.js';
+import { uiGlyphButton } from './window.js';
 
 export type UiRecipeStatus = 'ready' | 'missing' | 'station' | 'locked';
 export interface UiRecipeBookEntry {
@@ -130,7 +130,7 @@ export function uiRecipeBook(options: UiRecipeBookOptions): UiRecipeBookElement 
     pager.setProps({ text: `${page + 1} / ${pages}` });
     refreshDetail(current.find(recipe => recipe.id === selected) ?? null);
   };
-  const search = uiInput({ id: options.id ? `${options.id}.search` : undefined, label: 'Search recipes', placeholder: 'Search', value: query, maxLength: 24, clearable: true, leading: uiGlyph('glyph.search'),
+  const search = uiInput({ id: options.id ? `${options.id}.search` : undefined, label: 'Search recipes', placeholder: 'Search', value: query, maxLength: 24, clearable: true, search: true,
     onChange(value) { query = value; page = 0; refresh(); options.onQuery?.(value); } });
   const turn = (step: number) => { page = Math.max(0, page + step); refresh(); };
   const left = uiFlex({ direction: 'column', gap: 4, width: uiFixed(128), shrink: 0 }, [

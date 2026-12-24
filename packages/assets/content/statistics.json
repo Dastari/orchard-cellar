@@ -1742,6 +1742,26 @@
     ]
   },
   {
+    "id": "statistic:wine_drunk",
+    "kind": "statistic",
+    "schemaVersion": 1,
+    "name": "Wine Drunk",
+    "description": "Bottles of named wine drunk, split by kind.",
+    "category": "farming",
+    "unit": "count",
+    "aggregation": "counter",
+    "subject": "item_kind",
+    "milestones": [
+      "1",
+      "10",
+      "50",
+      "100",
+      "500",
+      "1000",
+      "10000"
+    ]
+  },
+  {
     "id": "statistic:world_entries",
     "kind": "statistic",
     "schemaVersion": 1,

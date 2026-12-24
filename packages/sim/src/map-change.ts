@@ -4,6 +4,7 @@
  * Studio while somebody paints, and the release scripts. Each brings its own two pictures of the ground, before and after.
  */
 import { runtimeHearthFerryNetwork, type HearthFerryRegistry } from './hearth-travel.js';
+import { findClimbDownLanding } from './climb.js';
 import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle } from './state.js';
 import { STREETLAMP_DEFINITION, type StreetlampPlan } from './streetlamp.js';
@@ -122,7 +123,48 @@ export function createTileWalker(map: CollisionMap, obstacles: readonly Collisio
     for (let pixel = 0; pixel < TILE_SIZE_FIXED / FIXED_UNITS_PER_PIXEL; pixel += 1) { const to = { x: from.x + dx * FIXED_UNITS_PER_PIXEL, y: from.y + dy * FIXED_UNITS_PER_PIXEL }; if (!allowed(from, to)) return false; from = to; }
     return true;
   };
-  return { allowed, stand, walk, obstaclesOn: (tileX: number, tileY: number): readonly CollisionObstacle[] => buckets.get(tileY * width + tileX) ?? [] };
+  /** The tile somebody comes to who climbs down from here, or null. */
+  const climb = (tileX: number, tileY: number, dx: number, dy: number): MapTile | null => {
+    const index = tileY * width + tileX, next = index + dy * width + dx;
+    if (elevations === undefined || tileX + dx < 0 || tileX + dx >= width || tileY + dy < 0 || tileY + dy >= height || elevations[next]! >= elevations[index]! || !stand(tileX, tileY)) return null;
+    // Whatever stands up to two tiles ahead may be in the way.
+    const found = new Set<CollisionObstacle>();
+    for (let far = 0; far <= 2; far += 1) { const x = tileX + dx * far, y = tileY + dy * far; if (x >= 0 && y >= 0 && x < width && y < height) for (const obstacle of around(x, y).obstacles ?? []) found.add(obstacle); }
+    const landing = findClimbDownLanding(standing(tileX, tileY), dy > 0 ? 'down' : dy < 0 ? 'up' : dx < 0 ? 'left' : 'right', { ...bare, obstacles: [...found] });
+    return landing === null ? null : [Math.floor(landing.x / TILE_SIZE_FIXED), Math.floor((landing.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED)];
+  };
+  return { allowed, stand, walk, climb, obstaclesOn: (tileX: number, tileY: number): readonly CollisionObstacle[] => buckets.get(tileY * width + tileX) ?? [] };
+}
+
+/** One stretch of ground on which everybody can walk everywhere, by its tiles. */
+export interface WalledGround { readonly tiles: readonly MapTile[]; readonly level: number }
+/**
+ * Ground nobody gets away from. Down any wall one can climb, up only with a skill or a rope, so a hollow without a way up is a trap, and so is high
+ * ground that ends in water all round. `entered`: people get there on foot or by climbing down from where they arrive.
+ */
+export function groundWithoutWayOut({ width, height, elevations }: CollisionMap, walker: Pick<ReturnType<typeof createTileWalker>, 'stand' | 'walk' | 'climb'>, starts: readonly MapTile[]): readonly (WalledGround & { readonly entered: boolean })[] {
+  const part = new Int32Array(width * height).fill(-1), parts: number[][] = [];
+  for (let first = 0; first < part.length; first += 1) {
+    if (part[first] !== -1 || !walker.stand(first % width, Math.floor(first / width))) continue;
+    const id = parts.length, tiles = [first]; part[first] = id; parts.push(tiles);
+    for (let at = 0; at < tiles.length; at += 1) {
+      const index = tiles[at]!, x = index % width, y = (index - x) / width;
+      for (const [dx, dy] of STEPS) {
+        const next = index + dy * width + dx;
+        if (x + dx < 0 || x + dx >= width || y + dy < 0 || y + dy >= height || part[next] !== -1 || !walker.walk(x, y, dx, dy)) continue;
+        part[next] = id; tiles.push(next);
+      }
+    }
+  }
+  const down = parts.map(() => new Set<number>()), up = parts.map(() => new Set<number>());
+  for (const [id, tiles] of parts.entries()) for (const index of tiles) for (const [dx, dy] of STEPS) {
+    const x = index % width, landing = walker.climb(x, (index - x) / width, dx, dy), to = landing === null ? -1 : part[landing[1] * width + landing[0]]!;
+    if (to >= 0 && to !== id) { down[id]!.add(to); up[to]!.add(id); }
+  }
+  const home = starts.map(([x, y]) => x < 0 || y < 0 || x >= width || y >= height ? -1 : part[y * width + x]!).filter(id => id >= 0);
+  const closure = (next: readonly ReadonlySet<number>[]): Set<number> => { const seen = new Set(home); for (const id of seen) for (const other of next[id]!) seen.add(other); return seen; };
+  const entered = closure(down), leaves = closure(up);
+  return parts.flatMap((tiles, id) => leaves.has(id) ? [] : [{ entered: entered.has(id), level: elevations?.[tiles[0]!] ?? 0, tiles: tiles.map((index): MapTile => [index % width, Math.floor(index / width)]) }]);
 }
 
 /** `within`: only walk inside this box (a release looks at one island). Without it the whole map is walked. */

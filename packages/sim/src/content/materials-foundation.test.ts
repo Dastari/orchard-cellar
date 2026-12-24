@@ -32,7 +32,7 @@ describe('materials foundation', () => {
     const unused = items.filter((item) => item.tags.includes('material.pending_source') && !used.has(item.id)).map((item) => item.id);
     // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees).
     expect(unused.sort()).toEqual([
-      'item:black_candle', 'item:chitin', 'item:ichor_vial', 'item:salt', 'item:scale', 'item:shell', 'item:sinew',
+      'item:black_candle', 'item:chitin', 'item:ichor_vial', 'item:scale', 'item:shell', 'item:sinew',
       'item:slime_gel', 'item:warden_heartstone',
     ]);
   });

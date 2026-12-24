@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import type { UiRect } from './geometry.js';
 import type { UiTextLinkTarget } from './design-system/rich-text.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -9,7 +10,7 @@ import { UiRoot } from './kit/runtime/root.js';
 import { centreGameBook, gameBookSize } from './quest-log.js';
 export { HELP_TOPICS } from './help-topics.js';
 
-/** The Orchard guide: its own chaptered book, centred in the host's bounds. */
+/** The game's guide: its own chaptered book, centred in the host's bounds. */
 export class HelpBook {
   readonly root: UiRoot;
   private placed: UiRect | undefined;
@@ -17,9 +18,9 @@ export class HelpBook {
   private page: { readonly width: number; readonly height: number } | undefined;
   private readonly view: UiHelpBookElement;
 
-  constructor(art: UiKitArt, onClose: () => void, onLink?: (target: UiTextLinkTarget) => void, slotArt?: UiHelpBookOptions['slotArt']) {
-    this.root = new UiRoot({ art, scale: 1, label: 'Orchard guide' });
-    this.view = uiHelpBook({ art, onClose, onLink, slotArt });
+  constructor(art: UiKitArt, onClose: () => void, onLink?: (target: UiTextLinkTarget) => void, slotArt?: UiHelpBookOptions['slotArt'], names?: UiHelpBookOptions['names']) {
+    this.root = new UiRoot({ art, scale: 1, label: `${GAME_NAME} guide` });
+    this.view = uiHelpBook({ art, onClose, onLink, slotArt, names });
     this.root.mount(this.view);
   }
 

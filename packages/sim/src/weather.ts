@@ -1,13 +1,17 @@
 import {
   AUTHORITY_TICKS_PER_DAY,
   DAYS_PER_SEASON,
+  GAME_HOURS_PER_DAY,
   authorityDayIndex,
   authorityDayProgress,
   dayProgressAtClockTime,
 } from './time.js';
 
 export const WEATHER_MODES = ['auto', 'rain', 'clear', 'cloudy', 'wind'] as const;
-export type WeatherMode = (typeof WEATHER_MODES)[number];
+/** What a world stores. `auto` is the first calendar, with the same rain days every year; `auto_varied` draws them anew
+ * for each year. A world changes over at the start of a day (`weatherModeAtTick`), so nothing jumps in the middle of one,
+ * and growth that is settled later still finds the days of the old calendar as they were. */
+export type WeatherMode = (typeof WEATHER_MODES)[number] | 'auto_varied';
 export const WIND_DIRECTION_MODES = ['auto', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 export type WindDirectionMode = (typeof WIND_DIRECTION_MODES)[number];
 
@@ -54,23 +58,58 @@ export function windVectorForMode(
 }
 
 export function isWeatherMode(value: string): value is WeatherMode {
-  return WEATHER_MODES.includes(value as WeatherMode);
+  return value === 'auto_varied' || (WEATHER_MODES as readonly string[]).includes(value);
+}
+
+/** The name people see: both calendars are simply the weather of the day. */
+export function weatherModeName(mode: string): string {
+  return mode === 'auto_varied' ? 'auto' : mode;
+}
+
+/** What to store when somebody picks a weather by its name. A world that already has the first calendar keeps it until
+ * its next morning. */
+export function weatherModeToStore(mode: WeatherMode, stored?: string): WeatherMode {
+  return mode === 'auto' && stored !== 'auto' ? 'auto_varied' : mode;
+}
+
+/** The mode in force from this tick on. The first game hour is always dry in both calendars. */
+export function weatherModeAtTick(mode: WeatherMode, authorityTick: bigint): WeatherMode {
+  return mode === 'auto' && authorityDayProgress(authorityTick) < 1 / GAME_HOURS_PER_DAY ? 'auto_varied' : mode;
 }
 
 export function nextWeatherMode(mode: WeatherMode): WeatherMode {
-  const index = WEATHER_MODES.indexOf(mode);
+  const index = (WEATHER_MODES as readonly string[]).indexOf(weatherModeName(mode));
   return WEATHER_MODES[(index + 1) % WEATHER_MODES.length] ?? 'auto';
 }
 
-export function scheduledRainAtTick(authorityTick: bigint): boolean {
+/** The rain days of each season in the first calendar, spring first, counted from 0. Later years have as many. */
+const FIXED_RAIN_DAYS = [[1, 4], [3], [1, 5], [4]] as const;
+/** Two rain days of one season never follow each other. */
+const RAIN_DAY_PAIRS = Array.from({ length: DAYS_PER_SEASON }, (_, first) =>
+  Array.from({ length: DAYS_PER_SEASON }, (_, second) => [first, second] as const))
+  .flat().filter(([first, second]) => second - first > 1);
+
+/** A whole number from year and season alone, the same on every machine. */
+function yearDraw(year: number, season: number): number {
+  let mixed = Math.imul(year + 1, 0x9e3779b1) ^ Math.imul(season + 1, 0x85ebca6b);
+  mixed = Math.imul(mixed ^ (mixed >>> 16), 0x7feb352d);
+  mixed = Math.imul(mixed ^ (mixed >>> 15), 0x846ca68b);
+  return (mixed ^ (mixed >>> 16)) >>> 0;
+}
+
+/** The rain days of one season of one year, counted from 0. */
+export function variedRainDays(year: number, season: number): readonly number[] {
+  const draw = yearDraw(year, season);
+  return FIXED_RAIN_DAYS[season]?.length === 2 ? RAIN_DAY_PAIRS[draw % RAIN_DAY_PAIRS.length]! : [draw % DAYS_PER_SEASON];
+}
+
+export function scheduledRainAtTick(authorityTick: bigint, mode: 'auto' | 'auto_varied'): boolean {
   const day = authorityDayIndex(authorityTick);
   const progress = authorityDayProgress(authorityTick);
   const season = Number((day / BigInt(DAYS_PER_SEASON)) % 4n);
   const dayOfSeason = Number(day % BigInt(DAYS_PER_SEASON));
-  const rainDays = season === 0 ? [1, 4]
-    : season === 1 ? [3]
-      : season === 2 ? [1, 5]
-        : [4];
+  const rainDays: readonly number[] = mode === 'auto' ? FIXED_RAIN_DAYS[season]!
+    : variedRainDays(Number(day / BigInt(DAYS_PER_SEASON * 4)), season);
   const [begin, end] = season === 1
     ? [dayProgressAtClockTime(10, 24), dayProgressAtClockTime(15, 36)]
     : season === 3
@@ -156,6 +195,7 @@ export function weatherVisualState(
   const dayStart = day * BigInt(AUTHORITY_TICKS_PER_DAY);
   const rainDay = scheduledRainAtTick(
     dayStart + BigInt(Math.round(AUTHORITY_TICKS_PER_DAY * dayProgressAtClockTime(12))),
+    mode,
   );
   const rainBuildUp = rainDay ? weatherWindow(
     progress,
@@ -164,7 +204,7 @@ export function weatherVisualState(
     dayProgressAtClockTime(17, 12),
     dayProgressAtClockTime(19, 36),
   ) : 0;
-  const raining = scheduledRainAtTick(authorityTick);
+  const raining = scheduledRainAtTick(authorityTick, mode);
   return daylightClouds(directed({
     raining,
     cloudShadow: raining

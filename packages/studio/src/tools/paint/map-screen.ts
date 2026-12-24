@@ -1,18 +1,26 @@
+import { gameCanOpen } from './embedded-tools.js';
+import { everybody } from './people-session.js';
 import type { MapDocumentV3, MapObjectInstance, MapPoint, MapPrefabDocumentV2 } from '@orchard/sim';
-import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource } from '@orchard/ui/studio';
-import type { TerrainArray } from '@orchard/engine/terrain';
-import type { MapEditorController } from '../map/editor-controller.js';
+import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiPoint, type UiRect, type UiStudioPictureSource, type UiStudioStageName } from '@orchard/ui/studio';
+import { terrainProjectedDepthForElevation, WALK_SOLES, type TerrainArray, type WalkArea } from '@orchard/engine';
+import type { MapEditorController, MapEditorLiveMarker } from '../map/editor-controller.js';
 import type { MapEditorModel } from '../map/model.js';
 import { MapEditorRenderer } from '../map/editor-renderer.js';
 import type { TerrainAuthoringPalette } from '../map/terrain-authoring-palette.js';
+import { PAINT_MARKS } from '../map/spatial-colours.js';
+import { walkSwatch, WalkView, type WalkSource } from '../map/walk-view.js';
 import { clipPaintSide, drawPaintCurtain, drawPaintDusk, drawPaintPin, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import type { StudioFrameApp } from './app.js';
 import { keepChanges, keepPlace, keptChanges, keptPlace } from './drafts.js';
 import { MapGoLive } from './go-live.js';
 import { beforeWindow, publishWindow } from './publish-window.js';
 import type { MapPaintSession, PaintChange, PaintFaultPlace } from './session.js';
-import { isPaintJob, JOB_SAMPLES, MAP_JOBS, PAINT_SHAPES, paintSet, paintSetsOf, STEPS_SAMPLE, type MapJob } from './sets.js';
-import { mapThings, THING_KINDS, type Thing, type ThingKind } from './things.js';
+import { RegionHand, REGION_SHAPES } from './regions.js';
+import { regionShelf, regionsPanel } from './regions-panel.js';
+import { isPaintJob, JOB_SAMPLES, MAP_JOB_KEYS, MAP_JOBS, PAINT_SHAPES, paintSet, paintSetsOf, STEPS_SAMPLE, type MapJob } from './sets.js';
+import { drawnThing, mapThings, THING_KINDS, type Thing, type ThingKind } from './things.js';
+import { ThingPage } from './thing-page.js';
+import { forestLook, paintedLook } from './painted-look.js';
 
 export type MapPanel = 'layers' | 'publish' | 'before' | 'things' | 'sets' | null;
 /** The parts of the map in the words of the people who work on it. */
@@ -24,13 +32,16 @@ const PLACES: readonly { readonly name: string; readonly at: MapPoint; readonly 
   { name: 'Willowharbour', at: { tileX: 148, tileY: 398 }, words: 'The harbour town' }, { name: 'Lighthouse', at: { tileX: 201, tileY: 384 }, words: 'The east quay' }, { name: 'North cliffs', at: { tileX: 372, tileY: 342 }, words: 'Three steps up' },
   { name: 'Cinderwake', at: { tileX: 706, tileY: 136 }, words: 'The volcano' }, { name: 'South road', at: { tileX: 449, tileY: 497 }, words: 'Down to the beach' },
 ];
+/** The colours of the walking view, in the order of what one asks first. */
+const WALK_LEGEND: readonly (readonly [WalkArea, string, string])[] = [['blocked', 'Blocked', 'A thing or a wall stands here'], ['behind', 'Covered', 'One can stand here, partly hidden'], ['hidden', 'All covered', 'Free, but no door or find belongs here'], ['under', 'Under', 'Below an arch or a gate']];
+const WALK_WORDS: Readonly<Record<WalkArea, string>> = { free: 'Free', blocked: 'Blocked', behind: 'Covered', hidden: 'All covered', under: 'Under something' };
 const RIGHT = 188;
 const DRAWN_KEYS: readonly string[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 
 /** The map editor: the jobs on the left, what the job works with at the foot, and the map in all the rest. */
 export class MapScreen {
-  panel: MapPanel = null; grid = false; curtain: number | null = null; selected: string | null = null; thingKind: ThingKind | 'often' = 'often'; row = false;
-  readonly goLive: MapGoLive; /** The second yes to throwing everything away, and to bringing back a map. */ sureToThrow = false; sureToBring: string | null = null;
+  panel: MapPanel = null; grid = false; /** Shows where people can walk, and whether all of it is drawn. */ walking = false; walkReady = false; curtain: number | null = null; selected: string | null = null; thingKind: ThingKind | 'often' = 'often'; row = false;
+  readonly regions: RegionHand; readonly goLive: MapGoLive; /** The second yes to throwing everything away, and to bringing back a map. */ sureToThrow = false; sureToBring: string | null = null;
   /** What somebody says they did, for the list of maps. */
   note = new CanvasTextEditor({ maxLength: 120 });
   readonly #search: CanvasTextEditor; readonly #favourites = new Set<string>(JSON.parse(localStorage.getItem('orchard:studio:favourites') ?? '["White picket fence","Hedge"]') as string[]);
@@ -38,16 +49,19 @@ export class MapScreen {
   #curtainHeld = false; #moving: { id: string; start: UiPoint; went: boolean } | null = null; #rowStart: MapPoint | null = null; #things: { document: MapDocumentV3['prefabs']; things: Thing[] } | null = null;
   #liveSide: { document: MapDocumentV3; renderer: MapEditorRenderer; model: MapEditorModel } | null = null; #ghost: { key: string; document: MapDocumentV3; model: MapEditorModel } | null = null; #rows: unknown = null;
 
-  constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); window.addEventListener('keyup', this.#up); window.addEventListener('pagehide', this.keep);
-    this.goLive = new MapGoLive(session, () => app.controller.liveAdapter(), () => app.registry, () => app.refresh()); this.live();
+  readonly #walk = new WalkView(() => this.app.root.invalidate()); #point: UiPoint | null = null;
+
+  constructor(readonly app: StudioFrameApp, readonly session: MapPaintSession, readonly palette: TerrainAuthoringPalette) { this.#search = new CanvasTextEditor({ maxLength: 40, onChange: () => app.refresh() }); if (!app.game) window.addEventListener('keyup', this.keyUp); window.addEventListener('pagehide', this.keep);
+    this.regions = new RegionHand(session, () => app.refresh()); this.goLive = new MapGoLive(session, () => app.controller.liveAdapter(), () => app.registry, () => app.refresh()); this.live();
     // The draft of an earlier visit is still there: say so, by the names it was made under.
-    if (session.model.dirty()) session.earlier = keptChanges(localStorage, session.model.baseRevision(), keptPlace(localStorage)?.at ?? PLACES[0]!.at, 1);
+    if (session.model.dirty()) session.earlier = keptChanges(this.drafts, session.model.baseRevision(), keptPlace(this.drafts)?.at ?? PLACES[0]!.at, 1);
   }
+  get drafts() { return this.app.game?.drafts ?? localStorage; }
   /** What the next visit goes on with. */
-  readonly keep = (): void => { const { session } = this; keepChanges(localStorage, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(localStorage, { at: this.middle(), zoom: this.view.zoom }); };
-  dispose(): void { this.keep(); window.removeEventListener('keyup', this.#up); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#liveSide?.renderer.dispose(); }
+  readonly keep = (): void => { const { session } = this; keepChanges(this.drafts, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(this.drafts, { at: this.middle(), zoom: this.view.zoom }); };
+  dispose(): void { this.keep(); window.removeEventListener('keyup', this.keyUp); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#walk.dispose(); this.#liveSide?.renderer.dispose(); }
   live(): void {
-    const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (this.goLive.follow()) { this.note = new CanvasTextEditor({ maxLength: 120 }); if (this.panel === 'publish' && session.changes.length === 0) this.panel = null; }
+    const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (view?.mapDocument) session.renderer.asLive(view.mapDocument); if (this.goLive.follow()) { this.note = new CanvasTextEditor({ maxLength: 120 }); if (this.panel === 'publish' && session.changes.length === 0) this.panel = null; }
     if (view?.rows && this.#rows !== view.rows) { this.#rows = view.rows; session.controller.setLiveRows(view.rows, app.registry); }
   }
 
@@ -55,22 +69,31 @@ export class MapScreen {
   /** The tile in the middle of the picture. */
   middle(): MapPoint { const { x, y, zoom } = this.view, { document } = this.session, tile = (from: number, size: number, most: number) => Math.max(0, Math.min(most - 1, Math.floor((from + size / 2 / zoom) / 16))); return { tileX: tile(x, this.#bounds.width, document.width), tileY: tile(y, this.#bounds.height, document.height) }; }
   /** Where one was last time, or what was painted last. */
-  lastPlace(): MapPoint { return this.session.changes.at(-1)?.at ?? (this.#framed ? this.middle() : keptPlace(localStorage)?.at ?? PLACES[0]!.at); }
+  lastPlace(): MapPoint { return this.session.changes.at(-1)?.at ?? (this.#framed ? this.middle() : keptPlace(this.drafts)?.at ?? PLACES[0]!.at); }
   #measured: MapDocumentV3 | null = null; #measuring: ReturnType<typeof setTimeout> | undefined;
   /** How many places of my changes do not look right yet, counted a moment after each change. */
   get wrong(): number {
     const { session, goLive } = this; if (session.document !== this.#measured) { this.#measured = session.document; clearTimeout(this.#measuring); this.#measuring = setTimeout(() => { if (session.stroke !== null) { this.#measured = null; return; } goLive.measure(); this.keep(); this.app.refresh(); }, 500); }
     return (goLive.wrong ?? session.places.filter(place => place.fresh)).length;
   }
-  showWrong(): void { this.goLive.measure(); this.session.places = this.goLive.wrong ?? this.session.places; this.panel = null; this.showPlace(0); }
+  showWrong(): void { this.thingPage = null; this.goLive.measure(); this.session.places = this.goLive.wrong ?? this.session.places; this.panel = null; this.showPlace(0); }
   /** A gesture is under way on the map. */
-  get busy(): boolean { return this.session.stroke !== null || this.#pan !== null || this.#moving !== null || this.#rowStart !== null || this.#curtainHeld || this.#touches.size > 0; }
+  get busy(): boolean { return this.session.stroke !== null || this.regions.busy || this.#pan !== null || this.#moving !== null || this.#rowStart !== null || this.#curtainHeld || this.#touches.size > 0; }
   places(): typeof PLACES { return PLACES; }
   things(): readonly Thing[] { const { prefabs } = this.session.document; if (this.#things?.document !== prefabs) this.#things = { document: prefabs, things: mapThings(this.session.document) }; return this.#things.things; }
-  job(id: MapJob): void { this.selected = null; if (id !== 'compare') this.goLive.beside = null; this.curtain = id === 'compare' ? .5 : null; if (this.panel === 'things' && id !== 'things' || this.panel === 'sets') this.panel = null; if (id === 'walls' && !this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = this.things().find(thing => thing.joins)?.prefab ?? null; if (id === 'things' && this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = null; this.session.chooseJob(id); if (id === 'check' && this.session.survey === null) this.session.runCheck(); }
+  job(id: MapJob): void { this.selected = null; this.thingPage = null; this.regions.rest(); if (id !== 'compare') this.goLive.beside = null; this.curtain = id === 'compare' ? .5 : null; if (this.panel === 'things' && id !== 'things' || this.panel === 'sets') this.panel = null; if (id === 'walls' && !this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = this.things().find(thing => thing.joins)?.prefab ?? null; if (id === 'things' && this.session.thing?.tags.includes('studio.smart-family')) this.session.thing = null; this.session.chooseJob(id); if (id === 'check' && this.session.survey === null) this.session.runCheck(); }
   togglePanel(panel: Exclude<MapPanel, null>): void { this.sureToThrow = false; this.sureToBring = null; this.panel = this.panel === panel ? null : panel; if (this.panel === 'publish') { this.session.news = null; this.goLive.error = null; } if (this.panel === 'before') void this.goLive.list(); this.app.refresh(); }
-  chooseThing(prefab: MapPrefabDocumentV2): void { this.session.chooseJob(prefab.tags.includes('studio.smart-family') ? 'walls' : 'things'); this.session.thing = prefab; this.panel = null; this.app.refresh(); }
+  chooseThing(prefab: MapPrefabDocumentV2): void { this.thingPage = null; this.session.chooseJob(prefab.tags.includes('studio.smart-family') ? 'walls' : 'things'); this.session.thing = prefab; this.panel = null; this.app.refresh(); }
+  /** The page of one thing: what it blocks and what it covers. */
+  thingPage: ThingPage | null = null;
+  openThing(thing: string | MapPrefabDocumentV2): void {
+    const all = this.things(), found = typeof thing === 'string' ? all.find(({ prefab }) => prefab.placements.at(-1)?.assetName === thing) ?? drawnThing(thing) : all.find(({ prefab }) => prefab.id === thing.id) ?? this.#asThing(thing);
+    this.panel = null; if (this.thingPage) this.thingPage.open(found); else { this.thingPage = new ThingPage(this, found); this.app.refresh(); }
+  }
+  #asThing(prefab: MapPrefabDocumentV2): Thing { const same = this.things().find(thing => thing.prefab.placements.at(-1)?.assetName === prefab.placements.at(-1)?.assetName); return { prefab, name: same?.name ?? this.#thingOf(prefab), kind: same?.kind ?? 'other', count: same?.count ?? 0, joins: same?.joins ?? prefab.tags.includes('studio.smart-family') }; }
+  closeThing(): void { this.thingPage = null; this.app.refresh(); }
   goTo(tile: MapPoint, zoom?: number): void {
+    this.thingPage = null;
     const { controller } = this.session, view = controller.snapshot(), next = zoom ?? view.camera.zoom, width = this.#bounds.width || 1200, height = this.#bounds.height || 600;
     const camera = { x: Math.round(tile.tileX * 16 + 8 - width / 2 / next), y: Math.round(tile.tileY * 16 + 8 - 16 * this.session.elevationAt(tile) - height / 2 / next), zoom: next };
     this.#camera(camera); this.#framed = true;
@@ -83,30 +106,45 @@ export class MapScreen {
   get view(): { x: number; y: number; zoom: number } { return this.session.controller.snapshot().camera; }
 
   // ---------- keys ----------
-  readonly #up = (event: KeyboardEvent): void => { if (event.key === ' ') this.#space = false; };
+  readonly keyUp = (event: KeyboardEvent): void => { if (event.key === ' ') this.#space = false; };
   key(event: KeyboardEvent): boolean {
+    if (this.thingPage) return this.thingPage.key(event);
     const { session } = this, key = event.key.toLowerCase();
     if (event.ctrlKey || event.metaKey) { if (key === 'z') { if (event.shiftKey) session.redo(); else session.undo(); return true; } if (key === 'y') { session.redo(); return true; } return false; }
     if (event.key === ' ') { this.#space = true; return true; }
-    if (event.key === 'Escape') { if (session.stroke) session.cancel(); else if (this.panel) this.panel = null; else if (this.selected) this.selected = null; else this.job('look'); this.app.refresh(); return true; }
+    if (event.key === 'Escape') { if (session.stroke) session.cancel(); else if (this.regions.busy || this.regions.naming || this.regions.merging) this.regions.rest(); else if (this.panel) this.panel = null; else if (this.selected) this.selected = null; else this.job('look'); this.app.refresh(); return true; }
     if (DRAWN_KEYS.includes(event.key)) { const { x, y, zoom } = this.view, by = 64; this.#camera({ x: x + (event.key === 'ArrowLeft' ? -by : event.key === 'ArrowRight' ? by : 0), y: y + (event.key === 'ArrowUp' ? -by : event.key === 'ArrowDown' ? by : 0), zoom }); return true; }
-    if (/^[0-9]$/u.test(key)) { const job = MAP_JOBS[(Number(key) + 9) % 10]; if (job) this.job(job.id); return true; }
+    if (/^[0-9]$/u.test(key)) { const job = MAP_JOB_KEYS[(Number(key) + 9) % 10]; if (job) this.job(job.id); return true; }
     if (key === '[' || key === ']') { session.changeSize(key === ']' ? 1 : -1); return true; } if (key === 'g') { this.grid = !this.grid; this.app.refresh(); return true; }
     if ((key === 'delete' || key === 'backspace') && this.selected) { session.removeThing(this.selected); this.selected = null; return true; }
+    const area = session.job === 'regions' ? REGION_SHAPES.find(entry => entry.key === key) : undefined; if (area) { this.regions.shape = area.id; this.app.refresh(); return true; }
     const shape = PAINT_SHAPES.find(entry => entry.key === key); if (shape && isPaintJob(session.job)) { session.shape = shape.id; this.app.refresh(); return true; } return false;
   }
 
   // ---------- the hand ----------
   #press(point: UiPoint, keys: { button: number; touch: boolean; pointer: number; alt: boolean }): boolean {
     const { session } = this, job = session.job;
-    if (keys.touch) { this.#touches.set(keys.pointer, point); if (this.#touches.size === 2) { session.cancel(); this.#moving = null; this.#rowStart = null; this.#pinch = true; this.#pan = { point: this.#mean(), camera: { ...this.view } }; return true; } }
+    if (keys.touch) { this.#touches.set(keys.pointer, point); if (this.#touches.size === 2) { session.cancel(); this.regions.cancel(); this.#moving = null; this.#rowStart = null; this.#pinch = true; this.#pan = { point: this.#mean(), camera: { ...this.view } }; return true; } }
     if (keys.button !== 0 || this.#space) { this.#pan = { point, camera: { ...this.view } }; return true; }
     if (this.curtain !== null && Math.abs(point.x - this.#bounds.x - this.curtain * this.#bounds.width) < 24) { this.#curtainHeld = true; return true; }
     const tile = session.tileAt(point);
     if (isPaintJob(job)) { this.panel = null; const shape = session.shape; if (keys.alt) session.shape = 'pick'; const took = session.press(point); if (keys.alt && shape !== 'pick') session.shape = shape; return took; }
+    if (job === 'regions') { this.panel = null; if (tile !== null) { session.hover = tile; this.regions.press(tile, keys.alt); } this.app.root.invalidate(); return true; }
     if (tile !== null && job === 'stairs') { const plan = session.stairsAt(tile); if (plan?.command) session.placeStairs(plan); else { session.news = { state: 'refused', title: 'No steps fit here', words: plan?.error === 'transition_path_length_mismatch' ? 'This cliff is too high for one flight. Put a ledge in between.' : plan?.error ? 'They need a straight cliff with flat ground above and below.' : 'There is no cliff here.' }; this.app.refresh(); } return true; }
     if (tile !== null && (job === 'things' || job === 'walls') && session.thing) { this.#rowStart = tile; session.hover = tile; return true; }
     const near = session.places.length > 0 || session.survey ? this.#pinAt(point) : -1; if (near >= 0) { session.chosenPlace = near; this.app.refresh(); return true; }
+    if (this.app.game && tile && job === 'look' && gameCanOpen(this.app, '/author/npcs')) {
+      const npc = session.standing(session.controller.liveMarkers()).find(marker => marker.entityKind === 'npc'
+        && marker.tileX === tile.tileX && marker.tileY === tile.tileY);
+      const draft = npc && this.app.people.session;
+      const person = npc && draft && everybody(draft).find(entry => entry.id === npc.definitionId || entry.runtimeId === npc.id);
+      if (person) {
+        this.#touches.clear();
+        this.app.people.show(person.id, 'looks');
+        this.app.go('people');
+        return true;
+      }
+    }
     const thing = tile === null || job === 'compare' || job === 'check' ? null : session.thingUnder(tile);
     if (thing) { this.selected = thing.id; this.#moving = { id: thing.id, start: point, went: false }; this.app.refresh(); return true; }
     if (this.selected !== null) { this.selected = null; this.app.refresh(); } this.#pan = { point, camera: { ...this.view } }; return true;
@@ -121,6 +159,7 @@ export class MapScreen {
     if (this.#curtainHeld) { this.curtain = Math.max(.02, Math.min(.98, (point.x - this.#bounds.x) / this.#bounds.width)); this.app.root.invalidate(); return; }
     if (this.#moving) { if (this.#moving.went || Math.hypot(point.x - this.#moving.start.x, point.y - this.#moving.start.y) > 10) { this.#moving.went = true; session.hover = session.tileAt(point); this.app.root.invalidate(); } return; }
     if (this.#rowStart) { session.hover = session.tileAt(point); this.app.root.invalidate(); return; }
+    if (this.regions.busy) { const tile = session.tileAt(point); if (tile) { session.hover = tile; this.regions.drag(tile); this.app.root.invalidate(); } return; }
     session.drag(point);
   }
   #release(_point: UiPoint, pointer: number): void {
@@ -128,7 +167,7 @@ export class MapScreen {
     if (this.#pan) { this.#pan = null; this.app.refresh(); return; } if (this.#curtainHeld) { this.#curtainHeld = false; this.app.refresh(); return; }
     if (this.#moving) { const { id, went } = this.#moving; this.#moving = null; if (went && session.hover) session.moveThing(id, session.hover); this.app.refresh(); return; }
     if (this.#rowStart && session.thing) { const tiles = this.#rowTiles(), thing = this.#thingOf(session.thing); this.#rowStart = null; const placed = session.placeThings(session.thing, tiles, tiles.length > 1 ? `row of ${thing.toLowerCase()}` : thing.toLowerCase()); if (placed === 0) session.news = { state: 'refused', title: 'Something stands there already' }; else if (placed < tiles.length) session.news = { state: 'ready', title: `${placed} of ${tiles.length} put down`, words: 'Where something stood already, nothing was changed.' }; this.app.refresh(); return; }
-    if (session.stroke) session.release(); else this.app.refresh();
+    if (this.regions.busy) this.regions.release(); else if (session.stroke) session.release(); else this.app.refresh();
   }
   #rowTiles(): MapPoint[] {
     const to = this.session.hover, from = this.#rowStart; if (!from) return to ? [to] : []; if (!to) return [from];
@@ -143,12 +182,15 @@ export class MapScreen {
   // ---------- drawing ----------
   #renderMap = (context: CanvasRenderingContext2D, bounds: UiRect, now: number): void => {
     const { session, app } = this, { controller, renderer, model } = session; this.#bounds = bounds; if (!app.art || bounds.width < 1) return;
-    controller.setViewport(bounds); if (!this.#framed) { const last = keptPlace(localStorage); this.goTo(last?.at ?? PLACES[0]!.at, last?.zoom ?? 2); }
+    controller.setViewport(bounds); if (!this.#framed) { const last = app.game ?? keptPlace(this.drafts); this.goTo(last?.at ?? PLACES[0]!.at, last?.zoom ?? 2); }
     const { camera } = controller.snapshot(), document = session.document, terrain = renderer.inspectionTerrain(model.terrainIdentity());
     app.controller.liveAdapter()?.setMapViewport?.({ spaceId: 0, mapWidthTiles: document.width, mapHeightTiles: document.height, cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom, viewportWidth: bounds.width, viewportHeight: bounds.height });
-    renderer.draw(context, this.#modelWithGhost(), session.stroke ? this.#withoutMoving(controller.snapshot(), true) : controller, this.grid, app.art);
+    renderer.draw(context, this.#modelWithGhost(), session.stroke || this.walking ? this.#withoutMoving(controller.snapshot(), true, null, this.#walker()) : controller, this.grid, app.art);
+    // While a stroke is under way its map changes with every tile: the view follows when it ends.
+    if (this.walking && terrain && this.curtain === null && !session.stroke) this.walkReady = this.#walk.draw(context, bounds, camera, this.#walkSource(terrain));
     const view: PaintView = { viewport: bounds, camera, terrain }, pulse = .5 + .5 * Math.sin(now / 260);
-    if (this.curtain !== null) { this.#renderLive(context, bounds); return; }
+    if (this.curtain !== null) { const other = this.#otherNames(); if (other) this.regions.draw(context, view, document, true); this.#renderLive(context, bounds); if (other) { const at = this.curtain * bounds.width; clipPaintSide(context, { ...bounds, width: at }, () => this.regions.draw(context, { ...view, terrain: this.#liveSide?.renderer.inspectionTerrain(this.#liveSide.model.terrainIdentity()) ?? terrain }, other, true)); drawPaintCurtain(context, bounds, bounds.x + at); } return; }
+    if (session.job === 'regions') this.regions.draw(context, view);
     const stroke = session.stroke;
     if (stroke) {
       const held = stroke.held(); if (held.length > 0) drawPaintTiles(context, view, held, 'held', { dash: true });
@@ -165,6 +207,13 @@ export class MapScreen {
     const chosen = this.selected === null ? undefined : document.objects.find(({ id }) => id === this.selected); if (chosen && !this.#moving?.went) drawPaintTiles(context, view, session.footprint(chosen), 'hand');
     if (stroke || this.#shownPlaces().length > 0) app.root.invalidate();
   };
+  /** The map on the other side of the curtain, when the land is called differently there. */
+  #otherNames(): MapDocumentV3 | null { const other = this.goLive.beside?.document ?? this.session.model.publishedDocument(); return other && JSON.stringify(other.regions) !== JSON.stringify(this.session.document.regions) ? other : null; }
+  #names(): readonly UiStudioStageName[] {
+    const { session, regions } = this, view: PaintView = { viewport: this.#bounds, camera: this.view, terrain: session.renderer.inspectionTerrain(session.model.terrainIdentity()) }; if (session.job === 'regions') return regions.names(view);
+    const other = this.curtain === null ? null : this.#otherNames(); if (!other) return []; const at = this.#bounds.x + this.curtain! * this.#bounds.width;
+    return [...regions.names(view, other).filter(name => name.at.x < at), ...regions.names(view).filter(name => name.at.x >= at)].map(name => ({ ...name, chosen: false }));
+  }
   #shownPlaces(): readonly PaintFaultPlace[] { return this.session.job === 'check' && this.session.survey ? [...this.session.places, ...this.session.survey] : this.session.places; }
   #pinAt(point: UiPoint): number {
     const view: PaintView = { viewport: this.#bounds, camera: this.view, terrain: this.session.renderer.inspectionTerrain(this.session.model.terrainIdentity()) };
@@ -196,7 +245,7 @@ export class MapScreen {
   }
   #renderLive(context: CanvasRenderingContext2D, bounds: UiRect): void {
     const { session, app } = this, published = this.goLive.beside?.document ?? session.model.publishedDocument(); if (!published || !app.art || this.curtain === null) return;
-    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
+    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.showPainted(paintedLook(1)); renderer.showForest(forestLook(() => app.controller.liveAdapter())); renderer.asLive(app.controller.liveAdapter()?.view().mapDocument); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
     const side = this.#liveSide!, at = this.curtain * bounds.width; if (!side.renderer.inspectionTerrain(side.model.terrainIdentity())) { app.root.invalidate(); return; } clipPaintSide(context, { ...bounds, width: at }, () => { side.renderer.draw(context, side.model, session.controller, this.grid, app.art!); }); drawPaintCurtain(context, bounds, bounds.x + at);
   }
   /** The real map as a still picture, for the start page and lists. */
@@ -210,17 +259,29 @@ export class MapScreen {
     const { session, app } = this, snapshot = { ...session.controller.snapshot(), viewport, camera: { x: Math.round(at.tileX * 16 - viewport.width / 2 / zoom), y: Math.round(at.tileY * 16 - viewport.height / 2 / zoom), zoom } };
     session.renderer.draw(context, session.model, this.#withoutMoving(snapshot, false, without), false, app.art!);
   }
+  #walkSource(terrain: TerrainArray): WalkSource {
+    const { session, app } = this, markers = session.standing(session.controller.liveMarkers());
+    return { terrain, document: session.document, markers, registry: app.registry, drawings: (stage, part) => session.renderer.walkDrawings(stage, session.model, { liveMarkers: () => markers } as never, part) };
+  }
+  /** Somebody who stands where the pointer is, drawn as the game would draw them. Nobody stands where it is blocked. */
+  #walker(): MapEditorLiveMarker | null {
+    const { session } = this, point = this.#point, terrain = this.session.renderer.inspectionTerrain(session.model.terrainIdentity()); if (!this.walking || !point || !terrain || this.#walkArea() === 'blocked') return null;
+    const { x, y, zoom } = this.view, tile = session.tileAt(point), at = Math.round((point.x - this.#bounds.x) / zoom + x), soles = Math.round((point.y - this.#bounds.y) / zoom + y), footY = soles + WALK_SOLES + terrainProjectedDepthForElevation(terrain, tile ? session.elevationAt(tile) : 0);
+    return { id: 'studio-walker', entityKind: 'player', kind: 'player', label: '', spaceId: 0, tileX: Math.floor(at / 16), tileY: Math.floor(soles / 16), worldX: at, worldY: footY, elevation: null, footprint: { width: 1, height: 1 }, layer: 'gameplay', color: PAINT_MARKS.hand.line, facing: 'down', moving: false, online: true };
+  }
+  #walkArea() { const { x, y, zoom } = this.view, point = this.#point; return point ? this.#walk.areaAt((point.x - this.#bounds.x) / zoom + x, (point.y - this.#bounds.y) / zoom + y) : null; }
   /** What the picture asks the controller for, without the trees that the stroke will move. */
-  #withoutMoving(snapshot: ReturnType<MapEditorController['snapshot']>, picking = false, without: string | null = null): MapEditorController {
+  #withoutMoving(snapshot: ReturnType<MapEditorController['snapshot']>, picking = false, without: string | null = null, walker: MapEditorLiveMarker | null = null): MapEditorController {
     const { controller } = this.session, all = this.session.standing(controller.liveMarkers()), markers = without === null ? all : all.filter(marker => marker.id !== without || marker.entityKind !== 'npc');
-    return { snapshot: () => snapshot, liveMarkers: () => markers, adoptPickingTerrain: (identity: object, terrain: TerrainArray) => { if (picking) controller.adoptPickingTerrain(identity, terrain); } } as never;
+    return { snapshot: () => snapshot, liveMarkers: () => walker ? [...markers, walker] : markers, adoptPickingTerrain: (identity: object, terrain: TerrainArray) => { if (picking) controller.adoptPickingTerrain(identity, terrain); } } as never;
   }
 
   // ---------- the page ----------
   page(): UiElement {
-    const { app } = this, { width, height } = app.root.viewport, stage = ui.studio.stage({ id: 'map.stage', label: 'Map', coordinateScale: app.root.scale, render: this.#renderMap, hand: {
-      press: (point, keys) => this.#press(point, keys), drag: (point, pointer) => this.#drag(point, pointer), release: (point, pointer) => this.#release(point, pointer), cancel: () => { this.session.cancel(); this.#pan = this.#moving = this.#rowStart = null; this.#touches.clear(); this.#pinch = false; app.refresh(); },
-      hover: point => { const tile = point === null ? null : this.session.tileAt(point), old = this.session.hover; if (tile?.tileX === old?.tileX && tile?.tileY === old?.tileY) return; this.session.hover = tile; app.root.invalidate(); }, wheel: (point, deltaY) => { this.session.controller.wheel(point, deltaY); app.root.invalidate(); } } });
+    if (this.thingPage) return this.thingPage.page();
+    const { app } = this, { width, height } = app.root.viewport, stage = ui.studio.stage({ id: 'map.stage', label: 'Map', coordinateScale: app.root.scale, render: this.#renderMap, names: () => this.#names(), hand: {
+      press: (point, keys) => this.#press(point, keys), drag: (point, pointer) => this.#drag(point, pointer), release: (point, pointer) => this.#release(point, pointer), cancel: () => { this.session.cancel(); this.regions.cancel(); this.#pan = this.#moving = this.#rowStart = null; this.#touches.clear(); this.#pinch = false; app.refresh(); },
+      hover: point => { this.#point = point; if (this.walking) app.root.invalidate(); const tile = point === null ? null : this.session.tileAt(point), old = this.session.hover; if (tile?.tileX === old?.tileX && tile?.tileY === old?.tileY) return; this.session.hover = tile; app.root.invalidate(); }, wheel: (point, deltaY) => { this.session.controller.wheel(point, deltaY); app.root.invalidate(); } } });
     const tall = height < 380 ? 2 : 4;
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       ui.studio.band({ id: 'map.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: tall === 2 ? 0 : 2 }, children: this.#jobs() }),
@@ -229,7 +290,7 @@ export class MapScreen {
   }
   #jobs(): UiElement[] {
     const { session, app } = this, fresh = this.wrong;
-    const picture = (job: MapJob): UiStudioPictureSource => { const sample = JOB_SAMPLES[job]; if (sample) return () => app.pictures.terrain(sample); if (job === 'walls') return () => app.pictures.frame('prop_cf_join_white_fence', 'base', 12); if (job === 'things') return () => app.pictures.frame('prop_cf_hearth_streetlamp'); return job === 'look' ? { glyph: 'hand' } : job === 'check' ? { icon: 'check' } : { glyph: 'split' }; };
+    const picture = (job: MapJob): UiStudioPictureSource => { const sample = JOB_SAMPLES[job]; if (sample) return () => app.pictures.terrain(sample); if (job === 'walls') return () => app.pictures.frame('prop_cf_join_white_fence', 'base', 12); if (job === 'things') return () => app.pictures.frame('prop_cf_hearth_streetlamp'); return job === 'look' ? { glyph: 'hand' } : job === 'regions' ? { glyph: 'regions' } : job === 'check' ? { icon: 'check' } : { glyph: 'split' }; };
     return MAP_JOBS.flatMap(job => [...(job.id === 'ground' || job.id === 'stairs' || job.id === 'check' ? [ui.flex({ height: uiFixed(4), shrink: 0 }, [])] : []),
       ui.studio.job({ id: `map.job.${job.id}`, label: job.name, picture: picture(job.id), chosen: session.job === job.id, ...(job.id === 'check' && fresh > 0 ? { mark: { text: String(fresh), tone: 'needs' as const } } : {}), onPress: () => this.job(job.id) })]);
   }
@@ -249,7 +310,10 @@ export class MapScreen {
       parts.push(studio.gap(), this.#size(String(session.size), () => session.changeSize(-1), () => session.changeSize(1)), ...this.#hands(PAINT_SHAPES, session.shape, id => { session.shape = id as typeof session.shape; app.refresh(); }));
     } else if (job === 'stairs') parts.push(studio.choice({ id: 'map.stairs.steps', label: 'Steps', picture: () => app.pictures.terrain(STEPS_SAMPLE), chosen: true }), studio.gap(),
       this.#size(String(session.stairWidth), () => { session.stairWidth = Math.max(2, session.stairWidth - 1) as 2; app.refresh(); }, () => { session.stairWidth = Math.min(4, session.stairWidth + 1) as 4; app.refresh(); }), studio.gap(), this.#say('Point at a cliff and press.', 'Steps climb one height and need a straight cliff.', 240));
-    else if (job === 'things' || job === 'walls') {
+    else if (job === 'regions') {
+      const { region } = this.regions, words = this.regions.merging ? ['Press the one that goes in.', 'Its land and its name become one with the chosen.'] : region && region.kind !== 'island' ? [region.name, this.regions.shape === 'fill' ? 'Fills up to water, a cliff or another region.' : 'Paint where it lies.'] : ['Choose a region, then paint.', 'Its name shows when somebody walks in.'];
+      parts.push(this.#say(words[0]!, words[1]!, 230), studio.gap(), this.#size(String(session.size), () => session.changeSize(-1), () => session.changeSize(1)), ...this.#hands(regionShelf(this), this.regions.shape, id => { this.regions.shape = id as typeof this.regions.shape; app.refresh(); }));
+    } else if (job === 'things' || job === 'walls') {
       const all = this.things(), shown = job === 'walls' ? all.filter(thing => thing.joins || thing.kind === 'walls') : this.thingKind === 'often' ? all.filter(thing => !thing.joins) : all.filter(thing => thing.kind === this.thingKind), fit = Math.max(4, Math.floor((room - (job === 'things' ? 130 : 230)) / 58));
       const kind = THING_KINDS.find(entry => entry.id === this.thingKind)?.name ?? 'Used most';
       if (job === 'things') parts.push(ui.flex({ width: uiFixed(108), gap: 4, shrink: 0 }, [studio.word({ id: 'map.things.kind', label: kind, bold: true, after: 'v', layout: { width: 'grow' }, onPress: () => this.togglePanel('things') }), studio.word({ id: 'map.things.all', label: `All ${all.length} things`, picture: { icon: 'search' }, layout: { width: 'grow' }, onPress: () => this.togglePanel('things') })]), studio.gap());
@@ -273,17 +337,18 @@ export class MapScreen {
   #stepPlace(by: number): void { const { session } = this, all = this.#shownPlaces(); if (all.length === 0) return; session.chosenPlace = (session.chosenPlace + by + all.length) % all.length; this.goTo(all[session.chosenPlace]!.at, Math.max(2, this.view.zoom)); this.app.refresh(); }
   stepName({ name }: PaintChange): string { return `${name[0]!.toUpperCase()}${name.slice(1)}`; }
   /** The nearest place with a name: numbers of tiles mean nothing to anybody. */
-  near(at: MapPoint): string { const [place] = PLACES.map(entry => ({ name: entry.name, far: Math.hypot(entry.at.tileX - at.tileX, entry.at.tileY - at.tileY) })).sort((a, b) => a.far - b.far); return place && place.far < 90 ? `, ${place.name}` : ''; }
-  stepPicture(step: PaintChange): UiStudioPictureSource { const { app } = this; if (step.set) return () => app.pictures.terrain(paintSet(step.set!).sample); if (step.prefab) return () => { const prefab = this.session.document.prefabs.find(({ id }) => id === step.prefab); return prefab ? app.pictures.prefab(prefab) : undefined; }; return step.name === 'steps' ? () => app.pictures.terrain(STEPS_SAMPLE) : { icon: 'wrench' }; }
+  stepPicture(step: PaintChange): UiStudioPictureSource { const { app } = this; if (step.regions) return { glyph: 'regions' }; if (step.set) return () => app.pictures.terrain(paintSet(step.set!).sample); if (step.prefab) return () => { const prefab = this.session.document.prefabs.find(({ id }) => id === step.prefab); return prefab ? app.pictures.prefab(prefab) : undefined; }; return step.name === 'steps' ? () => app.pictures.terrain(STEPS_SAMPLE) : { icon: 'wrench' }; }
 
   // ---------- what floats over the map ----------
   #floats(width: number): UiElement[] {
     const { session, app } = this, { studio } = ui, floats: UiElement[] = [], room = width - UI_STUDIO_JOBS, zoom = this.view.zoom;
     const heights = session.controller.snapshot().heightOverlayVisible;
     floats.push(ui.flex({ direction: 'row', position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(4) }, gap: 0, pointerMode: 'capture' } as never, [studio.band({ edge: 'none', layout: { height: uiFixed(22), padding: { left: 2, right: 2 } }, children: [
-      studio.word({ id: 'map.layers', label: 'Layers', picture: { glyph: 'layers' }, chosen: this.panel === 'layers', onPress: () => this.togglePanel('layers') }), studio.word({ id: 'map.heights', label: 'Heights', chosen: heights, onPress: () => { session.controller.toggleHeightOverlay(); app.refresh(); } }), studio.word({ id: 'map.grid', label: 'Grid', picture: { glyph: 'grid' }, chosen: this.grid, onPress: () => { this.grid = !this.grid; app.refresh(); } }),
+      studio.word({ id: 'map.layers', label: 'Layers', picture: { glyph: 'layers' }, chosen: this.panel === 'layers', onPress: () => this.togglePanel('layers') }), studio.word({ id: 'map.heights', label: 'Heights', chosen: heights, onPress: () => { session.controller.toggleHeightOverlay(); app.refresh(); } }), studio.word({ id: 'map.walk', label: 'Walking', chosen: this.walking, onPress: () => { this.walking = !this.walking; app.refresh(); } }), studio.word({ id: 'map.grid', label: 'Grid', picture: { glyph: 'grid' }, chosen: this.grid, onPress: () => { this.grid = !this.grid; app.refresh(); } }),
       studio.gap({ tall: 14 }), studio.word({ id: 'map.out', label: '-', bold: true, onPress: () => this.#zoom(1) }), studio.word({ id: 'map.zoom', label: `${Math.round(zoom * 50)}%`, onPress: () => this.#zoom(0) }), studio.word({ id: 'map.in', label: '+', bold: true, onPress: () => this.#zoom(-1) }) ] })]));
-    floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), bottom: uiFixed(4) } }, [studio.slip({ id: 'map.slip', parts: () => session.hover ? session.words(session.hover) : [] })]));
+    floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), bottom: uiFixed(4) } }, [studio.slip({ id: 'map.slip', parts: () => session.hover ? [...(this.walking ? [WALK_WORDS[this.#walkArea() ?? 'free']] : []), ...(session.job === 'regions' ? this.regions.words(session.hover) : []), ...session.words(session.hover)] : [] })]));
+    if (this.walking) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(4), top: uiFixed(4) } }, [studio.band({ edge: 'none', layout: { direction: 'column', align: 'start', padding: { left: 6, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: WALK_LEGEND.map(([area, name, words]) =>
+      ui.flex({ direction: 'row', gap: 6, align: 'center', shrink: 0 }, [ui.studio.picture({ label: name, picture: () => walkSwatch(area), layout: { width: uiFixed(14), height: uiFixed(12) } }), ui.text(name, { role: 'header', layout: { width: uiFixed(56), height: uiFixed(12) } }), studio.quiet(words, { layout: { height: uiFixed(12) } })])) })]));
     const right = this.#right(); if (right) floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(30) } }, [right]));
     const chosen = this.#shownPlaces()[session.chosenPlace];
     if (chosen && this.panel === null && this.curtain === null) { const count = this.#shownPlaces().length;
@@ -295,13 +360,14 @@ export class MapScreen {
   }
   #zoom(by: number): void { const centre = { x: this.#bounds.x + this.#bounds.width / 2, y: this.#bounds.y + this.#bounds.height / 2 }; if (by === 0) { const { x, y, zoom } = this.view; this.#camera({ zoom: 2, x: x + this.#bounds.width / 2 / zoom - this.#bounds.width / 4, y: y + this.#bounds.height / 2 / zoom - this.#bounds.height / 4 }); } else this.session.controller.wheel(centre, by); this.app.refresh(); }
   #right(): UiElement | null {
-    if (this.panel === 'layers') return this.#layers(); if (this.panel === 'publish') return publishWindow(this); if (this.panel === 'before') return beforeWindow(this);
+    if (this.panel === 'layers') return this.#layers(); if (this.panel === 'publish') return publishWindow(this); if (this.panel === 'before') return beforeWindow(this); if (this.session.job === 'regions') return regionsPanel(this);
     const { session, app } = this, object = this.selected === null ? undefined : session.document.objects.find(({ id }) => id === this.selected); if (!object) return null;
     const prefab = session.document.prefabs.find(({ id }) => id === object.prefabId)!, name = this.#thingOf(prefab), kin = session.document.objects.filter(({ prefabId }) => prefabId === object.prefabId).length;
     return ui.window({ id: 'map.thing', title: name, frame: 'glass', onClose: () => { this.selected = null; app.refresh(); }, layout: { width: uiFixed(RIGHT - 16), gap: 4 }, children: [
       ui.studio.picture({ label: name, picture: () => app.pictures.prefab(prefab), well: true, layout: { width: 'grow', height: uiFixed(64) } }),
       ui.fact({ name: 'Stands at', value: `${object.tileX}, ${object.tileY}` }), ui.fact({ name: 'Height', value: String(object.elevation) }), ui.fact({ name: 'On this map', value: `${kin}` }),
       ui.flex({ direction: 'row', gap: 4, width: 'grow' }, [ui.button({ id: 'map.thing.copy', label: 'One more', icon: 'plus', size: 'sm', layout: { width: 'grow' }, onPress: () => { this.selected = null; this.chooseThing(prefab); } }), ui.button({ id: 'map.thing.turn', label: 'Mirror', icon: 'swap', size: 'sm', layout: { width: 'grow' }, onPress: () => session.mirrorThing(object.id) })]),
+      ui.button({ id: 'map.thing.foot', label: 'Footprint and height', icon: 'box', size: 'sm', layout: { width: 'grow' }, onPress: () => this.openThing(prefab) }),
       ui.button({ id: 'map.thing.away', label: 'Take away', icon: 'cross', tone: 'danger', size: 'sm', layout: { width: 'grow' }, onPress: () => { session.removeThing(object.id); this.selected = null; app.refresh(); } }) ] });
   }
   #layers(): UiElement {
