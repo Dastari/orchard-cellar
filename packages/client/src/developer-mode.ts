@@ -17,6 +17,9 @@ interface Game {
   notice(words: string): void;
 }
 
+// The merchant row carries the runtime slug. Studio indexes the full definition id.
+export function merchantTalk(slug: string): string { return 'dialogue:' + slug; }
+
 export function admin(view: Pick<OverworldView, 'membership'>): boolean {
   const member = view.membership;
   return !!member && !member.blocked && member.revokedAt === undefined && canAdministerWorld(member.role);
@@ -81,10 +84,13 @@ export function installDeveloperMode(game: Game) {
         const distances = [...view.npcs].flatMap(npc => {
           const merchant = view.merchants.get(npc.id);
           if (!merchant || npc.spaceId !== here.spaceId) return [];
-          return [{ name: npc.displayName, dialogue: merchant.dialogueId, distance: Math.hypot(npc.x - here.x, npc.y - here.y) }];
+          return [{ name: npc.displayName, dialogue: merchantTalk(merchant.dialogueId), distance: Math.hypot(npc.x - here.x, npc.y - here.y) }];
         }).sort((a, b) => a.distance - b.distance);
         editor = openTalk({
-          art: game.art, canvas: game.canvas, dialogueAt: game.dialogueAt, people: distances, head: content.head,
+          art: game.art, canvas: game.canvas, dialogueAt: event => {
+            const slug = game.dialogueAt(event);
+            return slug === undefined ? undefined : merchantTalk(slug);
+          }, people: distances, head: content.head,
           rows: [...connection.db.runtimeContentDefinitions.iter()],
           publish: async request => {
             if (!current() || !admin(game.view())) throw new Error('access_changed');

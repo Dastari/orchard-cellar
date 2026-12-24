@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRows, contentDefinitionRowsHash, type ContentDefinitionRow } from '@orchard/sim';
 import { trialProxy } from '../packages/client/vite.config.js';
-import { enterTrial } from '../packages/client/src/developer-mode.js';
+import { enterTrial, merchantTalk } from '../packages/client/src/developer-mode.js';
 import { LiveContentRegistry } from '../packages/client/src/content/live-content.js';
 import { greetingArrived, greetingSession } from '../packages/studio/src/embedded/talk.js';
 import { withLetter } from '../packages/studio/src/tools/paint/talk-session.js';
@@ -43,6 +43,7 @@ describe('private developer mode', () => {
       expect(request.deletes).toBe('[]');
     } });
     const person = session.people()[0]!, talk = session.talk(person.dialogue)!;
+    expect(session.talk(merchantTalk(person.dialogue!.slice('dialogue:'.length)))).toBe(talk);
     const changed = withLetter(talk, talk.initialNodeId, { body: 'Good morning from the square.' });
     expect(session.change('greeting', [changed])).toBe(true);
     session.undo(); expect(session.changes).toHaveLength(0);
