@@ -189,6 +189,8 @@ export interface StudioLiveAdapter {
   bringBackMap?(id: string, expectedRevision: number): Promise<void>;
   /** A few words about the map that has just gone live. */
   nameMap?(revision: number, words: string): Promise<void>;
+  /** Plays a scene as it lies on the desk, in the running game, only for whoever asks. Only Studio inside the game can. */
+  tryScene?(scene: string, path: readonly number[]): Promise<void>;
   /** Optional until final generated W4 bindings land. Connected U4 tools fail
    * closed when a live adapter does not implement this boundary. */
   readonly adminObjects?: AdminObjectsApi;

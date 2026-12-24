@@ -9,7 +9,7 @@ const scene = testScene(0, 20, 30), QUESTION = 1250;
 const rows: OwnSceneRecord[] = [];
 for (let path: QuestScenePath | null | undefined = QUEST_SCENE_BEGIN, tick = 1000; path; ) {
   const step: QuestScene['steps'][number] = scene.steps[path.at(-1)!]!, asks: boolean = step.ask !== undefined;
-  rows.push({ spaceId: 0, step: path.length, stepTick: BigInt(tick), dueTick: BigInt(tick + step.ticks), shown: JSON.stringify(questSceneShown(scene, path)) });
+  rows.push({ spaceId: 0, step: path.length, stepTick: BigInt(tick), dueTick: BigInt(tick + step.ticks), tries: false, shown: JSON.stringify(questSceneShown(scene, path)) });
   tick += asks ? 0 : step.ticks; path = asks ? questSceneAnswered(scene, path, 'yes') : questSceneNext(scene, path);
 }
 const mocks = () => ({ shift: vi.fn<SceneHost['shift']>(), sound: vi.fn<SceneHost['sound']>(), look: vi.fn<SceneHost['look']>(), takeTime: vi.fn<SceneHost['takeTime']>(), silence: vi.fn<SceneHost['silence']>(), ready: vi.fn<SceneHost['ready']>(() => true), unhurried: () => false });

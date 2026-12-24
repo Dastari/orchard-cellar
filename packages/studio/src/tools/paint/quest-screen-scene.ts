@@ -1,10 +1,10 @@
-import type { QuestContentDefinition, QuestShownFigure } from '@orchard/sim/quest-engine';
+import { questSceneIssues, type QuestContentDefinition, type QuestShownFigure } from '@orchard/sim/quest-engine';
 import { ui, uiFixed, type UiDialogueElement, UI_STUDIO_SCENE_HEAD, UI_STUDIO_SCENE_ROW, UI_STUDIO_SHELF, type UiElement, type UiRect, type UiStudioPictureSource, type UiStudioSceneView } from '@orchard/ui/studio';
 import { count, type QuestDesk } from '../quests/desk.js';
 import { newScene, sceneOf } from '../quests/scene-edit.js';
 import { QuestSceneDesk, SCENE_BLOCKS, sceneIn, type SceneNow, type SceneSpot } from '../quests/scene-desk.js';
 import { ScenePlayer, sceneStill, type SceneFigure } from '../quests/scene-play.js';
-import { DOOR_ROW, followed, lineUp, LIGHT_ROW, placesAt, saidSeconds, SAYS_NOTHING, SILENCE, SOUND_ROW, type SceneAnswers } from '../quests/scene-way.js';
+import { DOOR_ROW, followed, lineUp, LIGHT_ROW, placesAt, saidSeconds, sceneFault, SAYS_NOTHING, SILENCE, SOUND_ROW, type SceneAnswers } from '../quests/scene-way.js';
 import { stageTitle } from '../quests/words.js';
 import type { StudioFrameApp } from './app.js';
 import { QuestSceneStage, type SceneSight } from './quest-screen-stage.js';
@@ -13,6 +13,15 @@ import { QuestSceneStage, type SceneSight } from './quest-screen-stage.js';
 const HURRY_TICKS = 60, CONTROLS = 24, TALK = 142, ENOUGH = 230, FRAME = 60;
 /** A page lower than this has room for the picture or for the line, not for both. */
 const SMALL = 380;
+/** Where the scene that is being tried is remembered, in the drafts of this visit. */
+const TRIED = 'studio.scene.tried';
+/** Why the world did not begin a trial, in words for a writer. */
+function tryFault(error: unknown): string {
+  const code = String(error);
+  return code.includes('scene_place_blocked') ? 'Nobody can stand near the scene. Move it to free ground, or let it begin from further away.' : code.includes('scene_place_not_there') ? 'The place of this scene is not in the world now.'
+    : code.includes('scene_not_finished') ? 'The scene is not finished yet. "To mend" on the right says what is missing.' : code.includes('scene_too_long') ? 'The scene is too long to be tried.'
+      : code.includes('Content changed') ? 'The content of the game has changed meanwhile. Go back to the game and open Studio again.' : 'The game did not let you try this now. Go back to the game, open Studio again and try once more.';
+}
 export interface QuestScenesHost {
   readonly app: StudioFrameApp; readonly desk: QuestDesk; readonly writable: () => boolean; readonly change: (was: QuestContentDefinition, name: string, quest: QuestContentDefinition, more?: boolean) => boolean; readonly say: (words: string) => void;
 }
@@ -58,6 +67,22 @@ export class QuestScenes {
     const now = this.#now; if (!now) return; if (this.#player) { this.stop(); return; } this.host.desk.settle(); const from = 'step' in this.spot ? now.line.path.findIndex(index => now.scene.steps[index]!.id === (this.spot as { step: string }).step) : 0;
     this.#player = new ScenePlayer(now.scene, now.line.path.slice(0, Math.max(0, from) + 1), performance.now()); this.#playing = this.#player.step; this.host.app.refresh();
   }
+  #trying = false;
+  /** Plays the scene as it lies here in the running game, only for whoever wrote it, from the chosen moment on. */
+  async try(): Promise<void> {
+    const now = this.#now, { app, desk, say } = this.host, tryScene = app.controller.liveAdapter()?.tryScene; if (!now || this.#trying) return; this.stop(false); desk.settle();
+    if (!app.game || !tryScene) { say('Open Studio inside the game for this: press F4 while you play, and choose Quests. The scene then plays at its real place, only for you.'); return; }
+    const fault = questSceneIssues(now.scene)[0]; if (fault !== undefined) { say(`First mend this: ${sceneFault(fault, now.scene).words}`); return; }
+    const { spot } = this, at = 'step' in spot ? now.line.path.findIndex(index => now.scene.steps[index]!.id === spot.step) : 0; this.#trying = true; app.refresh();
+    try { await tryScene(JSON.stringify(now.scene), now.line.path.slice(0, Math.max(0, at) + 1)); }
+    catch (error) { say(tryFault(error)); return; } finally { this.#trying = false; }
+    app.game.drafts.setItem(TRIED, JSON.stringify({ quest: now.quest.id, stage: now.stage, spot })); app.game.back();
+  }
+  /** Back from a trial: the page lies open as it was. */
+  again(): void {
+    const { app } = this.host, kept = app.game?.drafts.getItem(TRIED); if (!app.game || !kept) return; app.game.drafts.removeItem(TRIED);
+    const { quest, stage, spot } = JSON.parse(kept) as { readonly quest: string; readonly stage: string; readonly spot: SceneSpot }; app.goTo('/author/quests'); app.quests.show(quest, 'scenes'); this.stageId = stage; this.#for = `${quest} ${stage}`; this.spot = spot;
+  }
   answer(id: string): void { if (this.#player?.answer(id, performance.now())) this.host.app.refresh(); }
 
   /** What the picture shows at this very moment. */
@@ -92,7 +117,7 @@ export class QuestScenes {
       ui.flex({ position: 'absolute', inset: { left: 0, right: 0, bottom: 0 }, height: uiFixed(foot) }, [
         studio.band({ id: 'scene.controls', edge: 'bottom', layout: { width: 'grow', height: uiFixed(CONTROLS), padding: { left: 4, right: 4, top: 2 }, gap: 4 }, children: [
           ui.button({ id: 'scene.play', label: player ? 'Stop' : this.spot.at === 'scene' || this.spot.at === 'cast' ? 'Play it' : 'Play from here', icon: player ? 'stop' : 'play', tone: 'primary', size: 'md', onPress: () => this.play() }),
-          ui.button({ id: 'scene.try', label: 'Try it in the game', icon: 'swap', tone: 'success', size: 'md', onPress: () => this.host.say('This comes with the next step: the scene as it stands here, only for you, in the running game.') }),
+          ui.button({ id: 'scene.try', label: 'Try it in the game', icon: 'swap', tone: 'success', size: 'md', disabled: this.#trying || !this.host.writable(), onPress: () => { void this.try(); } }),
           ...(left > 420 ? [studio.slip({ parts: () => [player ? `It plays: moment ${here + 1} of ${line.moments.length}` : 'Press a free place to add something', ...(player || left < 640 ? [] : ['Pull the end of a moment to make it longer'])], layout: { width: uiFixed(Math.min(left - 180, 400)) } })] : [])] }),
         ...(tall === 0 ? [] : [studio.sceneLine({ id: 'scene.line', label: `The moments of ${stageTitle(quest, now.stage)}`, rows, moments: line.moments, blocks: line.blocks, view, ...(chosen ? { chosen } : {}), covered, names: small ? 78 : 96, layout: { height: uiFixed(tall) },
           playhead: () => this.#player ? { moment: this.#player.step, part: this.#player.tick(performance.now()) / (scene.steps.find(({ id }) => id === this.#player!.step)?.ticks ?? 1) } : null,

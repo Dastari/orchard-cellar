@@ -92,7 +92,7 @@ export function sceneEnds(scene: NamedScene): readonly { readonly step: string; 
     go(questSceneNext(scene, path), step.ask ? SAYS_NOTHING : said); for (const { id, label } of step.ask?.answers ?? []) go(questSceneAnswered(scene, path, id), `"${label}"`);
   };
   if (scene.steps.length) walk(QUEST_SCENE_BEGIN, '', 0);
-  return scene.steps.flatMap(({ id, ends }) => { const words = found.get(id); return words ? [{ step: id, ...(ends === undefined ? {} : { ends }), after: words.size === 1 || found.size > 1 ? [...words].join(' or ') : '' }] : []; });
+  return scene.steps.flatMap(({ id, ends }) => { const words = found.get(id); return words ? [{ step: id, ...(ends === undefined ? {} : { ends }), after: words.size === 1 || found.size > 1 ? [...words].sort((a, b) => Number(a === SAYS_NOTHING) - Number(b === SAYS_NOTHING)).join(' or ') : '' }] : []; });
 }
 export const SAYS_NOTHING = 'Says nothing';
 
