@@ -51,6 +51,8 @@ describe('the hero places of Willowharbour', () => {
     for (const id of ['object:willow_smoke', 'object:willow_smoke_forge', 'object:willow_smoke_thin']) expect(bootstrapContentRegistry().objects.get(id)!.components).toMatchObject({ collision: { blocksMovement: false, occludesLight: false }, lighting: { castsShadow: 'none', occludesLight: false } });
     // A house changes its look and keeps its tile, and with it its door.
     expect(drawn.swaps.filter(({ was }) => was.startsWith('building_')).map(({ to }) => to)).toEqual([undefined, undefined, undefined]);
+    // The world shuts no door, on the way there or back: neither the old nor the new wall reaches into the tile before it.
+    for (const { was, art: name } of drawn.swaps.filter(piece => piece.was.startsWith('building_') && piece.was !== 'building_cf_shed')) for (const wall of [was, name]) for (const [left, , right, bottom] of objectBounds(wall)!.feet) if (left < 5 && right > -5) expect(bottom, wall).toBeLessThanOrEqual(3);
     const people = JSON.parse(readFileSync(new URL('./willowharbour-village/residents.json', import.meta.url), 'utf8')) as { x: number; y: number }[], taken = new Set([...drawn.things, ...drawn.moved.map(({ to }) => ({ at: to })), ...drawn.swaps.map(({ at: was, to = was }) => ({ at: to }))].map(({ at: tile }) => tile.join(',')));
     expect(people.length).toBeGreaterThan(5); for (const { x, y } of people) expect(taken.has(`${Math.floor(x)},${Math.floor(y)}`), `${x},${y}`).toBe(false);
   });

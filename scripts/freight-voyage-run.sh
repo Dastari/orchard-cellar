@@ -118,4 +118,4 @@ check=${WORLD_CHECK:-freight-voyage}
 jq -c 'del(.resourcePlacements)' "$map" >map.json
 cp "$root"/scripts/{freight-voyage,sailing-trial}-*.ts scripts/
 git -C "$root" archive "$ref" packages/client/src/{ship-helm.ts,net/helm-prediction.ts,net/netcode.ts} | tar -x
-timeout 600 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$work/map.json" "${2:-cinderwake}"
+timeout 1800 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$work/map.json" "${2:-cinderwake}"

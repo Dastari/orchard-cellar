@@ -40,6 +40,7 @@ import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFra
 import { isCinderwakeShore, cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
 import { columnFrame, connectedObjectPicture, drawConnectedObject, preloadConnectedObjectArt, slantColumns, type PictureColumn } from './connected-objects.js';
+import { tileFrame } from './tile-frame.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import type { ActorCover } from './player-cover.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
@@ -482,7 +483,8 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
   const visual = lamp
     ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
-    : placement.visual;
+    : placement.visual.kind === 'variant'
+      ? { ...placement.visual, frameIndex: tileFrame(asset.name, placement.visual.frameIndex, object.tileX, object.tileY) } : placement.visual;
   const frame = visualFrame(asset, visual, options.timeMs);
   if (frame === null) return null;
   // Ground tile stamps cover their logical cell. Sprite feet anchors
@@ -586,9 +588,13 @@ export function enqueueMapObjects(
     const joinedPicture = connection !== undefined && isClockLampAsset(stamp.appearance.placement.assetName)
       && streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base';
     const draw = (column?: PictureColumn) => {
-      const { asset, frame, groundTopOffset, objectScale, seaSize, aligned } = sprite;
+      const { groundTopOffset, objectScale, seaSize, aligned } = sprite;
       const { placement } = stamp.appearance;
-      if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale,undefined,joinedPicture,...(column ? [column] as const : []))) return;
+      // Planks lie flat and take the light of the ground, so they are drawn like every other flat piece, with the picture that fits their neighbours.
+      const flat = connection !== undefined && object.layer === 'ground' ? connectedObjectPicture(connection.family, connection.mask, worldX, worldFootY) : null;
+      const joined = flat && selectAtlasFrame(flat.asset.metadata, 'base', flat.frame);
+      const asset = flat && joined ? flat.asset : sprite.asset, frame = joined ?? sprite.frame;
+      if (connection && !joined && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale,undefined,joinedPicture,...(column ? [column] as const : []))) return;
       const flatLighting = hasGroundSpriteSource(options.context);
       // Upright receivers already carry their lighting in the source. Place
       // untransformed stamps directly in the caller's projected coordinates.
