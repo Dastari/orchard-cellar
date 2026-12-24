@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { connectedObjectIsTall, mapObjectConnectionMasks } from './connected-objects.js';
+import { CONNECTED_OBJECT_LABELS, connectedObjectIsTall, mapObjectConnectionMasks } from './connected-objects.js';
 import { createEmptyMapDocument, playerHitboxBounds } from './index.js';
 import { migrateMapDocumentV2, type MapDocumentV3 } from './map-document-v3.js';
 import { createMapPrefabDocument } from './map-prefab.js';
-import { mapObjectCollisionObstacles } from './object-bounds.js';
+import { JOIN_BOUNDS, mapObjectCollisionObstacles, wallSteps } from './object-bounds.js';
 import { FIXED_UNITS_PER_PIXEL } from './state.js';
 
 const SIGNS: Readonly<Record<string, string>> = {
@@ -131,5 +131,13 @@ describe('garden walls', () => {
   it('are taller than a person, unlike a fence', () => {
     for (const family of ['garden_wall', 'garden_wall_ivy', 'garden_wall_pier', 'garden_wall_pier_lamp', 'garden_wall_gate_pier', 'old_stone_wall', 'old_stone_low_wall']) expect(connectedObjectIsTall(family)).toBe(true);
     for (const family of ['hedge', 'stone_large_fence', 'garden_low_wall']) expect(connectedObjectIsTall(family)).toBe(false);
+  });
+  it('counts the height of a wall in steps of the map, and says the same number in its name', () => {
+    expect(['garden_wall', 'garden_low_wall', 'old_stone_wall', 'old_stone_low_wall'].map(wallSteps)).toEqual([3, 1, 6, 2]);
+    for (const [family, steps] of Object.keys(JOIN_BOUNDS).map(name => [name, wallSteps(name)] as const)) {
+      if (/_wall$/u.test(family)) expect(CONNECTED_OBJECT_LABELS[family as keyof typeof CONNECTED_OBJECT_LABELS], family).toMatch(new RegExp(`, ${steps} steps? high$`, 'u'));
+      else if (/_wall_/u.test(family)) expect(steps, family).toBe(wallSteps(/^.*?_wall/u.exec(family)![0]));
+      else expect(steps, family).toBeNull();
+    }
   });
 });

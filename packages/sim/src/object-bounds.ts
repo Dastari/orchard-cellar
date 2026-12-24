@@ -88,6 +88,12 @@ export function objectBoundsForKind(kind: string): ObjectBounds | null {
   return asset === null ? null : objectBounds(asset);
 }
 
+/** How high a wall is, in steps of the map: one step is one cliff step, a tile of the picture. Whoever climbs or throws a
+ * line reads this. A pier or a buttress counts as the wall it stands in; what reaches to the waist is one step. */
+export function wallSteps(family: string): number | null {
+  const plain = /^.*?_wall(?=_|$)/.exec(family)?.[0], join = plain === undefined ? null : own(JOIN_BOUNDS, plain);
+  return join === null ? null : Math.max(1, Math.round((join.height ?? 0) * FIXED_UNITS_PER_PIXEL / TILE_SIZE_FIXED));
+}
 /** The foot boxes of one fence or hedge piece. The rail and the post reach the
  * tile's south edge, so only a north neighbour needs an arm; joined pieces
  * touch without a slit. The rail is 11 deep, which leaves less than a player's

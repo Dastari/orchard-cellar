@@ -14826,7 +14826,7 @@
     "id": "object:garden_low_wall",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Low Garden Wall",
+    "displayName": "Low Garden Wall, 1 Step High",
     "components": {
       "identity": {
         "tags": [
@@ -15234,7 +15234,7 @@
     "id": "object:garden_wall",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Garden Wall",
+    "displayName": "Garden Wall, 3 Steps High",
     "components": {
       "identity": {
         "tags": [
@@ -16897,7 +16897,7 @@
     "id": "object:old_stone_low_wall",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Low Old Stone Wall",
+    "displayName": "Low Old Stone Wall, 2 Steps High",
     "components": {
       "identity": {
         "tags": [
@@ -16965,7 +16965,7 @@
     "id": "object:old_stone_wall",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Old Stone Wall",
+    "displayName": "Old Stone Wall, 6 Steps High",
     "components": {
       "identity": {
         "tags": [

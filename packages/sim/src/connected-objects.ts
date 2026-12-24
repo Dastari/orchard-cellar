@@ -107,12 +107,12 @@ export function mapObjectConnectionMasks(document: MapObjectConnectionRecords): 
 export const CONNECTED_OBJECT_LABELS: Readonly<Record<ConnectedObjectFamily,string>> = {
  wood_fence:'Wooden fence',white_fence:'White picket fence',hedge:'Hedge',
  wood_small_fence:'Small wooden fence',stone_fence:'Stone fence',stone_large_fence:'Large stone fence',
- garden_wall:'Garden wall',garden_wall_ivy:'Garden wall with ivy',garden_wall_pier:'Garden wall pier',
+ garden_wall:'Garden wall, 3 steps high',garden_wall_ivy:'Garden wall with ivy',garden_wall_pier:'Garden wall pier',
  garden_wall_pier_lamp:'Garden wall pier with a lamp',garden_wall_gate_pier:'Garden gate pier with a lamp',
- garden_wall_buttress:'Garden wall with a buttress',garden_low_wall:'Low garden wall',garden_low_wall_pier:'Low garden wall pier',
- old_stone_wall:'Old stone wall',old_stone_wall_ivy:'Old stone wall with ivy',old_stone_wall_buttress:'Old stone wall with a buttress',
+ garden_wall_buttress:'Garden wall with a buttress',garden_low_wall:'Low garden wall, 1 step high',garden_low_wall_pier:'Low garden wall pier',
+ old_stone_wall:'Old stone wall, 6 steps high',old_stone_wall_ivy:'Old stone wall with ivy',old_stone_wall_buttress:'Old stone wall with a buttress',
  old_stone_wall_pier:'Old stone wall pier',old_stone_wall_pier_lamp:'Old stone wall pier with a lamp',
- old_stone_low_wall:'Low old stone wall',old_stone_low_wall_pier:'Low old stone wall pier',
+ old_stone_low_wall:'Low old stone wall, 2 steps high',old_stone_low_wall_pier:'Low old stone wall pier',
 };
 
 /** Canonical palette entries have semantic one-cell geometry, independent of
