@@ -37,8 +37,8 @@ function boatFixture(kind: string) {
   const snapshot = { content: { registry: bootstrapContentRegistry() }, npcs: [npc] };
   const localMount = vi.fn<() => typeof npc | null>(() => null);
   const { targetBoat, interactionPrompt } = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach',
-    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', 'touchControls', code)(
-    { position: { x: 0, y: 0 } }, localMount, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection, touchControls,
+    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', 'touchControls', 'shipHelm', code)(
+    { position: { x: 0, y: 0 } }, localMount, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection, touchControls, { state: null },
   );
   return { targetBoat, interactionPrompt, npc, snapshot, touchControls, localMount };
 }

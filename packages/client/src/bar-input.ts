@@ -22,8 +22,8 @@ const QUIET_MS = 150;
 const LINE = 16, PAGE = 800;
 
 /** What a wheel event means for the bars. `pass`: it is not for them. `hold`: keep the browser from zooming the page, and
- * do nothing else. */
-export type BarWheelAnswer = BarStep | 'hold' | 'pass';
+ * do nothing else. `panel`: keep the browser from zooming too, and let the panel under the pointer scroll. */
+export type BarWheelAnswer = BarStep | 'hold' | 'panel' | 'pass';
 
 /**
  * Ctrl + wheel, or Cmd + wheel on a Mac. Browsers report a pinch on a trackpad as a wheel with `ctrlKey` set, though
@@ -42,9 +42,11 @@ export class BarWheel {
   /** The window lost focus: the key may come up unseen. */
   release(): void { this.control = false; this.travel = 0; }
 
-  wheel(event: WheelLike): BarWheelAnswer {
+  /** `overPanel`: a panel lies under the pointer. The bars turn only over the world and over the bar itself (BUG-192). */
+  wheel(event: WheelLike, overPanel: boolean): BarWheelAnswer {
     if (!event.ctrlKey && !event.metaKey) return 'pass';
     if (!event.metaKey && !this.control) return 'hold';
+    if (overPanel) { this.travel = 0; return 'panel'; }
     const delta = event.deltaY * (event.deltaMode === 1 ? LINE : event.deltaMode === 2 ? PAGE : 1), now = event.timeStamp;
     if (now - this.lastAt > QUIET_MS) { this.travel = 0; this.spent = false; }
     this.lastAt = now;
