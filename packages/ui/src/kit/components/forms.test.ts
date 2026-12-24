@@ -11,9 +11,9 @@ beforeAll(async () => { art = await uiTestArt(); });
 const cleanup: (() => void)[] = [];
 afterEach(() => cleanup.splice(0).forEach(dispose => dispose()));
 function productionMenu(window: 'settings' | 'developer') {
-  const volume = vi.fn(), time = vi.fn();
+  const volume = vi.fn(), time = vi.fn(), twoBars = vi.fn();
   const menu = new SystemMenus(art, { action: vi.fn(), close: vi.fn(), back: vi.fn(), key: () => false,
-    volume, mute: vi.fn(), background: vi.fn(), nameplates: vi.fn(), reducedFlashes: vi.fn(), unhurriedAnswers: vi.fn(), interfaceSize: vi.fn(), lighting: vi.fn(), worldScale: vi.fn(),
+    volume, mute: vi.fn(), background: vi.fn(), nameplates: vi.fn(), reducedFlashes: vi.fn(), unhurriedAnswers: vi.fn(), twoBars, interfaceSize: vi.fn(), lighting: vi.fn(), worldScale: vi.fn(),
     presentationCap: vi.fn(), experimentalWebGL: vi.fn(), touch: vi.fn(), time });
   const model: SystemMenuModel = { window, width: 320, height: 180, frame: { x: 4, y: 4, width: 312, height: 172 },
     audioVolumes: { master: .8, music: .7, sfx: .6 }, canAdministerWorld: true,
@@ -28,7 +28,7 @@ function productionMenu(window: 'settings' | 'developer') {
   const point = { x: slider.rect.x + slider.rect.width * .35, y: slider.rect.y + slider.rect.height / 2 };
   const pointer = (type: UiRootPointer['type'], overrides: Partial<UiRootPointer> = {}) => root.pointer({ type, point, pointerId: 1,
     pointerType: 'touch', isPrimary: true, button: 0, ...overrides });
-  return { root, menu, model, slider, point, pointer, changed: window === 'settings' ? volume : time };
+  return { root, menu, model, node, twoBars, slider, point, pointer, changed: window === 'settings' ? volume : time };
 }
 
 it.each(['settings', 'developer'] as const)('vertical touch scroll through the production %s slider sends no command', window => {
@@ -98,4 +98,12 @@ it('slider retains immediate desktop dragging and keyboard/wheel controls while 
   expect(onChange).not.toHaveBeenCalled();
   root.focus.set(slider); root.key({ key: 'End' }); expect(onChange).toHaveBeenLastCalledWith(1);
   root.wheel({ point, deltaX: 0, deltaY: 1 }); expect(onChange).toHaveBeenLastCalledWith(.99);
+});
+
+it('lets a player keep the item bar and a spell bar in view together, but not on a phone', () => {
+  const f = productionMenu('settings');
+  f.root.focus.set(f.node('settings.pages:tab:interface')); f.root.key({ key: 'Enter' }); f.root.arrange();
+  f.root.focus.set(f.node('settings.two-bars')); f.root.key({ key: 'Enter' }); expect(f.twoBars).toHaveBeenCalledExactlyOnceWith(true);
+  f.menu.update({ ...f.model, twoBars: true }); f.root.focus.set(f.node('settings.two-bars')); f.root.key({ key: 'Enter' }); expect(f.twoBars).toHaveBeenLastCalledWith(false);
+  f.menu.update({ ...f.model, touchControls: true }); f.root.arrange(); expect(f.root.entries().some(entry => entry.element.id === 'settings.two-bars')).toBe(false);
 });

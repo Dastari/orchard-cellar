@@ -28,6 +28,7 @@ import {
   nameplateRect,
   slotStackLabelPosition,
   slotDurabilityBarRect,
+  timeIsShown,
   watchStatusLabel,
   lightingSettingsMode,
   type OverworldUiCallbacks,
@@ -726,6 +727,25 @@ describe('overworld retained UI layout', () => {
     expect(hasEquippedWatch([{
       container: 'equipment', index: 2, itemKind: 'watch', quantity: 1,
     }], active)).toBe(false);
+  });
+
+  it('shows the same line without a watch in a room with a clock, and hides it again outside', () => {
+    const ui = new OverworldUi({} as UiSkin, {} as PixelUi, {} as OverworldUiItemArt, callbacks());
+    const model = {
+      width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
+      inventory: [], hasBackpack: false,
+      audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
+      dateLabel: 'Spring 12', timeLabel: '14:35', timeFraction: 0.6,
+      moonPhase: 'waxing_crescent' as const, moonIlluminationPerMille: 250,
+      raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
+    };
+    const layout = overworldUiLayout(480, 270);
+    ui.update({ ...model, clockInRoom: true });
+    ui.pointerMove({ x: layout.watchStatus.x + 20, y: layout.watchStatus.y + 8 });
+    expect(ui.tooltipText()).toBe('Time 14:35 · Spring 12 · Waxing Crescent');
+    ui.update({ ...model, clockInRoom: false });
+    expect(ui.tooltipText()).toBeNull();
+    expect(timeIsShown({ inventory: [{ container: 'equipment', index: 2, itemKind: 'watch', quantity: 1 }] })).toBe(true);
   });
 
   it('only exposes owner world controls through the framed developer window', () => {

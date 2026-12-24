@@ -75,7 +75,7 @@ export function workNotice(ctx: Reader, registry: ContentRegistry, state: State,
     offers: fish ? [fish, ...supplies] : supplies,
     reputation: state.reputation?.[actor] ?? 0,
   };
-  return innBoard(state, actor, includeService) + contractMarker + JSON.stringify(board);
+  return innBoard(state, actor, includeService, registry.definitions) + contractMarker + JSON.stringify(board);
 }
 
 export function runWorkOrder(

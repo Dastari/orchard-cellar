@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
+import { residentRemark, residentRemarkVisible } from './gameplay-residents.js';
 import { edgeSpeechAnchor, speechBubbleHeadOffset, speechBubbleIsRecent, timingLabels } from '@orchard/ui';
 const source=readFileSync(new URL('./overworld-main.ts',import.meta.url),'utf8');
 function execute(body:string,deps:Record<string,unknown>):unknown {
@@ -21,7 +22,8 @@ describe('actual feedback authority projections',()=>{
    identityHex:'near',clock:{authorityTick:12n},thought:{body:'private thought',expiresTick:12n}};
   const deps={snapshot,renderedPlayerAnchors:new Map([['near',{x:80,y:100}],['far',{x:900,y:100}],['expired',{x:50,y:50}]]),
    FIXED_UNITS_PER_PIXEL:256,cameraX:0,cameraY:0,anchorOffsetX:(x:number)=>x,anchorOffsetY:(y:number)=>y,worldZoom:1,uiScale:1,canvasUiWidth:320,canvasUiHeight:180,
-   edgeSpeechAnchor,speechBubbleHeadOffset,speechBubbleIsRecent,localMount:()=>null,sceneStage:{playing:false}};
+   edgeSpeechAnchor,speechBubbleHeadOffset,speechBubbleIsRecent,localMount:()=>null,
+   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false}};
   const body='const feedbackSpeech=[];'+between('    const mountedRiderIds = new Set<string>();','    gameFeedback.setBounds(')+'return feedbackSpeech;';
   try{
    const result=execute(body,deps) as {id:string;text:string;kind:string}[];
@@ -29,6 +31,15 @@ describe('actual feedback authority projections',()=>{
    // While a scene plays, nobody else is heard. The chat window keeps what they say.
    expect((execute(body,{...deps,sceneStage:{playing:true}}) as {text:string}[]).map(x=>x.text)).toEqual(['public','private thought']);
    expect(result.map(x=>x.kind)).toEqual(['say','shout','tell','thought']);
+   // What a resident says about their day is a bubble over their own head, for six seconds.
+   const bob={id:7n,x:120*256,y:90*256};
+   const resident=(extra:Record<string,unknown>)=>(execute(body,{...deps,aside:'Back to work.',speaker:bob,...extra}) as {id:string;text:string;kind:string;x:number}[])
+    .filter(x=>x.id.startsWith('aside:'));
+   expect(resident({})).toEqual([expect.objectContaining({text:'Back to work.',kind:'say',x:120})]);
+   expect(resident({spokenRemark:{key:'7:Back to work.',since:0},feedbackNow:6_000})).toEqual([]);
+   expect(resident({speaker:{...bob,x:900*256}})).toEqual([]);
+   const talking={...message(9,'bob','say','Morning!'),speakerNpcId:7n,expiresTick:99n};
+   expect(resident({snapshot:{...snapshot,npcs:Object.assign([],{get:()=>bob}),worldSpeech:[talking]}})).toEqual([]);
    snapshot.clock.authorityTick=13n;expect((execute(body,deps) as {text:string}[]).map(x=>x.text)).not.toContain('private thought');
   }finally{vi.restoreAllMocks();}
  });

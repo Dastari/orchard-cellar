@@ -74,13 +74,16 @@ export * from './growth.js';
 export * from './crops.js';
 export * from './abilities.js';
 export * from './terrain-elevation.js';
+export * from './way-up.js';
 export * from './terrain-survey.js';
 export * from './terrain-paint.js';
+export { landIsWritten, landOfCell, LAND_BELT_WIDEST, LAND_PARTS, type LandPaint, type LandPart, type LandUsual } from './land-paint.js';
 export { clearWildGrowth, wildKindOf, type ClearedGround, type ClosedGround, type WildKind, type WildRow } from './wild-growth.js';
 export * from './terrain-placement.js';
 export * from './map-document.js';
 export * from './map-document-v3.js';
 export * from './object-bounds.js';
+export * from './object-bounds-rules.js';
 export * from './standing-room.js';
 export * from './way-out.js';
 export * from './authored-map-obstacles.js';
@@ -131,6 +134,7 @@ export * from './content/npc-definition.js';
 export * from './content/balance-definition.js';
 export * from './content/world-definition.js';
 export * from './content/definitions.js';
+export * from './content/name-references.js';
 export * from './content/registry.js';
 export * from './content/bootstrap-registry.js';
 export * from './content/runtime.js';
@@ -145,6 +149,7 @@ export {
   type NpcContentReference,
 } from './content/npc-runtime.js';
 export * from './combat-regions.js';
+export * from './map-regions.js';
 export * from './hearth-archipelago.js';
 export * from './landmark-ground-walkable.js';
 
@@ -179,6 +184,7 @@ export * from './map-change.js';
 export * from './hearth-lobby.js';
 
 export * from './hearth-interiors.js';
+export * from './room-clock.js';
 export * from './art-styles.js';
 export * from './room-plan.js';
 export * from './room-plan-space.js';

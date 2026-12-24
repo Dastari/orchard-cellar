@@ -48,6 +48,14 @@ describe('Hearth ferry routes',()=>{
       blocked[(center.tileY+dy)*width+center.tileX+dx] = 0;
     expect(hearthFerryLanding(dock('willowharbour'),collision,()=>true)).toBeNull();
   });
+  it('names its stops after the land they lie in, and the guide at the dock names the same stops',()=>{
+    const names=network.destinations.map(({id,name})=>[id,name]);
+    expect(names).toEqual([['orchard','Bell Lake'],['willowharbour','Willowharbour'],['cinderwake','Cinderwake']]);
+    const guide=JSON.stringify(registry.dialogues.get('dialogue:willow_harbour_guide'));
+    expect(guide).toContain('Bell Lake or Cinderwake');
+    // The main island has no name of its own.
+    expect(bootstrapContentRows().filter(({json})=>/orchard island/iu.test(JSON.stringify(json))).map(({id})=>id)).toEqual([]);
+  });
   it('resolves renamed space and destination ids and fails closed without one active owner',()=>{
     const provider=[...registry.spaces.values()].find(({ferry})=>ferry!==undefined)!;
     const renamed:SpaceContentDefinition={...provider,id:'space:renamed_ferry_network',ferry:provider.ferry!.map(([
@@ -56,7 +64,7 @@ describe('Hearth ferry routes',()=>{
     const renamedSpaces=new Map(registry.spaces);renamedSpaces.delete(provider.id);renamedSpaces.set(renamed.id,renamed);
     const renamedNetwork=runtimeHearthFerryNetwork({spaces:renamedSpaces})!;
     expect(renamedNetwork.destinations.map(({id,name,threshold,arrival})=>({id,name,threshold,arrival}))).toEqual([
-      {id:'route_0',name:'Orchard Island',threshold:{tileX:408,tileY:317},arrival:{tileX:407,tileY:317}},
+      {id:'route_0',name:'Bell Lake',threshold:{tileX:408,tileY:317},arrival:{tileX:407,tileY:317}},
       {id:'route_1',name:'Willowharbour',threshold:{tileX:209,tileY:400},arrival:{tileX:204,tileY:400}},
       {id:'route_2',name:'Cinderwake',threshold:{tileX:644,tileY:207},arrival:{tileX:652,tileY:211}},
     ]);
