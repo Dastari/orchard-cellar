@@ -50,6 +50,7 @@ export const PAINT_SETS: readonly PaintSet[] = [
   ground('drygrass', 'Dry grass', 'Grass of the south', { kind: 'ground', biome: 'savanna', surface: 'grass' }),
   ground('desert', 'Desert', 'Red sand', { kind: 'ground', biome: 'desert', surface: 'sand' }),
   ground('ash', 'Ash', 'Ground of the volcano', { kind: 'ground', biome: 'volcanic_ash', surface: 'stone' }),
+  ground('blackbeach', 'Black sand', 'Black sand by the sea', { kind: 'ground', biome: 'black_beach', surface: 'sand' }),
   ground('lava', 'Lava', 'It burns', { kind: 'ground', biome: 'lava', surface: 'stone' }),
   water('river', 'River', 'Fresh water. Its banks come by themselves, and a waterfall where it leaves high ground', 'freshwater', rect(5, 7, 11, 4)),
   water('sea', 'Sea', 'Salt water. A beach comes by itself', 'water', rect(7, 0, 9, 16)),
