@@ -2863,7 +2863,7 @@
     "landmarks": [
       {
         "id": "marlow_camp",
-        "label": "Marlow's Camp",
+        "label": "{first:npc:marlow}'s Camp",
         "runtimeIdBase": "3000000000",
         "bounds": {
           "minimumTileX": 329,
@@ -3063,7 +3063,7 @@
       },
       {
         "id": "farmer_bob_farm",
-        "label": "Farmer Bob's Farm",
+        "label": "{name:npc:farmer_bob}'s Farm",
         "runtimeIdBase": "3100000000",
         "bounds": {
           "minimumTileX": 371,
@@ -3298,7 +3298,7 @@
       },
       {
         "id": "fisherman_fin_camp",
-        "label": "Fisherman Fin's Camp",
+        "label": "{name:npc:fisherman_fin}'s Camp",
         "runtimeIdBase": "3200000000",
         "bounds": {
           "minimumTileX": 398,

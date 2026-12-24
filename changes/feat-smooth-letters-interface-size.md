@@ -1,0 +1,2 @@
+- **Smooth letters** in Settings → Interface lets you choose Off, Light or Full (starting on Full), saved on your device and applied at once across HUD, windows, chat, speech bubbles, names over heads, camp, sign-in and Studio. Upright and level strokes stay sharp while slants and curves are softened, without changing line widths or thickening letter outlines.
+- **Auto interface size** now picks the nearest even size that fits your screen and steps cleanly between even sizes while you resize the window, without flickering between two sizes at a boundary.

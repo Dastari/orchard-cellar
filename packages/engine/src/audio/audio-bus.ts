@@ -440,6 +440,11 @@ export class AudioBus implements GameAudio {
     await this.transitionToSong(name, 0, this.activePlayback === null ? MUSIC_FIRST_FADE_SECONDS : 2, compiled.source.loop !== false, null);
   }
 
+  /** Discard scheduled and decoding recordings when their world goes away. */
+  leaveSpace(): void {
+    this.recorded?.stop();
+  }
+
   emit(event: WorldSound): void {
     if (!this.recorded || (document.hidden && !this.settings.soundsInBackground)) return;
     void this.recorded.play(event).catch(() => undefined);
@@ -818,7 +823,10 @@ export class AudioBus implements GameAudio {
   private applyBackgroundPlaybackPolicy(): void {
     if (!this.context) return;
     if (!this.settings.musicInBackground) this.pauseMusicForBackground();
-    if (!this.settings.soundsInBackground) this.setSoundBusGains(false);
+    if (!this.settings.soundsInBackground) {
+      this.leaveSpace();
+      this.setSoundBusGains(false);
+    }
     if (!this.settings.musicInBackground && !this.settings.soundsInBackground
       && this.context.state === 'running') {
       this.contextSuspendedForBackground = true;

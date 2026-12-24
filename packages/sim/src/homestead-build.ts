@@ -17,6 +17,7 @@ export interface HomesteadBuildDefinition {
   };
   readonly minimumSizeTier: number;
   readonly recipeId?: string;
+  readonly returnsWholeOnRemoval: boolean;
 }
 
 function footprintSize(footprint: readonly (readonly number[])[] | undefined) {
@@ -50,6 +51,7 @@ export function runtimeHomesteadBuildDefinition(
     layer: prefab ? 'prefab' : station ? 'station' : 'prop',
     footprint: footprintSize(placement.footprint ?? object.components.collision?.footprint),
     minimumSizeTier: prefab ? 1 : 0,
+    returnsWholeOnRemoval: placement.returnsWholeOnRemoval === true,
     ...(recipe === undefined ? {} : { recipeId: recipe.id }),
   });
 }
@@ -91,9 +93,10 @@ export function homesteadBuildFootprintTiles(
 export const HOMESTEAD_BUILD_UNDO_TICKS = 5n * 60n * 20n;
 
 /**
- * Removing during the undo grace returns the intact object. Afterwards it
- * yields half of one crafted unit's material value, rounded down as a whole
- * budget and allocated deterministically. Non-recipe props return nothing.
+ * Removing during the undo grace—or at any time when the object's placement
+ * marks `returnsWholeOnRemoval`—returns the intact object. Afterwards other
+ * builds yield half of one crafted unit's material value, rounded down as a
+ * whole budget and allocated deterministically. Non-recipe props return nothing.
  */
 export function homesteadBuildRemovalRefund(
   itemKind: string,
@@ -101,10 +104,13 @@ export function homesteadBuildRemovalRefund(
   authorityTick: bigint,
   registry: ContentRegistry,
 ): readonly ItemStack[] {
-  if (authorityTick - placedAtTick <= HOMESTEAD_BUILD_UNDO_TICKS) {
+  const definition = runtimeHomesteadBuildDefinition(registry, itemKind);
+  if (
+    authorityTick - placedAtTick <= HOMESTEAD_BUILD_UNDO_TICKS
+    || definition?.returnsWholeOnRemoval === true
+  ) {
     return registry.items.has(`item:${itemKind}`) ? [{ itemKind, quantity: 1 }] : [];
   }
-  const definition = runtimeHomesteadBuildDefinition(registry, itemKind);
   const recipe = definition?.recipeId === undefined ? null : registry.compiled.recipes[definition.recipeId] ?? null;
   if (recipe === null) return [];
   const ingredients = recipeIngredientStacks(recipe);

@@ -11,6 +11,7 @@ import './exploration-map.css';
 import { RegionWalk } from './region-walk.js';
 import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { RoomSight, type RoomsShown } from './room-sight.js';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { UNSEEN_LAND, type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -88,7 +89,7 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
 import {facedHearthSeat,isSeat,seatHasRoom} from './hearth-seating.js';
-import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
+import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace,roomPlanForSpace} from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
 import { FORECAST_TAG, TIME_TAG, roomHasInstrument } from '@orchard/sim/room-clock';
 import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hearthFurnitureCells, hearthFurniturePresentationAnchor,
@@ -164,7 +165,7 @@ import { GamepadPaging } from './gamepad-paging.js';
 import { madeItemKinds } from '@orchard/sim/trades';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
-import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
+import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
 import { lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance } from '@orchard/sim';
 import {
   clientSpaceDefinition,
@@ -187,7 +188,7 @@ import {
   stepWorldZoom,
   type CanvasViewportInsets,
 } from '@orchard/engine/display';
-import { changeInterfaceSize, interfaceScale, interfaceSizeModel, readInterfaceSize, steppedInterfaceSize, type InterfaceView } from '@orchard/ui/interface-size';
+import { changeInterfaceSize, createAutoInterfaceScale, interfaceSizeModel, readInterfaceSize, steppedInterfaceSize, type InterfaceView } from '@orchard/ui/interface-size';
 import { createGameplayLoop } from './gameplay-loop.js';
 import { WorldUpdateOverlay } from './world-update-overlay.js';
 import { WORLD_GAP_GRACE_MS, worldGapPresentation, type ConnectionRecoveryAction, type ConnectionRecoveryState, type WorldGapPresentation } from './world-gap.js';
@@ -211,7 +212,7 @@ import {
 import { titleMusic } from './title-music.js';
 import { fillNames, isProtectedPlace } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
-import { GameAudioEvents } from './game-audio.js';
+import { footSurface, GameAudioEvents } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
 import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
@@ -407,7 +408,7 @@ let worldGapStartedAt: number | null = null;
 /** What the last frame showed (debug seam for connection-gap acceptance, BUG-062). */
 let lastFramePresentation: 'playing' | WorldGapPresentation['kind'] | 'update-prompt' = 'initial-loading';
 const audio = titleMusic.claim();
-const worldSounds = new GameAudioEvents(event => audio.emit(event));
+const worldSounds = new GameAudioEvents(event => audio.emit(event), Math.random, () => audio.leaveSpace());
 void audio.unlock().catch(() => undefined);
 
 const keys = new Set<string>();
@@ -559,9 +560,11 @@ function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, 
   });
 }
 function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
+  const debug = snapshot.survival?.debugBackpackSlots ?? 0, pockets = explorerSkills(snapshot).deepPockets;
   return spellBarEntries(network.ownSpells(), {
     tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0,
     trained: trainedSkillCapabilities(snapshot.content.registry, trainedSkillRanks(snapshot)), carried: snapshot.playerCells.carried(),
+    pouchGoods: pouchesInReach(snapshot.content.registry, snapshot.playerCells.carried(), snapshot.filledCells, debug, pockets).flatMap(({ goods }) => goods),
     offHand: snapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX }),
     opened: network.ownSpellCasts(), delve: snapshot.rogueRun !== null, itemName: kind => liveItemLabel(snapshot, kind),
   }, spellBook(snapshot.content.registry));
@@ -734,6 +737,9 @@ function raiseSpyglass(): void {
 }
 function lowerSpyglass(): void { keys.clear(); showResult(spyglass.lower(), null); }
 let sight: Sight | undefined;
+/** Places where rooms stay dark until the player has been in them. */
+const roomSight = new RoomSight();
+let roomsShown: RoomsShown | undefined;
 /** The same round the player's own feet, also while they look far away: the minimap stays where they stand. */
 let nearSight: Sight | undefined;
 function inSight(x: number, y: number) {
@@ -1031,6 +1037,7 @@ const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
   take: id => showResult(network.takeClimbingRope(id), 'Rope taken back', startPredictedAction('pickup')) });
 travel.stage.sound = (name, x, y) => {
   const at = predicted?.position; if (at === undefined) return;
+  if (roomsShown?.spaceId === activeSpaceDefinition.spaceId && roomsShown.hides(x, y)) return;
   // Full beside it, fainter with every step, silent from twenty tiles on.
   const gain = 1 - Math.hypot(x - at.x / FIXED_UNITS_PER_PIXEL, y - at.y / FIXED_UNITS_PER_PIXEL) / 340; if (gain > .05) void audio.playSfx(name, gain * gain).catch(() => undefined);
 };
@@ -1444,7 +1451,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     version,
     centerTileX,
     centerTileY,
-    identityHex, explored?.revision,
+    identityHex, explored?.revision, roomsShown?.key,
     columns, rows, coastPilot, fieldMap,
     ...(minimap.key === '' ? [] : [minimap.key]),
   ].join(':');
@@ -1462,7 +1469,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
           // Sight ends where the glass does: the tile just past it fills the rim.
-          cacheContext.fillStyle = room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
+          cacheContext.fillStyle = roomsShown?.mapped(x, y) === false ? (room !== null ? room.color(-1, -1) : UNSEEN_LAND) : room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
             ? fieldMap ? explored.color(x, y) : UNSEEN_LAND : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(column, row, 1, 1);
         }
@@ -1504,7 +1511,9 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
       marker(player.x / FIXED_UNITS_PER_PIXEL, player.y / FIXED_UNITS_PER_PIXEL, '#64b7e8', 3);
     }
   }
-  const entrances = keenSensesEntrances(spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals),
+  const entrances = keenSensesEntrances(
+    spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals)
+      .filter(entrance => roomsShown === undefined || !roomsShown.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
     explorerSkills(snapshot).keenSenses, centerTileX, centerTileY);
   for (const entrance of entrances) drawEntranceMarker(context, minimapEntrancePoint(rect, pixelsPerTile,
     entrance.tileX - centerTileX, entrance.tileY - centerTileY), entrance.leads);
@@ -2136,8 +2145,9 @@ function interfaceView(): InterfaceView {
   return { ...hudViewportCss(), dpr: renderer.dpr, touch: touchControls.available };
 }
 
+const autoUiScale = createAutoInterfaceScale();
 function currentUiScale(): number {
-  return heldUiScale ?? interfaceScale(readInterfaceSize(), interfaceView());
+  return heldUiScale ?? autoUiScale(readInterfaceSize(), interfaceView());
 }
 
 function softwareKeyboardInset(uiScale: number): number {
@@ -3058,11 +3068,17 @@ function update(): void {
     worldZoom,
   );
   const inCombat = updateMusicContext(snapshot, weather.raining);
+  const ownPlace = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
+  const climbing = ownPlace !== undefined && climbsStill(snapshot.playerJumps.get(snapshot.identityHex!), ownPlace.actionStartedTick, snapshot.clock?.authorityTick ?? 0n);
   if (predicted) {
     const ride = localMount(snapshot);
+    const terrain = renderTerrainFor(snapshot);
+    const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
+    const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
     worldSounds.observe(performance.now(), predicted.position, {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
-      biome: activeSpaceDefinition.rogueRoom?.theme ?? (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? musicBiome ?? 'grass' : 'grass'),
+      biome, ground: footSurface(biome, terrain.cellParts?.get(terrainIndexAt(terrain, tileX, tileY))),
+      low: lastLow, climbing, sitting: ownPlace?.actionKind === 'sitting', looking: spyglass.looking, helm: shipHelm.state,
       cave: activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined,
       indoor: activeSpaceDefinition.environment === 'indoor', raining: activeWeather.raining,
       mount: !ride ? null : runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'boat' ? 'boat' : 'horse',
@@ -3072,6 +3088,10 @@ function update(): void {
       voiceOf: id => snapshot.wildlifeProfiles.get(id)?.species ?? snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind,
       hostile: id => !!(snapshot.outdoorEnemyProfiles?.get(id) ?? snapshot.rogueEnemyProfiles.get(id)),
       npcs: snapshot.npcs, works: industry.audibleMachines, rail: industry.riding(), machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
+      ...(roomsShown?.spaceId === activeSpaceDefinition.spaceId
+        ? { hidden: (x: number, y: number) => roomsShown!.hides(x / FIXED_UNITS_PER_PIXEL, y / FIXED_UNITS_PER_PIXEL) }
+        : roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan.dark === true
+          ? { hidden: () => true } : {}),
     });
   }
   if (observedResourceRevision !== network.resourceRevision) {
@@ -3143,8 +3163,6 @@ function update(): void {
   if (discovered !== null) {
     setToast(`New ${discovered === discoveries[1] ? 'coast found' : 'ground explored'}: +${discovered} Journeyman experience`, 'success', 90);
   }
-  const ownPlace = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
-  const climbing = ownPlace !== undefined && climbsStill(snapshot.playerJumps.get(snapshot.identityHex!), ownPlace.actionStartedTick, snapshot.clock?.authorityTick ?? 0n);
   const turned = spyglass.turn(directionFromKeys(), performance.now());
   if (turned !== null) showResult(turned, null);
   const vessel = helmedShip(snapshot);
@@ -5801,11 +5819,14 @@ function renderFrame(alpha = 1): void {
   // Whoever climbs hangs at no height of the ground: the picture and the round of sight go with them.
   const projectedOwnY = cameraJump?.climb ? ownY - cameraJump.climb.lift : terrainProjectedWorldYAtFoot(terrain, ownX, ownContactY) + (ownY - ownContactY);
   const projectedLocalY = far === null ? projectedOwnY : terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY) + (localY - localTerrainContactY);
-  nearSight = island ? terrainSight(terrain, ownX, ownY, projectedOwnY) : undefined;
+  roomsShown = roomSight.update({ identity: snapshot.identityHex, registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY,
+    remembered: snapshot.ownRoomsSeen, now: renderStarted, calm: reducedMotionPreference.matches || readReducedFlashes() });
+  nearSight = island ? terrainSight(terrain, ownX, ownY, projectedOwnY) : roomsShown && { x: 0, y: 0, rooms: roomsShown };
   // Two tiles more than the round, for what is wider than its feet.
   sight = far === null ? nearSight : { ...terrainSight(terrain, localX, localY, projectedLocalY), radius: SPYGLASS.radius + 2 };
   explored = undefined;
-  if (sight) {
+  if (roomsShown && sight) snapshot = sightProjection.project(snapshot, sight);
+  else if (sight) {
     const size = activeSpaceDefinition.sizeTiles;
     const terrainWindow = worldSource.servedWindow;
     const records = topsideMapRecords(snapshot);
@@ -6019,7 +6040,7 @@ function renderFrame(alpha = 1): void {
     farmNeighbours: farmNeighboursNow(farmSpaceNow(), snapshot), farmNeighbourArt: (name: string) => farmNeighbourArt.of(name),
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
       snapshot.homesteadLayouts.get(spaceId) ?? { spaceId, revision: -1, layout: '' }, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1, house),
-    objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: ownPicture.records, visualTickClock,
+    objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: ownPicture.records, roomsShown, visualTickClock,
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
     cropCalendarOffsetForSnapshot, cropGreenhouseProtectedForSnapshot, liveItemContentDefinition, projectileDisplay, projectileFlightTicks,
@@ -6200,6 +6221,7 @@ function renderFrame(alpha = 1): void {
     }
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
   }
+  roomSight.draw(context, cameraX, cameraY, scale, renderStarted);
   if (!debugEntitiesHidden) {
     industry.draw(context, snapshot, art, renderStarted);
     worldDepthItems.push(...workshopWorldItems(industry.depthItems(snapshot, art, renderStarted), terrain, context));
@@ -6417,7 +6439,8 @@ function renderFrame(alpha = 1): void {
     const alpha = whisperArrowAlpha(standingStill.observe(predicted.position, performance.now()));
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const target = alpha <= 0 ? null : caveWhispererTarget([
-      ...spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals),
+      ...spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals)
+        .filter(entrance => roomsShown === undefined || !roomsShown.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
       ...(snapshot.rogueRun?.phase === 'doors' ? [...snapshot.rogueRoomExits].map(exit => ({ tileX: exit.tileX, tileY: exit.tileY, leads: 'outside' as const })) : []),
     ], explorerSkills(snapshot).caveWhisperer, activeSpaceDefinition.environment === 'outdoor', tileX, tileY);
     if (target !== null && (target.tileX !== tileX || target.tileY !== tileY)) {
@@ -6838,7 +6861,7 @@ function renderFrame(alpha = 1): void {
       && snapshot.activePlaceable?.barrelSealedTick !== undefined,
     hasBackpack: authoredInventoryCapacity > BASE_BACKPACK_CAPACITY,
     backpackSlotCapacity,
-    interfaceSize: interfaceSizeModel(interfaceView()),
+    interfaceSize: interfaceSizeModel(interfaceView(), readInterfaceSize(), currentUiScale()),
     audioVolumes: audio.getSettings(),
     audioBackground: {
       music: audio.getSettings().musicInBackground,
@@ -8054,7 +8077,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if ((event.code === 'Minus' || event.code === 'NumpadSubtract') && !event.repeat) {
-    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), -1));
+    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), -1, currentUiScale()));
     else worldZoomTarget = stepWorldZoom(
       worldZoomTarget,
       -1,
@@ -8065,7 +8088,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if ((event.code === 'Equal' || event.code === 'NumpadAdd') && !event.repeat) {
-    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), 1));
+    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), 1, currentUiScale()));
     else worldZoomTarget = stepWorldZoom(
       worldZoomTarget,
       1,

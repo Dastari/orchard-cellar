@@ -54,6 +54,7 @@ import {
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
+import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
@@ -199,7 +200,7 @@ import {
   CELLAR_ENTRY_TILE,
   CELLAR_EXIT_TILE,
   boundaryObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles,
-  openedGate, placedJoinTiles, placedObjectObstacles, type PlacedObjectRow, spaceSurfaceObstacles, standingObjectObstacles, CHEST_ASSET, standingRoomRescue,
+  closedGate, openedGate, placedJoinTiles, placedObjectObstacles, type PlacedObjectRow, spaceSurfaceObstacles, standingObjectObstacles, CHEST_ASSET, standingRoomRescue,
   homesteadTentFootprint,
   homesteadMarkerPlacementTiles,
   homesteadBlocksPortal,
@@ -572,7 +573,7 @@ import {
   type AdminJsonObject,
 } from '@orchard/sim';
 import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition } from '@orchard/sim';
-import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type CollisionObstacle, type SurvivalBiome } from '@orchard/sim';
+import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, visitorInsideGate, windVectorForMode, type CollisionObstacle, type SurvivalBiome } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -3762,6 +3763,7 @@ const spacetimedb = schema({
   player_skill_track,
   player_skill_node,
   player_region_discovery,
+  player_rooms_seen,
   player_industry,
   workshop_stroke,
   hot_work,
@@ -4462,6 +4464,7 @@ function teleportPlayer(
   cancelFishingCastFor(ctx, position.identity, authorityTick);
   ctx.db.player_jump_state.identity.delete(position.identity);
   ctx.db.player_position.identity.update(nextPosition);
+  rememberRoom(ctx, contentRegistry(ctx), position.identity, position, nextPosition);
   const input = ctx.db.player_input.identity.find(position.identity);
   if (input !== null) {
     ctx.db.player_input.identity.update({
@@ -4684,7 +4687,7 @@ function collisionForSpace(
   residenceExpansionRank?: number,
   excludeArchitecture = false,
   excludeMachines = false,
-  gatesOpen = false,
+  gatesOpen: boolean | 'omit' = false,
   /** One placed thing that does not count, such as the bench somebody sits on. */
   withoutPlaceable?: bigint,
 ) {
@@ -4704,10 +4707,11 @@ function collisionForSpace(
       && (runtimeChestObjectDefinition(registry, row) === null || unifiedChestReads
         || ctx.db.chest_migration_mapping.placeableId.find(row.id) === null));
   const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null && row.id !== withoutPlaceable)
-    .map((row) => gatesOpen ? openedGate(registry, row) ?? row : row);
+    .map((row) => gatesOpen === true ? openedGate(registry, row) ?? row : row);
   const standingObstacles = placedObjectObstacles(registry, standingRows);
   const placeables = standingRows.map((row, index) => ({
-    tileX: row.tileX, tileY: row.tileY, obstacles: standingObstacles[index]!,
+    tileX: row.tileX, tileY: row.tileY,
+    obstacles: gatesOpen === 'omit' && openedGate(registry, row) !== null ? [] : standingObstacles[index]!,
   }));
   const persistedInstance = instanceForSpace(ctx, spaceId);
   const instance = excludeArchitecture && persistedInstance != null
@@ -5591,17 +5595,61 @@ function requireWorldModificationReady(ctx: WorldReducerContext, position: Playe
   }
 }
 
+/** Whether a visitor without a farm role stands inside a player-built gate and may open or shut it. */
+function visitorMayUseGate(
+  ctx: WorldReducerContext,
+  home: HomesteadRow,
+  position: PlayerPositionRow,
+  gate: WorldPlaceableRow,
+): boolean {
+  if (position.spaceId !== home.spaceId || gate.spaceId !== position.spaceId || gate.carriedBy !== undefined) {
+    return false;
+  }
+  const registry = contentRegistry(ctx);
+  if (isAuthoredLandmarkPlaceable(ctx, gate.id)
+    || runtimeHomesteadBuildDefinition(registry, gate) === null
+    || openedGate(registry, gate) === null) {
+    return false;
+  }
+  const standingRows = [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)]
+    .filter((row) => row.carriedBy === undefined && hearthFurnitureShapeForPlaceable(registry, row) === null);
+  const closedObstacles = placedObjectObstacles(registry, standingRows.map((row) => closedGate(registry, row) ?? row));
+  const openObstacles = placedObjectObstacles(registry, standingRows.map((row) => openedGate(registry, row) ?? row));
+  const gates = standingRows.flatMap((row, index) => (
+    openedGate(registry, row) === null ? [] : [{ id: row.id, closed: closedObstacles[index]!, open: openObstacles[index]! }]
+  ));
+  const portals = [...ctx.db.space_portal.by_from_space.filter(position.spaceId)];
+  const leadsIn = ({ kind }: { readonly kind: string }) => /^(residence|cellar)_enter:/.test(kind);
+  const open = isFarmLand(home);
+  const exits = open
+    ? farmTilesBeyond()
+    : portals.filter((portal) => !leadsIn(portal)).map((portal) => ({ tileX: portal.fromTileX, tileY: portal.fromTileY }));
+  const plot = homesteadPlotBounds(activeSpaceDefinition(ctx, position.spaceId, home)?.sizeTiles);
+  const baseMap = collisionForSpace(ctx, position.spaceId, undefined, undefined, undefined, false, undefined, false, false, 'omit');
+  return visitorInsideGate(
+    open ? { ...baseMap, obstacles: [...baseMap.obstacles ?? [], ...farmEdgeWalls(baseMap)] } : baseMap,
+    gates,
+    gate.id,
+    { x: position.x, y: position.y },
+    exits,
+    { minX: plot.minimumX, minY: plot.minimumY, maxX: plot.maximumX, maxY: plot.maximumY },
+  );
+}
+
 /** Homesteads are private build authorities even while their entrance gate is
- * open. Visitors may enter and leave, but they cannot mutate the owner's
- * terrain, furniture, resources, or storage. */
+ * open. Visitors may enter and leave, and open or shut a player-built gate from
+ * the inside, but they cannot mutate the owner's terrain, furniture, resources,
+ * or storage. */
 function requireWorldModificationAuthorized(
   ctx: WorldReducerContext,
   position: PlayerPositionRow,
+  visitorGate?: WorldPlaceableRow,
 ): void {
   requireWorldModificationReady(ctx, position);
   if (position.spaceId === TOPSIDE_SPACE_ID) return;
   const home = homesteadForSpace(ctx, position.spaceId);
   if (home !== null && homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')) return;
+  if (home !== null && visitorGate !== undefined && visitorMayUseGate(ctx, home, position, visitorGate)) return;
   throw new SenderError('homestead_owner_required');
 }
 
@@ -7046,7 +7094,7 @@ function loadPlaceableBuild(
   }));
 }
 
-const tradeDependencies: TradeDependencies = { grantSkillExperience };
+const tradeDependencies: TradeDependencies = { contentRegistry, grantSkillExperience };
 const industryDependencies: IndustryDependencies = { contentRegistry, ranks: playerSkillRanks, grantSkillExperience };
 
 function sailingSkills(ctx: WorldReducerContext, identity: WorldReducerContext['sender']) {
@@ -9049,6 +9097,11 @@ export const ownShown = spacetimedb.view(
 export const ownScene = spacetimedb.view(
   { name: 'own_scene', public: true }, t.array(ownSceneRow),
   (view) => ownSceneRows(view as unknown as WorldReducerContext),
+);
+/** The rooms the caller has been in, of places where rooms stay dark until then. */
+export const ownRoomsSeen = spacetimedb.view(
+  { name: 'own_rooms_seen', public: true }, t.array(ownRoomsSeenRow),
+  (view) => ownRoomsSeenRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -12461,11 +12514,15 @@ function worldBehaviourEffectWriter(
     if (row === null) throw new SenderError('behaviour_target_not_found');
     return row;
   };
-  const authorizeTargetMutation = (): void => {
+  const authorizedVisitorGates = new Set<bigint>();
+  const authorizeTargetMutation = (visitorGate?: WorldPlaceableRow): void => {
     if (!actorIsSender) return;
     if (target?.kind === 'world_item') return;
     const position = actorPosition();
-    requireWorldModificationAuthorized(ctx, position);
+    if (visitorGate === undefined || !authorizedVisitorGates.has(visitorGate.id)) {
+      requireWorldModificationAuthorized(ctx, position, visitorGate);
+      if (visitorGate !== undefined) authorizedVisitorGates.add(visitorGate.id);
+    }
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
@@ -13154,6 +13211,7 @@ function worldBehaviourEffectWriter(
         if (effect.toggleState !== 'lit') throw new SenderError('behaviour_state_invalid');
         return;
       }
+      let visitorGate: WorldPlaceableRow | undefined;
       if (target.kind === 'world_item') {
         const row = targetWorldItem();
         if (!runtimeItemHasTag(contentRegistry(ctx), row.itemKind, 'emits.light')) {
@@ -13170,8 +13228,13 @@ function worldBehaviourEffectWriter(
         } catch (error: unknown) {
           throw new SenderError(error instanceof Error ? error.message : 'behaviour_state_invalid');
         }
+        if (effect.toggleState === 'open'
+          && openedGate(contentRegistry(ctx), row) !== null
+          && !isAuthoredLandmarkPlaceable(ctx, row.id)) {
+          visitorGate = row;
+        }
       }
-      authorizeTargetMutation();
+      authorizeTargetMutation(visitorGate);
       return;
     }
     if (kind === 'setState') {
@@ -13221,7 +13284,12 @@ function worldBehaviourEffectWriter(
       } catch (error: unknown) {
         throw new SenderError(error instanceof Error ? error.message : 'behaviour_collision_state_invalid');
       }
-      authorizeTargetMutation();
+      const visitorGate = openedGate(contentRegistry(ctx), row) !== null
+        && !isAuthoredLandmarkPlaceable(ctx, row.id)
+        && authorizedVisitorGates.has(row.id)
+        ? row
+        : undefined;
+      authorizeTargetMutation(visitorGate);
       return;
     }
     if (kind === 'scheduleTimer') {
@@ -28614,6 +28682,7 @@ export const stepWorld = spacetimedb.reducer(
           tickLifecycleHandlers,
           tickRegistrySnapshot,
         );
+        rememberRoom(ctx, contentRegistry(ctx), row.identity, row, nextPosition);
         discoverPlayerRegion(ctx, row.identity, row, nextPosition,
           medium === 'water' ? tickLiveMapRuntime?.staticView.biomeAt.bind(tickLiveMapRuntime.staticView) : undefined);
       }
@@ -29714,7 +29783,7 @@ const magicServices = {
     ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), track))?.experience ?? 0n, runtimeProgression(contentRegistry(ctx))),
   playerSkillRanks, contentRegistry, grantSkillExperience,
   spellWasCast: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string, tick: bigint): void => recordWhenKnown(ctx, identity, 'spells_cast', tick, spell),
-  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, advancePlayerStats, resolvedStatsForRow,
+  wearInventoryTool, selectedInventorySlot, equipmentInventorySlot, hotbarAndBackpackCells, writeInventorySlot, goodsInPouches, takeFromPouches, advancePlayerStats, resolvedStatsForRow,
   tradeForPlayer, handsOccupiedFor, mountedNpcFor, instanceForSpace, activeSpaceDefinition, collisionForSpace, worldSoilId, mutableFarmTileAuthorized, fireAuthorized,
   cropAutomaticallyWatered, cropDefinitionForHomestead, cropCalendarOffset, cropGreenhouseProtected,
   outdoorEnemyDamageAllowed, damageOutdoorEnemy, rogueRunForIdentity, damageRogueEnemy, combatRecovery,

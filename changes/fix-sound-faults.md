@@ -1,0 +1,1 @@
+- Hear one hoofbeat per stride, softer low steps and the ground under your boots. Sails, anchors, climbing, seats, the spyglass and ovens have sound. Rain and machinery fade when you leave.

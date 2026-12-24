@@ -1,0 +1,3 @@
+- The two oases of the main island get their sandy shores and surrounding dry grass in the next map update.
+- The quarry hill gets its four-step cut wall with winding ramps, and the open moor gets its five-step head of rock with a winding trail to the top.
+- Bushes and tall grass you can step into to stay out of sight are placed across the main island at the edges of woods, water and ways.

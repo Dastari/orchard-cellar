@@ -1,0 +1,1 @@
+- Walls, fences, hedges and gates now always return the whole piece when taken away in Build mode, even after five minutes.

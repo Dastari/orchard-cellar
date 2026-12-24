@@ -119,7 +119,7 @@ type LabMount = Awaited<ReturnType<typeof loadLabModule>>;
 export class StudioShellApp {
   readonly #shortcuts = new StudioShortcutMap();
   readonly #notices = new CanvasNotifications();
-  readonly #root = new UiRoot({ scale: 2, label: 'Orchard Studio', onInvalidate: () => this.schedule() });
+  readonly #root = new UiRoot({ scale: 2, label: 'Vespertine Studio', onInvalidate: () => this.schedule() });
   readonly #abort = new AbortController();
   #bridge: UiTextBridge | null = null;
   #observer: ResizeObserver | null = null;
@@ -267,7 +267,7 @@ export class StudioShellApp {
     this.canvas.dataset['canvasSplit'] = this.#layoutState.splitOpen ? this.#layoutState.direction : 'closed'; this.canvas.dataset['canvasSplitRatio'] = this.#layoutState.ratio.toFixed(3);
     this.canvas.dataset['canvasSecondaryRoute'] = this.#layoutState.secondaryPath ?? ''; this.canvas.dataset['canvasPalette'] = this.#palette?.dialog.visible ? 'open' : 'closed';
     this.canvas.dataset['canvasWorkspaceView'] = this.#workspaceView;
-    this.canvas.setAttribute('aria-label', `Orchard Studio${this.#root.focus.current ? `: ${this.#root.focus.current.label}` : ''}`);
+    this.canvas.setAttribute('aria-label', `Vespertine Studio${this.#root.focus.current ? `: ${this.#root.focus.current.label}` : ''}`);
     if (notice) this.canvas.setAttribute('aria-description', notice);
     else this.canvas.removeAttribute('aria-description');
     // Persistent notices have no countdown to animate.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { rollLoot } from './behaviour/handlers/loot.js';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { digGroundAt } from './digging.js';
 
@@ -35,5 +36,22 @@ describe('shovel digging', () => {
     for (const kind of ['sand', 'clay'] as const) {
       expect(registry.loots.get(`loot:dig_${kind}`)?.groups[0]?.entries[0]?.target).toEqual({ item: `item:${kind}`, min: 2, max: 2 });
     }
+  });
+
+  it('brings up small amounts of pond slime beside clay from shallow fresh water', () => {
+    const registry = bootstrapContentRegistry();
+    let slimeDrops = 0;
+    const trials = 200;
+    for (let i = 0; i < trials; i += 1) {
+      const { drops } = rollLoot(registry.loots, { lootId: 'loot:dig_clay', seedParts: [1, 'dig', i, 10, BigInt(i), 'player'] });
+      expect(drops.find((d) => d.itemKind === 'clay')?.quantity).toBe(2);
+      const slime = drops.find((d) => d.itemKind === 'pond_slime');
+      if (slime !== undefined) {
+        expect(slime.quantity).toBe(1);
+        slimeDrops += 1;
+      }
+    }
+    expect(slimeDrops).toBeGreaterThan(20);
+    expect(slimeDrops).toBeLessThan(90);
   });
 });

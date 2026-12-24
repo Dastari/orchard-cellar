@@ -3,7 +3,7 @@
     "id": "place:bob_farm",
     "kind": "place",
     "schemaVersion": 1,
-    "name": "Farmer Bob's farm",
+    "name": "{name:npc:farmer_bob}'s farm",
     "words": "The yard between the house, the crops and the gate.",
     "space": "space:island",
     "at": {
@@ -17,8 +17,8 @@
     "id": "place:fin_dock",
     "kind": "place",
     "schemaVersion": 1,
-    "name": "Fin's dock",
-    "words": "The shore of the lake where Fin fishes and the ferry leaves.",
+    "name": "{first:npc:fisherman_fin}'s dock",
+    "words": "The shore of the lake where {first:npc:fisherman_fin} fishes and the ferry leaves.",
     "space": "space:island",
     "at": {
       "tileX": 407,
@@ -59,8 +59,8 @@
     "id": "place:marlow_camp",
     "kind": "place",
     "schemaVersion": 1,
-    "name": "Marlow's camp",
-    "words": "The tent and the fire where Marlow sells tools.",
+    "name": "{first:npc:marlow}'s camp",
+    "words": "The tent and the fire where {first:npc:marlow} sells tools.",
     "space": "space:island",
     "at": {
       "tileX": 338,

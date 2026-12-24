@@ -8,7 +8,7 @@ import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
 import type { Blow } from '@orchard/sim/smithing';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
-import { pieceResult } from '@orchard/sim/trades';
+import { pieceResult, tradeBalance } from '@orchard/sim/trades';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
 import { carriedPouches, openPouchAt, openStowedAt, pouchLines, type FilledCells, type OpenPouch, type PouchPlace } from './pouches.js';
@@ -47,9 +47,10 @@ import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from '
 import { SPELL_BAR_CONTAINER, SpellHand, spellLabel, spellOfKind, spellSlots, spellStack, type SpellBarEntry } from './spell-bar.js';
 import { BarHover, SpellBars, type BarStep } from './spell-bars.js';
 import { changeTwoBars, readTwoBars } from './bars-setting.js';
+import { changeSmoothLetters, readSmoothLetters } from './smooth-letters-setting.js';
 import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
-import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
+import { recipeKnowledgeRequirementText, runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
 import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, barSlot, isSpellBarSlot, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE_COLUMNS, clickContainerSlot, craftingRecipeOutput, itemContainerContentResolver, itemDefinition, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveAllMatchingStacks, type SlotRestriction } from '@orchard/sim/item-containers';
@@ -1451,7 +1452,7 @@ export class OverworldUi {
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
       nameplates: value => this.callbacks.setNameplatesVisible?.(value),
-      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, shipSteering: changeShipSteering, unhurriedAnswers: changeUnhurriedAnswers, twoBars: changeTwoBars, interfaceSize: changeInterfaceSize,
+      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, shipSteering: changeShipSteering, unhurriedAnswers: changeUnhurriedAnswers, twoBars: changeTwoBars, smoothLetters: changeSmoothLetters, interfaceSize: changeInterfaceSize,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
@@ -1487,7 +1488,7 @@ export class OverworldUi {
       frame: window === 'settings' ? this.layout.settingsWindow : window === 'developer' ? this.layout.developerWindow : this.layout.systemWindow,
       outdoorRewardCount: this.model.outdoorRewards?.length ?? 0,
       lightingMode: lightingSettingsMode(this.model), dynamicLighting: lightingSettingsMode(this.model) === 'dynamic',
-      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(), shipSteering: readShipSteering(), unhurriedAnswers: readUnhurriedAnswers(), twoBars: readTwoBars(),
+      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(), shipSteering: readShipSteering(), unhurriedAnswers: readUnhurriedAnswers(), twoBars: readTwoBars(), smoothLetters: readSmoothLetters(),
       touchPreferences: this.model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES,
       renderProtocolLabel: renderProtocolAction.label,
     });
@@ -1743,7 +1744,7 @@ export class OverworldUi {
         selected: this.selectedCraftingRecipeId, pattern: (pattern ?? []).map(stack => stack?.itemKind ?? null),
         output: this.recipeOutput(recipeId ?? ''),
         ...(needed ? { needs: recipeIngredientStacks(needed) } : {}),
-        experience: this.recipeExperience(recipeId ?? this.selectedCraftingRecipeId),
+        ...this.recipeExperiencePreview(recipeId ?? this.selectedCraftingRecipeId),
         byHand: !(this.model.nearbyCraftingStations ?? []).includes('workbench'),
         requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'Recipe requirements not met' : undefined,
       } } : {}),
@@ -3719,7 +3720,7 @@ export class OverworldUi {
 
     if (this.developerTab === 'player') {
       drawPixelTextInRect(context, this.fonts,
-        'Player administration has moved to Orchard Studio.', {
+        'Player administration has moved to Vespertine Studio.', {
           x: developerContent.x + 12, y: developerContent.y + 28,
           width: developerContent.width - 24, height: 24,
         }, { align: 'center', verticalAlign: 'center', color: '#6b4428', overflow: 'ellipsis' });
@@ -3728,7 +3729,7 @@ export class OverworldUi {
 
     if (this.developerTab === 'quests') {
       drawPixelTextInRect(context, this.fonts,
-        'Quest administration has moved to Orchard Studio.', {
+        'Quest administration has moved to Vespertine Studio.', {
           x: developerContent.x + 12, y: developerContent.y + 28,
           width: developerContent.width - 24, height: 24,
         }, { align: 'center', verticalAlign: 'center', color: '#6b4428', overflow: 'ellipsis' });
@@ -4024,7 +4025,7 @@ export class OverworldUi {
       }
       if (hoveredRecipe?.skillAvailable === false) return this.recipeSkillRequirement(hoveredRecipe.recipeId);
       if (containsPoint(this.layout.craftingResult, this.pointer) && this.currentRecipeLocked()) {
-        if(this.currentRecipeKnowledgeMissing())return 'Learn this recipe first';
+        if (this.currentRecipeKnowledgeMissing()) return this.recipeKnowledgeRequirement(this.currentRecipeId()!);
         const station = this.recipeDefinition(this.currentRecipeId() ?? '')?.station;
         if (station !== undefined && !(this.model.nearbyCraftingStations ?? []).includes(station)) {
           return this.craftingStationRequirement(station);
@@ -4498,6 +4499,7 @@ export class OverworldUi {
       ['Experimental: WebGL renderer', readExperimentalWebGL() ? 'On' : 'Off'],
       ['Weather detail', 'High'],
     ] as const : this.settingsTab === 'interface' ? [
+      ['Smooth letters', sentenceCase(readSmoothLetters())],
       ['HUD visibility', 'Full'],
       ['Minimap', 'Expanded'],
       ['Chat timestamps', 'Off'],
@@ -4610,9 +4612,14 @@ export class OverworldUi {
       && !(this.model.knownRecipeIds??[]).includes(id);
   }
 
+  private recipeKnowledgeRequirement(recipeId: string): string {
+    const registry = this.model.contentRegistry ?? bootstrapContentRegistry();
+    return recipeKnowledgeRequirementText(registry, recipeId, 'Learn this recipe first');
+  }
+
   /** Why the crafting result can't be taken: an unlearned recipe, a station out of reach or a missing skill rank. */
   private craftResultRequirement(): string | null {
-    if (this.currentRecipeKnowledgeMissing()) return 'Learn this recipe first';
+    if (this.currentRecipeKnowledgeMissing()) return this.recipeKnowledgeRequirement(this.currentRecipeId()!);
     const station = this.recipeDefinition(this.currentRecipeId() ?? '')?.station;
     if (station !== undefined && !(this.model.nearbyCraftingStations ?? []).includes(station)) return this.craftingStationRequirement(station);
     return this.recipeSkillRequirement(this.currentRecipeId() ?? '');
@@ -4641,9 +4648,13 @@ export class OverworldUi {
 
 
   /** What making the recipe once gives the Journeyman, with the extra for a first piece. */
-  private recipeExperience(recipeId: string | null): number {
-    const recipe = recipeId === null ? undefined : this.model.contentRegistry?.compiled.recipes[recipeId.replace(/^recipe:/u, '')];
-    return recipe === undefined ? 0 : pieceResult(recipe, 1, this.model.madeKinds ?? new Set()).experience;
+  private recipeExperiencePreview(recipeId: string | null): { readonly experience: number; readonly firstBonus?: number; readonly firstFactor?: number } {
+    const registry = this.model.contentRegistry;
+    const recipe = recipeId === null ? undefined : registry?.compiled.recipes[recipeId.replace(/^recipe:/u, '')];
+    if (recipe === undefined) return { experience: 0 };
+    const { firstPieceFactor } = tradeBalance(registry);
+    const { experience, firstBonus } = pieceResult(recipe, 1, this.model.madeKinds ?? new Set(), firstPieceFactor);
+    return firstBonus > 0 ? { experience, firstBonus, firstFactor: firstPieceFactor } : { experience };
   }
 
   private craftingStationLabel(station: CraftingStation): string {

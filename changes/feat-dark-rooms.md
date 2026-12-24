@@ -1,0 +1,1 @@
+- Rooms can stay dark until your character has been in them. Each character remembers their own, also after leaving the game; people and things in a dark room cannot be seen, and the small map leaves the room out. No place in the game does this yet: whoever draws one switches it on with `dark` in the plan of its rooms.
