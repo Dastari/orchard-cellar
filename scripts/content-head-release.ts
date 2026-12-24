@@ -14,6 +14,7 @@ import { DbConnection, tables } from '@orchard/world-bindings';
 import { CONTENT_ENGINE_VERSION } from '../packages/world/src/content/version.js';
 import { parseStoredRejoinCredentials } from './world-rejoin-credentials.js';
 import { assertCookingRegistryCompatibility } from './cooking-content-continuity.js';
+import { placesToSend, registryOfRows, sendPlaces } from './private-places.js';
 import { assertQuestsKept, questWordsFrom, withQuestWords } from './quest-letters.js';
 
 export const CONTENT_HEAD_CAPTURE_FORMAT = 'orchard.content-head-capture.v1';
@@ -703,6 +704,10 @@ async function main(): Promise<void> {
     }
     // The candidate has marks where the repository keeps the words of a quest back. The world is given the words, and gives out the marks.
     const upserts = withQuestWords(candidate.upserts, await questWordsFrom(process.env['QUEST_LETTERS_DIR']));
+    // The private places must fit the content as it will be, before anything is changed.
+    const placeFolder = process.env['PRIVATE_PLACES_DIR'], raised = new Map(candidate.upserts.map((row) => [row.id, row]));
+    const places = placeFolder === undefined || placeFolder === '' ? null
+      : await placesToSend(placeFolder, registryOfRows([...candidate.expectedDefinitions.filter(({ id }) => !raised.has(id)), ...candidate.upserts]));
     const state = await remoteState(candidate, third);
     try {
       assertCapturedState(state.capture, candidate);
@@ -729,6 +734,7 @@ async function main(): Promise<void> {
           fail('content_release_post_publish_head_mismatch');
         }
       }
+      if (mode === 'apply' && places !== null) await sendPlaces(state.connection, places);
       process.stdout.write(`${JSON.stringify({ ok: true, mode, revision: candidate.resultingHead.revision,
         contentHash: candidate.resultingHead.contentHash, upserts: candidate.upserts.length })}\n`);
     } finally { state.connection.disconnect(); }

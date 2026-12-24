@@ -6,7 +6,7 @@ import {
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
-  PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
+  PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
   REQUIRED_REJOIN_TABLES,
   WORLD_REJOIN_EXCLUSIONS,
   RETIRED_CHEST_ACCESSORS,
@@ -279,7 +279,7 @@ describe('world rejoin snapshot normalization', () => {
       'worldChest', 'ownActiveChest', 'ownOpenChestSlots',
       'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
       'activeRailway', 'ownWorkshop', 'ownOpenStationFire',
-      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene',
+      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene', 'ownPrivatePlaces',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -376,8 +376,16 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -4) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -5) }))
       .toThrow('invalid_world_rejoin_snapshot');
+  });
+
+  it('accepts the exact exclusion list from before private places', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('c91f15570140a329be8ba55d5deb689d7e1b8a7a1a98e936a375cd327a9ac7ee');
+    const current = snapshot();
+    const previous = { ...current, exclusions: PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
   it('accepts the exact exclusion list from before scenes only one player sees', () => {

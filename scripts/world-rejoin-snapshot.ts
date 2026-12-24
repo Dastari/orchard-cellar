@@ -88,13 +88,18 @@ export const PRE_OWN_SCENE_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownShown', reason: 'derived from the content and ownPlayerQuestRuns, which is covered exactly' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_OWN_SCENE_REJOIN_EXCLUSIONS,
   { accessor: 'ownScene', reason: 'the step of a scene that plays for a moment; a scene waits for its player and goes on by itself' },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS,
+  { accessor: 'ownPrivatePlaces', reason: 'a release may bring other places; scripts/private-places.ts compares them, and nothing of them may be saved in a snapshot' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_PRIVATE_PLACES_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */

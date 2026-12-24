@@ -147,6 +147,21 @@ It needs `WORLD_REJOIN_TOKENS_FILE` and the label of somebody who may write ques
 names and no words, refuses this repository, and leaves a file alone that is newer than the
 world. `check` in the place of `copy` only looks.
 
+Some places are private: the world sends them only to a character who has found the way in
+(`packages/world/src/private-places.ts`). They are files in a folder of the private wiki
+repository and never come here. Set `PRIVATE_PLACES_DIR` to that folder for `assert-current`
+and `apply`. Both stop when a place does not fit the content of the release, or when the
+folder is not committed and pushed; `apply` then sends the places after the content. A
+release without the variable leaves the places of the world as they are. By hand:
+
+```sh
+npx tsx scripts/private-places.ts check "$PRIVATE_PLACES_DIR"            # says what is wrong; keep it private
+npx tsx scripts/private-places.ts compare|send "$PRIVATE_PLACES_DIR" <owner label>
+```
+
+The world refuses content that takes away what a place stands on (`private_places_do_not_fit`).
+Send the changed places first, or take the place away for that release.
+
 The routine entrypoint requires these existing inputs:
 
 - `WORLD_ROUTINE_RELEASE_DIRECTORY`: new absolute private evidence directory.
