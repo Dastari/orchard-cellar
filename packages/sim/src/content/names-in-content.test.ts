@@ -10,7 +10,25 @@ const content = [...bootstrapContentDefinitions(), ...town];
 /** A fern is a plant, whoever is called Fern. */
 const PLANTS = /\b(?:Potted|Table) Fern\b/u;
 
+/** Everybody a quest needs: who gives it, whom one speaks with, and whom the quest or the talk about it names. */
+const inQuests = () => {
+  const people = new Map(content.filter(({ kind }) => kind === 'npc').map((person) => [person.id, person])), found = new Set<string>();
+  for (const entry of content) {
+    const words = JSON.stringify(entry), speakers = [...people.values()].filter((person) => 'dialogue' in person && person.dialogue === entry.id).map(({ id }) => id);
+    if (entry.kind !== 'quest' && !(entry.kind === 'dialogue' && words.includes('"quest:'))) continue;
+    for (const id of [...speakers, ...(words.match(/npc:[a-z0-9_]+/gu) ?? [])]) if (people.has(id)) found.add(id);
+  }
+  return Object.fromEntries([...found].sort().map((id) => [id, (people.get(id) as { displayName: string }).displayName]));
+};
+
 describe('names of people in the content', () => {
+  it('stay as players know them for everybody who takes part in a quest of today (owner, 24 December 2026)', () => {
+    expect(inQuests()).toEqual({
+      'npc:farmer_bob': 'Farmer Bob', 'npc:fisherman_fin': 'Fisherman Fin', 'npc:marlow': 'Marlow', 'npc:willow_archivist': 'Iona', 'npc:willow_carpenter': 'Rowan',
+      'npc:willow_harbour_guide': 'Pip', 'npc:willow_innkeeper': 'Mara', 'npc:willow_smith': 'Bram',
+    });
+  });
+
   it('are never typed into a text: point at the person with {name:npc:…} or {first:npc:…}', () => {
     expect(spelledNames(content).filter(({ text }) => !PLANTS.test(text)).map(({ definition, path, spelled, person }) => `${definition} ${path}: ${spelled}, write {first:${person}}`)).toEqual([]);
   });

@@ -286,7 +286,7 @@
     ],
     "runtimeId": "4294966936",
     "actorAsset": "npc_cf_witch",
-    "displayName": "Jenipher",
+    "displayName": "Iona",
     "home": {
       "spaceId": 65525,
       "tileX": 16,
@@ -333,7 +333,7 @@
     ],
     "runtimeId": "4294966933",
     "actorAsset": "npc_cf_lumberjack_jack",
-    "displayName": "Lubbert",
+    "displayName": "Rowan",
     "home": {
       "spaceId": 65522,
       "tileX": 16,
@@ -439,7 +439,7 @@
     ],
     "runtimeId": "4294966937",
     "actorAsset": "npc_cf_desert_person_01",
-    "displayName": "Ralfe",
+    "displayName": "Pip",
     "home": {
       "spaceId": 0,
       "tileX": 207,
@@ -466,7 +466,7 @@
     ],
     "runtimeId": "4294966930",
     "actorAsset": "npc_cf_bartender_katy",
-    "displayName": "Winefred",
+    "displayName": "Mara",
     "home": {
       "spaceId": 65520,
       "tileX": 13,
@@ -599,7 +599,7 @@
     ],
     "runtimeId": "4294966935",
     "actorAsset": "npc_cf_miner_mike",
-    "displayName": "Ludewich",
+    "displayName": "Bram",
     "home": {
       "spaceId": 65524,
       "tileX": 16,

@@ -74,7 +74,7 @@ describe('a change of content that goes live', () => {
   const fail = (message: string) => new Error(message);
   it('is refused with names when it takes somebody\'s bed, and not for what was wrong before', () => {
     const taken = withPeople({ ...tobit, day: { bed: bedOf('npc:willow_smith') } });
-    expect(() => requireHomes(registry, taken, fail)).toThrow(/^person_without_home: Ludewich has a bed that belongs to somebody else$/u);
+    expect(() => requireHomes(registry, taken, fail)).toThrow(/^person_without_home: Bram has a bed that belongs to somebody else$/u);
     expect(() => requireHomes(taken, taken, fail)).not.toThrow();
     expect(() => requireHomes(registry, withPeople({ ...tobit, day: { bed: free } }), fail)).not.toThrow();
   });
