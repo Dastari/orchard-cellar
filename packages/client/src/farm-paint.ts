@@ -1,23 +1,24 @@
-import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
-import { PAINTED_CLIFF_FAMILIES } from '@orchard/sim/terrain/tileset-registry';
 import type { TerrainTransition } from '@orchard/sim/terrain-elevation';
-import type { TerrainPicturePiece } from '@orchard/sim/terrain-pictures';
-import type { TerrainArray } from '@orchard/engine/terrain-array';
-import {
-  GROUND_OF_BIOME, groundSquareKey, paintGroundSquare, SQUARE_TILES, TILE_PIXELS, wallSquareKey, type GroundSquareInput, type PackedSquare, type WallSquareInput, type WallStair,
-} from '@orchard/terrain-painter';
+import type { TerrainPicture, TerrainPictureImage } from '@orchard/sim/terrain-pictures';
+import { groundPicture, groundSquareReader, groundTiles, paintGround } from '@orchard/engine/map-painting/ground-pictures';
+import { paintSea, seaPicture, seaSquareReader } from '@orchard/engine/map-painting/sea-pictures';
+import { groundSheet, groundSheets, wallPainter, wallPicture, wallSquareReader, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
+import { withOutline, woodPicture, woodRoofs, woodSquareReader, woodTiles } from '@orchard/engine/map-painting/wood-pictures';
+import type { LandsOfMap } from '@orchard/terrain-painter/map-lands';
 import { builtSquareKey, paintBuiltSquare, type BuiltStair } from '@orchard/terrain-painter/built';
+import { paintWoodRoof, paintWoodSquare, type WoodPicture, type WoodSet } from '@orchard/terrain-painter/wood';
 
 /**
  * Paints the land of a farm (wiki: Roadmap/Farms From the Land). The island comes as finished pictures, but a farm is different for every place and every stair
- * its owner builds, so the player's game paints it, in a worker (farm-paint.worker.ts). It tells the painters what Studio tells them of the island;
- * scripts/farm-paint.test.ts holds the two together. A farm has no trails and no quays, so nothing here asks for them.
+ * its owner builds, so the player's game paints it, in a worker (farm-paint.worker.ts). What the painters are told about a map is read by the same code that
+ * Studio and the publisher use for the island, so the land goes on beyond the line as it is there. Only the stairs of farmers are a farm's own.
  */
-export type FarmPaintLand = Pick<TerrainArray, 'width' | 'height' | 'biomes' | 'elevations' | 'cliffFamilies' | 'cliffFamilyIds' | 'terrainTransitions'>;
-export type FarmPaintLayer = 'ground' | 'wall';
+export type FarmPaintLand = Pick<WallTerrain, 'width' | 'height' | 'biomes' | 'elevations' | 'cliffFamilies' | 'cliffFamilyIds' | 'terrainTransitions' | 'cellParts' | 'dirtTerraces'> & Pick<LandsOfMap, 'landSquares' | 'stillWater'>;
+/** Ground and sea by map tiles; walls and forest by the grid of the screen, on which height l lies l rows further north. */
+export type FarmPaintLayer = 'ground' | 'wall' | 'sea' | 'wood';
 /** Paints single squares of one farm. */
 export interface FarmPainter {
-  /** Null where nothing is to paint, or where the land has a look of its own. */
+  /** Null where nothing is to paint. Forest needs the trees that `treesMissing` names. */
   paint(layer: FarmPaintLayer, squareX: number, squareY: number): FarmPainting | null;
   /** Everything that decides how a square looks, as a name: same name, same picture, on whichever farm. Null where there is nothing to paint; near a wall that
    * does not reach into the square there is a name for nothing. */
@@ -26,19 +27,21 @@ export interface FarmPainter {
   groundsMissing(squareX: number, squareY: number): readonly (readonly [squareX: number, squareY: number])[];
   /** Takes in a ground somebody else has painted. */
   know(squareX: number, squareY: number, painting: FarmPainting): void;
+  /** Kinds of trees that stand here and are not known yet. */
+  treesMissing(): readonly string[];
+  plant(kind: string, trees: WoodSet): void;
+  /** The closed roof of a kind of forest, which all squares share. Its trees have to be known. */
+  roof(kind: string): FarmSheet;
 }
-export interface FarmPainting { readonly pieces: readonly TerrainPicturePiece[]; readonly width: number; readonly height: number; readonly data: Uint8ClampedArray }
+export interface FarmSheet { readonly width: number; readonly height: number; readonly data: Uint8ClampedArray; readonly glowOf?: number; readonly outline?: string }
+/** `sheets`: the pictures its pieces are cut from, in their order. A forest names its roofs only. */
+export interface FarmPainting extends Pick<TerrainPicture, 'painter' | 'pieces' | 'fps'> { readonly sheets: readonly (FarmSheet | { readonly roof: string })[] }
 
-/** Lands with a look of their own, which these painters do not have. A square near one keeps its tiles. */
-const OWN_LOOK: ReadonlySet<string> = new Set(['volcanic_ash', 'lava']), WET: ReadonlySet<string> = new Set(['freshwater', 'oasis_water']), ROCK: ReadonlySet<string> = new Set(PAINTED_CLIFF_FAMILIES);
-const AROUND = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
-/** How far a square of ground and one of walls look. */
-const NEAR = 5, REACH = 12, HIGHEST = 15;
-/** Goes up when this file tells the painters something else of the same land. Their own versions are part of a name already. */
-const READER_VERSION = 1;
+const AROUND = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+/** Goes up when a farm tells the painters something else of the same land. Their own versions are part of a name already. */
+const READER_VERSION = 2;
 /** Grounds one painter keeps: a square and those around it. */
 const GROUNDS = 9;
-const PIXELS = SQUARE_TILES * TILE_PIXELS;
 
 /** Flights that belong together: lanes side by side are one stair, and flights one above the other too. The island's own stairs from the side are of stone. */
 export function builtStairs(transitions: readonly TerrainTransition[]): readonly BuiltStair[] {
@@ -63,109 +66,81 @@ export function builtStairs(transitions: readonly TerrainTransition[]): readonly
   return found;
 }
 
+const noName = ({ width, height }: Pick<FarmSheet, 'width' | 'height'>): TerrainPictureImage => ({ hash: '', byteLength: 0, width, height });
+const outlined = (picture: WoodPicture): FarmSheet => { const { outline } = withOutline(noName(picture), picture); return { width: picture.width, height: picture.height, data: picture.data, ...(outline === undefined ? {} : { outline }) }; };
+const painting = ({ painter, pieces, fps }: TerrainPicture, sheets: FarmPainting['sheets']): FarmPainting => ({ painter, pieces, ...(fps === undefined ? {} : { fps }), sheets });
+type Lit = Pick<FarmSheet, 'width' | 'height' | 'data'> & { readonly glow?: Uint8ClampedArray };
+/** The picture, and the one of the light in it when something in it shines. */
+const lit = ({ width, height, data, glow }: Lit): readonly FarmSheet[] => [{ width, height, data }, ...(glow === undefined ? [] : [{ width, height, data: glow, glowOf: 0 }])];
+
 export function farmPainter(land: FarmPaintLand): FarmPainter {
-  const { width, height } = land, at = (x: number, y: number): number => (x < 0 || y < 0 || x >= width || y >= height ? -1 : y * width + x);
-  const biome = (x: number, y: number): string => { const i = at(x, y); return i < 0 ? 'water' : SURVIVAL_BIOMES[land.biomes[i]!] ?? 'water'; };
-  const level = (x: number, y: number): number => { const i = at(x, y); return i < 0 ? 0 : land.elevations[i]!; };
-  const flows = (x: number, y: number): boolean => WET.has(biome(x, y)) || biome(x, y) === 'waterfall';
-  /** Water runs over the edge to the south here. */
-  const crest = (x: number, y: number): boolean => flows(x, y) && flows(x, y + 1) && level(x, y) > level(x, y + 1);
-  const onRim = (x: number, y: number): boolean => AROUND.some(([dx, dy]) => level(x + dx, y + dy) < level(x, y) && !WET.has(biome(x + dx, y + dy)));
-  const kind = (x: number, y: number): string => {
-    const own = biome(x, y);
-    if (crest(x, y)) return GROUND_OF_BIOME[own === 'waterfall' ? 'freshwater' : own] ?? 'grass';
-    return WET.has(own) && onRim(x, y) ? 'grass' : GROUND_OF_BIOME[own] ?? 'grass';
-  };
-  const quiet = (x: number, y: number): boolean => biome(x, y) === 'paving';
-  const near = (x0: number, y0: number, room: number, is: (x: number, y: number) => boolean): boolean => {
-    for (let y = y0 - room; y < y0 + SQUARE_TILES + room; y += 1) for (let x = x0 - room; x < x0 + SQUARE_TILES + room; x += 1) if (is(x, y)) return true;
-    return false;
-  };
-  const ownLook = (x: number, y: number): boolean => OWN_LOOK.has(biome(x, y));
-  const transitions = land.terrainTransitions ?? [], built = builtStairs(transitions);
-  const stairs: readonly WallStair[] = transitions.filter(({ kind: sort, direction, made }) => (sort === 'stairs' || sort === 'slope') && direction === 'up' && made === undefined)
-    .map(({ contourLevel, lowerTileX, lowerTileY }) => ({ level: contourLevel, x: lowerTileX, y: lowerTileY }));
-  const falls: { x: number; y: number; w: number; from: number; to: number }[] = [];
-  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
-    const from = level(x, y);
-    if (from <= 0 || !crest(x, y)) continue;
-    const to = level(x, y + 1), beside = falls.at(-1);
-    if (beside !== undefined && beside.y === y && beside.x + beside.w === x && beside.from === from && beside.to === to) beside.w += 1;
-    else falls.push({ x, y, w: 1, from, to });
-  }
+  const tiles = groundTiles(land, true), readGround = groundSquareReader(land, true, tiles), built = builtStairs(land.terrainTransitions ?? []);
+  // Stairs that `built` holds are painted over the walls; the wall painter knows only those that lead north.
+  const island: WallTerrain = { ...land, terrainTransitions: (land.terrainTransitions ?? []).filter(({ direction, made }) => direction === 'up' && made === undefined) };
+  const readWall = wallSquareReader(island, tiles), wholeGrounds = groundSheets(island, tiles), forest = woodTiles(land), readWood = woodSquareReader(land, forest);
+  let readSea: ReturnType<typeof seaSquareReader> | null = null;
   /** The ground of a square, painted once for itself and for the walls that take their colours from it. */
-  const grounds = new Map<string, { readonly painted: PackedSquare | null; flat: Uint8ClampedArray | null | undefined }>();
+  const grounds = new Map<string, { readonly painted: FarmPainting | null; flat?: Uint8ClampedArray | null }>();
+  const keep = (name: string, painted: FarmPainting | null) => {
+    const made = { painted };
+    grounds.set(name, made);
+    if (grounds.size > GROUNDS) grounds.delete(grounds.keys().next().value!);
+    return made as { readonly painted: FarmPainting | null; flat?: Uint8ClampedArray | null };
+  };
   const groundOf = (squareX: number, squareY: number) => {
     const name = `${squareX},${squareY}`, known = grounds.get(name);
     if (known !== undefined) { grounds.delete(name); grounds.set(name, known); return known; }
-    return keep(name, paintGroundSquare(groundInput(squareX, squareY)));
+    const square = readGround(squareX, squareY), painted = square && paintGround(square);
+    return keep(name, painted && painting(groundPicture(square!, painted, noName(painted)), lit(painted)));
   };
-  const keep = (name: string, painted: PackedSquare | null) => {
-    const made = { painted, flat: undefined };
-    grounds.set(name, made);
-    if (grounds.size > GROUNDS) grounds.delete(grounds.keys().next().value!);
-    return made;
-  };
-  const groundInput = (squareX: number, squareY: number): GroundSquareInput => ({ x0: squareX * SQUARE_TILES, y0: squareY * SQUARE_TILES, kind, quiet, level });
+  /** Over the low sea of the land of fire the picture of the ground leaves its edge to the cliff, so there the walls have grounds of their own. */
+  const shared = tiles.ember === null;
+  const walls = wallPainter(island, tiles, (squareX, squareY) => {
+    if (!shared) return wholeGrounds(squareX, squareY);
+    const known = groundOf(squareX, squareY);
+    if (known.flat === undefined) known.flat = known.painted === null ? null : groundSheet({ pieces: known.painted.pieces, data: (known.painted.sheets[0] as FarmSheet).data });
+    return known.flat;
+  }, input => paintBuiltSquare({ ...input, flights: built }));
   const groundNames = new Map<string, string | null>();
   const groundName = (squareX: number, squareY: number): string | null => {
     const place = `${squareX},${squareY}`;
-    if (!groundNames.has(place)) groundNames.set(place, groundSquareKey(groundInput(squareX, squareY)));
+    if (!groundNames.has(place)) { const square = readGround(squareX, squareY); groundNames.set(place, square && `${square.lands === undefined ? 'ground' : 'land'}-${READER_VERSION}-${square.key}`); }
     return groundNames.get(place)!;
   };
-  const ownGround = (squareX: number, squareY: number): boolean => near(squareX * SQUARE_TILES, squareY * SQUARE_TILES, NEAR, ownLook);
-  const colours = (squareX: number, squareY: number): Uint8ClampedArray | null => {
-    const known = groundOf(squareX, squareY);
-    return known.flat === undefined ? known.flat = known.painted === null ? null : spread(known.painted) : known.flat;
-  };
-  /** Land is never see-through; water in the shade of a wall can be, a little. */
-  let last: { readonly x: number; readonly y: number; readonly flat: Uint8ClampedArray | null } | null = null;
-  const ground: NonNullable<WallSquareInput['ground']> = (mapX, mapY) => {
-    const squareX = Math.floor(mapX / PIXELS), squareY = Math.floor(mapY / PIXELS);
-    if (last === null || last.x !== squareX || last.y !== squareY) last = { x: squareX, y: squareY, flat: colours(squareX, squareY) };
-    const { flat } = last;
-    if (flat === null) return null;
-    const from = ((mapY - squareY * PIXELS) * PIXELS + mapX - squareX * PIXELS) * 4;
-    return flat[from + 3]! < 255 ? null : [flat[from]!, flat[from + 1]!, flat[from + 2]!];
-  };
-  const wallInput = (squareX: number, squareY: number): WallSquareInput | null => {
-    const x0 = squareX * SQUARE_TILES, y0 = squareY * SQUARE_TILES, end = SQUARE_TILES + REACH;
-    for (let y = y0 - REACH; y < y0 + end + HIGHEST; y += 1) for (let x = x0 - REACH; x < x0 + end; x += 1) {
-      const own = level(x, y);
-      // High ground counts from further south, because it is drawn further north.
-      if (y >= y0 + end && y - own >= y0 + end) continue;
-      if (own < 0 || own > HIGHEST || ownLook(x, y) || (own > 0 && !ROCK.has(land.cliffFamilyIds?.[land.cliffFamilies![at(x, y)]! - 1] ?? ''))) return null;
-    }
-    const input: WallSquareInput = { x0, y0, level, kind: () => 'layers', soil: kind, stairs, falls, ground };
-    return wallSquareKey(input) === null ? null : input;
-  };
-  const wall = (squareX: number, squareY: number): FarmPainting | null => {
-    const input = wallInput(squareX, squareY);
-    if (input === null) return null;
-    const { x0, y0 } = input, painted = paintBuiltSquare({ ...input, flights: built });
-    /** The painter names the height the water comes from. People in front of it stand on the one it falls to. */
-    const downTo = (x: number, y: number, from: number): number => falls.find(fall => fall.from === from && x >= fall.x - 2 && x < fall.x + fall.w + 2 && y >= fall.y - from - 2 && y <= fall.y - fall.to + 5)?.to ?? from - 1;
-    return painted && { ...painted, pieces: painted.pieces.map(piece => (piece.layer === 'fall' ? { ...piece, level: downTo(x0 + piece.x, y0 + piece.y, piece.level) + 1 } : piece)) };
-  };
-  const around = (squareX: number, squareY: number): readonly (readonly [number, number])[] => [[squareX, squareY], ...AROUND.map(([dx, dy]) => [squareX + dx, squareY + dy] as const)];
+  const sea = (squareX: number, squareY: number) => (readSea ??= seaSquareReader(land, true, tiles))(squareX, squareY);
+  const kinds = [...new Set(forest.tiles.map(([x, y]) => forest.wood(x, y)!))].sort(), sets: Record<string, WoodSet> = {}, roofs: Record<string, WoodPicture> = {};
+  const around = (squareX: number, squareY: number): readonly (readonly [number, number])[] => AROUND.map(([dx, dy]) => [squareX + dx, squareY + dy]);
   return {
-    paint: (layer, squareX, squareY) => layer === 'wall' ? wall(squareX, squareY) : ownGround(squareX, squareY) ? null : groundOf(squareX, squareY).painted,
-    name(layer, squareX, squareY) {
-      if (layer === 'ground') { const own = ownGround(squareX, squareY) ? null : groundName(squareX, squareY); return own && `ground-${READER_VERSION}-${own}`; }
-      const input = wallInput(squareX, squareY);
-      return input && ['wall', READER_VERSION, builtSquareKey({ ...input, flights: built }), ...around(squareX, squareY).map(([x, y]) => groundName(x, y) ?? 0)].join('-');
+    paint(layer, squareX, squareY) {
+      if (layer === 'ground') return groundOf(squareX, squareY).painted;
+      if (layer === 'wall') {
+        const square = readWall(squareX, squareY), painted = square && walls(square);
+        return painted && painting(wallPicture(square!, painted, noName(painted)), lit(painted));
+      }
+      if (layer === 'sea') {
+        const square = sea(squareX, squareY), painted = square && paintSea(square);
+        if (!painted) return null;
+        const sheets = [painted.sea, ...(painted.shore === null ? [] : [painted.shore])].map(({ width, height, data }): FarmSheet => ({ width, height, data }));
+        return painting(seaPicture(square!, painted, sheets.map(noName)), sheets);
+      }
+      const square = readWood(squareX, squareY), painted = square && paintWoodSquare(square.input, sets, roofs);
+      if (!painted) return null;
+      const own = painted.height === 0 ? null : outlined(painted), used = woodRoofs(painted), picture = woodPicture(square!, painted, own && noName(own), Object.fromEntries(used.map(kind => [kind, noName(roofs[kind]!)])));
+      return picture && painting(picture, [...(own === null ? [] : [own]), ...used.map(roof => ({ roof }))]);
     },
-    groundsMissing: (squareX, squareY) => around(squareX, squareY).filter(([x, y]) => !grounds.has(`${x},${y}`)),
-    know: (squareX, squareY, painting) => { keep(`${squareX},${squareY}`, painting); },
+    name(layer, squareX, squareY) {
+      if (layer === 'ground') return groundName(squareX, squareY);
+      if (layer === 'wall') {
+        const square = readWall(squareX, squareY);
+        return square && ['wall', READER_VERSION, square.key, ...(built.length === 0 ? [] : [builtSquareKey({ ...square.input, flights: built })]), ...around(squareX, squareY).map(([x, y]) => groundName(x, y) ?? 0)].join('-');
+      }
+      const square = layer === 'sea' ? sea(squareX, squareY) : readWood(squareX, squareY);
+      return square && `${layer}-${READER_VERSION}-${square.key}`;
+    },
+    groundsMissing: (squareX, squareY) => shared ? around(squareX, squareY).filter(([x, y]) => !grounds.has(`${x},${y}`)) : [],
+    know: (squareX, squareY, known) => { keep(`${squareX},${squareY}`, known); },
+    treesMissing: () => kinds.filter(kind => sets[kind] === undefined),
+    plant: (kind, trees) => { sets[kind] = trees; roofs[kind] = paintWoodRoof(trees); },
+    roof: kind => outlined(roofs[kind]!),
   };
-}
-
-/** The packed tiles of a ground picture back in their places. */
-function spread({ pieces, data }: PackedSquare): Uint8ClampedArray {
-  const flat = new Uint8ClampedArray(PIXELS * PIXELS * 4);
-  for (const { x, y, w, h, sheetX, sheetY } of pieces) for (let row = 0; row < h * TILE_PIXELS; row += 1) {
-    const from = ((sheetY * TILE_PIXELS + row) * PIXELS + sheetX * TILE_PIXELS) * 4;
-    flat.set(data.subarray(from, from + w * TILE_PIXELS * 4), ((y * TILE_PIXELS + row) * PIXELS + x * TILE_PIXELS) * 4);
-  }
-  return flat;
 }

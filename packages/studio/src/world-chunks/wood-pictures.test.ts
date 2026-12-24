@@ -5,7 +5,7 @@ import { parseTerrainPicture, terrainPictureRecord, type TerrainPicture, type Te
 import { WOOD_PAINTER_VERSION, readWoodSet, woodSquareKey, type WoodSet, type WoodSheet } from '@orchard/terrain-painter/wood';
 import { fitMapPictures } from './map-pictures.js';
 import { WOOD_REASON, squaresToJudge, woodCellChanges } from './wood-ground.js';
-import { fitWoodPictures, withOutline, woodPainter, woodPicture, woodRoofs, woodSquares, woodTiles, type WoodSquare, type WoodTerrain } from './wood-pictures.js';
+import { fitWoodPictures, withOutline, woodPainter, woodPicture, woodRoofs, woodSquares, woodTiles, type WoodSquare, type WoodTerrain } from '@orchard/engine/map-painting/wood-pictures';
 
 const SIZE = 96, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome), at = (x: number, y: number): number => y * SIZE + x;
 type Name = (x: number, y: number) => string | null;

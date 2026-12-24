@@ -5,8 +5,8 @@
 import { TERRAIN_PICTURE_SQUARE } from '@orchard/sim/terrain-pictures';
 import { canonicalCell, mapCellKey, type MapCellOverride } from '@orchard/sim';
 import { WOOD_WAY, type WoodEdge } from '@orchard/terrain-painter/wood';
-import { WOOD_SLOT, woodTiles, type WoodTerrain } from './wood-pictures.js';
-import type { SquarePlace } from './ground-pictures.js';
+import { WOOD_SLOT, woodTiles, type WoodTerrain } from '@orchard/engine/map-painting/wood-pictures';
+import type { SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
 
 /** Why a tile is blocked. A tile that is blocked for any other reason stays as it is. */
 export const WOOD_REASON = 'forest';

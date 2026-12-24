@@ -1,4 +1,4 @@
-import type { FarmPainting } from './farm-paint.js';
+import type { FarmPainting, FarmSheet } from './farm-paint.js';
 
 /**
  * Finished pictures of farms, kept by the browser under the name that says everything about how they look (farm-paint.ts), so land that was painted once is
@@ -8,7 +8,7 @@ export const FARM_PICTURE_CACHE = 'farm-pictures-v1';
 /** A square takes about 40 kB and a view of a farm about twelve of them, so this is some forty farms in 20 MB. The oldest go first. */
 const MOST = 480, LOOK_EVERY = 16;
 const ADDRESS = '/farm-pictures/';
-type Head = Pick<FarmPainting, 'pieces' | 'width' | 'height'>;
+type Head = Omit<FarmPainting, 'sheets'> & { readonly sheets: readonly (Record<'width' | 'height', number> & { readonly glowOf: number | undefined; readonly outline: string | undefined } | { readonly roof: string })[] };
 
 export class FarmPictureStore {
   readonly #cache: Promise<Cache | null>;
@@ -47,15 +47,20 @@ export class FarmPictureStore {
 }
 
 const through = (bytes: BufferSource, stream: CompressionStream | DecompressionStream): Promise<ArrayBuffer> => new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer();
-/** The length of the head, the head, the pixels. */
-function pack({ pieces, width, height, data }: FarmPainting): Uint8Array<ArrayBuffer> {
-  const head = new TextEncoder().encode(JSON.stringify({ pieces, width, height } satisfies Head)), all = new Uint8Array(4 + head.length + data.length);
+/** The length of the head, the head, the pixels of one sheet after the other. */
+function pack({ sheets, ...rest }: FarmPainting): Uint8Array<ArrayBuffer> {
+  const pixels = sheets.flatMap(sheet => 'data' in sheet ? [sheet.data] : []);
+  const head = new TextEncoder().encode(JSON.stringify({ ...rest, sheets: sheets.map(sheet => { if ('roof' in sheet) return sheet; const { width, height, glowOf, outline } = sheet; return { width, height, glowOf, outline }; }) } satisfies Head)), all = new Uint8Array(4 + head.length + pixels.reduce((sum, { length }) => sum + length, 0));
   new DataView(all.buffer).setUint32(0, head.length);
-  all.set(head, 4); all.set(data, 4 + head.length);
+  all.set(head, 4);
+  let at = 4 + head.length;
+  for (const data of pixels) { all.set(data, at); at += data.length; }
   return all;
 }
 function unpack(all: ArrayBuffer): FarmPainting {
-  const long = new DataView(all).getUint32(0), head = JSON.parse(new TextDecoder().decode(new Uint8Array(all, 4, long))) as Head, data = new Uint8ClampedArray(all, 4 + long);
-  if (data.length !== head.width * head.height * 4) throw new Error('farm_picture_length');
-  return { ...head, data };
+  const long = new DataView(all).getUint32(0), head = JSON.parse(new TextDecoder().decode(new Uint8Array(all, 4, long))) as Head;
+  let at = 4 + long;
+  const sheets = head.sheets.map(sheet => { if ('roof' in sheet) return sheet; const length = sheet.width * sheet.height * 4, data = new Uint8ClampedArray(all, at, length); at += length; return { ...sheet, data } as FarmSheet; });
+  if (at !== all.byteLength) throw new Error('farm_picture_length');
+  return { ...head, sheets };
 }

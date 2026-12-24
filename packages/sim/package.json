@@ -28,6 +28,8 @@
     "./farm-land": "./src/farm-land.ts",
     "./farm-land-rules": "./src/farm-land-rules.ts",
     "./farm-land-chunks": "./src/farm-land-chunks.ts",
+    "./farm-land-look": "./src/farm-land-look.ts",
+    "./land-paint": "./src/land-paint.ts",
     "./farm-land-notes": "./src/farm-land-notes.ts",
     "./farm-land-plots": "./src/farm-land-plots.ts",
     "./farm-land-record": "./src/farm-land-record.ts",
