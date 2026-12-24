@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateMapDocument } from './map-compiler.js';
 import type { MapDocumentV2 } from './map-document.js';
+import type { MapDocumentV3 } from './map-document-v3.js';
 import { applyMapEdit } from './map-editing.js';
 import { movePlayer, PLAYER_HITBOX_FOOT_OFFSET as FOOT } from './movement.js';
 import { stepNpcTowardPoint, type WanderingNpcState } from './npc.js';
@@ -8,6 +9,7 @@ import { TILE_SIZE_FIXED as TILE, type CollisionMap, type Direction, type Player
 import { rampPlacementFindings, terrainStairAt, terrainStairFlights, terrainTransitionValid, type TerrainTransition } from './terrain-elevation.js';
 import { terrainPlaneCollisionBytesForElevationGrid } from './terrain-plane-collision.js';
 import { createEmptyMapDocument } from './terrain-lab.js';
+import { terrainPlacementRefusal } from './terrain-placement.js';
 import { surveyTerrain } from './terrain-survey.js';
 import { stepFollowingWildlife, type AmbientWildlifeState } from './wildlife.js';
 import { planRamp, planTrail, windingLine, type WayMap, type WayPlan, type WayRefusal, type WayTile } from './way-up.js';
@@ -49,6 +51,7 @@ function documentOf({ elevationAt, transitions }: Land): MapDocumentV2 {
   for (let y = 0; y < SIZE; y += 1) for (let x = 0; x < SIZE; x += 1) if (elevationAt(x, y) !== 0) cells[`${x},${y}`] = { elevation: elevationAt(x, y) };
   return { ...empty, cells, transitions };
 }
+const refusal = (...places: readonly [Land, Land]) => terrainPlacementRefusal(...places.map((place) => ({ ...documentOf(place), schemaVersion: 3 })) as unknown as [MapDocumentV3, MapDocumentV3]);
 const aboutWays = (document: MapDocumentV2) => validateMapDocument(document).filter(({ code }) => /transition|stair|footprint|thin/u.test(code));
 
 describe('a ramp', () => {
@@ -131,8 +134,17 @@ describe('a trail', () => {
     expect(follow(map, line)).toBe(`${end.tileX},${end.tileY}`);
     expect(follow(map, [...line].reverse())).toBe('20,39');
     expect(survey(place)).toEqual([]);
-    // Until the painter draws trails the map check keeps them off a map.
-    expect(new Set(aboutWays(documentOf(place)).map(({ code }) => code))).toEqual(new Set(['transition_trail_art_unavailable']));
+    expect(aboutWays(documentOf(place))).toEqual([]);
+    expect(refusal(land(hill(high)), place)).toBeNull();
+  });
+
+  it('is refused where nobody could walk it, and at cliffs that are not painted', () => {
+    const { place } = winding(2), first = place.transitions[0]!, before = land(place.elevationAt), documentWith = (transitions: readonly TerrainTransition[]) => ({ ...place, transitions });
+    // One lane alone is too narrow; a step on level ground joins nothing.
+    expect(refusal(before, documentWith([first]))).toMatchObject({ code: 'transition_trail_too_narrow' });
+    expect(refusal(before, documentWith([{ ...first, lowerTileX: 8, upperTileX: 9, lowerTileY: 50, upperTileY: 50 }]))).not.toBeNull();
+    const red = documentOf(place), cells = Object.fromEntries(Object.entries(red.cells).map(([at, cell]) => [at, { ...cell, cliffFamily: 'volcanic' }]));
+    expect(new Set(aboutWays({ ...red, cells } as MapDocumentV2).map(({ code }) => code))).toEqual(new Set(['transition_trail_art_unavailable']));
   });
 
   it('lifts the feet evenly, without a hop', () => {
