@@ -248,7 +248,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
     case 'machine': return [
       ...(definition.item === undefined ? [] : [definition.item]),
-      ...(definition.cost ?? []).map(({ item }) => item), ...(definition.fuel?.accepts ?? []),
+      ...(definition.cost ?? []).map(({ item }) => item), ...(definition.span?.cost?.items ?? []).map(({ item }) => item), ...(definition.fuel?.accepts ?? []),
     ];
     case 'balance': return 'profile' in definition && definition.profile === 'residence_construction'
       ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[]

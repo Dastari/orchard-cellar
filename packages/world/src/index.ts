@@ -1,6 +1,6 @@
 import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
 import { DEVELOPER_MAP_PUBLISHING, EDITOR_CAMP, developerModeEnabled } from '../../sim/src/developer-mode.js';
-import { STROKES_AT_ONCE, createWorks, footprint, groundAt, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
+import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, landLevel, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
@@ -30010,6 +30010,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
     {
       loaded,
       clear,
+      level: (p) => landLevel(collision, p),
       travel,
       keeper: (actor) => accountOf(Identity.fromString(actor)).toHexString(),
       canBoard: (actor, _, p) => travel(actor, p),
@@ -30058,6 +30059,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
           return workshopTerrain(state.network[railKey(p)]?.fixture, !position, () => groundAt(collision,
             () => (plot ? water ??= waterCollisionForSpace(ctx, spaceId, undefined, undefined, collision) : null), p));
         },
+        fall: (p, side) => cliffFall(collision, p, side),
         reachable: p => !!position && tileTargetWithinFixedReach(position.x, position.y, p, 4 * TILE_SIZE_FIXED)
           && !combatSegmentObstructed(position,
             { x: (p.tileX + 0.5) * TILE_SIZE_FIXED, y: (p.tileY + 0.5) * TILE_SIZE_FIXED }, collision),

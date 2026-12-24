@@ -190,3 +190,13 @@ it('loads and unloads the scheduled steam service once per opted-in arrival acro
   expect(works.machines.find((m) => m.kind === 'hopper')!.input).toEqual([load.stack]);
   expect(works.machines.find((m) => m.kind === 'loader')!.input).toEqual([]);
 });
+
+it('leaves goods on their own side of a cliff when a train stops there', () => {
+  const { works, state } = setup(), cliff = { ...world, level: ({ tileY }: { tileY: number }) => (tileY === load.port.tileY ? 3 : 0) };
+  expect(transferFreight(state, cliff, works, site, works.revision, load)).toBeNull();
+  const rail = new Railway(cliff, JSON.parse(JSON.stringify(state)));
+  rail.state.trains[0]!.wait = 5;
+  expect(serviceFreightStops(rail, [{ train: load.train, flow: 'load' }], works, site)).toBe(works);
+  rail.world.level = () => 3;
+  expect(serviceFreightStops(rail, [{ train: load.train, flow: 'load' }], works, site)).not.toBe(works);
+});
