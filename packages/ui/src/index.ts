@@ -41,6 +41,7 @@ export { changeInterfaceSize, interfacePercent, interfaceScale, interfaceSizeMod
 export { changeTwoBars, readTwoBars } from './bars-setting.js';
 export { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
 export { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
+export { changeShipSteering, readShipSteering } from './ship-steering-setting.js';
 export * from './player-cells.js';
 export * from './progress-bar.js';
 export * from './progression-tabs.js';

@@ -209,6 +209,7 @@ import StageWorldChunkBlobReducer from "../stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "../stand_hearth_furniture_reducer";
 import StartForgingReducer from "../start_forging_reducer";
 import StartRogueRunReducer from "../start_rogue_run_reducer";
+import SteerShipReducer from "../steer_ship_reducer";
 import StrikeForgingReducer from "../strike_forging_reducer";
 import SubmitStudioScriptReducer from "../submit_studio_script_reducer";
 import TakeTimeInSceneReducer from "../take_time_in_scene_reducer";
@@ -428,6 +429,7 @@ export type StageWorldChunkBlobParams = __Infer<typeof StageWorldChunkBlobReduce
 export type StandHearthFurnitureParams = __Infer<typeof StandHearthFurnitureReducer>;
 export type StartForgingParams = __Infer<typeof StartForgingReducer>;
 export type StartRogueRunParams = __Infer<typeof StartRogueRunReducer>;
+export type SteerShipParams = __Infer<typeof SteerShipReducer>;
 export type StrikeForgingParams = __Infer<typeof StrikeForgingReducer>;
 export type SubmitStudioScriptParams = __Infer<typeof SubmitStudioScriptReducer>;
 export type TakeTimeInSceneParams = __Infer<typeof TakeTimeInSceneReducer>;

@@ -27,6 +27,7 @@ export interface UiSettingsModel {
   readonly nameplatesVisible?: boolean;
   readonly reducedFlashes?: boolean;
   readonly unhurriedAnswers?: boolean;
+  readonly shipSteering?: boolean;
   /** The item bar and a spell bar show at the same time. */ readonly twoBars?: boolean;
   readonly fullscreen?: boolean;
   readonly interfaceSize?: InterfaceSizeModel;
@@ -48,6 +49,7 @@ export interface UiSettingsOptions {
   readonly onNameplates: (visible: boolean) => void;
   readonly onReducedFlashes?: (reduced: boolean) => void;
   readonly onUnhurriedAnswers?: (unhurried: boolean) => void;
+  readonly onShipSteering?: (wanted: boolean) => void;
   readonly onTwoBars?: (value: boolean) => void;
   readonly onInterfaceSize?: (size: InterfaceSize) => void;
   readonly onLighting: (value: 'classic' | 'unified') => void;
@@ -108,6 +110,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const twoBars = toggle('settings.two-bars', 'Item and spell bar together', options.onTwoBars, options.onTwoBars === undefined);
   const flashes = toggle('settings.reduced-flashes', 'Reduced flashes', options.onReducedFlashes, options.onReducedFlashes === undefined);
   const unhurried = toggle('settings.unhurried-answers', 'Answers without a time limit', options.onUnhurriedAnswers, options.onUnhurriedAnswers === undefined);
+  const steering = toggle('settings.ship-steering', 'New ship steering (trial)', options.onShipSteering, options.onShipSteering === undefined);
   const display = uiText('');
   const lighting = uiSelect({touch: touchMode, id:'settings.lighting',label:'Lighting model',options:[{value:'classic',label:'Classic'},{value:'unified',label:'Unified V2'}],onChange:value=>{if(value==='classic'||value==='unified')options.onLighting(value);}});
   const lightingMode = uiSelect({ touch: touchMode, id: 'settings.lighting-mode', label: 'Lighting', options: ['basic', 'classic', 'dynamic'].map(value => ({ value, label: sentenceCase(value) })),
@@ -153,6 +156,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
   const page = (children: readonly UiElement[]) => uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' }, children);
   const pages: Record<UiSettingsTab, UiElement> = {
     gameplay: page([row('Player nameplates', nameplates, touchMode ? undefined : 'Same as pressing N'),
+      row('New ship steering (trial)', steering, touchMode ? undefined : 'From the next time you board a ship'),
       ...([['Show tutorial hints', true], ['Confirm rare item drops', true], ['Auto-sort pickups', false], ['Hold to harvest', false]] as const).map(([label, value]) => {
         const control = toggle(undefined, label, undefined, true); control.setProps({ value }, false); return uiSettingRow(label, control, undefined, { muted: true, wrap: touchMode }); })]),
     controls: page([touch, ...reserved([['Move', 'WASD / stick'], ['Interact', 'E / south'], ['Inventory', 'I / west'], ['Nameplates', 'N'], ['Chat', 'Enter'], ['Pause', 'Esc / start']])]),
@@ -250,7 +254,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     if (sizeHost.children.length === 0 || next.length !== sizes.length || next.some((size, n) => size !== sizes[n])) { sizes = next; buildSize(); }
     if (model.interfaceSize && sizeSlider && sizeSlider.props['held'] !== true) { sizeSlider.setProps({ value: sizePlace(sizes, model.interfaceSize.now) }, false); showSize(model.interfaceSize.now); }
     for(const [bus,control] of volumes){const value=model.audioVolumes[bus] ?? .35;control.slider.setProps({value},false);control.value.setProps({text:`${Math.round(value*100)}%`});control.mute.setProps({label:value<=.001?'Unmute':'Mute',tone:value<=.001?'danger':'success'});control.mute.label=`${value<=.001?'Unmute':'Mute'} ${audioLabels[bus]}`;control.mute.invalidate();}
-    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);flashes.setProps({value:model.reducedFlashes??false},false);twoBars.setProps({value:model.twoBars??false},false);unhurried.setProps({value:model.unhurriedAnswers??false},false);
+    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);steering.setProps({value:model.shipSteering??false},false);flashes.setProps({value:model.reducedFlashes??false},false);twoBars.setProps({value:model.twoBars??false},false);unhurried.setProps({value:model.unhurriedAnswers??false},false);
     display.setProps({text:`Display mode: ${model.fullscreen?'fullscreen':'windowed'}`, ink: UI_SETTINGS_INKS.label});
     const value=model.lightingModel??'classic';lighting.children[0]!.setProps({value,label:value==='classic'?'Classic':'Unified V2'});
   };

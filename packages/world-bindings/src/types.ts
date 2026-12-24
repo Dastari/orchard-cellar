@@ -1996,6 +1996,34 @@ export const ShipCargoCell = __t.object("ShipCargoCell", {
 });
 export type ShipCargoCell = __Infer<typeof ShipCargoCell>;
 
+export const ShipHelm = __t.object("ShipHelm", {
+  boatId: __t.u64(),
+  pilot: __t.option(__t.identity()),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  heading: __t.u16(),
+  partX: __t.i32(),
+  partY: __t.i32(),
+  speed: __t.i32(),
+  rudder: __t.i16(),
+  steer: __t.i8(),
+  throttle: __t.u8(),
+  pole: __t.i8(),
+  anchor: __t.string(),
+  anchorSteps: __t.u16(),
+  touching: __t.u16(),
+  openX: __t.i32(),
+  openY: __t.i32(),
+  sequence: __t.u32(),
+  orderTick: __t.u64(),
+  authorityTick: __t.u64(),
+  heardAtMicros: __t.i64(),
+});
+export type ShipHelm = __Infer<typeof ShipHelm>;
+
 export const ShipHold = __t.object("ShipHold", {
   id: __t.u64(),
   boatId: __t.u64(),

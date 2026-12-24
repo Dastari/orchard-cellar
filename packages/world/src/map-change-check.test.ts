@@ -78,6 +78,7 @@ describe('the tables of the world', () => {
   /** Places that are gone in a moment, or that are never on the island. */
   const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal', 'player_scene',
     'player_seat', // the player who sits there is in player_position
+    'ship_helm', // the ship lies where its boat in world_npc is
     'homestead_layout', // stands where its homestead stands, and that row is checked
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
