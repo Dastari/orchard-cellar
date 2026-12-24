@@ -4,7 +4,7 @@
  */
 import { TERRAIN_PICTURE_SQUARE as SQUARE, terrainPictureHash, type TerrainPicture } from '@orchard/sim/terrain-pictures';
 import type { MapDocumentV3 } from '@orchard/sim';
-import type { SquarePlace } from './ground-pictures.js';
+import type { SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
 import type { TileBox } from './painted-map.js';
 import { placeName, touches } from './painted-parts.js';
 

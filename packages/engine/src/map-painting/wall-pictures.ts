@@ -2,12 +2,13 @@
  * Which squares of a map get painted cliffs, and what the painter is told about them (wiki: Roadmap/Cliffs). Squares lie on the screen grid: a tile on
  * height l is drawn l rows further north. The walls bring the ground at their foot and on their rim along, so they are only made where the ground is painted too.
  */
-import { PAINTED_CLIFF_FAMILIES, TRAIL_LONG } from '@orchard/sim';
+import { TRAIL_LONG } from '@orchard/sim/terrain-elevation';
+import { PAINTED_CLIFF_FAMILIES } from '@orchard/sim/terrain/tileset-registry';
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
 import { worldChunkHash } from '@orchard/sim/world-chunk';
-import type { TerrainArray } from '@orchard/engine/terrain-array';
-import { terrainCliffFamilyAt } from '@orchard/engine/terrain-sampling';
-import { GROUND_PAINTER_VERSION, LAND_PAINTER_VERSION, SQUARE_TILES, TILE_PIXELS, WALL_PAINTER_VERSION, paintGroundSquare, paintLandSquare, paintWallSquare, type PaintedWalls, type WallSquareInput, type WallStair } from '@orchard/terrain-painter';
+import type { TerrainArray } from '../terrain-array.js';
+import { terrainCliffFamilyAt } from '../terrain-sampling.js';
+import { GROUND_PAINTER_VERSION, LAND_PAINTER_VERSION, SQUARE_TILES, TILE_PIXELS, WALL_PAINTER_VERSION, paintGroundSquare, paintLandSquare, paintWallSquare, type PaintedGround, type PaintedWalls, type WallSquareInput, type WallStair } from '@orchard/terrain-painter';
 import { groundTiles, type GroundTerrain } from './ground-pictures.js';
 import { landTiles, type LandTiles } from './land-tiles.js';
 
@@ -126,30 +127,42 @@ export function wallSquares(terrain: WallTerrain): readonly WallSquare[] {
   return found;
 }
 
-/** Paints walls one after another. The ground whose colours they take is painted as well, and kept for the next square. */
-export function wallPainter(terrain: WallTerrain, tiles = groundTiles(terrain, true)): (square: WallSquare) => PaintedWalls | null {
-  const { kind, quiet, level, trail } = tiles, lands = landTiles(terrain, tiles), size = SQUARE_TILES * TILE_PIXELS, kept = new Map<string, Uint8ClampedArray | null>();
-  const groundOf = (squareX: number, squareY: number): Uint8ClampedArray | null => {
+/** The ground of a square as one picture, 512 px wide, its tiles in their places. Null where the square has none. */
+export type GroundSheet = (squareX: number, squareY: number) => Uint8ClampedArray | null;
+/** Puts the packed tiles of a ground picture back in their places. */
+export function groundSheet({ pieces, data }: Pick<PaintedGround, 'pieces' | 'data'>): Uint8ClampedArray {
+  const size = SQUARE_TILES * TILE_PIXELS, flat = new Uint8ClampedArray(size * size * 4);
+  for (const { x, y, w, h, sheetX, sheetY } of pieces) for (let row = 0; row < h * TILE_PIXELS; row += 1) {
+    const from = ((sheetY * TILE_PIXELS + row) * size + sheetX * TILE_PIXELS) * 4;
+    flat.set(data.subarray(from, from + w * TILE_PIXELS * 4), ((y * TILE_PIXELS + row) * size + x * TILE_PIXELS) * 4);
+  }
+  return flat;
+}
+/** Paints the grounds that walls take their colours from, and keeps each for the next square. */
+export function groundSheets(terrain: WallTerrain, tiles = groundTiles(terrain, true)): GroundSheet {
+  const { kind, quiet, level, trail } = tiles, lands = landTiles(terrain, tiles), kept = new Map<string, Uint8ClampedArray | null>();
+  return (squareX, squareY) => {
     const name = `${squareX},${squareY}`, known = kept.get(name);
     if (known !== undefined) return known;
     const painted = lands?.here(squareX, squareY) ? paintLandSquare(lands.input(squareX * SQUARE_TILES, squareY * SQUARE_TILES)) : paintGroundSquare({ x0: squareX * SQUARE_TILES, y0: squareY * SQUARE_TILES, kind, quiet, level, trail, whole: true });
-    const flat = painted === null ? null : new Uint8ClampedArray(size * size * 4);
-    for (const { x, y, w, h, sheetX, sheetY } of painted?.pieces ?? []) for (let row = 0; row < h * TILE_PIXELS; row += 1) {
-      const from = ((sheetY * TILE_PIXELS + row) * size + sheetX * TILE_PIXELS) * 4;
-      flat!.set(painted!.data.subarray(from, from + w * TILE_PIXELS * 4), ((y * TILE_PIXELS + row) * size + x * TILE_PIXELS) * 4);
-    }
+    const flat = painted === null ? null : groundSheet(painted);
     kept.set(name, flat);
     if (kept.size > 16) kept.delete(kept.keys().next().value!);
     return flat;
   };
+}
+
+/** Paints walls one after another. `paint`: for a painter that adds something to the walls, such as the stairs of a farm. */
+export function wallPainter(terrain: WallTerrain, tiles = groundTiles(terrain, true), sheetOf = groundSheets(terrain, tiles), paint: (input: WallSquareInput) => PaintedWalls | null = paintWallSquare): (square: Pick<WallSquare, 'input'>) => PaintedWalls | null {
+  const size = SQUARE_TILES * TILE_PIXELS;
   /** Land is never see-through; water in the shade of a wall can be, a little. */
   const ground = (mapX: number, mapY: number): readonly number[] | null => {
-    const flat = groundOf(Math.floor(mapX / size), Math.floor(mapY / size));
+    const flat = sheetOf(Math.floor(mapX / size), Math.floor(mapY / size));
     if (flat === null) return null;
     const at = ((mapY - Math.floor(mapY / size) * size) * size + mapX - Math.floor(mapX / size) * size) * 4;
     return flat[at + 3]! < 255 ? null : [flat[at]!, flat[at + 1]!, flat[at + 2]!];
   };
-  return ({ input }) => paintWallSquare({ ...input, ground });
+  return ({ input }) => paint({ ...input, ground });
 }
 
 /** Moments a second of falling water, and of lava, which is thicker. */

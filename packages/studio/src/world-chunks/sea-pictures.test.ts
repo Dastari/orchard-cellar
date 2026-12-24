@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { DEEP_SEA_COLOR } from '@orchard/engine/ground-pictures';
 import { SURVIVAL_BIOMES, type SurvivalBiome } from '@orchard/sim';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
-import type { GroundTerrain } from './ground-pictures.js';
+import type { GroundTerrain } from '@orchard/engine/map-painting/ground-pictures';
 import { fitMapPictures, mapPicturesIn, withMapPictures } from './map-pictures.js';
 import type { WorldChunkSnapshot } from './materialize.js';
-import { fitSeaPictures, seaPicture, seaPictureAt, seaSquareReader, seaSquares, type SeaSquare } from './sea-pictures.js';
-import type { WallTerrain } from './wall-pictures.js';
+import { fitSeaPictures, seaPicture, seaPictureAt, seaSquareReader, seaSquares, type SeaSquare } from '@orchard/engine/map-painting/sea-pictures';
+import type { WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const SIZE = 208, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome), image = { hash: 'a'.repeat(64), byteLength: 9, width: 512, height: 512 };
 /** Open sea with an island of 8 x 8 tiles at 20..27. */

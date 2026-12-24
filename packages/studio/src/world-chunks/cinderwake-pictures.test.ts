@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, cliffFamilyIndex, type SurvivalBiome } from '@orchard/sim';
-import { groundSquares, groundTiles } from './ground-pictures.js';
-import { paintSea, seaSquareReader } from './sea-pictures.js';
-import { wallPainter, wallSquareReader, wallSquares, type WallTerrain } from './wall-pictures.js';
+import { groundSquares, groundTiles } from '@orchard/engine/map-painting/ground-pictures';
+import { paintSea, seaSquareReader } from '@orchard/engine/map-painting/sea-pictures';
+import { wallPainter, wallSquareReader, wallSquares, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 /**
  * An island of ash in the sea: 24 x 24 tiles from 36,36 on. Its north is one step higher. A river of lava, six tiles wide, falls over the step and

@@ -2,11 +2,11 @@
 import { TERRAIN_PICTURE_RECORD, parseTerrainPicture, terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
 import type { WorldChunk } from '@orchard/sim/world-chunk';
 import { WALL_PAINTER_VERSION } from '@orchard/terrain-painter';
-import { GROUND_PAINTER, LAND_PAINTER, fitGroundPictures, type PictureFit, type SquarePlace } from './ground-pictures.js';
-import { SEA_PAINTER, fitSeaPictures } from './sea-pictures.js';
+import { GROUND_PAINTER, LAND_PAINTER, fitGroundPictures, type PictureFit, type SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
+import { SEA_PAINTER, fitSeaPictures } from '@orchard/engine/map-painting/sea-pictures';
 import type { WorldChunkSnapshot } from './materialize.js';
-import { WOOD_PAINTER, fitWoodPictures } from './wood-pictures.js';
-import { WALL_PAINTER, sameWalls, wallSquares, type WallTerrain } from './wall-pictures.js';
+import { WOOD_PAINTER, fitWoodPictures } from '@orchard/engine/map-painting/wood-pictures';
+import { WALL_PAINTER, sameWalls, wallSquares, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const PAINTERS: ReadonlySet<string> = new Set([GROUND_PAINTER, LAND_PAINTER, WALL_PAINTER, SEA_PAINTER, WOOD_PAINTER]);
 

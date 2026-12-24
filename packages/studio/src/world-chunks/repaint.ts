@@ -1,11 +1,11 @@
 import { terrainPictureHash, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
 import { seaSquareKey, type PackedSquare } from '@orchard/terrain-painter';
-import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, paintGround } from './ground-pictures.js';
+import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, paintGround } from '@orchard/engine/map-painting/ground-pictures';
 import { fitWallPictures, hasSeaPictures } from './map-pictures.js';
-import { fitSeaPictures, paintSea, seaPicture, seaPictureAt, seaSquareReader, seaSquares } from './sea-pictures.js';
-import { wallPainter, wallPicture, wallSquareReader, wallSquares, type WallTerrain } from './wall-pictures.js';
+import { fitSeaPictures, paintSea, seaPicture, seaPictureAt, seaSquareReader, seaSquares } from '@orchard/engine/map-painting/sea-pictures';
+import { wallPainter, wallPicture, wallSquareReader, wallSquares, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
+import { keepWoodPictures } from '@orchard/engine/map-painting/wood-pictures';
 import { paintedParts, paintedSquares, placeName } from './painted-parts.js';
-import { keepWoodPictures } from './wood-pictures.js';
 import { squarePng } from './repaint-png.js';
 
 // A publication worker handles one request. Its verified starting map distinguishes

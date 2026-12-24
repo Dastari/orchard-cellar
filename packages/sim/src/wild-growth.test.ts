@@ -52,7 +52,7 @@ describe('what grows wild gives way to a stroke', () => {
     // The flower drowns, the lily does not, and what was gone before is not counted again.
     expect(wet.cleared).toBe(1); expect(wet.document.generatedSuppressions).toEqual(['decoration-11', 'decoration:14', 'resource-3']);
     expect(before.generatedSuppressions).toEqual(['decoration:14', 'resource-3']);
-    const land = new TerrainStroke(wet.document, { kind: 'ground', biome: 'meadow' }); land.add(box(19, 8, 3, 8));
+    const land = new TerrainStroke(wet.document, { kind: 'ground', biome: 'meadow', surface: 'grass' }); land.add(box(19, 8, 3, 8));
     expect(clearWildGrowth(land.finish(), { before: wet.document, ...land.closed(), rows: [], grown }).document.generatedSuppressions).toContain('decoration-12');
   });
 

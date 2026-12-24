@@ -5,7 +5,7 @@
  */
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { mapToPaint, tilesToPaint, type MapToPaint, type SquareLayer, type SquareSpot, type TilesToPaint } from './square-painter.js';
-import type { WallTerrain } from './wall-pictures.js';
+import type { WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 export type PainterOrder =
   | { readonly kind: 'map'; readonly map: MapToPaint }

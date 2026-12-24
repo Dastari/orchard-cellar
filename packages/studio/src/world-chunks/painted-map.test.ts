@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SURVIVAL_BIOMES, type CellPart, type SurvivalBiome } from '@orchard/sim';
-import { groundSquareReader } from './ground-pictures.js';
+import { groundSquareReader } from '@orchard/engine/map-painting/ground-pictures';
 import { PaintedMap, type PainterOrder, type PainterReply, type PainterThread } from './painted-map.js';
 import { SquarePainter, type SquareSpot } from './square-painter.js';
-import type { WallTerrain } from './wall-pictures.js';
+import type { WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const SIZE = 96, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome);
 function island(): WallTerrain & { readonly cellParts: Map<number, readonly CellPart[]> } {

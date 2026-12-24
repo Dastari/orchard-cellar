@@ -4,8 +4,8 @@ import { cliffStampTiles } from '@orchard/engine/cinderwake-sea';
 import type { TerrainArray } from '@orchard/engine/terrain-array';
 import type { MapDocumentV3 } from '@orchard/sim';
 import { TERRAIN_PICTURE_SQUARE as SQUARE } from '@orchard/sim/terrain-pictures';
-import type { SquarePlace } from '../../world-chunks/ground-pictures.js';
-import { landSquares } from '../../world-chunks/land-tiles.js';
+import type { SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
+import { landSquares } from '@orchard/engine/map-painting/land-tiles';
 import { paintedParts, paintedSquares, type SquareNames } from '../../world-chunks/painted-parts.js';
 import type { SquareLayer, SquareSpot } from '../../world-chunks/square-painter.js';
 

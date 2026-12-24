@@ -3,7 +3,7 @@
  * island painted and the next one as tiles. A change must not carry the new look to an island of tiles: one hill there would be a painted patch in a meadow
  * of tiles. So the painted look only grows from ground that has it. Publishing paints by this rule, and the map editor shows by it.
  */
-import type { SquarePlace } from './ground-pictures.js';
+import type { SquarePlace } from '@orchard/engine/map-painting/ground-pictures';
 import type { SquareLayer, SquareSpot } from './square-painter.js';
 
 const LAYER_OF: Readonly<Record<string, SquareLayer>> = { ground: 'ground', land: 'ground', wall: 'wall', sea: 'sea' };

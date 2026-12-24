@@ -10,7 +10,7 @@ import { manifestCarriesAuthoredDocument } from '@orchard/sim/world-chunk-docume
 import { validateShadowPublication } from '../../../world/src/content/chunk-shadow-runtime.js';
 import type { LiveMapPublicationPhase } from './publication.js';
 import { materializeLiveMapPublication } from './publication-materialize.js';
-import { groundPicture, groundSquares } from './ground-pictures.js';
+import { groundPicture, groundSquares } from '@orchard/engine/map-painting/ground-pictures';
 import { mapPicturesIn } from './map-pictures.js';
 import { captureWorldChunkSnapshot, materializeWorldChunks } from './materialize.js';
 import { loadChunkMapHead } from './map-head.js';
