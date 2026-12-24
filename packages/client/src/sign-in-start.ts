@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { beginOidcLogin } from '@orchard/auth';
 import { openCamp, setLoadingScreenStage, takeCamp } from '@orchard/engine/loading-screen';
 import { clientErrorReporter } from './client-error-reporter.js';
@@ -15,7 +16,7 @@ export async function signInAtCamp({ trouble = false }: { readonly trouble?: boo
   const canvas = document.querySelector<HTMLCanvasElement>('#game');
   if (canvas === null) throw new Error('Missing game canvas');
   let gone = false;
-  document.title = 'Orchard & Cellar';
+  document.title = GAME_NAME;
   // the account server is asked before any picture is there, so that nobody waits twice
   const card = new SignInCard({
     canvas, version: `Version ${import.meta.env.VITE_CLIENT_VERSION}`, pressed: () => titleMusic.wake(),
@@ -29,7 +30,7 @@ export async function signInAtCamp({ trouble = false }: { readonly trouble?: boo
   offerCampSettings(stage);
   stage.show(back => card.screen(back));
   await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
-  canvas.setAttribute('aria-label', 'Orchard and Cellar account');
+  canvas.setAttribute('aria-label', `${GAME_NAME}, signing in`);
   titleMusic.wake();
   // what the characters need comes while the player is still writing
   void import('./camp-main.js').then(() => stage.wantSlots()).catch(() => undefined);

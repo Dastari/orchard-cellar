@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, cliffFamilyIndex, type SurvivalBiome, type TerrainTransition } from '@orchard/sim';
 import { terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { groundPicture, groundSquares } from './ground-pictures.js';
+import { groundPicture, groundSquares } from '@orchard/engine/map-painting/ground-pictures';
 import { fitMapPictures, mapPicturesIn, withMapPictures } from './map-pictures.js';
 import type { WorldChunkSnapshot } from './materialize.js';
-import { wallPainter, wallPicture, wallSquareReader, wallSquares, type WallSquare, type WallTerrain } from './wall-pictures.js';
+import { wallPainter, wallPicture, wallSquareReader, wallSquares, type WallSquare, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const SIZE = 96, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome), image = { hash: 'a'.repeat(64), byteLength: 9, width: 512, height: 512 };
 interface Pen { biome(x: number, y: number, name: SurvivalBiome): void; level(x: number, y: number, value: number): void; family(x: number, y: number, name: string): void; field(x: number, y: number): void }
@@ -53,11 +53,10 @@ describe('painted cliffs of a map', () => {
     expect(way!.equals(sheer!)).toBe(false);
   });
 
-  it('leaves cliffs and ground with a look of their own alone, and steps the painter does not have', () => {
-    expect(wallSquareReader(hill(({ family }) => { family(40, 40, 'volcanic'); }))(2, 2)).toBeNull();
+  it('leaves cliffs with a look of their own alone, and steps the painter does not have', () => {
+    expect(wallSquareReader(hill(({ family }) => { family(40, 40, 'volcanic_interior'); }))(2, 2)).toBeNull();
     // On flat ground the name of a cliff says nothing.
-    expect(wallSquareReader(hill(({ family }) => { family(40, 30, 'volcanic'); }))(2, 2)).not.toBeNull();
-    expect(wallSquareReader(hill(({ biome }) => { biome(52, 50, 'volcanic_ash'); }))(2, 2)).toBeNull();
+    expect(wallSquareReader(hill(({ family }) => { family(40, 30, 'volcanic_interior'); }))(2, 2)).not.toBeNull();
     expect(wallSquareReader(hill(undefined, [{ direction: 'left', lowerTileX: 35, upperTileX: 36, lowerTileY: 39, upperTileY: 39 }]))(2, 2)).toBeNull();
     expect(wallSquareReader(hill(undefined, [{ kind: 'ladder', lowerTileX: 38, upperTileX: 38 }]))(2, 2)).not.toBeNull();
   });

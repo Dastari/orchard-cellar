@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry } from '@orchard/sim';
-import type { PlayerContainerCell } from '@orchard/world-bindings/types';
+import type { PlaceableContainerCell, PlayerContainerCell } from '@orchard/world-bindings/types';
+import { FilledContainerCells } from '../net/filled-container-cells.js';
 import { KeyedStore } from '../net/keyed-store.js';
 import { PlayerContainerCells } from '../net/player-container-cells.js';
 import { TradeBenchFactsMemo, type TradeBenchSource } from './trade-bench-facts.js';
@@ -49,6 +50,17 @@ describe('what the player brings to the bench', () => {
     const facts = new TradeBenchFactsMemo().read({ ...source(), placeable: { kind: 'forge_hearth', definitionId: 'object:forge_hearth' }, near: new Set(['forge_hearth']), hotWork: row })!;
     expect(facts).toMatchObject({ station: 'anvil', title: 'Forge Hearth', hearth: true, trough: false });
     expect(facts.hot).toEqual({ fuelHeats: 3, piece: { recipeId: 'dirk', pumps: 1, brightTick: null, heats: 0, freeTick: 9n, done: { draw: 1, flatten: 0, bend: 0, punch: 0 } } });
+  });
+  it('brings what lies in the pouches within reach, and only that', () => {
+    const from = source(), filled = new FilledContainerCells(), inside = (number: bigint, index: number, quantity: number) => ({ id: `${number}:${index}`, placeableId: number, index, itemKind: 'arrow', quantity, durability: 0 }) as unknown as PlaceableContainerCell;
+    const pouch = (container: string, index: number, contents: bigint) => from.cells.set({ ...cell(container, index, 'quiver_basket', 1), contents });
+    pouch('equipment', 11, 7n); pouch('backpack', 4, 8n); pouch('backpack', 20, 9n);
+    for (const number of [7n, 8n, 9n]) filled.set(inside(number, 1, Number(number)));
+    const memo = new TradeBenchFactsMemo(), facts = memo.read({ ...from, filled })!;
+    expect(facts.carried.pouches!.map(({ id, slots }) => [id, slots])).toEqual([
+      ['pouch:equipment:11', [null, { itemKind: 'arrow', quantity: 7 }, null, null]], ['pouch:backpack:4', [null, { itemKind: 'arrow', quantity: 8 }, null, null]]]);
+    filled.set(inside(8n, 0, 1));
+    expect(memo.read({ ...from, filled })).not.toBe(facts);
   });
   it('is the same object until something changes', () => {
     const memo = new TradeBenchFactsMemo(), from = source(), first = memo.read(from);

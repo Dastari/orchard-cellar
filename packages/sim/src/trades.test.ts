@@ -50,6 +50,19 @@ describe('a trade bench', () => {
     expect(recipes.map(({ id }) => id)).toContain('arming_sword');
   });
 
+  it('counts and takes what lies in the pouches, after everything loose', () => {
+    const pouch = (id: string, ...slots: (ItemStack | null)[]) => ({ id, capacity: slots.length, slots });
+    const goods: CarriedContainers = { ...carried([{ itemKind: 'iron_bar', quantity: 1 }, { itemKind: 'stick', quantity: 1 }]),
+      pouches: [pouch('pouch:hotbar:3', null, { itemKind: 'iron_bar', quantity: 1 }), pouch('pouch:backpack:7', { itemKind: 'iron_bar', quantity: 5 }, { itemKind: 'leather', quantity: 1 })] };
+    expect(benchNeeds(sword, goods).find(({ itemKind }) => itemKind === 'iron_bar')).toMatchObject({ needed: 3, carried: 7 });
+    const made = makePiece(goods, sword, content);
+    if (!made.ok) throw new Error(made.code);
+    expect(made.containers.pouches!.map(({ id, slots }) => [id, slots])).toEqual([['pouch:hotbar:3', [null, null]], ['pouch:backpack:7', [{ itemKind: 'iron_bar', quantity: 4 }, null]]]);
+    expect(made.containers.backpack.slots.filter((stack) => stack !== null).map(({ itemKind }) => itemKind)).toEqual(['arming_sword']);
+    // Goods that are not touched stay the very same, and nothing is made without enough of everything.
+    expect(makePiece({ ...goods, pouches: goods.pouches!.slice(0, 1) }, sword, content)).toEqual({ ok: false, code: 'recipe_inputs_missing' });
+  });
+
   it('takes the goods from the bag before the hot bar and puts the piece there', () => {
     const made = makePiece(carried([{ itemKind: 'iron_bar', quantity: 1 }], [{ itemKind: 'iron_bar', quantity: 5 }, { itemKind: 'leather', quantity: 1 }, { itemKind: 'stick', quantity: 1 }]), sword, content);
     if (!made.ok) throw new Error(made.code);

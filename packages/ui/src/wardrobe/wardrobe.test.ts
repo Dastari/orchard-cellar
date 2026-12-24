@@ -2,7 +2,7 @@ import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
 import { drawArt } from '../art-density.js';
-import { type ActorMotion, actorPose, carriedInFront, composeFigure, figureAnchors, FigureCache, figureFace, figureLayers, type FigurePose, heldTip, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, sheetCell, sideShotPose,
+import { type ActorMotion, actorPose, carriedLook, carryClass, composeFigure, figureAnchors, FigureCache, figureFace, figureLayers, type FigurePose, heldTip, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, riderPose, sheetCell,
   figureCrop, figureReach, tintPalette, WardrobeArt, type FigurePart, type Wardrobe, type WardrobeLook, type WornSlot } from './index.js';
 import { localWardrobe, repositoryWardrobe } from './testing.js';
 
@@ -23,27 +23,48 @@ const sheetOf = (look: WardrobeLook, group: string, part: FigurePart, has: (shee
 describe('layer order', () => {
   const shielded = { ...armoured, worn: { ...armoured.worn, shield: { piece: 'shield_hearth_rare' } }, held: { design: 'sword_iron' } };
   it('puts the cloak behind and the sword in front of an actor who faces us or looks aside', () => {
-    for (const group of ['idle_down', 'walk_right', 'swing_sword_down']) expect(parts(shielded, group), group)
+    for (const group of ['idle_one_down', 'idle_one_right', 'swing_sword_down']) expect(parts(shielded, group), group)
       .toEqual(['cloak', 'base', 'legs', 'feet', 'hands', 'body', 'gloves', 'cloak front', 'beard', 'hair', 'head', 'shield', 'held']);
+    // At rest it hangs at the belt, and the shield is before it.
+    for (const group of ['idle_down', 'walk_right', 'jump_down']) expect(parts(shielded, group)!.slice(-3), group).toEqual(['head', 'held', 'shield']);
   });
   it('puts the held thing and the shield on the arm behind an actor who faces away, and the cloak over everything', () => {
-    expect(parts(shielded, 'walk_up')).toEqual(['held', 'shield', 'base', 'legs', 'feet', 'hands', 'body', 'gloves', 'cloak', 'cloak front', 'beard', 'hair', 'head']);
+    const rest = ['shield', 'base', 'legs', 'feet', 'hands', 'body', 'gloves', 'cloak', 'cloak front', 'beard', 'hair', 'head'];
+    expect(parts(shielded, 'idle_one_up')).toEqual(['held', ...rest]); expect(parts(shielded, 'walk_up')).toEqual([...rest, 'held']);
   });
   it('moves the shield to the back when both hands work', () => {
     const digging = { ...shielded, held: { design: 'pick_mattock' } };
     expect(parts(digging, 'swing_pickaxe_up')!.at(-1)).toBe('shield');
     expect(parts(digging, 'swing_pickaxe_down')!.slice(-2)).toEqual(['shield', 'held']);
   });
+  it('carries a long thing on the back with a strap: under the cloak from the front, over everything from the side and behind', () => {
+    const farmer = { ...shielded, held: { design: 'hoe_plate' } };
+    expect(parts(farmer, 'idle_down')!.slice(0, 2)).toEqual(['held', 'cloak']); expect(parts(farmer, 'idle_down')).toContain('strap');
+    for (const group of ['idle_right', 'walk_up', 'idle_reach_right', 'sitting_up']) expect(parts(farmer, group)!.at(-1), group).toBe('held');
+    expect(parts(farmer, 'walk_up')).not.toContain('strap'); expect(parts(farmer, 'idle_two_down')).not.toContain('strap');
+    expect(sheetOf({ ...farmer, held: { design: 'bow_iron' } }, 'idle_down', 'strap')).toBe('strap_bow');
+    // The long thing wins over the shield, and the shield over the quiver.
+    const all = { ...farmer, quiver: { piece: 'quiver_hunter' } }; expect(parts(all, 'mount', 4)!.slice(-2)).toEqual(['shield', 'held']); expect(parts(all, 'idle_up')!.slice(-2)).toEqual(['quiver', 'held']);
+  });
   it('hangs a quiver on the back, below everything from the front and above everything from behind', () => {
     const archer = { ...armoured, quiver: { piece: 'quiver_hunter' }, held: { design: 'bow_iron' } };
-    expect(parts(archer, 'ranged_weapon_down')!.slice(0, 2)).toEqual(['quiver', 'cloak']);
-    expect(parts(archer, 'ranged_weapon_down')).toContain('quiver front');
-    expect(parts(archer, 'ranged_weapon_up')!.slice(-1)).toEqual(['quiver']);
-    expect(parts(archer, 'ranged_weapon_right')!.slice(-2)).toEqual(['quiver', 'held']);
-    // One back: the shield takes it while both hands work, the quiver has it while the shield is on the arm.
+    expect(parts(archer, 'idle_bow_down')!.slice(0, 2)).toEqual(['quiver', 'cloak']);
+    expect(parts(archer, 'idle_bow_down')).toContain('quiver front');
+    expect(parts(archer, 'idle_bow_up')!.slice(-1)).toEqual(['quiver']);
+    expect(parts(archer, 'idle_bow_right')!.slice(-2)).toEqual(['quiver', 'held']);
+    // One back: the shield hides the quiver while both hands work, and is on the arm otherwise.
     const both = { ...archer, worn: { ...archer.worn, shield: { piece: 'shield_hearth_rare' } } };
-    expect(parts(both, 'ranged_weapon_up')!.filter(part => part === 'shield' || part === 'quiver')).toHaveLength(0);
+    expect(parts(both, 'idle_bow_up')!.filter(part => part === 'shield' || part === 'quiver')).toEqual(['shield']);
     expect(parts(both, 'idle_right')!.filter(part => part === 'shield' || part === 'quiver')).toEqual(['shield', 'quiver']);
+  });
+  it('puts a villager together from their own head and clothes, waits for all of them, and shows no player in their place', () => {
+    const smith: WardrobeLook = { skin: 'light', eyes: 'dark', hair: null, shirt: 'farmer_blue', pants: 'farmer_black', shoes: 'brown', worn: worn({ head: 'head_willow_smith', body: 'body_villager_blue' }), task: 'hammer' };
+    expect(parts(smith, 'idle_down')).toEqual(['base', 'pants', 'shoes', 'hands', 'body', 'head']);
+    expect(parts(smith, 'work_down')).toEqual(['base', 'pants', 'shoes', 'hands', 'body', 'head', 'held']); expect(parts(smith, 'work_up')![0]).toBe('held');
+    expect([sheetOf(smith, 'work_down', 'base'), sheetOf(smith, 'work_down', 'hands'), sheetOf(smith, 'work_down', 'held')]).toEqual(['base_task', 'hands_task', 'held_task_hammer']);
+    for (const sheet of ['worn_head_willow_smith', 'worn_body_villager_blue', 'held_task_hammer']) expect(parts(smith, 'work_down', 0, name => name !== sheet), sheet).toBeUndefined();
+    expect(parts({ ...smith, shoes: 'none' }, 'lying_right')).not.toContain('shoes');
+    expect(lookSheets(smith, wardrobe)).toEqual(expect.arrayContaining(['base', 'base_task', 'hands_task', 'held_task_hammer', 'worn_head_willow_smith']));
   });
   it('lets a skirt hang over the shoes and trousers go into them', () => {
     const order = (legs: string): readonly FigurePart[] => parts({ ...person, worn: worn({ legs, feet: 'feet_work_boots' }) }, 'idle_down')!.filter(part => part === 'legs' || part === 'feet');
@@ -95,7 +116,8 @@ describe('fallbacks', () => {
   });
   it('leaves out a held thing that has no drawing for the pose', () => {
     expect(parts({ ...person, held: { design: 'axe_felling' } }, 'swing_sword_down')).not.toContain('held');
-    expect(parts({ ...person, held: { design: 'axe_felling' } }, 'mount')).not.toContain('held');
+    expect(parts({ ...person, held: { design: 'axe_felling' } }, 'idle_bow_down')).not.toContain('held');
+    expect(parts({ ...person, held: { thing: 'a_thing_nobody_drew' } }, 'idle_small_down')).not.toContain('held');
   });
   it('keeps the starting clothes under Hearth armour, and shows bare ankles in sandals', () => {
     expect(parts({ ...person, worn: worn({ body: 'body_hearth_rare' }) }, 'idle_down')).toEqual(expect.arrayContaining(['shirt', 'body']));
@@ -124,7 +146,7 @@ describe('colours', () => {
   it('leaves no key colour in a finished picture', async () => {
     const look = { ...armoured, held: { design: 'torch_rag' } }, own = await localWardrobe();
     await Promise.all(lookSheets(look, wardrobe).map(sheet => own.request(sheet)));
-    const layers = figureLayers(look, 'hold_idle_right', 0, wardrobe, sheet => own.has(sheet))!, seen = new Set(composeFigure(layers, 'hold_idle_right', 0, 1, own.reader(1)));
+    const layers = figureLayers(look, 'idle_light_right', 0, wardrobe, sheet => own.has(sheet))!, seen = new Set(composeFigure(layers, 'idle_light_right', 0, 1, own.reader(1)));
     for (const key of [...Object.values(wardrobe.colours.keys)].flat()) expect(seen.has(pixelColour(key)), key).toBe(false);
   });
 });
@@ -171,8 +193,8 @@ describe('sheets', () => {
     expect(() => parseWardrobe({ schemaVersion: 2 })).toThrow('Invalid wardrobe index');
   });
   it('draws every body pose for every layer that is worn on the body', () => {
-    const poses = [...wardrobe.sheets.get('base')!.groups.keys()];
-    for (const [id, piece] of Object.entries(wardrobe.pieces)) for (const pose of poses) {
+    const poses = [...wardrobe.sheets.get('base')!.groups.keys()], tasks = [...wardrobe.sheets.get('hands_task')!.groups.keys()]; expect(tasks).toHaveLength(9);
+    for (const [id, piece] of Object.entries(wardrobe.pieces)) for (const pose of piece.people ? poses.filter(group => /^(idle|walk|sitting|lying)_(down|right|up)$/.test(group)).concat(tasks) : poses) {
       if (piece.slot === 'shield' && pose.startsWith('lying')) continue;
       expect(sheetCell(wardrobe.sheets.get(piece.sheet)!, pose, 0), `${id} ${pose}`).toBeDefined();
     }
@@ -180,68 +202,143 @@ describe('sheets', () => {
 });
 
 describe('poses', () => {
-  it('lets a blade hang at the side and holds everything else in front', () => {
-    const with_ = (design: string): WardrobeLook => ({ ...person, held: { design } });
-    expect(carriedInFront(with_('sword_iron'), wardrobe)).toBe(false); expect(carriedInFront(with_('axe_felling'), wardrobe)).toBe(true); expect(carriedInFront(person, wardrobe)).toBe(false);
-    expect(actorPose(with_('sword_iron'), { facing: 'left', moving: true, frame: 7 }, wardrobe)).toEqual({ group: 'walk_right', index: 1 });
-    expect(actorPose(with_('torch_rag'), { facing: 'up', moving: true, frame: 7 }, wardrobe)).toEqual({ group: 'hold_walk_up', index: 2 });
-    expect(actorPose(with_('torch_rag'), { facing: 'up', moving: false, frame: 0, flame: 9 }, wardrobe)).toEqual({ group: 'hold_idle_up', index: 3 });
-  });
-  it('holds a bow in the front hand when seen from the side, with no arm stretched out behind', async () => {
-    const at = (design: string, motion: Partial<ActorMotion>) => actorPose({ ...person, held: { design } }, { facing: 'left', moving: false, frame: 0, ...motion }, wardrobe);
-    for (const design of Object.keys(wardrobe.held).filter(id => /bow|sling/.test(id))) {
-      expect(at(design, {}), design).toEqual({ group: 'ranged_weapon_right', index: 5 });
-      expect(at(design, { moving: true, frame: 8 }), design).toEqual({ group: 'ranged_weapon_right', index: 5, stride: { group: 'walk_right', index: 2, bob: 0, from: 28 } });
-      expect(at(design, { facing: 'down' }).group, design).toBe('hold_idle_down');
+  const FACES = ['down', 'right', 'up'] as const, holding = (design: string): WardrobeLook => ({ ...person, held: { design } });
+  const pose = (look: WardrobeLook, motion: Partial<ActorMotion> = {}): FigurePose => actorPose(look, { facing: 'right', moving: false, frame: 0, ...motion }, wardrobe);
+  it('gives every design a place at rest and a hold, with a drawing for each pose', () => {
+    for (const [id, design] of Object.entries(wardrobe.held)) {
+      const look = holding(id), carry = carryClass(look, wardrobe)!; expect(carry, id).toBeDefined();
+      const drawn = (motion: Partial<ActorMotion>): void => { const { group, index } = pose(look, motion); expect(sheetCell(wardrobe.sheets.get(design.sheet)!, group, index), `${id} ${group}:${index}`).toBeDefined(); };
+      for (const facing of ['down', 'right', 'up', 'left', 'upRight', 'downLeft'] as const) for (const hold of ['rest', 'reach', 'ready'] as const) for (const moving of [false, true]) {
+        drawn({ facing, hold, moving, frame: 4 }); drawn({ facing, hold, moving, frame: 4, low: true }); drawn({ facing, hold, action: { kind: 'jump', frame: 3 } });
+        if (carry.ready === 'bow') for (const frame of [0, 1, 2, 3, 4, 5]) for (const drawing of [false, true]) drawn({ facing, hold, moving, action: { kind: 'ranged_weapon', frame, drawing } });
+      }
+      for (const face of FACES) expect(figureLayers(look, `sitting_${face}`, 0, wardrobe, all)!.some(layer => layer.part === 'held'), id).toBe(true);
     }
-    expect(at('torch_rag', {}).group).toBe('hold_idle_right');
-    const look = { ...person, held: { design: 'bow_wooden' } }; await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
-    const body = (pose: FigurePose): Uint32Array => composeFigure(figureLayers(look, pose.group, pose.index, wardrobe, sheet => art.has(sheet))!.filter(layer => layer.part !== 'held' && layer.part !== 'hair'), pose.group, pose.index, 1, art.reader(1), pose);
-    // How far the body reaches behind and before the foot at the height of the arms.
-    const reach = (pose: FigurePose, lift = 0): readonly [number, number] => { const image = body(pose), columns = Array.from({ length: 64 }, (_, x) => x).filter(x => [32, 33, 34, 35].some(y => image[(y + lift) * 64 + x] !== 0)); return [32 - columns[0]!, columns.at(-1)! - 32]; };
-    const top = (image: Uint32Array): number => Math.floor(image.findIndex(colour => colour !== 0) / 64);
-    expect(reach({ group: 'hold_idle_right', index: 0 })[0]).toBeGreaterThan(6);
-    for (const pose of [at('bow_wooden', {}), ...[0, 1, 2, 3, 4, 5].map(frame => at('bow_wooden', { moving: true, frame }))]) { const [behind, ahead] = reach(pose, pose.stride?.bob); expect(ahead).toBeGreaterThan(behind); expect(behind).toBeLessThan(6); }
-    // Walking, the head is where the ordinary walk has it, so no waistband shows above the shirt.
-    for (const frame of [0, 1, 2, 3, 4, 5]) expect(top(body(at('bow_wooden', { moving: true, frame })))).toBe(top(body({ group: 'walk_right', index: frame })));
+  });
+  it('leaves both arms down while a thing is not used, and moves as everybody does', () => {
+    for (const design of ['hoe_plate', 'sword_iron', 'bow_wooden', 'wand_twig']) {
+      expect(pose(holding(design), { facing: 'left', moving: true, frame: 7 })).toEqual({ group: 'walk_right', index: 1 });
+      expect(pose(holding(design), { action: { kind: 'jump', frame: 2 } })).toEqual({ group: 'jump_right', index: 2 });
+    }
+    expect(pose(holding('hoe_plate'), { hold: 'reach' }).group).toBe('idle_reach_right'); expect(pose(holding('sword_iron'), { hold: 'reach' }).group).toBe('idle_right');
+    expect(pose(holding('hoe_plate'), { hold: 'ready', moving: true, frame: 8 })).toEqual({ group: 'idle_two_right', index: 0, stride: { group: 'walk_right', index: 2, bob: 0 } });
+  });
+  it('keeps lights, small and big things in the hands at all times', () => {
+    expect(pose(holding('torch_rag'), { facing: 'up', moving: true, frame: 7, flame: 9 })).toEqual({ group: 'idle_light_up', index: 3, stride: { group: 'walk_up', index: 1, bob: -1 } });
+    const known = { ...wardrobe, things: { seeds: 'small', barrel: 'big' } } as Wardrobe, at = (thing: string) => actorPose({ ...person, held: { thing } }, { facing: 'down', moving: false, frame: 3 }, known).group;
+    expect([at('seeds'), at('barrel'), at('unheard_of')]).toEqual(['idle_small_down', 'idle_carry_down', 'idle_down']);
+    const both = { ...person, held: { thing: 'barrel' }, worn: worn({ shield: 'shield_hearth_rare' }) };
+    expect(figureLayers(both, 'idle_carry_up', 0, known, all)!.map(layer => layer.part)).toMatchObject({ 0: 'held' }); expect(figureLayers(both, 'idle_carry_up', 0, known, all)!.at(-1)!.part).toBe('shield');
+  });
+  it('holds nothing out behind the body when it is seen from the side', () => {
+    const groups = Object.entries(wardrobe.hands).filter(([group]) => group.endsWith('_right') && !group.includes('reach')); expect(groups.length).toBeGreaterThan(7);
+    for (const [group, frames] of groups) for (const [x] of frames) expect(x, group).toBeGreaterThan(32);
+  });
+  it('takes a tool off the back, strikes, and holds it ready', () => {
+    const at = (hold: ActorMotion['hold'], frame: number) => pose(holding('hoe_plate'), { hold: hold!, action: { kind: 'swing_hoe', frame } });
+    expect([at('reach', 0), at('ready', 1), at('ready', 3), at('ready', 4)].map(({ group, index }) => [group, index])).toEqual([['idle_reach_right', 0], ['swing_hoe_right', 1], ['swing_hoe_right', 3], ['idle_two_right', 0]]);
+    expect(pose(holding('sword_iron'), { hold: 'reach', action: { kind: 'swing_sword', frame: 0 } }).group).toBe('swing_sword_right');
+  });
+  it('aims a bow in eight directions, draws it, looses and lowers it', () => {
+    const at = (motion: Partial<ActorMotion>): FigurePose => pose(holding('bow_wooden'), { hold: 'ready', ...motion });
+    expect((['up', 'upRight', 'right', 'downRight', 'down', 'downLeft', 'left', 'upLeft'] as const).map(facing => at({ facing }).group))
+      .toEqual(['idle_bow_up', 'idle_bow_high_right', 'idle_bow_right', 'idle_bow_low_right', 'idle_bow_down', 'idle_bow_low_right', 'idle_bow_right', 'idle_bow_high_right']);
+    const step = (frame: number, drawing: boolean, design = 'bow_wooden'): FigurePose => pose(holding(design), { hold: 'ready', action: { kind: 'ranged_weapon', frame, drawing } });
+    expect([0, 1, 2, 9].map(frame => step(frame, true).index)).toEqual([1, 2, 3, 3]); expect([4, 5].map(frame => step(frame, false).index)).toEqual([4, 5]);
+    // A sling has no string: it is gathered and thrown.
+    expect([step(1, true, 'sling'), step(4, false, 'sling')].map(({ group, index }) => [group, index])).toEqual([['idle_cast_right', 0], ['idle_cast_right', 1]]);
+  });
+  it('gathers a staff, thrusts it, and lifts it on standing legs, with the spell at its head', async () => {
+    const look = holding('staff_root'); await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
+    const at = (gesture: 'thrust' | 'call', released: boolean, moving = false) => pose(look, { moving, frame: 2, cast: { gesture, released } });
+    expect([at('thrust', false), at('thrust', true), at('call', false)].map(({ group, index }) => [group, index])).toEqual([['idle_cast_right', 0], ['idle_cast_right', 1], ['idle_cast_right', 2]]);
+    expect(at('call', true, true).stride).toEqual({ group: 'walk_right', index: 2, bob: 0 });
+    const tips = [at('thrust', false), at('thrust', true), at('call', false)].map(shown => {
+      const layers = figureLayers(look, shown.group, shown.index, wardrobe, sheet => art.has(sheet))!; expect(layers.some(layer => layer.part === 'held')).toBe(true);
+      return figureAnchors(shown, false, wardrobe.hands, heldTip(layers, shown.group, shown.index, art.reader(1))).tip!; });
+    // It points further ahead when the spell goes, and high up for a call.
+    expect(tips[1]!.x).toBeGreaterThan(tips[0]!.x + 2); expect(tips[2]!.y).toBeLessThan(tips[1]!.y); for (const tip of tips) { expect(tip.y).toBeLessThan(30); expect(tip.x).toBeGreaterThan(32); }
+  });
+  it('sets the arms on walking, jumping and riding legs, with the head where these have it', async () => {
+    const look = holding('bow_wooden'); await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
+    const body = (shown: FigurePose): Uint32Array => composeFigure(figureLayers(look, shown.group, shown.index, wardrobe, sheet => art.has(sheet))!.filter(({ part }) => part !== 'held' && part !== 'strap'), shown.group, shown.index, 1, art.reader(1), shown);
+    const top = (image: Uint32Array): number => Math.floor(image.findIndex(colour => colour !== 0) / 64), feet = (image: Uint32Array): string => image.slice(44 * 64, 47 * 64).join();
     for (const frame of [0, 1, 2, 3, 4, 5]) {
-      const pose = sideShotPose(look, 'jump', frame, wardrobe)!, [behind, ahead] = reach(pose, pose.stride!.bob); expect(ahead).toBeGreaterThan(behind);
-      // The head is where the jump has it.
-      expect(top(body(pose))).toBe(top(body({ group: 'jump_right', index: frame })));
+      const walk = body(pose(look, { hold: 'ready', moving: true, frame })), plain = body({ group: 'walk_right', index: frame }); expect(top(walk)).toBe(top(plain)); expect(feet(walk)).toBe(feet(plain));
+      expect(top(body(pose(look, { hold: 'ready', action: { kind: 'jump', frame } })))).toBe(top(body({ group: 'jump_right', index: frame })));
     }
-    expect(sideShotPose({ ...person, held: { design: 'sword_iron' } }, 'jump', 0, wardrobe)).toBeUndefined();
+    for (const [facing, index] of [['down', 0], ['right', 2], ['up', 4], ['right', 14]] as const) {
+      expect(riderPose(look, { facing, hold: 'rest' }, index, wardrobe)).toEqual({ group: 'mount', index });
+      expect(riderPose(holding('hoe_plate'), { facing, hold: 'ready' }, index, wardrobe)).toEqual({ group: 'mount', index });
+      const shooting = riderPose(look, { facing, action: { kind: 'ranged_weapon', frame: 2, drawing: true } }, index, wardrobe); expect(shooting).toMatchObject({ group: `idle_bow_${facing}`, index: 3, stride: { group: 'mount', index } });
+      expect(top(body(riderPose(look, { facing, hold: 'ready' }, index, wardrobe)))).toBe(top(body({ group: 'mount', index })));
+    }
   });
-  it('draws a staff back, thrusts it, and lifts it on standing legs, with the spell at its head', async () => {
-    const look: WardrobeLook = { ...person, held: { design: 'staff_root', lit: true } }; await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
-    const at = (gesture: 'thrust' | 'call', released: boolean, moving = false) => actorPose(look, { facing: 'left', moving, frame: 2, cast: { gesture, released } }, wardrobe);
-    expect([at('thrust', false), at('thrust', true)].map(({ group, index }) => [group, index])).toEqual([['swing_sword_right', 3], ['swing_sword_right', 0]]);
-    expect(at('call', false)).toEqual({ group: 'jump_right', index: 2, focus: true, stride: { group: 'idle_right', index: 0, bob: 6 } });
-    expect(at('call', true, true).stride).toEqual({ group: 'walk_right', index: 2, bob: 7 });
-    const tips = [at('thrust', false), at('thrust', true), at('call', false), at('call', true)].map(pose => {
-      const layers = figureLayers(look, pose.group, pose.index, wardrobe, sheet => art.has(sheet))!; expect(layers.some(layer => layer.part === 'held')).toBe(true);
-      return figureAnchors(pose, false, heldTip(layers, pose.group, pose.index, art.reader(1))).tip!; });
-    // Behind them, then well in front of them; the call stands still and its staff points up.
-    expect(tips[1]!.x - tips[0]!.x).toBeGreaterThan(8); expect(Math.abs(tips[3]!.x - tips[2]!.x)).toBeLessThan(4); for (const tip of tips) expect(tip.y).toBeLessThan(34);
+  it('climbs with both hands, whatever is held, and shows no far side of a hill', () => {
+    const climb = (design: string, facing: ActorMotion['facing']) => pose(holding(design), { facing, moving: true, frame: 8, hold: 'ready', climbing: true });
+    expect((['up', 'left', 'upRight'] as const).map(facing => climb('torch_rag', facing))).toEqual(['climb_up', 'climb_right', 'climb_right'].map(group => ({ group, index: 2 })));
+    expect(climb('hoe_plate', 'down').group).toBe('idle_two_down');
+    const worn_ = (design: string) => figureLayers({ ...holding(design), worn: worn({ shield: 'shield_hearth_rare' }) }, 'climb_up', 0, wardrobe, all)!.map(layer => layer.part);
+    // The shield goes on the back, a lantern to the belt, a tool stays where it was, and a torch is put away.
+    expect(worn_('hoe_plate').slice(-2)).toEqual(['shield', 'held']); expect(worn_('lantern_barn').slice(-2)).toEqual(['shield', 'held']); expect(worn_('torch_rag')).not.toContain('held');
   });
-  it('keeps walking under a drawn bow, and cuts a boatman at the waist', async () => {
-    const look = { ...person, held: { design: 'bow_wooden' } }; await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
-    const layers = figureLayers(look, 'ranged_weapon_right', 1, wardrobe, sheet => art.has(sheet))!, read = art.reader(1);
-    const pose = actorPose(look, { facing: 'right', moving: true, frame: 1, action: { kind: 'ranged_weapon', frame: 1 } }, wardrobe);
-    expect(pose.stride).toEqual({ group: 'walk_right', index: 1, bob: -1, from: 27 });
-    const still = composeFigure(layers, pose.group, pose.index, 1, read), walking = composeFigure(layers, pose.group, pose.index, 1, read, pose);
-    const rows = (image: Uint32Array, from: number, to: number): string => image.slice(from * 64, to * 64).join();
-    expect(rows(walking, 37, 41)).not.toBe(rows(still, 37, 41));
-    const seated = figureLayers({ ...person, hair: null, beard: null }, 'mount', 0, wardrobe, sheet => art.has(sheet))!, cut = composeFigure(seated, 'mount', 0, 1, read, { waist: 18 });
+  it('walks and stands low, with the arms on low legs, and works upright', async () => {
+    const low = (design: string, motion: Partial<ActorMotion> = {}) => pose(holding(design), { low: true, ...motion });
+    expect(low('sword_iron', { moving: true, frame: 7 })).toEqual({ group: 'sneak_right', index: 1 }); expect(low('sword_iron')).toEqual({ group: 'crouch_right', index: 0 });
+    expect(low('hoe_plate', { hold: 'ready', action: { kind: 'swing_hoe', frame: 2 } })).toEqual({ group: 'swing_hoe_right', index: 2 });
+    expect(low('hoe_plate', { action: { kind: 'jump', frame: 2 } })).toEqual({ group: 'jump_right', index: 2 });
+    expect(riderPose(holding('bow_wooden'), { facing: 'right', hold: 'ready', low: true, climbing: true } as ActorMotion, 2, wardrobe)).toMatchObject({ group: 'idle_bow_right', stride: { group: 'mount' } });
+    expect(figureLayers({ ...holding('hoe_plate'), worn: worn({ shield: 'shield_hearth_rare' }) }, 'sneak_up', 0, wardrobe, all)![0]!.part).toBe('shield');
+    const look = holding('lantern_barn'); await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
+    const top = (shown: FigurePose): number => Math.floor(composeFigure(figureLayers(look, shown.group, shown.index, wardrobe, sheet => art.has(sheet))!.filter(({ part }) => part !== 'held'), shown.group, shown.index, 1, art.reader(1), shown).findIndex(colour => colour !== 0) / 64);
+    for (const facing of FACES) for (const moving of [false, true]) for (const frame of [0, 1, 2, 3, 4, 5]) {
+      const lit = low('lantern_barn', { facing, moving, frame }), { stride } = lit; expect(lit.group).toBe(`low_light_${facing}`);
+      expect(top(lit), `${stride!.group}:${frame}`).toBe(top({ group: stride!.group, index: frame })); expect(top(lit)).toBeGreaterThan(top({ group: `idle_${facing}`, index: 0 }));
+    }
+  });
+  it('lets nothing drag on the ground, standing or low', async () => {
+    // A lantern hangs from the hand, one row lower than the soles, upright as well as low.
+    const sole = 40, designs = ['hoe_plate', 'sword_iron', 'bow_long', 'staff_root', 'lantern_barn'];
+    for (const design of designs) {
+      const look = holding(design); await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
+      for (const facing of FACES) for (const low of [false, true]) for (const moving of [false, true]) {
+        const shown = pose(look, { facing, low, moving }), thing = figureLayers(look, shown.group, shown.index, wardrobe, sheet => art.has(sheet))!.filter(({ part }) => part === 'held');
+        const image = composeFigure(thing, shown.group, shown.index, 1, art.reader(1), shown); expect(thing).toHaveLength(1);
+        expect(image.findLastIndex(colour => colour !== 0) / 64, `${design} ${shown.group}`).toBeLessThan(sole + (design === 'lantern_barn' ? 2 : 1));
+      }
+    }
+  });
+  it('keeps hands and things off the ground in the low walk, whatever is in use, in every direction and frame', async () => {
+    await art.request('hands'); const casts = [null, { gesture: 'call', released: false }, { gesture: 'thrust', released: false }, { gesture: 'thrust', released: true }] as const, lowest = (sheet: string, part: 'held' | 'hands', shown: FigurePose): number => Math.floor(composeFigure([{ part, sheet, tint: '' }], shown.group, shown.index, 1, art.reader(1), shown).findLastIndex(colour => colour !== 0) / 64);
+    // The hands are the same for every design, so each pose of them is measured once.
+    const hands = new Set<string>();
+    for (const [design, { sheet, carry }] of Object.entries(wardrobe.held)) {
+      const look = holding(design), hangs = wardrobe.carries[carry]!.rest === 'hand', bow = wardrobe.carries[carry]!.ready === 'bow', seen = new Set<string>(); await art.request(sheet);
+      const actions = bow ? [null, ...[0, 1, 2].map(frame => ({ kind: 'ranged_weapon', frame, drawing: true })), ...[4, 5].map(frame => ({ kind: 'ranged_weapon', frame }))] : [null];
+      for (const facing of bow ? [...FACES, 'upRight', 'downRight'] as const : FACES) for (const hold of ['reach', 'ready'] as const) for (const moving of [false, true]) for (const frame of [0, 1, 2]) for (const action of hold === 'ready' ? actions : [null]) for (const cast of hold === 'ready' && !action ? casts : [null]) {
+        const shown = pose(look, { facing, moving, frame, action, hold, low: true, cast }), id = `${design} ${shown.group}:${shown.index} ${shown.stride?.bob}`; if (seen.has(id)) continue; seen.add(id);
+        const thing = lowest(sheet, 'held', shown); if (!cast) expect(thing, id).toBeGreaterThan(0); expect(thing, id).toBeLessThanOrEqual(hangs ? 41 : 40); const arms = id.slice(design.length); if (!hands.has(arms)) { hands.add(arms); expect(lowest('hands', 'hands', shown), id).toBeLessThanOrEqual(40); }
+      }
+    }
+  });
+  it('cuts a boatman at the waist', async () => {
+    await Promise.all(lookSheets(person, wardrobe).map(sheet => art.request(sheet)));
+    const seated = figureLayers({ ...person, hair: null, beard: null }, 'mount', 0, wardrobe, sheet => art.has(sheet))!, cut = composeFigure(seated, 'mount', 0, 1, art.reader(1), { waist: 18 });
     // A boatman's hands reach one row lower at 2x than at 1x.
     await Promise.all(seated.map(layer => art.request(layer.sheet, 2)));
     expect(composeFigure(seated, 'mount', 0, 2, art.reader(2), { waist: 18 }).slice(52 * 128).every(colour => colour === 0)).toBe(true);
     expect(cut.slice(26 * 64).every(colour => colour === 0)).toBe(true); expect(cut.some(colour => colour !== 0)).toBe(true);
   });
+  it('makes a look of whatever is selected', () => {
+    expect(carriedLook('empty')).toBeUndefined(); expect(carriedLook('sword', false)).toEqual({ design: 'sword_iron', lit: false });
+    expect(carriedLook('turnip')).toEqual({ thing: 'turnip' }); expect(carriedLook('turnip')).toBe(carriedLook('turnip'));
+  });
 });
 
 describe('bounded caches', () => {
   it('forgets the oldest sheets and palettes, and fetches them again when they are needed', async () => {
-    const budget = 400_000, own = await localWardrobe(budget), names = [...wardrobe.sheets.keys()].slice(0, 30);
+    // Room for the largest sheet, but not for thirty.
+    const budget = 600_000, own = await localWardrobe(budget), names = [...wardrobe.sheets.keys()].slice(0, 30);
     for (const name of names) { await own.request(name); expect(own.has(name)).toBe(true); expect(own.bytes).toBeLessThanOrEqual(budget); }
     expect(own.has(names[0]!)).toBe(false); await own.request(names[0]!); expect(own.has(names[0]!)).toBe(true);
     const read = own.reader(1); for (let index = 0; index < 700; index += 1) read.tinted(names[0]!, `hair:${index}`);

@@ -5,14 +5,16 @@ import {
   tileTargetIsBlocked,
   tileTargetWithinFixedReach,
   type CollisionMap,
+  type ContentRegistry,
   type ItemStack,
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import {
-  footprint, groundAt, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type MachineCatalogue, type Tile, type WorkshopRole,
+  cliffFall, feet, footprint, groundAt, landHeights, landLevel, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type LandHeights, type MachineCatalogue, type Tile, type WorkshopRole,
 } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
+import { CAR_CARRIER, lookInside } from '@orchard/ui/game';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, type OverworldArt } from '@orchard/engine/overworld-art';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { accountHexOf } from './camp-session.js';
@@ -22,8 +24,9 @@ import {
   enterpriseMachineStaffSummary,
   type EnterpriseNetwork,
 } from './enterprise.js';
+import type { DrawRider } from './rail-render.js';
 import { RailwayClient, type RailProjection } from './railway.js';
-import { besideCar, freightSubject } from './railway-freight.js';
+import { besideCar, freightSubject, hasFreePlace } from './railway-freight.js';
 import { WorkshopLabels } from './workshop-labels.js';
 import { WorkshopSource } from './workshop-source.js';
 import { Workshop, refusal, type WorkshopSnapshot } from './workshop.js';
@@ -57,8 +60,8 @@ export function workshopWire(action: Command | BeltRun, revision: number) {
     });
   }
   if (action.op === 'place') {
-    const { kind, direction, tileX, tileY } = action.plan;
-    return JSON.stringify({ revision, op: action.op, kind, direction, tileX, tileY });
+    const { kind, direction, tileX, tileY, end } = action.plan;
+    return JSON.stringify({ revision, op: action.op, kind, direction, tileX, tileY, ...(end ? { endX: end[0], endY: end[1] } : {}) });
   }
   if ('stack' in action)
     return JSON.stringify({
@@ -106,7 +109,7 @@ const tileOf = (spaceId: number, at: { readonly x: number; readonly y: number })
   ({ spaceId, tileX: Math.floor(at.x / TILE_SIZE_FIXED), tileY: Math.floor(at.y / TILE_SIZE_FIXED) });
 
 /** `free` is how many CSS pixels a menu leaves free under itself on a desktop, for what the game shows there. */
-export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, free?: () => number) {
+export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, free?: () => number, sortBag?: () => void, clock?: () => boolean) {
   const host = document.createElement('div');
   // The menus stand on a canvas, so whoever listens hears here what went wrong.
   const feedback = document.createElement('div');
@@ -128,6 +131,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     loading = false;
   let current: WorkshopSnapshot | undefined;
   let camera: WorkshopCamera | undefined;
+  /** The hills of the land here, worked out once for each ground. */
+  let hills: { readonly ground: CollisionMap; readonly heights: LandHeights | null } | undefined;
   let railJson = '',
     signature = '';
   const source = new WorkshopSource();
@@ -157,7 +162,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       say(e instanceof Error ? refusal(e.message) : 'Workshop request rejected.'));
   };
   const control = new Workshop(() => current!, (cmd, revision) => void send(cmd, revision));
-  const machineWindow = new MachineWindowHost(host);
+  const machineWindow = new MachineWindowHost(host, sortBag);
   let bag: () => readonly (ItemStack | null)[] = () => [];
   let carried: (kind: string) => number = () => 0;
   let carArt: LoadedAsset | undefined;
@@ -173,6 +178,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     return openWindow(workshopSubject(control, {
       send: (cmd) => send(cmd, control.read().works.revision),
       art: () => art,
+      ...(clock ? { clock } : {}),
       staff: () => (control.machine && enterprise.available
         ? enterpriseMachineStaffSummary(enterprise.snapshot, control.machine, current?.site.machines) : null),
       openStaff: (staffed) => {
@@ -190,15 +196,18 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       car: () => rail.freightCar(train, index),
       around: () => camera && catalogueNow ? {
         machines: current?.works.machines ?? [], catalogue: catalogueNow, ports: role === 'owner' && !!current,
-        player: tileOf(camera.spaceId, standing), bag: bag(),
+        player: tileOf(camera.spaceId, standing), bag: bag(), ...(hills?.heights ? { level: hills.heights.level } : {}),
         look: (animation) => carArt && { asset: carArt, animation },
+        inside: (chest) => registryNow && lookInside(registryNow, chest, filledNow, CAR_CARRIER),
       } : null,
       revision: () => current?.works.revision ?? 0,
       send: (action) => { note.textContent = ''; void rail.issue(action).then((wrong) => { if (wrong) say(wrong); }); },
+      close: () => machineWindow.close(), refresh: () => machineWindow.refresh(),
       say,
     }));
   }
   let catalogueNow: MachineCatalogue | undefined;
+  let registryNow: ContentRegistry | null = null, filledNow: OverworldView['filledCells'];
   let beltPointer: number | null = null;
   function cancel(pointerId = beltPointer) {
     if (beltPointer === null || pointerId !== beltPointer) return;
@@ -210,7 +219,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   const workshopDock: DockSubject = {
     id: 'workshop',
     read: () => workshopMenu(control, {
-      title: menuTitle(), art, message: feedback.textContent ?? '',
+      title: menuTitle(), art, cliffs: !!hills?.heights, touch: globalThis.matchMedia?.('(pointer: coarse)').matches === true, message: feedback.textContent ?? '',
       staff: enterprise.available ? enterprise.triggerLabel : undefined,
     }),
     act(id) {
@@ -220,7 +229,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       else control.choose(id.startsWith(WORKSHOP_MENU.part) ? id.slice(WORKSHOP_MENU.part.length) : null);
       syncMenus();
     },
-    close: closeMenu,
+    close: putMenuAway,
   };
   const railwayDock: DockSubject = {
     id: 'railway',
@@ -245,6 +254,12 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   function closeMenu() {
     menuOpen = false;
     control.choose(null);
+    syncMenus();
+  }
+  /** Closed by whoever builds, who may open it again further on and go on. */
+  function putMenuAway() {
+    menuOpen = false;
+    control.putAway();
     syncMenus();
   }
   function openStaff() {
@@ -328,6 +343,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     const open = topmost();
     if (open === machineWindow) machineWindow.back();
     else if (open === enterprise) enterprise.closeModal();
+    else if (open === control && control.takeBack()) syncMenus();
     else if (open === control) closeMenu();
     else if (open === rail) rail.closePanel();
     return open !== null;
@@ -384,8 +400,11 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       actor = id;
     }
     camera = cam;
+    if (hills?.ground !== ground) hills = { ground, heights: landHeights(ground) };
+    rail.heights = hills.heights;
     standing = { x: player.x, y: player.y };
     catalogueNow = machineCatalogue(snapshot.content.registry);
+    registryNow = snapshot.content.registry; filledNow = snapshot.filledCells;
     bag = () => snapshot.playerCells.carried().filter(({ container }) => container !== 'equipment' && container !== 'crafting')
       .map(({ itemKind, quantity }) => (quantity > 0 ? { itemKind, quantity } : null));
     carried = (kind) => {
@@ -442,6 +461,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     const next: RailWorld = {
       loaded: inside,
       clear: clearTile,
+      level: (p) => landLevel(ground, p),
       travel: (_, p) => inside(p),
       canStand: (_, p) => clearTile(p),
       canBoard: () => true,
@@ -488,6 +508,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       current.site.reachable = (p) =>
         canBuild && tileTargetWithinFixedReach(player.x, player.y, p, 4 * TILE_SIZE_FIXED);
       current.site.terrain = (p) => (tracks.has(key(p)) ? 'blocked' : groundAt(ground, () => (mine ? null : water), p));
+      current.site.fall = (p, side) => cliffFall(ground, p, side);
       current.available = carried;
       current.bag = bag;
       openArt(current.site.machines);
@@ -530,7 +551,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     } else enterprise.clear();
     const stamp = [
       current?.works.revision, current?.works.tick, workshop?.automated, railway?.revision, player.x, player.y,
-      snapshot.playerCells.revision, enterprise.available, enterprise.snapshot?.state.revision ?? -1,
+      snapshot.playerCells.revision, snapshot.filledCells?.revision, enterprise.available, enterprise.snapshot?.state.revision ?? -1,
     ].join('/');
     if (hidden || rail.riding(id)) machineWindow.close();
     // The menu builds. A machine has its own window.
@@ -553,28 +574,36 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     control.select(tile);
     return openMachine();
   }
-  /** Everything E can open here. The world picks the nearest, also among what is not of the workshop. */
-  function interactions(): IndustryInteraction[] {
+  /** `inArms` is the chest or barrel somebody carries, which E puts into a car. Everything E can open here. The world picks the nearest, also among what is not of the workshop. */
+  function interactions(inArms: string | null = null): IndustryInteraction[] {
     if (!scope || !camera || host.hidden || rail.riding(actor)) return [];
     const from = { x: standing.x / TILE_SIZE_FIXED, y: standing.y / TILE_SIZE_FIXED }, found: IndustryInteraction[] = [];
-    const add = (stableId: string, tile: Tile, reachFixed: number, name: string, activate: () => void) => found.push({
+    const add = (stableId: string, tile: Tile, reachFixed: number, does: string, activate: () => void) => found.push({
       kind: 'workshop', stableId, x: (tile.tileX + 0.5) * TILE_SIZE_FIXED, y: (tile.tileY + 0.5) * TILE_SIZE_FIXED, reachFixed,
-      last: reachFixed === BELT_REACH_FIXED, prompt: `[E] Open ${name}`, activate,
+      last: reachFixed === BELT_REACH_FIXED, prompt: `[E] ${does}`, activate,
     });
     for (const m of current?.works.machines ?? []) {
       // No machine is wider than its reach, so most of them need no closer look.
-      if (tilesAway(m, from) > 2 * MACHINE_REACH_TILES) continue;
+      if (feet(m).every((foot) => tilesAway(foot, from) > 2 * MACHINE_REACH_TILES)) continue;
       const { machines: catalogue } = current!.site;
       const reach = machineBounds(m, catalogue) === null ? BELT_REACH_FIXED : CHEST_INTERACTION_REACH_FIXED;
       const tile = nearestInReach(footprint(m, catalogue), (t) => tilesAway(t, from));
-      if (tile) add(`machine:${m.id}`, tile, reach, catalogue.machines.get(m.kind)?.definition.displayName ?? 'machine', () => {
+      if (tile) add(`machine:${m.id}`, tile, reach, `Open ${catalogue.machines.get(m.kind)?.definition.displayName ?? 'machine'}`, () => {
         control.select(tile);
         openMachine();
       });
     }
-    const player = tileOf(camera.spaceId, standing);
-    for (const car of rail.freightCars())
-      if (car.at && besideCar(car, player)) add(`freight:${car.train}:${car.index}`, car.at, CHEST_INTERACTION_REACH_FIXED, 'freight car', () => openFreight(car.train, car.index));
+    const player = tileOf(camera.spaceId, standing), level = hills?.heights?.level;
+    for (const car of rail.freightCars()) {
+      if (!car.at || !besideCar(car, player)) continue;
+      // Nobody lifts a chest over the edge of a cliff.
+      const { train, index } = car, loads = inArms !== null && hasFreePlace(car) && level?.(player) === level?.(car.at);
+      add(`freight:${train}:${index}`, car.at, CHEST_INTERACTION_REACH_FIXED, loads ? `Load ${inArms}` : 'Open freight car', () => {
+        if (!loads) { openFreight(train, index); return; }
+        note.textContent = '';
+        void rail.issue({ op: 'stow', train, car: index }).then((wrong) => { if (wrong) say(wrong); });
+      });
+    }
     return found;
   }
   function pointer(
@@ -598,25 +627,25 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       }
       beltPointer = null;
       const { x, y } = pointerInFrame(screenX, screenY, zoom, camera.scale);
-      control.release(workshopBuildTile(camera, x, y, current.works));
+      control.release(workshopBuildTile(camera, x, y, current.works, hills?.heights));
       syncMenus();
       return true;
     }
     if (host.hidden || !camera) return false;
     const { x, y } = pointerInFrame(screenX, screenY, zoom, camera.scale);
-    if (phase === 'move') pointed = workshopTile(camera, x, y);
+    if (phase === 'move') pointed = workshopTile(camera, x, y, hills?.heights);
     if (rail.active) {
       const c = { x: camera.cameraX, y: camera.cameraY };
       rail.hover(x / camera.scale, y / camera.scale, c);
       return click ? rail.click(x / camera.scale, y / camera.scale, c) : true;
     }
-    if (!menuOpen || !offered || !current) return click && touchMachine(workshopTile(camera, x, y));
-    const p = control.part ? workshopBuildTile(camera, x, y, current.works) : workshopTile(camera, x, y);
+    if (!menuOpen || !offered || !current) return click && touchMachine(workshopTile(camera, x, y, hills?.heights));
+    const p = control.part ? workshopBuildTile(camera, x, y, current.works, hills?.heights) : workshopTile(camera, x, y, hills?.heights);
     const changed = !control.target || key(control.target) !== key(p);
     control.hover(p);
     if (click) {
-      if (control.part === 'belt_straight') beltPointer = pointerId;
       control.press(p);
+      if (control.dragging) beltPointer = pointerId;
       if (!control.part) openMachine();
     }
     if (changed || click) syncMenus();
@@ -626,17 +655,25 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     return scope && camera && current && art ? {
       camera, works: current.works, catalogue: current.site.machines, art, items: sprites.itemIcons, ms: now,
       ghost: menuOpen && !host.hidden ? control.ghost : null,
-      selectedId: menuOpen ? control.machine?.id : undefined,
+      selectedId: menuOpen ? control.machine?.id : undefined, heights: hills?.heights,
     } : null;
   }
-  /** Machines that stand up, for the painter to sort with the people around them. */
-  function depthItems(sprites: OverworldArt, now: number) {
+  /** The people on the trains, in their own clothes. */
+  const rider = (snapshot: OverworldView, sprites: OverworldArt): DrawRider => (context, id, x, y, direction) => {
+    const facing = ({ north: 'up', east: 'right', south: 'down', west: 'left' } as const)[direction];
+    const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE);
+    drawOverworldAvatar(context, sprites, x, y, facing, false, 0, 0, 0, 1, null, null, appearance);
+  };
+  /** Machines that stand up, and everything on a hill, for the painter to sort with the people around them. */
+  function depthItems(snapshot: OverworldView, sprites: OverworldArt, now: number) {
+    if (!scope || !camera) return [];
     const shown = scene(sprites, now);
-    return shown ? workshopDepthItems(shown) : [];
+    return [...(shown ? workshopDepthItems(shown) : []),
+      ...rail.depthItems({ x: camera.cameraX, y: camera.cameraY, scale: camera.scale }, now, rider(snapshot, sprites))];
   }
   /** What shines by itself: storm jars. */
-  const lights = () => (current && camera ? workshopLights(current.works, camera.spaceId, current.site.machines) : []);
-  /** What lies on the ground, under everybody: belts, shafts, rails and trains. */
+  const lights = () => (current && camera ? workshopLights(current.works, camera.spaceId, current.site.machines, hills?.heights) : []);
+  /** What lies on level ground, under everybody: belts, shafts, rails and trains. */
   function draw(ctx: CanvasRenderingContext2D, snapshot: OverworldView, sprites: OverworldArt, now: number) {
     if (!scope || !camera) return;
     machineWindow.useIcons(sprites.itemIcons);
@@ -645,11 +682,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     if (shown) drawWorkshopGround(ctx, shown);
     ctx.save();
     ctx.scale(camera.scale, camera.scale);
-    rail.draw(ctx, { x: camera.cameraX, y: camera.cameraY }, now, (context, id, x, y, direction) => {
-      const facing = ({ north: 'up', east: 'right', south: 'down', west: 'left' } as const)[direction];
-      const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE);
-      drawOverworldAvatar(context, sprites, x, y, facing, false, 0, 0, 0, 1, null, null, appearance);
-    });
+    rail.draw(ctx, { x: camera.cameraX, y: camera.cameraY }, now, rider(snapshot, sprites));
     ctx.restore();
   }
   const labels = new WorkshopLabels();
@@ -657,7 +690,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   function label(tick: number) {
     if (!current?.skills || !camera || !scope || host.hidden || rail.riding(actor)) return null;
     return labels.read(current.works, current.site.machines, current.skills, control.target ?? pointed,
-      { tileX: standing.x / TILE_SIZE_FIXED, tileY: standing.y / TILE_SIZE_FIXED }, tick);
+      { tileX: standing.x / TILE_SIZE_FIXED, tileY: standing.y / TILE_SIZE_FIXED }, tick, hills?.heights);
   }
   return {
     sync,
@@ -682,7 +715,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
         railway: rail.offered ? { name: 'Railway', open: rail.active } : undefined,
       };
     },
-    toggleWorkshop: () => (menuOpen ? closeMenu() : openMenu()),
+    toggleWorkshop: () => (menuOpen ? putMenuAway() : openMenu()),
     toggleRailway() {
       if (rail.active) return rail.closePanel();
       if (host.hidden) return;

@@ -44,8 +44,11 @@ back: to the theme and the settings from before the form was shown in the camp a
 ## Letters
 
 The email theme uses one email-safe HTML shell in `email/html/template.ftl`, so all
-Keycloak-generated HTML mail inherits the Orchard palette and framed parchment
-layout. Keep that shell table-based, self-contained, and free of JavaScript,
-tracking pixels, web fonts, or external images: many email clients block those
-features. Plain-text mail and the common account-flow wording live in
+Keycloak-generated HTML mail inherits the same palette and framed parchment
+layout. Keep that shell table-based and free of JavaScript, tracking pixels and web
+fonts: many email clients block those features. One picture stands at the head, the
+name of the game over its night sky. The letter fetches it from the game
+(`pictures` in `email/theme.properties`, file `mail-head.png` in
+`packages/client/public/sign-in/`); where pictures are blocked, its `alt` text says the
+name instead. Write no other fact in a picture. Plain-text mail and the common account-flow wording live in
 `email/messages/messages_en.properties`.

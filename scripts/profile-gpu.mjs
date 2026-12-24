@@ -1,6 +1,6 @@
 /* global window */
 /**
- * Reproducible GPU verification & gameplay benchmark runner for Orchard & Cellar's
+ * Reproducible GPU verification & gameplay benchmark runner for Vespertine's
  * island lighting, culling, scrolling, and exploration fog stack.
  *
  * Examples:

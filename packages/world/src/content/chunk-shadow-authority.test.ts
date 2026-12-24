@@ -31,7 +31,7 @@ function reducer(name:string,owner:()=>void,extra:Record<string,unknown>={},help
  const t={array:()=>null,u8:()=>null,string:()=>null,u32:()=>null,u64:()=>null,i32:()=>null};
  const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
   contentRegistry:()=>({contentHash:'content-1'}),TOPSIDE_SPACE_ID:0,LIVE_ISLAND_MAP_ID:'live-island',SenderError,withShadowPublicationRefusals:refusals(),
-  requireLiveMapPublisher:()=>{throw new Error('map_publisher_required');},planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),
+  requireCurrentEditor:()=>{},requireLiveMapPublisher:owner,planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),
   publishedTerrainPictures:()=>({look:()=>undefined,commit:()=>undefined}),...extra};
  const handler=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown,args:unknown)=>unknown;
  return ((ctx:unknown,args:unknown)=>handler(withChunkStage(ctx),args)) as (ctx:unknown,args:unknown)=>void;
@@ -71,14 +71,15 @@ it('actual publication checks completeness before replacing public heads',()=>{
  let conflict:unknown;try{publish(ctx,args);}catch(error){conflict=error;}
  expect(conflict).toBeInstanceOf(SenderError);expect((conflict as Error).message).toBe('chunk_shadow_revision_conflict');expect(inserted).toHaveLength(1);
 });
-it('map publishers with an active map grant stage blobs; everyone else still needs the owner check',()=>{
- const {blobs}=runtimeChunkFixture();const insert=vi.fn();let grant:unknown=null;
- const ctx={senderAuth:{jwt:null},sender:{toHexString:()=>'a'},db:{membership:{identity:{find:()=>null}},studio_scope_grant:{id:{find:()=>grant}},world_chunk_blob:{contentHash:{find:()=>null},insert}}};
- const publisher=vi.fn();
- const stage=reducer('stageWorldChunkBlob',()=>{throw new Error('owner_required');},{requireLiveMapPublisher:publisher});
- expect(()=>stage(ctx,{bytes:blobs[0]})).toThrow(/owner_required/);
- grant={revokedAt:1};expect(()=>stage(ctx,{bytes:blobs[0]})).toThrow(/owner_required/);expect(publisher).not.toHaveBeenCalled();
- grant={};stage(ctx,{bytes:blobs[0]});expect(publisher).toHaveBeenCalledTimes(1);expect(insert).toHaveBeenCalledTimes(1);
+it('checks map access again on each staged blob and picture, even for admins',()=>{
+ const {blobs}=runtimeChunkFixture();const insert=vi.fn();
+ const ctx={db:{world_chunk_blob:{contentHash:{find:()=>null},insert}}};
+ const publisher=vi.fn(()=>{throw new Error('map_required');});
+ const stage=reducer('stageWorldChunkBlob',()=>{},{requireLiveMapPublisher:publisher});
+ const pictures=reducer('stageTerrainPictures',()=>{},{requireLiveMapPublisher:publisher});
+ expect(()=>stage(ctx,{bytes:blobs[0]})).toThrow('map_required');
+ expect(()=>pictures(ctx,{pictures:[]})).toThrow('map_required');
+ expect(publisher).toHaveBeenCalledTimes(2);expect(insert).not.toHaveBeenCalled();
 });
 
 describe('publishLiveMapWithChunks (static world S7b): map and chunks in one transaction',()=>{

@@ -4,9 +4,11 @@ import type { MapRegion } from '@orchard/sim';
 import { chartNames, drawChartNames, type ChartName } from './exploration-map-names.js';
 
 type Point = { x: number; y: number };
-export function hasFieldMap(rows: Iterable<{ itemKind: string; quantity: number }>): boolean {
-  for (const row of rows) if (row.itemKind === 'field_map' && row.quantity > 0) return true;
-  return false;
+/** The two instruments of the round map (UI-D6). */
+export function mapInstruments(rows: Iterable<{ itemKind: string; quantity: number }>): { readonly compass: boolean; readonly fieldMap: boolean } {
+  let compass = false, fieldMap = false;
+  for (const { itemKind, quantity } of rows) if (quantity > 0) { compass ||= itemKind === 'compass'; fieldMap ||= itemKind === 'field_map'; }
+  return { compass, fieldMap };
 }
 
 export class ChartView {
@@ -85,7 +87,7 @@ export function openExplorationMap(memory: Exploration, player: Point, onClose: 
     ctx.strokeStyle = '#ae754a';
     ctx.strokeRect(x, y, sheet.width*s, sheet.height*s);
     ctx.drawImage(sheet, x, y, sheet.width*s, sheet.height*s);
-    drawChartNames(ctx, names, x, y, s);
+    drawChartNames(ctx, names, x, y, s, player);
     ctx.beginPath();
     ctx.arc(x + player.x*s, y + player.y*s, 6, 0, Math.PI*2);
     ctx.fillStyle = '#fff9ce'; ctx.fill();

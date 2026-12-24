@@ -18,4 +18,5 @@ export default __t.row({
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });

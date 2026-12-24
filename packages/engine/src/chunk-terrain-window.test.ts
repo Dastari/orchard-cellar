@@ -108,13 +108,13 @@ describe('chunk render window (static world S4c)', () => {
     expect(terrain.authoredSurfaces).toEqual(Array.from({ length: 64 }, () => row).flat());
   });
 
-  it('tells painted ground from painted cliffs, and leaves out what it cannot read', () => {
+  it('tells painted ground, cliffs and forest apart, and leaves out what it cannot read', () => {
     const picture = (painter: string, squareX: number) => terrainPictureRecord({ squareX, squareY: 4, painter, version: 1, key: painter, density: 32,
       images: [{ hash: 'a'.repeat(64), byteLength: 9, width: 512, height: 32 }], pieces: [{ layer: 'cap', level: 1, x: 0, y: 0, w: 1, h: 1, sheetX: 0, sheetY: 0 }] }, 0);
-    const later = picture('wall', 6), records = [picture('ground', 4), picture('wall', 4), picture('wall', 5), { ...later, value: { ...(later.value as object), schema: 2 } }, picture('clouds', 7)];
+    const later = picture('wall', 6), records = [picture('ground', 4), picture('wall', 4), picture('wall', 5), { ...later, value: { ...(later.value as object), schema: 2 } }, picture('clouds', 7), picture('wood', 5)];
     const store = source(manifest, new Map([...chunks].map(([key, chunk]) => [key, key === '1:1' ? { ...chunk, records } : chunk])));
     const { terrain } = buildChunkTerrainWindow(store, { cx: 1, cy: 1, columns: 1, rows: 1 });
-    expect([[...terrain.groundPictures!.keys()], [...terrain.wallPictures!.keys()]]).toEqual([['4,4'], ['4,4', '5,4']]);
+    expect([[...terrain.groundPictures!.keys()], [...terrain.wallPictures!.keys()], [...terrain.woodPictures!.keys()]]).toEqual([['4,4'], ['4,4', '5,4'], ['5,4']]);
     expect(buildChunkTerrainWindow(store, { cx: 2, cy: 1, columns: 1, rows: 1 }).terrain.wallPictures).toBeUndefined();
   });
 

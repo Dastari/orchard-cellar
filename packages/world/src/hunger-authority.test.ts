@@ -19,7 +19,9 @@ describe('authority hunger and Vigour coupling', () => {
 
     const step = source.slice(source.indexOf('export const stepWorld ='));
     expect(step).toMatch(/sprintCostCenti > 0[\s\S]*spendPlayerHunger\([\s\S]*hungerCostForSprintVigour\(sprintCostCenti\)/);
-    expect(source.match(/spendPlayerHunger\(/g)).toHaveLength(4);
+    // Climbing up a wall, as much as the content says.
+    expect(sourceBetween('function payForClimb(', 'function climbsNow(')).toContain('spendPlayerHunger(ctx, identity, climbHungerCenti(balance, way.costCenti))');
+    expect(source.match(/spendPlayerHunger\(/g)).toHaveLength(5);
   });
 
   it('derives hunger penalties from the shared simulation rules', () => {

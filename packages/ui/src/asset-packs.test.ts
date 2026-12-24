@@ -62,7 +62,7 @@ describe('immutable pack loader', () => {
     await loadAtlasPacks(['trees-oak']);
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/generated/atlas.packs.json', `/generated/pack-${hash}.json`]);
     const { loadHtmlImage } = await import('./html-image.js');
-    expect(loadHtmlImage).toHaveBeenCalledWith(`/generated/atlas-${hash}.png`, expect.any(String));
+    expect(loadHtmlImage).toHaveBeenCalledWith(`/generated/atlas-${hash}.png`, expect.any(String), 15_000);
   });
   it('retries failed pack requests, and rejects wrong identity without silently caching it', async () => {
     let attempts = 0;

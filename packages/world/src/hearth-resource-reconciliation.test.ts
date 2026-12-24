@@ -28,7 +28,7 @@ function fixture(patch: Record<string, unknown> = {}, placements: sim.MapResourc
   }, insert: (row: Row) => { writes.push(`insert:${row.id}`); rows.set(row.id, row); } },
   world_resource_mining_claim: { resourceId: { delete: (id: bigint) => { writes.push(`claim:${id}`); claims.delete(id); } } } } };
   const dependencies = { ...sim, TOPSIDE_SPACE_ID: 0, SenderError: Error,
-    contentRegistry: () => sim.bootstrapContentRegistry(),
+    contentRegistry: () => sim.bootstrapContentRegistry(), islandFarmPlots: () => [], farmPlotOver: () => null,
     // Static-world S3c: placements and the generated set both come from the dispatcher's runtime.
     liveIslandCollisionRuntime: () => ({ staticView: { resourcePlacements: placements }, generatedResources: () => [desired] }),
     liveIslandGeneratedResources: (_ctx: unknown, runtime: { generatedResources(): unknown[] }) => runtime.generatedResources(),
@@ -59,4 +59,11 @@ it('retains authored tree positions and harvest state through repeated generator
  expect(f.rows.get(1n)).toEqual({...original,tileX:405,tileY:406,chunkX:25,chunkY:25});
  expect(f.rows.has(2n)).toBe(true);
  expect(f.claims.has(2n)).toBe(true);
+});
+
+it('retains the kind a map gave a tree, with its harvest state',()=>{
+ const f=fixture({},[{id:'1',originTileX:401,originTileY:400,tileX:401,tileY:400,originKind:'tree_oak',kind:'tree_spruce'}]);
+ const tree={...f.rows.get(1n)!,kind:'tree_spruce',definitionId:'resource:tree_spruce',tileX:401,chunkX:25,chunkY:25};f.rows.set(1n,tree);
+ f.run();f.run();
+ expect(f.rows.get(1n)).toEqual(tree);
 });

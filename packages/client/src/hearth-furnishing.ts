@@ -1,6 +1,6 @@
 import type { ContentRegistry, HearthFurniturePlacement, HearthFurniturePlacementContext, Vec2Fixed } from '@orchard/sim';
 import { combatSegmentObstructed } from '@orchard/sim/combat-actions';
-import { hearthFurnitureCells, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments } from '@orchard/sim/hearth-furniture-placement';
+import { hearthFurnitureCells, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments, hearthFurnitureShapeAt } from '@orchard/sim/hearth-furniture-placement';
 import { hearthFurnitureDefinition } from '@orchard/sim/hearth-furniture-state';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 
@@ -31,7 +31,7 @@ export function furnishingPreview(registry: ContentRegistry, context: HearthFurn
   }
   context = { ...context, existing: context.existing.filter(item => item.id !== movingId) };
   let candidate: HearthFurniturePlacement = { id: movingId ?? 'preview', shape, tileX, tileY };
-  if (shape.layer === 'tabletop') {
+  if (shape.layer === 'tabletop' || shape.alsoOnTable) {
     const support = context.existing.find(item => {
       const surface = item.shape.tabletopSurface;
       if (!surface || item.shape.layer !== 'standing') return false;
@@ -40,7 +40,7 @@ export function furnishingPreview(registry: ContentRegistry, context: HearthFurn
       return hearthFurnitureCells(candidate).every(cell => cell.tileX >= left && cell.tileX < left + surface.width
         && cell.tileY >= top && cell.tileY < top + surface.height);
     });
-    if (support) candidate = { ...candidate, supportId: support.id };
+    if (support) candidate = { ...candidate, shape: hearthFurnitureShapeAt(shape, support.id), supportId: support.id };
   }
   if (quantity < 1) return { candidate, failure: 'You need this furniture in your bag' };
   const dx = position.x - (tileX + .5) * TILE_SIZE_FIXED, dy = position.y - (tileY + .5) * TILE_SIZE_FIXED;

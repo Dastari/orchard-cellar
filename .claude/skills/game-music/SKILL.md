@@ -1,6 +1,6 @@
 ---
 name: game-music
-description: Compose, validate and audition Orchard & Cellar tracker songs, sample instruments, effects and ambience.
+description: Compose, validate and audition Vespertine tracker songs, sample instruments, effects and ambience.
 ---
 
 # Music and sound

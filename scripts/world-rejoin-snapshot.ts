@@ -78,13 +78,23 @@ export const PRE_QUEST_TALK_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'visitedMachine', reason: "the running machines of somebody else's workshop near the viewer" },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_OWN_SHOWN_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_QUEST_TALK_REJOIN_EXCLUSIONS,
   { accessor: 'ownQuestTalk', reason: 'what the person spoken with says; follows ownActiveDialogue' },
 ] as const);
 
+export const PRE_OWN_SCENE_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_OWN_SHOWN_REJOIN_EXCLUSIONS,
+  { accessor: 'ownShown', reason: 'derived from the content and ownPlayerQuestRuns, which is covered exactly' },
+] as const);
+
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_OWN_SCENE_REJOIN_EXCLUSIONS,
+  { accessor: 'ownScene', reason: 'the step of a scene that plays for a moment; a scene waits for its player and goes on by itself' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */
@@ -106,7 +116,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -129,6 +139,8 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownCookingJob', categories: ['survival'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownStats', categories: ['survival'], cardinality: 'exactly_one', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownWallet', categories: ['economy'], cardinality: 'exactly_one', identityScoped: true, query: 'caller_view' },
+  { accessor: 'ownShopHunger', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'shop_hunger' },
+  { accessor: 'ownShopSpared', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'shop_hunger' },
   { accessor: 'ownEffects', categories: ['survival', 'progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownRogueRun', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
   { accessor: 'ownRogueRoomExits', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
@@ -141,6 +153,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownInventoryOverflow', categories: ['inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownShipment', categories: ['inventory', 'economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'freight' },
   { accessor: 'ownShipHolds', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'caller_view', introducedWith: 'ship_holds' },
+  { accessor: 'ownFilledContainerCells', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'filled_containers' },
   { accessor: 'ownHearthStashSlots', categories: ['containers', 'inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownEquipmentPreferences', categories: ['equipment'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownOutdoorRewards', categories: ['inventory', 'progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -257,13 +270,17 @@ function normalizedRows(accessor: string, rows: readonly unknown[]): readonly un
       key !== 'online' && key !== 'lastActiveAtMicros'
     )));
   });
+  // Coming back aboard a ship gives its hold a number, and nothing else changes: its goods are still in the row.
+  const withoutHoldNumber = accessor !== 'ownShipHolds' ? withoutPresenceFields : withoutPresenceFields.map((row) => {
+    return Object.fromEntries(Object.entries(record(row) ?? {}).filter(([key]) => key !== 'container'));
+  });
   // A legacy database has no content head until the transitional module's
   // first authenticated connection. The isolated restore and production seed
   // identical content at different wall-clock instants, so that one timestamp
   // is not continuity evidence. Keep every semantic field (including revision,
   // hashes, mutation id, definition count, engine version, and updatedBy) exact.
-  const withoutBootstrapTimestamp = accessor !== 'contentHead' ? withoutPresenceFields
-    : withoutPresenceFields.map((row) => {
+  const withoutBootstrapTimestamp = accessor !== 'contentHead' ? withoutHoldNumber
+    : withoutHoldNumber.map((row) => {
       const source = record(row);
       if (source === null) return row;
       return Object.fromEntries(Object.entries(source).filter(([key]) => key !== 'updatedAt'));
@@ -383,7 +400,7 @@ function occupied(row: unknown): boolean {
 
 function custodyEntry(row: unknown, address: Record<string, unknown>): Record<string, unknown> {
   return { ...address, itemKind: field(row, 'itemKind'), quantity: field(row, 'quantity'),
-    durability: field(row, 'durability'), lit: field(row, 'lit') };
+    durability: field(row, 'durability'), lit: field(row, 'lit'), contents: field(row, 'contents') };
 }
 
 function sortedCustody(entries: readonly Record<string, unknown>[]): readonly unknown[] {
@@ -450,11 +467,11 @@ export function compareWorldRejoinSnapshots(
   // custody tables always compare, so a capture before the move and one after it still prove every item kept.
   // Nobody has woken a lodestone before the release that sets them up.
   // The spell rows are made from the old spell book at the first login, and the count of Delve wins from its receipt, so
-  // they too compare only against themselves.
+  // they too compare only against themselves. So does the count of old bottles that shops still take at the full price.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
       || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'quest_stages'
-      || introducedWith === 'spell_ingredients' ? [accessor] : [])));
+      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

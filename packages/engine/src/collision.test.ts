@@ -57,6 +57,10 @@ describe('client collision cache', () => {
     expect(collision.obstacles).toEqual([{ left: (88 - 22) * FIXED_UNITS_PER_PIXEL, right: (88 + 22) * FIXED_UNITS_PER_PIXEL - 1,
       top: (96 - 22) * FIXED_UNITS_PER_PIXEL, bottom: 96 * FIXED_UNITS_PER_PIXEL - 1 }]);
     expect(createClientCollisionMap(terrain, [], [], 'air', [row]).obstacles).toEqual([]);
+    // Skulls with candles block the floor they stand on, and nothing when they stand on a table.
+    const candles = { ...row, kind: 'furniture_tower_skull_candles', stateJson: '{}' };
+    expect(createClientCollisionMap(terrain, [], [], 'ground', [candles]).obstacles).toHaveLength(1);
+    expect(createClientCollisionMap(terrain, [], [], 'ground', [{ ...candles, stateJson: '{"hearthFurnitureSupportId":"1"}' }]).obstacles).toEqual([]);
   });
   it('does not let one interior-family origin cell fix the whole map to plane zero', () => {
     const length = 9;

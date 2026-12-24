@@ -114,7 +114,7 @@ export function lookChoices(outfit: Outfit, part: LookPart, wardrobe: Wardrobe, 
     case 'holds': return [choice('none', hold(outfit, undefined), outfit.holds === undefined), ...Object.keys(wardrobe.held).filter(piece => (!forPlayers(piece) && heldKind(piece) === held) || piece === outfit.holds?.piece).map(piece => choice(piece, hold(outfit, piece === outfit.holds?.piece ? outfit.holds : { piece }), piece === outfit.holds?.piece))];
     default: {
       const plain = PLAIN[part], worn = outfit.wears?.[part], under = plain ? wardrobe.starters[plain.of].map(kind => choice(`${plain.fact}.${kind}`, look(wear(outfit, part, undefined), { [plain.fact]: kind }), worn === undefined && looks[plain.fact] === kind, `${pieceName(kind)} ${plain.word}`)) : [choice('none', wear(outfit, part, undefined), worn === undefined)];
-      return [...under, ...Object.entries(wardrobe.pieces).filter(([piece, { slot }]) => slot === part && (!forPlayers(piece) || piece === worn?.piece)).map(([piece]) => choice(piece, wear(outfit, part, piece === worn?.piece ? worn : { piece }), piece === worn?.piece))];
+      return [...under, ...Object.entries(wardrobe.pieces).filter(([piece, { slot, people }]) => slot === part && ((!forPlayers(piece) && !people) || piece === worn?.piece)).map(([piece]) => choice(piece, wear(outfit, part, piece === worn?.piece ? worn : { piece }), piece === worn?.piece))];
     }
   }
 }

@@ -1,12 +1,15 @@
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
 import {Identity} from 'spacetimedb';
 import * as sim from '@orchard/sim';
+import * as enemyWatch from './enemy-watch.js';
+import {watchTick} from './watching.js';
+vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 function production(dependencies:Record<string,unknown>,actualAttacks=false,boundedCollision=false){
   const names=['npcTraversalActor','attackCommitmentFromRow','clearOutdoorAdds','prepareOutdoorAdds','stepOutdoorSummons','outdoorHostileSegment','outdoorInsideCamp','outdoorMovementAllowed','outdoorRecoveryPosition',
-    'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','stepOutdoorEncounters','activateOutdoorEncounter',
+    'disableOutdoorEncounter','spawnOutdoorEncounter','outdoorReturnWaypoint','moveOutdoorNpc','campWatchers','stepQuietEnemy','stepOutdoorEncounters','activateOutdoorEncounter',
     ...(actualAttacks?['applyOrRefreshPlayerEffect','recoverOutdoorKnockout','stepCommittedRogueAttack']:[]),
     ...(boundedCollision?['outdoorCollisionMap']:[])];
   const definitions=names.map(name=>{
@@ -52,15 +55,17 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   const db={world_wildlife_profile:table('npcId'),world_resource:scoped(),world_chest:scoped(),world_combat_target:scoped(),outdoor_encounter:table('id'),world_npc:table('id'),outdoor_enemy_profile:table('npcId'),
     outdoor_encounter_contribution:table('id'),enemy_attack:table('npcId'),player_position:table('identity'),
     membership:table('identity'),world_seed:table('id'),world_clock:table('id'),player_stats:table('identity'),player_combat_state:table('identity'),
-    inventory_slot:table('id'),player_wallet:table('identity'),player_effect:effectTable()};
+    inventory_slot:table('id'),player_wallet:table('identity'),player_effect:effectTable(),
+    player_cover:table('identity'),player_input:table('identity'),npc_doubt:table('npcId'),enemy_alarm:table('npcId'),world_placeable:scoped()};
   const sender=Identity.fromString('a'.repeat(64));
-  const player={identity:sender,spaceId:sim.TOPSIDE_SPACE_ID,x:676.5*unit,y:203.5*unit};
+  const player={identity:sender,spaceId:sim.TOPSIDE_SPACE_ID,x:676.5*unit,y:203.5*unit,moving:false,low:false,shroud:0,
+    actionKind:'none',actionStartedTick:0n,equippedKind:'empty',equippedLit:false,chunkX:42,chunkY:12};
   db.player_position.insert(player);db.player_stats.insert({identity:sender,healthCenti:500,vigourCenti:0,regenTick:20n});
   db.inventory_slot.insert({id:'keepsake',itemKind:'guardian_seal',quantity:1});db.player_wallet.insert({identity:sender,bronze:99n});
   db.world_clock.insert({id:0,authorityTick:20n});
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
-  const api=production({...sim,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),
+  const api=production({...sim,...enemyWatch,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},
     waterCollisionForSpace:()=>collision,
@@ -73,9 +78,13 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     teleportPlayer:(_ctx:unknown,row:Row,spaceId:number,x:number,y:number)=>db.player_position.identity.update({...row,spaceId,x,y}),
     combatRecovery:(_ctx:unknown,identity:Identity,tick:bigint,readyTick:bigint)=>db.player_combat_state.identity.update({identity,tick,readyTick}),
   },actualAttacks,boundedCollision);
+  /** Noon on open grass. */
+  const watch=(tick:bigint,players:readonly typeof player[])=>watchTick(ctx as never,registry,tick,players as never,
+    ()=>({collision:collision as unknown as sim.CollisionMap,radiance:255,raining:false,lampsLit:false,map:null,biomeAt:()=>'meadow'}));
   return {api,ctx,db,player,unit,collision,scopeQueries,collisionBuilds:()=>collisionBuilds,policy:()=>policy!,removePolicy:()=>{policy=undefined;},restorePolicy:()=>{policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);},
-    spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
-    tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy)};
+    watch,hurt:(id='cinder-ash-shore')=>{const camp=db.outdoor_encounter.id.find(id)!;db.outdoor_encounter.id.update({...camp,healthCenti:Number(camp.healthCenti)-600});},wake:(id='cinder-ash-shore')=>{for(const {npcId} of db.outdoor_enemy_profile.by_encounter.filter(id))enemyWatch.alarmEnemy(ctx as never,npcId as bigint,player,99n);},
+    spawn:()=>api.stepOutdoorEncounters(ctx,20n,[],policy,watch(20n,[])),camp:(id='cinder-ash-shore')=>db.outdoor_encounter.id.find(id)!,
+    tick:(tick:bigint,players:readonly typeof player[]=[player])=>api.stepOutdoorEncounters(ctx,tick,players,policy,watch(tick,players))};
 }
 describe('outdoor population authority',()=>{
   it('creates exactly five packs/seven members once and leaves the Warden dormant',()=>{
@@ -116,7 +125,7 @@ describe('outdoor population authority',()=>{
   it('stages the first two tells six ticks apart even when engagement starts long after spawning',()=>{
     const f=fixture();f.spawn();
     const second={...f.player,identity:Identity.fromString('b'.repeat(64)),x:680.5*f.unit,y:206.5*f.unit};
-    const players=[f.player,second];f.tick(100n,players);
+    const players=[f.player,second];f.wake();f.tick(100n,players);
     expect(f.db.enemy_attack.rows.size).toBe(1);
     f.tick(105n,players);expect(f.db.enemy_attack.rows.size).toBe(1);
     f.tick(106n,players);expect(f.db.enemy_attack.rows.size).toBe(2);
@@ -124,7 +133,7 @@ describe('outdoor population authority',()=>{
   it('persists the mage bolt/bolt/burst cadence at commitment, including the burst damage snapshot',()=>{
     const f=fixture();f.spawn();const npcId=8_900_000_000_032n;
     const player={...f.player,x:725.5*f.unit,y:172.5*f.unit};
-    let tick=100n;
+    let tick=100n;f.wake('cinder-terrace-kiln');
     for(const pattern of ['bolt','bolt','burst','bolt']){
       f.tick(tick,[player]);
       const attack=f.db.enemy_attack.npcId.find(npcId)!;
@@ -140,13 +149,13 @@ describe('outdoor population authority',()=>{
     f.tick(6600n,[]);expect(f.camp().generation).toBe(2n);expect(f.camp().healthCenti).toBe(7200);
   });
   it('clears commitments immediately on policy removal and preserves the generation for inspection',()=>{
-    const f=fixture();f.spawn();f.tick(100n);expect(f.db.enemy_attack.rows.size).toBeGreaterThan(0);
+    const f=fixture();f.spawn();f.wake();f.tick(100n);expect(f.db.enemy_attack.rows.size).toBeGreaterThan(0);
     f.removePolicy();f.tick(101n);
     expect(f.db.enemy_attack.rows.size).toBe(0);expect(f.camp().phase).toBe('active');
     expect(f.camp().conflict).toBe('combat_policy_removed');expect(f.camp().generation).toBe(1n);
   });
   it('leashes after eighty targetless ticks and resets the whole pack without rerolling',()=>{
-    const f=fixture();f.spawn();f.tick(100n);f.tick(179n,[]);expect(f.camp().phase).toBe('active');
+    const f=fixture();f.spawn();f.wake();f.tick(100n);f.hurt();f.tick(179n,[]);expect(f.camp().phase).toBe('active');
     f.tick(180n,[]);expect(f.camp().phase).toBe('returning');expect(f.db.enemy_attack.rows.size).toBe(0);
     f.db.outdoor_encounter_contribution.insert({id:'credit',encounterId:'cinder-ash-shore',generation:1n});
     f.tick(700n,[]);expect(f.camp().phase).toBe('active');expect(f.camp().generation).toBe(1n);
@@ -371,5 +380,68 @@ describe('outdoor population authority',()=>{
     f.db.player_position.identity.update({...f.player,x:721.5*f.unit,y:119.5*f.unit});
     f.api.activateOutdoorEncounter(f.ctx,{encounterId});expect(f.camp(encounterId).phase).toBe('active');
     expect(()=>f.api.activateOutdoorEncounter(f.ctx,{encounterId})).toThrow('encounter_unavailable');
+  });
+});
+describe('a camp that looks and listens',()=>{
+  type F=ReturnType<typeof fixture>;
+  const basalt='cinder-south-basalt';
+  const npc=(f:F,id:bigint)=>f.db.world_npc.id.find(id)!;
+  /** The one enemy of the basalt field stands in the middle and looks south. */
+  const basaltCamp=()=>{const f=fixture();f.spawn();const enemy=[...f.db.outdoor_enemy_profile.by_encounter.filter(basalt)][0]!.npcId as bigint;return {f,enemy};};
+  const at=(f:F,x:number,y:number,more:Row={})=>({...f.player,x:x*f.unit,y:y*f.unit,...more});
+  const run=(f:F,from:number,to:number,player:Row)=>{f.db.player_position.identity.update(player as never);for(let tick=from;tick<=to;tick++)f.tick(BigInt(tick),[f.db.player_position.identity.find(player.identity) as never]);};
+
+  it('never notices somebody who stands still behind it, however near and however bright the day',()=>{
+    const {f,enemy}=basaltCamp();expect(npc(f,enemy).x).toBe(715.5*f.unit);
+    run(f,100,1100,at(f,715.5,203.5));
+    expect(f.db.enemy_alarm.rows.size).toBe(0);expect(f.camp(basalt).activated).toBe(false);
+    expect(['watching','turning']).toContain(npc(f,enemy).wanderDirection);
+  });
+  it('is suspicious of somebody in front of it first, and attacks when it is sure',()=>{
+    const {f,enemy}=basaltCamp(),player=at(f,715.5,209.5);
+    let first=0,awake=0;
+    for(let tick=100;tick<=400&&awake===0;tick++){run(f,tick,tick,player);
+      if(first===0&&npc(f,enemy).wanderDirection==='suspicious')first=tick;
+      if(f.db.enemy_alarm.rows.size>0)awake=tick;}
+    expect(first).toBeGreaterThan(0);expect(awake-first).toBeGreaterThanOrEqual(10);expect(awake-first).toBeLessThanOrEqual(60);
+    expect(f.camp(basalt).activated).toBe(true);
+    run(f,awake+1,awake+200,player);expect(f.db.enemy_attack.rows.size+Number(npc(f,enemy).y!==205.5*f.unit)).toBeGreaterThan(0);
+  });
+  it('goes and looks where it heard steps behind it, and comes home when there is nobody',()=>{
+    const {f,enemy}=basaltCamp(),home=npc(f,enemy).y;
+    run(f,100,106,at(f,715.5,203,{moving:true}));
+    expect(npc(f,enemy)).toMatchObject({wanderDirection:'suspicious'});
+    // The walker has gone on, far out of the camp. It finishes its look all the same.
+    run(f,107,130,at(f,715.5,150.5));expect(Number(npc(f,enemy).y)).toBeLessThan(Number(home));
+    run(f,131,700,at(f,715.5,150.5));
+    expect(npc(f,enemy).moving).toBe(false);expect(Math.abs(Number(npc(f,enemy).y)-Number(home))).toBeLessThan(.15*f.unit);expect(f.db.npc_doubt.rows.size).toBe(0);expect(f.camp(basalt).phase).toBe('active');
+  });
+  it('hears a low walk only from very near',()=>{
+    const {f}=basaltCamp();run(f,100,400,at(f,715.5,203.5,{moving:true,low:true}));
+    expect(f.db.npc_doubt.rows.size+f.db.enemy_alarm.rows.size).toBe(0);
+  });
+  it('searches where it lost somebody, gives up after a minute and forgets',()=>{
+    const {f,enemy}=basaltCamp();f.wake(basalt);const player=at(f,715.5,209.5);
+    run(f,100,101,player);expect(f.camp(basalt).activated).toBe(true);
+    // Deep in the leaves, two tiles away from where it last saw them.
+    f.db.enemy_attack.npcId.delete(enemy);
+    const hidden=at(f,709.5,199.5,{low:true});f.db.player_cover.insert({identity:hidden.identity,cover:95,stillSince:0n,plant:0,rustlesUntil:0n});
+    const cover=()=>f.db.player_cover.identity.update({identity:hidden.identity,cover:95,stillSince:100n,plant:0,rustlesUntil:0n});
+    for(let tick=102;tick<=700;tick++){cover();run(f,tick,tick,hidden);}
+    expect(npc(f,enemy).wanderDirection).toBe('searching');expect(f.camp(basalt).activated).toBe(true);
+    for(let tick=701;tick<=1700;tick++){cover();run(f,tick,tick,hidden);}
+    expect(f.db.enemy_alarm.rows.size).toBe(0);expect(f.camp(basalt)).toMatchObject({activated:false,phase:'active'});
+    expect(Math.hypot(Number(npc(f,enemy).x)-715.5*f.unit,Number(npc(f,enemy).y)-205.5*f.unit)).toBeLessThan(.15*f.unit);
+  });
+  it('fills a camp up again that somebody thinned out unseen and left',()=>{
+    const f=fixture();f.spawn();f.hurt();f.tick(100n,[]);expect(f.camp().phase).toBe('active');
+    f.tick(700n,[]);expect(f.camp().phase).toBe('active');expect(f.camp().healthCenti).toBe(7200);
+  });
+  it('wakes those who hear the call, and leaves the guardian of the brazier to its brazier',()=>{
+    const f=fixture();f.spawn();const player=at(f,722.5,178.5);
+    for(let tick=100;tick<=400&&f.db.enemy_alarm.rows.size===0;tick++)run(f,tick,tick,player);
+    const camp=[...f.db.outdoor_enemy_profile.by_encounter.filter('cinder-terrace-kiln')].map(row=>String(row.npcId));
+    expect([...f.db.enemy_alarm.rows.keys()].sort()).toEqual(camp.sort());
+    expect(f.camp('cinder-caldera-warden')).toMatchObject({phase:'dormant',activated:false});
   });
 });

@@ -1,3 +1,4 @@
+import { gameCanOpen } from './embedded-tools.js';
 import { AUTHORITY_HZ, NPC_DAY_HOURS, parseContentDefinition, type ContentRegistry, type MapPoint, type NpcFishingCycleContentDefinition, type SupportedContentDefinition } from '@orchard/sim';
 import { islandDoors, workHours } from '@orchard/sim/living/harbour';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
@@ -103,7 +104,7 @@ export class PeopleScreen implements ContentPage {
       said('Name', ui.input({ id: 'people.name', label: 'Name', editor: name, readOnly: locked, size: 'sm', layout: wide }), 36),
       ...(person.shortName === undefined ? [] : [said('Called', ui.input({ id: 'people.short', label: 'What people call them', editor: called, readOnly: locked, size: 'sm', layout: wide }), 36)]),
       said('Looks', ui.select({ id: 'people.kind', label: 'Looks', value: chosen, disabled: locked || !wardrobe, options: [{ value: 'drawing', label: 'One drawing' }, { value: 'wardrobe', label: 'From the wardrobe' }], layout: wide, onChange: value => { if (value === chosen || !wardrobe) return; this.#change('looks', [value === 'drawing' ? without(person, 'outfit') as unknown as Person : { ...person, outfit: plainOutfit(wardrobe) }]); } }), 36),
-      row([...(talk ? [ui.button({ id: 'people.talk', label: small ? 'Talk' : 'What they say', icon: 'list', size: 'sm', onPress: () => { app.talk.show(person.id, 'talk'); app.go('talk'); } })] : []), ui.flex({ width: 'grow' }), ...(locked ? [] : [ui.button({ id: 'people.away', label: this.#sure ? 'Yes, take away' : 'Take away', icon: 'cross', size: 'sm', tone: this.#sure ? 'danger' : 'neutral', onPress: () => this.#takeAway(session, person) })])]),
+      row([...(talk && gameCanOpen(app, '/author/dialogue') ? [ui.button({ id: 'people.talk', label: small ? 'Talk' : 'What they say', icon: 'list', size: 'sm', onPress: () => { app.talk.show(person.id, 'talk'); app.go('talk'); } })] : []), ui.flex({ width: 'grow' }), ...(locked ? [] : [ui.button({ id: 'people.away', label: this.#sure ? 'Yes, take away' : 'Take away', icon: 'cross', size: 'sm', tone: this.#sure ? 'danger' : 'neutral', onPress: () => this.#takeAway(session, person) })])]),
     ]);
   }
   #looksWindow(person: Person, width: number, body: number): UiElement {

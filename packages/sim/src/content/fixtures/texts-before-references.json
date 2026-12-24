@@ -284,6 +284,18 @@
    "Thanks, Marlow."
   ],
   [
+   "The bottles {first:npc:willow_innkeeper} buys for the inn each day.",
+   "The bottles Mara buys for the inn each day."
+  ],
+  [
+   "The dish {first:npc:willow_cook} would rather not cook herself today.",
+   "The dish Nell would rather not cook herself today."
+  ],
+  [
+   "The dish {first:npc:willow_innkeeper} asks for today, for the guests of the inn.",
+   "The dish Mara asks for today, for the guests of the inn."
+  ],
+  [
    "The ferry beside me goes to Willowharbour for free. Visit the landing and speak with {first:npc:willow_harbour_guide} just north of it. Either of us can sign off your arrival for 150 bronze.",
    "The ferry beside me goes to Willowharbour for free. Visit the landing and speak with Pip just north of it. Either of us can sign off your arrival for 150 bronze."
   ],
@@ -294,6 +306,10 @@
   [
    "The tent and the fire where {first:npc:marlow} sells tools.",
    "The tent and the fire where Marlow sells tools."
+  ],
+  [
+   "The wine {first:npc:willow_storekeeper} buys this week for a ship from another land.",
+   "The wine Tavi buys this week for a ship from another land."
   ],
   [
    "Use the ferry beside this dock. Speak with {first:npc:willow_harbour_guide} just north of the {name:place:willowharbour_landing}; you can finish with {first:npc:willow_harbour_guide} without returning here.",

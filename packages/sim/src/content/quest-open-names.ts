@@ -1,4 +1,5 @@
 import { questHasLetters, questWords, readQuestMark } from './quest-letters.js';
+import { questShownTexts } from './quest-shown.js';
 import { questContentGoals, type QuestContentDefinition } from './quest-definition.js';
 
 /** Where a quest has names of its own making. They are how it is built, so everybody who plays is sent them. */
@@ -23,12 +24,14 @@ export function questTellingNames(quest: QuestContentDefinition): readonly strin
   const names = new Set<string>(), others: string[] = [];
   const walk = (value: unknown, key: string): void => {
     // A name with a colon belongs to something else in the game, a person or an item, and is open as well.
-    if (typeof value === 'string') { if (/^[a-z]+:[a-z0-9_]+$/u.test(value)) others.push(value); else if (NAMED.has(key) && readQuestMark(value) === null) names.add(value); }
+    if (typeof value === 'string') { if (value.startsWith('own:')) names.add(value.slice('own:'.length)); else if (/^[a-z]+:[a-z0-9_]+$/u.test(value)) others.push(value); else if (NAMED.has(key) && readQuestMark(value) === null) names.add(value); }
     else if (Array.isArray(value)) value.forEach((entry) => walk(entry, key));
-    else if (typeof value === 'object' && value !== null) for (const [name, entry] of Object.entries(value)) walk(entry, name);
+    else if (typeof value === 'object' && value !== null) for (const [name, entry] of Object.entries(value)) if (name !== 'shows') walk(entry, name);
   };
   walk(quest, '');
   const open = new Set([...STOCK, ...others.flatMap(split), ...questReadByAll(quest).flatMap(({ text }) => split(text))]);
-  const kept = new Set(questWords(quest).filter((text) => readQuestMark(text) === null).flatMap(split).filter((word) => !open.has(word)));
+  // Who is seen only by the player travels as one sealed list: what is read of it counts, not how it is built.
+  const lists = quest.stages.flatMap(({ shows }) => shows === undefined || typeof shows === 'string' ? [] : [shows]), built = new Set(lists.map((list) => JSON.stringify(list)));
+  const kept = new Set([...questWords(quest).filter((text) => readQuestMark(text) === null && !built.has(text)), ...lists.flatMap(questShownTexts)].flatMap(split).filter((word) => !open.has(word)));
   return [...names].filter((name) => split(name).some((word) => kept.has(word)));
 }

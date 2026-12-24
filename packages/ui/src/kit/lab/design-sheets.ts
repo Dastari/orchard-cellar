@@ -20,6 +20,7 @@ import { uiHintPanel } from '../components/tooltip.js';
 import { uiItemTooltip } from '../components/item-tooltip.js';
 import { uiChoiceButton, uiDialogueBody } from '../components/social.js';
 import { uiTouchAction, uiTouchPad } from '../components/touch-game.js';
+import { uiHelm, uiTouchHelmAction, uiTouchTiller, type UiHelmModel } from '../components/helm-game.js';
 import { uiGameLogo, uiHeroButton, uiLoadingBar, uiTextLink, uiTitleBackdrop } from '../components/gateway-game.js';
 import { uiChatPanel, uiNameplate, uiNotice, uiToastCard, uiWorldHover } from '../components/feedback-game.js';
 import { uiMerchant } from '../components/merchant.js';
@@ -276,7 +277,7 @@ function feedbackSheet(ui: UiFactory): UiElement {
 
 function gatewayWindow(ui: UiFactory, state: 'signed-out' | 'error'): UiElement {
   const wide = (label: string, tone: 'primary' | 'success' | 'danger' | 'muted') => ui.button({ label, tone, onPress: () => {}, layout: { width: 'grow' } });
-  return uiWindow({ id: `design.gateway.${state}`, title: 'ORCHARD & CELLAR', layout: { direction: 'column', gap: 4, width: uiFixed(200), align: 'stretch' }, children: [
+  return uiWindow({ id: `design.gateway.${state}`, title: 'VESPERTINE', layout: { direction: 'column', gap: 4, width: uiFixed(200), align: 'stretch' }, children: [
     ui.text('Version 0.40.1', { role: 'caption', align: 'center', layout: { width: 'grow' } }),
     ...(state === 'error' ? [uiNotice({ text: 'Sign-in failed. Try again.', kind: 'error' })] : []),
     wide('Sign in', 'success'), wide('Create account', 'primary'), wide('Recover account', 'primary'),
@@ -296,7 +297,7 @@ function nameWindow(ui: UiFactory, mocks: UiLabMocks, taken: boolean): UiElement
 }
 function updateDialog(ui: UiFactory): UiElement {
   return uiWindow({ id: 'design.update', title: 'UPDATE READY', onClose: () => {}, layout: { direction: 'column', gap: 8, width: uiFixed(200) }, children: [
-    ui.text('A new version of Orchard & Cellar is ready. Reload to update; your progress is saved.', { wrap: true, layout: { width: 'grow' } }),
+    ui.text('A new version of Vespertine is ready. Reload to update; your progress is saved.', { wrap: true, layout: { width: 'grow' } }),
     ui.flex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [ui.button({ label: 'Later', tone: 'primary', onPress: () => {} }), ui.button({ label: 'Reload', tone: 'success', onPress: () => {} })])] });
 }
 function buildPalette(ui: UiFactory, mocks: UiLabMocks): UiElement {
@@ -321,7 +322,7 @@ function targetFrame(ui: UiFactory, mocks: UiLabMocks): UiElement {
   const effects = ui.flex({ direction: 'row', gap: 2 }, ['chapter.skills', 'touch.block', 'notice.info'].map(icon => uiHudAction({ id: `effect.${icon}`, label: 'Effect', icon, onPress: () => {} })));
   return ui.flex({ direction: 'column', gap: 4, align: 'center' }, [card, effects]);
 }
-function touchHud(ui: UiFactory, mocks: UiLabMocks, landscape = false): UiElement {
+function touchHud(ui: UiFactory, mocks: UiLabMocks, landscape = false, thumbs = true): UiElement {
   const place = (child: UiElement, inset: Record<string, number>) => child.setStyle({ position: 'absolute', inset: Object.fromEntries(Object.entries(inset).map(([k, v]) => [k, uiFixed(v)])) });
   const actions = ui.stack({ width: uiFixed(128), height: uiFixed(120) }, [
     place(uiTouchAction({ label: 'Interact', key: 'E', icon: 'touch.hand', tone: 'success', size: 44 }), { right: 0, bottom: 0 }),
@@ -339,10 +340,32 @@ function touchHud(ui: UiFactory, mocks: UiLabMocks, landscape = false): UiElemen
       place(uiHudMinimap({ render: (context, bounds) => paintMiniMap(context, bounds), zoom: () => 2, onZoom: () => {} }), { right: 6, top: 6 }),
       place(uiHudQuestTracker({ quests: () => QUESTS, collapsed: () => true, onToggle: () => {}, onOpen: () => {} }), { right: 8, top: 124 }),
       place(ui.flex({ direction: 'row', justify: 'center' }, [uiHotbar({ container: 'hotbar', count: HOTBAR_SLOT_COUNT, controller, artwork, selected: 2, layout: { width: 'fit', shrink: 0 } })]), { left: 0, right: 0, bottom: 8 }),
-      place(uiTouchPad({ knob: { x: .35, y: -.2 } }), { left: 14, bottom: 12 }), place(actions, { right: 8, bottom: 8 })]);
+      ...(thumbs ? [place(uiTouchPad({ knob: { x: .35, y: -.2 } }), { left: 14, bottom: 12 }), place(actions, { right: 8, bottom: 8 })] : [])]);
   }
   return ui.flex({ width: 'grow', height: 'grow' }, [hudSheet(ui, mocks, 'phone').setStyle({ position: 'absolute', inset: { left: 0, top: 0, right: 0, bottom: 0 } }),
     place(uiTouchPad({ knob: { x: .35, y: -.2 } }), { left: 14, bottom: 176 }), place(actions, { right: 8, bottom: 168 })]);
+}
+/** The helm of a ship in the moments a player meets: running before the wind, beating against it, turning, and at anchor. */
+const HELMS: Readonly<Record<'fair' | 'foul' | 'turning' | 'anchor', UiHelmModel>> = {
+  fair: { heading: 4 / 16, sail: 2, windFrom: 12.6 / 16, steer: 0, anchor: 'up', words: 'Full sail, wind from behind', compass: true },
+  foul: { heading: 2 / 16, sail: 2, windFrom: 2.4 / 16, steer: 0, anchor: 'up', words: 'Full sail, wind from ahead', compass: true },
+  turning: { heading: 7 / 16, sail: 1, windFrom: 3 / 16, steer: 1, anchor: 'up', words: 'Half sail, wind from the side', compass: true },
+  anchor: { heading: 10 / 16, sail: 0, windFrom: 6 / 16, steer: 0, anchor: 'down', words: 'At anchor', compass: true },
+};
+function helmSheet(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport, helm: UiHelmModel): UiElement {
+  const place = (child: UiElement, inset: Record<string, number>) => child.setStyle({ position: 'absolute', inset: Object.fromEntries(Object.entries(inset).map(([k, v]) => [k, uiFixed(v)])) });
+  const model = () => helm, full = { left: 0, top: 0, right: 0, bottom: 0 };
+  if (viewport === 'desktop') return ui.flex({ width: 'grow', height: 'grow' }, [place(hudSheet(ui, mocks, viewport), full),
+    place(ui.flex({ direction: 'row', justify: 'center' }, [uiHelm({ model })]), { left: 0, right: 0, bottom: 44 })]);
+  const wide = viewport === 'phone-landscape', foot = wide ? 8 : 168;
+  const thumbs = ui.stack({ width: uiFixed(128), height: uiFixed(120) }, [
+    place(uiTouchHelmAction({ label: 'Tie up', what: 'leave', model, size: 44 }), { right: 0, bottom: 0 }),
+    place(uiTouchHelmAction({ label: 'Less sail', what: 'less', model, size: 42 }), { right: 50, bottom: 0 }),
+    place(uiTouchHelmAction({ label: 'More sail', what: 'more', model, size: 42 }), { right: 50, bottom: 48 }),
+    place(uiTouchHelmAction({ label: 'Anchor', what: 'anchor', model, size: 38 }), { right: 4, bottom: 52 })]);
+  return ui.flex({ width: 'grow', height: 'grow' }, [place(wide ? touchHud(ui, mocks, true, false) : hudSheet(ui, mocks, 'phone'), full),
+    place(uiTouchTiller({ pull: () => helm.steer * .9 }), { left: 14, bottom: wide ? 16 : 186 }), place(thumbs, { right: 8, bottom: foot }),
+    place(ui.flex({ direction: 'row', justify: 'center' }, [uiHelm({ model, touch: true })]), wide ? { left: 0, right: 0, bottom: 44 } : { left: 116, right: 134, bottom: 182 })]);
 }
 function helpBook(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement {
   const { width, height } = DESIGN_VIEWPORTS[viewport];
@@ -379,15 +402,15 @@ type TitleState = 'signed-out' | 'welcome' | 'loading' | 'error' | 'name';
  * sign-in, loading and welcome read as one continuous screen. */
 function titleScreen(ui: UiFactory, mocks: UiLabMocks, state: TitleState, viewport: DesignSheetViewport): UiElement {
   const compact = viewport === 'phone', width = compact ? 250 : 272;
-  const logo = uiGameLogo({ cask: mocks.assets?.get('prop_cf_barrel'), compact });
+  const logo = uiGameLogo({ size: compact ? 'small' : 'large' });
   const portrait = () => { const view = uiViewport({ label: 'Mara', render: (context, bounds) => paintUiCharacterPortrait(context, APPEARANCE, 'down', bounds, name => mocks.assets?.get(name)) }); view.setStyle({ width: uiFixed(64), height: uiFixed(80), shrink: 0 });
     return ui.stack({ width: uiFixed(64), height: uiFixed(80) }, [view, ui.flex({ direction: 'row', justify: 'center', position: 'absolute', inset: { left: 0, right: 0, top: 16 } }, [uiNameplate({ name: 'Mara', kind: 'self' })])]); };
   const links = (...items: readonly string[]) => ui.flex({ direction: 'row', gap: 12, justify: 'center' }, items.map(label => uiTextLink({ label, height: 32, onPress: () => {} })));
   const says = (text: string) => ui.text(text, { wrap: true, align: 'center', layout: { width: uiFixed(width - 56) } });
   const screens: Record<TitleState, { readonly title: string; readonly body: readonly UiElement[] }> = {
-    'signed-out': { title: 'WELCOME', body: [says('Tend the orchard, fill the cellar, share the island.'), uiHeroButton({ label: 'Sign in', onPress: () => {} }), links('Create account', 'Recover account')] },
+    'signed-out': { title: 'WELCOME', body: [uiHeroButton({ label: 'Sign in', onPress: () => {} }), links('Create account', 'Recover account')] },
     welcome: { title: 'WELCOME BACK', body: [ui.flex({ direction: 'row', gap: 12, align: 'center' }, [portrait(), ui.flex({ direction: 'column', gap: 2 }, [ui.text('Mara', { role: 'special-heading' }), ui.text('Level 12 Farmer', { role: 'caption' }), ui.flex({ height: uiFixed(4) }, []), uiHeroButton({ label: 'Enter the world', width: 140, onPress: () => {} })])]), links('Switch account', 'Sign out')] },
-    loading: { title: 'LOADING', body: [says('Growing the orchard...'), uiLoadingBar({ progress: () => .62, width: width - 64 }), ui.text('Tip: shift-click moves a whole stack between your pack and a chest.', { wrap: true, align: 'center', role: 'caption', layout: { width: uiFixed(width - 56) } })] },
+    loading: { title: 'LOADING', body: [uiLoadingBar({ progress: () => .62, width: width - 64 }), ui.text('Tip: shift-click moves a whole stack between your pack and a chest.', { wrap: true, align: 'center', role: 'caption', layout: { width: uiFixed(width - 56) } })] },
     error: { title: 'CONNECTION LOST', body: [uiNotice({ text: 'Could not reach the island.', kind: 'error' }), says('Your progress is safe on the server.'), uiHeroButton({ label: 'Try again', tone: 'primary', onPress: () => {} }), links('Sign out')] },
     name: { title: 'NAME YOUR CHARACTER', body: [ui.flex({ direction: 'row', gap: 12, align: 'center' }, [portrait(), ui.flex({ direction: 'column', gap: 6, width: uiFixed(compact ? 130 : 150) }, [
       ui.text('What should the island call you?', { wrap: true, layout: { width: 'grow' } }), ui.input({ label: 'Character name', value: 'Mara', maxLength: 16 }), uiHeroButton({ label: 'Begin', width: compact ? 130 : 150, onPress: () => {} })])])] },
@@ -462,6 +485,8 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'b4-build', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, buildPalette(ui, mocks)) },
   { id: 'b4-online-target', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 24, align: 'center' }, [onlinePlayers(ui), targetFrame(ui, mocks)])) },
   { id: 'b4-touch', viewports: ['phone', 'phone-landscape'], build: (ui, mocks, viewport) => touchHud(ui, mocks, viewport === 'phone-landscape') },
+  ...(Object.keys(HELMS) as (keyof typeof HELMS)[]).flatMap((moment): DesignSheet[] => [true, false].map(compass => ({ id: `helm-${moment}${compass ? '' : '-no-compass'}`, viewports: ['desktop', 'phone', 'phone-landscape'],
+    build: (ui, mocks, viewport) => helmSheet(ui, mocks, viewport, { ...HELMS[moment], compass }) }))),
   { id: 'b4-help', viewports: ['desktop', 'phone', 'phone-landscape'], build: helpBook },
   { id: 'game-crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false) },
   { id: 'game-crafting-hands', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false, true) },

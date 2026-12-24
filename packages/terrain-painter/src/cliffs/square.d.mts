@@ -43,6 +43,8 @@ export interface WallFall {
   readonly to: number;
   /** A water of the ground painter, a name of `LAND_WATERS`; `fresh` when left out. */
   readonly water?: string;
+  /** Lava that ends in the sea, with foam and steam. */
+  readonly sea?: boolean;
 }
 
 export interface WallSquareInput {
@@ -66,6 +68,8 @@ export interface WallSquareInput {
   readonly ground?: ((mapX: number, mapY: number) => readonly number[] | null) | null;
   /** Name of the ground of a map tile, so that sand below a grass hill stays sand. */
   readonly soil?: ((x: number, y: number) => string) | null;
+  /** Masonry covers this map tile: no loose stone and no plant stands there. */
+  readonly built?: (x: number, y: number) => boolean;
 }
 
 export interface WallSquare {

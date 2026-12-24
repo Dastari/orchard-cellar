@@ -1,5 +1,6 @@
 import { sightCircle } from './exploration.js';
 import { nightEyesSky } from './explorer-presentation.js';
+import { dimmedLight, dimmedSky } from './scene-stage.js';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import {projectPointLightToTerrain} from '@orchard/engine/light-projection';
 import {activeHearthLobbyDefinition} from '@orchard/sim';
@@ -9,30 +10,33 @@ import { createGameplayPainter } from './gameplay-painter.js';
 import { celestialLightingAtTick, celestialLightingAtCalendar } from '@orchard/engine/celestial-lighting';
 import { AUTHORITY_TICK_MS, TOPSIDE_SPACE_ID, nightEyesLight } from '@orchard/sim';
 import { visibleWorldBounds, worldPointVisible } from '@orchard/engine/camera';
-import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type UnifiedLightReceiver } from '@orchard/engine/lighting';
+import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type RgbColor, type UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { terrainLevelsOver } from '@orchard/engine/terrain-cutaway';
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
 import { enqueueMapObjects } from '@orchard/engine/map-object-presentation';
-import { underPaintedFall } from '@orchard/engine/wall-pictures';
+import { underPaintedFall, underPaintedLand } from '@orchard/engine/wall-pictures';
+import { seaPaintedAt } from '@orchard/engine/ground-pictures';
+import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
+import { receiverColor } from '@orchard/engine/receiver-frame-source';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
-import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
+import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'cameraX' | 'cameraY' | 'frame' | 'scale' |
   'context' | 'seasonalDynamic' | 'localX' | 'localTerrainContactY' | 'art' |
-  'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' |
+  'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' | 'farView' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
-> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number };
+> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildPrepareGameplayPainter(input: Inputs) {
   const {
     terrain, cameraX, cameraY, frame, scale,
     context, seasonalDynamic, localX, localTerrainContactY, art,
-    groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY,
+    groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView,
     snapshot, topsideMapRecords, celestialPass, activeSpaceDefinition, weatherVisualTick, lightingPreview,
     renderWeatherTick, renderWeather, alpha,
   } = input;
@@ -87,6 +91,10 @@ function buildPrepareGameplayPainter(input: Inputs) {
     localTerrainContactY,
   );
   const visibleCircle = crop !== undefined ? sightCircle(localX, projectedLocalY, scale) : undefined;
+  const lightTerrain = (x: number, y: number, level: number, face: 'flat' | 'south', draw: () => void): void => {
+    if (seasonalDynamic) celestialPass.renderer!.drawReceiver(context, x, y, level, face, draw);
+    else draw();
+  };
   enqueueRaisedTerrainDepth(
     worldDepthItems,
     context,
@@ -98,25 +106,25 @@ function buildPrepareGameplayPainter(input: Inputs) {
     scale,
     viewportWidth,
     viewportHeight,
-    debugEntitiesHidden ? undefined : {
+    debugEntitiesHidden || farView === true ? undefined : {
       worldX: localX,
       projectedFootY: projectedLocalY,
       layers: terrainLevelsOver(terrain, localX, projectedLocalY, Math.ceil(Math.max(0, localCutawayElevation - 0.001))),
       depth: {
         footY: projectedLocalY,
+        mapY: terrainStandingMapY(terrain, localX, projectedLocalY + projectionAt(localX, localTerrainContactY), localTerrainContactY),
         depthOffset: terrainProjectedSortOffset(localCutawayElevation),
         elevationLayer: Math.ceil(Math.max(0, localCutawayElevation - 0.001)),
         depthPhase: 'entity',
         tie: `player:${snapshot.identityHex}`,
       },
     },
-    (x, y, level, face, draw) => {
-      if (seasonalDynamic) celestialPass.renderer!.drawReceiver(context, x, y, level, face, draw);
-      else draw();
-    },
+    lightTerrain,
     crop ? visibleWorldBounds(left, top, width, height, scale, 0) : undefined,
     visibleCircle,
   );
+  enqueueWoodPictures(worldDepthItems, terrain, { context, cameraX, cameraY, scale, visible: visibleWorldBounds(left, top, width, height, scale, 0), circle: visibleCircle,
+    light: { ground: (level, draw) => lightTerrain(0, 0, level, 'flat', draw), at: (x, y, level) => { let colour: RgbColor | undefined; lightTerrain(x, y, level, 'south', () => { colour = receiverColor(context); }); return colour; } } });
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
     const lobby=activeHearthLobbyDefinition(snapshot.content.registry);
     const door=hearthLobbyOutsideDoor(context,art,cameraX,cameraY,scale,snapshot.content.registry);
@@ -140,7 +148,8 @@ function buildPrepareGameplayPainter(input: Inputs) {
       materializedStreetlamps: true,
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
-      replaced: (assetName, tileX, tileY) => underPaintedFall(terrain, assetName, tileX, tileY),
+      replaced: (assetName, tileX, tileY, frame) => underPaintedFall(terrain, assetName, tileX, tileY) || underPaintedLand(terrain, assetName, tileX, tileY, frame),
+      seaPainted: (tileX, tileY) => seaPaintedAt(terrain, tileX, tileY),
       enqueue: (worldX, worldFootY, item) => enqueueWorldDepth(worldX, worldFootY, item),
     });
   }
@@ -151,13 +160,13 @@ function buildPrepareGameplayPainter(input: Inputs) {
   const pointLights: PointLight[] = [];
   const projectedLight = (light: PointLight, terrainSampleY?: number,terrainSampleX?:number): PointLight =>
     projectPointLightToTerrain(light,terrain,projectionAt,terrainSampleY,terrainSampleX);
-  const nightEyes = input.nightEyes ?? 0;
-  const outdoorSky = nightEyesSky(lightingPreview === null
+  const nightEyes = input.nightEyes ?? 0, brightness = input.brightness ?? 1;
+  const outdoorSky = dimmedSky(nightEyesSky(lightingPreview === null
     ? celestialLightingAtTick(renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, alpha)
-    : celestialLightingAtCalendar(lightingPreview), nightEyes);
+    : celestialLightingAtCalendar(lightingPreview), nightEyes), brightness);
   const frameAmbient = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky.combined
-    : activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(activeSpaceDefinition.ambient, nightEyes);
+    : dimmedLight(activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(activeSpaceDefinition.ambient, nightEyes), brightness);
   const frameSky = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky : { ...outdoorSky, diffuse: frameAmbient, combined: frameAmbient,
       sun: { ...outdoorSky.sun, intensity: 0, illumination: { r: 0, g: 0, b: 0 } },

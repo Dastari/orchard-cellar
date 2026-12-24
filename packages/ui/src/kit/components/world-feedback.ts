@@ -6,7 +6,9 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, uiOffset, type UiStyle } from '../layout/box.js';
 import { resolveUiTextContrast, UI_TONE_FILLS } from '../skin/contrast.js';
 export type UiWorldFeedbackEntry = { readonly id: string; readonly x: number; readonly y: number } & (
-  { readonly kind: 'quest'; readonly artwork: LoadedAsset | (() => LoadedAsset | undefined) }
+  { readonly kind: 'quest'; readonly artwork: LoadedAsset | (() => LoadedAsset | undefined);
+      /** What the mark says to whoever cannot see it; a quest when nothing is said. */
+      readonly label?: string }
   | { readonly kind: 'damage'; readonly amount: number; readonly critical?: boolean; readonly progress: number;
       /** Production combat keeps its established color and bold critical amount. */
       readonly presentation?: 'combat' }
@@ -47,7 +49,7 @@ export function uiWorldFeedback(options: { readonly entries?: readonly UiWorldFe
             },
           }); element.append(node); nodes.set(entry.id, node);
         }
-        const label = entry.kind === 'damage' ? damageLabel(entry) : 'Quest';
+        const label = entry.kind === 'damage' ? damageLabel(entry) : entry.label ?? 'Quest';
         const width = entry.kind === 'quest' ? 16 : measurePixelText(label) + 2, height = entry.kind === 'quest' ? 18 : 10;
         node.label = label; node.setProps({ entry }, false);
         node.setStyle({ width: uiFixed(width), height: uiFixed(height),

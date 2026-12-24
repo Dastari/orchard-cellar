@@ -2,6 +2,8 @@ import { markCanvasRevision } from '@orchard/engine/webgl/hooks';
 import { withNativeArt, worldDetailScale } from '@orchard/engine/world-detail';
 import { deriveArtDetail, loadGeneratedAsset, selectAtlasFrame } from '@orchard/ui';
 import { opposite, type Direction, type Rail, type Railway } from '@orchard/sim/railway';
+import { LEVEL_PIXELS } from './workshop-cliff.js';
+import { LEVEL_OFFSET, type WorkshopDepthItem } from './workshop-render.js';
 import mapping from '../../assets/props/rail_mapping.json';
 import rail_straight from '../../assets/props/rail_straight.sprite.json';
 import rail_corner from '../../assets/props/rail_corner.sprite.json';
@@ -169,4 +171,34 @@ function paintCar(
     ctx.restore();
   });
   sprite(ctx, c.visual, art.foreground.replace('{direction}', d), x, y, phase);
+}
+
+/** A piece of the railway: the line on the map by which it sorts, and the level of its ground. */
+export interface RailPart {
+  readonly line: number;
+  readonly level: number;
+  readonly on: { readonly tileX: number; readonly tileY: number };
+  /** With the camera of flat land. */
+  readonly draw: (ctx: Context, camera: Point) => void;
+}
+/** What lies on level ground, under everybody. The context is scaled already. */
+export function drawRailGround(ctx: Context, parts: readonly RailPart[], camera: Point) {
+  for (const part of parts) if (part.level === 0) part.draw(ctx, camera);
+}
+/** What lies on a hill. The hill is painted over the ground, so its rails and trains come with it, still under everybody there. */
+export function railDepthItems(parts: readonly RailPart[], { x, y, scale }: Point & { readonly scale: number }): WorkshopDepthItem[] {
+  return parts.filter(({ level }) => level > 0).map(({ line, level, on, draw }, i) => ({
+    on,
+    tie: `rail:${String(i).padStart(5, '0')}`,
+    depthPhase: 'surface',
+    elevationLayer: level,
+    footY: line - level * LEVEL_PIXELS,
+    depthOffset: level * LEVEL_OFFSET,
+    draw: (ctx) => {
+      ctx.save();
+      ctx.scale(scale, scale);
+      draw(ctx, { x, y: y + level * LEVEL_PIXELS });
+      ctx.restore();
+    },
+  }));
 }

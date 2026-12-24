@@ -42,7 +42,7 @@ function fixture() {
       furniture: shape.layer === 'wall' ? ['w'] : shape.layer === 'tabletop' ? ['t']
         : shape.layer === 'standing' ? [shape.base!.halfWidth, shape.base!.depth,
           ...(shape.seatPoseOffsetPixels === undefined
-            ? shape.tabletopSurface === undefined ? [] : [[
+            ? shape.tabletopSurface === undefined ? shape.alsoOnTable ? ['t'] : [] : [[
               shape.tabletopSurface.insetLeft, shape.tabletopSurface.insetTop,
               shape.tabletopSurface.width, shape.tabletopSurface.height,
               shape.tabletopSurface.liftPixels,
@@ -159,6 +159,21 @@ describe('furniture authority transactions', () => {
     expect(() => f.api.pickupHearthFurniture(f.ctx, { placeableId: 2n })).toThrow('furniture_not_movable');
     f.api.moveHearthFurniture(f.ctx, { expectedRevision: 0n, placeableId: 1n, tileX: 7, tileY: 5 });
     expect(f.rows.get(1n)?.tileX).toBe(7);
+  });
+  it('places the skulls with candles on the floor and on a table, and moves them from one to the other', () => {
+    const f = fixture(), candles = 'furniture_tower_skull_candles';
+    f.api.placeHearthFurniture(f.ctx, { itemKind: 'furniture_tower_plain_desk', tileX: 5, tileY: 5 });
+    expect(() => f.api.placeHearthFurniture(f.ctx, { itemKind: candles, tileX: 5, tileY: 5 })).toThrow('furniture_furniture_overlap');
+    f.api.placeHearthFurniture(f.ctx, { itemKind: candles, tileX: 5, tileY: 5, supportId: 1n });
+    expect(f.api.furnitureInResidence(f.ctx, 30000)[1]).toMatchObject({ supportId: '1', shape: { layer: 'tabletop' } });
+    f.api.moveHearthFurniture(f.ctx, { expectedRevision: 0n, placeableId: 2n, tileX: 8, tileY: 5 });
+    expect(sim.hearthFurnitureSupportId(f.rows.get(2n)!.stateJson)).toBeUndefined();
+    expect(f.api.furnitureInResidence(f.ctx, 30000)[1]).toMatchObject({ tileX: 8, shape: { layer: 'standing', base: { halfWidth: 9, depth: 8 } } });
+    f.api.moveHearthFurniture(f.ctx, { expectedRevision: 1n, placeableId: 2n, tileX: 5, tileY: 5, supportId: 1n });
+    expect(sim.hearthFurnitureSupportId(f.rows.get(2n)!.stateJson)).toBe('1');
+    expect(() => f.api.pickupHearthFurniture(f.ctx, { placeableId: 1n })).toThrow('furniture_has_attachments');
+    f.api.pickupHearthFurniture(f.ctx, { placeableId: 2n });
+    expect(f.received).toEqual([{ kind: candles, quantity: 1, metadata: { lit: false } }]);
   });
   it('rejects failed placement before consuming an item, including missing or cross-space support', () => {
     const f = fixture(), place = (supportId?: bigint) => f.api.placeHearthFurniture(f.ctx,

@@ -103,7 +103,7 @@ function runInventoryConnection(
   const dryRun = migrationBefore === null ? null : containerCells.planLegacyPlayerContainerMove(ctx.db as never, sender as never, migrationBefore as never);
   const plans: (PlayerContainerMigrationPlan | null)[] = [];
   const dependencies = {
-    ...playerCellDependencies, SenderError: Error, legacyGlobalSlotToCell, CURRENT_CONTAINER_LAYOUT_VERSION,
+    ...playerCellDependencies, SenderError: Error, legacyGlobalSlotToCell, CURRENT_CONTAINER_LAYOUT_VERSION, pauseScenes: () => undefined,
     movePlayerToContainerCells: (...args: Parameters<typeof containerCells.movePlayerToContainerCells>) => {
       const plan = containerCells.movePlayerToContainerCells(...args);
       plans.push(plan);
@@ -119,7 +119,7 @@ function runInventoryConnection(
     HUNGER_MAX_CENTI: 10000, TOPSIDE_SPACE_ID: 0,
     findSurvivalSpawnTile: () => ({ tileX: 1, tileY: 1 }), storedDurability: () => 0,
     storedLit: () => true, contentRegistry: () => ({}), runtimeDurabilityDefinition: () => null, runtimeMaxStack: () => 99,
-    activeWorldPolicyBalance: () => ({ survivalSpawnSearchRadiusTiles: 60 }),
+    activeWorldPolicyBalance: () => ({ survivalSpawnSearchRadiusTiles: 60 }), countSparedGoods: () => {}, accountOf: (identity: unknown) => identity,
   };
   // The step into the world and the helpers it calls, all from the module source: the legacy layout steps and the move
   // live in migrateLegacyPlayerStorage, which the release-lane batch runs too.

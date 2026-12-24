@@ -1,4 +1,5 @@
 import { loadGeneratedAsset, type LoadedAsset } from './assets.js';
+import { withWholePixels } from './device-pixels.js';
 import { drawUiSkinAsset } from './skin.js';
 
 export interface DomPanelSkin {
@@ -46,17 +47,19 @@ export function mountDomPanelSkin(
     const dpr = Math.max(1, Math.min(2, devicePixelRatio));
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
+    canvas.style.width = `${canvas.width / dpr}px`;
+    canvas.style.height = `${canvas.height / dpr}px`;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.imageSmoothingEnabled = false;
     context.clearRect(0, 0, width, height);
-    drawUiSkinAsset(context, skin.wood, { x: 0, y: 0, width, height });
-    drawUiSkinAsset(context, skin.parchment, {
-      x: inset,
-      y: inset,
-      width: Math.max(1, width - inset * 2),
-      height: Math.max(1, height - inset * 2),
+    withWholePixels(context, () => {
+      drawUiSkinAsset(context, skin.wood, { x: 0, y: 0, width, height });
+      drawUiSkinAsset(context, skin.parchment, {
+        x: inset,
+        y: inset,
+        width: Math.max(1, width - inset * 2),
+        height: Math.max(1, height - inset * 2),
+      });
     });
   }
 

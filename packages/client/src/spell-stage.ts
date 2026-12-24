@@ -236,7 +236,9 @@ export class SpellStage {
   }
 
   /** Puts what is on show into the painter's queue: marks below everyone, flames behind and in front of what they touch. */
-  enqueue(items: WorldDepthItem[], context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, groundFootY: number, receiver?: SpellStage['receiver']): void {
+  enqueue(items: WorldDepthItem[], context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, groundFootY: number, receiver?: SpellStage['receiver'],
+    /** The row on the map of a foot as it is drawn on a height; it puts the item before or behind hills. */
+    mapY?: (worldX: number, drawnFootY: number, level: number, lying: boolean) => number): void {
     this.context = context; this.camera.x = cameraX; this.camera.y = cameraY; this.camera.scale = scale; this.receiver = receiver;
     for (const slot of this.slots) {
       if (!slot.used || slot.hidden) continue;
@@ -248,6 +250,7 @@ export class SpellStage {
         const depth = DEPTHS[i]!; if (!this.painter.has(view, depth, false, this.options) && !this.painter.has(view, depth, true, this.options) && !(depth === 'front' && spellPhaseTime(view, 'charge') >= 0)) continue;
         const item = slot.items[i]!;
         item.footY = depth === 'ground' ? groundFootY : depth === 'behind' ? centre - area - .5 : centre + area + (hit ? BLAST : 1.5); item.elevationLayer = Math.ceil(Math.max(0, level - .001)); item.depthOffset = terrainProjectedSortOffset(level);
+        item.mapY = mapY?.(places.ground.x, depth === 'ground' ? places.ground.y : item.footY, level, depth === 'ground');
         // A prepared item keeps last picture's keys; start clean.
         item.tie = TIES[slotIndex(item)]!; const prepared = item as Partial<Mutable<WorldDepthItem>>; delete prepared.sortKey; delete prepared.sortIdentity; delete prepared.debugTie;
         items.push(item);

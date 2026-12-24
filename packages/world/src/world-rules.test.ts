@@ -181,22 +181,22 @@ describe('overworld authority rules', () => {
   it('drains compressed direction transitions in original run order', () => {
     expect(drainMovementRunQueue('right:4|up:6', 10, 6)).toEqual({
       intents: [
-        { direction: 'right', sprinting: false },
-        { direction: 'right', sprinting: false },
-        { direction: 'right', sprinting: false },
-        { direction: 'right', sprinting: false },
-        { direction: 'up', sprinting: false },
-        { direction: 'up', sprinting: false },
+        { direction: 'right', sprinting: false, low: false },
+        { direction: 'right', sprinting: false, low: false },
+        { direction: 'right', sprinting: false, low: false },
+        { direction: 'right', sprinting: false, low: false },
+        { direction: 'up', sprinting: false, low: false },
+        { direction: 'up', sprinting: false, low: false },
       ],
       pendingDirection: 'up',
       pendingSteps: 4,
     });
     expect(drainMovementRunQueue('up', 4, 6)).toEqual({
       intents: [
-        { direction: 'up', sprinting: false },
-        { direction: 'up', sprinting: false },
-        { direction: 'up', sprinting: false },
-        { direction: 'up', sprinting: false },
+        { direction: 'up', sprinting: false, low: false },
+        { direction: 'up', sprinting: false, low: false },
+        { direction: 'up', sprinting: false, low: false },
+        { direction: 'up', sprinting: false, low: false },
       ],
       pendingDirection: 'idle',
       pendingSteps: 0,
@@ -211,10 +211,28 @@ describe('overworld authority rules', () => {
       pendingDirection: 'right!:3|right:3', pendingSteps: 6, rejectedSteps: 0n,
     });
     expect(drainMovementRunQueue('right!:2|up:1', 3, 3).intents).toEqual([
-      { direction: 'right', sprinting: true },
-      { direction: 'right', sprinting: true },
-      { direction: 'up', sprinting: false },
+      { direction: 'right', sprinting: true, low: false },
+      { direction: 'right', sprinting: true, low: false },
+      { direction: 'up', sprinting: false, low: false },
     ]);
+  });
+
+  it('keeps a low walk apart from an upright one, and never beside a sprint', () => {
+    expect(settleMovementRun('right', false, 10n, 13n, 'right', 2, true)).toEqual({
+      pendingDirection: 'right:2|right~:3', pendingSteps: 5, rejectedSteps: 0n,
+    });
+    expect(settleMovementRun('right', false, 13n, 15n, 'right~:3', 3, true).pendingDirection).toBe('right~:5');
+    expect(settleMovementRun('right', true, 10n, 12n, 'idle', 0, true).pendingDirection).toBe('right!:2');
+    expect(drainMovementRunQueue('right~:3|up:1', 4, 2)).toEqual({
+      intents: [
+        { direction: 'right', sprinting: false, low: true },
+        { direction: 'right', sprinting: false, low: true },
+      ],
+      pendingDirection: 'right~:1|up:1',
+      pendingSteps: 2,
+    });
+    // One low run left over must not come back as an upright one.
+    expect(drainMovementRunQueue('up~:4', 4, 1).pendingDirection).toBe('up~:3');
   });
 
   it('resumes Vigour regeneration when held sprint intent is no longer affordable', () => {

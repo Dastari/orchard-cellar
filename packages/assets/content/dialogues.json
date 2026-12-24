@@ -976,7 +976,7 @@
       {
         "id": "about_deeds",
         "speaker": "{name:npc:marlow}",
-        "body": "Buy a deed here, select it on your hotbar, aim at a clear patch of overworld grass, and press F. That claims your homestead. Use the tent entrance to visit it and the south gate to return.",
+        "body": "Buy a deed here, hold it, and point at the land you want. The deed tells you what the land is good for. Then press F and it is yours, cliffs and water and all. Press E on your land to enter the farm, and walk out over any side of it to come back.",
         "mode": "dialogue",
         "choices": [
           {

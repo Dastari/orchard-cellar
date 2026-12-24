@@ -13,11 +13,10 @@ export function nightEyesSky(sky: CelestialLighting, rank: number): CelestialLig
   return { ...sky, combined, diffuse: { r: raise('r'), g: raise('g'), b: raise('b') } };
 }
 
-/** Where an entrance sits on the minimap: at its place, or held at the edge in its direction when it is farther out. */
+/** Where an entrance sits on the round minimap: at its place, or held at the rim in its direction when it is farther out. */
 export function minimapEntrancePoint(rect: Rect, pixelsPerTile: number, tilesX: number, tilesY: number, inset = 4): Point {
-  const halfWidth = rect.width / 2 - inset, halfHeight = rect.height / 2 - inset;
   const x = tilesX * pixelsPerTile, y = tilesY * pixelsPerTile;
-  const shrink = Math.max(1, Math.abs(x) / halfWidth, Math.abs(y) / halfHeight);
+  const shrink = Math.max(1, Math.hypot(x, y) / (Math.min(rect.width, rect.height) / 2 - inset));
   return { x: rect.x + rect.width / 2 + x / shrink, y: rect.y + rect.height / 2 + y / shrink };
 }
 

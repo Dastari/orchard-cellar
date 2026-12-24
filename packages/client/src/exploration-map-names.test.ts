@@ -16,4 +16,9 @@ describe('names on the big map', () => {
     const written: string[] = [], context = { save() {}, restore() {}, strokeText() {}, measureText: (text: string) => ({ width: text.length * 9 }), fillText: vi.fn((text: string) => { written.push(text); }) } as unknown as CanvasRenderingContext2D, names = chartNames(LAND, seen([0, 0, 63, 63]), SIZE);
     drawChartNames(context, names, 0, 0, .5); expect(written).toEqual(['West']); written.length = 0; drawChartNames(context, names, 0, 0, 3); expect(written).toEqual(['West', 'East']); written.length = 0; drawChartNames(context, names, 0, 0, 8); expect(written).toEqual(['West', 'East', 'Camp']);
   });
+  it('step above or below the dot of the player', () => {
+    const lines: number[] = [], context = { save() {}, restore() {}, strokeText() {}, measureText: () => ({ width: 60 }), fillText: (_text: string, _x: number, y: number) => { lines.push(y); } } as unknown as CanvasRenderingContext2D, name = { text: 'West', x: 20, y: 20, kind: 'region' as const, tiles: 1 };
+    for (const player of [undefined, { x: 20, y: 20 }, { x: 24, y: 19 }, { x: 60, y: 20 }]) drawChartNames(context, [name], 0, 0, 4, player);
+    expect(lines).toEqual([80, 60.5, 95.5, 80]);
+  });
 });

@@ -17,17 +17,21 @@ export interface UiTouchControlsOptions {
   /** Production gameplay keys use the existing world controls, not HUD focus. */
   readonly keyboard?: boolean; readonly preferences?: TouchControlPreferences;
   readonly onDirection?: (direction: TouchDirection) => void;
+  /** The thumb pad was touched and let go without a direction. */
+  readonly onPadTap?: () => void;
   readonly onAction?: (action: UiTouchAction) => void;
 }
 export interface UiTouchControlsElement extends UiElement {
   readonly direction: TouchDirection;
   isHeld(action: UiTouchAction): boolean;
   setPreferences(preferences: TouchControlPreferences): void;
+  /** The stick and this one button, or null for all. Says whether anything changed. */
+  showOnly(action: UiTouchAction | null): boolean;
   reset(): void;
 }
 /** Deliberately multi-pointer: movement, held guard and actions are independent. */
 export function uiTouchControls(options: UiTouchControlsOptions): UiTouchControlsElement {
-  let pointer: number | undefined, vector = { x: 0, y: 0 };
+  let pointer: number | undefined, vector = { x: 0, y: 0 }, steered = false;
   let preferences = normalizeTouchControlPreferences(options.preferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES);
   const held = new Map<UiTouchAction, Set<number>>();
   const knob = new UiElement({ kind: 'joystick-knob', style: { position: 'absolute', width: uiFixed(28), height: uiFixed(28) },
@@ -54,11 +58,13 @@ export function uiTouchControls(options: UiTouchControlsOptions): UiTouchControl
       if (event.type === 'down' && event.button === 0 && pointer === undefined) {
         // Keep the production circular radius+8 hit region, not its square bounds.
         if (Math.hypot(x, y) > Math.min(element.rect.width, element.rect.height) / 2) return false;
-        pointer = event.pointerId; event.capture();
+        pointer = event.pointerId; steered = false; event.capture();
       }
       if (pointer !== event.pointerId) return false;
-      if (event.type === 'up' || event.type === 'cancel') { pointer = undefined; event.release(); move(element, 0, 0); }
-      else move(element, x, y);
+      if (event.type === 'up' || event.type === 'cancel') {
+        pointer = undefined; event.release(); move(element, 0, 0);
+        if (event.type === 'up' && !steered) options.onPadTap?.();
+      } else { move(element, x, y); if (touchDirectionFromDelta(x, y) !== 'idle') steered = true; }
       return true;
     },
     onKey(event, element) {
@@ -102,6 +108,7 @@ export function uiTouchControls(options: UiTouchControlsOptions): UiTouchControl
     pointer = undefined; move(joystick, 0, 0);
     for (const button of actions) { held.get(button.props['touchAction'] as UiTouchAction)!.clear(); button.setProps({ pressed: false }, false); }
   };
+  let only: UiTouchAction | null = null;
   const root = options.placement !== 'hud'
     ? uiFlex({ id: options.id, direction: 'row', gap: 16, wrap: true, align: 'center', ...options.layout }, [joystick, uiFlex({ gap: 4 }, actions)])
     : new UiElement({ id: options.id, kind: 'touch-controls', style: { display: 'stack', width: 'grow', height: 'grow', ...options.layout }, children: [joystick, ...actions],
@@ -118,6 +125,16 @@ export function uiTouchControls(options: UiTouchControlsOptions): UiTouchControl
   const control = Object.assign(root, {
     isHeld: (action: UiTouchAction) => (held.get(action)?.size ?? 0) > 0,
     setPreferences(next: TouchControlPreferences) { reset(); preferences = normalizeTouchControlPreferences(next); root.invalidate(); },
+    showOnly(action: UiTouchAction | null) {
+      if (action === only) return false;
+      only = action;
+      for (const button of actions) {
+        const visible = action === null || button.props['touchAction'] === action;
+        if (!visible) { held.get(button.props['touchAction'] as UiTouchAction)!.clear(); button.setProps({ pressed: false }, false); }
+        button.setStyle({ visible });
+      }
+      return true;
+    },
     reset,
   });
   return Object.defineProperty(control, 'direction', { get: () => touchDirectionFromDelta(vector.x, vector.y) }) as UiTouchControlsElement;

@@ -133,6 +133,14 @@ only the Cellar redirect is accepted, and removes its temporary in-container
 administrator session configuration on every exit path. The removed bootstrap
 administrator must not be recreated to run it.
 
+`bin/new-name.sh <named-admin-username>` brings the name of the game to a running
+service: the theme with its letters, the name people read for the realm, the sender's
+name and the name of the client `orchard-web`. Run it from a reviewed checkout, first
+with `--dry-run`. It saves what was there, changes nothing else, restarts Keycloak once,
+and `--undo` puts everything back. The mail password and address stay as they are. Also
+set `SMTP_FROM_DISPLAY_NAME` in the service's `.env`, which later runs of
+`bin/configure-smtp.sh` read.
+
 NPM also generates a per-host access log using its built-in `proxy` format, which
 contains `$request_uri`. After creating or editing proxy host 33, run the idempotent
 `npm/reconcile-studio-log.sh` on the NPM host. It discovers exactly one

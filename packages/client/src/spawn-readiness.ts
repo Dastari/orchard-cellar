@@ -30,6 +30,8 @@ export type SpawnReadinessReason =
   /** Static world S6: another space whose terrain is still loading its source (a homestead's
    * exterior samples the topside chunks around its site). Never times out: there is no terrain. */
   | 'awaiting_space_terrain'
+  /** The first view of a farm is still being painted (farm-pictures.ts `FarmArrival`, which bounds it). */
+  | 'awaiting_space_pictures'
   /** Static world S6: the spawn ring is resident but the pinned chunks' atlas packs (the world art)
    * are still loading. Bounded by the timeout: late art draws as it arrives. */
   | 'awaiting_art';
@@ -71,6 +73,8 @@ export interface SpawnReadinessInput {
   readonly tileY: number | undefined;
   /** Another space's terrain still waits for its source (a homestead's topside chunks, S6). */
   readonly awaitingSpaceTerrain?: boolean;
+  /** Another space's terrain is there, but not yet the pictures of its first view (a farm). */
+  readonly awaitingSpacePictures?: boolean;
   /** Static world S6: why the serving store's collision cannot serve (WorldSource.collisionBlocked):
    * a publication the server would not serve, a window or collision that failed to build, or
    * records that cannot be built. The player cannot move on nothing, so it is "world updating". */
@@ -86,7 +90,8 @@ const LOADING_STATES: ReadonlySet<string> = new Set(['idle', 'subscribing', 'loa
 export function chunkSpawnReadiness(input: SpawnReadinessInput): SpawnReadiness {
   const ready = (reason: SpawnReadinessReason): SpawnReadiness => ({ ready: true, reason, missing: 0 });
   if (input.spaceId !== TOPSIDE_SPACE_ID) {
-    return input.awaitingSpaceTerrain === true ? { ready: false, reason: 'awaiting_space_terrain', missing: 0 } : ready('other_space');
+    if (input.awaitingSpaceTerrain === true) return { ready: false, reason: 'awaiting_space_terrain', missing: 0 };
+    return input.awaitingSpacePictures === true ? { ready: false, reason: 'awaiting_space_pictures', missing: 0 } : ready('other_space');
   }
   if (input.tileX === undefined || input.tileY === undefined) return ready('no_position');
   // Static world S6: topside only ever draws and collides from chunks. Without a serving store there
