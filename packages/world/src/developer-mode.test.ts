@@ -1,29 +1,133 @@
-import { describe, expect, it } from 'vitest';
-import { trialRefusal } from './developer-mode.js';
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+import { developerModeEnabled, EDITOR_CAMP } from '../../sim/src/developer-mode.js';
+import { requireContentScopes, resolveStudioScopes } from '../../sim/src/studio-scopes.js';
+import { preserveOwnerOnlySpaceFlags, withoutOwnerOnlySpaceFlags } from './chunk-authority-setting.js';
+import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
+import { parseAdminAuditPayload } from './admin/contracts.js';
 
 const member = { role: 'admin', blocked: false, revokedAt: undefined };
-const ready = { production: false, member, scopes: ['narrative'], soleConnection: true, space: 0,
+const ready = { enabled: true, member, scopes: ['narrative'], soleConnection: true, space: 0,
   peaceful: true, inDelve: false, mounted: false, busy: false } as const;
 
 describe('developer mode on the authority', () => {
-  it('permits only an active administrator with narrative rights in the trial world', () => {
-    expect(trialRefusal(ready)).toBeNull();
-    expect(trialRefusal({ ...ready, member: { ...member, role: 'owner' } })).toBeNull();
-    for (const change of [{ production: true }, { member: null }, { scopes: [] },
+  it('permits only an active administrator with narrative rights when enabled', () => {
+    expect(developerRefusal(ready)).toBeNull();
+    expect(developerRefusal({ ...ready, member: { ...member, role: 'owner' } })).toBeNull();
+    for (const change of [{ enabled: false }, { member: null }, { scopes: [] },
       { member: { ...member, blocked: true } }, { member: { ...member, revokedAt: 1 } },
       ...['friend', 'moderator', 'support', 'content_editor'].map(role => ({ member: { ...member, role } }))]) {
-      expect(trialRefusal({ ...ready, ...change })).toBe('developer_mode_disabled');
+      expect(developerRefusal({ ...ready, ...change })).toBe('developer_mode_disabled');
     }
   });
   it('checks the requested tool independently on the world', () => {
-    expect(trialRefusal({ ...ready, tool: 'map' })).toBe('developer_mode_disabled');
-    expect(trialRefusal({ ...ready, scopes: ['map'] })).toBe('developer_mode_disabled');
-    expect(trialRefusal({ ...ready, tool: 'map', scopes: ['map'] })).toBeNull();
+    expect(developerRefusal({ ...ready, tool: 'map' })).toBe('developer_mode_disabled');
+    expect(developerRefusal({ ...ready, scopes: ['map'] })).toBe('developer_mode_disabled');
+    expect(developerRefusal({ ...ready, tool: 'map', scopes: ['map'] })).toBeNull();
   });
   it('refuses other connections, unfinished actions, hostile land, Delves and mounts', () => {
     for (const change of [{ soleConnection: false }, { busy: true }, { space: undefined }, { space: 1 },
       { peaceful: false }, { inDelve: true }, { mounted: true }]) {
-      expect(trialRefusal({ ...ready, ...change })).not.toBeNull();
+      expect(developerRefusal({ ...ready, ...change })).not.toBeNull();
     }
+  });
+});
+
+
+// Run the real world handlers up to their first protected read or write.
+const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
+function handler(name: string, deps: Record<string, unknown>) {
+  for (const node of source.statements) {
+    const expression = ts.isFunctionDeclaration(node) && node.name?.text === name ? node
+      : ts.isVariableStatement(node) ? node.declarationList.declarations.find(d => d.name.getText(source) === name)?.initializer : undefined;
+    if (!expression) continue;
+    const code = ts.transpileModule('return ' + expression.getText(source), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    const environment = { SenderError: Error, ...deps };
+    return new Function(...Object.keys(environment), code)(...Object.values(environment)) as (...args: unknown[]) => unknown;
+  }
+  throw new Error(name);
+}
+
+describe('world switch and protected operations', () => {
+  it('defaults to off even on malformed data and preserves unrelated switches', () => {
+    for (const value of [undefined, 'null', '{', '[]', '{}', '{"developerMode":"true"}', '{"developerMode":false}']) {
+      expect(developerModeEnabled(value)).toBe(false);
+    }
+    const enabled = developerFlags('{"chunkAuthority":"on"}', true)!;
+    expect(developerModeEnabled(enabled)).toBe(true);
+    expect(developerFlags(enabled, true)).toBeNull();
+    expect(JSON.parse(developerFlags(enabled, false)!)).toEqual({ chunkAuthority: 'on', developerMode: false });
+  });
+
+  it('only lets the owner change the switch and records one audited change', () => {
+    const insert = vi.fn(), audit = vi.fn(), owner = { ...member, role: 'owner' };
+    let actor = member;
+    const ctx = { senderAuth: {}, timestamp: { microsSinceUnixEpoch: 101n }, db: {
+      membership: { identity: { find: () => actor } }, space_admin_flag: { spaceId: { find: () => null }, insert },
+      world_admin_audit: { insert: audit },
+    } };
+    const change = handler('setDeveloperMode', {
+      spacetimedb: { reducer: (_: unknown, fn: unknown) => fn }, t: { bool: () => null },
+      requireAuthorizedSender: vi.fn(), canSwitchDeveloperMode, developerFlags, developerAudit, TOPSIDE_SPACE_ID: 0,
+    });
+    expect(() => change(ctx, { enabled: true })).toThrow('owner_required');
+    expect(canSwitchDeveloperMode({ ...owner, blocked: true })).toBe(false);
+    expect(canSwitchDeveloperMode({ ...owner, revokedAt: 1 })).toBe(false);
+    expect(insert).not.toHaveBeenCalled();
+    actor = owner;
+    change(ctx, { enabled: true });
+    expect(insert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ flagsJson: '{"developerMode":true}' }));
+    expect(audit).toHaveBeenCalledOnce();
+    expect(parseAdminAuditPayload(audit.mock.calls[0]![0].payload)).toMatchObject({ ok: true });
+  });
+
+  it('keeps the switch out of generic repairs and undo', () => {
+    expect(preserveOwnerOnlySpaceFlags({ developerMode: true }, {})).toEqual({});
+    expect(preserveOwnerOnlySpaceFlags({ developerMode: false }, { developerMode: true })).toEqual({ developerMode: true });
+    expect(withoutOwnerOnlySpaceFlags({ developerMode: true, light: true })).toEqual({ light: true });
+  });
+
+  it('refuses takeover, another character and a deleted character on return', () => {
+    const body = EDITOR_CAMP + 'a';
+    expect(mayReturnFromEditor(body, 'b', false, false)).toBe(false);
+    expect(mayReturnFromEditor(body, 'a', true, false)).toBe(false);
+    expect(mayReturnFromEditor(body, 'a', false, true)).toBe(false);
+    expect(mayReturnFromEditor(body, 'a', false, false)).toBe(true);
+  });
+
+  it('checks narrative permission before looking up a sealed letter', () => {
+    const find = vi.fn(), tx = { senderAuth: {}, db: { membership: { identity: { find: () => member } }, quest_letters: { seal: { find } } } };
+    const read = handler('readQuestLetters', {
+      spacetimedb: { procedure: (_: unknown, _result: unknown, fn: unknown) => fn }, t: { string: vi.fn(), array: vi.fn() },
+      quest_letters: {}, requireCurrentEditor: vi.fn(), requireAuthorizedSender: vi.fn(), scopesFor: () => ['map'],
+    });
+    expect(() => read({ withTx: (fn: (value: unknown) => void) => fn(tx) }, { seals: ['sample'] })).toThrow('studio_scope_required:narrative');
+    expect(find).not.toHaveBeenCalled();
+  });
+
+  it('rechecks revoked grants for new changes and inverses', () => {
+    const scopes = resolveStudioScopes(member, null, null, [{ scope: 'narrative', revokedAt: 1 }, { scope: 'map', revokedAt: 1 }]);
+    expect(developerRefusal({ ...ready, tool: 'map', scopes })).toBe('developer_mode_disabled');
+    for (const kinds of [['item', 'dialogue'], ['quest']]) expect(() => requireContentScopes(scopes, kinds)).toThrow('studio_scope_required:narrative');
+    const text = source.text;
+    for (const name of ['publishContentChangeSet', 'restoreContentRevision']) {
+      const start = text.indexOf('export const ' + name + ' =');
+      expect(text.slice(start, text.indexOf('export const ', start + 1))).toContain('commitContentPublication(');
+    }
+    expect(text.slice(text.indexOf('function commitContentPublication('), text.indexOf('ctx.db.content_head.packId.update(nextHead)')))
+      .toContain('requireContentScopes(scopesFor(ctx)');
+  });
+
+  it('stops active editors on switch-off and permits returning without editing rights', () => {
+    const check = handler('requireCurrentEditor', { EDITOR_CAMP, CAMP_NOTICE: 'camp', requireWorldOwner: vi.fn(), editorEnabled: () => false });
+    const notice = { kind: 'camp', body: EDITOR_CAMP + 'a' };
+    const ctx = { connectionId: 'visit', senderAuth: {}, db: { connection_notice: { connectionId: { find: () => notice } }, membership: { identity: { find: () => member } } } };
+    for (const name of ['requireLiveMapPublisher', 'requireContentEditor']) {
+      expect(() => handler(name, { requireCurrentEditor: check })(ctx)).toThrow('developer_mode_disabled');
+    }
+    expect(mayReturnFromEditor(notice.body, 'a', false, false)).toBe(true);
+    notice.kind = 'motd';
+    expect(() => check(ctx)).not.toThrow();
   });
 });
