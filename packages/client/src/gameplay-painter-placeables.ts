@@ -19,7 +19,7 @@ import { placedPicture } from '@orchard/engine/dressed-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { clockFace } from '@orchard/engine/clock-faces';
-import { litHousePicture, windowsLitAt } from '@orchard/engine/window-lights';
+import { insidePicture, litHousePicture, windowsLitAt } from '@orchard/engine/window-lights';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
@@ -206,7 +206,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               const { sprite, state } = objectPresentations.resolve(snapshot.content, row);
               if (!sprite?.asset) continue;
               const face = clockFace(sprite.asset, calendarTick);
-              const shown = face === null ? placedPicture(sprite.asset, sprite.animation, state['style'], performance.now()) : { asset: sprite.asset, ...face };
+              const shown = face === null ? placedPicture(sprite.asset, insidePicture(sprite.asset, sprite.animation, windowsLit), state['style'], performance.now()) : { asset: sprite.asset, ...face };
               const draw = () => { drawAuthoredOverworldObject(context, shown.asset, shown.animation, shown.frame, member.anchor.x, member.anchor.y, cameraX, cameraY, scale, sprite.scale); };
               if (member.placement.shape.layer === 'floor') draw();
               else drawSouthFacingReceiver(member.contact.x, member.contact.y, draw);

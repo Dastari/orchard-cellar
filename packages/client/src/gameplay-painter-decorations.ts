@@ -7,10 +7,10 @@ import {drawCliffsideEntrance,enqueueHearthLobbyFurniture,hearthLobbyPointLights
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
-import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, authorityDayProgress, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
+import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
 import { drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
-import { lunarNightWeightAtProgress, unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
+import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
@@ -205,7 +205,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'room_plan') {
     const registry = snapshot.content.registry, plan = roomPlanForSpace(registry, activeSpaceDefinition.spaceId)?.plan;
     if (plan !== undefined) {
-      enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: lunarNightWeightAtProgress(authorityDayProgress(calendarTickForSnapshot(snapshot))) > .5, people: () => input.renderedPlayerAnchors.values(), enqueue: enqueueWorldDepth });
+      enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(), enqueue: enqueueWorldDepth });
       if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient));
     }
   }
