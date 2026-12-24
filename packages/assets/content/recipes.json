@@ -627,6 +627,36 @@
     ]
   },
   {
+    "id": "recipe:bookbinders_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:bookbinders_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:beam",
+        "item:iron_bar",
+        "item:string"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:wood",
+        null,
+        "item:wood"
+      ]
+    ]
+  },
+  {
     "id": "recipe:bottled_storm",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -4866,9 +4896,9 @@
         "item:plank"
       ],
       [
-        "item:parchment",
-        "item:parchment",
-        "item:parchment"
+        "item:paper",
+        "item:paper",
+        "item:paper"
       ],
       [
         "item:plank",
@@ -4899,9 +4929,9 @@
         "item:plank"
       ],
       [
-        "item:parchment",
-        "item:coal",
-        "item:parchment"
+        "item:paper",
+        "item:ink",
+        "item:paper"
       ],
       [
         "item:plank",
@@ -5324,7 +5354,7 @@
     "pattern": [
       [
         "item:linen_cloth",
-        "item:coal",
+        "item:ink",
         "item:linen_cloth"
       ],
       [
@@ -5775,9 +5805,9 @@
         "item:plank"
       ],
       [
-        "item:parchment",
-        "item:coal",
-        "item:parchment"
+        "item:paper",
+        "item:ink",
+        "item:paper"
       ],
       [
         "item:plank",
@@ -6073,7 +6103,7 @@
       ],
       [
         "item:plank",
-        "item:coal",
+        "item:ink",
         "item:plank"
       ]
     ]
@@ -6106,7 +6136,7 @@
       ],
       [
         "item:plank",
-        "item:coal",
+        "item:ink",
         "item:plank"
       ]
     ]
@@ -6200,7 +6230,7 @@
       ],
       [
         "item:feather",
-        "item:coal",
+        "item:ink",
         "item:feather"
       ],
       [
@@ -6383,7 +6413,7 @@
     "pattern": [
       [
         "item:parchment",
-        "item:coal",
+        "item:ink",
         "item:plank"
       ],
       [
@@ -6619,7 +6649,7 @@
       ],
       [
         "item:parchment",
-        "item:coal",
+        "item:ink",
         "item:parchment"
       ],
       [
@@ -6652,7 +6682,7 @@
       ],
       [
         "item:parchment",
-        "item:coal",
+        "item:ink",
         "item:parchment"
       ]
     ]
@@ -8653,6 +8683,29 @@
         null,
         "item:leather"
       ]
+    ]
+  },
+  {
+    "id": "recipe:glue",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:glue",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:bone",
+        "count": 3
+      },
+      {
+        "item": "item:coal",
+        "count": 1
+      }
     ]
   },
   {
@@ -10871,16 +10924,18 @@
       "count": 2
     },
     "stationRequirement": {
-      "objectTag": "station.workbench"
+      "objectTag": "station.bookbinding"
     },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:coal"
-      ],
-      [
-        "item:pond_slime"
-      ]
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:coal",
+        "count": 1
+      },
+      {
+        "item": "item:glue",
+        "count": 1
+      }
     ]
   },
   {
@@ -12125,6 +12180,25 @@
       {
         "item": "item:potato",
         "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:paper",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:paper",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:fiber",
+        "count": 3
       }
     ]
   },

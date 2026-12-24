@@ -129,6 +129,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Build a Sawbench at a workbench: three planks in the top row, wood, a plank and wood below, and three stones at the bottom.',
     'Press E at it to saw two wood into a beam, or two stones into a cut stone. The goods come straight from your bag.',
   ], illustrations: [{ itemKind: 'sawbench', caption: 'Sawbench: beams and cut stone for other stations.' }] },
+  { title: 'Bookbinder\u2019s Bench', entries: [
+    'Build a Bookbinder\u2019s Bench at a workbench: a beam, an iron bar and string in the top row, three planks below, and wood in the two lower corners.',
+    'Press E at it to make two sheets of paper from three fiber, or three glue from three bones and a piece of coal. Coal and glue together make ink.',
+  ], illustrations: [{ itemKind: 'bookbinders_bench', caption: 'Bookbinder\u2019s Bench: paper, glue and ink.' }] },
   { title: 'Herbs for spells', entries: [
     'Three herbs give their force to spells. They grow wild on the island, and farmers sell the seeds. One seed gives four herbs.',
     'Fireleaf grows by day and night. Wild Fireleaf stands in the calm places of Cinderwake.',

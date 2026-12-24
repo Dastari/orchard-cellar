@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 29,
-  "bundleSha256": "31604dbbee3092da7b6a8fc4659e9250ed8f2b41f9fa622acbf1e6646ea3fc65",
+  "revision": 30,
+  "bundleSha256": "8be65f3a9ee21ddcb246db675d29d77be30b510a5f2145533eee414b92d7e60c",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -148,6 +148,15 @@
       "event": "onUse",
       "id": "item.bob-fast-strawberry-seeds.on-use",
       "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:bookbinders_bench",
+      "event": "onUse",
+      "id": "item:bookbinders_bench.place",
+      "prompt": "PLACE BOOKBINDER'S BENCH",
       "triggers": [
         "place"
       ]

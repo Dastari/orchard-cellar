@@ -1,0 +1,3 @@
+- The Bookbinder's Bench: a press, a sewing frame and a pot of glue. It is made at the workbench. It makes paper from fiber, glue from bones and coal, and ink from coal and glue.
+- Ink can be made at last: it needed pond slime, which nobody could find. The landscape painting, the blue rug and the other pieces with ink in them can be built now.
+- Nine pieces of tower furniture take ink where they took coal, and the two bookcases and the notice board take paper instead of parchment.

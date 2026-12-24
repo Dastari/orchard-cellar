@@ -923,6 +923,25 @@
     }
   },
   {
+    "id": "item:bookbinders_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bookbinder's Bench",
+    "icon": {
+      "asset": "item_bookbinders_bench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.bookbinding"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
     "id": "item:boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -11984,6 +12003,25 @@
     }
   },
   {
+    "id": "item:glue",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Glue",
+    "icon": {
+      "asset": "item_glue"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.scribing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
+    }
+  },
+  {
     "id": "item:gold_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -18427,6 +18465,25 @@
     "economy": {
       "buy": 1800,
       "sell": 720
+    }
+  },
+  {
+    "id": "item:paper",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Paper",
+    "icon": {
+      "asset": "item_paper"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.scribing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
     }
   },
   {
