@@ -256,7 +256,7 @@ function desk(c: CampUi, back: Backdrop, model: CampChooseModel, deeds: CampChoo
     if (character.daysLeft === undefined) button(c, { id: 'looks', label: 'Change looks', x: full ? 220 : 194, y, w: 160, h, disabled: still, run: deeds.looks }, { icon: 'shirt' });
   }
   goOn(c, model, deeds, { x: m - (w >> 1), y: even(b.mid - 26), w, h: 52 });
-  button(c, { id: 'out', label: 'Sign out', x: right - 116, y, w: 116, h, run: deeds.signOut }, { icon: 'door' });
+  button(c, { id: 'out', label: 'Sign out', x: even(right - 116), y, w: 116, h, run: deeds.signOut }, { icon: 'door' });
   if (model.settings) button(c, { id: 'settings', label: 'Settings', x: right - 240, y, w: 116, h, run: deeds.settings }, { icon: 'gear' });
 }
 /** The panel of the chosen one: as high as it needs, and without the worn things where a window is too low. */

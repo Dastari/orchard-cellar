@@ -53,7 +53,7 @@ export interface CampUiView {
 export class CampUi extends CampBrush {
   readonly width: number; readonly height: number; readonly touch: boolean;
   constructor(context: CanvasRenderingContext2D, readonly view: CampUiView, readonly hands: CampHands, readonly art: CampArt) {
-    super(context); this.width = view.width; this.height = view.height; this.touch = view.touch;
+    super(context, !Number.isInteger(view.density)); this.width = view.width; this.height = view.height; this.touch = view.touch;
   }
   press(press: CampPress): CampLook { return this.hands.press(press); }
 }
