@@ -86,9 +86,11 @@ describe('the first woods of the main island', () => {
   it('takes a wild tree off a tile that a painted trunk closes past the edge of the plan, and nothing else', () => {
     const [x, y] = [460, 470], row = (id: string, kind: string, tileX: number, tileY: number) => ({ id, kind, tileX, tileY, spaceId: 0 });
     const closed = { collision: 'force_block' as const, collisionReason: 'forest' };
-    const painted: MapDocumentV3 = { ...map, cells: { ...map.cells, [key(x, y)]: closed, [key(x + 2, y)]: closed, [key(x + 4, y)]: { ...closed, collisionReason: 'wall' } }, resourcePlacements: [{ id: '77001', originTileX: x - 9, originTileY: y, tileX: x, tileY: y }] };
-    const { document, gone } = takeTreesUnderTrunks(map, painted, { world_resource: [row('77001', 'tree_birch', x, y), row('77002', 'tree_apple', x + 2, y), row('77003', 'tree_oak', x + 4, y), row('77004', 'tree_oak', x, y + 3)] });
-    expect(gone.map(({ id }) => id)).toEqual(['77001']);
+    const painted: MapDocumentV3 = { ...map, cells: { ...map.cells, [key(x, y)]: closed, [key(x + 2, y)]: closed, [key(x + 4, y)]: { ...closed, collisionReason: 'wall' },
+      // Closed in part: a trunk fills all of its middle but one corner of the tile.
+      [key(x + 6, y)]: { parts: [{ slot: 'solid', family: '7fff' }] } }, resourcePlacements: [{ id: '77001', originTileX: x - 9, originTileY: y, tileX: x, tileY: y }] };
+    const { document, gone } = takeTreesUnderTrunks(map, painted, { world_resource: [row('77001', 'tree_birch', x, y), row('77002', 'tree_apple', x + 2, y), row('77003', 'tree_oak', x + 4, y), row('77004', 'tree_oak', x, y + 3), row('77005', 'tree_birch', x + 6, y)] });
+    expect(gone.map(({ id }) => id).sort()).toEqual(['77001', '77005']);
     expect(document.generatedSuppressions).toContain('resource-77001'); expect(document.resourcePlacements).toEqual([]);
     for (const id of ['77002', '77003', '77004']) expect(document.generatedSuppressions).not.toContain(`resource-${id}`);
   }, 240_000);

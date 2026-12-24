@@ -253,7 +253,8 @@ export async function closeAsPainted(map: MapDocumentV3, contentRows: readonly C
 export function takeTreesUnderTrunks(before: MapDocumentV3, map: MapDocumentV3, tables: RowTables): { readonly document: MapDocumentV3; readonly gone: WoodRoom['gone'] } {
   const { minX, minY, maxX, maxY, arrival } = MAIN_PLACE, kinds = new Map((tables.world_resource ?? []).map(row => [String(row.id), String(row.kind)]));
   const gone = rowsUnderMapChange(before, map, { world_resource: tables.world_resource ?? [] }, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.flatMap(({ key: id, fate, tileX, tileY }) => {
-    const kind = kinds.get(id) ?? '', closed = map.cells[key(tileX, tileY)]?.collisionReason === WOOD_REASON;
+    // Closed whole, or only the quarters that the trunk fills.
+    const kind = kinds.get(id) ?? '', cell = map.cells[key(tileX, tileY)], closed = cell?.collisionReason === WOOD_REASON || cell?.parts?.some(({ slot }) => slot === 'solid') === true;
     return fate === 'blocked' && closed && /^tree_/u.test(kind) && !STAYS.has(kind) && !isPlantedFruitTreeId(BigInt(id)) ? [{ of: 'world' as const, id, kind, tileX, tileY }] : []; });
   if (gone.length === 0) return { document: map, gone };
   const ids = new Set(gone.map(({ id }) => id));
