@@ -64,6 +64,7 @@ import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
+import { stepTreeRegrowthResource } from './tree-regrowth.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
@@ -476,9 +477,7 @@ import {
   TREE_REGROWTH_PROGRESS_MAX,
   TREE_REGROWTH_SWEEP_TICKS,
   normalizeTreeGrowthStage,
-  treeGrowthStageForProgress,
   treeHealthForGrowthStage,
-  treeRegrowthProgressAtSweep,
   advanceVitals,
   createFullVitalState,
   refreshEffect,
@@ -28109,27 +28108,56 @@ export const stepWorld = spacetimedb.reducer(
           if (isAxeHarvestableResourceKind(resource.kind)) regrowing.set(resource.id, resource);
         }
       }
+      const regrowthRegistry = contentRegistry(ctx);
+      const industrialBySpace = new Map<number, ReadonlySet<string>>();
+      const farmStairsBySpace = new Map<number, ReadonlySet<string>>();
+      const regrowthDeps = {
+        registry: regrowthRegistry,
+        tileOverlapsAnyPlayer: (spaceId: number, tileX: number, tileY: number) =>
+          tileOverlapsAnyPlayer(ctx, spaceId, tileX, tileY),
+        industrialTileOccupied: (spaceId: number, tileX: number, tileY: number) => {
+          let occupied = industrialBySpace.get(spaceId);
+          if (occupied === undefined) {
+            const tiles = new Set(workshopCells(ctx, spaceId));
+            const railRow = ctx.db.rail_network.spaceId.find(spaceId);
+            if (railRow !== null) {
+              const state: RailwayState = JSON.parse(railRow.stateJson);
+              for (const key of Object.keys(state.network)) tiles.add(key);
+            }
+            occupied = tiles;
+            industrialBySpace.set(spaceId, occupied);
+          }
+          return occupied.has(railKey({ spaceId, tileX, tileY }));
+        },
+        farmStairTileOccupied: (spaceId: number, tileX: number, tileY: number) => {
+          let occupied = farmStairsBySpace.get(spaceId);
+          if (occupied === undefined) {
+            const tiles = new Set<string>();
+            const stairs = [...ctx.db.farm_stair.by_space.filter(spaceId)];
+            if (stairs.length > 0) {
+              const plotRow = firstIndexRow(ctx.db.farm_plot.by_space.filter(spaceId));
+              if (plotRow !== null) {
+                const farm = farmLandOf(plotRow, stairs);
+                for (const stair of stairs) {
+                  if (!isFarmStairKind(stair.kind) || !isFarmStairClimb(stair.climb)) continue;
+                  const steps = farmStairSteps(farm.bare, farm.plot, stair as FarmStair);
+                  for (const cell of farmStairTiles(stair as FarmStair, steps)) {
+                    tiles.add(`${cell.tileX}:${cell.tileY}`);
+                  }
+                }
+              }
+            }
+            occupied = tiles;
+            farmStairsBySpace.set(spaceId, occupied);
+          }
+          return occupied.has(`${tileX}:${tileY}`);
+        },
+      };
       for (const resource of regrowing.values()) {
-        if (isAuthoredHearthResourceSiteId(contentRegistry(ctx), resource.id)) continue;
-        const storedProgress = resource.depleted && resource.health === 0
-          && resource.regrowthProgress >= TREE_REGROWTH_PROGRESS_MAX
-          ? 0
-          : resource.regrowthProgress;
-        if (storedProgress >= TREE_REGROWTH_PROGRESS_MAX) continue;
-        const progress = treeRegrowthProgressAtSweep(storedProgress, authorityTick, raining, Number(resource.id & 0xffffffffn));
-        const nextStage = treeGrowthStageForProgress(progress);
-        const stageChanged = nextStage !== null && nextStage !== resource.growthStage;
-        const returnsToLife = nextStage !== null && resource.depleted;
-        ctx.db.world_resource.id.update({
-          ...resource,
-          growthStage: nextStage ?? resource.growthStage,
-          regrowthProgress: progress,
-          health: stageChanged || returnsToLife
-            ? treeHealthForGrowthStage(nextStage ?? resource.growthStage)
-            : resource.health,
-          depleted: nextStage === null ? resource.depleted : false,
-        });
-        recordTickRowTouch(updateCounters);
+        if (isAuthoredHearthResourceSiteId(regrowthRegistry, resource.id)) continue;
+        if (stepTreeRegrowthResource(ctx.db, resource, authorityTick, raining, regrowthDeps)) {
+          recordTickRowTouch(updateCounters);
+        }
       }
     }
     const statisticSessions = new Map<string, WorldReducerContext['sender']>();

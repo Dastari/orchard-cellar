@@ -1,0 +1,1 @@
+- Offline Hearth map export now rejects existing output directories before loading assets or composing the map, and caches repeated asset lookups during export.

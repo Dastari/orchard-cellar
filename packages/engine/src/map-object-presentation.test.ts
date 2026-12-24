@@ -40,6 +40,7 @@ import {
 import type { WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain.js';
 import { WebGLCanvasAdapter } from './webgl/canvas-adapter.js';
+import { litHouseLights } from './window-lights.js';
 
 /** Deterministic, position-dependent terrain answers. The adapter reaches them
  * through the mocked `terrain.ts`; the direct call uses its own sampler. */
@@ -602,6 +603,18 @@ it('a tall wall covers people with the picture it takes from its neighbours, a f
   expect(mapObjectLightOccluders(map, { version: 1 } as TerrainArray, directSampler, registry, 0)).toHaveLength(2);
 });
 
+it('the lanterns of a bridge burn at night, and its walls let their light over', async () => {
+  const of = (id: string, asset: string, tags: readonly string[]) => prefab(id, { tags, placements: [placement('visual', asset, { kind: 'state', name: 'base' })] });
+  const at = (prefabId: string, tileX: number): MapObjectInstance => ({ id: `${prefabId}-${tileX}`, prefabId, prefabRevision: 0, tileX, tileY: 1, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
+  const map = (tags: readonly string[]): MapObjectRecords => ({ id: 'bridge', layers: [{ id: 'objects', order: 0 }], prefabs: [of('wall', 'prop_bridge_stone_village_back', tags), of('lamp', 'prop_bridge_lantern_far', tags)], objects: [at('wall', 1), at('lamp', 1)] });
+  const bridge = map(['bridge']), wall = map([]); await preloadMapObjectAssets(bridge);
+  const occluders = (records: MapObjectRecords) => mapObjectLightOccluders(records, { version: 1 } as TerrainArray, directSampler, registry, 0);
+  expect(occluders(bridge)).toEqual([]); expect(occluders(wall)).toHaveLength(1);
+  // The light lies in front of the near wall of a way of two tiles: it falls on the way and on both walls.
+  expect(mapObjectPointLights(bridge, registry, tick(22), false, undefined, tick(22))).toMatchObject([{ radiusTiles: 5, worldY: 32 + 48, receiverDirectionWorldY: 32 + 48 }]);
+  expect(mapObjectPointLights(bridge, registry, tick(12), false, undefined, tick(12))).toEqual([]);
+});
+
 it('a slanted wall is drawn in columns, each sorted by where the wall stands in it, and a gate pier over the wall beside it', async () => {
   const of = (id: string, asset: string) => prefab(id, { placements: [placement('visual', asset, { kind: 'state', name: 'base' })] });
   const at = (prefabId: string, tileX: number, tileY: number): MapObjectInstance => ({ id: `${prefabId}-${tileX}`, prefabId, prefabRevision: 0, tileX, tileY, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
@@ -735,6 +748,30 @@ it.each(['prop_village_lamp_quay', 'structure_village_lighthouse'])('%s shines a
     expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
     expect(lights(hour), `${hour}:00`).toBe(count);
   }
+});
+
+it.each([['building_willow_inn', 1.5, 2], ['building_cf_hearth_smith', 21, 21.5], ['building_willow_workshop', 17.5, 21]] as const)('%s has light in its windows until it is time for bed, in Canvas and in WebGL', async (assetName, awake, asleep) => {
+  const house = prefab('map-house', { placements: [placement('house', assetName, { kind: 'state', name: 'base' })] });
+  const records: MapObjectRecords = { id: 'houses', layers: [{ id: 'objects', order: 0 }], prefabs: [house], objects: [{
+    id: 'house', prefabId: house.id, prefabRevision: house.revision, tileX: 5, tileY: 5, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }] };
+  await preloadMapObjectAssets(records);
+  const image = vi.fn(), sink = { canvas: { width: 320, height: 320 } as HTMLCanvasElement, image, fill: vi.fn(), clear: vi.fn(), vector: vi.fn(), valid: vi.fn() };
+  const webgl = new WebGLCanvasAdapter(sink), canvas = recordingContext();
+  const drawn = (hour: number): unknown[] => {
+    image.mockClear(); canvas.log.length = 0;
+    for (const context of [canvas, webgl.context]) enqueueMapObjects(records, { context, contentRegistry: registry, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0,
+      calendarTick: tick(hour), materializedStreetlamps: true, visible: () => true, enqueue: (_x, _y, item) => item.draw() });
+    return [canvas.log.filter(call => (call as unknown[])[0] === 'drawImage').map(call => (call as unknown[])[2]), image.mock.calls.map(call => call[1])];
+  };
+  const lights = (hour: number, box?: { left: number; top: number; right: number; bottom: number }) => mapObjectPointLights(records, registry, tick(12), true, box, tick(hour));
+  // 64 is the column of the day drawing, 80 that of the evening.
+  for (const [hour, column] of [[12, 64], [19, 80], [awake, 80], [asleep, 64], [4, 64]] as const) {
+    expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
+    expect(lights(hour), `${hour}:00`).toEqual(column === 64 ? [] : litHouseLights(assetName, 88, 96, hour).map(light => ({ ...light, terrainContactX: 88 })));
+  }
+  // Only houses near the screen cost anything.
+  expect(lights(19, { left: 0, top: 0, right: 200, bottom: 200 })).toHaveLength(lights(19).length);
+  expect(lights(19, { left: 900, top: 0, right: 1200, bottom: 200 })).toEqual([]);
 });
 
 // Isolate submission and projected culling from canvas and GPU timings.

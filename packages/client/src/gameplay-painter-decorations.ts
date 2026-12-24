@@ -14,7 +14,7 @@ import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
-import { litHouseLights, litLandmarkLights, windowsLitAt } from '@orchard/engine/window-lights';
+import { litHouseLights, litLandmarkLights, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
 import { drawFarmMiniature, drawFarmPlotTile, farmGroundTiles } from './farm-miniature.js';
@@ -198,7 +198,8 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     cameraX, cameraY, scale, visualTickClock, renderWeather,
     frameLightingModel, drawSouthFacingReceiver, farmMiniature, farmPlots = [], farmPlotPicture, farmNeighbours, farmNeighbourArt,
   } = input;
-  const windowsLit = windowsLitAt(calendarTickForSnapshot(snapshot));
+  const calendarTick = calendarTickForSnapshot(snapshot);
+  const windowsLit = windowsLitAt(calendarTick), hour = windowHour(calendarTick);
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='residence'&&activeSpaceDefinition.residenceArchitectureJson!==undefined){
     const state=parseHearthArchitectureState(activeSpaceDefinition.residenceArchitectureJson);
     if(state)enqueueHearthArchitectureFeatures(context,art,state.cells,cameraX,cameraY,scale,
@@ -274,7 +275,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       if (glow !== null && worldPointVisible(glow.worldX, glow.worldY, lightVisible)) pointLights.push(projectedLight(glow));
     }
     if (light === null) {
-      for (const glow of litHouseLights(presentation.sprite?.asset?.name, coarseX, coarseY, windowsLit)) pointLights.push(projectedLight(glow, coarseY));
+      for (const glow of litHouseLights(presentation.sprite?.asset?.name, coarseX, coarseY, hour)) pointLights.push(projectedLight(glow, coarseY));
       continue;
     }
     let contactY: number | undefined;
@@ -323,7 +324,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       && survivalDecorationResource(decoration, snapshot.content.registry) !== null) continue;
     if (collectLights && !decoration.landmark?.quarterTurns) {
-      for (const glow of litLandmarkLights(decoration.kind, decorationX, decorationY, windowsLit, decoration.landmark?.flipX)) {
+      for (const glow of litLandmarkLights(decoration.kind, decorationX, decorationY, hour, decoration.landmark?.flipX)) {
         pointLights.push(projectedLight(glow, decorationY));
       }
     }
@@ -361,7 +362,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
           frameLightingModel === 'unified' && decoration.kind === 'camp_pond'
             ? pondShimmerFrameAtTick(visualTickClock.renderTick)
             : null,
-          windowsLit,
+          hour,
         );
         const drawDecoration = (): void => {
           const landmark = decoration.landmark;
