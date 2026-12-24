@@ -476,12 +476,12 @@ describe('OverworldConnection topside exploration fog integration', () => {
     // Teleport into Willowharbour cart corridor: willow_cart joins the dynamic subscription.
     await moveAuthoritative(connection, 130, 435, TOPSIDE_SPACE_ID, 120n);
     expect(network.topsideFogState().includesWillowCart).toBe(true);
-    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(27);
+    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(28);
 
     // Teleport back out of Willowharbour: willow_cart is unsubscribed again.
     await moveAuthoritative(connection, 600, 200, TOPSIDE_SPACE_ID, 121n);
     expect(network.topsideFogState().includesWillowCart).toBe(false);
-    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(26);
+    expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(27);
   });
 
   it('actually unsubscribes departed static subscriptions within 60 seconds even with ZERO subsequent movement', async () => {
