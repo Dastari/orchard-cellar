@@ -105,7 +105,7 @@ import {activeHearthLobbyDefinition,cellarLadderApproachClear,cellarLadderPortal
   hearthLobbyPortalApproachClear,
   runtimeHearthLobbyDefinition,runtimeSpaceDefinition} from '@orchard/sim';
 import {bindAuthoredNpcArt} from '@orchard/engine/authored-npc-art';
-import {runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
+import {hearthFerryApproachClear,hearthFerryStandPoint,runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
 import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
@@ -212,7 +212,7 @@ import {
 import { titleMusic } from './title-music.js';
 import { fillNames, isProtectedPlace } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
-import { footSurface, GameAudioEvents } from './game-audio.js';
+import { bridgeSurface, footSurface, GameAudioEvents, indoorSurface, picksFlower } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
 import { beginOidcLogin, localProfilesEnabled, oidcConfigured, onOidcSessionEnded, readOidcSession } from '@orchard/auth';
 import type { ChatMessage, PlayerPosition, QuestWorldItem, RogueRoomExit, SpacePortal, WorldChest, WorldCombatTarget, WorldCrop, WorldItem, WorldNpc, WorldPlaceable, WorldProjectile, WorldResource } from '@orchard/world-bindings/types';
@@ -1034,8 +1034,8 @@ const travel = new TravelClient({ network, root: document.body,
     return art !== null && drawOverworldAvatar(context, art, solesX, solesY + SOLES, facing, false, 0, 0, 0, scale, null, null, look, kind) !== undefined;
   } });
 const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
-  hang: () => showResult(network.hangClimbingRope(), 'The rope hangs. Push against the wall to climb', startPredictedAction('pickup')),
-  take: id => showResult(network.takeClimbingRope(id), 'Rope taken back', startPredictedAction('pickup')) });
+  hang: () => showPickup(network.hangClimbingRope(), 'The rope hangs. Push against the wall to climb', 'rope_cast'),
+  take: id => showPickup(network.takeClimbingRope(id), 'Rope taken back', 'rope_pull') });
 travel.stage.sound = (name, x, y) => {
   const at = predicted?.position; if (at === undefined) return;
   if (roomsShown?.spaceId === activeSpaceDefinition.spaceId && roomsShown.hides(x, y)) return;
@@ -1360,7 +1360,10 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     network.distributeInventoryItem(inventoryAddress(fromContainer), fromIndex, targets.map(inventoryTarget), quantity), 'Stack distributed',
   ),
   inventoryCursorClick: (container, index, button) => showPredictedInventoryResult(
-    network.inventoryCursorClick(inventoryAddress(container), index, button), null,
+    network.inventoryCursorClick(inventoryAddress(container), index, button).catch((error: unknown) => {
+      worldSounds.inventory(false);
+      throw error;
+    }), null,
   ),
   takeStowedContainer: (place) => { if (shownCargoBoat !== undefined) showResult(network.takeStowedContainer(shownCargoBoat, place), 'Taken off the ship'); },
   sortInventoryContainer: (container) => showPredictedInventoryResult(
@@ -3070,25 +3073,32 @@ function update(): void {
   );
   const inCombat = updateMusicContext(snapshot, weather.raining);
   const ownPlace = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
-  const climbing = ownPlace !== undefined && climbsStill(snapshot.playerJumps.get(snapshot.identityHex!), ownPlace.actionStartedTick, snapshot.clock?.authorityTick ?? 0n);
+  const way = snapshot.identityHex === null ? undefined : snapshot.playerJumps.get(snapshot.identityHex);
+  const tick = snapshot.clock?.authorityTick ?? 0n;
+  const climbing = ownPlace !== undefined && climbsStill(way, ownPlace.actionStartedTick, tick);
   if (predicted) {
     const ride = localMount(snapshot);
     const terrain = renderTerrainFor(snapshot);
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
+    const tile = terrainIndexAt(terrain, tileX, tileY);
+    const ground = activeSpaceDefinition.environment === 'indoor' ? indoorSurface(terrain.hearthInteriorFloorStyles?.[tile])
+      : bridgeSurface(topsideMapRecords(snapshot)?.objects, tileX, tileY) ?? footSurface(biome, terrain.cellParts?.get(tile));
     worldSounds.observe(performance.now(), predicted.position, {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
-      biome, ground: footSurface(biome, terrain.cellParts?.get(terrainIndexAt(terrain, tileX, tileY))),
-      low: lastLow, climbing, sitting: ownPlace?.actionKind === 'sitting', looking: spyglass.looking, helm: shipHelm.state,
+      biome, ground, season: calendar.season,
+      low: lastLow, climbing, airborne: !climbing && way !== undefined && tick <= way.untilTick,
+      sitting: ownPlace?.actionKind === 'sitting', looking: spyglass.looking, helm: shipHelm.state,
       cave: activeSpaceDefinition.audioBed === 'cave' || activeSpaceDefinition.rogueRoom !== undefined,
       indoor: activeSpaceDefinition.environment === 'indoor', raining: activeWeather.raining,
       mount: !ride ? null : runtimeNpcMount(snapshot.content.registry, ride)?.adapter === 'boat' ? 'boat' : 'horse',
       window: overworldUi.openWindow, balance: snapshot.wallet?.balanceBronze, chest: snapshot.activeChest?.id,
       health: snapshot.stats?.healthCenti, combat: inCombat,
       fishing: snapshot.fishingCast?.startedTick, cursor: snapshot.inventoryCursor?.itemKind, equipped: selectedItem(snapshot),
+      itemTags: kind => liveItemDefinition(snapshot, kind)?.tags,
       voiceOf: id => snapshot.wildlifeProfiles.get(id)?.species ?? snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind,
       hostile: id => !!(snapshot.outdoorEnemyProfiles?.get(id) ?? snapshot.rogueEnemyProfiles.get(id)),
-      npcs: snapshot.npcs, works: industry.audibleMachines, rail: industry.riding(), machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
+      npcs: snapshot.npcs, works: industry.audibleMachines, rail: industry.rideSound(), machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
       ...(roomsShown?.spaceId === activeSpaceDefinition.spaceId
         ? { hidden: (x: number, y: number) => roomsShown!.hides(x / FIXED_UNITS_PER_PIXEL, y / FIXED_UNITS_PER_PIXEL) }
         : roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan.dark === true
@@ -3113,7 +3123,7 @@ function update(): void {
         treeShakeRemaining.set(resource.id, 16);
         worldSounds.at({ action: 'strike', kind: resource.kind },
           { x: (resource.tileX + 0.5) * TILE_SIZE_FIXED, y: (resource.tileY + 1) * TILE_SIZE_FIXED }, resource.spaceId);
-      } else if (previousHealth !== undefined && previousHealth > 0 && resource.health <= 0 && resource.depleted) {
+      } else if (previousHealth !== undefined && previousHealth > 0 && resource.health <= 0 && resource.depleted && !picksFlower(resource.kind)) {
         worldSounds.at({ action: 'fall', kind: resource.kind },
           { x: (resource.tileX + 0.5) * TILE_SIZE_FIXED, y: (resource.tileY + 1) * TILE_SIZE_FIXED }, resource.spaceId);
       }
@@ -4676,7 +4686,8 @@ function targetOwnedHomesteadGate(snapshot: OverworldView): { readonly open: boo
 
 /** Opens or closes the farm. A farm on the land of the island has no gate, only visitors who may come or not. */
 function toggleFarmGate(gate: { readonly open: boolean }): void {
-  showResult(network.toggleHomesteadGate(), onFarmLand() ? gate.open ? 'The farm is closed to visitors' : 'The farm is open to visitors'
+  const physical = !onFarmLand();
+  showResult(network.toggleHomesteadGate().then(() => { if (physical) worldSounds.gate(!gate.open); }), !physical ? gate.open ? 'The farm is closed to visitors' : 'The farm is open to visitors'
     : gate.open ? 'Farm gate closed' : 'Farm gate opened');
 }
 
@@ -4750,8 +4761,8 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       const installed=topsideMapRecords(snapshot)?.combatRegions
         ?.some(region=>region.id===destination.availabilityRegion)===true;
       if(destination.home&&!installed)continue;
-      const dock=destination.id,point=tileInteractionPoint(destination.threshold.tileX,destination.threshold.tileY);
-      if((point.x-predicted.position.x)**2+(point.y-predicted.position.y)**2<=(2*TILE_SIZE_FIXED)**2)
+      const dock=destination.id,point=hearthFerryStandPoint(destination.threshold.tileX,destination.threshold.tileY);
+      if(hearthFerryApproachClear(predicted.position,destination,worldCollision))
         candidates.push({kind:'ferry',dock,...point,stableId:`ferry:${dock}`});
     }
   }
@@ -5096,11 +5107,8 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     case 'gatherable':
       if (!resourceIsOpen(snapshot.content.registry, target.resource, calendarTickForSnapshot(snapshot))) return;
-      showResult(
-        network.gatherWorldResource(target.resource.id),
-        `Picked up ${target.presentation.feedbackLabel}`,
-        startPredictedAction('pickup'),
-      );
+      showPickup(network.gatherWorldResource(target.resource.id), `Picked up ${target.presentation.feedbackLabel}`,
+        picksFlower(target.resource.kind) ? 'flower' : 'pickup');
       return;
     case 'quest_item':
       showResult(network.pickupQuestWorldItem(target.item.id), 'Quest objective complete', startPredictedAction('pickup'));
@@ -5109,7 +5117,8 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       showResult(network.pickupEmbeddedArrow(target.projectile.id), `Recovered ${liveItemLabel(latestSnapshot, target.projectile.ammunitionItemKind).toLowerCase()}`, startPredictedAction('pickup'));
       return;
     case 'crop':
-      showResult(network.harvestCropTile(target.crop.tileX, target.crop.tileY), 'Crop harvested', startPredictedAction('pickup'));
+      showPickup(network.harvestCropTile(target.crop.tileX, target.crop.tileY), 'Crop harvested',
+        picksFlower(target.crop.cropKind) ? 'flower' : 'pickup');
       return;
     case 'rogue_entrance':
       delve.open('entrance');
@@ -7679,8 +7688,19 @@ function selectSlotOptimistically(slot: number): void {
   });
 }
 
+function showPickup(result: Promise<void>, message: string, sound: 'pickup' | 'flower' | 'rope_cast' | 'rope_pull'): void {
+  const space = activeSpaceDefinition.spaceId;
+  showResult(result.then(() => {
+    if (space === activeSpaceDefinition.spaceId) worldSounds.action(sound);
+  }), message, startLocalPresentation('pickup', 0));
+}
+
 function startPredictedAction(kind: string, elapsedMs = 0): number {
   if (kind === 'pickup' || kind === 'drop') worldSounds.action(kind);
+  return startLocalPresentation(kind, elapsedMs);
+}
+
+function startLocalPresentation(kind: string, elapsedMs: number): number {
   const authority = network.ownPosition();
   return localActionPresentation.start(kind, performance.now() - Math.max(0, elapsedMs), {
     kind: authority?.actionKind ?? 'none', startedTick: authority?.actionStartedTick ?? 0n,

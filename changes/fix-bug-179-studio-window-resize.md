@@ -1,1 +1,0 @@
-- Resizing the browser window in Studio now resizes the canvas to fill the window in both directions instead of staying at its opening size.

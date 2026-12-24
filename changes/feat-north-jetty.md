@@ -1,1 +1,0 @@
-- A small timber jetty lies on the north coast of the main island, so that whoever comes home in a sloop can get off there.

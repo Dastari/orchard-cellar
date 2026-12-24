@@ -84,7 +84,18 @@ it('accounts for every audio asset and every referenced zone', () => {
       prints).sort());
   for (const row of [...manifest, ...recordings]) {
     for (const field of ['file', 'source', 'author', 'licenceUrl', 'checked', 'changes']) expect(row[field]).toBeTruthy();
-    expect(row['licence']).toBe('CC0-1.0');
+    if (recordings.includes(row) && row['source'] === 'generated') {
+      expect(row['licence']).toBe('OpenAI output terms');
+      expect(row['licenceUrl']).toBe('https://openai.com/policies/terms-of-use/');
+      expect(row['tool']).toBe('OpenAI Sound');
+      expect(row['model']).toBeTruthy();
+      expect(row['date']).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+      expect(row['prompt']).toMatchObject({ caption: { description: expect.any(String) } });
+    } else {
+      expect(row['licence']).toBe('CC0-1.0');
+      const layers = (row as { layers?: { file: string }[] }).layers ?? [];
+      for (const layer of layers) expect(recordings.find(r => r['file'] === layer.file)?.['licence']).toBe('CC0-1.0');
+    }
   }
   for (const row of musicRecordings) {
     for (const field of ['file', 'origin', 'source', 'author', 'tool', 'licence', 'licenceUrl', 'date', 'checked', 'changes']) {
