@@ -27503,7 +27503,7 @@
     "id": "object:star_tower_fern",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Fern",
+    "displayName": "Bracken",
     "components": {
       "identity": {
         "tags": [
@@ -27528,7 +27528,7 @@
     "id": "object:star_tower_fern_big",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Big Fern",
+    "displayName": "Big Bracken",
     "components": {
       "identity": {
         "tags": [
