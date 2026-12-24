@@ -1,5 +1,0 @@
-- A game day now lasts 46 real minutes, a season lasts 3 days (12 days a year), and the lunar cycle lasts 9.5 days.
-- More daylight in spring, autumn (05:00–20:00) and winter (07:00–19:00); summer stays 05:00–21:00, and nights remain just as dark. Streetlamps, lit windows, and campfires follow seasonal sunrise and sunset.
-- Everything that grows, brews, regrows, cools down, or was limited "once a day" for players keeps its real-time duration (15 real minutes, 5 minutes for wild Moonwort and Graveroot); skill, help, and refusal wording now states real time. Harvest Moon still lasts a full season.
-- Villagers live by the slower day: one night's sleep, three inn meals a day (breakfast, midday, and supper), three daily pay tranches up to 24 bronze a day, three village farm jobs a day, and shops open from 07:00 to 21:00.
-- The wind now turns three times a day (06:00, 14:00, 22:00) and the Weather Glass shows all three turns; the rain calendar switches smoothly to 5 rain days per 12-day year.

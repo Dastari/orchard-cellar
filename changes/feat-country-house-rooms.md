@@ -1,1 +1,0 @@
-- Opened the country house on the main island: Entrance Hall, Great Hall, Dining Room, Library, Music Room, and Winter Garden, connected through the front door and interior doorways.

@@ -1,1 +1,0 @@
-- Ore no longer stands or comes back on paved yards and other ground that people have built on.

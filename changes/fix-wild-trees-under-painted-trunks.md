@@ -1,1 +1,0 @@
-- Publishing a map with new woods no longer stops at a wild tree that stands where a trunk at the edge of a wood is painted: that tree goes, like those inside the wood.
