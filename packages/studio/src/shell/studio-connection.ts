@@ -126,7 +126,7 @@ export interface StudioConnectionView {
   readonly explicitScopes?: readonly StudioScope[];
   readonly contentRevision: bigint | null;
   readonly contentHead?: ContentHead | null;
-  readonly contentDefinitions?: readonly ContentDefinition[];
+  readonly contentDefinitions?: readonly Pick<ContentDefinition, 'id' | 'kind' | 'slug' | 'json'>[];
   readonly contentRevisions?: readonly ContentRevision[];
   readonly contentEditorGrant?: ContentEditorGrant | null;
   readonly supportGrant?: SupportGrant | null;
@@ -160,6 +160,8 @@ export interface StudioPreviousMap {
 export interface StudioPreviousMaps { readonly live: number; readonly maps: readonly StudioPreviousMap[]; readonly more: boolean }
 
 export interface StudioLiveAdapter {
+  /** Embedded hosts keep drafts on the borrowed connection instead of in browser storage. */
+  readonly contentDrafts?: import('../tools/items/contracts.js').ItemsDraftPersistenceAdapter;
   view(): StudioConnectionView;
   connect(): void;
   disconnect(): void;

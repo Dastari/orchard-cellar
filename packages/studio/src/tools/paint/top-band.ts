@@ -1,3 +1,4 @@
+import { gameTools } from './embedded-tools.js';
 import { ui, uiFixed, UI_STUDIO_TOP, type UiElement } from '@orchard/ui/studio';
 import type { StudioFrameApp, StudioScreen } from './app.js';
 import { studioTools } from './tools.js';
@@ -30,7 +31,7 @@ export function studioTopBand(app: StudioFrameApp): UiElement {
     ...(app.game || app.screen === 'start' ? [] : width < 900 ? [studio.word({ id: 'studio.place', label: place, bold: true, after: 'v', onPress: () => app.finder.show('', true) })]
       : [...tools.map(tool => studio.word({ id: `studio.tool.${tool.id}`, label: tool.id === 'map' ? 'Main island' : tool.name, chosen: app.screen === tool.id, onPress: () => app.go(tool.id) })), studio.word({ id: 'studio.more', label: 'More', after: 'v', onPress: () => app.finder.show('', true) })]),
     ui.spacer(),
-    app.game ? studio.word({ id: 'studio.map', label: 'Map', chosen: true }) : studio.find({ id: 'studio.find', label: 'Find or do anything', keys: 'Ctrl K', onPress: () => app.finder.show(''), layout: { width: uiFixed(width < 700 ? 124 : width < 1000 ? 150 : 220) } }), ui.spacer(),
+    ...(app.game ? gameTools(app) : [studio.find({ id: 'studio.find', label: 'Find or do anything', keys: 'Ctrl K', onPress: () => app.finder.show(''), layout: { width: uiFixed(width < 700 ? 124 : width < 1000 ? 150 : 220) } })]), ui.spacer(),
     ...(app.screen === 'start' ? [] : [
       studio.word({ id: 'studio.undo', label: undo === null ? 'Undo' : `Undo ${undo}`, picture: { glyph: 'undo' }, disabled: undo === null, onPress: work.undo, layout: { width: uiFixed(undo === null ? 48 : width < 700 ? 96 : 150) } }),
       studio.word({ id: 'studio.redo', label: 'Redo', picture: { glyph: 'redo' }, disabled: work.redoName === null, onPress: work.redo })]),
