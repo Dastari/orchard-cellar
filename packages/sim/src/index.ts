@@ -131,6 +131,7 @@ export * from './content/npc-definition.js';
 export * from './content/balance-definition.js';
 export * from './content/world-definition.js';
 export * from './content/definitions.js';
+export * from './content/name-references.js';
 export * from './content/registry.js';
 export * from './content/bootstrap-registry.js';
 export * from './content/runtime.js';
