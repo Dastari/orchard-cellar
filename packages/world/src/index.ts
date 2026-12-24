@@ -19960,7 +19960,6 @@ export const publishLiveMapWithChunks = spacetimedb.reducer(
     } catch (error) {
       // The transaction rolls back, but module caches do not: never keep a runtime assembled from it.
       chunkAuthorityDispatcher.release();
-      rescuedTopsideAnimalsKey = null;
       throw error;
     }
   }),
