@@ -13704,6 +13704,41 @@
     ]
   },
   {
+    "id": "recipe:spyglass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 12,
+    "output": {
+      "item": "item:spyglass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:spyglass_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:leather",
+        "item:glass_pane"
+      ],
+      [
+        "item:copper_pipe",
+        "item:bronze_bar",
+        "item:leather"
+      ],
+      [
+        "item:glass_pane",
+        "item:copper_pipe",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:staff_crook",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -14969,6 +15004,41 @@
         null,
         "item:tin_bar",
         null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:weather_glass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 9,
+    "output": {
+      "item": "item:weather_glass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:weather_glass_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:glass_tube",
+        "item:plank"
+      ],
+      [
+        "item:copper_plate",
+        "item:glass_tube",
+        "item:bronze_bar"
+      ],
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
       ]
     ]
   },

@@ -77,13 +77,14 @@ describe('the world before it takes a map', () => {
 describe('the tables of the world', () => {
   /** Places that are gone in a moment, or that are never on the island. */
   const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal', 'player_scene',
+    'spyglass_look', // any step lowers it, and the player who looks is in player_position
     'player_seat', // the player who sits there is in player_position
     'ship_helm', // the ship lies where its boat in world_npc is
     'homestead_layout', // stands where its homestead stands, and that row is checked
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();
-    for (const file of ['index.ts', 'travel.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts']) {
+    for (const file of ['index.ts', 'travel.ts', 'spyglass.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts']) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
       for (const { 1: name, 2: columns } of source.matchAll(/\btable\(\s*\{[\s\S]*?\bname: '([a-z_0-9]+)'[\s\S]*?\n?\s*\},\s*\{([\s\S]*?)\n?\s*\},?\s*\)/gu))
         if (/\b(?:x|[a-zA-Z]+X): t\./u.test(columns!.replace(/chunkX: t\./gu, ''))) found.add(name!);

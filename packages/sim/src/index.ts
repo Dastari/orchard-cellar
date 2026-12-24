@@ -19,6 +19,7 @@ export * from './cell-flags.js';
 export * from './tick.js';
 export * from './time.js';
 export * from './weather.js';
+export * from './weather-forecast.js';
 export * from './survival-world.js';
 export * from './account-characters.js';
 export * from './character-name.js';
@@ -178,6 +179,7 @@ export * from "./hearth-enemy-behavior.js";
 export * from './hearth-warden.js';
 export * from './hearth-travel.js';
 export * from './travel.js';
+export * from './spyglass.js';
 export * from './memory-stones.js';
 export * from './map-change.js';
 

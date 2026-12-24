@@ -45,6 +45,7 @@ import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneR
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
+import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { oreGroundOpen } from './content/ore-ground.js';
@@ -66,7 +67,7 @@ import {
   containerClaims, filledCellsInSight, loadPouch, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
-import { layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
+import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
@@ -356,6 +357,8 @@ import {
   runtimeStarterHorseDefinition,
   isWindDirectionMode,
   isWeatherMode,
+  weatherModeAtTick,
+  weatherModeToStore,
   rainForWeatherMode,
   clickContainerSlot,
   quickCraftCursorStack,
@@ -3690,7 +3693,7 @@ const spacetimedb = schema({
   world_crop,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, spell_state,
-  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence,
+  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, spyglass_look,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -15171,6 +15174,7 @@ function settleLeavingCharacter(ctx: WorldReducerContext, connectionId: WorldCon
   interruptMagic(ctx);
   interruptTravel(ctx);
   pauseScenes(ctx, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  lowerGlass(ctx, ctx.sender);
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   cancelFishingCastFor(ctx, ctx.sender);
@@ -15580,8 +15584,8 @@ export const setWorldWeather = spacetimedb.reducer(
     const environment = ctx.db.world_environment.id.find(0);
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     const next = environment === null
-      ? { id: 0, calendarTick: authorityTick, weatherMode, cropCalendarOffset: 0n }
-      : { ...environment, weatherMode };
+      ? { id: 0, calendarTick: authorityTick, weatherMode: weatherModeToStore(weatherMode), cropCalendarOffset: 0n }
+      : { ...environment, weatherMode: weatherModeToStore(weatherMode, environment.weatherMode) };
     if (environment === null) ctx.db.world_environment.insert(next);
     else ctx.db.world_environment.id.update(next);
     insertLegacyAdminAudit(ctx, {
@@ -20243,9 +20247,10 @@ function resolveUnwardedPlayerHit(ctx: WorldReducerContext, identity: WorldReduc
 
 export const setInput = spacetimedb.reducer(
   { direction: t.string(), sequence: t.u64(), clientTick: t.u64(), sprinting: t.bool() },
-  (ctx, { direction, sequence, clientTick, sprinting }) => {
+  (ctx, { direction: asked, sequence, clientTick, sprinting }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    parseDirection(direction);
+    parseDirection(asked);
+    const direction = steersBlind(ctx.db, ctx.sender) ? 'idle' : asked;
     const input = ctx.db.player_input.identity.find(ctx.sender);
     if (input === null) throw new SenderError('player_not_ready');
     if (sequence <= input.sequence) return;
@@ -23530,7 +23535,8 @@ export const steerShip = spacetimedb.reducer(
     if (boat === null || ship === null || position === null || clock === null) return;
     const registry = contentRegistry(ctx);
     orderHelm(ctx.db, boat, ctx.sender, ship, { x: position.x, y: position.y, facing: parseDirection(boat.facing) ?? 'right', spaceId: position.spaceId }, sequence,
-      { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
+      steersBlind(ctx.db, ctx.sender) ? keepCourse(ctx.db.ship_helm.boatId.find(boatId), ship)
+        : { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
       waterCollisionForSpace(ctx, position.spaceId), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId),
       clock.authorityTick, ctx.timestamp.microsSinceUnixEpoch);
   },
@@ -27450,6 +27456,11 @@ export const stepWorld = spacetimedb.reducer(
     const authorityTick = clock.authorityTick + 1n;
     ctx.db.world_clock.id.update({ ...clock, authorityTick });
     const calendarTick = authorityTick + calendarOffset;
+    if (environment.weatherMode === 'auto' && weatherModeAtTick('auto', calendarTick) !== 'auto') {
+      environment = ctx.db.world_environment.id.update({ ...environment, weatherMode: weatherModeAtTick('auto', calendarTick) });
+      recordObjectEnvironment(ctx);
+      recordTickRowTouch(updateCounters);
+    }
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);
@@ -28104,6 +28115,7 @@ export const stepWorld = spacetimedb.reducer(
     stepMagic(ctx,magicServices,authorityTick);
     stepTravel(ctx,magicServices,authorityTick);
     stepScenes(ctx,magicServices,authorityTick);
+    stepSpyglasses(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
     const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
     const occupiedProjectiles = [...projectilesBySpace.values()].flat();
@@ -29199,6 +29211,12 @@ export const playTestScene = spacetimedb.reducer({}, (ctx) => {
   requireStudioScope(ctx, 'operate.players');
   startTestScene(ctx, magicServices, sceneTick(ctx));
 });
+/** Raises a spyglass and turns it: `way` is one of sixteen, 0 is north, then clockwise. */
+export const lookThroughSpyglass = spacetimedb.reducer({ way: t.u8() }, (ctx, { way }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  lookThroughGlass(ctx, magicServices, way);
+});
+export const lowerSpyglass = spacetimedb.reducer({}, ctx => lowerGlass(ctx, ctx.sender));
 /** The traveller's screen has the far land, so nobody comes out into an empty world. */
 export const travelLandReady = spacetimedb.reducer({ cast: t.u64() }, (ctx, { cast }) => travelReady(ctx, cast));
 

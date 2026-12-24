@@ -159,6 +159,8 @@ import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
 import LookAtSceneReducer from "./look_at_scene_reducer";
+import LookThroughSpyglassReducer from "./look_through_spyglass_reducer";
+import LowerSpyglassReducer from "./lower_spyglass_reducer";
 import MakeAtStationReducer from "./make_at_station_reducer";
 import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
@@ -405,6 +407,7 @@ import ShipHelmRow from "./ship_helm_table";
 import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
+import SpyglassLookRow from "./spyglass_look_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
 import TravelPortalRow from "./travel_portal_table";
@@ -746,6 +749,22 @@ const tablesSchema = __schema({
       { name: 'spell_state_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, SpellStateRow),
+  spyglassLook: __table({
+    name: 'spyglass_look',
+    indexes: [
+      { accessor: 'identity', name: 'spyglass_look_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+      { accessor: 'by_chunk', name: 'spyglass_look_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'spyglass_look_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, SpyglassLookRow),
   travelCast: __table({
     name: 'travel_cast',
     indexes: [
@@ -1958,6 +1977,8 @@ const reducersSchema = __reducers(
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
   __reducerSchema("look_at_scene", LookAtSceneReducer),
+  __reducerSchema("look_through_spyglass", LookThroughSpyglassReducer),
+  __reducerSchema("lower_spyglass", LowerSpyglassReducer),
   __reducerSchema("make_at_station", MakeAtStationReducer),
   __reducerSchema("move_chest_item", MoveChestItemReducer),
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
@@ -2138,6 +2159,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "space_portal": Omit<typeof tablesSchema.schemaType.tables["spacePortal"], "accessorName"> & { readonly accessorName: "space_portal" };
     /** @deprecated Use `spellState` instead. This alias will be removed in the next major version. */
     readonly "spell_state": Omit<typeof tablesSchema.schemaType.tables["spellState"], "accessorName"> & { readonly accessorName: "spell_state" };
+    /** @deprecated Use `spyglassLook` instead. This alias will be removed in the next major version. */
+    readonly "spyglass_look": Omit<typeof tablesSchema.schemaType.tables["spyglassLook"], "accessorName"> & { readonly accessorName: "spyglass_look" };
     /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
     readonly "travel_cast": Omit<typeof tablesSchema.schemaType.tables["travelCast"], "accessorName"> & { readonly accessorName: "travel_cast" };
     /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
@@ -2225,6 +2248,7 @@ const tableAccessorAliases = {
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
   "spell_state": "spellState",
+  "spyglass_look": "spyglassLook",
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
   "travel_portal": "travelPortal",
@@ -2310,6 +2334,8 @@ export type Tables = __TablesBase & {
   readonly "space_portal": __TablesBase["spacePortal"];
   /** @deprecated Use `spellState` instead. This alias will be removed in the next major version. */
   readonly "spell_state": __TablesBase["spellState"];
+  /** @deprecated Use `spyglassLook` instead. This alias will be removed in the next major version. */
+  readonly "spyglass_look": __TablesBase["spyglassLook"];
   /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
   readonly "travel_cast": __TablesBase["travelCast"];
   /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */

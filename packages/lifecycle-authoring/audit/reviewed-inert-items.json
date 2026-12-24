@@ -1,13 +1,13 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 798,
+    "bootstrapItemCount": 802,
     "lifecycleRevision": 29,
     "lifecycleBundleSha256": "31604dbbee3092da7b6a8fc4659e9250ed8f2b41f9fa622acbf1e6646ea3fc65",
     "authoredCallbackCount": 234,
-    "inertItemCount": 229,
-    "dataGraphItemCount": 149,
-    "transactionItemCount": 186
+    "inertItemCount": 230,
+    "dataGraphItemCount": 151,
+    "transactionItemCount": 187
   },
   "reattestation": {
     "date": "2026-12-23",
@@ -285,6 +285,15 @@
       "reason": "Opens the client map without changing inventory or world state.",
       "itemIds": [
         "item:field_map"
+      ]
+    },
+    {
+      "classification": "exploration_view",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Looking is a request of its own that the world grants by place and item. The glass itself is never changed or used up.",
+      "itemIds": [
+        "item:spyglass"
       ]
     },
     {

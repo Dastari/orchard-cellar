@@ -2,6 +2,9 @@ import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
 import { bowAimFromCursor } from './bow-aim.js';
 import { compassMarks, HomeMemory, questGoalPlace, type CompassPlace } from './compass-marks.js';
 import { mapInstruments, openExplorationMap } from './exploration-map.js';
+import { isSpyglass, SPYGLASS } from '@orchard/sim/spyglass';
+import { Spyglass, spyglassKey } from './spyglass-glass.js';
+import { drawRaisedSpyglass, drawSpyglassHealth, SpyglassRing } from './spyglass-ring.js';
 import './exploration-map.css';
 import { RegionWalk } from './region-walk.js';
 import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
@@ -78,7 +81,7 @@ import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthAr
 import {facedHearthSeat} from './hearth-seating.js';
 import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
-import { roomHasClock } from '@orchard/sim/room-clock';
+import { FORECAST_TAG, TIME_TAG, roomHasInstrument } from '@orchard/sim/room-clock';
 import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hearthFurnitureCells, hearthFurniturePresentationAnchor,
   hearthFurnitureDefinition,
   hearthFurnitureRevision,
@@ -160,6 +163,7 @@ import { objectHasAuthoredTag, objectSecondaryTarget, objectUseMetadata,
   objectUseWithinRadialReach } from './content/object-interaction.js';
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { readPlayerNameplates, writePlayerNameplates } from './player-ui-preferences.js';
+import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
@@ -377,7 +381,7 @@ void audio.unlock().catch(() => undefined);
 
 const keys = new Set<string>();
 const touchControls = new TouchControls(kitArt, dispatchTouchControlAction);
-touchControls.onSail = direction => shipHelm.tap(direction);
+touchControls.onSail = direction => { if (!spyglass.looking) shipHelm.tap(direction); };
 let touchControlPreferences = readTouchControlPreferences(localStorage);
 touchControls.setPreferences(touchControlPreferences);
 const worldTouchInput = new WorldTouchInput({
@@ -405,6 +409,7 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+const spyglass = new Spyglass(network), spyglassRing = new SpyglassRing();
 startGroundPictures(groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage), hash => network.readTerrainPicture(hash));
 function returnToCamp(arrival: CampArrival): void {
   rememberPlaying(false);
@@ -669,7 +674,14 @@ function readChart() {
   chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position,
     () => { chart = undefined; canvas.focus(); }, landRegions()) };
 }
+function raiseSpyglass(): void {
+  keys.clear(); touchControls.reset(); worldTouchInput.reset(); releaseDefenseHold(); void cancelBowChargePresentation();
+  showResult(spyglass.raise(predicted?.facing ?? 'down'), null);
+}
+function lowerSpyglass(): void { keys.clear(); showResult(spyglass.lower(), null); }
 let sight: Sight | undefined;
+/** The same round the player's own feet, also while they look far away: the minimap stays where they stand. */
+let nearSight: Sight | undefined;
 function inSight(x: number, y: number) {
   return !sight || within(sight, x / 16, y / 16);
 }
@@ -1018,7 +1030,8 @@ const helmWeather = (snapshot: OverworldView) => seaWeather(windVectorForMode(wo
 /** Shows the helm of the ship this player steers, and gives the thumbs its controls. */
 function presentHelm(snapshot: OverworldView, width: number, height: number): void {
   const { state, ship } = shipHelm;
-  const model = state === null || ship === null ? null : helmModel(state, ship, helmWeather(snapshot), carriedInstruments(snapshot).compass, shipHelm.anchorRefused);
+  // With the eye at a spyglass nobody has a hand for the helm.
+  const model = state === null || ship === null || spyglass.looking ? null : helmModel(state, ship, helmWeather(snapshot), carriedInstruments(snapshot).compass, shipHelm.anchorRefused);
   touchControls.setHelm(model);
   gameHelm.update(touchControlsBlocked() ? null : model, { width, height, touch: touchControls.available, preferences: controlPreferences(), hud: overworldUi.hudPlaces,
     others: questTracker.isActive && overworldUi.questTrackerVisible ? [questTracker.currentBounds] : [] });
@@ -1377,7 +1390,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
           // Sight ends where the glass does: the tile just past it fills the rim.
-          cacheContext.fillStyle = delveMap !== null ? (Math.min(x, y) < 0 || Math.max(x, y) >= activeSpaceDefinition.sizeTiles ? delveMap.rock : delveMap.floor) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && sight && !within(sight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
+          cacheContext.fillStyle = delveMap !== null ? (Math.min(x, y) < 0 || Math.max(x, y) >= activeSpaceDefinition.sizeTiles ? delveMap.rock : delveMap.floor) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
             ? fieldMap ? explored.color(x, y) : UNSEEN_LAND : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(column, row, 1, 1);
         }
@@ -2059,7 +2072,7 @@ function defenseAim(): {x: number; y: number} {
 function defenseInputAvailable(): boolean {
   return worldTouchActionAvailable() && !document.hidden && !interfaceHidden && !homesteadBuildMode
     && !overworldUi.blockingUpdatePromptVisible && latestSnapshot.tradeSession === null
-    && !characterNamePrompt.isActive && !npcInteractionUi.active;
+    && !characterNamePrompt.isActive && !npcInteractionUi.active && !spyglass.looking;
 }
 function releaseDefenseHold(): void { defenseHoldInput.release(); }
 function updateDefenseHold(): void {
@@ -3007,9 +3020,11 @@ function update(): void {
   if (discovered !== null) {
     setToast(`New ${discovered === discoveries[1] ? 'coast found' : 'ground explored'}: +${discovered} Journeyman experience`, 'success', 90);
   }
+  const turned = spyglass.turn(directionFromKeys(), performance.now());
+  if (turned !== null) showResult(turned, null);
   const vessel = helmedShip(snapshot);
   if (steeringChoice.changed(readShipSteering())) setToast('The steering changes the next time you board a ship', 'info', 180);
-  const wished = defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking ? 'idle' : directionFromKeys();
+  const wished = spyglass.looking || defending || industry.riding() || snapshot.rogueRun?.phase === 'reward' || delve.talking ? 'idle' : directionFromKeys();
   // A ship under sail has orders of its own; its pilot does not walk.
   const direction = vessel === null ? wished : 'idle';
   const mount = localMount(snapshot);
@@ -5578,14 +5593,19 @@ function renderFrame(alpha = 1): void {
     localJumpState?.untilTick,
     renderTickClock.renderTick,
   );
-  const localX = (cameraJump?.x ?? renderedLocal?.x ?? 96 * TILE_SIZE_FIXED) / FIXED_UNITS_PER_PIXEL;
-  const localY = (cameraJump?.footY ?? renderedLocal?.y ?? 96 * TILE_SIZE_FIXED) / FIXED_UNITS_PER_PIXEL;
+  const ownX = (cameraJump?.x ?? renderedLocal?.x ?? 96 * TILE_SIZE_FIXED) / FIXED_UNITS_PER_PIXEL;
+  const ownY = (cameraJump?.footY ?? renderedLocal?.y ?? 96 * TILE_SIZE_FIXED) / FIXED_UNITS_PER_PIXEL;
+  // Through a spyglass the whole picture is of a place far away: everything below that draws goes by this point.
+  const far = spyglass.frame({ x: ownX, y: ownY, outside: activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID,
+    worldSizeTiles: activeSpaceDefinition.sizeTiles, now: performance.now(), calm: reducedMotionPreference.matches });
+  const localX = far?.x ?? ownX, localY = far?.y ?? ownY;
   const seed = snapshot.worldSeed?.seed ?? SURVIVAL_WORLD_SEED;
   // The camera's tiles choose the chunk window (and what the chunk runtime pins)
   // before this frame's terrain is served (S4c), so a teleport, a return to
   // topside or a newly serving store never draws from the previous window.
   if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
-    worldSource.setView(estimatedCameraTiles(localX, localY));
+    // The window reaches 56 tiles from the player at least, so it holds all that a spyglass shows.
+    worldSource.setView(estimatedCameraTiles(ownX, ownY));
     // One stage of the window prepared ahead of the view (S4f), before this frame's terrain.
     worldSource.advance(snapshot.content.registry);
     resetTopsideMapResolution();
@@ -5595,7 +5615,10 @@ function renderFrame(alpha = 1): void {
   const localTerrainContactY = terrainContactWorldYForPlayer(localY);
   const projectedLocalY = terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY)
     + (localY - localTerrainContactY);
-  sight = island ? terrainSight(terrain, localX, localY, projectedLocalY) : undefined;
+  const ownContactY = terrainContactWorldYForPlayer(ownY);
+  nearSight = island ? terrainSight(terrain, ownX, ownY, terrainProjectedWorldYAtFoot(terrain, ownX, ownContactY) + (ownY - ownContactY)) : undefined;
+  // Two tiles more than the round, for what is wider than its feet.
+  sight = far === null ? nearSight : { ...terrainSight(terrain, localX, localY, projectedLocalY), radius: SPYGLASS.radius + 2 };
   explored = undefined;
   if (sight) {
     const size = activeSpaceDefinition.sizeTiles;
@@ -5609,8 +5632,9 @@ function renderFrame(alpha = 1): void {
       explored = journal.open(JSON.stringify([explorationWorld, identity, world?.seed ?? seed, world?.version ?? SURVIVAL_WORLD_VERSION,
         TOPSIDE_SPACE_ID, size]), size, size);
       if (records && terrainWindow?.terrain === terrain && renderedLocal && localAuthority?.spaceId === TOPSIDE_SPACE_ID) {
-        explored.observe(sight, terrain, records, snapshot.homesteads, snapshot,
-          terrainWindow.missing ? terrainWindow.present : undefined);
+        // What one sees through the glass is only drawn on a map that one carries.
+        if (far === null || carriedInstruments(snapshot).fieldMap) explored.observe(far === null ? sight : { ...sight, radius: SPYGLASS.radius },
+          terrain, records, snapshot.homesteads, snapshot, terrainWindow.missing ? terrainWindow.present : undefined);
       }
       journal.schedule();
     }
@@ -5619,7 +5643,7 @@ function renderFrame(alpha = 1): void {
   if (chart) {
     if (chart.memory !== explored || chart.scope !== onlinePlayersScope() || !snapshot.connected
       || anotherModalBlocksIndustry()) chart.close();
-    else chart.refresh(localX / 16, localY / 16);
+    else chart.refresh(ownX / 16, ownY / 16);
   }
   // Chunk window moves (S4c) drop only the ground chunks whose data changed.
   worldSource.drainGroundInvalidations((region) => {
@@ -5647,11 +5671,11 @@ function renderFrame(alpha = 1): void {
   const worldPixels = activeSpaceDefinition.sizeTiles * 16;
   const glide = cameraGlide.apply({ x: 0, y: 0 }, alpha);
   const cameraX = snapGameplayCamera(
-    lightingPreview?.cameraX ?? cameraAxisOffset(localX + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
+    lightingPreview?.cameraX ?? (far && far.x - viewportWidth / 2) ?? cameraAxisOffset(localX + glide.x / FIXED_UNITS_PER_PIXEL, viewportWidth, worldPixels), scale,
   );
   const cameraY = snapGameplayCamera(
     // The plate of a Delve run hangs over the north wall, where a door may be.
-    lightingPreview?.cameraY ?? cameraAxisOffsetWithStartPadding(projectedLocalY + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
+    lightingPreview?.cameraY ?? (far && projectedLocalY - viewportHeight / 2) ?? cameraAxisOffsetWithStartPadding(projectedLocalY + glide.y / FIXED_UNITS_PER_PIXEL, viewportHeight, worldPixels, activeSpaceDefinition.rogueRoom === undefined ? 0 : 48), scale,
   );
   // Names and speech stand on the same world-pass pixel as the figure under them.
   const anchorOffsetX = (worldX: number): number => gameplayAnchorOffset(worldX, cameraX, scale);
@@ -5680,7 +5704,7 @@ function renderFrame(alpha = 1): void {
     document.body.style.setProperty('--map-clearance', mapClearance);
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
   const sightCrop = explored && visibleGround(cameraX, cameraY, frame.layout.width, frame.layout.height,
-      scale, localX, projectedLocalY);
+      scale, localX, projectedLocalY, sight?.radius);
   const drawGround = (): void => {
     const groundStartedAt = performance.now();
     const crop = sightCrop;
@@ -5782,7 +5806,7 @@ function renderFrame(alpha = 1): void {
   const painterInput = {
     terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: explorerSkills(snapshot).nightEyes, brightness: sceneStage.brightness,
     context, seasonalDynamic, localX, localTerrainContactY, art,
-    groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY,
+    groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView: far !== null,
     snapshot, celestialPass, activeSpaceDefinition, renderItems, weatherVisualTick,
     lightingPreview, renderWeatherTick, renderWeather, alpha,
     // Every lighting mode lights its sources: Basic draws them as hard-edged pools (BUG-061).
@@ -5854,7 +5878,7 @@ function renderFrame(alpha = 1): void {
   }
   // One line: for the machine that is pointed at, or else for whatever is nearest, a machine or a station.
   const machineLine = debugEntitiesHidden ? null : industry.label(Number(renderAuthorityTick));
-  const reader = { x: localX / 16, y: localY / 16 };
+  const reader = { x: ownX / 16, y: ownY / 16 };
   const station = debugEntitiesHidden || machineLine?.pointed === true || !ownIndustrySkills(snapshot).eye ? null
     : nearestStation({ registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, rows: snapshot.placeables, ...reader });
   if (machineLine !== null && (station === null || machineLine.away <= tilesAway(station, reader))) nameplates.push(machineLine);
@@ -5918,7 +5942,7 @@ function renderFrame(alpha = 1): void {
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   const journeys = travelView(snapshot, renderTickClock.renderTick);
   travel.update(journeys, { tick: renderTickClock.renderTick, reducedFlashes: readReducedFlashes(), project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
-    viewerX: localX, viewerY: localY, centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches, ambient: frameAmbient }, picture => sceneStage.doors(picture));
+    viewerX: ownX, viewerY: ownY, centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches, ambient: frameAmbient }, picture => sceneStage.doors(picture));
   for (const stone of travel.stones(journeys)) {
     if (!inSight(stone.x, stone.y)) continue;
     if (stone.light !== null && worldPointVisible(stone.x, stone.y, painter.lightVisible)) pointLights.push(painter.projectedLight(stone.light, stone.y));
@@ -6139,7 +6163,13 @@ function renderFrame(alpha = 1): void {
       scale,
       projectionAt,
     )) renderItems += 1;
-  if (!interfaceHidden && !debugEntitiesHidden) {
+  if (!debugEntitiesHidden) for (const look of network.spyglassLooks()) {
+    const at = renderedPlayerAnchors.get(look.identity.toHexString());
+    if (at === undefined || look.spaceId !== activeSpaceDefinition.spaceId) continue;
+    drawRaisedSpyglass(context, (at.x - cameraX) * scale, (at.y - cameraY) * scale, scale, look.way);
+    renderItems += 1;
+  }
+  if (!interfaceHidden && !debugEntitiesHidden && far === null) {
     const guarded = performance.now() < perfectGuardUntilMs;
     const glint = guarded ? 5 : liveItemDefinition(snapshot, selectedItem(snapshot))?.tags.includes('item.melee_weapon') !== true ? null
       : powerSwingGlintSize(combatSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot)).powerSwing,
@@ -6151,7 +6181,7 @@ function renderFrame(alpha = 1): void {
     }
   }
   if (!interfaceHidden && !debugEntitiesHidden) renderItems += drawOwnGlints(context, snapshot.ownShown, {
-    spaceId: activeSpaceDefinition.spaceId, x: localX, y: localTerrainContactY, nowMs: performance.now(), still: reducedMotionPreference.matches || readReducedFlashes(),
+    spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY, nowMs: performance.now(), still: reducedMotionPreference.matches || readReducedFlashes(),
     cameraX, cameraY, scale, projectedWorldY: (x, y) => y - projectionAt(x, y),
   });
   if (!interfaceHidden && !debugEntitiesHidden) for (const { npcId, untilTick } of network.animalFriends) {
@@ -6162,7 +6192,7 @@ function renderFrame(alpha = 1): void {
     drawFriendHeart(context, (x - cameraX) * scale, (y - 32 - projectionAt(x, y) - cameraY) * scale, scale);
     renderItems += 1;
   }
-  if (!interfaceHidden && !debugEntitiesHidden && predicted !== null) {
+  if (!interfaceHidden && !debugEntitiesHidden && far === null && predicted !== null) {
     const alpha = whisperArrowAlpha(standingStill.observe(predicted.position, performance.now()));
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const target = alpha <= 0 ? null : caveWhispererTarget([
@@ -6212,7 +6242,8 @@ function renderFrame(alpha = 1): void {
       context.restore();
     }
   }
-  explored?.draw(context, cameraX, cameraY, frame.layout.width, frame.layout.height, scale, localX, projectedLocalY,
+  // The ring of the spyglass covers all that lies outside its round, so there is no fog to draw.
+  if (far === null) explored?.draw(context, cameraX, cameraY, frame.layout.width, frame.layout.height, scale, localX, projectedLocalY,
     frameAmbient);
   const finalWorldCompositeStartedAt = performance.now();
   renderer.compositeWorld();
@@ -6327,7 +6358,8 @@ function renderFrame(alpha = 1): void {
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
     selectedContentDefinition,
-  ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName);
+  ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName)
+    ?? (isSpyglass(selectedContentDefinition) ? `[F] Look through the ${selectedContentDefinition!.displayName}` : null);
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'
     && nearbyCampfire?.targetKind === 'placeable'
@@ -6366,7 +6398,8 @@ function renderFrame(alpha = 1): void {
   const worldPrompt = furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
     : contextualPrompt ?? furniturePrompt;
   const armedSpell = spellCaster.armed === null ? undefined : spellBook(snapshot.content.registry).spells.get(spellCaster.armed);
-  const prompt = armedSpell !== undefined ? spellTargetPrompt(armedSpell, touchControls.available)
+  const prompt = far !== null ? touchControls.available ? '[E] Lower the glass' : '[WASD] Look around  [E] Lower the glass'
+    : armedSpell !== undefined ? spellTargetPrompt(armedSpell, touchControls.available)
     : homesteadBuildMode
     ? buildModePrompt(touchControls.available, activeSpaceDefinition.generator === 'residence', contextualPrompt)
     : worldPrompt;
@@ -6488,6 +6521,11 @@ function renderFrame(alpha = 1): void {
   const uiLayoutStartedAt = performance.now();
   readHomesteadMenus();
   const instruments = carriedInstruments(snapshot);
+  const instrumentInRoom = (tag: typeof TIME_TAG | typeof FORECAST_TAG): boolean => predicted !== null
+    && roomHasInstrument(snapshot.content.registry, activeSpaceDefinition, {
+      tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED),
+      tileY: Math.floor((predicted.position.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED),
+    }, snapshot.placeables, tag);
   // Only the named land outdoors; a room keeps its own name, and coming out of one is no arrival.
   const here = localAuthority?.spaceId === TOPSIDE_SPACE_ID && island ? (() => {
     const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
@@ -6501,6 +6539,7 @@ function renderFrame(alpha = 1): void {
     width: uiWidth,
     height: uiHeight,
     connected: snapshot.connected,
+    lookingFar: far !== null,
     touchControls: touchControls.available,
     touchControlPreferences: controlPreferences(),
     playerCount: onlinePlayers.length,
@@ -6593,10 +6632,8 @@ function renderFrame(alpha = 1): void {
     timeLabel: formatDayTime(simTickOfDayAtAuthorityTick(calendarTick), TICKS_PER_DAY),
     timeFraction: authorityDayProgress(calendarTick),
     moonPhase: lunarPhaseAtAuthorityTick(calendarTick),
-    clockInRoom: predicted !== null && roomHasClock(snapshot.content.registry, activeSpaceDefinition, {
-      tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED),
-      tileY: Math.floor((predicted.position.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED),
-    }, snapshot.placeables),
+    clockInRoom: instrumentInRoom(TIME_TAG),
+    ...(instrumentInRoom(FORECAST_TAG) ? { forecast: forecastForSnapshot(snapshot) } : {}),
     moonIlluminationPerMille: lunarIlluminationAtAuthorityTick(calendarTick),
     raining: rain.enabled,
     weatherMode,
@@ -7140,14 +7177,17 @@ function renderFrame(alpha = 1): void {
     });
     retainedUi.reconcile();
     gameFeedback.roots.world.drawInContext(uiContext, feedbackNow);
+    if (far !== null) spyglassRing.draw(uiContext, renderer.cssWidth, renderer.cssHeight, worldZoom, uiScale);
     uiContext.save();
     uiContext.translate(uiOriginX, uiOriginY);
+    touchControls.showOnly(far === null ? null : 'interact');
     touchControls.draw(uiContext);
     overworldUi.drawHud(uiContext);
     gameHelm.draw(uiContext);
+    if (far !== null && playerVitals !== null) drawSpyglassHealth(uiContext, 8, 8, playerVitals.health, playerVitals.maxHealth);
     delve.drawRun(uiContext);
-    questTracker.draw(uiContext);
-    chatOverlay.draw(uiContext);
+    if (far === null) questTracker.draw(uiContext);
+    if (far === null || chatOverlay.isOpen) chatOverlay.draw(uiContext);
     overworldUi.draw(uiContext, false);
     gameFeedback.roots.hud.drawInContext(uiContext, feedbackNow);
     if (feedbackNoticeAvailable() && gameFeedback.noticeVisible) gameFeedback.roots.notice.drawInContext(uiContext, feedbackNow);
@@ -7165,6 +7205,7 @@ function renderFrame(alpha = 1): void {
     overworldUi.drawCursorOverlay(uiContext);
     uiContext.restore();
   }
+  if (interfaceHidden && far !== null) spyglassRing.draw(uiContext, renderer.cssWidth, renderer.cssHeight, worldZoom, uiScale);
   if (!interfaceHidden && debugCollision && debugTerrainPoint !== null && terrainInspector !== null) {
     uiContext.save();
     uiContext.translate(uiOriginX, uiOriginY);
@@ -7677,6 +7718,12 @@ window.addEventListener('keydown', (event) => {
   // The game menu waits until every panel of the workshop and the railway is closed.
   if (event.code === 'Escape' && !event.repeat && !chart && industry.closeTopmost()) { event.preventDefault(); return; }
   if (event.target === retainedText.input || industry.enterpriseOpen || travel.modal || chart) return;
+  if (spyglass.looking && !touchControlsBlocked() && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const use = spyglassKey(event.code);
+    if (use === 'steer') keys.add(event.code);
+    else if (use === 'lower' && !event.repeat) lowerSpyglass();
+    if (use !== 'pass') { event.preventDefault(); return; }
+  }
   if (event.code === 'KeyM' && !event.ctrlKey && !event.metaKey && !event.altKey && !touchControlsBlocked()) {
     if (!event.repeat) readChart();
     event.preventDefault(); return;
@@ -7817,6 +7864,7 @@ window.addEventListener('keydown', (event) => {
     if (selectedUseKind === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
+    if (isSpyglass(selectedUseDefinition)) { raiseSpyglass(); event.preventDefault(); return; }
     if (readMagicItem(selectedUseKind)) { event.preventDefault(); return; }
     const cellarToolAction = selectedCellarToolAction(selectedUseDefinition);
     const swingIntent = swingKeyIntent({
@@ -8359,7 +8407,25 @@ window.addEventListener('pointercancel', (event) => {
     return;
   }
 }, { capture: true });
+let spyglassPointer: number | null = null;
+function pullSpyglass(event: PointerEvent): void {
+  const [x, y] = pointerCanvasPosition(event), right = x - renderer.cssWidth / 2, down = y - renderer.cssHeight / 2;
+  spyglass.pull(Math.hypot(right, down) < 24 ? null : [right, down]);
+}
+/** While one looks only the stick and the button that lowers the glass are there; anywhere else one pulls it that way. */
+function spyglassTakes(event: PointerEvent): boolean {
+  if (!spyglass.looking || touchControlsBlocked()) return false;
+  if (!retainedPointers.dispatch('down', event, 'touch-controls') && event.button === 0) {
+    spyglassPointer = event.pointerId; pullSpyglass(event); canvas.setPointerCapture(event.pointerId);
+  }
+  return true;
+}
+function releaseSpyglass(event: PointerEvent): void {
+  if (event.pointerId === spyglassPointer) { spyglassPointer = null; spyglass.pull(null); }
+}
+for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(end, releaseSpyglass);
 canvas.addEventListener('pointermove', (event) => {
+  if (event.pointerId === spyglassPointer) pullSpyglass(event);
   touchControls.notePointerType(event.pointerType);
   syncTouchControls();
   const [x, y] = pointerUiPosition(event);
@@ -8417,6 +8483,7 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   if (!interfaceHidden) overworldUi.systemCursorDown({ x, y });
+  if (spyglassTakes(event)) { event.preventDefault(); return; }
   if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'update-ready') || retainedPointers.dispatch('down', event, 'delve-rewards') || retainedPointers.dispatch('down', event, 'delve-confirmation'))) {
     event.preventDefault(); return;
   }
@@ -8635,6 +8702,7 @@ function performWorldPointerAction(
     if (tool === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
+    if (isSpyglass(liveItemContentDefinition(latestSnapshot, tool))) { raiseSpyglass(); event.preventDefault(); return; }
   }
   if ((event.button === 0 || event.button === 2) && worldPointerAvailable) {
     const nextTarget = entityTargetAtWorldPoint(

@@ -26,6 +26,8 @@ const PUBLIC_TABLES = [
   'ship_helm',
   // Travellers as others see them: who gathers light, and who has just come out where. Never what they carry or have woken.
   'travel_cast', 'travel_passage', 'travel_portal',
+  // Who holds a spyglass up, and which way, as anybody near sees it. The far land itself is public.
+  'spyglass_look',
   // How often a character came back up from the Delve: the marks on their planter show it to every visitor.
   'delve_wins',
 ];

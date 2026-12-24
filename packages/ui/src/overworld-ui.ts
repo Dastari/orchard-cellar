@@ -53,6 +53,8 @@ import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedS
 import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, barSlot, isSpellBarSlot, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE_COLUMNS, clickContainerSlot, craftingRecipeOutput, itemContainerContentResolver, itemDefinition, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveAllMatchingStacks, type SlotRestriction } from '@orchard/sim/item-containers';
 import { recipeDefinition } from '@orchard/sim/recipes';
+import { weatherModeName } from '@orchard/sim/weather';
+import { forecastLabel, type UiForecast } from './kit/components/forecast-line.js';
 import type { LoadedAsset } from './assets.js';
 import { isolatedAtlasFrameImage } from './atlas-frame-image.js';
 import { drawOutlinedPixelText, drawPixelText, drawPixelTextInRect, fitPixelText, measurePixelText, type PixelTextFont, type PixelUi } from './pixel-ui.js';
@@ -372,6 +374,10 @@ export interface OverworldUiModel {
   readonly moonPhase?: MoonPhase;
   /** A clock hangs or stands in the room the player is in. */
   readonly clockInRoom?: boolean;
+  /** Tomorrow's weather, while a weather glass hangs in the room the player is in. */
+  readonly forecast?: UiForecast;
+  /** One looks through a spyglass: only the minimap stays, everything else on the screen would lie over the round. */
+  readonly lookingFar?: boolean;
   readonly moonIlluminationPerMille?: number;
   readonly raining: boolean;
   readonly weatherMode: WeatherMode;
@@ -1395,6 +1401,7 @@ export class OverworldUi {
       zone: { title: model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
         ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
+        ...(model.forecast ? { forecast: model.forecast } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
       },
       ...(model.instruments ? { instruments: model.instruments } : {}), ...(model.mapMarks ? { mapMarks: model.mapMarks } : {}), indoors: model.indoors === true,
@@ -1407,7 +1414,7 @@ export class OverworldUi {
       ...(vitals ? { player: { id: vitals.playerId, ...(vitals.name ? { name: vitals.name } : {}), values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
       ...(target ? { target: { id: target.targetId, name: target.displayName, values: target, ...(target.kind ? { kind: target.kind } : {}), ...(target.doing ? { doing: target.doing } : {}), healthHidden: target.healthHidden === true } } : {}),
       effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind, ...(effect.harmful ? { tone: 'danger' as const } : {}) })), ticksPerSecond: 20,
-      visible: { zoneMinimap: true, hotbarVitals: !this.isInventoryWindow(this.openWindowValue), targetEffects: !this.isInventoryWindow(this.openWindowValue) },
+      visible: { zoneMinimap: true, hotbarVitals: !model.lookingFar && !this.isInventoryWindow(this.openWindowValue), targetEffects: !model.lookingFar && !this.isInventoryWindow(this.openWindowValue) },
       controls: { weapon: this.openWindowValue === null && mainHandRow(model.inventory) !== undefined,
         crafting: this.openWindowValue === null, build: this.openWindowValue === null && Boolean(this.callbacks.toggleBuild), system: this.openWindowValue === null,
         ...(this.openWindowValue === null ? model.homesteadMenus : {}) },
@@ -2566,11 +2573,12 @@ export class OverworldUi {
       const watchStatus = timeIsShown(model)
         ? watchStatusLabel(model.timeLabel, model.dateLabel, model.moonPhase)
         : '';
+      const forecast = model.forecast ? `${forecastLabel(model.forecast)}.` : '';
       const skillAction = model.touchControls ? 'Tap the notice to open Skills.' : 'Press K to open that skill tree.';
       const skillStatus = model.skillPointNotice === null || model.skillPointNotice === undefined
         ? ''
         : `${model.skillPointNotice.points} new ${skillTrackName(model.skillPointNotice.track)} skill point${model.skillPointNotice.points === 1 ? '' : 's'}. ${skillAction}`;
-      const status = [watchStatus, skillStatus].filter(Boolean).join(' ');
+      const status = [watchStatus, forecast, skillStatus].filter(Boolean).join(' ');
       if (this.watchStatusOutput.textContent !== status) this.watchStatusOutput.textContent = status;
     }
     this.syncPwaUpdatePrompt(previousUpdateStatus);
@@ -3693,7 +3701,7 @@ export class OverworldUi {
       this.timeSlider.draw(context);
       drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.nextDayButton, '+ Day', { glyph: 'up_1' });
       drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.weatherButton,
-        `Weather ${this.model.weatherMode}`, { tone: this.model.raining ? 'green' : 'peach' });
+        `Weather ${weatherModeName(this.model.weatherMode)}`, { tone: this.model.raining ? 'green' : 'peach' });
       const directionMode = this.model.windDirectionMode ?? 'auto';
       const effectiveDirection = directionMode === 'auto' && this.model.windDirectionLabel
         ? ` (${this.model.windDirectionLabel})` : '';

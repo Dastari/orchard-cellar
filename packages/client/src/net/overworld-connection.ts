@@ -35,6 +35,7 @@ import { ActivePlaceableSession } from './active-placeable-session.js';
 import { FilledContainerCells } from './filled-container-cells.js';
 import { PlayerContainerCells, type PlayerCellRow, type ReadonlyPlayerContainerCells } from './player-container-cells.js';
 import { BoundedKeyedQueue, KeyedStore, type ReadonlyKeyedStore } from './keyed-store.js';
+import { SpyglassWindow, spyglassViewTile } from './spyglass-window.js';
 import {
   LatencyInjector, LocalPredictionBuffer, latencyFromSearch,
   inputRefreshDue,
@@ -498,6 +499,14 @@ export class OverworldConnection {
   private subscribedCellarSpaceId: number | null = null;
   private pendingCellarSpaceId: number | null = null;
   private topsideDynamicSubscription: SubscriptionHandle | null = null;
+  private readonly spyglassWindow = new SpyglassWindow((queries, applied, failed) => {
+    const connection = this.connection!;
+    return connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => { applied(); this.resourceRevisionValue += 1; this.onChanged(); })).onError((context) => {
+      if (!this.currentConnection(connection)) return;
+      console.warn('[orchard] The window of the spyglass failed; core world streaming remains active', context.event);
+      failed();
+    }).subscribe(queries);
+  });
   private topsideDynamicAuxiliarySubscription: SubscriptionHandle | null = null;
   private topsideDynamicWindow: TopsideWindowBounds | null = null;
   private topsideDynamicDefinitionKey = '';
@@ -914,6 +923,7 @@ export class OverworldConnection {
     this.subscribedCellarSpaceId = null; this.pendingCellarSpaceId = null;
     this.clearTopsideStaticExpiryTimer();
     this.topsideStaticRetention.clear();
+    this.spyglassWindow.forget();
     this.topsideDynamicSubscription = null;
     this.topsideDynamicAuxiliarySubscription = null;
     this.topsideDynamicWindow = null;
@@ -1674,6 +1684,20 @@ export class OverworldConnection {
   travelLandReady(cast: bigint): Promise<void> { return this.reducer(connection => connection.reducers.travelLandReady({ cast })); }
   prefetchLand(tileX: number, tileY: number): Promise<void> { return this.chunkRuntime?.prefetch(tileX, tileY) ?? Promise.resolve(); }
 
+  // ---- spyglass ----
+  /** Everybody near who looks through a glass, oneself among them. */
+  spyglassLooks() { return this.gameplayReady ? this.connection?.db.spyglassLook.iter() ?? [] : []; }
+  ownSpyglassLook() { return this.gameplayReady && this.identity !== null ? this.connection?.db.spyglassLook.identity.find(this.identity) ?? null : null; }
+  lookThroughSpyglass(way: number): Promise<void> { return this.reducer(connection => connection.reducers.lookThroughSpyglass({ way })); }
+  lowerSpyglass(): Promise<void> { return this.reducer(connection => connection.reducers.lowerSpyglass({})); }
+  /** The window of the glass goes where the world's own row says that one looks. */
+  private followSpyglass(connection: DbConnection): void {
+    const position = this.ownPosition(), look = this.identity === null ? null : connection.db.spyglassLook.identity.find(this.identity) ?? null;
+    const size = clientSpaceDefinition(this.content.state.registry, TOPSIDE_SPACE_ID, undefined)?.sizeTiles ?? SURVIVAL_WORLD_SIZE;
+    this.spyglassWindow.follow(look === null || position === null || position.spaceId !== TOPSIDE_SPACE_ID ? null
+      : spyglassViewTile(Math.floor(position.x / TILE_SIZE_FIXED), Math.floor(position.y / TILE_SIZE_FIXED), look.way, size), size);
+  }
+
   private reducer(call: (connection: DbConnection) => Promise<unknown>): Promise<void> {
     const connection = this.connection;
     if (!this.gameplayReady || connection === null) return Promise.reject(new Error('not_connected'));
@@ -2119,6 +2143,7 @@ export class OverworldConnection {
 
   private clearTopsideSubscriptions(): void {
     this.clearTopsideStaticExpiryTimer();
+    this.spyglassWindow.clear();
     for (const pair of this.topsideStaticRetention.clear()) this.unsubscribePair(pair);
     if (this.topsideDynamicSubscription?.isActive()) this.topsideDynamicSubscription.unsubscribe();
     if (this.topsideDynamicAuxiliarySubscription?.isActive()) this.topsideDynamicAuxiliarySubscription.unsubscribe();
@@ -2225,6 +2250,7 @@ export class OverworldConnection {
         discoveryQueries,
       );
     }
+    this.followSpyglass(connection);
   }
 
   private startTopsideStaticSubscription(
@@ -2813,6 +2839,9 @@ export class OverworldConnection {
     connection.db.playerJumpState.onInsert((context, row) => incoming(context.event.id, () => this.playerJumps.set(identityHex(row.identity), row)));
     connection.db.playerJumpState.onUpdate((context, _old, row) => incoming(context.event.id, () => this.playerJumps.set(identityHex(row.identity), row)));
     connection.db.playerJumpState.onDelete((context, row) => incoming(context.event.id, () => this.playerJumps.delete(identityHex(row.identity))));
+    const looked = (id: string) => incoming(id, () => this.followSpyglass(connection));
+    connection.db.spyglassLook.onInsert(context => looked(context.event.id)); connection.db.spyglassLook.onUpdate(context => looked(context.event.id));
+    connection.db.spyglassLook.onDelete(context => looked(context.event.id));
     connection.db.playerPosition.onInsert((context, row) => incoming(context.event.id, () => this.setPosition(row)));
     connection.db.playerPosition.onUpdate((context, _old, row) => incoming(context.event.id, () => this.setPosition(row)));
     connection.db.playerPosition.onDelete((context, row) => incoming(context.event.id, () => {

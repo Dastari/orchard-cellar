@@ -20250,6 +20250,52 @@
     }
   },
   {
+    "id": "object:weather_glass",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Weather Glass",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted",
+          "utility.forecast"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_weather_glass"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:weather_glass",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        17
+      ]
+    }
+  },
+  {
     "id": "object:willow_archive",
     "kind": "object",
     "schemaVersion": 1,

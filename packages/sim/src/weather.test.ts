@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AUTHORITY_TICKS_PER_DAY } from './time.js';
-import { isWeatherMode, isWindDirectionMode, nextWeatherMode, nextWindDirectionMode, rainForWeatherMode, weatherVisualState, windVectorAtTick } from './weather.js';
+import { isWeatherMode, isWindDirectionMode, nextWeatherMode, nextWindDirectionMode, rainForWeatherMode, scheduledRainAtTick, variedRainDays, weatherModeAtTick, weatherModeName, weatherModeToStore, weatherVisualState, windVectorAtTick } from './weather.js';
 
 describe('shared server weather', () => {
   it('validates and cycles all persisted modes', () => {
@@ -11,6 +11,9 @@ describe('shared server weather', () => {
     expect(nextWeatherMode('clear')).toBe('cloudy');
     expect(nextWeatherMode('cloudy')).toBe('wind');
     expect(nextWeatherMode('wind')).toBe('auto');
+    expect(isWeatherMode('auto_varied')).toBe(true);
+    expect(nextWeatherMode('auto_varied')).toBe('rain');
+    expect(weatherModeName('auto_varied')).toBe('auto');
   });
 
   it('resolves forced weather before the deterministic automatic schedule', () => {
@@ -78,5 +81,37 @@ describe('shared server weather', () => {
         expect(weatherVisualState('auto', tick).wind).toBeLessThanOrEqual(0.42);
       }
     }
+  });
+
+  it('rains as often in every year, on other days', () => {
+    const years = Array.from({ length: 400 }, (_, year) => [0, 1, 2, 3].map(season => variedRainDays(year, season)));
+    for (const year of years) {
+      expect(year.map(days => days.length)).toEqual([2, 1, 2, 1]);
+      for (const days of year) {
+        for (const day of days) expect(day >= 0 && day < 7).toBe(true);
+        if (days.length === 2) expect(days[1]! - days[0]!).toBeGreaterThan(1);
+      }
+    }
+    years.slice(1).forEach((year, index) => expect(year).not.toEqual(years[index]));
+    // No day is spared, and none is a favourite.
+    for (const season of [0, 1, 2, 3]) for (let day = 0; day < 7; day += 1) {
+      const share = years.filter(year => year[season]!.includes(day)).length / years.length;
+      expect(share).toBeGreaterThan(season % 2 === 0 ? 0.2 : 0.09);
+      expect(share).toBeLessThan(season % 2 === 0 ? 0.4 : 0.2);
+    }
+  });
+
+  it('changes a running world over in the dry first hour of a day, never in the middle of one', () => {
+    const ticks = BigInt(AUTHORITY_TICKS_PER_DAY);
+    for (let day = 0n; day < 60n; day += 1n) {
+      for (let step = 0n; step < 24n; step += 1n) {
+        const tick = day * ticks + step * ticks / 24n;
+        expect(weatherModeAtTick('auto', tick)).toBe(step === 0n ? 'auto_varied' : 'auto');
+        if (step === 0n) expect(weatherVisualState('auto', tick)).toEqual(weatherVisualState('auto_varied', tick));
+      }
+      for (const mode of ['auto', 'auto_varied'] as const) expect(scheduledRainAtTick(day * ticks + ticks / 24n, mode)).toBe(false);
+    }
+    expect(weatherModeAtTick('rain', 0n)).toBe('rain');
+    expect([weatherModeToStore('auto', 'rain'), weatherModeToStore('auto', 'auto'), weatherModeToStore('clear', 'auto')]).toEqual(['auto_varied', 'auto', 'clear']);
   });
 });

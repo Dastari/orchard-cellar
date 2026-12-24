@@ -17,7 +17,6 @@ import { KeyedStore, type ReadonlyKeyedStore } from './net/keyed-store.js';
 
 import { TOPSIDE_SIGHT_RADIUS_TILES as SIGHT_TILES } from './exploration-policy.js';
 export { SIGHT_TILES };
-const radius2 = SIGHT_TILES ** 2;
 const ROOF = 254,
   WALL = 255,
   UNKNOWN = '#0d1421';
@@ -52,6 +51,8 @@ export const UNSEEN_LAND = UNKNOWN;
 export interface Sight {
   x: number;
   y: number;
+  /** In tiles, where it is not the usual one: the round of a spyglass. */
+  radius?: number;
   projection?: {
     terrain: TerrainArray;
     revision: number;
@@ -74,7 +75,7 @@ export function terrainSight(terrain: TerrainArray, px: number, py: number, proj
 }
 
 export function within(sight: Sight, x: number, y: number) {
-  const dx2 = (x - sight.x) ** 2;
+  const dx2 = (x - sight.x) ** 2, radius2 = (sight.radius ?? SIGHT_TILES) ** 2;
   if (dx2 > radius2) return false;
   const dy = y - sight.y;
   const p = sight.projection;
@@ -89,7 +90,7 @@ export function within(sight: Sight, x: number, y: number) {
 // for prediction and collision. No rescans on stationary, unchanged frames.
 function selector<K, V>(key: (v: V) => K) {
   let prior: ReadonlyKeyedStore<K, V> | undefined;
-  let revision: number | undefined, x: number, y: number;
+  let revision: number | undefined, x: number, y: number, radius: number | undefined;
   let projection: Sight['projection'];
   let previousActor: string | null, previousPlayers: unknown, previousNpcs: unknown;
   let result: KeyedStore<K, V>;
@@ -107,6 +108,7 @@ function selector<K, V>(key: (v: V) => K) {
       revision === source.revision &&
       x === sight.x &&
       y === sight.y &&
+      radius === sight.radius &&
       projection?.terrain === sight.projection?.terrain &&
       projection?.revision === sight.projection?.revision &&
       previousActor === actor &&
@@ -120,6 +122,7 @@ function selector<K, V>(key: (v: V) => K) {
     revision = source.revision;
     x = sight.x;
     y = sight.y;
+    radius = sight.radius;
     projection = sight.projection;
     previousActor = actor;
     previousPlayers = players;
@@ -269,7 +272,8 @@ export class Exploration {
   ) {
     const cx = Math.floor(sight.x),
       cy = Math.floor(sight.y);
-    const key = [cx, cy, terrain.version, terrain.originX, terrain.originY, sight.projection?.revision].join('/');
+    const reach = sight.radius ?? SIGHT_TILES;
+    const key = [cx, cy, reach, terrain.version, terrain.originX, terrain.originY, sight.projection?.revision].join('/');
     const placed = structures?.placeables;
     const registry = structures?.content.registry;
     const refreshPlots =
@@ -310,10 +314,10 @@ export class Exploration {
     const authored = buildings(records);
     // Missing streamed chunks have zero-filled biome data. Never record them as water.
     // Test chunk presence once per span, including displaced cliff surfaces.
-    const minX = Math.max(0, cx - SIGHT_TILES),
-      maxX = Math.min(this.width - 1, cx + SIGHT_TILES);
-    const minY = Math.max(0, cy - SIGHT_TILES + Math.floor(sight.projection?.minDepth ?? 0)),
-      maxY = Math.min(this.height - 1, cy + SIGHT_TILES + Math.ceil(sight.projection?.maxDepth ?? 0));
+    const minX = Math.max(0, cx - reach),
+      maxX = Math.min(this.width - 1, cx + reach);
+    const minY = Math.max(0, cy - reach + Math.floor(sight.projection?.minDepth ?? 0)),
+      maxY = Math.min(this.height - 1, cy + reach + Math.ceil(sight.projection?.maxDepth ?? 0));
     let changed = false;
     for (let startY = minY; startY <= maxY;) {
       const chunkY = Math.floor(startY / WORLD_CHUNK_SIZE);
@@ -506,8 +510,9 @@ export function visibleGround(
   scale: number,
   px: number,
   py: number,
+  reach: number = SIGHT_TILES,
 ) {
-  const radius = (SIGHT_TILES + 2) * 16;
+  const radius = (reach + 2) * 16;
   const left = Math.max(0, Math.floor(px - cameraX - radius) * scale);
   const top = Math.max(0, Math.floor(py - cameraY - radius) * scale);
   const right = Math.min(width, Math.ceil(px - cameraX + radius) * scale);
