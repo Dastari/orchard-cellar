@@ -5,7 +5,10 @@ import { atlasFrames, type LoadedAsset } from '@orchard/ui';
 import { LEGACY_LANDMARK_ASSET_NAMES } from './legacy-landmark-assets.js';
 import type { PointLight } from './lighting.js';
 
-type ObjectLight = NonNullable<ObjectContentDefinition['components']['light']> & { readonly offsetX?: number };
+type ObjectLight = NonNullable<ObjectContentDefinition['components']['light']> & {
+  readonly offsetX?: number;
+  readonly facing?: PointLight['facing'];
+};
 
 interface LitHouse {
   /** Hours of the clock between which somebody has light, over midnight when the second is the smaller one. */
@@ -19,7 +22,7 @@ interface LitHouse {
 const COUNTRY_HOUSE = [[-66, -44, 1.6], [30, -44, 1.6], [83, -43, 1.2], [0, -41, 1.8], [-103, -27, 1.6], [121, -27, 1.6],
   [-84, -17, 1.8], [-30, -17, 1.8], [66, -17, 1.8], [-103, 0, 1.8], [103, 0, 1.8], [-11, -10, 1.8], [10, -10, 1.8]] as const;
 
-const WINDOW_LIGHT = { color: [255, 178, 92] as const, intensityPerMille: 900, profile: 'steady' as const };
+const WINDOW_LIGHT = { color: [255, 196, 110] as const, intensityPerMille: 1900, profile: 'steady' as const, facing: 'down' as const };
 
 /** Houses with a second drawing, `on`, in which a lamp burns behind the windows. A farm, country house or gatehouse
  * keeps its lamps on like the town; in the village every house has its own evening, so that the windows go dark one after the other. */
@@ -33,7 +36,7 @@ const LIT_HOUSES: Readonly<Record<string, LitHouse>> = {
   building_willow_archive: { from: 17, until: 23, lights: [[0, -61, 3], [42, -109, 2], [49, -78, 1.2], [18, -19, 1.2]] },
   building_willow_provisions: { from: 17, until: 20.5, lights: [[4, -46, 1.8], [-25, -10, 2.4], [11, -17, 2.4]] },
   building_willow_fisher_house: { from: 18, until: 22, lights: [[22, -42, 1.2], [26, -14, 1.6]] },
-  building_willow_workshop: { from: 17, until: 21, lights: [[36, -44, 2.4], [36, -20, 4.2], [-19, -19, 3.2], [9, -20, 2.8]] },
+  building_willow_workshop: { from: 17, until: 21, lights: [[36, -45, 2.6], [36, -16, 4.5], [-19, -18, 3.4], [9, -20, 3.8]] },
   building_cf_hearth_smith: { from: 17.5, until: 21.5, lights: [[8, -45, 1.4], [24, -15, 1.4], [48, -10, 2]] },
   building_cf_hearth_carpenter: { from: 18, until: 22.5, lights: [[-34, -29, 1.4], [24, -15, 1.6]] },
   building_cf_hearth_furnisher: { from: 17, until: 21, lights: [[40, -13, 1.6]] },
@@ -83,6 +86,7 @@ export function litHouseLights(assetName: string | undefined, x: number, y: numb
     strengthPerMille: 1000,
     intensityPerMille: WINDOW_LIGHT.intensityPerMille,
     profile: WINDOW_LIGHT.profile,
+    facing: WINDOW_LIGHT.facing,
   }));
 }
 

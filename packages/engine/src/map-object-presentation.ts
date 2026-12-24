@@ -770,7 +770,7 @@ interface AnimatedVisual {
 }
 interface MapEmitter extends AnimatedVisual {
   readonly order: number;
-  readonly component: (ResolvedObjectAppearance['light'] & { offsetX?: number }) | null;
+  readonly component: (ResolvedObjectAppearance['light'] & { offsetX?: number; facing?: PointLight['facing'] }) | null;
   readonly ground: boolean;
   readonly schedule: 'always' | 'lamp' | 'window';
   readonly seed: bigint;
@@ -950,7 +950,11 @@ export function mapObjectPointLights(
     if (!light) continue;
     const [px, py] = rotateLight((component.offsetX ?? 0) * (placement.flipX ? -1 : 1), authored.offsetY ?? 0, placement.quarterTurns);
     const [dx, dy] = rotateLight(px * (object.flipX ? -scale : scale), py * scale, object.quarterTurns);
-    lights.push({ ...light, worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: y, terrainContactX: x });
+    lights.push({
+      ...light,
+      ...(component.facing === undefined ? {} : { facing: component.facing }),
+      worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: y, terrainContactX: x,
+    });
   }
   return lights;
 }
