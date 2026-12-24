@@ -102,6 +102,7 @@
     "./container-addressing": "./src/container-addressing.ts",
     "./content/frame-runtime": "./src/content/frame-runtime.ts",
     "./commerce": "./src/commerce.ts",
+    "./shop-appetite": "./src/shop-appetite.ts",
     "./equipment-loadout": "./src/equipment-loadout.ts",
     "./hearth-travel": "./src/hearth-travel.ts",
     "./travel": "./src/travel.ts",

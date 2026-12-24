@@ -386,6 +386,8 @@ import OwnSceneRow from "./own_scene_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnShipmentRow from "./own_shipment_table";
+import OwnShopHungerRow from "./own_shop_hunger_table";
+import OwnShopSparedRow from "./own_shop_spared_table";
 import OwnShownRow from "./own_shown_table";
 import OwnSpellCastsRow from "./own_spell_casts_table";
 import OwnSpellsRow from "./own_spells_table";
@@ -1737,6 +1739,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShipmentRow),
+  ownShopHunger: __table({
+    name: 'own_shop_hunger',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShopHungerRow),
+  ownShopSpared: __table({
+    name: 'own_shop_spared',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShopSparedRow),
   ownShown: __table({
     name: 'own_shown',
     indexes: [

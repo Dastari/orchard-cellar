@@ -62,6 +62,8 @@ const room = (facts: UiStationFacts, itemKind: string | undefined, stack: ItemSt
 /** The item this place holds, else the one the bag has most of, else the first the station takes. */
 function chosen(facts: UiStationFacts, held: string | undefined): ProcessContentDefinition | undefined {
   const by = (kind: string | undefined) => facts.processes.find(p => slug(p.input.item) === kind); const now = by(held); if (now) return now;
+  // Fruit is worth more in many other places, so a cask is filled with must as long as there is some.
+  const must = facts.kind === 'cask' ? by('must') : undefined; if (must && facts.carried('must') >= must.input.count) return must;
   let best: ProcessContentDefinition | undefined, most = 0; for (const p of facts.processes) { const n = facts.carried(slug(p.input.item)); if (n > most) { most = n; best = p; } }
   return best;
 }
@@ -162,7 +164,7 @@ function jobCard(facts: UiStationFacts): UiMachineCard[] {
 // ---------- press and cask, and a fire the server says nothing about: they only take time ----------
 const TIMED = {
   press: { frame: 'workshop', caption: 'Presses and strains', needs: 'Each jug needs', link: 'arrow', art: 'press', run: 'run', put: 'Put in fruit', take: 'Take fruit out', empty: ['No fruit in the press', 'Put in grapes or any fruit from a tree.'] },
-  cask: { frame: 'cellar', caption: 'Keep it cool, dark and closed', needs: 'One bottle needs', link: 'pipe', art: 'cask', run: 'rest', put: 'Put in must', take: 'Take must out', empty: ['The cask is empty', 'Put in 3 must for every bottle.'] },
+  cask: { frame: 'cellar', caption: 'Keep it cool, dark and closed', needs: 'One bottle needs', link: 'pipe', art: 'cask', run: 'rest', put: 'Fill the cask', take: 'Empty the cask', empty: ['The cask is empty', 'Put in 3 must, or 6 fruit of one kind for wine.'] },
   furnace: { frame: 'hearth', caption: 'Ore in, bars out', needs: 'One bar needs', link: 'arrow', art: 'furnace', run: 'burn', put: 'Load ore', take: 'Take ore out', empty: ['Nothing to smelt', 'Bring ore, clay or sand.'] },
   crucible: { frame: 'hearth', caption: 'Mixes metals', needs: 'One pour needs', link: 'arrow', art: 'crucible', run: 'run', put: 'Load metal', take: 'Take metal out', empty: ['Nothing to melt', 'Bring copper bars and tin bars.'] },
   campfire: { frame: 'hearth', caption: 'Roasts fish and meat', needs: 'One meal needs', link: 'arrow', art: 'campfire', run: 'burn', put: 'Add food', take: 'Take food off', empty: ['Nothing to cook', 'Add raw fish or meat.'] },
