@@ -1178,6 +1178,8 @@ const avatarAnimations = new Map<string, AvatarAnimationController>(), holding =
 const resourceHealth = new Map<bigint, number>();
 const resourceYieldProgress = new Map<bigint, number>();
 const treeShakeRemaining = new Map<bigint, number>();
+const boatShakeRemaining = new Map<bigint, number>();
+const boatHealth = new Map<bigint, { health: number; x: number; y: number; spaceId: number }>();
 // Veins a swing glanced off (wrong pickaxe): sparks, no shake.
 const resourceGlanceRemaining = new Map<bigint, number>();
 const localActionPresentation = new LocalActionPresentation();
@@ -3163,6 +3165,7 @@ function update(): void {
     groundCache.invalidateResource(0, 0);
     remoteBuffers.clear(); remoteDisplay.clear(); previousRemoteDisplay.clear();
     npcBuffers.clear(); npcDisplay.clear(); previousNpcDisplay.clear(); projectileBuffers.clear(); projectileDisplay.clear();
+    boatHealth.clear(); boatShakeRemaining.clear();
     projectileFlightTicks.clear(); projectileHitProgress.clear();
     pendingBowProjectile = null;
     predicted = playerState(authoritativePosition);
@@ -3295,6 +3298,10 @@ function update(): void {
   for (const [id, remaining] of treeShakeRemaining) {
     if (remaining <= 1) treeShakeRemaining.delete(id);
     else treeShakeRemaining.set(id, remaining - 1);
+  }
+  for (const [id, remaining] of boatShakeRemaining) {
+    if (remaining <= 1) boatShakeRemaining.delete(id);
+    else boatShakeRemaining.set(id, remaining - 1);
   }
   for (const [id, remaining] of resourceGlanceRemaining) {
     if (remaining <= 1) resourceGlanceRemaining.delete(id);
@@ -3443,6 +3450,14 @@ function update(): void {
     avatarAnimations.delete(id); holding.forget(id);
   });
   network.drainNpcCommits((npc) => {
+    if (npc.kind === 'boat') {
+      const previous = boatHealth.get(npc.id);
+      if (previous !== undefined && npc.health < previous.health && npc.health > 0) {
+        boatShakeRemaining.set(npc.id, 16);
+        worldSounds.at({ action: 'strike', material: 'wood' }, npc, npc.spaceId);
+      }
+      boatHealth.set(npc.id, { health: npc.health, x: npc.x, y: npc.y, spaceId: npc.spaceId });
+    }
     const buffer = npcBuffers.get(npc.id) ?? new RemoteSnapshotBuffer();
     buffer.push({
       authorityTick: npc.authorityTick,
@@ -3457,6 +3472,14 @@ function update(): void {
     npcBuffers.set(npc.id, buffer);
   });
   network.drainDeletedNpcIds((id) => {
+    const previous = boatHealth.get(id);
+    if (previous !== undefined && previous.health <= 1 && predicted !== null
+      && previous.spaceId === activeSpaceDefinition.spaceId
+      && Math.hypot(previous.x - predicted.position.x, previous.y - predicted.position.y) <= 6 * TILE_SIZE_FIXED) {
+      worldSounds.at({ action: 'strike', material: 'wood' }, previous, previous.spaceId);
+    }
+    boatHealth.delete(id);
+    boatShakeRemaining.delete(id);
     npcBuffers.delete(id);
     npcDisplay.delete(id);
     previousNpcDisplay.delete(id);
@@ -5229,7 +5252,11 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       ? `[E] Dismount ${horseLabel(target.npc)}`
       : `[E] Ride ${horseLabel(target.npc)}`;
     case 'boat': {
-      if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
+      if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') {
+        return target.npc.kind === 'boat' && woodcuttingAction !== null
+          ? '[E] Board boat  [F] Break with axe'
+          : '[E] Board boat';
+      }
       const helm = shipHelm.state === null || shipHelm.ship === null || gameHelm.bounds !== null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot), carriedInstruments(snapshot).compass)}  [R] Anchor  `;
       const step = boatStepNow(snapshot, target.npc).prompt, cargo = snapshot.shipHolds?.get(target.npc.id) ? touchControls.available ? 'Tap purse for cargo' : '[I] Cargo' : null;
       return `${helm}${[step, cargo].filter(part => part !== null).join('  ')}` || null;
@@ -6263,7 +6290,7 @@ function renderFrame(alpha = 1): void {
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
       snapshot.homesteadLayouts.get(spaceId) ?? { spaceId, revision: -1, layout: '' }, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1, house),
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: ownPicture.records, roomsShown, visualTickClock,
-    frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
+    frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, boatShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
     cropCalendarOffsetForSnapshot, cropGreenhouseProtectedForSnapshot, liveItemContentDefinition, projectileDisplay, projectileFlightTicks,
     projectileHitProgress, renderTickClock, pendingBowProjectile, projectileCollision, animatedOpenChestId,
