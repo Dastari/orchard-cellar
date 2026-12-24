@@ -217,6 +217,9 @@ import { drawFarmSoil, drawInteractionTileReticle, drawInsetGround, farmSoilKey 
 
 import { GroundChunkCache } from '@orchard/engine/ground-cache';
 import { SeaWaves } from '@orchard/engine/sea-waves';
+import { collisionCellIndex } from '@orchard/sim/movement';
+import { ShipWater } from '@orchard/engine/ship-water';
+import type { ShipPose } from '@orchard/engine/ship-art';
 import {
   createLightOcclusionMap,
   createSpriteLightOccluder,
@@ -322,7 +325,7 @@ import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
 import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow, seaWeather } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
-import { ShipViews, type Boat } from './ship-view.js';
+import { ShipViews, shipHullOf, type Boat } from './ship-view.js';
 import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
@@ -343,6 +346,7 @@ setLoadingScreenStage({
 });
 const groundCache = new GroundChunkCache();
 const seaWaves = new SeaWaves();
+const shipWater = new ShipWater();
 const lightmap = new TileLightmap();
 const atlasPresentation = new GameplayLightingPresentation();
 const celestialPass = new GameplayCelestialPass();
@@ -5715,6 +5719,10 @@ function renderFrame(alpha = 1): void {
           renderWeather.windDirectionX,
           farmGround,
         );
+        renderItems += shipWater.draw(context, groundX, groundY, scale, groundWidth / scale, groundHeight / scale, renderStarted, (tileX, tileY) => {
+          const at = collisionCellIndex(boatCollision, tileX, tileY);
+          return at >= 0 && boatCollision.blocked[at] === 0;
+        }, reducedMotionPreference.matches);
         renderItems += drawInsetGround(
           context,
           art.dirtTerrace,
@@ -5799,6 +5807,7 @@ function renderFrame(alpha = 1): void {
     },
     shipPose: (boat: Boat, facing: Direction, moving: boolean) => shipViews.pose(boat, boat.id === shipHelm.boat ? shipHelm.state === null ? null : { ...shipHelm.state, pilot: true } : shipRow(boat.id), sea.wind,
       { facing, moving }, Boolean(snapshot.shipHolds?.get(boat.id)?.cells.length), reducedMotionPreference.matches ? 0 : renderStarted / 1_000),
+    shipOnWater: (boat: Boat, pose: ShipPose, x: number, y: number) => { const hull = shipHullOf(boat.kind); if (hull !== null) shipWater.note({ id: String(boat.id), x, y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); },
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: topsideMapRecords(snapshot), visualTickClock,
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
