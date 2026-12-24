@@ -10,7 +10,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { collisionMapForCompiledMapDocument, compileMapDocument, findBoatDismountPosition, parseMapDocumentV3, playerHitboxBounds, resolvedMapBiomeAt, terrainDocumentForMapV3, TILE_SIZE_FIXED, type BoatFacing, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { collisionMapForCompiledMapDocument, compileMapDocument, dockTiles, parseMapDocumentV3, playerHitboxBounds, resolvedMapBiomeAt, terrainDocumentForMapV3, TILE_SIZE_FIXED, wayOff, type BoatFacing, type MapDocumentV3, type Shore } from '../packages/sim/src/index.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { MAP_CHANGE_TABLES, type MapChangeTable } from '../packages/engine/src/map-change-rows.js';
 import type { Row, RowTables } from './map-change-rows.js';
@@ -46,14 +46,17 @@ function judge(map: MapDocumentV3) {
   for (const { left, right, top, bottom } of land.obstacles) for (let y = Math.floor(top / TILE_SIZE_FIXED); y <= Math.floor(bottom / TILE_SIZE_FIXED); y += 1) for (let x = Math.floor(left / TILE_SIZE_FIXED); x <= Math.floor(right / TILE_SIZE_FIXED); x += 1) things.add(`${x},${y}`);
   const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < map.width && y < map.height && !things.has(`${x},${y}`);
   const water = (x: number, y: number) => inside(x, y) && WATER.has(resolvedMapBiomeAt(map, x, y)), dry = (x: number, y: number) => inside(x, y) && !land.blocked[y * land.width + x];
+  const float = Uint8Array.from({ length: map.width * map.height }, (_, at) => WATER.has(resolvedMapBiomeAt(map, at % map.width, Math.floor(at / map.width))) ? 0 : 1);
+  const coast: Shore = { ground: land, water: { width: map.width, height: map.height, blocked: float, obstacles: land.obstacles }, docks: dockTiles(map), biomeAt: (x, y) => x < 0 || y < 0 || x >= map.width || y >= map.height ? undefined : resolvedMapBiomeAt(map, x, y) };
   const area = (x: number, y: number, holds: (x: number, y: number) => boolean) => {
     if (!holds(x, y)) return 0; const list: (readonly [number, number])[] = [[x, y]], seen = new Set([`${x},${y}`]);
     for (const [px, py] of list) { if (list.length >= LARGE) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const at = `${px + dx},${py + dy}`; if (!seen.has(at) && holds(px + dx, py + dy)) { seen.add(at); list.push([px + dx, py + dy]); } } }
     return Math.min(LARGE, list.length);
   };
   return (boat: Row) => {
-    const [x, y] = tileOf(boat), shore = findBoatDismountPosition({ x: Number(boat.x), y: Number(boat.y), kind: String(boat.kind) }, String(boat.facing) as BoatFacing, land);
-    return { sea: area(x, y, water), shore: shore === null ? 0 : area(Math.floor(shore.x / TILE_SIZE_FIXED), Math.floor(shore.y / TILE_SIZE_FIXED), dry) };
+    const [x, y] = tileOf(boat), way = wayOff({ x: Number(boat.x), y: Number(boat.y), kind: String(boat.kind) }, String(boat.facing) as BoatFacing, null, coast, []);
+    // Whoever goes ashore in the boat of a ship needs no land beside it.
+    return { sea: area(x, y, water), shore: way.by === 'none' ? 0 : way.by === 'boat' ? LARGE : area(Math.floor(way.at.x / TILE_SIZE_FIXED), Math.floor(way.at.y / TILE_SIZE_FIXED), dry) };
   };
 }
 

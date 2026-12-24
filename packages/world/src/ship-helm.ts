@@ -18,7 +18,7 @@ export const HELM_SILENCE_MICROS = 3_000_000n;
 export interface ShipBerth { readonly x: number; readonly y: number; readonly facing: Direction; readonly spaceId: number }
 interface Boat { readonly id: bigint; readonly health: number; readonly rider: Identity | undefined }
 
-const sailingOf = (row: ShipHelmRow): Sailing => ({
+export const sailingOf = (row: ShipHelmRow): Sailing => ({
   x: row.x, y: row.y, heading: row.heading, partX: row.partX, partY: row.partY, speed: row.speed, rudder: row.rudder, steer: row.steer as Helm,
   throttle: row.throttle, pole: row.pole as Helm, anchor: row.anchor as Sailing['anchor'], anchorSteps: row.anchorSteps, touching: row.touching,
   openX: row.openX, openY: row.openY,

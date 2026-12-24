@@ -21,6 +21,11 @@ export function mayBoard(db: Pick<ShipBoatDb, 'ship_boat' | 'ship_hold'>, id: bi
 /** Nobody can sink the empty ship or the empty boat of people who are ashore either. */
 export const waitsForCrew = (db: Pick<ShipBoatDb, 'ship_boat'>, { id, rider }: { readonly id: bigint; readonly rider: Identity | undefined }): boolean => rider === undefined && outing(db, id) !== null;
 
+/** The numbers of boats are used again. What was between a ship and its boat ends with either of them. */
+export function forgetOuting(db: Pick<ShipBoatDb, 'ship_boat'>, id: bigint): void {
+  db.ship_boat.boatId.delete(id);
+  db.ship_boat.shipId.delete(id);
+}
 /** The boat of a ship that comes aboard again: null while it is aboard already, `out` while somebody else sits in it. */
 export function boatToTakeUp(db: ShipBoatDb, shipId: bigint, actor: Identity): bigint | 'out' | null {
   const out = db.ship_boat.shipId.find(shipId);

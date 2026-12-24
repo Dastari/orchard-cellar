@@ -150,11 +150,15 @@ function overWater(boat: Vec2Fixed, water: CollisionMap, most: number, visit: (x
   }
   return queue.length;
 }
+const besideLanding = (shore: Shore, x: number, y: number): boolean => {
+  for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) if (landingKind(shore, x + dx, y + dy) !== null) return true;
+  return false;
+};
 /** Whether this water is a pond without any landing. */
 export function waterWithoutLanding(boat: Boat, shore: Shore): boolean {
   if (overWater(boat, shore.water, POND_TILES, () => false) > POND_TILES) return false;
   let found = false;
-  overWater(boat, shore.water, POND_TILES, (x, y) => found = typeof boatLanding({ ...standing(x, y), kind: boat.kind }, 'down', shore) !== 'string');
+  overWater(boat, shore.water, POND_TILES, (x, y) => found = (sailingShip(boat.kind ?? '') !== null || besideLanding(shore, x, y)) && typeof boatLanding({ ...standing(x, y), kind: boat.kind }, 'down', shore) !== 'string');
   return !found;
 }
 /** Where whoever leaves this boat comes to stand. On a pond without any landing every shore will do, so that nobody stays there for good. */
@@ -248,7 +252,7 @@ export function besideShip(ship: Boat, facing: Direction, water: CollisionMap): 
   const afloat: Shore = { ground: { width: 0, height: 0, blocked: new Uint8Array(0) }, water: near, biomeAt: () => 'water' };
   let best: Vec2Fixed = { x: ship.x, y: ship.y }, score = Infinity;
   for (let dy = 1 - SHIP_BOARDING_TILES; dy < SHIP_BOARDING_TILES; dy += 1) for (let dx = 1 - SHIP_BOARDING_TILES; dx < SHIP_BOARDING_TILES; dx += 1) {
-    const at = standing(shipX + dx, shipY + dy), distance = Math.hypot(at.x - ship.x, at.y - ship.y), side = Math.abs(dx * portX + dy * portY) * T;
+    const at = { x: (shipX + dx + 0.5) * T, y: (shipY + dy + 0.5) * T }, distance = Math.hypot(at.x - ship.x, at.y - ship.y), side = Math.abs(dx * portX + dy * portY) * T;
     if (distance > (SHIP_BOARDING_TILES - 0.5) * T || side < hull || positionCollides(at, near) || !freeLine(from, footing(at), afloat)) continue;
     const value = distance - (dx * portX + dy * portY) * T / 4;
     if (value < score) { score = value; best = at; }

@@ -81,7 +81,8 @@ import {
   containerClaims, filledCellsInSight, loadPouch, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
-import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
+import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
+import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, sailingOf, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
@@ -371,7 +372,12 @@ import {
   BOAT_LAST_NPC_ID,
   boatFacingForDirection, cargoChanges, cargoContainer,
   boatProjectileBounds,
-  findBoatDismountPosition,
+  dockTiles,
+  launchesFrom,
+  nearestLanding,
+  walksToLanding,
+  wayOff,
+  type Shore,
   projectileTraversalCollision,
   generatePlayerAppearance,
   isPlayerAppearanceSelection,
@@ -3809,6 +3815,7 @@ const spacetimedb = schema({
   world_npc,
   ship_hold,
   ship_helm,
+  ship_boat,
   world_wildlife_profile,
   rogue_enemy_profile,
   outdoor_encounter,
@@ -4832,29 +4839,61 @@ function requireBoatPlacementTile(
     x: tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     y: tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
   };
-  if (!boatPlacementClear(center, water, contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length))) throw new SenderError('boat_requires_water');
+  const kind = contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length);
+  if (!boatPlacementClear(center, water, kind)) throw new SenderError('boat_requires_water');
   for (const npc of ctx.db.world_npc.by_chunk.filter(position.spaceId)) {
     if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat' && Math.floor(npc.x / TILE_SIZE_FIXED) === tileX
       && Math.floor(npc.y / TILE_SIZE_FIXED) === tileY) throw new SenderError('boat_tile_occupied');
   }
+  // Into the water as out of it: from a landing. Whoever cannot walk to one launches where they stand.
+  const shore = shoreForSpace(ctx, position.spaceId, collisionForSpace(ctx, position.spaceId), water), boat = { ...center, kind };
+  if (!launchesFrom(position, boat, shore) && walksToLanding(position, boat, shore)) throw new SenderError('boat_needs_landing');
+}
+
+/** Land and water as somebody in a boat meets them (`landing.ts`). */
+function shoreForSpace(ctx: WorldReducerContext, spaceId: number, ground: CollisionMap, water: CollisionMap): Shore {
+  const island = spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx)?.staticView : undefined;
+  const source = island ?? homesteadIslandSource(ctx, spaceId);
+  return { ground, water, docks: island === undefined ? undefined : dockTiles(island), biomeAt: (tileX, tileY) => source?.biomeAt(tileX, tileY) };
+}
+
+/** From a rowing boat one climbs aboard a ship, and changes no other mount for another. */
+const climbsAboard = (ctx: WorldReducerContext, from: WorldNpcRow, to: WorldNpcRow): boolean =>
+  sailingShip(to.kind) !== null && sailingShip(from.kind) === null && runtimeNpcMount(contentRegistry(ctx), from)?.adapter === 'boat';
+
+/** The boat of a ship comes aboard, with what lies in it. False while somebody else sits in it. */
+function takeUpShipBoat(ctx: WorldReducerContext, shipId: bigint, authorityTick: bigint): boolean {
+  const boatId = boatToTakeUp(ctx.db, shipId, ctx.sender);
+  if (boatId === 'out') return false;
+  if (boatId === null) return true;
+  withSenderErrors(() => stowBoatCargo(ctx.db, boatId, shipId));
+  recoverManifest(ctx.db, boatId, authorityTick);
+  forgetOuting(ctx.db, boatId);
+  ctx.db.world_npc.id.delete(boatId);
+  return true;
+}
+
+/** Where people come ashore whose boat has sunk: the nearest landing they can walk on from, or else where the boat was launched. */
+function landingAfterWreck(ctx: WorldReducerContext, boat: WorldNpcRow, rider: PlayerPositionRow, authorityTick: bigint): { readonly x: number; readonly y: number } {
+  const ground = collisionForSpace(ctx, rider.spaceId), water = waterCollisionForSpace(ctx, rider.spaceId);
+  return nearestLanding(boat, shoreForSpace(ctx, rider.spaceId, ground, water), runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
+    effects: [...ctx.db.player_effect.by_identity.filter(rider.identity)] }, authorityTick, traversalSolidGeometry(ground, water)))
+    ?? { x: boat.homeX, y: boat.homeY };
 }
 
 function sinkBoat(
   ctx: WorldReducerContext,
   boat: WorldNpcRow,
   authorityTick: bigint,
-  ground: CollisionMap,
 ): void {
   if (boat.rider !== undefined) {
     const rider = ctx.db.player_position.identity.find(boat.rider);
     if (rider !== null) {
-      const landing = findBoatDismountPosition(
-        boat,
-        boatFacingForDirection(parseDirection(boat.facing) ?? 'right'),
-        runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
-          effects: [...ctx.db.player_effect.by_identity.filter(rider.identity)] }, authorityTick,
-          traversalSolidGeometry(ground, waterCollisionForSpace(ctx, rider.spaceId))),
-      ) ?? { x: boat.homeX, y: boat.homeY };
+      // Whoever loses the boat of their ship is pulled back aboard: the ship is their way home, and they could not swim to it from a shore.
+      const outing = ctx.db.ship_boat.boatId.find(boat.id), ship = outing === null ? null : ctx.db.world_npc.id.find(outing.shipId);
+      const aboard = ship !== null && ship.health > 0 && ship.rider === undefined && ship.spaceId === rider.spaceId;
+      if (aboard) updateWorldNpc(ctx, { ...ship, rider: boat.rider, authorityTick });
+      const landing = aboard ? ship : landingAfterWreck(ctx, boat, rider, authorityTick);
       ctx.db.player_position.identity.update({
         ...rider,
         x: landing.x,
@@ -4869,6 +4908,7 @@ function sinkBoat(
     }
   }
   recoverManifest(ctx.db, boat.id, authorityTick);
+  forgetOuting(ctx.db, boat.id);
   ctx.db.ship_helm.boatId.delete(boat.id);
   ctx.db.world_npc.id.delete(boat.id);
 }
@@ -21778,6 +21818,7 @@ function launchBoatAt(
   const x = tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const y = tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const facing = boatFacingForDirection(parseDirection(position.facing) ?? 'right');
+  forgetOuting(ctx.db, boatId);
   ensureShipHold(ctx.db, boatId, definition.runtimeKind ?? definition.id.slice('npc:'.length), position.identity,
     sailingSkills(ctx, position.identity).stowage);
   ctx.db.world_npc.insert({
@@ -24019,8 +24060,10 @@ function applyMountLifecycle(
   }
   const currentMount = mountedNpcFor(ctx, ctx.sender);
   let landing: { readonly x: number; readonly y: number } | null = npc;
+  /** The rowing boat a ship puts out for whoever goes ashore from its anchor. */
+  let lowered: { readonly id: bigint; readonly definition: NpcContentDefinition } | null = null;
   if (action === 'mount') {
-    if (currentMount !== null) throw new SenderError('mounted_action_forbidden');
+    if (currentMount !== null && !climbsAboard(ctx, currentMount, npc)) throw new SenderError('mounted_action_forbidden');
     if (npc.health === 0) throw new SenderError('mount_not_ready');
     if (npc.rider !== undefined) throw new SenderError('mount_already_ridden');
     const ranks = playerSkillRanks(ctx, ctx.sender);
@@ -24029,6 +24072,7 @@ function applyMountLifecycle(
       throw new SenderError(`${mount.requiredSkill}_required`);
     }
     if (!isMountWithinReach(position, npc, mount)) throw new SenderError('mount_out_of_range');
+    if (!mayBoard(ctx.db, npc.id, ctx.sender)) throw new SenderError('crew_is_ashore');
   } else {
     if (currentMount?.id !== npc.id || npc.rider?.isEqual(ctx.sender) !== true) {
       throw new SenderError('mount_not_owned');
@@ -24036,12 +24080,22 @@ function applyMountLifecycle(
     const helm = mannedHelm(ctx.db, npc, ctx.sender), ship = sailingShip(npc.kind);
     if (helm !== null && ship !== null && Math.abs(helm.speed) > ship.poleSpeed) throw new SenderError('ship_under_way');
     const ground = collisionForSpace(ctx, position.spaceId);
+    const water = waterCollisionForSpace(ctx, position.spaceId);
     const collision = runtimeActorCollision(registry, ground, { kind: 'player',
       effects: [...ctx.db.player_effect.by_identity.filter(position.identity)] }, clock.authorityTick,
-      traversalSolidGeometry(ground, waterCollisionForSpace(ctx, position.spaceId)));
-    landing = mount.adapter === 'boat'
-      ? findBoatDismountPosition(npc, boatFacingForDirection(parseDirection(npc.facing) ?? 'right'), collision)
-      : findHorseDismountPosition(npc, parseNpcFacing(npc.facing), collision, mount);
+      traversalSolidGeometry(ground, water));
+    if (mount.adapter === 'boat') {
+      const way = wayOff(npc, boatFacingForDirection(parseDirection(npc.facing) ?? 'right'), helm === null ? null : sailingOf(helm),
+        shoreForSpace(ctx, position.spaceId, ground, water), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId), collision);
+      if (way.by === 'none') throw new SenderError(way.why === 'far' ? 'no_safe_dismount_position' : `landing_${way.why}`);
+      if (way.by === 'boat') {
+        const definition = registry.npcs.get(`npc:${way.kind}`);
+        if (definition === undefined) throw new SenderError('no_safe_dismount_position');
+        if (boatToTakeUp(ctx.db, npc.id, ctx.sender) === 'out') throw new SenderError('ship_boat_out');
+        lowered = { id: nextBoatNpcId(ctx), definition };
+      }
+      landing = way.at;
+    } else landing = findHorseDismountPosition(npc, parseNpcFacing(npc.facing), collision, mount);
     if (landing === null) throw new SenderError('no_safe_dismount_position');
   }
   if (mount.adapter === 'horse' && !horseAllowedInSpace(ctx, position.spaceId)) {
@@ -24057,8 +24111,19 @@ function applyMountLifecycle(
     actor: ctx.sender, action, adapter: mount.adapter, tick: clock.authorityTick, landing,
   });
   ctx.db.player_jump_state.identity.delete(ctx.sender);
+  // The rowing boat stays behind on the water, unless it belongs to this ship: then it comes aboard.
+  if (action === 'mount' && currentMount !== null) updateWorldNpc(ctx, { ...currentMount, rider: undefined, moving: false, authorityTick: clock.authorityTick });
+  if (action === 'mount' && sailingShip(npc.kind) !== null) takeUpShipBoat(ctx, npc.id, clock.authorityTick);
   updateWorldNpc(ctx, plan.npc);
   ctx.db.player_position.identity.update(plan.player);
+  if (lowered !== null) {
+    takeUpShipBoat(ctx, npc.id, clock.authorityTick);
+    // If all goes wrong its people come home to where the ship was launched.
+    launchBoatAt(ctx, { ...plan.player, x: npc.homeX, y: npc.homeY }, lowered.id,
+      Math.floor(plan.player.x / TILE_SIZE_FIXED), Math.floor(plan.player.y / TILE_SIZE_FIXED), lowered.definition);
+    ctx.db.ship_boat.insert({ boatId: lowered.id, shipId: npc.id, crew: ctx.sender });
+    updateWorldNpc(ctx, { ...ctx.db.world_npc.id.find(lowered.id)!, rider: ctx.sender });
+  }
   if (mount.adapter === 'horse') {
     recordPlayerStatistic(ctx, ctx.sender,
       action === 'mount' ? 'horse_mounts' : 'horse_dismounts', 1n, clock.authorityTick);
@@ -25731,7 +25796,7 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
     const health = npc.health - damage;
     if (health === 0 && runtimeNpcMount(registry, npc)?.adapter === 'boat') {
       clearTraversalHazards(ctx, key);
-      sinkBoat(ctx, npc, tick, collisionForSpace(ctx, npc.spaceId));
+      sinkBoat(ctx, npc, tick);
       continue;
     }
     updateWorldNpc(ctx, { ...npc, health, lastHitCritical: false, authorityTick: tick,
@@ -28725,7 +28790,7 @@ export const stepWorld = spacetimedb.reducer(
       // Hulls precede riders at an overlapping landing point so an arrow can
       // sink an occupied boat instead of being swallowed by the rider hitbox.
       for (const npc of flyingOn ? [] : npcsBySpace.get(projectile.spaceId) ?? []) {
-        if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true) continue;
+        if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true || waitsForCrew(ctx.db, npc)) continue;
         targets.push({ kind: 'npc', id: npc.id.toString(), ...boatProjectileBounds(npc) });
       }
       for (const previousPlayer of flyingOn ? [] : playersBySpace.get(projectile.spaceId) ?? []) {
@@ -28832,8 +28897,7 @@ export const stepWorld = spacetimedb.reducer(
           if (npc !== null && npc.spaceId === projectile.spaceId && npc.health > 0) {
             if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat') {
               if (npc.health <= 1) {
-                const ground = collisionBySpace.get(npc.spaceId);
-                if (ground !== undefined) sinkBoat(ctx, npc, authorityTick, ground);
+                sinkBoat(ctx, npc, authorityTick);
               } else {
                 updateWorldNpc(ctx, {
                   ...npc,
