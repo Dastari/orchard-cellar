@@ -56,6 +56,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
+import { tables as bindings } from '@orchard/world-bindings';
 import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, mapDocumentSemanticHash, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
@@ -66,7 +67,7 @@ import { ashShore, foundersGate } from '../cinderwake/places.js';
 import { SHORE_PIECES } from '../cinderwake/shores.js';
 import { STACK_PIECES } from '../cinderwake/stacks.js';
 import { savePublishedChunks } from '../ground-pictures/published.js';
-import { boatLine, boatsIn, isBoat, isWildAnimal, NEEDS_NO_GROUND, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
+import { boatLine, boatsIn, isBoat, isFreeMount, isWildAnimal, NEEDS_NO_GROUND, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { createDayRows } from '../map-change-day-rows.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { FARMERS_UNION_PIECES } from '../main-island/farmers-union.js';
@@ -225,6 +226,18 @@ export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: R
   return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !NEEDS_NO_GROUND.has(String(row.kind)) && !isBoat(row))
     .map(row => ({ animal: isWildAnimal(row), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile) && !(table === 'world_npc' && land.has(tile))).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
 }
+/** Horses and camels. While nobody is near they stand still for days, and no lane makes room for one: the release leads those that stand in the way aside. */
+/** How far. */ const LED = 12;
+export interface LedMount { readonly id: string; readonly kind: string; readonly from: readonly [x: number, y: number]; readonly to: readonly [x: number, y: number] }
+/** Where each of them goes: the nearest tile that is `open` today, with nothing that closes on it or beside it, and nobody else on it. A mount somebody rides goes with its rider. */
+export function leadAside(tables: RowTables, shut: ReadonlySet<string>, open: (x: number, y: number) => boolean): readonly LedMount[] {
+  const feet = [...tables.world_npc ?? [], ...tables.player_position ?? []].filter(row => Number(row.spaceId ?? 0) === 0), at = (row: RowTables[string][number]) => [Math.floor(Number(row.x) / TILE_SIZE_FIXED), Math.floor(Number(row.y) / TILE_SIZE_FIXED)] as const;
+  const taken = new Set(feet.map(row => at(row).join()));
+  const steps = Array.from({ length: (2 * LED + 1) ** 2 }, (_, i) => [i % (2 * LED + 1) - LED, Math.floor(i / (2 * LED + 1)) - LED] as const).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  return feet.filter(row => isFreeMount(row) && shut.has(at(row).join())).flatMap(row => {
+    const from = at(row), step = steps.find(([a, b]) => { const x = from[0] + a, y = from[1] + b; return !taken.has(`${x},${y}`) && open(x, y) && [-1, 0, 1].every(d => [-1, 0, 1].every(c => !shut.has(`${x + c},${y + d}`))); });
+    if (step === undefined) return []; const to = [from[0] + step[0], from[1] + step[1]] as const; taken.add(to.join()); return [{ id: String(row.id), kind: String(row.kind), from, to }]; });
+}
 class NeedsDecision extends Error {}
 
 export async function main(argv: readonly string[]): Promise<void> {
@@ -327,8 +340,18 @@ export async function main(argv: readonly string[]): Promise<void> {
     await make();
     let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, looks = 0, checked = '', checks = 0;
     const again = async () => { await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = ''; };
+    const led = new Set<string>(), lead = async ({ id, kind, from, to }: LedMount) => {
+      const line = `the ${kind} at ${from.join()} ${mode === 'dry-run' ? 'would be' : 'is'} led to ${to.join()}`; say(line); if (mode === 'dry-run') return;
+      const clientMutationId = `lead-aside-${id}-${Date.now()}`, common = { reason: 'A new map closes the ground it stands on', clientMutationId, npcId: id, spaceId: TOPSIDE_SPACE_ID, tileX: to[0], tileY: to[1] }, previews = world.connection.db.ownAdminMutationPreviews;
+      if (led.size === 1) await withTimeout('previews', new Promise<void>((done, fail) => { world.connection.subscriptionBuilder().onApplied(() => done()).onError(context => fail(new Error(String(context.event)))).subscribe([bindings.ownAdminMutationPreviews]); }), 60_000);
+      try {
+        await withTimeout('lead_aside', world.connection.reducers.adminRelocateNpc({ ...common, dryRun: true, expectedBaseVersion: '', previewFingerprint: undefined }), 30_000);
+        let preview; for (let look = 0; preview === undefined && look < 40; look++) { preview = [...previews.iter()].find(row => row.clientMutationId === clientMutationId); if (preview === undefined) await sleep(250); }
+        if (preview === undefined) throw new Error('no preview'); await withTimeout('lead_aside', world.connection.reducers.adminRelocateNpc({ ...common, dryRun: false, expectedBaseVersion: preview.baseVersion, previewFingerprint: preview.fingerprint }), 30_000);
+      } catch (error) { say(`it did not go: ${error instanceof Error ? error.message : String(error)}`); } // Then the release waits for it, as for everybody else.
+    };
     for (let attempt = 1; ; attempt++) {
-      const { tables } = await rows(), key = places.map(one => thingsKey(tables, one)).join('\n\n');
+      let { tables } = await rows(); const key = places.map(one => thingsKey(tables, one)).join('\n\n');
       if (checked !== key) {
         if (++checks > 10) throw new Error('things on the island keep changing; try again when it is quieter'); // One check for the start, one for each time somebody put something down or took it away.
         const lost = (await fates(at('rows.json'))).filter(row => !walksAway(row) && !(undo && outOfReachAgain(row))); checked = key;
@@ -338,9 +361,16 @@ export async function main(argv: readonly string[]): Promise<void> {
         }
         attempt--; continue;
       }
+      if (mode === 'dry-run') tables = { ...tables, world_npc: (tables.world_npc ?? []).filter(row => !led.has(String(row.id))) };
       const boats = (await solid.boats(tables)).map(boatLine), still = walkersOn({ player_position: tables.player_position ?? [], world_npc: (tables.world_npc ?? []).filter(row => !isWildAnimal(row)) }, solid.shut, solid.shut, solid.land);
       // The map from before gives a boat no more than it had; it stays where it is, and nothing of it is lost.
       if (undo && boats.length > 0) say(`with the old ground these boats are worse off: ${boats.join(', ')}`);
+      // Before anything waits or is made again. A dry run only says it, and sees the rest of the map as if they had gone.
+      if (!undo && walkersOn({ world_npc: (tables.world_npc ?? []).filter(row => isFreeMount(row) && !led.has(String(row.id))) }, solid.shut, solid.shut, solid.land).length > 0) {
+        await sleep(50); const closed = solidTiles(parseMapDocumentV3(live.mapRow.documentJson, activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID)));
+        const mounts = leadAside(tables, solid.shut, (x, y) => !closed(x, y)).filter(({ id }) => !led.has(id)); for (const mount of mounts) { led.add(mount.id); await lead(mount); }
+        if (mounts.length > 0) { attempt--; continue; }
+      }
       // A person on the way or a horse that grazes is gone long before a new map is made, which takes minutes and leaves a gap where they stood. Only who stays there gets one.
       if (!undo && made <= 3 && boats.length === 0 && still.length > 0 && looks < LOOKS_BEFORE_MAKING) { looks++; say(`where something solid comes stands ${still.slice(0, 5).join(', ')}; looking again in ${WAIT_MS / 1000} s`); await sleep(WAIT_MS); attempt--; continue; }
       if (!undo && made <= 3 && boats.length + still.length > 0) { looks = 0; say(`making the map again around ${[...still, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
