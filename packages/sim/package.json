@@ -43,6 +43,7 @@
     "./map-object-records": "./src/map-object-records.ts",
     "./connected-objects": "./src/connected-objects.ts",
     "./house-brush": "./src/house-brush.ts",
+    "./house-plans": "./src/house-plans.ts",
     "./house-prefabs": "./src/house-prefabs.ts",
     "./house-set": "./src/house-set.ts",
     "./map-houses": "./src/map-houses.ts",
