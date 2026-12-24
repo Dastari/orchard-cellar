@@ -493,6 +493,8 @@ export function buildCountryHouseGrounds(
   const inArea = (x: number, y: number) => insideGrounds(x, y) || distanceToWall(x, y) < 1.5;
   const owned = rowPlaces(tables).filter(({ table, tileX, tileY }) =>
     table !== 'world_resource' && table !== 'world_npc' && table !== 'player_position' && table !== 'player_spawn'
+    // Its rooms may be there before it: their front door belongs to the house.
+    && !(table === 'space_portal' && [COUNTRY_HOUSE_DOOR, COUNTRY_HOUSE_DOORSTEP].some(([x, y]) => x === tileX && y === tileY))
     && inArea(tileX, tileY));
   if (owned.length > 0) {
     throw new Error(`somebody has settled on the country house grounds: ${owned.slice(0, 6).map(({ table, tileX, tileY }) => `${table} at ${tileX},${tileY}`).join('; ')}`);

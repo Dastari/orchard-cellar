@@ -115,6 +115,13 @@ describe('country house grounds map step', () => {
     expect(gardenPlants()).toHaveLength(24);
   });
 
+  it('is built around its own front door when the rooms are there already, and refuses any other door', () => {
+    const base = parse(JSON.stringify(createLiveIslandMapDocument())), door = (tileX: number, tileY: number) => ({ id: 1, fromSpace: 0, fromTileX: tileX, fromTileY: tileY, toSpace: 65500, toTileX: 11, toTileY: 15 });
+    const back = { id: 2, fromSpace: 65500, fromTileX: 11, fromTileY: 16, toSpace: 0, toTileX: 452, toTileY: 454 }, build = (space_portal: object[]) => buildCountryHouseGrounds(base, { space_portal } as never, registry, art.assets, art.revision);
+    expect(build([door(...COUNTRY_HOUSE_DOOR), back]).buildingTiles).toBeGreaterThan(0);
+    expect(() => build([door(460, 460), back])).toThrow('space_portal at 460,460');
+  });
+
   it('refuses if a player chest stands inside the grounds or a fruit tree would be cleared', () => {
     const base = parse(JSON.stringify(createLiveIslandMapDocument()));
     expect(() => buildCountryHouseGrounds(base, {
