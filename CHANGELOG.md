@@ -6,6 +6,289 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.108.0 / Game 0.80.0 / World 0.55.0 / Sim 0.58.0 / Engine 0.49.0 / Assets 0.47.0 / UI 0.72.0 / Studio 0.34.0 — The mage tower, dense woods and black shores
+
+### New places on the islands
+
+- The mage tower stands on its hill on the main island, with its yard, its lit windows and a tall dark forest behind it. Everybody can walk up, go in at the door and visit all five floors.
+- Stairs of better stone show over the plain steps below them, and the door of the delve stays at the foot of its hill when the hill behind it is cut.
+- The main island has its first dense woods: dark pines behind the tower hill and to its east, five mixed woods with thin paths below the crowns, and in the south-east old giants in several blocks with wide open ways and glades between them. Wild trees on the open ways step aside, herds keep a clearing around their home, and no animal is walled in.
+- The painter knows the old dark forest: giants with huge trunks, pines and grey dead trees between them.
+- The desert on the main island has its red wall: six steps high, seen from far, with no way up. Nobody climbs it, with or without a rope.
+- The two oases of the main island have sandy shores and dry grass around them.
+- The quarry hill has its four-step cut wall with winding ramps, and the open moor has its five-step head of rock with a winding trail to the top.
+- Bushes and tall grass you can step into to stay out of sight are placed across the main island at the edges of woods, water and ways.
+- A small timber jetty lies on the north coast of the main island, so that whoever comes home in a sloop can get off there.
+- A new shore of black sand lies open to boats, with wet sand along the waterline and basalt sea stacks rising out of the water.
+- The old brown sea stacks are replaced by grey basalt stacks without the bright blue ring in the water.
+- The river of Willowharbour has real bridges now: stone where the brick road and the cobbled road cross, oak on the two dirt roads. They reach from bank to bank, have railings on both sides, and their lanterns light up at night.
+- The map tool has a new job, Bridges: draw from bank to bank, or press once on the river, and a stone or oak bridge fits itself between the banks. The stone matches the place, the width follows the road, and lanterns can be left out.
+- The quay arm of Willowharbour that was made of old bridge pieces is a timber jetty now, like the ones beside it: piles in front, a lamp at the end and two posts for boats.
+- Light burns behind the windows of Willowharbour's houses in the evening, in the fisherman's hut, Ada's workshop and the mill too, and falls on the ground before them. Every house keeps its own hours: the shop and workshop close early, the inn sits up until two.
+- The small things of the ground are drawn anew: every ore with a shape of its own, so you can tell copper from gold without looking at the colour, cut and pure pieces, loose stone, mossy and desert rocks, the boulders by the harbour, tulips and meadow flowers, mushrooms, grass tufts, stump, fallen log and emberglass. They now match the ground and the cliffs; sizes, places and what blocks your way stay the same.
+
+### Benches, building and farms
+
+- The Bookbinder's Bench: a press, a sewing frame and a pot of glue, built at a workbench. It makes paper from fiber, glue from bones and coal, and ink from coal with glue or pond slime.
+- Digging with a shovel in the shallow edge of ponds and streams now brings up small amounts of pond slime alongside clay.
+- Ink can be made at last, so the landscape painting, blue rug, blue tonic bottle and potted bluebells can be built.
+- Nine pieces of tower furniture take ink where they took coal, and the two bookcases and the notice board take paper instead of parchment.
+- The Saddler's Bench, built at a workbench, sews a Spell Pouch from two leather and a string.
+- The Spell Pouch is a twelve-slot pouch that opens beside your backpack and holds only made spell ingredients (up to 99 per slot; raw herbs stay in your bag).
+- Spells draw ingredients from a carried Spell Pouch before your bag, and the spell bar counts what lies in your pouches.
+- Furniture sets with a book of plans (tower, dark pieces, rustic, townhouse, and the weather glass) now require reading their plans before making them at the bench; pieces already placed or stored stay usable and recipes already learnt stay learnt.
+- Locked recipes at the bench now name the book of plans and who sells it.
+- Trade benches now show your trade book tally for each trade, the workbench notes when a recipe carries the first-piece experience bonus, and making beams at a Sawbench awards Woodwork experience.
+- Walls, fences, hedges and gates now always return the whole piece when taken away in Build mode, even after five minutes.
+- Visitors without a farm role can now open and shut player-built gates from the inside (or from either side when the wall does not close anything in), while gates stay shut from the outside.
+- Felled tree stumps now wait to grow back while a chest, furniture, field, beehive, stairs, machinery, or player occupies their tile, and sprout once the tile is clear.
+
+### Interface and sound
+
+- **Smooth letters** in Settings → Interface lets you choose Off, Light or Full (starting on Full), saved on your device and applied at once across HUD, windows, chat, speech bubbles, names over heads, camp, sign-in and Studio. Upright and level strokes stay sharp while slants and curves are softened, without changing line widths or thickening letter outlines.
+- **Auto interface size** now picks the nearest even size that fits your screen and steps cleanly between even sizes while you resize the window, without flickering between two sizes at a boundary.
+- Hear oak and stone underfoot, rain on the roof and insects on summer evenings. Sails, anchors, gates, carts and farm tools have their own quieter sounds.
+- Hear one hoofbeat per stride, softer low steps and the ground under your boots. Sails, anchors, climbing, seats, the spyglass and ovens have sound. Rain and machinery fade when you leave.
+- Phone thumb controls now reposition when extra homestead shortcuts (workshop and railway) appear or disappear, keeping the buttons clear of the hotbar.
+- Rooms can stay dark until your character has been in them. Each character remembers their own, also after leaving the game; people and things in a dark room cannot be seen, and the small map leaves the room out. No place in the game does this yet: whoever draws one switches it on with `dark` in the plan of its rooms.
+
+### Mended
+
+- The ferry at Bell Lake now lets players leave and arrive properly on Fin's dock instead of refusing every trip, and ferries, portals, and rescue points place your character's feet squarely inside the arrival tile rather than against its northern edge.
+- Pick-up prompts for gatherable resources (such as pebbles and herbs) now use the same tile-center pickup radius as the server, so nothing out of reach is offered.
+- Passive chat and world messages now draw behind an open farm deed sheet instead of covering its text.
+- Other players who teleport or jump now stand cleanly at their landing spot instead of drifting past it while standing still.
+- The Studio Players page now explains short reasons in plain words instead of showing `admin_invalid_reason`, and displays skill tracks in a readable table with name, level, and points instead of raw JSON.
+
+### Studio and tools
+
+- Studio is now called **Vespertine Studio** everywhere you read its name (browser tab, page headings, loading card, sign-in and in-game links). Its web address (`cellar.dastari.net`) stays the same.
+- Studio: a page with every name of the game in one list: people, creatures, items, places and regions. Find a name, type another one, and see every text as it will read. The page warns when a name is worn out, taken already or easily mixed up with another one. A new name can be undone or put back, and goes live like every other change.
+- Studio: after a new name the page of names shows which texts say he or she of that person, so that somebody reads them again.
+- The texts of the game no longer spell the names of people. They point at the person, so a new name for somebody shows in every talk, quest, letter and notice at once. Every text reads exactly as before. A check fails when somebody types a person's name into a text again.
+- Studio: you still see and type plain names. Studio keeps them as links when it saves. Somebody whose name has more than one word, such as Farmer Bob, has a field for what people call them.
+- Direct links and page reloads on Studio Operate and Observe tools now wait for the account role and open the requested tool instead of falling back to the Map Editor.
+- Resizing the browser window in Studio now resizes the canvas to fill the window in both directions instead of staying at its opening size.
+- Offline Hearth map export now rejects existing output directories before loading assets or composing the map, and caches repeated asset lookups during export.
+
+## Root 0.107.0 / Game 0.79.0 / World 0.54.0 / Sim 0.57.0 / Engine 0.48.0 / Assets 0.46.0 / UI 0.71.0 / Studio 0.33.0 — Vespertine: a new name, farms on the land, a new sea
+
+### The name and the interface
+
+- The game is called **Vespertine** now, *of the evening*. The sign-in screen and the camp show the new name in moonlit letters, the moon stands lower behind the pines, and tab, phone icon and start pictures have a sign of their own.
+- While the game loads, only the logo, the bar and the per cent are shown. Words come when something went wrong or takes long.
+- Whoever has the game on the home screen of an iPhone or iPad keeps the old icon and name there until they add it again; everywhere else they change by themselves after the update. Characters, settings and the address stay as they were.
+- New frames for you and your target: a round portrait with the bars beside it and numbers on the health bar. Vigour runs round your portrait and hunger is a small bowl at its foot. The rim and a small sign tell an enemy, a guardian, a friend, an animal and a thing apart.
+- Your effects stand above your frame and show the time they have left. A good one has a golden rim, a harmful one a red rim.
+- The frame of another player no longer shows a full health bar: the game does not know their health.
+- The minimap is round. The name of the place, the time and the number of players stand under it, and the moon sits at its rim. Press the map to fold it away.
+- What the map can do now depends on what you carry. A Pocket Compass adds arrows to your followed quests, to your farm and, below ground, to the way out. A Field Map remembers the ground you have seen and brings the zoom and the large map. Both work from the bag.
+- The time and the date show only while you wear a Watch, or where a clock stands in the room. The moon shows for everyone.
+- On a phone the followed quests stand under the map and no longer cover your character.
+- The bar at the bottom now changes to your spell bars: press the key beside 1, turn the wheel with Ctrl held, or press the arrows at its end. Spells have their own three bars of ten and no longer take room from your tools.
+- In Settings, under Interface, you can keep the item bar and a spell bar in view together on a wide screen.
+- The camp tells in which part of the land each character stands, such as The Quays, and no longer says "Orchard Island". Where the land has no name it says nothing.
+- The flag at the top left no longer says "Overworld". Where the land has no name there is no flag.
+- Interface: no more stray lines under pictures such as plus and minus in the shop, and no more thin gaps between pieces of a window. Every picture, fill and line now lands on whole pixels of your screen, at every window size, browser zoom and interface size.
+- Interface: the magnifier stands fully inside its field and in line with the text, in the shop, the bags, the recipe book and the skills.
+- Search: a click on the magnifier of a bag or a hold lets you type at once. The letters no longer open other windows.
+- Holding Ctrl and turning the wheel over a trade, a talk or shop, the list of players, the build list, the chat or your followed quests now scrolls that list. The bar turns only over the world and over the bar itself.
+- You can open a pouch without wearing it. Click a quiver with the right button, or choose **Open** on a phone and tap it: its window opens beside the backpack, and on an upright phone in the place of the equipment. It takes arrows and bolts, and a bow shoots with the arrows in it once the loose ones are used up. The item text says what lies in a pouch and what it takes.
+- Every store has the same slots now, with search and sort: backpack, pouch, chest, hearth stash, barrel, ship's hold, freight car, and the bag beside a machine. Small ones show both as two round buttons. A store with more places than fit scrolls, and nothing goes past the edge of the screen. A ship's hold shows six places in a row where there is room.
+- What lies in a pouch you carry counts as yours: a quest or an order that asks for arrows finds those in your quiver and takes them from there, and a bench works with them. The loose ones are always used first.
+- You can look into a filled chest or barrel that stands in your ship or your freight car. In the ship's hold open it like a pouch, in a freight car press it: a window shows what is inside, only to look at. **Take in my arms** takes it off with everything in it. With a chest or a barrel in the arms, **E** beside your own ship or freight car loads it.
+- How long a crop, a fruit tree or a machine still takes is now shown to whoever wears a Watch, and in a room with a clock. Without one you still see that it grows, works or is ready, the stage and the bar. On open ground, in the garden and in the cellar only the Watch counts. Soil Whisperer without a Watch tells how wet the soil is as a share.
+
+### Farms on the land, power and rails
+
+- A new farm is now a piece of the island itself. Hold a homestead deed and point at the land: the deed draws the place, says what the land gives, and says why when no farm can lie there. Press F and the land is yours, with its cliffs, water, trees and ground.
+- Press E on the land of a farm to enter it, or to visit it when it is somebody else's. Walk out over any side to be back where you came from. On the island everybody can still walk over the land.
+- Wooden and stone stairs lead up the cliffs of your own farm. Taking one down gives all its material back.
+- Farms that exist already stay exactly as they are.
+- A visitor who tries to farm on somebody else's land now reads that only the owner farms it.
+- F at the gate of a farm opens and closes it whatever tool is in your hand. Before, F swung the axe there although the hint offered the gate.
+- On a farm on the land of the island the hint at the house door says what the key does: open the farm to visitors, or close it.
+- On a phone or in a low window the Build menu folds up after you choose something, so the tiles around you are free to build on. "Change selection" opens it again.
+- A friend who builds on your farm can open the Build menu there even when they have a farm of their own. The list of players shows roles only for the farm they belong to, and knows a helper whichever character they play.
+- You get on and off a train only at the height you stand on. Before, getting off at the foot of a cliff could put you on top of it. Where there is no room beside the car, you step onto the track before or behind it, and the game says why when you cannot get on or off. A freight car takes and gives goods only at its own height too, by hand and at a loader or hopper; over a cliff goods go with a chute or a bucket lift.
+- On farms with cliffs, rails, trains, machines, belts and ropes stand at the right height on a hill. No track crosses the edge of a hill, and the game says so when you try.
+- On those farms a chute slides goods down a cliff by itself, and a bucket lift takes them up with turning power at its foot. Both cost more the higher the cliff is. They are in the build list only on a farm that has a cliff.
+- The numbers of turning power are four times what they were, so that weaker and stronger shafts have room between them. A water wheel gives 16, a steam engine 32 and a storm jar 8; a mill, sawmill and press need 8. The crusher asks for only 10, so more of them run on one engine. No workshop gets slower.
+- Turning power crosses water now. A shaft trestle carries it over a brook of up to four tiles, and a rowing boat passes below. A Rope Drive carries it up to 24 tiles at any angle, over rivers, paths and fields. Choose one end and then the other.
+- The list of parts to build stays where you scrolled it when the words above it change, in the workshop and in the railway menu.
+- Right after you build a part, the menu no longer says that another machine occupies the tile.
+- A long Rope Drive can be built by touch: choose the first wheel, close the menu, walk to the other end and open the menu again. The first wheel stays.
+- You can get on a minecart from its south side too. Your own feet were in the way before.
+- Track or a cart that is out of reach now says so. Before, it said that the car or your bag might be full.
+
+### Food, wine and shops
+
+- Good dishes. Build a Bread Oven at a workbench (bricks, stone and an iron plate). Two wheat make flour; two flour and salt make dough (Nell sells salt now). In the oven they become Hearty Stew, Meat Pie, Vegetable Pie, Fruit Tart and Fish Pie. Each helps you for an hour: more Health, more Vigour, a fifth less hunger from effort, Mana that comes back faster, or luck with the fishing rod.
+- You can have one meal and one drink at a time. If both help with the same thing, only the stronger one counts. In the Delve a meal works at half strength.
+- A good dish sells for 9 silver. The first three of each kind in a day sell at the full price.
+- Some villagers pay extra. Mara wants another dish every day and two bottles of wine for the inn, Nell a dish for the kitchen, and Tavi six bottles of one kind each week for a foreign ship. Their Sell window shows what they want and how much more they pay. What you bring them does not fill the shops.
+- Shops get full. The first goods of a day sell at the full price, the next at half, then a quarter, then a tenth. Twenty hours after your first sale the shops are hungry again. Wine and bottles count together; everything else counts for each kind of goods alone, and only large sales reach the limit. The Sell window shows how many sell at which price and when the shops are hungry again. Village orders always pay their full price.
+- The Estate Bottles you have today are spared: they always sell at the full price and never fill a shop.
+- Wine you can drink. Six cherries, peaches, grapes, apples or pears in a Fermentation Cask become a bottle of wine. Put the bottle back into the cask and it becomes Fine Wine, and once more Select Wine. Each fruit helps in its own way: cherry for attack, peach for health, grape for mana, apple for running, pear for work. A bottle lasts 90 to 150 minutes. You can have one drink at a time, and tea counts as one. In the Delve a drink works at half strength.
+- Better wine sells for more, and the Vintage upgrade of your cellar raises the price of every wine. The shops then take fewer bottles a day at the full price.
+- A good dish can be eaten when you are not hungry, so its hours of help are never out of reach.
+- The bench says how much a recipe really needs: 2 wheat for flour, 2 flour for dough.
+- On an upright phone the Sell window shows the goods above the bag, so every slot is on the screen.
+- Willowharbour's work list no longer covers the bag while you trade, wishes read "Wants 2 vegetable pies", and an empty cask says that it also ages wine.
+- A job on the work board says how many minutes are left for it.
+
+### Climbing, hiding and enemies
+
+- Everybody can climb down any wall, without harm: push against its edge for half a second. It takes a second for each step.
+- Climbing and the low walk have pictures of their own. A climber is seen from behind or from the side and goes up hand over hand; the shield is on the back and a lantern hangs at the belt. Who walks low bends the knees and keeps the lantern or a drawn bow in front. They show as soon as climbing and hiding are in the game.
+- Cliff Climber climbs instead of leaping: push against a wall of up to as many steps as you have ranks.
+- New: the climbing rope, made at the workbench from three ropes and an iron bar. Throw it up a wall of up to three steps, or let it down from an edge up to eight steps high (F). Everybody may climb it. It hangs until you take it back (E). You can have one hanging, or two with one rank of Cliff Climber; hanging another brings the oldest back into your bag.
+- Climbing takes strength. How high you can throw a climbing rope depends on your Dexterity: two steps for a new player, more with training. Every step up a wall costs Vigour, less with Dexterity and Constitution, and none comes back while you hang there. If it does not last, you slide back to the foot unhurt. The hint at the wall tells you beforehand. Climbing down stays free.
+- **Ropes and strength:** the hint at a wall that says how high it is and whether you would tire shows also when something else lies within reach, such as your own rope. Where a rope hangs already, you are not asked to throw another one.
+- You can walk low: tap T to switch it, or hold T for as long as you need it. On a phone or tablet, tap the middle of the thumb pad. You go at half your pace and make hardly a sound. Running stands you up, and nobody walks low on a mount or with their arms full.
+- Frogs, mice, swans and vultures notice you now. They look ahead of them and listen all round. First they stop and lift their head; if they still see you a moment later, they flee. In the dark, bent low, in the rain or standing still you get much nearer. A lantern in your hand gives you away.
+- Walking low in the dark hides you, and you can see how well: your colours sink into night blue, a thin cold line stays round you and smoke lies at your feet. Other players see somebody who hides only faintly, and without a name.
+- You can walk into some bushes and into some tall grass. Nothing stops you. A bush covers you even when you stand; tall grass covers you only when you walk low. Leaves rustle for a moment when you step in, and whoever is close hears it.
+- `--change hides` of `scripts/willowharbour-village/publish.ts` sets about seventy of these plants on the main island, at the edge of woods, water and ways.
+- Enemies of a camp look and listen now. They see ahead of them and hear all round, and they turn their heads: listen for the foot that scrapes just before. A `?` stands over whoever wonders, a `!` over whoever has noticed you. The guardian of the brazier is awake as ever.
+- Whoever notices you calls out, and those near enough to hear it come as well. Hide, and they search where they lost you; after a minute they give up.
+- The first blow from behind, out of the low walk and at somebody who has not noticed you, does three times the damage, twice to leaders and animals, half as much again to a boss. An arrow out of hiding does half as much again. A quiet kill wakes nobody. None of this ever counts against players.
+- The fight music waits until somebody has noticed you.
+- The shade of painted dense forest on a hill lies on that hill like its ground, below everybody who walks there, and trees of two heights keep their order where they cover each other. No map has such forest yet.
+- Whoever presses against the back of a hill is covered by it down to the last pixel.
+
+### How people carry their things, and the villagers
+
+- You carry your things in a new way. Tools, staffs, spears and bows are on your back, blades, short tools and wands at your belt, and both arms hang down. A thing comes to your hand when you use it or aim with it, and goes back four seconds after the last use. Lanterns, torches and buckets stay in your hand, close to you. You see the same on every other player.
+- Bows are held in front, upright, by the middle. The string goes back to the cheek, the bow bends and the arrow lies on it, in eight directions, also on horseback and in a boat.
+- Seeds, food, potions and other small things show in your closed hand, and furniture, chests and machines in both arms. Before, most of them were not seen, or floated over your head.
+- Shield, quiver, cloak and a long thing on the back no longer fight for one place. While both hands work the shield is on your back.
+- The fishing rod stays over the water as long as the line is out, and a lantern shines on while you sit.
+- The villagers with a trade are drawn as finely as everybody else. They are the same people in the same clothes: Farmer Bob under his straw hat, Fisherman Fin under his dark one, also while he fishes. New are their working, eating, washing and sitting in the fine drawing (BUG-195).
+- `npm run import:villagers -w @orchard/tools -- <art folder>` adds the drawings of these people to the wardrobe. `import:wardrobe` does the same at its end.
+- Marlow, Bob, Fin, the quartermaster of the Delve and the orchard worker get through again: they reach the ferry, their work, their meals and their beds, and are no longer worn out for good.
+- What a villager says about their day ("Back to work.") stands in a speech bubble over their head, for a few seconds. Before, it stood under the action hint, as if it were something to do.
+
+### The sea, ships and instruments
+
+- A new sea: light water over sand, dark water far out, calm bays, foam along beaches, quays and cliffs, and wave crests that run with the wind of the day. Warm, cold, swampy and volcanic coasts have water of their own. It shows once the pictures of the sea are published with the map.
+- Lakes and rivers look new, in the manner of the sea: clear green shallows, darker deep water, thin lines along the current, and a soft change where a river runs into the sea. Each kind of land gives its water a colour of its own; ponds in swamps carry duckweed, and in the cold a rim of ice lies along the bank. Fishing, boats and where you can walk stay as they were.
+- Reeds, water lilies, rocks, rowing boats and the fish trap stand in the water without the bright blue ring, and waterfalls and bridge arches have the colours of the new rivers.
+- The painter of the sea (`--ground-pictures` with `--sea`) now paints fresh water too, under the same layer, switch and list. A map with painted sea has to be painted again before it is published; squares of open sea keep their pictures.
+- Ships can sail by themselves: set the sails with W and S, steer with A and D, and the wind decides how fast. Large ships drop an anchor with R. New line "New ship steering (trial)" in the settings; off until you turn it on, and it counts from the next time you board.
+- The helm of a ship stands over the hotbar, or over the purse where the hotbar and the frames fill the middle: the wind, the sails and the anchor, and a compass rose for captains who carry a Pocket Compass. On touch screens there is a tiller for the left thumb and buttons for the sails and the anchor.
+- The Orchard Sloop has a new drawing that turns in sixteen directions, with sails that are set, reefed and furled. Its hull is as long as it looks, and it can be boarded from four tiles away.
+- Ships leave a wake that bends with their course, push a white wave at the bow, and lie in the water with a shade and a mirror picture.
+- New: the Spyglass. From a hill or a boat one looks through it at a round piece of land or sea 30 to 50 tiles away, turns it with the movement keys, the thumb pad or the pointer, and lowers it with E. Everything near is dark meanwhile, nobody can steer while looking (a ship under sail goes straight on), and others see it at one's eye. With a Field Map in the pack the land one sees is drawn on it. Iona sells the plan; it is made at the anvil by a jeweller.
+- New: the Weather Glass. It hangs on a wall at home and tells everyone in the room tomorrow's sky, the hours of rain and where the wind will blow, on its own face and in a line under the place name. Ada sells its plan; it is made at the workbench from planks, glass tubes, a copper plate, a bronze bar and a glass pane.
+- Rain falls on other days every year, as often as before. A running world changes over at the start of its next day.
+- Indoors the round map shows the room: a wooden floor inside dark walls at home and in the village houses, stone in a cellar. It used to paint a meadow with the sea around it.
+- Wall clocks, landscape paintings, pan racks, oven cloths and towel rails hang at eye level in your home, no longer on the skirting board.
+- With furniture in hand, F says "Move closer to place it" when you point at a spot out of reach.
+- On the large map the name of a land no longer lies under your own dot.
+
+### Places
+
+- Nine burnt woods stand on Cinderwake: tall black pines with embers in the bark that nobody can walk through. They line the coasts and the heights, and one of them hides a clearing. They show once the map is changed.
+- The summit of Cinderwake carries the Founders' gate: a tall keep over a walled yard, with a bridge over the lava and fire pillars at its stairs. In the south-east lies a new shore of black ash with a stone arch over the sea, half-buried houses and a wreck.
+- Cinderwake has a dock of its own land: a quay of basalt columns that ends in broken corners, charred timber with iron bands over the water, a stair into the sea, a crane, mooring stones and lamps. The ferry, the boats and every way stay where they were.
+- The map editor has the whole harbour set under Things, Harbour: floor, edges, corners, kerbs, wall, stair, piles and everything that stands on a quay. Jetties are under Walls and join by themselves. A thing that lies on the ground is now put on the ground also when nobody has used it before.
+- Cinderwake has painted cliffs and ground: dark basalt walls with fire in the cracks, ash, cooled lava, black sand, and rivers of lava with a crust. Lava falls move, and at night the fire shines by itself. It shows once its pictures are published with the map.
+- With the graphics card painter switched on, a painted cliff goes to the graphics card once, not again for every piece in every frame.
+- Cinderwake has a new path of old basalt slabs and trodden ash in place of the bright paving. The slabs lie near stairs, bridges and the dock and thin out in between.
+- The map editor has three new path brushes: trodden ash, broken old road and old basalt slabs. They lie on any ground, and over lava they make a bridge.
+- The Warden of the caldera guards the yard of the Founders' gate and can be fought there.
+- A tall building can burn in several places at once, each fire with a flicker of its own. At night the crown and the towers of the keep on Cinderwake are alight, not only its door.
+- The works of Willowharbour have their new look: a smithy with an open forge, the furnisher's workshop with its tall window, a coal shed, a tall brick chimney that smokes behind the steam engine and glows at night, a cobbled cart way, and a charcoal burner with a smoking mound and a pole hut at the edge of the wood. Every door, machine and rail stays where it was, and only the foot of a thing blocks the way.
+- The work panel of Willowharbour stands below the round map and no longer covers the number of players (BUG-202).
+- The low shores in the north of Willowharbour have a way out: a trodden trail climbs the end of the hill (map change `willow-shores`, published on its own).
+- Ten built stairs on open hills can become natural ramps, one or two tiles wide, on the main island and Willowharbour, as two map changes of their own. Trodden trails lead over those of the main island. No hill changes its height and every way up stays where it is.
+- The two oases of the main island get their shores of sand back, with dry grass around them for the palms, once the map is changed. Sand has clean edges to water, desert and grass.
+- The open moor on the main island can get its landmark, as a map change of its own: a head of rock and grass, five steps high, with one winding way up that turns once. Everybody can walk to the top.
+- The quarry hill on the main island can get its cut wall, as a map change of its own: one sheer face, four steps high and thirteen tiles long. The built stairs still lead up in the west, and three ramps with a trodden trail wind on to the top.
+- The ferry and the freight board call their stop on the main island "Bell Lake", after the land it lies in. The guide at the dock of Willowharbour says the same, and that the Delve cave is in the Watchwood.
+- The freight cart of Willowharbour reaches the quay again. A shed had grown nine pixels into its road and stopped it for good; the shed now stands one step further south. The rowing boat at the head of the freight quay lies beside the timber pier, out of the way of the ships.
+
+### Houses, furniture and gardens
+
+- Old house furniture: 59 pieces to build at the workbench, from chairs that turn four ways, a laid dining table and a curtained bed to portraits, carpets and windows. Candles and fires can be lit and put out; chests, wardrobes and bookcases hold things. Four books of plans at the furnisher's teach them. Amethyst dust gives a placed piece the pale colours, topaz dust the dark ones again.
+- Windows seen from inside, in the mage tower and at home, turn dark at the same hours at which the windows of the houses outside are lit: from six in the evening to six in the morning.
+- Old house rooms: windows seen from inside, by day and by night, in seven sizes and for a dark and a pale house front; low, single and double doors, shut and open; a gallery arch with its rail; stairs up and down, and a wide main stair. In the pale colours cloth is now a calm grey blue, bricks are warm, and the strip under a door is old brass. Nothing in the game uses them yet.
+- Rooms can have the walls and floors of an old house: nine walls, six floors and three rugs, in dark and in pale colours (grey blue cloth, warm brick). Nothing in the game uses them yet.
+- Old house furniture: 41 more pieces to build at the workbench. A fifth book of plans at the furnisher's teaches 38 of them, for the kitchen, the cellar, the bath, the school room and the attic, from a kitchen range and stacked casks to a chest of small drawers and speaking tubes. An upright piano and two large plants are in the book for rooms, also for those who have read it already.
+- Pieces of the old house can only be made by those who have read the book of plans that teaches them.
+- A garden gate with two lamp piers that opens and shuts, and low garden walls of pale and of dark stone. They join the walls round them, and the Garden Plans teach them.
+- Sit down on a stone bench in the garden, two people side by side.
+- Garden pieces to build for your farm: a stone garden wall and a tall dark old stone wall that join themselves, also on a
+  slant, a hedge that joins itself, a stone bench in two directions, a stone urn, a red and a white rose arch to walk under, and
+  a pavilion to walk into. One book of plans at the furnisher's teaches them all. Hedge cuttings come from felled spruces, or
+  from the farmer and the storekeeper.
+- Pressing E before the free half of a bench sits you down beside a friend; it no longer asks them for a trade.
+- Three empty tables for the mage tower set, in all three styles: a long walnut table, a walnut desk and a round walnut table. Put lamps, books or a desk cloth of your own on them. The recipes are in The Tower Study plans. The skulls with candles now stand on a table too, and those you already placed stay where they are. The black desk cloth hangs over the edge of a table instead of standing on it.
+- When a book of plans gets more recipes, everybody who has read it learns them for nothing the next time they enter the world. The three empty tables are the first.
+
+### Stories that only you see
+
+- A quest can show people and things that only you see. They stand in the shared world, talk to you like anybody else,
+  and never block the way for others. A small glint shows a thing you can use when you are near, and the line beside it
+  says "Only you see this". No quest uses it yet.
+- Authors: a stage can list who and what it shows, for the stage, until the quest is over, or for good. The whole list
+  is sealed like the letters of a quest, so nobody can read ahead who appears where.
+- A scene that only you see begins when its pictures are there, and fetches the next ones in time, so nobody speaks before you can see them.
+- A question with little time shows a line that gets shorter. To let it run out is an answer of its own: nobody chooses for you, and closing the window by accident is not silence.
+- With "answers without a time limit" there is no line, and "Say nothing" is one of the answers.
+- Behind the scenes: the game can now play small scenes that only one player sees, with people who walk and talk, a light that sinks and comes back, a door of light and a question. No quest uses it yet. People who test the game can type `/testscene`.
+- A scene waits for you. Walk away, lose your connection or load the page anew, and it goes on from its last safe point once you see the game again. An answer you have given stays given.
+- New setting under Accessibility: answers without a time limit.
+- After a story the world can stay different for you alone: somebody has left, somebody else keeps their shop, a lamp stays dark. Other players still see it as it was.
+- Whoever stands in for somebody sells the same goods and helps with the same quests, under their own name. Nobody loses a shop because of a story.
+
+### Studio, authors and the painted ground
+
+- Studio's map editor shows the painted forests of the live map, with the same trees as in the game. They are loaded as one looks round, go when the forest is taken off the map, and come back with undo. They belong to the layer "Canopy / Foreground".
+- The map editor decides square by square what is shown painted: an island that players see painted is painted, and one they see as tiles stays tiles. A change is painted when it touches painted ground. Publishing a map goes by the same rule, so one hill no longer makes a painted patch on an island of tiles.
+- The program that paints the dense forest now says which trees stand where it grows, takes the wild ones off the map with it, and names everything else that needs a decision.
+- Publishing a map from developer mode keeps its painted forests. A change that would need new trees painted is refused, and the message says so.
+- The check of the ground takes a painted forest for a wall one can see.
+- For authors: a small container can have parts (`holds.parts` on the item), each with its places, its goods and its own heading in the window. A part with `resting` only changes while the player rests: ten seconds after a fight, and no spell on the way (`balance:rest_after_fight_seconds`). No item uses it yet; it is made for the grimoire.
+- Houses that are painted tile by tile are drawn on maps, with their windows lit by the clock. They block their whole tiles
+  and nothing above them, and open round whoever stands behind them.
+- New building set for houses, the rule and the pictures: paint any patch of tiles and walls, corners, hips, valleys,
+  ridges, gables, wings and towers find each other. One to four storeys, low, normal or steep roofs, a pale house and an
+  old dark one, with windows, doors, dormers, chimneys, balcony, steps, climbers and lamps. Studio learns to paint them next.
+- The map editor can work out the painting of a whole land (snow, swamp, desert and so on): ground, rivers, cliffs, streets and woods under the stroke keep their shape and take the look of the new land, each part can also be painted alone, and the width in which two lands run into each other is written on both sides of their border. Nothing on the map changes yet; the brush itself follows.
+- Trees that stand in a newly painted land become trees of that land (spruces in the snow, palms and acacias in the desert, ashwood on ash) and are what they were when the paint is taken back. The world now accepts such a change with a map: the tree keeps its place and its harvest state. Trees that a player planted always stay. Nothing on the map changes yet; the brush itself follows.
+- A land that is painted on the map (snow, swamp, jungle, mushrooms, desert) now shows in the ground, the rivers, the paths and the cliffs of its island, and thins out into the land beside it. Nothing changes on an island where no land is painted.
+- One stroke of a land never changes a whole island by itself: a publication refuses an island with a new look until somebody has said yes to exactly that island and its pictures are painted. Taking the stroke back brings the old pictures back.
+- A lake or a river is one water: where only a part of it lies in a painted land, its water keeps moving all over and only its banks change.
+- The cliffs of a high desert are sandstone instead of brown rock with a green rim.
+- For authors: publishing a map measures how far its things really reach, instead of counting each at double size. High ground with tall buildings no longer fails that check for no reason, and a picture that really is too tall is refused.
+- Texts of the game can now point at a name instead of spelling it: `{name:npc:marlow}`, or `{first:npc:farmer_bob}` for what people call somebody. The name is filled in when the text is shown, in talks, quests, letters and item names. The check of the content refuses a name that points at nothing. No text reads differently yet.
+- The supper board, the work board, the guide, the delve and the hints call people by the name they have in the content. Before, the program spelled a dozen names itself, so somebody with a new name kept the old one there.
+- The game can draw painted dense forest: people walk before and behind its trees, crowns over the player open like those of any other tree, and it takes the light of the hour and of lamps. No map has such forest yet, so nothing looks different.
+- Dense forest on the map gets its finished pictures together with the ground and the cliffs, and the ground is closed exactly where its trunks stand. No map has such a forest yet.
+- The shared terrain painter can paint dense forest of 16 kinds from map tiles: whole trees, one closed roof for each kind, and the exact ground that blocks. No map uses it yet.
+- The map editor of Studio shows the map as the game does: painted ground, cliffs, banks and sea. Where somebody digs, raises or floods, the plain tiles show at once and the painted picture follows a moment later. Undo brings the old picture back straight away.
+- The map changes of a release go out as one change with one way back, made and checked by one command.
+- The check for missing pictures of the sea no longer names squares that have no water to show, so Studio can publish painted land there.
+- Studio: a view on the map that shows where people can walk, what blocks them and what only covers them, and a page for a single thing where its footprint and depth line are set by hand.
+- Studio: a new ground for the map brush, Sooty earth, for the places before a forge or a kiln. It joins the packed earth of a yard, the paving and the grass by itself.
+- The game no longer stumbles over a browser that blocks its update worker.
+- The coast and other hilly places run much more smoothly: cliffs and high ground keep their light from picture to picture and get a new one only when the light on them changes.
+- Studio's map editor shows the same art as the game: things, houses, trees and ground are drawn from the redrawn pictures at every zoom, near and far, and so are the rooms and people on the people page.
+- A picture that is slow to arrive is asked for again with more time, in the game and in Studio. When it comes after all, it takes the place of the pink question mark by itself; before, the question mark stayed until the page was loaded again.
+- The map editor also shows the small plants that the island grows by itself, such as flowers, mushrooms and lilies. Water, paths and cliffs that are painted over them take them away in the same step, and undo brings them back. Before, they stood in the new river.
+- The map editor paints ground, cliffs and sea only where players see them painted, so a place looks the same in both. A land that somebody paints is always shown painted.
+- The ground of the jungle is calmer: fewer patches of red earth.
+- The world no longer stands still for a moment once after every update, when the first player has signed in.
+- At night, painted stairs take the light of torches and fires like the walls beside them. They used to stay dark.
+- Painted dense forest is drawn from few finished pieces, and lamps shine smoothly on its trees. On a computer without a graphics card that makes it about four times as fast.
+- The painter of dense forest is a part of its own now. Whatever only paints ground and cliffs does not load it.
+- New building pieces for Studio, not placed anywhere yet: a pale country house with wings and lit windows in the evening, and a tall garden wall that joins itself: corners, ends, branches, ivy, piers with and without a lamp, and an iron gate, open and shut, for walls that run either way. Beside them a pavilion one can stand in, two fountains, clipped yews, urns, benches, rose bushes and a rose arch.
+- A tall wall opens round whoever walks behind it, like a house, and the lamps on its piers burn at night.
+- A full wall set for Studio in two stones: pale garden stone, 3 steps and 1 step high, and old dark stone, 6 steps and 2 steps high. One step is one cliff step. Paint any outline: straight, at a slant, corners, branches, crosses and ends join by themselves, and buttresses, ivy and piers with and without a lamp go anywhere in the line.
+- For the old stone also a big iron gate, shut, open, or with only its small door open, side gates, gate piers and a gatehouse. Nothing of it is placed anywhere yet.
+
 ## Root 0.106.0 / Game 0.78.0 / World 0.53.0 / Sim 0.56.0 / Engine 0.47.0 / Assets 0.45.0 / UI 0.70.0 / Studio 0.32.0 — Clocks that tell the time, names for the land, new music in every place
 
 - The land has names in the game, as soon as a map with names is live: the ribbon at the top says where you are, a name shows softly over the world when you walk into another region, and your Field Map carries the names of the land you have seen.

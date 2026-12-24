@@ -1,1 +1,0 @@
-- The summit of Cinderwake carries the Founders' gate: a tall keep over a walled yard, with a bridge over the lava and fire pillars at its stairs. In the south-east lies a new shore of black ash with a stone arch over the sea, half-buried houses and a wreck.

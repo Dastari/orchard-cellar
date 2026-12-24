@@ -1,5 +1,6 @@
 import { endOidcSession, oidcAccountEmail, openOidcFrame, OidcSessionRecoveryError, type OidcFormPage, type OidcFrame, type OidcSession } from '@orchard/auth';
 import { arrivalScreen, signInScreen, type Backdrop, type CampFrameRoom, type CampHero, type CampScreen, type CampSignInModel } from '@orchard/ui/camp';
+import { onSmoothLetters, readSmoothLetters } from '@orchard/ui';
 
 export interface SignInCardHost {
   readonly canvas: HTMLCanvasElement;
@@ -33,7 +34,7 @@ export class SignInCard {
   private patience: ReturnType<typeof setTimeout> | undefined;
   private waited = false;
   private laid = '';
-  private readonly opened = performance.now();
+  private stopSmooth: (() => void) | null = null;
   constructor(private readonly host: SignInCardHost, private readonly place: SignInPlace, private readonly refused?: 'world' | 'page') {
     if (refused) this.state = 'refused'; else this.open();
   }
@@ -48,11 +49,12 @@ export class SignInCard {
     if (state === 'failed') return signInScreen(back, { ...base, ...this.trouble(), title });
     if (state === 'refused') return signInScreen(back, { ...base, name: 'sign-in-refused', title, problem: { says: 'refused', ...(this.refused === 'page' ? { title: 'That did not work', text: 'Signing in was not finished. Please try again.' } : { title: 'The world did not let you in', text: 'Sign in once more, or with another account.' }) },
       main: { id: 'go', label: 'Sign in', run: () => { this.state = 'asking'; this.waited = true; this.host.changed(); void endOidcSession().then(() => this.open()); } } });
-    if (!bare && !hero && (state === 'done' || !this.waited)) return arrivalScreen(back, { words: 'Looking for your characters…', since: this.opened });
+    if (!bare && !hero && (state === 'done' || !this.waited)) return arrivalScreen(back);
     return signInScreen(back, { ...base, name: 'sign-in-wait', title, wait: 'One moment…' });
   }
   close(): void {
     clearTimeout(this.patience);
+    this.stopSmooth?.(); this.stopSmooth = null;
     const { frame } = this;
     this.frame = null;
     if (frame === null) return;
@@ -75,7 +77,9 @@ export class SignInCard {
         // a slow answer is asked for once more before anybody hears of it
         if (offline && !this.retried) { this.retried = true; frame.again(); return; }
         this.offline = offline; this.state = 'failed'; this.host.changed(); },
-    }, { ...(this.place.account !== undefined && { hint: this.place.account }) });
+    }, { ...(this.place.account !== undefined && { hint: this.place.account }), smooth: readSmoothLetters });
+    this.stopSmooth?.();
+    this.stopSmooth = onSmoothLetters(() => this.frame?.smooth(readSmoothLetters()));
     Object.assign(frame.element.style, { position: 'fixed', left: '0', top: '0', width: '368px', height: '320px', border: '0', background: 'transparent', colorScheme: 'dark',
       visibility: 'hidden', transformOrigin: '0 0', transition: `opacity ${FADE_MS}ms` });
     clearTimeout(this.patience);

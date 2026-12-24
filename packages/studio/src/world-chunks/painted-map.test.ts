@@ -49,11 +49,11 @@ describe('the painted look of a map that is being worked on', () => {
     const before = names.length; map.look({ ...VIEW, left: 33 }); map.change(terrain, []); all(); expect(painted()).toHaveLength(before);
   });
 
-  it('paints only the layers it is told to, and puts the others away', () => {
-    const { map, all, painted } = setup(1), sizes = () => Object.values(map.lists).map(({ size }) => size > 0); map.show([]); map.look(VIEW); map.start(island()); all();
+  it('paints only the squares it is told to, and puts the others away', () => {
+    const { map, all, painted } = setup(1), sizes = () => Object.values(map.lists).map(({ size }) => size > 0); const none = () => false; map.show(none); map.look(VIEW); map.start(island()); all();
     expect(painted()).toEqual([]); expect(map.missing).toBe(0);
-    map.show(['ground']); all(); expect(sizes()).toEqual([true, false, false]); expect(new Set(painted().map(({ layer }) => layer))).toEqual(new Set(['ground']));
-    map.show([]); expect(sizes()).toEqual([false, false, false]);
+    map.show(({ layer, squareX }) => layer === 'ground' && squareX === 2); all(); expect(sizes()).toEqual([true, false, false]); expect([...map.lists.groundPictures.keys()].every(place => place.startsWith('2,'))).toBe(true); expect(painted().every(({ layer, squareX }) => layer === 'ground' && squareX === 2)).toBe(true);
+    map.show(none); expect(sizes()).toEqual([false, false, false]);
   });
 
   it('knows a map that was here before without asking again', () => {
@@ -80,9 +80,9 @@ describe('the painted look of a map that is being worked on', () => {
     const old = map.lists.groundPictures.get('2,2')!, other = map.lists.groundPictures.get('3,2')!, count = painted().length;
     map.uncover([tile], () => 0); expect(map.lists.groundPictures.has('2,2')).toBe(false); expect(map.lists.groundPictures.get('3,2')).toBe(other);
     terrain.biomes[i] = code('freshwater'); map.change(terrain, [tile]); all();
-    expect(map.lists.groundPictures.get('2,2')!.key).not.toBe(old.key); expect(map.lists.groundPictures.get('3,2')).toBe(other); expect(painted()).toHaveLength(count + 1);
+    expect(map.lists.groundPictures.get('2,2')!.key).not.toBe(old.key); expect(map.lists.groundPictures.get('3,2')).toBe(other); expect(painted()).toHaveLength(count + 2);
     map.uncover([tile], () => 0); terrain.biomes[i] = code('meadow'); map.change(terrain, [tile]); all();
-    expect(map.lists.groundPictures.get('2,2')).toBe(old); expect(painted()).toHaveLength(count + 1);
+    expect(map.lists.groundPictures.get('2,2')).toBe(old); expect(painted()).toHaveLength(count + 2);
     // Put away by mistake: it comes back as soon as the map says that nothing has changed.
     map.uncover([tile], () => 0); map.change(terrain, [tile]); all(); expect(map.lists.groundPictures.get('2,2')).toBe(old);
   });

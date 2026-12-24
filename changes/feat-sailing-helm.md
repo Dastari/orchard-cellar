@@ -1,1 +1,0 @@
-- Ships can sail by themselves: set the sails with W and S, steer with A and D, and the wind decides how fast. Large ships drop an anchor with R. New line "New ship steering (trial)" in the settings; off until you turn it on, and it counts from the next time you board.

@@ -990,6 +990,15 @@ function validateObjectDefinition(
       componentIssue(`sprite animation references unknown state ${state}`, `components.sprite.animationByState.${state}`);
     }
   }
+  for (const [index, { object }] of (components.sprite?.posts ?? []).entries()) {
+    const post = byId.get(object);
+    if (post?.kind !== 'object' || post.retired === true) {
+      errors.push(issue('error', 'unresolved_reference', `sprite post does not resolve: ${object}`, definition.id, `components.sprite.posts[${index}].object`));
+    }
+  }
+  if (components.seats !== undefined && (components.placement === undefined || components.furniture !== undefined)) {
+    componentIssue('seats are for placeable things outside a house; furniture states its seat in its own tuple', 'components.seats');
+  }
   if (components.collision?.when !== undefined) {
     const state = states[components.collision.when.state];
     if (state === undefined || !stateValueMatches(state, components.collision.when.equals)) {

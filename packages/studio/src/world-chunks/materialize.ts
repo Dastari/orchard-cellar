@@ -387,7 +387,8 @@ export function verifyWorldChunkParity(snapshot: WorldChunkSnapshot, materialize
   const store = new ChunkTerrainStore(materialized.manifest, snapshot.terrain.tilesets);
   for (const bytes of [...materialized.blobs].reverse()) store.install(bytes);
   for (const [name, expected] of Object.entries(snapshot.terrain)) {
-    if (name === 'tilesets') continue; // same immutable registry resolver supplied above
+    // The resolver is the same immutable registry, supplied above. The stamps are hints for the painters of a whole map; no window of chunks has them (terrain-array.ts).
+    if (name === 'tilesets' || name === 'masonryStamps' || name === 'cliffStamps') continue;
     const actual = (store as unknown as Record<string, unknown>)[name];
     const canonical = (value: unknown): string => canonicalChunkJson(value instanceof Map ? [...value.entries()].sort(([a], [b]) => a - b) : value);
     if (canonical(actual) !== canonical(expected)) throw new Error(`TerrainArray parity failed: ${name}`);

@@ -56,26 +56,29 @@ export function hasBraces(value: unknown): boolean {
   return false;
 }
 
-/** Every text inside a value filled in. Whatever has no reference stays the very same object. */
-export function fillNamesIn<T>(value: T, definitions: NamedDefinitions): T {
-  if (typeof value === 'string') return fillNames(value, definitions) as T;
+/** Every text inside a value changed. Whatever stays the same stays the very same object. */
+function changeTexts<T>(value: T, change: (text: string) => string): T {
+  if (typeof value === 'string') return change(value) as T;
   if (typeof value !== 'object' || value === null) return value;
   if (Array.isArray(value)) {
     let next: unknown[] | undefined;
     for (let index = 0; index < value.length; index += 1) {
-      const before: unknown = value[index], after = fillNamesIn(before, definitions);
+      const before: unknown = value[index], after = changeTexts(before, change);
       if (after !== before) (next ??= [...value as unknown[]])[index] = after;
     }
     return (next ?? value) as T;
   }
   let next: PropertyDescriptorMap | undefined;
   for (const [key, before] of Object.entries(value)) {
-    const after = fillNamesIn(before, definitions);
+    const after = changeTexts(before, change);
     if (after !== before) (next ??= Object.getOwnPropertyDescriptors(value) as PropertyDescriptorMap)[key] = { value: after, enumerable: true, configurable: true, writable: true };
   }
   // Defaults of the parser are there without being listed, such as the empty `onUse` of an item. They come along.
   return next === undefined ? value : Object.create(Object.getPrototypeOf(value) as object | null, next) as T;
 }
+
+/** Every text inside a value filled in. Whatever has no reference stays the very same object. */
+export const fillNamesIn = <T>(value: T, definitions: NamedDefinitions): T => changeTexts(value, (text) => fillNames(text, definitions));
 
 /** Every text inside a value, with the way to it. */
 export function* textsIn(value: unknown, path = ''): Generator<readonly [path: string, text: string]> {
@@ -98,4 +101,67 @@ export function nameReferenceProblems(text: string, definitions: NamedDefinition
   };
   for (const reference of readNameReferences(text)) look(reference, []);
   return [...new Set(problems)];
+}
+
+/** Finds these names as whole words, the longest first. */
+const wordsOf = (names: Iterable<string>): RegExp => new RegExp(`(?<![\\p{L}\\p{N}_])(?:${[...names].sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')).join('|')})(?![\\p{L}\\p{N}_])`, 'gu');
+/** Who can be spoken of. A boat or a horse is an `npc:` too, but its name is a thing's name. */
+const isPerson = (entry: SupportedContentDefinition): boolean => entry.kind === 'npc' && entry.mount === undefined && entry.retired !== true;
+
+export interface SpelledName { readonly definition: string; readonly path: string; readonly text: string; readonly person: string; readonly spelled: string }
+/** Texts that spell the name of a person instead of pointing at them. Such a text keeps the old name when the person gets another one. A plant called Fern is found too: whoever asks decides. */
+export function spelledNames(definitions: Iterable<SupportedContentDefinition>): readonly SpelledName[] {
+  const all = [...definitions], byId = new Map(all.map((entry) => [entry.id, entry] as const)), called = new Map<string, string>();
+  for (const person of all) if (isPerson(person)) for (const form of ['name', 'first'] as const) { const name = writtenName(person, form); if (name !== undefined) called.set(fillNames(name, byId), person.id); }
+  if (called.size === 0) return [];
+  const names = wordsOf(called.keys());
+  return all.flatMap((entry) => [...textsIn(entry)].flatMap(([path, text]) => entry.kind === 'npc' && (path === 'displayName' || path === 'shortName') ? []
+    : [...text.replace(REFERENCE, '').matchAll(names)].map(([spelled]) => ({ definition: entry.id, path, text, person: called.get(spelled)!, spelled }))));
+}
+
+/** What a person's name in a text is written as: `whole` for a text that is nothing but the name, such as who speaks. */
+type NameLinks = { readonly inText: ReadonlyMap<string, string>; readonly whole: ReadonlyMap<string, string> };
+function peopleLinks(definitions: ReadonlyMap<string, SupportedContentDefinition>): NameLinks {
+  const inText = new Map<string, string>(), whole = new Map<string, string>(), twice = new Set<string>(), who = new Map<string, string>();
+  const add = (to: Map<string, string>, name: string, form: NameForm, id: string): void => { if ((who.get(name) ?? id) !== id) twice.add(name); who.set(name, id); to.set(name, nameReference(form, id)); };
+  for (const person of definitions.values()) {
+    if (!isPerson(person)) continue;
+    const name = fillNames(writtenName(person)!, definitions), short = writtenName(person, 'first');
+    add(whole, name, 'name', person.id); add(inText, name, name === short ? 'first' : 'name', person.id);
+    if (short !== undefined) add(inText, fillNames(short, definitions), 'first', person.id);
+  }
+  // Two people with one name: only the writer knows who is meant.
+  for (const name of twice) { inText.delete(name); whole.delete(name); }
+  return { inText, whole };
+}
+
+/**
+ * A changed definition with its references put back. Somebody who writes sees names and types names; this makes them
+ * references again, by what stood there `before`. In what people say, the name of any person becomes one as well.
+ */
+export function linkNamesIn<T extends SupportedContentDefinition>(changed: T, before: SupportedContentDefinition | undefined, definitions: ReadonlyMap<string, SupportedContentDefinition>, earlier: ReadonlyMap<string, SupportedContentDefinition> = definitions): T {
+  const texts = new Map<string, string>(), stood = new Map<string, string>();
+  for (const [, written] of textsIn(before)) {
+    const references = readNameReferences(written); if (references.length === 0) continue;
+    texts.set(fillNames(written, earlier), written);
+    for (const { form, id } of references) for (const names of [earlier, definitions]) stood.set(fillNames(nameReference(form, id), names), nameReference(form, id));
+  }
+  const people = changed.kind === 'dialogue' || changed.kind === 'quest' ? peopleLinks(definitions) : null;
+  if (texts.size === 0 && people === null) return changed;
+  const links = new Map([...people?.inText ?? [], ...stood]), names = links.size === 0 ? null : wordsOf(links.keys());
+  const link = (text: string): string => {
+    const written = texts.get(text) ?? people?.whole.get(text); if (written !== undefined) return written;
+    if (names === null) return text;
+    let made = '', from = 0;
+    for (const found of text.matchAll(REFERENCE)) { made += text.slice(from, found.index).replace(names, (name) => links.get(name)!) + found[0]; from = found.index + found[0].length; }
+    return made + text.slice(from).replace(names, (name) => links.get(name)!);
+  };
+  return changeTexts(changed, link);
+}
+
+/** Somebody with another name. What people call them follows: one word needs no short name, and Farmer Bob who becomes Farmer Hob is Hob. */
+export function withName<T extends { readonly displayName: string; readonly shortName?: string }>(person: T, displayName: string): T {
+  const words = displayName.trim().split(/\s+/u), old = person.displayName.trim().split(/\s+/u), called = person.shortName ?? (old.length === 1 ? old[0] : undefined), next = { ...person, displayName };
+  if (words.length === 1) { delete (next as { shortName?: string }).shortName; return next; }
+  return { ...next, shortName: called !== undefined && words.includes(called) ? called : old.length > 1 && old.at(-1) === called ? words.at(-1)! : words[0]! };
 }

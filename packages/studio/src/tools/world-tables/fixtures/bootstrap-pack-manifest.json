@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "8b74d143",
-  "definitionCount": 2485,
+  "contentHash": "b07c59de",
+  "definitionCount": 2739,
   "kindCounts": {
-    "item": 889,
-    "recipe": 552,
+    "item": 953,
+    "recipe": 614,
     "process": 74,
     "shop": 10,
     "tileset": 14,
-    "object": 510,
+    "object": 635,
     "frame": 12,
     "loot": 41,
     "npc": 19,
     "dialogue": 16,
     "quest": 10,
-    "balance": 22,
+    "balance": 24,
     "progression": 1,
     "crop": 26,
     "creature": 18,
@@ -33,6 +33,6 @@
     "world_rules": 1,
     "machine": 22,
     "spell": 25,
-    "place": 7
+    "place": 8
   }
 }

@@ -6,7 +6,10 @@ import {
   SIM_STEPS_PER_AUTHORITY_TICK,
   stairPacedPosition,
   TILE_SIZE_FIXED as tile,
+  runtimeTraversalPolicy,
+  traversalSolidGeometry,
   type CollisionMap,
+  type ContentRegistry,
 } from '@orchard/sim';
 
 export type Point = { x: number; y: number };
@@ -16,6 +19,13 @@ export function site(spaceId: number, x: number, y: number): Site {
 }
 export const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 export const present = (a: Site, b: Site) => a.spaceId === b.spaceId && same(a, b);
+
+/**
+ * What a resident may walk on, by the same rule as a player on foot (`movementPlanes`): what is solid only for boats counts only once the abilities of
+ * the traversal policy decide. A dock is solid in the water below it. Residents took it for a wall, so nobody reached the ferry (BUG-205).
+ */
+export const residentGround = (registry: ContentRegistry, ground: CollisionMap, water: () => CollisionMap): CollisionMap =>
+  runtimeTraversalPolicy(registry)?.mode === 'active' ? traversalSolidGeometry(ground, water()) : ground;
 
 // Use identical substeps when planning and walking. Revalidate the next step
 // against this tick's dynamic geometry even when following a saved itinerary.

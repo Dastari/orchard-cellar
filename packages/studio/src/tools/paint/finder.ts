@@ -20,7 +20,7 @@ export class StudioFinder {
   #open(): Found[] {
     const { app } = this, map = app.map!;
     return [{ name: 'Main island', words: 'Paint the land, put things down, go live', kind: 'Open', picture: () => app.pictures.terrain(JOB_SAMPLES.ground!), go: () => app.go('map') },
-      ...studioTools(app).map((tool): Found => ({ name: tool.name, words: tool.words, kind: 'Open', picture: tool.picture(app), go: () => { if (tool.name === 'Items') app.go('items'); else if (tool.name === 'Talk') app.go('talk'); else if (tool.name === 'People') app.go('people'); else if (tool.name === 'Quests') app.go('quests'); else app.goTo(tool.path); } })),
+      ...studioTools(app).map((tool): Found => ({ name: tool.name, words: tool.words, kind: 'Open', picture: tool.picture(app), go: () => { if (tool.name === 'Items') app.go('items'); else if (tool.name === 'Talk') app.go('talk'); else if (tool.name === 'People') app.go('people'); else if (tool.name === 'Quests') app.go('quests'); else if (tool.name === 'Names') app.go('names'); else app.goTo(tool.path); } })),
       { name: 'Maps before', words: 'What was live, and the way back', kind: 'Open', picture: { icon: 'turn' }, go: () => { app.go('map'); if (map.panel !== 'before') map.togglePanel('before'); } }];
   }
   #all(): Found[] {

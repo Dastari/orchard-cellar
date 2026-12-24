@@ -1,7 +1,7 @@
 {
   "realm": "orchard",
   "enabled": true,
-  "displayName": "Orchard & Cellar",
+  "displayName": "Vespertine",
   "loginTheme": "orchard",
   "emailTheme": "orchard",
   "sslRequired": "external",
@@ -64,7 +64,7 @@
   "clients": [
     {
       "clientId": "orchard-web",
-      "name": "Orchard production browser",
+      "name": "Vespertine",
       "enabled": true,
       "publicClient": true,
       "clientAuthenticatorType": "client-secret",
@@ -102,7 +102,7 @@
     },
     {
       "clientId": "orchard-studio",
-      "name": "Orchard Studio production browser",
+      "name": "Vespertine Studio",
       "enabled": true,
       "publicClient": true,
       "clientAuthenticatorType": "client-secret",

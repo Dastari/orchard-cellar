@@ -8,7 +8,6 @@ import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runti
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
-import { withNativeArt } from '@orchard/engine/world-detail';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf } from './ship-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
@@ -120,7 +119,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       ), x, y));
       if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, top), name: npc.displayName });
       const look = npcLook(definition, gesture);
-      const drawFigure = () => {
+      const drawMerchant = () => {
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
         if (pillow && drawTuckedResident(context, look, pillow, cameraX, cameraY, scale)) return;
         if (pillow && drawOverworldSleeper(context, art, authoredKind, pillow.x, pillow.y, fishermanActionFrame, cameraX, cameraY, scale)) return;
@@ -129,9 +128,6 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         drawOverworldMerchant(context, art, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
       };
-      // A villager is put together from native clothes and hair; its few whole sheets then stay native too.
-      // An outfit from the wardrobe has art at 2x, like the players.
-      const drawMerchant = look === undefined || 'figure' in look ? drawFigure : () => withNativeArt(context, drawFigure);
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `merchant:${npc.id}`,

@@ -1,0 +1,66 @@
+{
+  "name": "item_hedge_cutting",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00..000000.",
+        "...0041001444410",
+        ".00444100016610.",
+        ".01451044033500.",
+        ".01112014331460.",
+        "..0533011321100.",
+        ".064132232.0040.",
+        "..0102832..0410.",
+        "...0..232226410.",
+        ".....23398331550",
+        "...728322214510.",
+        "..7bb32..01160..",
+        "...23aa7..000...",
+        "..28927.........",
+        "..292...........",
+        "...2............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0b2532",
+    "1": "#1f8449",
+    "2": "#241022",
+    "3": "#30162a",
+    "4": "#86d64c",
+    "5": "#0d3340",
+    "6": "#cdf27a",
+    "7": "#392a38",
+    "8": "#a65c3e",
+    "9": "#7d3e34",
+    "a": "#bfa28e",
+    "b": "#e2cdb0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_hedge_cutting.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_hedge_cutting.hd2.png"
+}

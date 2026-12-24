@@ -10,7 +10,7 @@ import type { TerrainArray } from '../terrain-array.js';
 import { emberLand, type EmberLand } from './ember-land.js';
 import type { LandsOfMap } from '@orchard/terrain-painter/map-lands';
 import { landTiles } from './land-tiles.js';
-import { GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, TILE_PIXELS, LAND_PAINTER_VERSION, groundSquareKey, landSquareKey, paintGroundSquare, paintLandSquare, type GroundSquareInput, type LandSquareInput, type PaintedGround } from '@orchard/terrain-painter';
+import { GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, GROUND_WAYS, TILE_PIXELS, LAND_PAINTER_VERSION, groundSquareKey, landSquareKey, paintGroundSquare, paintLandSquare, type GroundSquareInput, type LandSquareInput, type PaintedGround } from '@orchard/terrain-painter';
 
 export const GROUND_PAINTER = 'ground', LAND_PAINTER = 'land';
 const GROUND_PAINTERS: ReadonlySet<string> = new Set([GROUND_PAINTER, LAND_PAINTER]);
@@ -19,7 +19,7 @@ const GREEN: ReadonlySet<string> = new Set(['highland', 'ridge']);
 /** Earth is part of the picture; every other path is laid on top of it. */
 const EARTH: ReadonlySet<string> = new Set(['dirt_terrace', 'dirt_ridge']);
 /** Land that the painter of ash and fire draws. */
-const EMBER: ReadonlySet<string> = new Set(['volcanic_ash', 'lava']);
+const EMBER: ReadonlySet<string> = new Set(['volcanic_ash', 'lava', 'black_beach']);
 const WET: ReadonlySet<string> = new Set(['freshwater', 'oasis_water']);
 const AROUND = [[0, -1], [1, 0], [0, 1], [-1, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
 const KINDS: ReadonlySet<string> = new Set(GROUND_KINDS);
@@ -27,6 +27,8 @@ const KINDS: ReadonlySet<string> = new Set(GROUND_KINDS);
 const QUAY = 2;
 /** The part of a tile that carries a trodden trail. Its family says nothing: the colours come from the ground below. */
 export const TRAIL_SLOT = 'path:trodden';
+/** The parts that carry a way of basalt and ash. */
+const WAY_OF: ReadonlyMap<string, string> = new Map(GROUND_WAYS.map(name => [`path:${name}`, name]));
 
 export interface GroundSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: GroundSquareInput; /** On an island with painted lands: what their painter is told instead. */ readonly lands?: LandSquareInput }
 const versionOf = ({ lands }: Pick<GroundSquare, 'lands'>): number => (lands === undefined ? GROUND_PAINTER_VERSION : LAND_PAINTER_VERSION);
@@ -42,6 +44,8 @@ export interface GroundTiles {
   readonly level: (x: number, y: number) => number;
   /** A trodden trail runs over it, whatever its ground is. */
   readonly trail: (x: number, y: number) => boolean;
+  /** The way of basalt and ash that lies on it. */
+  readonly way: (x: number, y: number) => string | null;
   /** Water runs over the edge to the south here, down to water. Only told on a map with painted cliffs. */
   readonly crest: (x: number, y: number) => boolean;
   /** Land of ash and fire with the sea round it, if the map has any. */
@@ -55,7 +59,7 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
   const heightOf = (x: number, y: number): number => { const i = at(x, y); return i < 0 ? 0 : terrain.elevations[i]!; };
   // Ash that somebody painted as a land is drawn by the painter of lands.
   const ember = emberLand({ left, top, width, height, biome: (x, y) => { const own = biome(x, y); return EMBER.has(own) && landIsWritten(terrain.cellParts?.get(at(x, y))) ? 'plains' : own; }, level: heightOf });
-  const level = (x: number, y: number): number => cliffs && ember?.lowSea(x, y) === true ? -1 : heightOf(x, y);
+  const level = (x: number, y: number): number => cliffs && (ember?.lowSea(x, y) === true || ember?.lowSand(x, y) === true) ? -1 : heightOf(x, y);
   /** Beside a drop to dry land. The ground of such a tile shows a little beyond the drawn wall, where water would hang in the air. */
   const onRim = (x: number, y: number): boolean => {
     const own = level(x, y);
@@ -101,15 +105,20 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
     return i >= 0 && (((terrain.dirtTerraces[i] ?? 0) !== 0 && !EARTH.has(biome(x, y))) || (terrain.authoredFarmland?.[i] ?? 0) !== 0 || biome(x, y) === 'paving' || pavingFamilyOf(terrain.cellParts?.get(i)) !== null);
   };
   const trail = (x: number, y: number): boolean => { const i = at(x, y); return i >= 0 && (terrain.cellParts?.get(i)?.some(({ slot }) => slot === TRAIL_SLOT) ?? false); };
-  return { kind, quiet, level, trail, crest, biome, ember };
+  const way = (x: number, y: number): string | null => {
+    const i = at(x, y), laid = i < 0 ? undefined : terrain.cellParts?.get(i)?.find(({ slot }) => WAY_OF.has(slot)), land = biome(x, y);
+    // Nobody walks on water or on fire. A bridge lies on ash that has lava on both sides.
+    return laid === undefined || land === 'lava' || land === 'water' || land === 'waterfall' || WET.has(land) ? null : WAY_OF.get(laid.slot)!;
+  };
+  return { kind, quiet, level, trail, way, crest, biome, ember };
 }
 
 /** Reads single squares of a terrain. Null where no picture is needed: open sea. */
 export function groundSquareReader(terrain: GroundTerrain, cliffs = false, tiles = groundTiles(terrain, cliffs)): (squareX: number, squareY: number) => GroundSquare | null {
-  const { kind, quiet, level, trail } = tiles, lands = landTiles(terrain, tiles);
+  const { kind, quiet, level, trail, way } = tiles, lands = landTiles(terrain, tiles);
   return (squareX, squareY) => {
     const x0 = squareX * TERRAIN_PICTURE_SQUARE, y0 = squareY * TERRAIN_PICTURE_SQUARE;
-    const input: GroundSquareInput = { x0, y0, kind, quiet, level, trail };
+    const input: GroundSquareInput = { x0, y0, kind, quiet, level, trail, way };
     if (lands?.here(squareX, squareY)) { const own = lands.input(x0, y0), key = landSquareKey(own); return key === null ? null : { squareX, squareY, key, input, lands: own }; }
     const key = groundSquareKey(input);
     return key === null ? null : { squareX, squareY, key, input };

@@ -219,7 +219,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   const workshopDock: DockSubject = {
     id: 'workshop',
     read: () => workshopMenu(control, {
-      title: menuTitle(), art, cliffs: !!hills?.heights, message: feedback.textContent ?? '',
+      title: menuTitle(), art, cliffs: !!hills?.heights, touch: globalThis.matchMedia?.('(pointer: coarse)').matches === true, message: feedback.textContent ?? '',
       staff: enterprise.available ? enterprise.triggerLabel : undefined,
     }),
     act(id) {
@@ -229,7 +229,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       else control.choose(id.startsWith(WORKSHOP_MENU.part) ? id.slice(WORKSHOP_MENU.part.length) : null);
       syncMenus();
     },
-    close: closeMenu,
+    close: putMenuAway,
   };
   const railwayDock: DockSubject = {
     id: 'railway',
@@ -254,6 +254,12 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   function closeMenu() {
     menuOpen = false;
     control.choose(null);
+    syncMenus();
+  }
+  /** Closed by whoever builds, who may open it again further on and go on. */
+  function putMenuAway() {
+    menuOpen = false;
+    control.putAway();
     syncMenus();
   }
   function openStaff() {
@@ -709,7 +715,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
         railway: rail.offered ? { name: 'Railway', open: rail.active } : undefined,
       };
     },
-    toggleWorkshop: () => (menuOpen ? closeMenu() : openMenu()),
+    toggleWorkshop: () => (menuOpen ? putMenuAway() : openMenu()),
     toggleRailway() {
       if (rail.active) return rail.closePanel();
       if (host.hidden) return;
@@ -722,6 +728,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     },
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),
+    rideSound: () => actor ? rail.rideSound(actor) : undefined,
     riding: () => !!actor && rail.riding(actor),
     leave: () => {
       if (beltPointer !== null) return;

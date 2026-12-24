@@ -1,1 +1,0 @@
-- What a villager says about their day ("Back to work.") stands in a speech bubble over their head, for a few seconds. Before, it stood under the action hint, as if it were something to do.

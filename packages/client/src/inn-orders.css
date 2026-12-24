@@ -1,10 +1,11 @@
 .inn-orders {
   position: fixed;
   right: 12px;
-  top: 28%;
+  /* Below the round map and every line under it; the HUD says where that is. */
+  top: var(--under-map, 28vh);
   z-index: 5;
   max-width: min(345px, 85vw);
-  max-height: 60vh;
+  max-height: min(60vh, calc(100vh - var(--under-map, 28vh) - var(--hotbar-clearance, 80px)));
   overflow: auto;
   color: #fff4d8;
   background: #32231df5;

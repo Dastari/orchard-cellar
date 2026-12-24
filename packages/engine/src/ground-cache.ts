@@ -475,7 +475,7 @@ function groundAssetForBiome(
   biome: SurvivalBiome,
 ): LoadedAsset {
   if (biome === 'paving') return art.terrainAssets['tile_cf_hearth_pavement'] ?? art.grass;
-  if (biome === 'volcanic_ash') return art.rogueVolcanicFloor;
+  if (biome === 'volcanic_ash' || biome === 'black_beach') return art.rogueVolcanicFloor;
   if (biome === 'lava') return art.rogueVolcanicLava;
   if (biome === "water" || biome === "oasis_water") return art.water;
   if (biome === "freshwater") return art.grass;
@@ -1204,7 +1204,7 @@ export class GroundChunkCache {
         const baseFrame = nativeFrame ?? (
           interiorFloor ? (base === art.caveFloorMiddle ? 0 : (tileY % 3)*3+tileX%3) : biome === 'paving'
             ? terrain.dirtTerraces[index]?46:(tileY % 2) * 2 + tileX % 2
-            : biome === 'volcanic_ash' || biome === 'lava'
+            : biome === 'volcanic_ash' || biome === 'lava' || biome === 'black_beach'
             ? 4
             : biome === "beach"
             ? beachFrameIndexAt(terrain, tileX, tileY)
@@ -1241,8 +1241,8 @@ export class GroundChunkCache {
           drawnExact?.add('surface');
         } else if (!exactSlot('surface', base)) drawGroundAsset(context, base, localX, localY, baseFrame);
         if (interiorFloor) continue;
-        // Quay stones and planks lie on ground of their own, drawn just now; the sea goes round them.
-        const onSea = sea !== null && biome !== 'paving' && sea.has(localX, localY);
+        // Quay stones and planks lie on ground of their own, drawn just now; the sea goes round them. A brook runs on under its planks.
+        const onSea = sea !== null && (biome !== 'paving' || exactParts?.has('water') === true) && sea.has(localX, localY);
 
         let exactFarmlandInset = false;
         if (!onPicture) {

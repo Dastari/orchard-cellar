@@ -1,4 +1,4 @@
-import { NPC_DAY_HOURS, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, TILE_SIZE_FIXED, type ContentRegistry, type DialogueContentDefinition, type MapPoint, type NpcContentDefinition, type NpcOutfitContentDefinition, type NpcOutfitPieceContentDefinition, type NpcOutfitPlace, type SpaceContentDefinition } from '@orchard/sim';
+import { NPC_DAY_HOURS, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, TILE_SIZE_FIXED, withName, type ContentRegistry, type DialogueContentDefinition, type MapPoint, type NpcContentDefinition, type NpcOutfitContentDefinition, type NpcOutfitPieceContentDefinition, type NpcOutfitPlace, type SpaceContentDefinition } from '@orchard/sim';
 import { hearthInteriorCollision } from '@orchard/sim/hearth-interiors';
 import { harbourSide, homeFaults, islandDoors, livesHere, roomDoors, villageHomes, villageHousing, workHours, type HomeFault } from '@orchard/sim/living/harbour';
 import type { UiStudioDayHours } from '@orchard/ui/studio';
@@ -114,7 +114,7 @@ export function lookChoices(outfit: Outfit, part: LookPart, wardrobe: Wardrobe, 
     case 'holds': return [choice('none', hold(outfit, undefined), outfit.holds === undefined), ...Object.keys(wardrobe.held).filter(piece => (!forPlayers(piece) && heldKind(piece) === held) || piece === outfit.holds?.piece).map(piece => choice(piece, hold(outfit, piece === outfit.holds?.piece ? outfit.holds : { piece }), piece === outfit.holds?.piece))];
     default: {
       const plain = PLAIN[part], worn = outfit.wears?.[part], under = plain ? wardrobe.starters[plain.of].map(kind => choice(`${plain.fact}.${kind}`, look(wear(outfit, part, undefined), { [plain.fact]: kind }), worn === undefined && looks[plain.fact] === kind, `${pieceName(kind)} ${plain.word}`)) : [choice('none', wear(outfit, part, undefined), worn === undefined)];
-      return [...under, ...Object.entries(wardrobe.pieces).filter(([piece, { slot }]) => slot === part && (!forPlayers(piece) || piece === worn?.piece)).map(([piece]) => choice(piece, wear(outfit, part, piece === worn?.piece ? worn : { piece }), piece === worn?.piece))];
+      return [...under, ...Object.entries(wardrobe.pieces).filter(([piece, { slot, people }]) => slot === part && ((!forPlayers(piece) && !people) || piece === worn?.piece)).map(([piece]) => choice(piece, wear(outfit, part, piece === worn?.piece ? worn : { piece }), piece === worn?.piece))];
     }
   }
 }
@@ -165,7 +165,7 @@ export const dressed = ({ looks }: Outfit, { wears, holds }: Ready): Outfit => (
 // ---------- coming and going ----------
 /** Another name. Where they speak under the old one in their own letters, they speak under the new one. */
 export function renamed(person: Person, talk: DialogueContentDefinition | null, displayName: string): readonly (Person | DialogueContentDefinition)[] {
-  const own = talk?.nodes.some(({ speaker }) => speaker === person.displayName); return [{ ...person, displayName }, ...(talk && own ? [{ ...talk, nodes: talk.nodes.map(node => node.speaker === person.displayName ? { ...node, speaker: displayName } : node) }] : [])];
+  const own = talk?.nodes.some(({ speaker }) => speaker === person.displayName); return [withName(person, displayName), ...(talk && own ? [{ ...talk, nodes: talk.nodes.map(node => node.speaker === person.displayName ? { ...node, speaker: displayName } : node) }] : [])];
 }
 /** Numbers of people count down from here; those above belong to doors. */
 const LAST_NUMBER = 4_294_965_999;
@@ -174,7 +174,7 @@ export function newPerson(session: TalkSession, registry: ContentRegistry, name:
   const taken = new Set([...[...session.definitions.values()].flatMap(entry => entry.kind === 'npc' ? [entry.runtimeId] : []), ...[...registry.npcs.values()].map(({ runtimeId }) => runtimeId), ...[...registry.spaces.values()].flatMap(space => (space.portals ?? []).map(({ runtimeId }) => runtimeId))]);
   let number = LAST_NUMBER; while (taken.has(String(number))) number -= 1;
   const word = freshWord(name, stem => session.definitions.has(`npc:${stem}`) || session.definitions.has(`dialogue:${stem}`) || registry.npcs.has(`npc:${stem}`)), dialogue = `dialogue:${word}` as const;
-  return { person: { id: `npc:${word}`, kind: 'npc', schemaVersion: 1, runtimeId: String(number), actorAsset: like.actorAsset, displayName: name, home, facing: 'down', ai: { kind: 'stationary' }, dialogue, questGiver: [], health: 100, traversalAbilities: ['walk'], ...(like.outfit ? { outfit: like.outfit } : {}) },
+  return { person: withName<Person>({ id: `npc:${word}`, kind: 'npc', schemaVersion: 1, runtimeId: String(number), actorAsset: like.actorAsset, displayName: name, home, facing: 'down', ai: { kind: 'stationary' }, dialogue, questGiver: [], health: 100, traversalAbilities: ['walk'], ...(like.outfit ? { outfit: like.outfit } : {}) }, name),
     talk: { id: dialogue, kind: 'dialogue', schemaVersion: 1, initialNodeId: 'hello', nodes: [{ id: 'hello', speaker: name, body: 'Good day to you.', mode: 'dialogue', choices: [{ id: 'goodbye', label: 'Goodbye.', nextNodeId: null }] }] } };
 }
 /** The nearest tile beside somebody where nobody stands and nothing is in the way. */

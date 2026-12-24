@@ -2,7 +2,7 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | marlow | plants | hides | regions | cinder-gate | cinder-woods] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | tower | marlow | plants | hides | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
@@ -11,16 +11,26 @@
  * `--change willow-basin` opens the basins of the harbour, after `willow-harbour`, so that every boat gets out,
  * `--change willow-cart` clears the road of the freight cart (BUG-190) and the head of the freight quay, in any order with the others,
  * `--change willow-works` with the works, the smithy and the charcoal burner (scripts/willowharbour-village/hero.ts), in any order with the others,
+ * `--change willow-bridges` lays the stone and the oak bridges (scripts/willowharbour-village/bridges.ts), in any order with the others,
+ * `--change willow-jetty` turns the quay arm of bridge pieces in the north into a timber jetty (scripts/willowharbour-village/jetty.ts), in any order with the others,
+ * `--change north-jetty` puts a small jetty on the north coast of the main island (scripts/main-island/north-jetty.ts), in any order with the others,
  * `--change willow-shores` gives the low shores that lie shut in below a hill a way out (scripts/willowharbour-village/ways-out.ts), in any order with the others,
  * `--change ramps` and `--change willow-ramps` turn built stairs on open hills into natural ramps (scripts/main-island/ramps.ts), in any order with the others,
  * `--change quarry-wall` raises the cut wall of the quarry, four steps high (scripts/main-island/quarry-wall.ts), after `ramps`,
  * `--change moor-wall` raises the head of the moor, five steps high with one winding way up (scripts/main-island/moor-wall.ts), in any order with the others,
+ * `--change red-wall` raises the red wall in the desert, six steps high and shut for everybody (scripts/main-island/red-wall.ts), in any order with the others,
+ * `--change woods` with the dense woods of the main island (scripts/main-island/woods.ts), before `hides`. Its pictures have to follow at once, as with `cinder-woods`,
+ * `--change tower` builds the hill of the mage tower with the tower, its pines and its terraces (scripts/main-island/tower-hill.ts). The content of the same release
+ *   has to be live, its pictures have to follow at once, and it comes after `woods`, which leave its ground free,
  * `--change marlow` with Marlow's camp, the first place of the story of the main island (scripts/main-island/place.ts),
  * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
  * `--change hides` with bushes and tall grass people can stand in (scripts/main-island/hides.ts),
  * `--change regions` with the names of the land (scripts/map-regions/apply.ts); it moves no tile and no thing, and a world before the named regions does not know it,
  * `--change cinder-gate` with the Founders' gate and the ash shore of Cinderwake (scripts/cinderwake/place.ts), once the content of the same release is live and while the Warden is at home,
+ * `--change cinder-ways` with the charred timber dock of Cinderwake in the place of its masonry dock and the ways of basalt and ash in the place of the bright paving, before the forest grows.
+ *   Either can go alone: `--change cinder-dock` leaves the old road, `--change cinder-path` the old dock,
  * `--change cinder-woods` with the burnt forest of Cinderwake. Its pictures have to follow at once (scripts/ground-pictures/paint.ts): until then its trees are walls that nobody sees.
+ * `--change release-map` with all map changes of a release as one publication and one undo (scripts/release-map/steps.ts), over all their islands.
  * Run it from the checkout of the release that is live, after its world, content and chunks are published. An Admin token is enough.
  *   1. Reads the map (`readLiveMapPublicationBase`, the private read for owner and Admins), the content and the chunk publication,
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
@@ -46,23 +56,29 @@ import { gunzipSync } from 'node:zlib';
 import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, mapDocumentSemanticHash, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
+import { manifestRoom } from '../release-map/manifest-room.js';
+import { HARBOUR_SET } from '../cinderwake/harbour.js';
 import { ashShore, foundersGate } from '../cinderwake/places.js';
+import { SHORE_PIECES } from '../cinderwake/shores.js';
+import { STACK_PIECES } from '../cinderwake/stacks.js';
 import { savePublishedChunks } from '../ground-pictures/published.js';
-import { boatLine, boatsIn, isBoat, isWildAnimal, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
+import { boatLine, boatsIn, isBoat, isWildAnimal, NEEDS_NO_GROUND, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
-import { WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
+import { HILL_PIECES } from '../main-island/tower-hill.js';
+import { LANES, RELEASE_STEPS } from '../release-map/steps.js';
 import { heroNews, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
-const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
+const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000, LOOKS_BEFORE_MAKING = 8;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'marlow' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-woods';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation: id, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
-interface ChangeFacts { readonly place: Place; readonly make: readonly string[]; readonly mutation: string; readonly pieces: () => Promise<ReadonlySet<string>> }
+/** `also`: the other islands of a change that reaches over several. */
+interface ChangeFacts { readonly place: Place; readonly also?: readonly Place[]; readonly make: readonly string[]; readonly mutation: string; readonly pieces: () => Promise<ReadonlySet<string>> }
 /** What differs between the maps this publishes: where it looks, what makes the map, and which pieces the content must know. */
 const piecesOf = (place: string) => async () => new Set(heroNews(JSON.parse(await readFile(new URL(`./heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts));
 export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
@@ -78,17 +94,30 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'willow-basin': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'basin'], mutation: 'willow-basin', pieces: piecesOf('basin') },
   'willow-cart': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'cart'], mutation: 'willow-cart', pieces: piecesOf('cart') },
   'willow-works': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'works'], mutation: 'willow-works', pieces: piecesOf('works') },
+  'willow-bridges': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/bridges.ts'], mutation: 'willow-bridges', pieces: async () => new Set(['far', 'near', 'side'].map(side => `prop_bridge_lantern_${side}`)) },
+  'willow-jetty': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/jetty.ts'], mutation: 'willow-jetty', pieces: async () => new Set() },
+  'north-jetty': { place: MAIN_PLACE, make: ['scripts/main-island/north-jetty.ts'], mutation: 'north-jetty', pieces: async () => new Set() },
   'willow-shores': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/ways-out.ts'], mutation: 'willow-shores', pieces: async () => new Set() },
   'willow-ramps': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/main-island/ramps.ts', '--island', 'willow'], mutation: 'willow-ramps', pieces: async () => new Set() },
   ramps: { place: MAIN_PLACE, make: ['scripts/main-island/ramps.ts', '--island', 'main'], mutation: 'ramps', pieces: async () => new Set() },
   'quarry-wall': { place: MAIN_PLACE, make: ['scripts/main-island/quarry-wall.ts'], mutation: 'quarry-wall', pieces: async () => new Set() },
   'moor-wall': { place: MAIN_PLACE, make: ['scripts/main-island/moor-wall.ts'], mutation: 'moor-wall', pieces: async () => new Set() },
+  'red-wall': { place: MAIN_PLACE, make: ['scripts/main-island/red-wall.ts'], mutation: 'red-wall', pieces: async () => new Set() },
+  woods: { place: MAIN_PLACE, make: ['scripts/main-island/woods.ts'], mutation: 'woods', pieces: async () => new Set() },
+  tower: { place: MAIN_PLACE, make: ['scripts/main-island/tower-hill.ts'], mutation: 'tower', pieces: async () => new Set(HILL_PIECES) },
   marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
   plants: { place: MAIN_PLACE, make: ['scripts/main-island/plants.ts'], mutation: 'plants', pieces: async () => new Set() },
   hides: { place: MAIN_PLACE, make: ['scripts/main-island/hides.ts'], mutation: 'hides', pieces: async () => new Set() },
   regions: { place: MAIN_PLACE, make: ['scripts/map-regions/apply.ts'], mutation: 'regions', pieces: async () => new Set() },
   'cinder-gate': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'gate,shore'], mutation: 'cinder-gate', pieces: async () => new Set([foundersGate(), ashShore()].flatMap(({ things }) => things.map(({ art }) => `prop_cinder_${art}`))) },
+  'cinder-ways': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'harbour,path'], mutation: 'cinder-ways', pieces: async () => new Set(Object.keys(HARBOUR_SET).map(art => `prop_cinder_harbour_${art}`)) },
+  'cinder-dock': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'harbour'], mutation: 'cinder-dock', pieces: async () => new Set(Object.keys(HARBOUR_SET).map(art => `prop_cinder_harbour_${art}`)) },
+  'cinder-path': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'path'], mutation: 'cinder-path', pieces: async () => new Set() },
   'cinder-woods': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'forest'], mutation: 'cinder-woods', pieces: async () => new Set() },
+  'cinder-shores': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'shores'], mutation: 'cinder-shores', pieces: async () => new Set(SHORE_PIECES) },
+  'cinder-stacks': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'stacks'], mutation: 'cinder-stacks', pieces: async () => new Set(STACK_PIECES) },
+  'release-map': { place: LANES[0].place, also: LANES.slice(1).map(({ place }) => place), make: ['scripts/release-map/make.ts'], mutation: 'release-map',
+    pieces: async () => new Set((await Promise.all(RELEASE_STEPS.map(step => CHANGES[step].pieces()))).flatMap(pieces => [...pieces])) },
 };
 
 const isChange = (word: string): word is Change => Object.hasOwn(CHANGES, word);
@@ -177,13 +206,13 @@ export function thingsKey(tables: RowTables, { minX, minY, maxX, maxY }: Place =
  * itself, the world allows every step out of a wall; on a whole island of animals one of them always stands at some edge. Water birds are at home on
  * water, the only solid ground that ever comes where they sit. Boats are too: `boatsUnderMapChange` asks what they need. */
 export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: ReadonlySet<string> = solid): string[] {
-  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !WATER_BIRDS.has(String(row.kind)) && !isBoat(row))
+  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !NEEDS_NO_GROUND.has(String(row.kind)) && !isBoat(row))
     .map(row => ({ animal: isWildAnimal(row), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
 }
 class NeedsDecision extends Error {}
 
 export async function main(argv: readonly string[]): Promise<void> {
-  const options = parseOptions(argv), { directory, mode } = options, target = { host: options.host, database: options.database }, undo = mode === 'undo', { place, make: maker, mutation, pieces } = CHANGES[options.change];
+  const options = parseOptions(argv), { directory, mode } = options, target = { host: options.host, database: options.database }, undo = mode === 'undo', { place, also = [], make: maker, mutation, pieces } = CHANGES[options.change], places = [place, ...also];
   const at = (...name: string[]) => join(directory, ...name), work = undo ? at('undo') : directory;
   const readJson = async <T>(path: string) => JSON.parse(await readFile(path, 'utf8')) as T;
   const save = (path: string, value: unknown) => writeFile(path, typeof value === 'string' ? value : JSON.stringify(value, (_, v: unknown) => typeof v === 'bigint' ? v.toString() : v), { mode: 0o600 });
@@ -212,11 +241,15 @@ export async function main(argv: readonly string[]): Promise<void> {
     await save(at('rows.json'), { capturedAt: new Date().toISOString(), tables }); return { tables, refused }; };
   /** What the new map does to rows of a file. */
   const fates = async (file: string): Promise<RowReport[]> => {
-    const { arrival } = place, report = file.replace(/\.json$/u, '-report.json');
-    const { code, out } = await run('scripts/map-change-rows.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--start', `${arrival.tileX},${arrival.tileY}`, '--box', [place.minX, place.minY, place.maxX, place.maxY].join(), '--out', report);
-    if (code !== 0 && code !== 2) throw new Error(`the check of the players' things could not run: ${out.trim().slice(-400)}`);
+    const report = (nth: number) => file.replace(/\.json$/u, nth === 0 ? '-report.json' : `-report-${nth}.json`);
+    const found = await Promise.all(places.map(async ({ minX, minY, maxX, maxY, arrival }, nth) => {
+      const { code, out } = await run('scripts/map-change-rows.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--start', `${arrival.tileX},${arrival.tileY}`, '--box', [minX, minY, maxX, maxY].join(), '--out', report(nth));
+      if (code !== 0 && code !== 2) throw new Error(`the check of the players' things could not run: ${out.trim().slice(-400)}`);
+      return readJson<MapChangeReport>(report(nth));
+    }));
+    if (found.length > 1) await save(report(0), { ...found[0], rows: found.flatMap(({ rows }) => rows) });
     const hidden = new Set((await readJson<{ generatedSuppressions: string[] }>(join(work, 'candidate-map.json'))).generatedSuppressions);
-    return (await readJson<MapChangeReport>(report)).rows.filter(row => row.fate !== 'stays' && !leftOut(row, hidden));
+    return found.flatMap(({ rows }) => rows).filter(row => row.fate !== 'stays' && !leftOut(row, hidden));
   };
   /** What it does to boats, and with a report of closed tiles, which of them lie deep. */
   const room = async (file: string, ...shut: string[]): Promise<RoomReport> => { await must('scripts/map-change-room.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--out', join(work, 'room.json'), ...shut); return readJson<RoomReport>(join(work, 'room.json')); };
@@ -251,9 +284,13 @@ export async function main(argv: readonly string[]): Promise<void> {
         const landmarks = activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(live.mapRow.documentJson, landmarks); await sleep(50); // The world wants an answer now and then.
         const back = withoutGoneTrees(base, parseMapDocumentV3(await wayBack(), landmarks), (await readJson<{ tables: RowTables }>(at('rows.json'))).tables);
         await save(join(work, 'candidate-map.json'), back); await save(join(work, 'candidate-delta.json'), createMapDocumentDelta(base, back));
-      } else say((await must(maker[0]!, directory, '--rows', at('rows.json'), ...maker.slice(1), '--walkers-later')).trim());
+      } else {
+        say((await must(maker[0]!, directory, '--rows', at('rows.json'), ...maker.slice(1), '--walkers-later')).trim());
+        say((await must('scripts/resident-ways.ts', '--before', join(work, 'live-state.json'), join(work, 'candidate-map.json'))).trim()); // Bed, work, meals: a wall in the way of a resident stops the step (BUG-205).
+      }
       await must('scripts/native-island-publication.ts', work);
-      const manifest = await readJson<{ chunks: { contentHash: string }[] }>(join(work, 'candidate-manifest.json'));
+      const manifestJson = await readFile(join(work, 'candidate-manifest.json'), 'utf8'), manifest = JSON.parse(manifestJson) as { chunks: { contentHash: string }[] };
+      say(manifestRoom(manifestJson));
       changed = [...new Set(manifest.chunks.map(head => head.contentHash))].filter(hash => !known.has(hash)); say(`${changed.length} of ${manifest.chunks.length} chunks change`);
       await save(at(undo ? 'undo-changed-chunks.json' : 'changed-chunks.json'), changed);
       if (mode === 'dry-run') return;
@@ -262,8 +299,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     };
     /** Every tile a walker could stand on that becomes solid or cut off: asked once, so the last look takes a second. */
     const closing = async () => {
-      const { minX, minY, maxX, maxY } = place, half = TILE_SIZE_FIXED / 2, tiles: object[] = [];
-      for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) tiles.push({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId: 0 });
+      const half = TILE_SIZE_FIXED / 2, tiles: object[] = [];
+      for (const { minX, minY, maxX, maxY } of places) for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) tiles.push({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId: 0 });
       await save(join(work, 'tiles.json'), { tables: { player_position: tiles } }); const shut = new Set((await fates(join(work, 'tiles.json'))).map(row => `${row.tileX},${row.tileY}`));
       const key = (tables: RowTables) => JSON.stringify(boatsIn(tables).map(row => [row.id, row.x, row.y, row.facing].map(String)).sort());
       const { boats: harmed, deep } = await room(at('rows.json'), '--shut', join(work, 'tiles-report.json')); let known = { key: key((await readJson<{ tables: RowTables }>(at('rows.json'))).tables), boats: harmed };
@@ -273,10 +310,10 @@ export async function main(argv: readonly string[]): Promise<void> {
     };
     const { refused } = await rows(); if (refused.length > 0) say(`only the owner of the database can read these, so they are not checked: ${refused.join(', ')}`);
     await make();
-    let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, checked = '', checks = 0;
+    let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, looks = 0, checked = '', checks = 0;
     const again = async () => { await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = ''; };
     for (let attempt = 1; ; attempt++) {
-      const { tables } = await rows(), key = thingsKey(tables, place);
+      const { tables } = await rows(), key = places.map(one => thingsKey(tables, one)).join('\n\n');
       if (checked !== key) {
         if (++checks > 10) throw new Error('things on the island keep changing; try again when it is quieter'); // One check for the start, one for each time somebody put something down or took it away.
         const lost = (await fates(at('rows.json'))).filter(row => !walksAway(row) && !(undo && outOfReachAgain(row))); checked = key;
@@ -289,7 +326,9 @@ export async function main(argv: readonly string[]): Promise<void> {
       const boats = (await solid.boats(tables)).map(boatLine), still = walkersOn({ player_position: tables.player_position ?? [], world_npc: (tables.world_npc ?? []).filter(row => !isWildAnimal(row)) }, solid.shut);
       // The map from before gives a boat no more than it had; it stays where it is, and nothing of it is lost.
       if (undo && boats.length > 0) say(`with the old ground these boats are worse off: ${boats.join(', ')}`);
-      if (!undo && made <= 3 && boats.length + still.length > 0) { say(`making the map again around ${[...still, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
+      // A person on the way or a horse that grazes is gone long before a new map is made, which takes minutes and leaves a gap where they stood. Only who stays there gets one.
+      if (!undo && made <= 3 && boats.length === 0 && still.length > 0 && looks < LOOKS_BEFORE_MAKING) { looks++; say(`where something solid comes stands ${still.slice(0, 5).join(', ')}; looking again in ${WAIT_MS / 1000} s`); await sleep(WAIT_MS); attempt--; continue; }
+      if (!undo && made <= 3 && boats.length + still.length > 0) { looks = 0; say(`making the map again around ${[...still, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
       const standing = [...walkersOn(tables, solid.shut, solid.deep), ...(undo ? [] : boats)];
       if (standing.length > 0) { const why = `where something solid comes stands ${standing.slice(0, 5).join(', ')}`; if (mode === 'dry-run') { say(`would wait: ${why}`); break; } await wait(attempt, why); continue; }
       if (mode === 'dry-run') break;

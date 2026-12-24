@@ -33,7 +33,7 @@ const { colours } = wardrobe;
 const recolour = (way: string | undefined): string | undefined => way?.split('/').map(entry => { const kind = entry.split('.')[0]!; return entry === '-' ? entry : `${kind}.${pick(Object.keys(colours.ramps[kind]!))}`; }).join('/');
 const choose = (slot: WornSlot, chance: number): Partial<Record<WornSlot, WornChoice>> => {
   if (random() > chance) return {};
-  const [piece, design] = pick(Object.entries(wardrobe.pieces).filter(([, entry]) => entry.slot === slot)), way = random() < .6 ? recolour(design.way) : undefined;
+  const [piece, design] = pick(Object.entries(wardrobe.pieces).filter(([, entry]) => entry.slot === slot && !entry.people)), way = random() < .6 ? recolour(design.way) : undefined;
   return { [slot]: { piece, ...(way ? { way } : {}) } };
 };
 const tones = Object.keys(colours.skin.tones), held = (group: string): string[] => Object.entries(wardrobe.held).filter(([, design]) => wardrobe.sheets.get(design.sheet)!.groups.has(group)).map(([id]) => id);

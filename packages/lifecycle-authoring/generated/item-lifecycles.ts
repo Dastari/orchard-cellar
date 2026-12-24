@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "20dae53f687df3bcc95906af74ecbba8decbad138e14544d8f2f8747da928bc6" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "366fdf5185c4a963de141c0e9c2ca9d47c43a717921b663744c73bb18da4a9f2" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -323,6 +323,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       if (targetTile === undefined) context.block('farm_tile_required');
       else context.emit({ plantSeed: targetTile });
       context.item.consume();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bookbinders_bench",
+    id: "item:bookbinders_bench.place",
+    prompt: "PLACE BOOKBINDER'S BENCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:bookbinders_bench', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   ...defineItemOnUseHandlers({
@@ -1716,6 +1733,159 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
       }
     },
   }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_bench",
+    id: "item:garden_bench.place",
+    prompt: "PLACE STONE BENCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_bench', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_bench_side",
+    id: "item:garden_bench_side.place",
+    prompt: "PLACE STONE BENCH, FROM THE SIDE",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_bench_side', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_gate",
+    id: "item:garden_gate.place",
+    prompt: "PLACE GARDEN GATE",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_gate', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_low_wall",
+    id: "item:garden_low_wall.place",
+    prompt: "PLACE LOW GARDEN WALL",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_low_wall', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_pavilion",
+    id: "item:garden_pavilion.place",
+    prompt: "PLACE PAVILION",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_pavilion', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_rose_arch_red",
+    id: "item:garden_rose_arch_red.place",
+    prompt: "PLACE RED ROSE ARCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_rose_arch_red', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_rose_arch_white",
+    id: "item:garden_rose_arch_white.place",
+    prompt: "PLACE WHITE ROSE ARCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_rose_arch_white', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_urn",
+    id: "item:garden_urn.place",
+    prompt: "PLACE STONE URN",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_urn', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_wall",
+    id: "item:garden_wall.place",
+    prompt: "PLACE GARDEN WALL",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_wall', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
   defineItemOnUse({
     itemId: "item:garlic",
     id: "item:garlic.on_use",
@@ -2439,6 +2609,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:hedge",
+    id: "item:hedge.place",
+    prompt: "PLACE HEDGE",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:hedge', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:hoe",
     id: "item:hoe.on_use",
     prompt: "USE HOE",
@@ -3020,6 +3207,40 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           }
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:old_stone_low_wall",
+    id: "item:old_stone_low_wall.place",
+    prompt: "PLACE LOW OLD STONE WALL",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:old_stone_low_wall', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:old_stone_wall",
+    id: "item:old_stone_wall.place",
+    prompt: "PLACE TALL OLD STONE WALL",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:old_stone_wall', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   defineItemOnUse({
@@ -3920,6 +4141,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           }
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:saddlers_bench",
+    id: "item:saddlers_bench.place",
+    prompt: "PLACE SADDLER'S BENCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:saddlers_bench', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   ...defineItemOnUseHandlers({
@@ -5280,6 +5518,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:beetroot_seeds","event":"onUse","id":"item.beetroot-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:boat","event":"onUse","id":"item:boat.place","prompt":"LAUNCH BOAT","triggers":["place"]}),
   Object.freeze({"itemId":"item:bob_fast_strawberry_seeds","event":"onUse","id":"item.bob-fast-strawberry-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
+  Object.freeze({"itemId":"item:bookbinders_bench","event":"onUse","id":"item:bookbinders_bench.place","prompt":"PLACE BOOKBINDER'S BENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:bow","event":"onUse","id":"item:bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:bow_horn","event":"onUse","id":"item:bow_horn.on_use","prompt":"USE HORN BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:bow_long","event":"onUse","id":"item:bow_long.on_use","prompt":"USE LONG BOW","triggers":["useWith","aimedUse"]}),
@@ -5340,6 +5579,15 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:fruit_press","event":"onUse","id":"item:fruit_press.place","prompt":"PLACE FRUIT PRESS","triggers":["place"]}),
   Object.freeze({"itemId":"item:frying_pan","event":"onUse","id":"item:frying_pan.on_use","prompt":"USE FRYING PAN","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:furnace","event":"onUse","id":"item:furnace.place","prompt":"PLACE FURNACE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_bench","event":"onUse","id":"item:garden_bench.place","prompt":"PLACE STONE BENCH","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_bench_side","event":"onUse","id":"item:garden_bench_side.place","prompt":"PLACE STONE BENCH, FROM THE SIDE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_gate","event":"onUse","id":"item:garden_gate.place","prompt":"PLACE GARDEN GATE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_low_wall","event":"onUse","id":"item:garden_low_wall.place","prompt":"PLACE LOW GARDEN WALL","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_pavilion","event":"onUse","id":"item:garden_pavilion.place","prompt":"PLACE PAVILION","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_rose_arch_red","event":"onUse","id":"item:garden_rose_arch_red.place","prompt":"PLACE RED ROSE ARCH","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_rose_arch_white","event":"onUse","id":"item:garden_rose_arch_white.place","prompt":"PLACE WHITE ROSE ARCH","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_urn","event":"onUse","id":"item:garden_urn.place","prompt":"PLACE STONE URN","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_wall","event":"onUse","id":"item:garden_wall.place","prompt":"PLACE GARDEN WALL","triggers":["place"]}),
   Object.freeze({"itemId":"item:garlic","event":"onUse","id":"item:garlic.on_use","prompt":"EAT GARLIC","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:garlic_seeds","event":"onUse","id":"item.garlic-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:gold_axe","event":"onUse","id":"item:gold_axe.world_tool","prompt":"USE GOLD AXE","triggers":["secondary","useWith"]}),
@@ -5367,6 +5615,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:hearth_rare_sword","event":"onUse","id":"item:hearth_rare_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hearth_uncommon_bow","event":"onUse","id":"item:hearth_uncommon_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:hearth_uncommon_sword","event":"onUse","id":"item:hearth_uncommon_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:hedge","event":"onUse","id":"item:hedge.place","prompt":"PLACE HEDGE","triggers":["place"]}),
   Object.freeze({"itemId":"item:hoe","event":"onUse","id":"item:hoe.on_use","prompt":"USE HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:hoe_claw","event":"onUse","id":"item:hoe_claw.on_use","prompt":"USE CLAW HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:hoe_swan","event":"onUse","id":"item:hoe_swan.on_use","prompt":"USE SWAN HOE","triggers":["secondary","useWith","place"]}),
@@ -5392,6 +5641,8 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:marlow_book","event":"onUse","id":"item:marlow_book.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:moonwort_seeds","event":"onUse","id":"item.moonwort-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:morning_star","event":"onUse","id":"item:morning_star.on_use","prompt":"USE MORNING STAR","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:old_stone_low_wall","event":"onUse","id":"item:old_stone_low_wall.place","prompt":"PLACE LOW OLD STONE WALL","triggers":["place"]}),
+  Object.freeze({"itemId":"item:old_stone_wall","event":"onUse","id":"item:old_stone_wall.place","prompt":"PLACE TALL OLD STONE WALL","triggers":["place"]}),
   Object.freeze({"itemId":"item:onion","event":"onUse","id":"item:onion.on_use","prompt":"EAT ONION","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:onion_seeds","event":"onUse","id":"item.onion-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:orchard_sloop","event":"onUse","id":"item:orchard_sloop.place","prompt":"LAUNCH SLOOP","triggers":["place"]}),
@@ -5442,6 +5693,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:red_pepper_seeds","event":"onUse","id":"item.red-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:rod_reel","event":"onUse","id":"item:rod_reel.on_use","prompt":"FISH","triggers":["useWith","useAt"]}),
   Object.freeze({"itemId":"item:sabre","event":"onUse","id":"item:sabre.on_use","prompt":"USE SABRE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:saddlers_bench","event":"onUse","id":"item:saddlers_bench.place","prompt":"PLACE SADDLER'S BENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:sawbench","event":"onUse","id":"item:sawbench.place","prompt":"PLACE SAWBENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:scythe","event":"onUse","id":"item:scythe.on_use","prompt":"USE SCYTHE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:shed","event":"onUse","id":"item:shed.place","prompt":"PLACE ESTATE SHED","triggers":["place"]}),

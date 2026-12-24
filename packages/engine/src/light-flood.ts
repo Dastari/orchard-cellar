@@ -510,6 +510,7 @@ export class QuantizedLightFlood {
       const rowIndex = y * width;
       const southDy = southSourceY - y;
       const absSouthDy = Math.abs(southDy);
+      const southNearRow = absSouthDy <= 0.5;
       const southInBand = absSouthDy >= 0.25;
       const southConeLimit = 2.5 * absSouthDy;
       for (let x = rowMinX; x <= rowMaxX; x += 1) {
@@ -548,7 +549,17 @@ export class QuantizedLightFlood {
         if (blue > pixels[offset + 2]!) pixels[offset + 2] = blue;
         if (hasSouthFace) {
           const southDx = southSourceX - x;
-          if (southInBand && Math.abs(southDx) <= southConeLimit) {
+          if (southNearRow && Math.abs(southDx) <= 0.5) {
+            if (southFacePixels !== null) {
+              const luma = bandLuma[band]!;
+              if (luma > southFacePixels[index]!) southFacePixels[index] = luma;
+            }
+            if (southFaceRgbPixels !== null) {
+              if (red > southFaceRgbPixels[offset]!) southFaceRgbPixels[offset] = red;
+              if (green > southFaceRgbPixels[offset + 1]!) southFaceRgbPixels[offset + 1] = green;
+              if (blue > southFaceRgbPixels[offset + 2]!) southFaceRgbPixels[offset + 2] = blue;
+            }
+          } else if (southInBand && Math.abs(southDx) <= southConeLimit) {
             if (southDy >= 0) {
               if (southFacePixels !== null) {
                 const luma = bandLuma[band]!;
@@ -844,10 +855,13 @@ export class QuantizedLightFlood {
       const dx = this.southFaceSourceX - x;
       const dy = this.southFaceSourceY - y;
       // Inside this cone |dy| / distance >= 1 / sqrt(1 + 2.5²) > 0.35,
-      // so the gate is saturated. Preserve the near-source exception and
-      // original rounding throughout the transition.
+      // so the gate is saturated. Preserve full self-lighting across the
+      // emitter's own half-texel bilinear footprint, and original rounding
+      // throughout the transition.
       let gate = 1;
-      if (Math.abs(dy) >= 0.25 && Math.abs(dx) <= 2.5 * Math.abs(dy)) {
+      if (Math.abs(dx) <= 0.5 && Math.abs(dy) <= 0.5) {
+        gate = 1;
+      } else if (Math.abs(dy) >= 0.25 && Math.abs(dx) <= 2.5 * Math.abs(dy)) {
         if (dy < 0) return;
       } else {
         const distance = Math.hypot(dx, dy);

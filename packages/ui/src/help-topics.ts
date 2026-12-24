@@ -133,6 +133,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Build a Sawbench at a workbench: three planks in the top row, wood, a plank and wood below, and three stones at the bottom.',
     'Press E at it to saw two wood into a beam, or two stones into a cut stone. The goods come straight from your bag.',
   ], illustrations: [{ itemKind: 'sawbench', caption: 'Sawbench: beams and cut stone for other stations.' }] },
+  { title: 'Bookbinder\u2019s Bench', entries: [
+    'Build a Bookbinder\u2019s Bench at a workbench: a beam, an iron bar and string in the top row, three planks below, and wood in the two lower corners.',
+    'Press E at it to make two sheets of paper from three fiber, or three glue from three bones and a piece of coal. Coal with glue or pond slime makes ink; a shovel in shallow fresh water brings up pond slime beside clay.',
+  ], illustrations: [{ itemKind: 'bookbinders_bench', caption: 'Bookbinder\u2019s Bench: paper, glue and ink.' }] },
   { title: 'Herbs for spells', entries: [
     'Three herbs give their force to spells. They grow wild on the island, and farmers sell the seeds. One seed gives four herbs.',
     'Fireleaf grows by day and night. Wild Fireleaf stands in the calm places of Cinderwake.',
@@ -151,6 +155,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
     'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
   ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
+  { title: 'Saddler\u2019s Bench and Spell Pouch', entries: [
+    'Build a Saddler\u2019s Bench at a workbench: a stick, a plank and a stick in the top row, three planks below, and a stone at the bottom.',
+    'Press E at it to sew a Spell Pouch from two leather and a string.',
+    'Open a Spell Pouch in your inventory to show its twelve slots beside your bag. It holds only made spell ingredients, up to 99 in each slot; raw herbs stay in your bag.',
+    'When you cast a spell, it opens an ingredient from a carried Spell Pouch first, then from your bag. The count on the spell bar includes what lies in your pouches.',
+  ], illustrations: [{ itemKind: 'saddlers_bench', caption: 'Saddler\u2019s Bench: sews leather goods.' }, { itemKind: 'spell_pouch', caption: 'Spell Pouch: holds made spell ingredients.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',
@@ -190,13 +200,16 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], illustrations: [{ itemKind: 'barrel', caption: 'Preserving barrel: load a supported batch, start it, then collect the result.' }] },
   { title: 'Building and homesteads', entries: [
     'Buy a homestead deed from {first:npc:marlow}. Each farmer can claim one; deeds cannot be dropped or sold.',
-    'On the overworld, select the homestead deed, aim at a clear grass site and press F. A white footprint is valid; red means the site is blocked.',
-    'The deed is used only when founding succeeds. Enter through your homestead marker and use its exit to return.',
+    'On the island, select the homestead deed and aim at the land you want. The deed shows its outline and says what the land gives, or why no farm can lie there. Press F to found it.',
+    'The deed is used only when founding succeeds. Your farm is that piece of land, with its cliffs, water and trees. Everybody can still walk over it on the island.',
+    'Stand on the land of a farm and press E to enter it. Walk out over any side of the farm to be back where you came from. A farm with a fence and a gate is entered at its tent and left through the gate.',
+    'Press F at the door of the house on your farm to open the farm to visitors, or to close it.',
+    'A cliff on your farm needs a stair. Choose the Wooden Stair or the Stone Stair where you choose fences, and point at the foot of the cliff. Taking a stair down gives all material back.',
     'Select a placeable from your pack, aim at a valid highlighted tile and press F. Buildings and stations need room and suitable ground.',
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',
     'A clock tells time, date and season to everyone in its room: the Wall Clock, the Grandfather Clock and the clocks in the houses of Willowharbour. A worn Watch does so everywhere.',
-    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrow points where the wind will blow. The rain days change every year. Ada in Willowharbour sells the plan.',
+    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrow points where the wind will blow. The rain days change every year. {first:npc:willow_furnisher} in Willowharbour sells the plan.',
     'With a clock in your room or a Watch on your hand you also see how long a machine still takes. Without one its words and its bar tell how far the work is.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
@@ -311,7 +324,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Turn it with the movement keys, or hold the mouse button where you want to look. Press E to lower it.',
     'Everything near you is dark while you look. On land a step or a hit lowers the glass; aboard you cannot steer until you lower it.',
     'With a Field Map in your pack, the land you see through the glass is drawn on it.',
-    'Iona, the archivist in Willowharbour, sells the plan. A jeweller makes the Spyglass at an anvil.',
+    '{first:npc:willow_archivist}, the archivist in Willowharbour, sells the plan. A jeweller makes the Spyglass at an anvil.',
   ] },
   { title: 'Railway', entries: [
     'Open Railway on your plot or in your mine. Choose Track and lay a line.',

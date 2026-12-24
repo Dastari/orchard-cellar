@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, HEARTH_FURNITURE_SHAPES, runtimeRecipeDefinition, runtimeRecipeMatchesGrid,
   runtimeMatchingRecipeId, runtimeConsumeCraftingRecipe, runtimeRecipeIdsUnlockedByBook,
+  runtimeRecipeBookSource, recipeKnowledgeRequirementText,
   fillCraftingRecipeFromInventory, itemContainerContentResolver, delveCompletionRecipe, type ContainerSnapshot } from '../index.js';
 const registry = bootstrapContentRegistry();
 describe('furniture acquisition', () => {
@@ -55,7 +56,7 @@ describe('furniture acquisition', () => {
       { ...recipe, kind: 'shapeless', inputs: { wood: 10 } });
     expect(unchanged).toMatchObject({ ok: true, movedQuantity: 0, containers: incompatible });
   });
-  it.each([['tower', 72], ['old_house', 59]] as const)('teaches the pieces of the set %s from books of plans, and nobody can sell them on at a gain', (set, count) => {
+  it.each([['tower', 75], ['old_house', 100]] as const)('teaches the pieces of the set %s from books of plans, and nobody can sell them on at a gain', (set, count) => {
     const pieces = Object.keys(HEARTH_FURNITURE_SHAPES).filter(id => id.startsWith(`furniture_${set}_`));
     expect(pieces).toHaveLength(count);
     const books = registry.shops.get('shop:willow_furnisher')!.offers.map(offer => (offer.item as string).slice(5)).filter(id => id.startsWith(`furniture_${set}_`) || id.startsWith(`${set}_`));
@@ -65,6 +66,8 @@ describe('furniture acquisition', () => {
       const item = registry.items.get(`item:${id}`)!, recipe = registry.recipes.get(`recipe:${id}`)!;
       expect(recipe.output).toEqual({ item: item.id, count: 1 });
       expect(recipe.stationRequirement, id).toEqual({ objectTag: 'station.workbench' });
+      // Laying the parts out by hand is not enough: every set with books of plans requires reading them first.
+      expect(runtimeRecipeDefinition(registry, id)?.requiresKnowledge, id).toBe(true);
       const cells = recipe.recipeKind === 'shaped' ? recipe.pattern.flat() : recipe.inputs.flatMap(input => Array(input.count).fill(input.item) as string[]);
       expect(item.economy.sell, id).toBeLessThan(cells.reduce((sum, cell) => sum + (cell === null ? 0 : registry.items.get(cell as `item:${string}`)!.economy.sell), 0));
     }
@@ -79,6 +82,7 @@ describe('furniture acquisition', () => {
       const recipe = registry.recipes.get(`recipe:${id}`)!;
       expect(offers.filter(list => list.includes(item.id) && list.includes(plan.id)), id).toHaveLength(1);
       expect(recipe.output).toEqual({ item: item.id, count: 1 });
+      expect(runtimeRecipeDefinition(registry, id)?.requiresKnowledge, id).toBe(true);
       expect(runtimeRecipeIdsUnlockedByBook(registry, `${id}_plan`)).toEqual([id]);
       expect(plan.onUse[0]!.effects).toContainEqual({ consumeSelected: 1 });
       expect(plan.economy.sell).toBe(0);
@@ -95,13 +99,14 @@ describe('furniture acquisition', () => {
     expect(offers).toContain('item:weather_glass_plan');
     expect(offers).not.toContain('item:weather_glass');
     expect(runtimeRecipeIdsUnlockedByBook(registry, 'weather_glass_plan')).toEqual(['weather_glass']);
+    expect(runtimeRecipeDefinition(registry, 'weather_glass')?.requiresKnowledge).toBe(true);
     const recipe = registry.recipes.get('recipe:weather_glass')!, item = registry.items.get('item:weather_glass')!;
     const goods = recipe.recipeKind === 'shaped' ? recipe.pattern.flat().reduce((sum, cell) => sum + (cell === null ? 0 : registry.items.get(cell)!.economy.sell), 0) : 0;
     expect(item.economy.sell).toBeLessThan(goods);
   });
   it('reserves the one earned keepsake for Delve recipe knowledge rather than a shop or plan', () => {
     const id = 'delver_memorial_planter';
-    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(234);
+    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(278);
     expect(HEARTH_FURNITURE_SHAPES[id]).toBeDefined();
     const reward = delveCompletionRecipe(registry)!;
     expect(reward.id).toBe(`recipe:${id}`);
@@ -139,5 +144,69 @@ describe('furniture acquisition', () => {
     const retired = { ...registry, recipes: new Map([...registry.recipes, [definition.id, { ...definition, retired: true }]]) };
     expect(runtimeRecipeDefinition(retired, id)).toBeNull();
     expect(runtimeRecipeMatchesGrid(retired, grid, id)).toBe(false);
+  });
+
+  it('requires every closed recipe (outside non-book earned milestones) to have a book that somebody sells', () => {
+    // Non-book progression rewards that are earned directly rather than taught by a purchased book:
+    // the Delve keepsake, Village Order legendary gear milestones, and village meal unlocks.
+    const earnedWithoutBook = new Set<string>([
+      'recipe:delver_memorial_planter',
+      'recipe:cellar_supper',
+      'recipe:pantry_lunch',
+      ...['body', 'bow', 'feet', 'hands', 'head', 'legs', 'shield', 'sword'].map((slot) => `recipe:hearth_legendary_${slot}`),
+    ]);
+
+    const soldByShopkeeper = new Map<string, string[]>();
+    for (const shop of registry.shops.values()) {
+      if (shop.retired === true) continue;
+      const sellers = [...registry.npcs.values()]
+        .filter((npc) => npc.retired !== true && npc.shop === shop.id)
+        .map((npc) => npc.displayName);
+      if (sellers.length === 0) continue;
+      for (const offer of shop.offers) {
+        const list = soldByShopkeeper.get(offer.item) ?? [];
+        for (const seller of sellers) if (!list.includes(seller)) list.push(seller);
+        soldByShopkeeper.set(offer.item, list);
+      }
+    }
+
+    const closed = [...registry.recipes.values()].filter((recipe) => recipe.retired !== true && recipe.requiresKnowledge === true);
+    expect(closed.length).toBeGreaterThanOrEqual(277);
+
+    for (const recipe of closed) {
+      if (earnedWithoutBook.has(recipe.id)) {
+        expect(recipe.unlockHint, recipe.id).toBeUndefined();
+        continue;
+      }
+      const bookId = recipe.unlockHint?.book;
+      expect(bookId, `${recipe.id} must declare unlockHint.book`).toBeDefined();
+      const book = registry.items.get(bookId!);
+      expect(book && book.retired !== true, `${recipe.id} book ${bookId} must be live`).toBe(true);
+      const shortId = recipe.id.slice('recipe:'.length);
+      expect(runtimeRecipeIdsUnlockedByBook(registry, bookId!.slice('item:'.length)), `${bookId} must teach ${recipe.id}`)
+        .toContain(shortId);
+      const sellers = soldByShopkeeper.get(bookId!) ?? [];
+      expect(sellers.length, `${recipe.id} book ${bookId} must be sold by a live shopkeeper`).toBeGreaterThan(0);
+
+      const source = runtimeRecipeBookSource(registry, shortId);
+      expect(source, recipe.id).not.toBeNull();
+      expect(source!.bookName, recipe.id).toBe(book!.displayName);
+      expect(source!.sellers.length, recipe.id).toBeGreaterThan(0);
+      const requirement = recipeKnowledgeRequirementText(registry, shortId);
+      expect(requirement, recipe.id).toContain(book!.displayName);
+      expect(requirement, recipe.id).toContain(source!.sellers[0]!);
+    }
+
+    // Spot-check representative sets and sellers.
+    expect(recipeKnowledgeRequirementText(registry, 'furniture_tower_arch_desk'))
+      .toBe('Read Plans: The Tower Study (sold by Ada)');
+    expect(recipeKnowledgeRequirementText(registry, 'furniture_rustic_apple_barrel'))
+      .toBe('Read Barrel of Apples Plan (sold by Tavi)');
+    expect(recipeKnowledgeRequirementText(registry, 'furniture_townhouse_piano'))
+      .toBe('Read Upright Piano Plan (sold by Ada)');
+    expect(recipeKnowledgeRequirementText(registry, 'weather_glass'))
+      .toBe('Read Weather Glass Plan (sold by Ada)');
+    expect(recipeKnowledgeRequirementText(registry, 'delver_memorial_planter'))
+      .toBe('Learn this recipe first');
   });
 });

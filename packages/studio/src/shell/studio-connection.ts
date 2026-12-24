@@ -34,7 +34,7 @@ import {
 } from './studio-connection-refresh.js';
 import { publishLiveMapWithChunks, type LiveMapPublicationProgress } from '../world-chunks/publication.js';
 import { mapRefusalWords } from '../world-chunks/refusal-words.js';
-import { studioChunkBlobReader, studioChunkPublicationPort } from '../world-chunks/studio-port.js';
+import { studioChunkBlobReader, studioChunkPublicationPort, studioTerrainPictureReader } from '../world-chunks/studio-port.js';
 import { chunkPublicationCarriesMap, loadChunkMapHead, type ChunkMapHead, type ChunkMapLoadProgress } from '../world-chunks/map-head.js';
 import {
   StudioMapRegionHandover,
@@ -152,10 +152,11 @@ export interface StudioMapHead {
   readonly revision: number;
   readonly contentHash: string;
   readonly documentJson: string;
-  /** Layers that players see as finished pictures; missing means none. */
+  /** Squares that players see as finished pictures; missing means none. */
   readonly painted?: ChunkMapHead['painted'];
   /** Plants that the island grows by itself. */
   readonly plants?: ChunkMapHead['plants'];
+  readonly forest?: ChunkMapHead['forest'];
 }
 
 export interface StudioPreviousMap {
@@ -178,6 +179,8 @@ export interface StudioLiveAdapter {
   spaceRegistry?(): Promise<readonly import('@orchard/sim').SpaceRegistryEntry[]>;
   /** Asks the world once what stands on the main map, from every table: the world refuses a map that harms any of it. */
   thingsOnTheIsland?(): Promise<MapChangeRowTables>;
+  /** The bytes of a picture of the live map, such as a painted forest. */
+  terrainPicture?(hash: string): Promise<Uint8Array>;
   /** The maps that were live before, newest first. */
   previousMaps?(limit: number): Promise<StudioPreviousMaps>;
   /** One of them, as the document it was. */
@@ -676,6 +679,8 @@ export class StudioConnection implements StudioLiveAdapter {
 
   /** Everything on the island that somebody would miss, from every table of the world, without a word about whose it is. */
   async thingsOnTheIsland(): Promise<MapChangeRowTables> { return JSON.parse(await this.#live().procedures.thingsOnTheIsland({})) as MapChangeRowTables; }
+
+  async terrainPicture(hash: string): Promise<Uint8Array> { return studioTerrainPictureReader(this.#live())(hash); }
 
   #live(): DbConnection {
     if (this.#connection === null || !this.#connected) throw new Error('not_connected');

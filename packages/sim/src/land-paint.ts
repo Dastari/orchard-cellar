@@ -1,6 +1,7 @@
 import type { MapBiomeId } from './biomes.js';
 import { cellPartIsPainted, type CellPart, type CellPartSlot } from './map-cell-parts.js';
 import type { MapFeatureKind, MapSurfaceKind } from './map-document.js';
+import { MADE_WAY_LAND, madeWayOf } from './made-ways.js';
 import type { MapPoint } from './map-editing.js';
 import { pavingFamilyOf } from './paving-ground.js';
 
@@ -33,7 +34,7 @@ export const LAND_BELT_REACH = LAND_BELT_WIDEST / 2;
 
 interface Cell { readonly biome: MapBiomeId; readonly surface: MapSurfaceKind; readonly feature: MapFeatureKind; readonly elevation: number; readonly parts: readonly CellPart[] | undefined }
 
-const DESERT: ReadonlySet<string> = new Set(['desert', 'desert_shore', 'desert_ridge', 'oasis', 'oasis_water']), VOLCANIC: ReadonlySet<string> = new Set(['volcanic_ash', 'lava']);
+const DESERT: ReadonlySet<string> = new Set(['desert', 'desert_shore', 'desert_ridge', 'oasis', 'oasis_water']), VOLCANIC: ReadonlySet<string> = new Set(['volcanic_ash', 'lava', 'black_beach']);
 const family = (parts: readonly CellPart[] | undefined, slot: CellPartSlot): string | undefined => parts?.find(part => part.slot === slot)?.family;
 /** The land a tile belongs to: as painted, or as its biome says on a map that nobody has painted with lands. */
 export const landOfCell = ({ biome, parts }: Pick<Cell, 'biome' | 'parts'>): string => family(parts, 'land') ?? (DESERT.has(biome) ? 'desert' : VOLCANIC.has(biome) ? 'volcanic' : 'green');
@@ -76,7 +77,7 @@ export function applyLandPaint<T extends Cell>(cell: T, { land, biome, surface, 
     const style = usual[land]?.paths ?? land, paving = pavingFamilyOf(cell.parts), kind = paving === null ? undefined : PATH_OF_PAVING[paving.id];
     const lay = (from: CellPartSlot, like: string) => { next.delete(from); set(`path:${wanted.path === 'own' ? like : wanted.path!}`, style); };
     if (kind !== undefined) lay('surface', kind);
-    else for (const { slot } of cell.parts ?? []) if (isPath(slot) && (slot !== 'path:boards' || wanted.path === 'own' || !water)) lay(slot, slot.slice('path:'.length));
+    else for (const { slot } of cell.parts ?? []) if (isPath(slot) && (slot !== 'path:boards' || wanted.path === 'own' || !water)) lay(slot, style === MADE_WAY_LAND ? slot.slice('path:'.length) : madeWayOf([{ slot }])?.like ?? slot.slice('path:'.length));
   }
 
   // Paved tiles stay paved and banks stay banks: only their look changes. Boards and the like keep the ground they lie on.

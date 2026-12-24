@@ -237,7 +237,7 @@
     "kind": "balance",
     "schemaVersion": 1,
     "group": "economy.shops",
-    "description": "The dish Mara asks for today, for the guests of the inn.",
+    "description": "The dish {first:npc:willow_innkeeper} asks for today, for the guests of the inn.",
     "profile": "shop_wish",
     "fields": {
       "npc": "npc:willow_innkeeper",
@@ -278,7 +278,7 @@
     "kind": "balance",
     "schemaVersion": 1,
     "group": "economy.shops",
-    "description": "The bottles Mara buys for the inn each day.",
+    "description": "The bottles {first:npc:willow_innkeeper} buys for the inn each day.",
     "profile": "shop_wish",
     "fields": {
       "npc": "npc:willow_innkeeper",
@@ -314,7 +314,7 @@
     "kind": "balance",
     "schemaVersion": 1,
     "group": "economy.shops",
-    "description": "The dish Nell would rather not cook herself today.",
+    "description": "The dish {first:npc:willow_cook} would rather not cook herself today.",
     "profile": "shop_wish",
     "fields": {
       "npc": "npc:willow_cook",
@@ -355,7 +355,7 @@
     "kind": "balance",
     "schemaVersion": 1,
     "group": "economy.shops",
-    "description": "The wine Tavi buys this week for a ship from another land.",
+    "description": "The wine {first:npc:willow_storekeeper} buys this week for a ship from another land.",
     "profile": "shop_wish",
     "fields": {
       "npc": "npc:willow_storekeeper",
@@ -405,6 +405,24 @@
       "limit": 6,
       "percent": 110
     }
+  },
+  {
+    "id": "balance:trade_bench_batch_maximum",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 99,
+    "unit": "count",
+    "description": "Most pieces one request at a trade bench may make at once."
+  },
+  {
+    "id": "balance:trade_first_piece_factor",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 5,
+    "unit": "count",
+    "description": "How many times the first crafted piece of a kind counts for Journeyman experience. Set to 1 to turn off the first-piece bonus."
   },
   {
     "id": "balance:workshop_away_hours",

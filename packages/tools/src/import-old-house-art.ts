@@ -30,6 +30,8 @@ const [folder, ...only] = process.argv.slice(2);
 if (folder === undefined) throw new Error('usage: import-old-house-art.ts <art/hd folder> [name...]');
 const { OPENINGS, FURNITURE = {} } = await import(pathToFileURL(join(resolve(folder), 'families/guilds/oldhousegame.mjs')).href) as Record<'OPENINGS' | 'FURNITURE', Readonly<Record<string, () => Drawn>>>;
 const FIRE = ['#e0781e', '#f6a42c', '#ffcc4e', '#ffea9a', '#fff8d8'], SHADOW = 0x64;
+/** Food in the colours of a flame. It does not burn, so it does not glow in the dark. */
+const COLD = new Set(['apple_trays', 'chopping_table', 'pantry_shelf']);
 
 /** Everything of a piece in one picture: the shadow on the floor under it, and what hangs over people on top. */
 function whole({ im, over, shadow }: Piece): Picture {
@@ -63,7 +65,7 @@ for (const [name, draw] of Object.entries({ ...OPENINGS, ...FURNITURE })) {
   const frames = pictures.map(([animation, list]) => [animation, list.map(cut)] as const), row = frames.flatMap(([, list]) => list), cells = frames.map(([animation, list]) => [animation, list.map(cellOf)] as const);
   const { named, sourcePalette } = namedColours(cells.flatMap(([, list]) => list), characters), strip = new Uint8Array(row.length * size[0] * size[1] * 16);
   row.forEach(({ width, height, data }, index) => { for (let y = 0; y < height; y++) strip.set(data.subarray(y * width * 4, (y + 1) * width * 4), (y * width * row.length + index * width) * 4); });
-  const asset = `prop_old_house_${name}`, file = `${asset}.hd2.png`, glowing = Object.values(sourcePalette).filter(colour => FIRE.includes(colour));
+  const asset = `prop_old_house_${name}`, file = `${asset}.hd2.png`, glowing = COLD.has(name) ? [] : Object.values(sourcePalette).filter(colour => FIRE.includes(colour));
   await writeFile(join(detail, file), encodePng(size[0] * 2 * row.length, size[1] * 2, strip));
   await writeFile(fileURLToPath(new URL(`props/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify({
     name: asset, category: 'props', size, anchor, frames: Object.fromEntries(cells.map(([animation, list]) => [animation, list.map(cell => pixelGrid(cell, named))])),

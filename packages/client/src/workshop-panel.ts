@@ -40,13 +40,14 @@ function byLength(kind: string, machines: MachineCatalogue) {
   return ` · And ${stock(span.cost)} for ${tiles === 1 ? `each ${piece}` : `every ${tiles} ${piece}s`} of ${unit}`;
 }
 /** What to do next with a part that stands in two places, or how long it gets. */
-function spanWords(controller: Workshop, part: string, machines: MachineCatalogue, lacks: string, available: Carried | undefined): string {
+function spanWords(controller: Workshop, part: string, machines: MachineCatalogue, lacks: string, available: Carried | undefined, touch: boolean): string {
   const { ghost, halfway, span } = controller, trestle = span?.kind === 'trestle', title = name(part, machines);
   if (span?.kind === 'cliff') return ghost?.plan.drop
     ? [title, `${ghost.plan.drop} of ${span.reach} steps high`, stock(ghost.cost), available ? missing(ghost.cost, available) : ''].filter(Boolean).join(' · ')
     : [title, 'Choose the edge of a cliff, or the ground below it', lacks].filter(Boolean).join(' · ');
   if (!halfway) return [title, trestle ? 'Choose a tile beside the water' : 'Choose where the first wheel stands', lacks].filter(Boolean).join(' · ');
-  if (!ghost?.plan.end) return `${title} · ${trestle ? 'Now choose the water, or the other bank' : 'Now choose where the other wheel stands'}, up to ${span?.reach} tiles`;
+  if (!ghost?.plan.end) return `${title} · ${trestle ? 'Now choose the water, or the other bank' : 'Now choose where the other wheel stands'}, up to ${span?.reach} tiles${
+    touch && !trestle ? '. Too far? Close this menu, walk there and open it again' : ''}`;
   const { tileX, tileY, end } = ghost.plan, tiles = trestle ? ghost.tiles.length - 2 : Math.ceil(Math.hypot(end[0] - tileX, end[1] - tileY));
   return [`${tiles} of ${span?.reach} tiles`, stock(ghost.cost), ghost.error === 'materials' && available ? missing(ghost.cost, available) : ghost.reason].filter(Boolean).join(' · ');
 }
@@ -62,6 +63,8 @@ export interface WorkshopMenuFacts {
   readonly cliffs: boolean;
   /** What the button to the people of the workshop says, where there is one. */
   readonly staff?: string | undefined;
+  /** Without a mouse and keys the menu lies over the controls to walk with. */
+  readonly touch?: boolean | undefined;
   /** What went wrong. */
   readonly message?: string | undefined;
 }
@@ -71,7 +74,7 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
   const facing = label(ghost?.plan.direction ?? controller.direction), warning = ghost?.reason ?? null;
   const lacks = part && available ? missing(cost(part, machines), available) : '';
   const words = part && controller.span && (controller.halfway || !warning || ghost?.error === 'materials')
-    ? spanWords(controller, part, machines, lacks, available)
+    ? spanWords(controller, part, machines, lacks, available, facts.touch === true)
     : ghost?.pieces
     ? [ghost.pieces.length + ' belts', stock(ghost.cost), warning].filter(Boolean).join(' · ')
     : warning ?? (part

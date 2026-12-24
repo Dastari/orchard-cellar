@@ -84,7 +84,7 @@ export class GameDockMenu {
   }
   dispose(): void { this.root.dispose(); }
   private fit(): GameDockSize {
-    const { root, room, dpr } = this, unit = root.scale * root.zoom, width = Math.min(room.width, WIDTH * unit);
+    const { root, room, dpr } = this, unit = root.scale * root.zoom, width = Math.min(room.width, WIDTH * unit), place = this.scroll.scroll.y;
     this.window.setStyle({ width: uiFixed(Math.floor(width / unit)) });
     this.scroll.setStyle({ maxHeight: undefined });
     root.resize(width, room.height, dpr); root.arrange();
@@ -93,6 +93,8 @@ export class GameDockMenu {
     if (over > 0) { this.scroll.setStyle({ maxHeight: uiFixed(Math.max(TILE_HEIGHT * 1.5, this.scroll.rect.height - over)) }); root.arrange(); }
     const height = Math.min(room.height, Math.ceil(this.window.rect.height * unit));
     root.resize(width, height, dpr); root.arrange();
+    // Measured at its full height the list had nothing to scroll and went back to its top.
+    if (place > 0 && this.scroll.scroll.y !== place) { this.scroll.scroll.y = Math.min(place, this.scroll.scroll.maxY); root.arrange(); }
     return { width, height };
   }
   private show(): void {

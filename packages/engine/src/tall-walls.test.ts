@@ -121,6 +121,16 @@ describe('people, trees and sheer walls', () => {
       }
     }
   });
+  it('lays a flat picture at the foot of a stair over the steps, and under whoever climbs them, on the lowest ground too', () => {
+    for (const from of [0, 1]) {
+      const terrain = terrainOf((x, y) => x >= 4 && x < 26 && y >= 4 && y < 20 ? from + 1 : from, [12, 13].map(x => ({ contourLevel: from + 1, kind: 'slope', direction: 'up', lowerTileX: x, lowerTileY: 20, upperTileX: x, upperTileY: 19 }) as TerrainTransition));
+      const order = sortWorldDepthItems([...queued(terrain), somebody(terrain, 12, 20, 'surface', 'stair'), somebody(terrain, 12, 20), somebody(terrain, 12, 19, 'entity', 'above'), somebody(terrain, 3, 25, 'surface', 'path')]).map(({ tie }) => String(tie));
+      const flight = Math.max(...order.flatMap((tie, at) => new RegExp(`^0-terrain:${from + 1}:.*:1[23]$`, 'u').test(tie) ? [at] : []));
+      expect(flight).toBeGreaterThanOrEqual(0); expect(order.indexOf('stair'), `from ${from}`).toBeGreaterThan(flight);
+      for (const name of ['somebody', 'above']) expect(order.indexOf(name), name).toBeGreaterThan(order.indexOf('stair'));
+      if (from === 0) expect(order.indexOf('path')).toBe(0);
+    }
+  });
 });
 
 describe('somebody who climbs down', () => {
@@ -196,13 +206,14 @@ describe('painted walls of many steps', () => {
     const strips = queued(terrain).filter(({ tie }) => String(tie).startsWith('0-painted:'));
     for (let step = 0; step <= steps; step += 1) {
       const order = sortWorldDepthItems([...strips, somebody(terrain, 8, 27 - step)]), me = order.findIndex(({ tie }) => tie === 'somebody');
-      const at = (layer: string) => new Map(order.flatMap(({ tie }, place) => { const [, , kind, top, left] = String(tie).split(':'); return kind === layer ? [[`${left},${top}`, place] as const] : []; }));
+      const at = (layer: string) => order.flatMap(({ tie }, place) => { const [, , kind, top, left] = String(tie).split(':'); return kind === layer ? [{ tile: `${Number(left) - Number(left) % 16},${top}`, place }] : []; });
       const ground = at('cap'), ramp = at('stair');
-      expect(ground.size).toBe(steps); expect(ramp.size).toBe(2 * steps);
-      for (const [tile, place] of ground) expect(ramp.get(tile), `ground over the ramp at ${tile}`).toBeGreaterThan(place);
+      // Steps come in narrow parts, each with its own light.
+      expect(ground).toHaveLength(steps); expect(new Set(ramp.map(({ tile }) => tile)).size).toBe(2 * steps);
+      for (const { tile, place } of ground) expect(Math.min(...ramp.filter(part => part.tile === tile).map(part => part.place)), `ground over the ramp at ${tile}`).toBeGreaterThan(place);
       // Whoever climbs is drawn over every tile of the ramp up to their own height, or their feet would sink into it.
       const foot = 27 - 2 * step;
-      for (const [tile, place] of ramp) if (Number(tile.split(',')[1]) / 16 >= foot - 1) expect(place, `feet on step ${step}, ramp at ${tile}`).toBeLessThan(me);
+      for (const { tile, place } of ramp) if (Number(tile.split(',')[1]) / 16 >= foot - 1) expect(place, `feet on step ${step}, ramp at ${tile}`).toBeLessThan(me);
     }
   });
 });

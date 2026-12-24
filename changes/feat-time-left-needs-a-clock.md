@@ -1,1 +1,0 @@
-- How long a crop, a fruit tree or a machine still takes is now shown to whoever wears a Watch, and in a room with a clock. Without one you still see that it grows, works or is ready, the stage and the bar. On open ground, in the garden and in the cellar only the Watch counts. Soil Whisperer without a Watch tells how wet the soil is as a share.

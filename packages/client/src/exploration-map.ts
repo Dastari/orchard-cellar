@@ -87,7 +87,7 @@ export function openExplorationMap(memory: Exploration, player: Point, onClose: 
     ctx.strokeStyle = '#ae754a';
     ctx.strokeRect(x, y, sheet.width*s, sheet.height*s);
     ctx.drawImage(sheet, x, y, sheet.width*s, sheet.height*s);
-    drawChartNames(ctx, names, x, y, s);
+    drawChartNames(ctx, names, x, y, s, player);
     ctx.beginPath();
     ctx.arc(x + player.x*s, y + player.y*s, 6, 0, Math.PI*2);
     ctx.fillStyle = '#fff9ce'; ctx.fill();

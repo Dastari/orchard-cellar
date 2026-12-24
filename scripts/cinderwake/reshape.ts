@@ -6,7 +6,7 @@ import { normalizeMapDocumentV3, type MapDocumentV3, type MapObjectInstance, typ
 import { cinderwakeLavaFrame } from '../../packages/engine/src/cinderwake-terrain.js';
 import { ashFrame } from '../cinderwake-geology-art.js';
 import { shoreFrame } from '../cinderwake-shore.js';
-import { AROUND, CLIFF, GEOLOGY, inIsland, isHotAsh, isLava, key, PAVING, readCinderGround, reefTiles, tileOf, type Kind } from './ground.js';
+import { AROUND, CLIFF, GEOLOGY, inIsland, isHotAsh, isLava, isQuay, key, PAVING, readCinderGround, reefTiles, tileOf, type Kind } from './ground.js';
 import { type ArtEntry, rimFrames } from './mend.js';
 
 /** The wall under a south coast is this high. */
@@ -39,7 +39,7 @@ function kerb(x: number, y: number, paved: (x: number, y: number) => boolean): n
 export function reshape(before: MapDocumentV3, change: GroundChange, art: readonly ArtEntry[], assetRegistryRevision: string): Reshaped {
   const ground = readCinderGround(before), { laid } = ground, prefabs = new Map(before.prefabs.map(prefab => [prefab.id, prefab])), decks = change.decks ?? new Set<string>();
   const kind = (x: number, y: number) => change.tiles.get(key(x, y))?.kind ?? ground.kind(x, y), level = (x: number, y: number) => change.tiles.get(key(x, y))?.level ?? ground.level(x, y);
-  const quay = (x: number, y: number) => laid(x, y).some(({ asset }) => asset.startsWith('tile_cf_quay')), sea = (x: number, y: number) => kind(x, y) === 'sea' && !quay(x, y), land = (x: number, y: number) => kind(x, y) === 'ash' || kind(x, y) === 'lava', lava = (x: number, y: number) => kind(x, y) === 'lava';
+  const quay = (x: number, y: number) => laid(x, y).some(({ asset }) => isQuay(asset)), sea = (x: number, y: number) => kind(x, y) === 'sea' && !quay(x, y), land = (x: number, y: number) => kind(x, y) === 'ash' || kind(x, y) === 'lava', lava = (x: number, y: number) => kind(x, y) === 'lava';
   const repave = change.repave ?? (() => false), road = (x: number, y: number) => repave(x, y) ? change.paved?.has(key(x, y)) === true : laid(x, y).some(({ asset, frame }) => asset === PAVING && frame === 0);
 
   const transitions: TerrainTransition[] = [...before.transitions.filter(({ lowerTileX: x, lowerTileY: y, upperTileY }) => !change.tiles.has(key(x, y)) && !change.tiles.has(key(x, upperTileY))), ...(change.stairs ?? []).flatMap(({ level: contourLevel, left, width, upper }) => Array.from({ length: width }, (_, i) => ({ contourLevel, kind: 'slope' as const, direction: 'up' as const, lowerTileX: left + i, lowerTileY: upper + 1, upperTileX: left + i, upperTileY: upper })))];
@@ -51,7 +51,7 @@ export function reshape(before: MapDocumentV3, change: GroundChange, art: readon
     const [x, y] = tileOf(at), cell = cells[at]; if (!inIsland(x, y) || cell === undefined) throw new Error(`${at} is not on Cinderwake`);
     const same = kind(x, y) === ground.kind(x, y) && level(x, y) === ground.level(x, y), shut = open === true && cell.collision !== undefined && !lava(x, y); touched.add(at); if (same && !shut) continue;
     const next = { ...cell, elevation: level(x, y) }; if (shut) { delete next.collision; delete next.collisionReason; }
-    if (to !== undefined && to !== ground.kind(x, y)) { delete next.collision; delete next.collisionReason; Object.assign(next, to === 'sea' ? { surface: 'water', biome: 'water', elevation: 0 } : to === 'lava' ? { surface: 'stone', biome: 'lava', collision: 'force_block', collisionReason: 'lava' } : { surface: 'stone', biome: 'volcanic_ash' }); }
+    if (to !== undefined && to !== ground.kind(x, y)) { delete next.collision; delete next.collisionReason; Object.assign(next, to === 'sea' ? { surface: 'water', biome: 'water', elevation: 0 } : to === 'sand' ? { surface: 'sand', biome: 'black_beach', elevation: 0 } : to === 'lava' ? { surface: 'stone', biome: 'lava', collision: 'force_block', collisionReason: 'lava' } : { surface: 'stone', biome: 'volcanic_ash' }); }
     cells[at] = next; changed += 1;
   }
   for (const at of [...steps, ...oldSteps]) if (steps.has(at) !== oldSteps.has(at)) touched.add(at);

@@ -1,5 +1,6 @@
 import type {ObjectStateDefinition} from './content/object-definition.js';
 import {
+  hearthFurnitureShapeAt,
   hearthFurnitureShapeFromDefinition,
   type HearthFurniturePlacement,
   type HearthFurnitureShape,
@@ -61,6 +62,8 @@ export function hearthFurniturePersistentId(value: unknown): value is string {
 export interface HearthFurnitureRowReference {
   readonly kind: string;
   readonly definitionId?: string;
+  /** A placed row carries its support, which decides how a piece stands that goes on the floor and on a table. */
+  readonly stateJson?: string;
 }
 
 /** A stored definition wins over the legacy kind, including unknown definitions.
@@ -76,7 +79,8 @@ export function hearthFurnitureShapeForPlaceable(
   const registry=maybeRow===undefined?bootstrapContentRegistry():registryOrRow as ContentRegistry;
   const row=maybeRow??registryOrRow as HearthFurnitureRowReference;
   const definition=runtimeObjectDefinition(registry,row);
-  return definition===null?null:hearthFurnitureShapeFromDefinition(definition);
+  const shape=definition===null?null:hearthFurnitureShapeFromDefinition(definition);
+  return shape?.alsoOnTable===true&&row.stateJson!==undefined?hearthFurnitureShapeAt(shape,hearthFurnitureSupportId(row.stateJson)):shape;
 }
 
 function stateObject(stateJson: string): Record<string, unknown> {

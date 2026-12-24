@@ -3,6 +3,7 @@ import { questGraphFromContent, type QuestPlaces } from '../quest-engine/content
 import { QUEST_COUNTERS_ASLEEP, questBeyondToday } from '../quest-engine/playable.js';
 import type { SupportedContentDefinition } from './definitions.js';
 import { placeArea } from './place-definition.js';
+import { questAwayIssues } from './quest-away.js';
 import { questContentEffects, questContentGoals, questContentTalks, type QuestContentDefinition } from './quest-definition.js';
 import { questOwnIssues } from './quest-own.js';
 import { isQuestOwn } from './quest-shown.js';
@@ -47,7 +48,7 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
     if (npc?.kind === 'npc' && first?.mode !== 'dialogue') add('invalid_quest', `${npc.displayName} has no menu to put a talk into`, path);
   };
   const goals = questContentGoals(quest);
-  for (const { message, path } of questOwnIssues(quest)) add('invalid_quest', message, path);
+  for (const { message, path } of [...questOwnIssues(quest), ...questAwayIssues(quest, byId)]) add('invalid_quest', message, path);
   for (const { goal, path } of goals) {
     if (goal.kind === 'talk' || goal.kind === 'give') goal.npcs.forEach((npc, index) => { if (!isQuestOwn(npc)) unresolved(npc, 'npc', `${path}.npcs[${index}]`); });
     if ((goal.kind === 'location' || goal.kind === 'statistic') && 'place' in goal && goal.place !== undefined) unresolved(goal.place, 'place', `${path}.place`);
@@ -90,9 +91,13 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
   quest.stages.forEach(({ shows }, s) => {
     if (shows === undefined || typeof shows === 'string') return;
     shows.forEach((entry, index) => {
-      const path = `stages[${s}].shows[${index}]`, space = spaces.find(({ spaceId }) => spaceId === entry.spaceId);
+      const path = `stages[${s}].shows[${index}]`;
+      if (entry.kind === 'npc') { unresolved(entry.npc, 'npc', `${path}.npc`); return; }
+      const space = spaces.find(({ spaceId }) => spaceId === entry.spaceId);
       if (space === undefined) add('unresolved_reference', `space id does not resolve: ${entry.spaceId}`, `${path}.spaceId`);
-      else if (entry.tileX >= space.sizeTiles || entry.tileY >= space.sizeTiles) add('invalid_world_definition', `${entry.name} must stand inside the space`, path);
+      else if (entry.tileX >= space.sizeTiles || entry.tileY >= space.sizeTiles) add('invalid_world_definition', `${entry.kind === 'object' ? entry.object : entry.name} must stand inside the space`, path);
+      if (entry.kind === 'person' && entry.standsFor !== undefined) unresolved(entry.standsFor, 'npc', `${path}.standsFor`);
+      if (entry.kind === 'object') { unresolved(entry.object, 'object', `${path}.object`); unresolved(entry.look.object, 'object', `${path}.look.object`); }
       if (entry.kind === 'thing') { if ('item' in entry.look) unresolved(entry.look.item, 'item', `${path}.look.item`); else unresolved(entry.look.object, 'object', `${path}.look.object`); }
     });
   });

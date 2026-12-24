@@ -98,7 +98,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       children = [uiText('Container data is unavailable.'), action('Retry')]; break;
     case 'gateway': {
       if (options.gatewayLoading) return uiLoadingGateway({model:options.gatewayLoading,version:'0.2.3',layout:options.layout}).setProps({migrationSurface:options.id});
-      let model:UiGatewayModel=options.gateway??{localPreview:false,signedIn:false,profiles:[],selected:0,message:'Sign in to enter the orchard',busy:false};
+      let model:UiGatewayModel=options.gateway??{localPreview:false,signedIn:false,profiles:[],selected:0,message:'Sign in to play',busy:false};
       const gateway=uiGateway({model,layout:options.layout,
         onSelectProfile:index=>{model={...model,selected:index};gateway.updateGateway(model);invoke('select-profile',index);},
         onAction:(action,name)=>{
@@ -194,7 +194,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       const volume=(bus:UiAudioBus,value:number)=>{if(value>.001)restore[bus]=value;model={...model,audioVolumes:{...model.audioVolumes,[bus]:value}};refresh();invoke('volume',{bus,value});};
       const settings=uiSettings({model,tab:options.settingsTab,layout:options.layout,onTab:tab=>invoke('tab',tab),onVolume:volume,onMute:bus=>volume(bus,(model.audioVolumes[bus]??restore[bus])>.001?0:Math.max(.05,restore[bus])),
         onBackground:(bus,value)=>{model={...model,audioBackground:{music:model.audioBackground?.music??false,sounds:model.audioBackground?.sounds??false,[bus]:value}};refresh();invoke('background',{bus,value});},
-        onNameplates:value=>{model={...model,nameplatesVisible:value};refresh();invoke('nameplates',value);},onInterfaceSize:size=>{if(model.interfaceSize)model={...model,interfaceSize:{...model.interfaceSize,auto:size===null,now:size??2}};refresh();invoke('interface-size',size);},onLighting:value=>{model={...model,lightingModel:value};refresh();invoke('lighting',value);},onBack:()=>invoke('back')});
+        onNameplates:value=>{model={...model,nameplatesVisible:value};refresh();invoke('nameplates',value);},onSmoothLetters:value=>{model={...model,smoothLetters:value};refresh();invoke('smooth-letters',value);},onInterfaceSize:size=>{if(model.interfaceSize)model={...model,interfaceSize:{...model.interfaceSize,auto:size===null,now:size??2}};refresh();invoke('interface-size',size);},onLighting:value=>{model={...model,lightingModel:value};refresh();invoke('lighting',value);},onBack:()=>invoke('back')});
       return settings.setProps({migrationSurface:options.id});
     }
     case 'developer': {

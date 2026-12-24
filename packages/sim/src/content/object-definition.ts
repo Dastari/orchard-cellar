@@ -48,6 +48,23 @@ export interface ObjectSpriteComponent {
   readonly scale?: number;
   readonly variants?: readonly string[];
   readonly fenceJoin?: boolean;
+  readonly parts?: readonly ObjectSpritePart[];
+  readonly posts?: readonly ObjectSpritePost[];
+}
+
+/** An object of a family that joins, standing some tiles beside this one and belonging to it, such as a pier of a gate: walls
+ * and fences run up to it, it is drawn and blocks as it does by itself, and stays when the gate opens. */
+export interface ObjectSpritePost {
+  readonly object: ObjectDefinitionId;
+  readonly tilesEast: number;
+}
+
+/** A further picture of the same thing. Its foot line lies some rows further back, such as the rear columns of a pavilion:
+ * people stand before them and behind the front ones. A flat one is ground that everybody walks on. */
+export interface ObjectSpritePart {
+  readonly asset: string;
+  readonly rowsBack?: number;
+  readonly flat?: boolean;
 }
 
 export interface ObjectCollisionComponent {
@@ -70,7 +87,8 @@ export type ObjectFurnitureComponent =
   | readonly [
     baseHalfWidth: number,
     baseDepth: number,
-    surfaceOrSeat?: number | readonly [
+    /** `t`: may also be put on a table, where it takes its grid footprint and blocks nothing. */
+    surfaceOrSeat?: number | 't' | readonly [
       insetLeft: number,
       insetTop: number,
       width: number,
@@ -87,10 +105,21 @@ export interface ObjectPlacementComponent {
   readonly footprint?: readonly (readonly number[])[];
   readonly requiresRole?: string;
   readonly connectsTo?: readonly string[];
+  /** Removing this placed build always returns the whole item instead of half-material salvage after the undo grace. */
+  readonly returnsWholeOnRemoval?: boolean;
 }
 
 /** Shared with every kind embedding the stateful component contract. */
 export type ObjectStateDefinition = StateDeclaration;
+
+/** A place to sit on something that stands outside a house, facing the viewer. In pixels: `east` from the middle of the
+ * object's own tile, `down` how far below its foot line the figure is drawn, so that it sits on the wood and not on the grass. */
+export interface ObjectSeat {
+  readonly east: number;
+  readonly down: number;
+}
+/** As many as one thing can have: the place is part of the number a sitting player holds. */
+export const MAX_OBJECT_SEATS = 4;
 
 export interface ObjectLightComponent {
   /** Radiance multiplier; independent of propagation radius. Default 1000. */
@@ -228,6 +257,7 @@ export interface ObjectContentComponents extends StatefulComponentSet<ObjectOver
   readonly damageable?: ObjectDamageableComponent;
   readonly carry?: ObjectCarryComponent;
   readonly furniture?: ObjectFurnitureComponent;
+  readonly seats?: readonly ObjectSeat[];
   /** Global lighting, shadow, and occlusion participation. */
   readonly lighting?: ObjectLightingComponent;
   /** Pixel interaction target rectangle relative to the anchor. */
@@ -829,6 +859,33 @@ function states(value: unknown, path: string): Readonly<Record<string, ObjectSta
   }));
 }
 
+function spriteParts(value: unknown, path: string): readonly ObjectSpritePart[] {
+  return array(value, path).map((entry, index) => {
+    const at = `${path}[${index}]`, part = record(entry, at);
+    return {
+      asset: stableName(part.asset, `${at}.asset`),
+      ...(part.rowsBack === undefined ? {} : { rowsBack: integer(part.rowsBack, `${at}.rowsBack`, 0, 8) }),
+      ...(part.flat === undefined ? {} : { flat: booleanValue(part.flat, `${at}.flat`) }),
+    };
+  });
+}
+
+function spritePosts(value: unknown, path: string): readonly ObjectSpritePost[] {
+  return array(value, path).map((entry, index) => {
+    const at = `${path}[${index}]`, post = record(entry, at), object = stringValue(post.object, `${at}.object`);
+    if (!object.startsWith('object:')) return fail(`${at}.object`, 'expected an object definition id');
+    return { object: object as ObjectDefinitionId, tilesEast: integer(post.tilesEast, `${at}.tilesEast`, -8, 8) };
+  });
+}
+
+function seats(value: unknown, path: string): readonly ObjectSeat[] {
+  const places = array(value, path).map((entry, index) => {
+    const at = `${path}[${index}]`, seat = record(entry, at);
+    return { east: integer(seat.east, `${at}.east`, -64, 64), down: integer(seat.down, `${at}.down`, -64, 64) };
+  });
+  return places.length >= 1 && places.length <= MAX_OBJECT_SEATS ? places : fail(path, `expected 1 to ${MAX_OBJECT_SEATS} seats`);
+}
+
 function decoded(value: string | unknown): unknown {
   if (typeof value !== 'string') return value;
   try { return JSON.parse(value) as unknown; } catch (error) {
@@ -850,7 +907,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
   const supportedComponents = new Set([
     'identity', 'sprite', 'collision', 'placement', 'states', 'light',
     'container', 'processor', 'interactions', 'frame', 'farming',
-    'damageable', 'carry', 'furniture',
+    'damageable', 'carry', 'furniture', 'seats',
     'lighting', 'target', 'overrides', 'transitions', 'growth',
   ]);
   const unknownComponent = Object.keys(components).find((key) => !supportedComponents.has(key));
@@ -920,6 +977,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
       const depth = integer(furniture[1], '$.components.furniture[1]', 1, 64);
       const third = furniture[2];
       if (third === undefined) parsedFurniture = [halfWidth, depth];
+      else if (third === 't') parsedFurniture = [halfWidth, depth, 't'];
       else if (typeof third === 'number') {
         parsedFurniture = [halfWidth, depth, integer(third, '$.components.furniture[2]', -64, 64)];
       } else {
@@ -989,6 +1047,8 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
         ...(sprite.scale === undefined ? {} : { scale: finiteNumber(sprite.scale, '$.components.sprite.scale', 0.01) }),
         ...(sprite.variants === undefined ? {} : { variants: strings(sprite.variants, '$.components.sprite.variants') }),
         ...(sprite.fenceJoin === undefined ? {} : { fenceJoin: booleanValue(sprite.fenceJoin, '$.components.sprite.fenceJoin') }),
+        ...(sprite.parts === undefined ? {} : { parts: spriteParts(sprite.parts, '$.components.sprite.parts') }),
+        ...(sprite.posts === undefined ? {} : { posts: spritePosts(sprite.posts, '$.components.sprite.posts') }),
       } }),
       ...(collision === undefined ? {} : { collision: {
         footprint: footprint(collision.footprint, '$.components.collision.footprint'),
@@ -1013,9 +1073,13 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
         ...(placement.footprint === undefined ? {} : { footprint: footprint(placement.footprint, '$.components.placement.footprint') }),
         ...(placement.requiresRole === undefined ? {} : { requiresRole: stableName(placement.requiresRole, '$.components.placement.requiresRole') }),
         ...(placement.connectsTo === undefined ? {} : { connectsTo: strings(placement.connectsTo, '$.components.placement.connectsTo') }),
+        ...(placement.returnsWholeOnRemoval === undefined ? {} : {
+          returnsWholeOnRemoval: booleanValue(placement.returnsWholeOnRemoval, '$.components.placement.returnsWholeOnRemoval'),
+        }),
       } }),
       ...(components.states === undefined ? {} : { states: states(components.states, '$.components.states') }),
       ...(parsedFurniture === undefined ? {} : { furniture: parsedFurniture }),
+      ...(components.seats === undefined ? {} : { seats: seats(components.seats, '$.components.seats') }),
       ...(light === undefined || lightColor === undefined ? {} : { light: {
         ...(lightWhen === undefined ? {} : { when: {
           state: stableName(lightWhen.state, '$.components.light.when.state'),
