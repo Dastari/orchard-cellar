@@ -1,0 +1,25 @@
+import { climbPose, CLIMB_TICKS_PER_STEP, type ClimbPose } from '@orchard/sim/climb';
+import { horseJumpPose, type HorseJumpPose } from './overworld-art.js';
+import type { TerrainArray } from './terrain-array.js';
+import { terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
+import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_PIXELS } from '@orchard/sim/state';
+
+interface Way { readonly fromX: number; readonly fromY: number; readonly untilTick: bigint }
+/** `lift`: how many pixels further up than on level 0 somebody is drawn who hangs on a wall. */
+export interface PlayerClimb extends Pick<ClimbPose, 'level' | 'facing'> { readonly lift: number }
+export type PlayerJump = HorseJumpPose & { readonly climb?: PlayerClimb };
+
+/** Somebody in the air or on a wall. Between two heights one climbs, everything else is a leap in an arc. */
+export function playerJumpPose(terrain: TerrainArray, way: Way | undefined, to: { readonly x: number; readonly y: number }, renderTick: number): PlayerJump | null {
+  if (way === undefined) return null;
+  const level = (x: number, y: number): number => terrainElevationAtWorldFoot(terrain, x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(y / FIXED_UNITS_PER_PIXEL));
+  const from = { x: way.fromX, y: way.fromY, level: level(way.fromX, way.fromY) }, end = { x: to.x, y: to.y, level: level(to.x, to.y) };
+  if (from.level === end.level) return horseJumpPose(way.fromX, way.fromY, to.x, to.y, way.untilTick, renderTick);
+  const pose = climbPose(from, end, Number(way.untilTick), renderTick);
+  return pose === null ? null : { x: pose.x, y: pose.footY, footY: pose.footY, progress: pose.progress,
+    climb: { level: pose.level, facing: pose.facing, lift: pose.level * terrainVisualProjectionRowsPerLevel(terrain) * TILE_SIZE_PIXELS } };
+}
+
+/** Is this way so long that the keys do nothing meanwhile? A leap is over before anybody notices. */
+export const climbsStill = (way: Pick<Way, 'untilTick'> | undefined, startedTick: bigint, tick: bigint): boolean =>
+  way !== undefined && tick <= way.untilTick && way.untilTick >= startedTick + BigInt(CLIMB_TICKS_PER_STEP);

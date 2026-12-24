@@ -13,16 +13,18 @@ import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { AvatarAnimationController } from './net/netcode.js';
-import { drawOrchardSloop, drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
+import { drawOrchardSloop, drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { drawFishingLine, fishingRodTipOffset } from '@orchard/engine/fishing-line';
 import { playerLightPosition } from '@orchard/engine/lighting';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
+import { playerJumpPose } from '@orchard/engine/player-jump';
 import { terrainContactWorldYForPlayer } from '@orchard/engine/terrain-sampling';
 import { interpolateFixedPosition, presentationMoving } from './overworld-prediction.js';
 import { worldPlayerIsOffline } from './player-presence.js';
 import { withPlayerArt } from '@orchard/engine/player-figure';
 import type { CastStance } from './spell-bar.js';
+import type { createGameplayPainter } from './gameplay-painter.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 function carriedObjectStateJson(
@@ -42,16 +44,18 @@ function carriedObjectStateJson(
 }
 
 type Inputs = Pick<GameplayPainterInputs,
-  'debugEntitiesHidden' | 'snapshot' | 'remoteDisplay' | 'previousRemoteDisplay' | 'alpha' |
+  'terrain' | 'debugEntitiesHidden' | 'snapshot' | 'remoteDisplay' | 'previousRemoteDisplay' | 'alpha' |
   'wildlifeProfile' | 'renderTickClock' | 'renderedLocal' | 'projectionAt' | 'renderedPlayerAnchors' |
   'equippedLightRow' | 'selectedItem' | 'liveItemContentDefinition' | 'lightPreviewKind' | 'collectLights' |
   'lightVisible' | 'visualTickClock' | 'pointLights' | 'projectedLight' | 'visible' |
   'targetableEntities' | 'predicted' | 'liveEquippedItemFacing' | 'cursorFacing' | 'previousPredicted' |
-  'nameplates' | 'profileName' | 'enqueueWorldDepth' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
+  'nameplates' | 'profileName' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
 > & {
+  /** The painter's own, which also takes somebody who hangs on a wall. */
+  enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
   /** Drawn elsewhere now, as light: somebody who goes or comes by magic. */
   passing?: (playerId: string) => boolean;
@@ -99,14 +103,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       ? null
       : interpolateFixedPosition(previousDisplay, display, alpha);
     const jumpState = snapshot.playerJumps.get(id);
-    const jumpPresentation = jumpState === undefined ? null : horseJumpPose(
-      jumpState?.fromX,
-      jumpState?.fromY,
-      player.x,
-      player.y,
-      jumpState?.untilTick,
-      renderTickClock.renderTick,
-    );
+    const jumpPresentation = playerJumpPose(input.terrain, jumpState, player, renderTickClock.renderTick), climb = jumpPresentation?.climb;
     const xFixed = seated ? seated.anchor.x*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.x : jumpPresentation?.x
       ?? (local ? renderedLocal?.x ?? player.x : renderedRemote?.x ?? player.x);
     const yFixed = seated ? (seated.anchor.y+seated.placement.shape.seatPoseOffsetPixels!)*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.y : jumpPresentation?.y
@@ -116,7 +113,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const y = yFixed / FIXED_UNITS_PER_PIXEL;
     const footY = footYFixed / FIXED_UNITS_PER_PIXEL;
     const terrainContactY = seated?.anchor.y ?? terrainContactWorldYForPlayer(footY);
-    const playerProjection = projectionAt(x, terrainContactY);
+    const playerProjection = climb?.lift ?? projectionAt(x, terrainContactY);
     renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection });
     const inView = worldPointVisible(x, y, visible);
     const inLightView = collectLights && !offline && player.actionKind !== 'sitting' && worldPointVisible(x, y, lightVisible);
@@ -173,9 +170,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const localEquipped = local ? selectedItem(snapshot) : player.equippedKind;
     const defending = player.actionKind === 'dodge' || player.actionKind === 'block';
     const stance = offline ? null : input.castStance?.(id) ?? null;
-    const facing = stance?.facing && mount === null ? stance.facing : local && !defending
+    const facing = climb?.facing ?? (stance?.facing && mount === null ? stance.facing : local && !defending
       ? liveEquippedItemFacing(snapshot, localEquipped, authoritativeFacing, cursorFacing())
-      : authoritativeFacing;
+      : authoritativeFacing);
     const mountFacing = mount === null ? facing : mount.facing as Direction;
     const displayedDx = local
       ? (renderedLocal?.x ?? player.x) - (previousPredicted?.position.x ?? renderedLocal?.x ?? player.x)
@@ -244,7 +241,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             ? 'ranged_weapon'
             : localAction?.kind ?? display?.actionKind ?? player.actionKind;
         const defenseKind = !offline && defending ? player.actionKind : null;
-        const actionKind = defenseKind !== null ? 'none' : presentedAction;
+        // Before an edge one stands, and a climber walks up or down the wall with both hands on it.
+        const actionKind = defenseKind !== null || climb !== undefined || presentedAction === 'edge' ? 'none' : presentedAction;
         const actionStartedTick = localAction?.startedTick ?? display?.actionStartedTick ?? player.actionStartedTick;
         const heldLightEquipped = focus === null && equippedLight !== undefined
           && equippedDefinition?.equip?.slot === 'off_hand';
@@ -267,7 +265,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           : actionVisual.asset.metadata.animationMeta?.[actionVisual.toolAnimation]?.fps ?? 10;
         const locomotionAsset = carriesInFront ? art.playerRig.base.action : art.playerRig.base.standing;
         const animation = controller.update(
-          xFixed, yFixed, actionKind, actionStartedTick, renderTick,
+          xFixed, yFixed - (climb?.lift ?? 0) * FIXED_UNITS_PER_PIXEL, actionKind, actionStartedTick, renderTick,
           locomotionAsset.metadata.animations[walkAnimation]?.length ?? 6,
           locomotionAsset.metadata.animationMeta?.[walkAnimation]?.fps ?? 8,
           actionFrames,
@@ -385,7 +383,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       },
     }, terrainContactY, 'south', mount === null ? humanoidShadowContactY(footY) : footY,
       mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse'
-        ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined);
+        ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined, climb);
     }
   }
 }

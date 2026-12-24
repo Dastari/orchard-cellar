@@ -58,9 +58,11 @@ export function createGameplayPainter(input: GameplayPainterInput) {
     unifiedReceiver: UnifiedLightReceiver = item.depthPhase === 'surface' ? 'flat' : 'south',
     shadowContactY = terrainSampleY,
     shadowBody?: ActorShadowBody,
+    /** Somebody on a wall is at no height of the ground. */
+    hanging?: { readonly level: number; readonly lift: number },
   ): void => {
-    const elevation = terrainProjectedElevationAtFoot(terrain, worldX, terrainSampleY);
-    const projection = projectionFromElevation !== undefined
+    const elevation = hanging?.level ?? terrainProjectedElevationAtFoot(terrain, worldX, terrainSampleY);
+    const projection = hanging !== undefined ? hanging.lift : projectionFromElevation !== undefined
       ? projectionFromElevation(elevation)
       : projectionAt(worldX, terrainSampleY);
     const tieName = item.debugTie ?? String(item.tie);
@@ -69,7 +71,7 @@ export function createGameplayPainter(input: GameplayPainterInput) {
       return;
     }
     const identity = identities.get(tieName);
-    if (seasonalDynamic && identity.kind !== WorldItemKind.Static) {
+    if (seasonalDynamic && identity.kind !== WorldItemKind.Static && hanging === undefined) {
       // Upright actor volumes follow the interpolated contact each frame. Their
       // artwork/animation is lit independently of the ground shadow footprint.
       const boat = identity.kind === WorldItemKind.Boat;

@@ -8,6 +8,7 @@ import { sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainElevationAt, terrainLyingMapY, terrainProjectedDepthAtFoot } from './terrain-sampling.js';
 import * as pictures from './ground-pictures.js';
+import { climbsStill, playerJumpPose } from './player-jump.js';
 
 const SIZE = 32, tilesets = runtimeTilesetResolver(bootstrapContentRegistry().tilesets);
 function terrainOf(levelAt: (x: number, y: number) => number, transitions: readonly TerrainTransition[] = []): TerrainArray {
@@ -104,6 +105,36 @@ describe('people, trees and sheer walls', () => {
         expect(order.indexOf('somebody'), `${steps} steps, on step ${step}`).toBeGreaterThan(flight);
       }
     }
+  });
+});
+
+describe('somebody who climbs down', () => {
+  const fixed = (x: number, y: number) => ({ x: x * 256, y: (y * 16 + 15) * 16 }), hill = (steps: number) => terrainOf((x, y) => x >= 6 && x < 24 && y >= 10 && y < 20 ? steps : 0);
+  it.each(HEIGHTS)('hangs before the wall of %i steps, or behind the hill, all the way', (steps) => {
+    const terrain = hill(steps), items = queued(terrain), until = 1_000, ticks = steps * 20;
+    for (const [from, to, covered] of [[fixed(12.5, 19), fixed(12.5, 20), false], [fixed(12.5, 10), fixed(12.5, 9), true]] as const) {
+      let above = Infinity;
+      for (let tick = until - ticks; tick <= until; tick += 4) {
+        const pose = playerJumpPose(terrain, { fromX: from.x, fromY: from.y, untilTick: BigInt(until) }, to, tick)!, { level, lift } = pose.climb!;
+        expect(lift).toBeCloseTo(level * 16, 5); expect(level).toBeLessThanOrEqual(above); above = level;
+        const y = pose.footY / 16, me: WorldDepthItem = { footY: y - lift, mapY: y, elevationLayer: Math.ceil(level), depthPhase: 'entity', tie: 'somebody', draw: () => undefined };
+        // Once over the edge: every piece of the wall, and of the hill behind which one goes down, is on its side.
+        if ((tick - until + ticks) / ticks < .2) continue;
+        const order = sortWorldDepthItems([...items, me]), place = order.indexOf(me);
+        for (const [at, item] of order.entries()) {
+          const rock = rockOf(item); if (rock === null || rock.level === 0 || (rock.kind === 'face' && rock.x !== 12)) continue;
+          if (covered ? rock.level > 0 : rock.kind === 'face') expect(at > place, `${String(item.tie)} at tick ${tick}`).toBe(covered);
+        }
+      }
+      expect(above).toBe(0);
+      expect(playerJumpPose(terrain, { fromX: from.x, fromY: from.y, untilTick: BigInt(until) }, to, until + 1)).toBeNull();
+    }
+  });
+  it('is no leap: that has an arc, stays on its height and lets the keys work', () => {
+    const terrain = hill(3), from = fixed(12.5, 24), to = fixed(14.5, 24), leap = playerJumpPose(terrain, { fromX: from.x, fromY: from.y, untilTick: 20n }, to, 15)!;
+    expect(leap.climb).toBeUndefined(); expect(leap.y).toBeLessThan(leap.footY);
+    expect(playerJumpPose(terrain, undefined, to, 15)).toBeNull();
+    expect([climbsStill({ untilTick: 20n }, 10n, 15n), climbsStill({ untilTick: 30n }, 10n, 15n), climbsStill({ untilTick: 30n }, 10n, 31n), climbsStill(undefined, 10n, 15n)]).toEqual([false, true, false, false]);
   });
 });
 

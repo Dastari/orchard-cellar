@@ -320,6 +320,12 @@ import {
   findHorseDismountPosition,
   findHorseJumpLanding,
   findPlayerJumpLanding,
+  climbPush,
+  climbFacing,
+  climbTicks,
+  findClimbDownLanding,
+  isClimbDirection,
+  terrainPlaneAtPosition,
   BOAT_FIRST_NPC_ID,
   BOAT_LAST_NPC_ID,
   boatFacingForDirection, cargoChanges, cargoContainer,
@@ -19883,8 +19889,23 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { activ
 function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void {
   if (ctx.db.rail_rider?.identity.find(identity)) throw new SenderError('disembark_first');
   if(ctx.db.player_seat.identity.find(identity)!==null)throw new SenderError('stand_before_action');
+  if (climbsNow(ctx, identity, tick)) throw new SenderError('action_in_progress');
   const state = ctx.db.player_combat_state.identity.find(identity);
   if (state !== null && (state.kind === 'block' || tick < state.readyTick)) throw new SenderError('combat_recovery');
+}
+
+/** The way down begins: the row says from where, the place itself is already the one below. */
+function startClimb(ctx: WorldReducerContext, from: PlayerPositionRow, to: { readonly x: number; readonly y: number }, tick: bigint, collision: CollisionMap): void {
+  const row = { identity: from.identity, fromX: from.x, fromY: from.y, untilTick: tick + BigInt(climbTicks(terrainPlaneAtPosition(from, collision), terrainPlaneAtPosition(to, collision))),
+    spaceId: from.spaceId, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y) };
+  if (ctx.db.player_jump_state.identity.find(from.identity) === null) ctx.db.player_jump_state.insert(row);
+  else ctx.db.player_jump_state.identity.update(row);
+}
+
+/** Both hands are on the wall. A leap is over so soon that nobody has to wait for it. */
+function climbsNow(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): boolean {
+  const way = ctx.db.player_jump_state.identity.find(identity), position = way === null ? null : ctx.db.player_position.identity.find(identity);
+  return way !== null && position !== null && tick <= way.untilTick && way.untilTick > position.actionStartedTick + BigInt(PLAYER_JUMP_DURATION_TICKS);
 }
 
 function combatRecovery(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint, readyTick: bigint): void {
@@ -23298,8 +23319,10 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
     throw new SenderError('surefooted_required');
   }
   if (landing === null) throw new SenderError('jump_no_safe_landing');
+  // Over a gap one leaps; a wall takes its time, up as well as down.
+  const wallTicks = mountedHorse === null ? climbTicks(terrainPlaneAtPosition(position, collision), terrainPlaneAtPosition(landing, collision)) : 0;
   const jumpUntilTick = clock.authorityTick + BigInt(
-    mountedHorse === null ? PLAYER_JUMP_DURATION_TICKS : mountedHorse.mount.jump.durationTicks,
+    mountedHorse === null ? wallTicks || PLAYER_JUMP_DURATION_TICKS : mountedHorse.mount.jump.durationTicks,
   );
   const jumpState = {
     identity: ctx.sender,
@@ -27486,9 +27509,16 @@ export const stepWorld = spacetimedb.reducer(
         ctx.timestamp.microsSinceUnixEpoch,
       );
       const jumpState = ctx.db.player_jump_state.identity.find(row.identity);
-      const jumpActive = jumpState !== null && authorityTick <= jumpState.untilTick;
-      if (jumpState !== null && !jumpActive) ctx.db.player_jump_state.identity.delete(row.identity);
-      let player: PlayerState = {
+      const jumping = jumpState !== null && authorityTick <= jumpState.untilTick;
+      if (jumpState !== null && !jumping) ctx.db.player_jump_state.identity.delete(row.identity);
+      // Whoever pushes against an edge for a while climbs down there; from then on it is a jump that takes longer.
+      const pushes = input !== null && !stale && !jumping && !mounted && defended === null && row.spaceId === TOPSIDE_SPACE_ID
+        && isClimbDirection(input.direction) && ctx.db.fishing_cast.identity.find(row.identity) === null ? input.direction : null;
+      const climb = pushes !== null && climbPush(row, authorityTick) === 'go'
+        ? findClimbDownLanding(row, pushes, walking) : null;
+      if (climb !== null) startClimb(ctx, row, climb, authorityTick, walking);
+      const jumpActive = jumping || climb !== null;
+      let player: PlayerState = climb !== null && pushes !== null ? { position: climb, facing: climbFacing(pushes), moving: false, location: 'estate' } : {
         position: { x: defended?.x ?? row.x, y: defended?.y ?? row.y },
         facing: parseDirection(defended?.facing ?? row.facing) ?? 'down',
         moving: row.moving,
@@ -27637,8 +27667,11 @@ export const stepWorld = spacetimedb.reducer(
       }
       const fishingInterrupted = moved && ctx.db.fishing_cast.identity.find(row.identity) !== null;
       if (fishingInterrupted) ctx.db.fishing_cast.identity.delete(row.identity);
-      const nextActionKind = defended !== null ? defended.actionKind
-        : row.actionKind === 'dodge' || row.actionKind === 'block' ? 'none'
+      const atEdge = pushes !== null && climb === null && !moved && ctx.db.bow_charge.identity.find(row.identity) === null
+        && climbPush(row, authorityTick) !== 'busy'
+        && findClimbDownLanding(row, pushes, walking) !== null;
+      const nextActionKind = atEdge ? 'edge' : defended !== null ? defended.actionKind
+        : row.actionKind === 'dodge' || row.actionKind === 'block' || (row.actionKind === 'edge' && !jumpActive) ? 'none'
         : fishingInterrupted
         ? 'none'
         : jumpActive
@@ -27659,7 +27692,7 @@ export const stepWorld = spacetimedb.reducer(
         moving: jumpActive ? false : moved,
         authorityTick,
         actionKind: nextActionKind,
-        actionStartedTick: defended?.actionStartedTick ?? (clearAction ? authorityTick : row.actionStartedTick),
+        actionStartedTick: defended?.actionStartedTick ?? (clearAction || climb !== null || (atEdge && row.actionKind !== 'edge') ? authorityTick : row.actionStartedTick),
       };
       if (moved && (Math.floor(row.x / TILE_SIZE_FIXED) !== Math.floor(nextPosition.x / TILE_SIZE_FIXED)
         || Math.floor(row.y / TILE_SIZE_FIXED) !== Math.floor(nextPosition.y / TILE_SIZE_FIXED))) {

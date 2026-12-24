@@ -14,7 +14,8 @@ const file = JSON.parse(readFileSync(option('map') ?? '', 'utf8')) as { mapRow?:
 const registry = bootstrapContentRegistry();
 const map = parseMapDocumentV3(file.mapRow?.documentJson ?? JSON.stringify(file), activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID));
 const [minX = 0, minY = 0, maxX = map.width - 1, maxY = map.height - 1] = option('box')?.split(',').map(Number) ?? [];
-const faults = surveyMapDocument(map, { minX, minY, maxX, maxY }, registry);
+// Without a box also the places nobody gets out of.
+const faults = surveyMapDocument(map, option('box') === undefined ? undefined : { minX, minY, maxX, maxY }, registry);
 for (const kind of TERRAIN_FAULT_KINDS) {
   const list = faults.filter(fault => fault.kind === kind);
   console.log(`${kind}: ${list.length} places, ${list.reduce((sum, { tiles }) => sum + tiles.length, 0)} tiles`);

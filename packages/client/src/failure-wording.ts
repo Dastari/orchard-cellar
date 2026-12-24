@@ -48,6 +48,7 @@ export const KNOWN_FAILURES = [
   ['surefooted_required', 'Learn Surefooted or Cliff Climber in Journeyman first'],
   ['jump_no_safe_landing', 'No safe jump landing'],
   ['jump_cooldown', 'Still landing'],
+  ['action_in_progress', 'Your hands are busy'],
   ['crop_needs_daylight', 'Nothing but Graveroot grows without light'],
   ['crop_needs_darkness', 'Graveroot grows only without light. Plant it in your cellar'],
   ['resource_closed', 'It is closed. Come back at night'],

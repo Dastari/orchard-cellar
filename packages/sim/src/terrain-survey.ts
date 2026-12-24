@@ -1,4 +1,6 @@
-import { compileMapDocument, type MapValidationIssue } from './map-compiler.js';
+import { createTileWalker, groundWithoutWayOut, mapArrivals } from './map-change.js';
+import { mapObjectCollisionObstacles } from './object-bounds.js';
+import { collisionMapForCompiledMapDocument, compileMapDocument, type MapValidationIssue } from './map-compiler.js';
 import { mapDocumentUsesSurvivalIslandBase } from './map-document.js';
 import { resolvedMapBiomeAt, terrainDocumentForMapV3, type MapDocumentV3 } from './map-document-v3.js';
 import type { ContentRegistry } from './content/registry.js';
@@ -20,7 +22,7 @@ import { terrainCliffTileSet } from './terrain-tilesets.js';
 export const TERRAIN_FAULT_KINDS = [
   'stair_off_straight_cliff', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
   'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing', 'ground_on_cliff_rim', 'unseen_wall',
-  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill',
+  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill', 'no_way_out',
 ] as const;
 export type TerrainFaultKind = typeof TERRAIN_FAULT_KINDS[number];
 
@@ -73,6 +75,7 @@ const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSo
   coast_too_regular: { source: 'map', message: 'A coast drawn with a ruler: let it bend' },
   rock_off_its_ground: { source: 'map', message: 'A sea rock belongs in the water, every other rock on land' },
   hidden_by_hill: { source: 'map', message: 'A hill in front of it covers it, only its top may show' },
+  no_way_out: { source: 'map', message: 'Whoever climbs down here does not get out again: it needs a ramp, a trail or steps' },
   unseen_wall: { source: 'map', message: 'Open ground that nobody can walk on, with nothing to show for it' },
 };
 export const terrainFaultMessage = (fault: Pick<TerrainFault, 'kind' | 'detail'>): string =>
@@ -275,7 +278,19 @@ function soughtOnMap(document: MapDocumentV3, transitions: readonly TerrainTrans
 
 /** `registry`: the content the map is played with. With it the survey also knows the ways into other places and the wild rocks. */
 export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBox, registry?: ContentRegistry): TerrainFault[] {
-  const compiled = compileMapDocument(terrainDocumentForMapV3(document));
+  const compiled = compileMapDocument(terrainDocumentForMapV3(document)), faults = surveyCompiled(document, compiled, box, registry);
+  // A way out may lie anywhere, so this is only asked of the whole map.
+  return registry === undefined || box !== undefined ? faults : [...faults, ...placesWithoutWayOut(document, compiled, registry)];
+}
+
+/** Down any wall one can climb, so every place below one needs a way up again. */
+function placesWithoutWayOut(document: MapDocumentV3, compiled: ReturnType<typeof compileMapDocument>, registry: ContentRegistry): TerrainFault[] {
+  const collision = collisionMapForCompiledMapDocument(compiled), walker = createTileWalker(collision, document.objects.flatMap(object => mapObjectCollisionObstacles(document, object)));
+  return groundWithoutWayOut(collision, walker, mapArrivals(registry, TOPSIDE_SPACE_ID)).filter(({ entered }) => entered)
+    .map(({ tiles, level }) => ({ kind: 'no_way_out', source: FACTS.no_way_out.source, detail: `level ${level}`, tileX: tiles[0]![0], tileY: tiles[0]![1], tiles }));
+}
+
+function surveyCompiled(document: MapDocumentV3, compiled: ReturnType<typeof compileMapDocument>, box?: TerrainSurveyBox, registry?: ContentRegistry): TerrainFault[] {
   const cliffs = compiled.tilesets?.tileSetFor(compiled.defaultCliffFamily) ?? terrainCliffTileSet(compiled.defaultCliffFamily);
   const falls = new Map(document.prefabs.filter(({ placements }) => placements.some(({ assetName }) => FALL_OBJECT.test(assetName))).map(({ id, placements }) => [id, placements[0]!]));
   const rocks = new Map(document.prefabs.flatMap(({ id, placements }) => { const name = placements[0]?.assetName ?? ''; return ROCK_OBJECT.test(name) ? [[id, SEA_ROCK_OBJECT.test(name)] as const] : []; }));
