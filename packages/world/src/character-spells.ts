@@ -1,16 +1,17 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  HOTBAR_SLOT_COUNT, isHotbarSlot, moveItemStacks, quickMoveItemStack, spellBook, type SlotRestriction, type Spell, type SpellBook,
+  barOfSlot, barSlot, HOTBAR_SLOT_COUNT, isHotbarSlot, isSpellBarSlot, moveItemStacks, quickMoveItemStack, spellBook, type SlotRestriction, type Spell, type SpellBook,
 } from '@orchard/sim';
 import { playerContainerRows } from './container-cells.js';
 import type { SpellBarServices, WorldReducerContext as Context } from './index.js';
 
 /**
- * The spells a character knows and where each one stands on the hotbar.
+ * The spells a character knows and where each one stands on the hotbar or on one of the spell bars.
  *
  * One row per character and spell, so a spell has one place at most: like an item, it moves when it is dragged. A
- * second copy would show the same cooldown and only use up a slot. `slot` is a hotbar index, or -1 off the bar. A row
- * with `learned: false` only keeps the cooldown of someone who cast from a scroll.
+ * second copy would show the same cooldown and only use up a slot. `slot` is a hotbar index, a place
+ * on a spell bar (`isSpellBarSlot`), or -1 off the bars. A row with `learned: false` only keeps the cooldown of someone
+ * who cast from a scroll.
  *
  * Items and spells share the hotbar cells:
  * - a cell that shows a spell accepts no item, so pickups, quick moves, sorting, crafting and drains pass it by;
@@ -18,6 +19,7 @@ import type { SpellBarServices, WorldReducerContext as Context } from './index.j
  *   the bar (it stays known). `settleSpellSlots` applies this after every hotbar write, so the two never overlap;
  * - a spell placed on an item swaps with it: the item goes to the spell's old cell, else to the first free cell of the
  *   hotbar or bag. With no room, nothing moves.
+ * A spell bar holds spells only, so none of this touches it: a spell placed there only trades places with a spell.
  */
 export const character_spell = table(
   {
@@ -62,7 +64,7 @@ export function spellRows(db: SpellReader, identity: Identity): SpellRow[] {
 export function spellSlotRestrictions(
   db: SpellReader, identity: Identity, placedByHand?: number,
 ): Readonly<Record<number, SlotRestriction>> | undefined {
-  const slots = spellRows(db, identity).filter(row => row.slot >= 0 && row.slot !== placedByHand);
+  const slots = spellRows(db, identity).filter(row => isHotbarSlot(row.slot) && row.slot !== placedByHand);
   return slots.length === 0 ? undefined : Object.fromEntries(slots.map(row => [row.slot, { acceptedKinds: [] }]));
 }
 
@@ -70,14 +72,14 @@ function occupiedByItems(db: BarDb, identity: Identity): Set<number> {
   return new Set(playerContainerRows(db, identity, 'hotbar').filter(cell => cell.quantity > 0).map(cell => cell.index));
 }
 
-function firstFreeSlot(taken: ReadonlySet<number>): number {
-  for (let slot = 0; slot < HOTBAR_SLOT_COUNT; slot += 1) if (!taken.has(slot)) return slot;
+function firstFreeSlot(taken: ReadonlySet<number>, bar = 0): number {
+  for (let index = 0; index < HOTBAR_SLOT_COUNT; index += 1) if (!taken.has(barSlot(bar, index))) return barSlot(bar, index);
   return OFF_BAR;
 }
 
 /** Moves every spell off a hotbar cell an item now holds. */
 export function settleSpellSlots(db: BarDb, identity: Identity): void {
-  const rows = spellRows(db, identity).filter(row => row.slot >= 0);
+  const rows = spellRows(db, identity).filter(row => isHotbarSlot(row.slot));
   if (rows.length === 0) return;
   const items = occupiedByItems(db, identity);
   const taken = new Set([...items, ...rows.map(row => row.slot)]);
@@ -142,14 +144,14 @@ export function keepCasts(db: SpellDb, identity: Identity, spell: Spell, castsLe
   if (row && row.castsLeft !== castsLeft) db.character_spell.id.update({ ...row, castsLeft });
 }
 
-/** Puts a known spell on a hotbar cell, or takes it off the bar with -1. */
+/** Puts a known spell on a hotbar cell or a place of a spell bar, or takes it off the bars with -1. */
 export function placeSpell(ctx: Context, s: SpellBarServices, spell: string, slot: number): void {
   const identity = ctx.sender;
   const book = spellBook(s.contentRegistry(ctx));
   ensureLearnedSpells(ctx.db, identity, book, s.playerSkillRanks(ctx, identity));
   const row = book.spells.has(spell) ? spellRow(ctx.db, identity, spell) : null;
   if (!row?.learned) throw new SenderError('spell_not_learned');
-  if (slot !== OFF_BAR && !isHotbarSlot(slot)) throw new SenderError('index_out_of_capacity');
+  if (slot !== OFF_BAR && !isHotbarSlot(slot) && !isSpellBarSlot(slot)) throw new SenderError('index_out_of_capacity');
   if (row.slot === slot) return;
   if (slot === OFF_BAR) {
     ctx.db.character_spell.id.update({ ...row, slot });
@@ -157,10 +159,15 @@ export function placeSpell(ctx: Context, s: SpellBarServices, spell: string, slo
   }
   const other = spellRows(ctx.db, identity).find(candidate => candidate.slot === slot);
   if (other) {
-    // Two spells trade places. One that comes from off the bar sends the other to a free cell, or off the bar.
+    // Two spells trade places. One that comes from off the bar sends the other to a free cell of the same
+    // bar, or off the bars.
     const taken = occupiedByItems(ctx.db, identity);
     for (const candidate of spellRows(ctx.db, identity)) if (candidate.slot >= 0) taken.add(candidate.slot);
-    ctx.db.character_spell.id.update({ ...other, slot: row.slot >= 0 ? row.slot : firstFreeSlot(taken) });
+    ctx.db.character_spell.id.update({ ...other, slot: row.slot >= 0 ? row.slot : firstFreeSlot(taken, barOfSlot(slot) ?? 0) });
+    ctx.db.character_spell.id.update({ ...row, slot });
+    return;
+  }
+  if (isSpellBarSlot(slot)) {
     ctx.db.character_spell.id.update({ ...row, slot });
     return;
   }
@@ -169,7 +176,7 @@ export function placeSpell(ctx: Context, s: SpellBarServices, spell: string, slo
   const inventory = s.loadPlayerInventory(ctx, identity);
   if (inventory.containers.hotbar.slots[slot]) {
     const content = s.activeItemContainerContent(ctx);
-    const after = row.slot >= 0
+    const after = isHotbarSlot(row.slot)
       ? swapCells(inventory.containers, slot, row.slot, content)
       : makeRoom(inventory.containers, slot, content);
     if (!after) throw new SenderError('no_room_for_item');

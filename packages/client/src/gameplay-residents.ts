@@ -125,6 +125,25 @@ export function residentAside(definition: NpcContentDefinition | null, npc: Resi
   return [mood, intent].filter(Boolean).join(' ') || undefined;
 }
 
+export interface ResidentRemark {
+  /** Who says what. */
+  readonly key: string;
+  readonly since: number;
+}
+const REMARK_SHOWN_MS = 6_000;
+/** Somebody who steps out of reach and back does not hear the same words again at once. */
+const REMARK_REST_MS = 60_000;
+
+/** A resident says a line once, for as long as any other speech bubble stands. */
+export function residentRemark(previous: ResidentRemark | null, key: string | undefined, now: number): ResidentRemark | null {
+  if (key === undefined) return previous;
+  return previous?.key === key && now - previous.since < REMARK_REST_MS ? previous : { key, since: now };
+}
+
+export function residentRemarkVisible(remark: ResidentRemark | null, key: string | undefined, now: number): boolean {
+  return remark !== null && remark.key === key && now - remark.since < REMARK_SHOWN_MS;
+}
+
 const nightclothes = new WeakMap<WardrobeLook, WardrobeLook>();
 /** In bed the hat hangs on its nail and the hands are empty. */
 function undressed(look: WardrobeLook): WardrobeLook {
