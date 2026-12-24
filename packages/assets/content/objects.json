@@ -12905,7 +12905,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        "w"
+        "w",
+        24
       ]
     }
   },
@@ -13052,7 +13053,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        "w"
+        "w",
+        24
       ]
     }
   },
@@ -13097,7 +13099,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        "w"
+        "w",
+        24
       ]
     }
   },
@@ -13537,7 +13540,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        "w"
+        "w",
+        24
       ]
     }
   },
@@ -22767,7 +22771,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        "w"
+        "w",
+        24
       ]
     }
   },
