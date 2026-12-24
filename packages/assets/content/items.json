@@ -183,6 +183,54 @@
     }
   },
   {
+    "id": "item:apple_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Apple Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_apple_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK APPLE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "apple_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "apple_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:arcane_essence",
     "kind": "item",
     "schemaVersion": 1,
@@ -2095,6 +2143,54 @@
       "buy": null,
       "sell": 1
     }
+  },
+  {
+    "id": "item:cherry_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cherry Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_cherry_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK CHERRY WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "cherry_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "cherry_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:chest",
@@ -4189,6 +4285,246 @@
       "buy": null,
       "sell": 0
     }
+  },
+  {
+    "id": "item:fine_apple_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Apple Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_apple_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE APPLE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_apple_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_apple_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_cherry_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Cherry Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_cherry_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE CHERRY WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_cherry_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_cherry_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Grape Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_grape_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_peach_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Peach Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_peach_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE PEACH WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_peach_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_peach_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_pear_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Pear Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_pear_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE PEAR WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_pear_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_pear_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:fingerless_gloves",
@@ -12406,6 +12742,54 @@
     }
   },
   {
+    "id": "item:grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grape Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_grape_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:grave_dust",
     "kind": "item",
     "schemaVersion": 1,
@@ -18644,6 +19028,54 @@
     }
   },
   {
+    "id": "item:peach_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Peach Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_peach_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK PEACH WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "peach_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "peach_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:pear",
     "kind": "item",
     "schemaVersion": 1,
@@ -18709,6 +19141,54 @@
       "buy": null,
       "sell": 1
     }
+  },
+  {
+    "id": "item:pear_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pear Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_pear_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK PEAR WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "pear_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "pear_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:pebble",
@@ -21616,6 +22096,246 @@
       "itemLevel": 12,
       "avatarAction": "swing_axe"
     }
+  },
+  {
+    "id": "item:select_apple_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Apple Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_apple_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT APPLE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_apple_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_apple_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_cherry_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Cherry Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_cherry_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT CHERRY WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_cherry_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_cherry_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Grape Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_grape_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_peach_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Peach Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_peach_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT PEACH WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_peach_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_peach_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_pear_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Pear Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_pear_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT PEAR WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_pear_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_pear_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:shed",

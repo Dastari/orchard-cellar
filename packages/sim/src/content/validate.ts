@@ -247,7 +247,9 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
       ...(definition.cost ?? []).map(({ item }) => item), ...(definition.fuel?.accepts ?? []),
     ];
     case 'balance': return 'profile' in definition && definition.profile === 'residence_construction'
-      ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[] : [];
+      ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[]
+      : 'profile' in definition && definition.profile === 'shop_appetite' && definition.fields.sparedItem !== undefined
+        ? [definition.fields.sparedItem] : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
     case 'balance_group': case 'enemy': case 'progression': case 'place': return [];
@@ -1745,8 +1747,18 @@ export function validateContentDefinitions(
   let characterCombatProfileOwner: string | undefined;
   let worldPolicyProfileOwner: string | undefined;
   const residenceConstructionProfileOwners = new Map<number, string>();
+  const shopAppetiteOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
+    if ('profile' in definition && definition.profile === 'shop_appetite') {
+      // Each tag, and the goods without a row of their own, belong to exactly one row.
+      for (const tag of definition.fields.tags.length === 0 ? [''] : definition.fields.tags) {
+        const owner = shopAppetiteOwners.get(tag);
+        if (owner !== undefined) errors.push(issue('error', 'ambiguous_interaction',
+          `${tag === '' ? 'all other goods are' : `goods tagged ${tag} are`} already in ${owner}`, definition.id, 'fields.tags'));
+        else shopAppetiteOwners.set(tag, definition.id);
+      }
+    }
     if ('profile' in definition && definition.profile === 'character_combat') {
       if (characterCombatProfileOwner !== undefined) errors.push(issue(
         'error', 'ambiguous_interaction',

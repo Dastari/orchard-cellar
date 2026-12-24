@@ -110,6 +110,59 @@
     }
   },
   {
+    "id": "balance:shop_appetite_goods",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "How much of each ordinary good a player sells at the full price in a day.",
+    "profile": "shop_appetite",
+    "fields": {
+      "tags": [],
+      "together": false,
+      "countBy": "bronze",
+      "step": [
+        30000
+      ],
+      "percents": [
+        100,
+        50,
+        25
+      ],
+      "restPercent": 10,
+      "hours": 20
+    }
+  },
+  {
+    "id": "balance:shop_appetite_wine",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "How many bottles a player sells at the full price in a day, by Vintage rank. All wines and Estate Bottles fill the shops together.",
+    "profile": "shop_appetite",
+    "fields": {
+      "tags": [
+        "drink.wine",
+        "cellar.bottles"
+      ],
+      "together": true,
+      "countBy": "items",
+      "step": [
+        24,
+        20,
+        16,
+        12
+      ],
+      "percents": [
+        100,
+        50,
+        25
+      ],
+      "restPercent": 10,
+      "hours": 20,
+      "sparedItem": "item:bottles"
+    }
+  },
+  {
     "id": "balance:workshop_away_hours",
     "kind": "balance",
     "schemaVersion": 1,

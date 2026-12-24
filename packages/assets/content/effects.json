@@ -1,5 +1,23 @@
 [
   {
+    "id": "effect:apple_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Apple Wine",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.apple_wine.sprint_speed",
+        "target": "sprintSpeed",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
     "id": "effect:blade_rhythm",
     "kind": "effect",
     "schemaVersion": 1,
@@ -16,6 +34,135 @@
       }
     ],
     "scaleModifiersWithStacks": true
+  },
+  {
+    "id": "effect:cherry_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Cherry Wine",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.cherry_wine.attack_power",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "effect"
+      },
+      {
+        "id": "effect.cherry_wine.ranged_power",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:fine_apple_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fine Apple Wine",
+    "maxStacks": 1,
+    "durationTicks": 144000,
+    "modifiers": [
+      {
+        "id": "effect.fine_apple_wine.sprint_speed",
+        "target": "sprintSpeed",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:fine_cherry_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fine Cherry Wine",
+    "maxStacks": 1,
+    "durationTicks": 144000,
+    "modifiers": [
+      {
+        "id": "effect.fine_cherry_wine.attack_power",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "effect"
+      },
+      {
+        "id": "effect.fine_cherry_wine.ranged_power",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:fine_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fine Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 144000,
+    "modifiers": [
+      {
+        "id": "effect.fine_grape_wine.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "effect"
+      },
+      {
+        "id": "effect.fine_grape_wine.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:fine_peach_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fine Peach Wine",
+    "maxStacks": 1,
+    "durationTicks": 144000,
+    "modifiers": [
+      {
+        "id": "effect.fine_peach_wine.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 800,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:fine_pear_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fine Pear Wine",
+    "maxStacks": 1,
+    "durationTicks": 144000,
+    "modifiers": [
+      {
+        "id": "effect.fine_pear_wine.tool_vigour_cost",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -1500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
   },
   {
     "id": "effect:fruitful_energy",
@@ -35,6 +182,31 @@
     ]
   },
   {
+    "id": "effect:grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.grape_wine.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 600,
+        "source": "effect"
+      },
+      {
+        "id": "effect.grape_wine.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
     "id": "effect:orchard_tea",
     "kind": "effect",
     "schemaVersion": 1,
@@ -49,7 +221,148 @@
         "value": 2,
         "source": "effect"
       }
-    ]
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:peach_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Peach Wine",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.peach_wine.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:pear_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Pear Wine",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.pear_wine.tool_vigour_cost",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -1000,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:select_apple_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Select Apple Wine",
+    "maxStacks": 1,
+    "durationTicks": 180000,
+    "modifiers": [
+      {
+        "id": "effect.select_apple_wine.sprint_speed",
+        "target": "sprintSpeed",
+        "layer": "pctAdd",
+        "value": 700,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:select_cherry_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Select Cherry Wine",
+    "maxStacks": 1,
+    "durationTicks": 180000,
+    "modifiers": [
+      {
+        "id": "effect.select_cherry_wine.attack_power",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 800,
+        "source": "effect"
+      },
+      {
+        "id": "effect.select_cherry_wine.ranged_power",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 800,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:select_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Select Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 180000,
+    "modifiers": [
+      {
+        "id": "effect.select_grape_wine.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "effect"
+      },
+      {
+        "id": "effect.select_grape_wine.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 750,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:select_peach_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Select Peach Wine",
+    "maxStacks": 1,
+    "durationTicks": 180000,
+    "modifiers": [
+      {
+        "id": "effect.select_peach_wine.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:select_pear_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Select Pear Wine",
+    "maxStacks": 1,
+    "durationTicks": 180000,
+    "modifiers": [
+      {
+        "id": "effect.select_pear_wine.tool_vigour_cost",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -2000,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
   },
   {
     "id": "effect:well_rested",

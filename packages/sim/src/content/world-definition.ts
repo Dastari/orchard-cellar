@@ -497,6 +497,8 @@ export interface EffectContentDefinition extends WorldDefinitionBase<'effect', E
   readonly modifiers: readonly Modifier[];
   readonly family?: string;
   readonly scaleModifiersWithStacks?: boolean;
+  /** One meal and one drink at a time (wiki Decisions/Farm-D5): a new one ends the old one. In the Delve they help half as much. */
+  readonly course?: 'meal' | 'drink';
 }
 
 export interface StatisticContentDefinition extends WorldDefinitionBase<'statistic', StatisticDefinitionId> {
@@ -1342,9 +1344,14 @@ export function parseSkillTreeDefinition(value: string | unknown): SkillTreeCont
   return Object.freeze({ ...base(source, 'skill_tree'), track, levelCap: integer(source.levelCap, '$.levelCap', 1), nodes });
 }
 
+function effectCourse(value: unknown): 'meal' | 'drink' {
+  if (value !== 'meal' && value !== 'drink') throw new ContentParseError('invalid_type', '$.course', 'expected meal or drink');
+  return value;
+}
+
 export function parseEffectContentDefinition(value: string | unknown): EffectContentDefinition {
   const source = sourceFor(value, 'effect');
-  return Object.freeze({ ...base(source, 'effect'), ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }), name: string(source.name, '$.name'), maxStacks: integer(source.maxStacks, '$.maxStacks', 1), durationTicks: integer(source.durationTicks, '$.durationTicks', 1), modifiers: array(source.modifiers, '$.modifiers').map((entry, index) => modifier(entry, `$.modifiers[${index}]`)), ...(source.family === undefined ? {} : { family: string(source.family, '$.family') }), ...(source.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: boolean(source.scaleModifiersWithStacks, '$.scaleModifiersWithStacks') }) });
+  return Object.freeze({ ...base(source, 'effect'), ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }), name: string(source.name, '$.name'), maxStacks: integer(source.maxStacks, '$.maxStacks', 1), durationTicks: integer(source.durationTicks, '$.durationTicks', 1), modifiers: array(source.modifiers, '$.modifiers').map((entry, index) => modifier(entry, `$.modifiers[${index}]`)), ...(source.family === undefined ? {} : { family: string(source.family, '$.family') }), ...(source.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: boolean(source.scaleModifiersWithStacks, '$.scaleModifiersWithStacks') }), ...(source.course === undefined ? {} : { course: effectCourse(source.course) }) });
 }
 
 export function parseStatisticDefinition(value: string | unknown): StatisticContentDefinition {

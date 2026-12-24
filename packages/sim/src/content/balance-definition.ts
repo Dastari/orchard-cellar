@@ -177,7 +177,32 @@ export interface ResidenceConstructionBalanceContentDefinition extends BalanceDe
   readonly fields: ResidenceConstructionBalanceFields;
 }
 
+export interface ShopAppetiteFields {
+  /** Goods with one of these tags belong to the group. Empty: all goods that no other row names. */
+  readonly tags: readonly string[];
+  /** True: all goods of the group fill the shops together. False: each item on its own. */
+  readonly together: boolean;
+  /** What fills a shop: the number of items, or their bronze at the full price. */
+  readonly countBy: 'items' | 'bronze';
+  /** How much is sold before the price falls to the next percent, by Vintage rank of the seller. One number holds for every rank. */
+  readonly step: readonly number[];
+  /** What is paid in the first, second and third step, in percent of the full price. */
+  readonly percents: readonly number[];
+  /** What every further item pays, in percent of the full price. */
+  readonly restPercent: number;
+  /** The shops are hungry again so many real hours after the first sale. */
+  readonly hours: number;
+  /** An item whose stock from before this rule is counted once for each account and always sells at the full price. */
+  readonly sparedItem?: `item:${string}`;
+}
+
+export interface ShopAppetiteContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'shop_appetite';
+  readonly fields: ShopAppetiteFields;
+}
+
 export type BalanceContentDefinition = ScalarBalanceContentDefinition
+  | ShopAppetiteContentDefinition
   | CharacterCombatBalanceContentDefinition
   | WorldPolicyBalanceContentDefinition
   | ResidenceConstructionBalanceContentDefinition;

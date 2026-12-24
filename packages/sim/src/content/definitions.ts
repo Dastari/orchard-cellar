@@ -45,6 +45,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
+  ShopAppetiteFields,
   SupportCapCapability,
 } from './balance-definition.js';
 import {
@@ -916,6 +917,31 @@ export function parseShopDefinition(json: string | unknown): ShopContentDefiniti
   });
 }
 
+function parseShopAppetiteFields(value: unknown): ShopAppetiteFields {
+  const at = '$.fields', source = record(value, at);
+  const known = ['tags', 'together', 'countBy', 'step', 'percents', 'restPercent', 'hours', 'sparedItem'];
+  if (Object.keys(source).some((key) => !known.includes(key))) fail('invalid_type', at, 'unknown balance field');
+  const numbers = (key: string, limit: number, maximum: number) => {
+    const values = array(source[key], `${at}.${key}`).map((entry, index) => integer(entry, `${at}.${key}[${index}]`, 1, maximum));
+    if (values.length < 1 || values.length > limit) fail('invalid_type', `${at}.${key}`, `expected 1 to ${limit} numbers`);
+    return Object.freeze(values);
+  };
+  const percents = numbers('percents', 8, 100), restPercent = integer(source.restPercent, `${at}.restPercent`, 0, 100);
+  if ([...percents, restPercent].some((percent, index, all) => index > 0 && percent > all[index - 1]!)) {
+    fail('invalid_type', `${at}.percents`, 'a fuller shop never pays more');
+  }
+  const countBy = stringValue(source.countBy, `${at}.countBy`);
+  if (countBy !== 'items' && countBy !== 'bronze') fail('invalid_type', `${at}.countBy`, `unknown count ${countBy}`);
+  return Object.freeze({
+    tags: Object.freeze(array(source.tags, `${at}.tags`).map((tag, index) => stringValue(tag, `${at}.tags[${index}]`))),
+    together: booleanValue(source.together, `${at}.together`),
+    countBy: countBy as ShopAppetiteFields['countBy'],
+    step: numbers('step', 8, 1_000_000_000), percents, restPercent,
+    hours: integer(source.hours, `${at}.hours`, 1, 24 * 7),
+    ...(source.sparedItem === undefined ? {} : { sparedItem: itemId(source.sparedItem, `${at}.sparedItem`) }),
+  });
+}
+
 export function parseBalanceDefinition(json: string | unknown): BalanceContentDefinition {
   const source = definitionRecord(json, 'balance');
   const group = stringValue(source.group, '$.group');
@@ -925,6 +951,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
   const description = stringValue(source.description, '$.description');
   if (source.profile !== undefined) {
     const profile = stringValue(source.profile, '$.profile');
+    if (profile === 'shop_appetite') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseShopAppetiteFields(source.fields),
+      });
+    }
     if (profile !== 'character_combat' && profile !== 'world_policy' && profile !== 'residence_construction') {
       fail('invalid_type', '$.profile', `unknown balance profile ${profile}`);
     }
@@ -1352,6 +1383,7 @@ export {
   type CharacterCombatBalanceContentDefinition,
   type CharacterCombatBalanceTuple,
   type ScalarBalanceContentDefinition,
+  type ShopAppetiteContentDefinition,
   type SupportCapCapability,
   type WorldPolicyBalanceContentDefinition,
   type WorldPolicyBalanceTuple,
