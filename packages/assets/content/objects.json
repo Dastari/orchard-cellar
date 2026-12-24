@@ -19057,6 +19057,16 @@
           ]
         ]
       },
+      "seats": [
+        {
+          "east": -8,
+          "down": 10
+        },
+        {
+          "east": 8,
+          "down": 10
+        }
+      ],
       "lighting": {
         "receivesGlobal": true,
         "castsShadow": "silhouette",
@@ -19184,6 +19194,122 @@
         "castsShadow": "silhouette",
         "occludesLight": false
       }
+    }
+  },
+  {
+    "id": "object:garden_gate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Garden Gate with Two Piers",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "garden"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_garden_gate_shut",
+        "animationByState": {
+          "default": "base"
+        },
+        "posts": [
+          {
+            "object": "object:garden_wall_gate_pier",
+            "tilesEast": -2
+          },
+          {
+            "object": "object:garden_wall_gate_pier",
+            "tilesEast": 2
+          }
+        ]
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_gate",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [
+            {
+              "state": "open",
+              "equals": false
+            }
+          ],
+          "effects": [
+            {
+              "toggleState": "open"
+            }
+          ],
+          "priority": 71
+        },
+        {
+          "id": "close",
+          "verb": "use",
+          "conditions": [
+            {
+              "state": "open",
+              "equals": true
+            }
+          ],
+          "effects": [
+            {
+              "toggleState": "open"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      },
+      "overrides": [
+        {
+          "when": {
+            "open": true
+          },
+          "sprite": {
+            "asset": "prop_garden_gate_open"
+          }
+        }
+      ]
     }
   },
   {
@@ -19330,15 +19456,18 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden",
+          "build.garden_wall"
         ]
       },
       "sprite": {
         "asset": "prop_garden_low_wall",
         "animationByState": {
           "default": "base"
-        }
+        },
+        "fenceJoin": true
       },
       "collision": {
         "footprint": [
@@ -19348,6 +19477,19 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:garden_low_wall",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,
@@ -21687,15 +21829,18 @@
     "components": {
       "identity": {
         "tags": [
-          "decoration.village",
-          "scenery.only"
+          "item.placeable",
+          "item.crafted",
+          "garden",
+          "build.garden_wall"
         ]
       },
       "sprite": {
         "asset": "prop_old_stone_low_wall",
         "animationByState": {
           "default": "base"
-        }
+        },
+        "fenceJoin": true
       },
       "collision": {
         "footprint": [
@@ -21705,6 +21850,19 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "placement": {
+        "item": "item:old_stone_low_wall",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
       },
       "lighting": {
         "receivesGlobal": true,

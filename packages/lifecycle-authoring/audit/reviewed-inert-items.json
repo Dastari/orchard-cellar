@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 903,
-    "lifecycleRevision": 31,
-    "lifecycleBundleSha256": "a3fc30d4eb8d243f7bf3443f68425f8dc4ef6f6dd0f2053017636a2695e19294",
-    "authoredCallbackCount": 244,
+    "bootstrapItemCount": 906,
+    "lifecycleRevision": 32,
+    "lifecycleBundleSha256": "638660b4d118972a36f22bac896f776700c1ceb4ef30946f4b327466404e48a0",
+    "authoredCallbackCount": 247,
     "inertItemCount": 233,
     "dataGraphItemCount": 177,
     "transactionItemCount": 249
   },
   "reattestation": {
     "date": "2026-12-24",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are."
   },
   "groups": [
     {

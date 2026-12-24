@@ -13623,6 +13623,45 @@
     }
   },
   {
+    "id": "item:garden_gate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Garden Gate",
+    "icon": {
+      "asset": "prop_garden_gate_shut"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 500
+    }
+  },
+  {
+    "id": "item:garden_low_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Low Garden Wall",
+    "icon": {
+      "asset": "prop_garden_low_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
     "id": "item:garden_pavilion",
     "kind": "item",
     "schemaVersion": 1,
@@ -13669,12 +13708,15 @@
             "learnRecipes": [
               "recipe:garden_bench",
               "recipe:garden_bench_side",
+              "recipe:garden_gate",
+              "recipe:garden_low_wall",
               "recipe:garden_pavilion",
               "recipe:garden_rose_arch_red",
               "recipe:garden_rose_arch_white",
               "recipe:garden_urn",
               "recipe:garden_wall",
               "recipe:hedge",
+              "recipe:old_stone_low_wall",
               "recipe:old_stone_wall"
             ]
           },
@@ -20487,6 +20529,26 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:old_stone_low_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Low Old Stone Wall",
+    "icon": {
+      "asset": "prop_old_stone_low_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
   },
   {
     "id": "item:old_stone_wall",

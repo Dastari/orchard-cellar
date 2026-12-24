@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 31,
+  "revision": 32,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -776,6 +776,26 @@
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:garden_bench_side', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
+      "itemId": "item:garden_gate",
+      "id": "item:garden_gate.place",
+      "event": "onUse",
+      "prompt": "PLACE GARDEN GATE",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:garden_gate', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:garden_low_wall",
+      "id": "item:garden_low_wall.place",
+      "event": "onUse",
+      "prompt": "PLACE LOW GARDEN WALL",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:garden_low_wall', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:garden_pavilion",
       "id": "item:garden_pavilion.place",
       "event": "onUse",
@@ -1371,6 +1391,16 @@
         "useWith"
       ],
       "source": "if (context.event.type === 'secondary') {\n  context.emit({ worldTool: { action: 'swing' } });\n} else if (context.event.type === 'useWith') {\n  if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n    || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else context.pass();"
+    },
+    {
+      "itemId": "item:old_stone_low_wall",
+      "id": "item:old_stone_low_wall.place",
+      "event": "onUse",
+      "prompt": "PLACE LOW OLD STONE WALL",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:old_stone_low_wall', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:old_stone_wall",
