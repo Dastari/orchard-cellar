@@ -27,6 +27,12 @@ let arrived = 0;
 export function groundPictureArrived(): void { arrived += 1; }
 export function groundPictureArrivals(): number { return arrived; }
 
+/** Images of pictures that were painted on this machine and are nowhere to be loaded from: a map that somebody is working on. */
+const brought = new WeakMap<object, readonly CanvasImageSource[]>();
+/** Pixels as an image, with the colours exactly as painted, whatever the screen's profile. Works in a worker. */
+export const paintedImage = (width: number, height: number, data: Uint8ClampedArray): Promise<ImageBitmap> => createImageBitmap(new ImageData(new Uint8ClampedArray(data), width, height), { colorSpaceConversion: 'none' });
+export function bringPictureImages(picture: Pick<TerrainPicture, 'images'>, images: readonly CanvasImageSource[]): void { brought.set(picture, images); }
+
 export const terrainPictureKey = (squareX: number, squareY: number): string => `${squareX},${squareY}`;
 export const isGroundPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => GROUND_PAINTERS.has(painter);
 
@@ -35,8 +41,10 @@ export const isSeaPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): bool
 let sea = true;
 /** False is the switch back to the old water: the sea pictures of the map are ignored, and nothing moves over them. */
 export function setSeaPictures(on: boolean): void { if (on !== sea) { sea = on; version += 1; } }
-export const seaPictureRecord = (terrain: Pick<TerrainArray, 'seaPictures'>, squareX: number, squareY: number): TerrainPicture | null =>
-  sea && store !== null ? terrain.seaPictures?.get(terrainPictureKey(squareX, squareY)) ?? null : null;
+export const seaPictureRecord = (terrain: Pick<TerrainArray, 'seaPictures'>, squareX: number, squareY: number): TerrainPicture | null => {
+  const picture = sea ? terrain.seaPictures?.get(terrainPictureKey(squareX, squareY)) : undefined;
+  return picture !== undefined && (store !== null || brought.has(picture)) ? picture : null;
+};
 export const seaPaintedAt = (terrain: Pick<TerrainArray, 'seaPictures'>, tileX: number, tileY: number): boolean =>
   seaPictureRecord(terrain, Math.floor(tileX / TERRAIN_PICTURE_SQUARE), Math.floor(tileY / TERRAIN_PICTURE_SQUARE)) !== null;
 /** `pending`: the picture is still on its way, and the square shows its old water. */
@@ -49,6 +57,8 @@ export function seaPictureAt(terrain: Pick<TerrainArray, 'seaPictures'>, squareX
 
 /** The images of a picture once all of them are here; null when one cannot be had or pictures are off. */
 export function pictureImages(picture: Pick<TerrainPicture, 'images'>): readonly CanvasImageSource[] | 'pending' | null {
+  const here = brought.get(picture);
+  if (here !== undefined) return here;
   if (store === null) return null;
   // Every picture is asked for at once, so that the second does not wait for the first.
   const images = picture.images.map(({ hash }) => store!.image(hash));
