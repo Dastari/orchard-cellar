@@ -147,6 +147,7 @@ export {
   type NpcContentReference,
 } from './content/npc-runtime.js';
 export * from './combat-regions.js';
+export * from './map-regions.js';
 export * from './hearth-archipelago.js';
 export * from './landmark-ground-walkable.js';
 
@@ -181,6 +182,7 @@ export * from './map-change.js';
 export * from './hearth-lobby.js';
 
 export * from './hearth-interiors.js';
+export * from './room-clock.js';
 export * from './art-styles.js';
 export * from './room-plan.js';
 export * from './room-plan-space.js';
