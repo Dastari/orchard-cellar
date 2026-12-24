@@ -1,5 +1,5 @@
 import { contentDefinitionRowsHash } from '@orchard/sim';
-import { tables, type SubscriptionHandle } from '@orchard/world-bindings';
+import type { SubscriptionHandle } from '@orchard/world-bindings';
 import { resolveStudioScopes, type StudioScope } from '../shell/access.js';
 import type { StudioConnectionView } from '../shell/studio-connection.js';
 import type { GameMapFrame } from '../tools/paint/app.js';
@@ -17,7 +17,8 @@ export async function openAuthoring(game: LiveGame, drafts: GameMapFrame['drafts
     const subscription = connection.subscriptionBuilder()
       .onApplied(() => resolve(subscription))
       .onError(() => { failed = true; reject(new Error('authoring_subscription_failed')); })
-      .subscribe([tables.ownStudioScopeGrants, tables.ownContentRevisions]);
+      // Typed queries carry an SDK-local symbol that cannot cross the two builds.
+      .subscribe(['SELECT * FROM own_studio_scope_grants', 'SELECT * FROM own_content_revisions']);
   });
   let closed = false;
   const close = () => {

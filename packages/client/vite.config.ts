@@ -1,3 +1,4 @@
+import { developerBuild } from './developer-build.js';
 import { fileURLToPath } from 'node:url';
 import { residentSheets } from './src/gameplay-resident-build.js';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -106,6 +107,7 @@ export default defineConfig(({ command, mode }) => {
   plugins: [
     residentSheets(),
     clientStudioBoundary(),
+    developerBuild(pwaBuildId),
     // /world/<space>/<hash>.bin from ORCHARD_WORLD_CHUNK_DIR (never dist): see ops/orchard-runtime/README.md.
     worldChunkServing(),
     hashedFileServing(),

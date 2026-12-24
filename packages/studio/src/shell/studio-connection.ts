@@ -1,3 +1,4 @@
+import { developerModeEnabled } from '../../../sim/src/developer-mode.js';
 import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/appearance';
 import type { TownAction } from '../tools/living-world/activation.js';
 import { localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
@@ -118,6 +119,7 @@ export function studioEnvironmentHost(environment: Exclude<StudioEnvironment, 's
 }
 
 export interface StudioConnectionView {
+  readonly developerMode?: boolean;
   readonly connected: boolean;
   readonly synchronizing: boolean;
   readonly identity: string | null;
@@ -160,6 +162,7 @@ export interface StudioPreviousMap {
 export interface StudioPreviousMaps { readonly live: number; readonly maps: readonly StudioPreviousMap[]; readonly more: boolean }
 
 export interface StudioLiveAdapter {
+  setDeveloperMode?(enabled: boolean): Promise<void>;
   /** Embedded hosts keep drafts on the borrowed connection instead of in browser storage. */
   readonly contentDrafts?: import('../tools/items/contracts.js').ItemsDraftPersistenceAdapter;
   view(): StudioConnectionView;
@@ -640,6 +643,7 @@ export class StudioConnection implements StudioLiveAdapter {
 
   view(): StudioConnectionView {
     return Object.freeze({
+      developerMode: this.#role === 'owner' && developerModeEnabled(this.#connection?.db.spaceAdminFlag.spaceId.find(0)?.flagsJson),
       connected: this.#connected, synchronizing: this.#synchronizing,
       identity: this.#identity?.toHexString() ?? null, role: this.#role, scopes: this.#scopes, explicitScopes: this.#explicitScopes,
       contentRevision: this.#contentHead?.revision ?? null,
@@ -781,6 +785,11 @@ export class StudioConnection implements StudioLiveAdapter {
     this.reset(null);
   }
 
+  async setDeveloperMode(enabled: boolean): Promise<void> {
+    if (!this.#connected || !this.#connection || this.#role !== 'owner') throw new Error('owner_required');
+    await this.#connection.callReducer('set_developer_mode', Uint8Array.of(enabled ? 1 : 0));
+  }
+
   async publishMap(
     document: MapDocumentV3,
     documentJson: string,
@@ -891,7 +900,7 @@ export class StudioConnection implements StudioLiveAdapter {
       this.#refreshScheduler.mark(kind);
     };
     for (const table of [
-      connection.db.ownMembership, connection.db.worldChunkShadow,
+      connection.db.ownMembership, connection.db.worldChunkShadow, connection.db.spaceAdminFlag,
       connection.db.contentHead, connection.db.contentDefinition,
       connection.db.ownContentRevisions, connection.db.ownContentEditorGrant,
       connection.db.ownSupportGrant,

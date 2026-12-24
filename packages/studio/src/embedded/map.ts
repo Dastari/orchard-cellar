@@ -20,14 +20,14 @@ export function mapDrafts(connection: LiveGame['connection']): GameMapFrame['dra
 
 /** Mount the actual Studio frame. Its map, brushes, drafts, checks, comparison and history
  * are the same classes that run on the separate site. Only the canvas and transport differ. */
-export async function openMap(host: MapHost<LiveGame['connection']>): Promise<EmbeddedTool> {
+export async function openMap(host: MapHost<LiveGame['connection']>, production = false): Promise<EmbeddedTool> {
   const spatial = await loadStudioSpatialArt();
   if (!host.current()) throw new Error('not_connected');
   const drafts = mapDrafts(host.connection);
   const author = await openAuthoring(host, drafts);
   let live: ReturnType<typeof liveMap>, disposed = false, awake = false;
   const shell = new StudioShellController(async (_, changed) => {
-    live = liveMap(host, changed, author);
+    live = liveMap(host, changed, author, production);
     return live.adapter;
   }, undefined, () => { if (!disposed) app.render(); });
   const back = () => {
