@@ -166,7 +166,7 @@ export function mainHandRow<T extends OverworldUiInventorySlot>(inventory: reado
 }
 
 export interface OverworldUiVitals {
-  readonly playerId: string;
+  readonly playerId: string; readonly name?: string;
   readonly health: number; readonly maxHealth: number;
   readonly mana: number; readonly maxMana: number;
   readonly vigour: number; readonly maxVigour: number;
@@ -175,7 +175,11 @@ export interface OverworldUiVitals {
 export interface OverworldUiTargetVitals {
   readonly targetId: string;
   readonly displayName: string;
+  /** What stands there: the frame's rim, sign and colours follow it. */
+  readonly kind?: 'enemy' | 'guardian' | 'person' | 'animal' | 'thing';
+  /** What it is, in a word or two. */ readonly doing?: string;
   readonly health: number; readonly maxHealth: number;
+  /** The health above is only a stand-in, because the game does not tell it. */ readonly healthHidden?: boolean;
   readonly mana?: number; readonly maxMana?: number;
   readonly vigour?: number; readonly maxVigour?: number;
   readonly portrait:
@@ -185,7 +189,7 @@ export interface OverworldUiTargetVitals {
 }
 
 export interface OverworldUiEffect {
-  readonly effectKind: string; readonly name: string; readonly stacks: number;
+  readonly effectKind: string; readonly name: string; readonly stacks: number; readonly harmful?: boolean;
   readonly remainingTicks: number; readonly durationTicks: number;
 }
 
@@ -305,6 +309,7 @@ export interface OverworldUiModel {
   readonly onlinePlayersVisible?: boolean;
   readonly trackedQuestCount?: number;
   readonly canManageHomestead?: boolean;
+  /** What the space is called; empty where it has no name, and then no flag is drawn. */
   readonly zoneName?: string;
   /** What the land under the player is called on the map; it stands instead of `zoneName`. */
   readonly landName?: string;
@@ -1305,9 +1310,11 @@ export class OverworldUi {
     }
     const prompt = this.openWindowValue === null && !tooltip ? this.model.prompt : null;
     const toast = this.notificationText();
+    // Both stand over the middle of the screen, above the frames.
+    const promptY = this.layout.tooltip.y + this.layout.tooltip.height, lift = Math.max(0, promptY - (this.gameHud?.messageBottom ?? promptY));
     return {
-      prompt: prompt ? { text: prompt, anchor: { x: this.model.width / 2, y: this.layout.tooltip.y + this.layout.tooltip.height }, tone: 'neutral' } : null,
-      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: this.layout.notification.y + this.layout.notification.height },
+      prompt: prompt ? { text: prompt, anchor: { x: this.model.width / 2, y: promptY - lift }, tone: 'neutral' } : null,
+      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: this.layout.notification.y + this.layout.notification.height - lift },
         tone: this.model.toastKind === 'failure' ? 'danger' : this.model.toastKind === 'success' ? 'success' : 'primary' } : null,
       tooltip,
     };
@@ -1340,6 +1347,8 @@ export class OverworldUi {
     this.syncRetainedHud(); return this.gameHud.roots;
   }
   get questTrackerVisible(): boolean { return this.gameHud?.questTrackerVisible ?? true; }
+  /** Top of the player's frame on touch: the chat stands above it. */
+  get touchFramesTop(): number | null { return this.gameHud?.touchFramesTop ?? null; }
   get questTrackerRegion(): UiRect | undefined { return this.gameHud?.questTrackerRegion; }
   get retainedHudActive(): boolean { return this.gameHud?.active === true; }
   /** Where the HUD lies now, for what the Delve puts beside it. */
@@ -1358,7 +1367,7 @@ export class OverworldUi {
     hud.update(!model.connected ? null : {
       sessionKey: model.interactionSessionKey ?? String(model.connected),
       ...(model.arrival ? { arrival: model.arrival } : {}),
-      zone: { title: model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? 'Orchard'), onlineCount: model.playerCount,
+      zone: { title: model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
         ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
@@ -1368,9 +1377,9 @@ export class OverworldUi {
       inventory: { hotbar: Array.from({ length: HOTBAR_SLOT_COUNT }, (_, index) => ({ index, stack: this.slotGestures.source.stack({ container: 'hotbar', index }) }))
         .filter((row): row is { index: number; stack: ItemStack } => row.stack !== null),
         mainHand: mainHandRow(model.inventory) ?? null, selectedSlot: this.shownSelectedSlot(), balanceBronze: model.balanceBronze ?? 0n },
-      ...(vitals ? { player: { id: vitals.playerId, values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
-      ...(target ? { target: { id: target.targetId, name: target.displayName, values: target } } : {}),
-      effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind })), ticksPerSecond: 20,
+      ...(vitals ? { player: { id: vitals.playerId, ...(vitals.name ? { name: vitals.name } : {}), values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
+      ...(target ? { target: { id: target.targetId, name: target.displayName, values: target, ...(target.kind ? { kind: target.kind } : {}), ...(target.doing ? { doing: target.doing } : {}), healthHidden: target.healthHidden === true } } : {}),
+      effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind, ...(effect.harmful ? { tone: 'danger' as const } : {}) })), ticksPerSecond: 20,
       visible: { zoneMinimap: true, hotbarVitals: !this.isInventoryWindow(this.openWindowValue), targetEffects: !this.isInventoryWindow(this.openWindowValue) },
       controls: { weapon: this.openWindowValue === null && mainHandRow(model.inventory) !== undefined,
         crafting: this.openWindowValue === null, build: this.openWindowValue === null && Boolean(this.callbacks.toggleBuild), system: this.openWindowValue === null,
@@ -1556,7 +1565,8 @@ export class OverworldUi {
         drop: id => this.callbacks.abandonQuest(id),
       }, () => { this.openWindow = null; }, page => { this.openWindow = page; });
       this.helpBook = new HelpBook(art, () => { this.openWindow = 'system'; }, undefined, uiSlotArt({ artwork: () => this.ensureRetainedArtwork(),
-        contentRegistry: () => this.model.contentRegistry, iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) }));
+        contentRegistry: () => this.model.contentRegistry, iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) }),
+        () => this.model.contentRegistry?.definitions);
       for (const root of [this.questLog.root, this.helpBook.root]) {
         for (const { element } of root.entries()) if (element.id === 'game.quests' || element.id === 'game.help.frame') {
           element.setProps({ touchScroll: true, singlePointer: true });
@@ -3294,11 +3304,10 @@ export class OverworldUi {
     }
     if (this.model.dangerNotice) {
       this.zoneRibbon.drawStacked(context, this.model.landName ?? 'Cinderwake', hearthDangerStatusLabel(this.model.dangerNotice), this.layout.status);
-    } else this.zoneRibbon.drawSingle(
-      context,
-      fitLabel(this.model.landName ?? this.model.zoneName ?? 'Overworld', 21),
-      this.layout.status,
-    );
+    } else {
+      const name = this.model.landName ?? this.model.zoneName;
+      if (name) this.zoneRibbon.drawSingle(context, fitLabel(name, 21), this.layout.status);
+    }
     if (this.model.moonPhase !== undefined) {
       drawUiSkinAsset(context, this.skin.moonPhase, this.layout.moonPhase, this.model.moonPhase);
     }
