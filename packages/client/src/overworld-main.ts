@@ -27,7 +27,8 @@ import { barKeyStep, BarWheel } from './bar-input.js';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
-import { frozenPaths, SpellStage } from './spell-stage.js';
+import { frozenPaths, spellJumpImpactDelayMs, SpellStage } from './spell-stage.js';
+import { createForgingQuenchAction } from './forging-quench.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
 import { GameFeedback, GameHelm, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
@@ -1378,11 +1379,16 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     start: (recipeId) => showResult(network.startForging(recipeId), null, undefined, BENCH_FAILURES),
     pump: () => { playForgeSound('tool_swing', 0); showResult(network.pumpForge(), null, undefined, BENCH_FAILURES); },
     strike: (blow) => { playForgeSound('tool_clink', HAMMER_LANDS_MS); showResult(network.strikeForging(blow), null, undefined, BENCH_FAILURES); },
-    quench: () => {
-      const recipe = latestSnapshot.content.registry.compiled.recipes[network.hotWork?.recipeId ?? ''];
-      const name = recipe && latestSnapshot.content.registry.items.get(`item:${recipe.output.itemKind}`)?.displayName;
-      showResult(network.quenchForging(), name ? `${name} finished` : null, undefined, BENCH_FAILURES);
-    },
+    quench: createForgingQuenchAction({
+      hasHotWork: () => network.hotWork !== null,
+      finishedLabel: () => {
+        const recipe = latestSnapshot.content.registry.compiled.recipes[network.hotWork?.recipeId ?? ''];
+        const name = recipe && latestSnapshot.content.registry.items.get(`item:${recipe.output.itemKind}`)?.displayName;
+        return name ? `${name} finished` : null;
+      },
+      sendQuench: () => network.quenchForging(),
+      onResult: (pending, successMessage) => showResult(pending, successMessage, undefined, BENCH_FAILURES),
+    }),
     putDown: () => showResult(network.putDownForging(), null, undefined, BENCH_FAILURES),
   },
   ghostFillCraftingRecipe: (recipeId) => showPredictedInventoryResult(
@@ -3310,15 +3316,21 @@ function update(): void {
     projectileHitProgress.delete(id);
   });
   const combatTextNow = performance.now();
+  const activeSpellBook = spellBook(snapshot.content.registry);
+  const combatCasts = [...network.magicCasts(), ...network.peekPassedCasts()];
   network.drainCombatTextCommits((commit) => {
-    floatingCombatTexts.push({ ...commit, startedAtMs: combatTextNow });
+    const delayMs = commit.targetKind === 'npc'
+      ? spellJumpImpactDelayMs(combatCasts, activeSpellBook, activeSpaceDefinition.spaceId, commit.targetId, snapshot.clock?.authorityTick)
+      : 0;
+    const startedAtMs = combatTextNow + delayMs;
+    floatingCombatTexts.push({ ...commit, startedAtMs });
     if (commit.targetKind === 'npc') {
-      npcHitFeedback.set(commit.targetId, combatTextNow);
+      npcHitFeedback.set(commit.targetId, startedAtMs);
       const target = snapshot.npcs.get(commit.targetId);
       if (target) {
-        worldSounds.at({ action: 'strike', material: 'body' }, target, target.spaceId);
+        worldSounds.at({ action: 'strike', material: 'body', ...(delayMs > 0 ? { delay: delayMs / 1_000 } : {}) }, target, target.spaceId);
         worldSounds.at({ action: 'hurt',
-          kind: snapshot.wildlifeProfiles.get(target.id)?.species ?? snapshot.outdoorEnemyProfiles?.get(target.id)?.enemyKind ?? target.kind, gain: 0.72, delay: 0.055 }, target, target.spaceId);
+          kind: snapshot.wildlifeProfiles.get(target.id)?.species ?? snapshot.outdoorEnemyProfiles?.get(target.id)?.enemyKind ?? target.kind, gain: 0.72, delay: 0.055 + delayMs / 1_000 }, target, target.spaceId);
       }
     }
     if (commit.targetKind === 'npc' && (snapshot.rogueEnemyProfiles.get(commit.targetId) ?? snapshot.outdoorEnemyProfiles?.get(commit.targetId)) !== undefined) musicStruckEnemy = true;
@@ -7285,6 +7297,7 @@ function renderFrame(alpha = 1): void {
   if (!interfaceHidden) {
     for (const [combatIndex, combatText] of floatingCombatTexts.entries()) {
       const age = feedbackNow - combatText.startedAtMs;
+      if (age < 0) continue;
       const progress = Math.max(0, Math.min(1, age / 1_100));
       const target = combatText.targetKind === 'npc'
         ? snapshot.npcs.get(combatText.targetId)

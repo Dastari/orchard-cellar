@@ -62,7 +62,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const sleeping = gesture === 'sleep';
     const x = (sleeping ? npc.x : rendered.x) / FIXED_UNITS_PER_PIXEL;
     const baseY = (sleeping ? npc.y : rendered.y) / FIXED_UNITS_PER_PIXEL;
-    const hitAge = renderStarted - (npcHitFeedback.get(npc.id) ?? Number.NEGATIVE_INFINITY);
+    const rawHitAge = renderStarted - (npcHitFeedback.get(npc.id) ?? Number.NEGATIVE_INFINITY);
+    const hitAge = rawHitAge >= 0 ? rawHitAge : Number.POSITIVE_INFINITY;
     const hitProgress = Math.max(0, Math.min(1, hitAge / NPC_HIT_HOP_MS));
     const hitActive = hitAge >= 0 && hitAge < NPC_HIT_HOP_MS;
     const hitHop = hitActive && !reducedMotionPreference.matches
