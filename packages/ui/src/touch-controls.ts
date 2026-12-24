@@ -15,12 +15,15 @@ export class TouchControls {
   private preferences = DEFAULT_TOUCH_CONTROL_PREFERENCES;
   private width = 0;
   private height = 0;
+  /** The thumb pad was touched and let go without a direction: the low walk, on and off. */
+  onPadTap: () => void = () => undefined;
   constructor(art: UiKitArt, onAction: (action: Exclude<TouchControlAction, 'movement'>) => void,
     enabled = browserPrefersTouchControls()) {
     this.enabled = enabled;
     this.root = new UiRoot({ art, scale: 1, label: 'Touch controls' });
     this.view = uiTouchControls({ id: 'game.touch-controls', placement: 'hud', keyboard: false,
-      preferences: this.preferences, onAction: action => { if (this.visible) onAction(action); } });
+      preferences: this.preferences, onAction: action => { if (this.visible) onAction(action); },
+      onPadTap: () => { if (this.visible) this.onPadTap(); } });
     this.root.mount(this.view); this.view.setStyle({ visible: this.visible });
   }
   get visible(): boolean { return this.enabled && !this.blocked; }
