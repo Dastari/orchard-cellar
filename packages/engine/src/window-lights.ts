@@ -1,4 +1,5 @@
 import { streetlampState } from '@orchard/sim/streetlamp';
+import { atlasFrames, type LoadedAsset } from '@orchard/ui';
 import { LEGACY_LANDMARK_ASSET_NAMES } from './legacy-landmark-assets.js';
 import type { PointLight } from './lighting.js';
 
@@ -14,8 +15,12 @@ const LIT_HOUSES: Readonly<Record<string, readonly (readonly [x: number, y: numb
   building_old_stone_gatehouse: [[-15, -92, 1.6], [-15, -37, 1.1]],
 };
 
-/** Do people light their windows at this time of day? The same hours as the town lamps. */
+/** Do people light their windows at this time of day? The same hours as the town lamps. Windows seen from inside turn dark by it too, so a room and its front always agree. */
 export const windowsLitAt = (calendarTick: bigint): boolean => streetlampState('{}', calendarTick).lit;
+
+/** The animation a piece inside a house shows: a window has a second drawing, `night`, for the hours in which the windows of the houses are lit. */
+export const insidePicture = ({ metadata }: Pick<LoadedAsset, 'metadata'>, animation: string, windowsLit: boolean): string =>
+  windowsLit && atlasFrames(metadata, 'night').length > 0 ? 'night' : animation;
 
 /** The drawing of a house for this time of day, or null when the house has only one. */
 export const litHousePicture = (assetName: string | undefined, windowsLit: boolean): 'on' | 'base' | null =>

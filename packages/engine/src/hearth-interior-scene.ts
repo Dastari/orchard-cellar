@@ -4,6 +4,7 @@ import {drawAuthoredOverworldObject,drawOverworldPoiDecoration,drawOverworldPlac
 import type {WorldDepthItem} from './renderer.js';
 import {resolveHearthFixtureRenderer} from './hearth-fixture-presentation.js';
 import {clockFace} from './clock-faces.js';
+import {insidePicture,windowsLitAt} from './window-lights.js';
 
 /** Wall pieces are stored on the floor below their wall. Two-tile ones end at the skirting; small ones hang at eye level. */
 const wallLift=(item:HearthFurniturePlacement)=>item.shape.layer!=='wall'||item.shape.wallLiftPixels!==undefined?0:item.shape.height>1?32:24;
@@ -36,7 +37,7 @@ export function enqueueHearthInteriorFurniture(context:CanvasRenderingContext2D,
         const native=art.itemIcons[item.shape.id],anchor=hearthFurniturePresentationAnchor(item,placements);
         if(!native||!anchor)continue;
         const face=calendarTick===undefined?null:clockFace(native,calendarTick);
-        drawAuthoredOverworldObject(context,native,face?.animation??lit(item.shape.id),face?.frame??0,anchor.x,anchor.y-wallLift(item),cameraX,cameraY,scale);
+        drawAuthoredOverworldObject(context,native,face?.animation??insidePicture(native,lit(item.shape.id),calendarTick!==undefined&&windowsLitAt(calendarTick)),face?.frame??0,anchor.x,anchor.y-wallLift(item),cameraX,cameraY,scale);
       }}},contact.y,root.shape.layer==='floor'?'flat':'south');
   }
   const objects=[...interior.furniture,{id:'outside-door',kind:'residence_door',
