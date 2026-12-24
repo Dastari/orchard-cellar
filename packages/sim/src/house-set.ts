@@ -42,8 +42,9 @@ function chance(x: number, y: number, seed: number): number {
   hash = Math.imul(hash ^ (hash >>> 13), 1103515245);
   return ((hash ^ (hash >>> 16)) >>> 0) / 2 ** 32;
 }
-const at = (x: number, y: number) => `${x},${y}`;
-const place = (key: string) => key.split(',').map(Number) as [number, number];
+/** A tile as one number. */
+const FAR = 2 ** 15, at = (x: number, y: number): number => (y + FAR) * 2 * FAR + x + FAR;
+const place = (key: number): readonly [x: number, y: number] => [key % (2 * FAR) - FAR, Math.floor(key / (2 * FAR)) - FAR];
 
 // ------------------------------------------------------------------ the pictures
 export interface HouseRoofPicture {
@@ -134,8 +135,8 @@ export type HouseShine = typeof HOUSE_SHINES[number];
 export interface HousePart {
   /** What the pictures of a sheet show, one after the other. */
   readonly variants: readonly string[];
-  /** Where it goes: on the wall, before it, or on the roof. */
-  readonly on: 'wall' | 'front' | 'roof';
+  /** Where it goes: on the wall, before it, in a gable, or on the roof. The last two are measured from the eaves. */
+  readonly on: 'wall' | 'front' | 'gable' | 'roof';
   /** A window or a door that has to be seen whole: half its width and its height in pixels. */
   readonly half?: number; readonly high?: readonly number[];
   readonly shines?: 'all' | 'lamp' | 'pale';
@@ -143,6 +144,8 @@ export interface HousePart {
   readonly stone?: true;
   /** It lies in the slope of a roof: one sheet for each pitch. */
   readonly pitched?: true;
+  /** What it blocks on the ground before the wall, in pixels from the bottom middle of its tile: left, top, right, bottom. */
+  readonly feet?: readonly (readonly [number, number, number, number])[];
 }
 /** What hangs on a house, stands before it or looks out of its roof. */
 export const HOUSE_PARTS = {
@@ -151,13 +154,13 @@ export const HOUSE_PARTS = {
   wide: { variants: ['whole'], on: 'wall', half: 12, high: [30], shines: 'all' },
   slit: { variants: ['whole'], on: 'wall', half: 4.5, high: [28], shines: 'all' },
   tall: { variants: ['whole'], on: 'wall', half: 8.5, high: [56], shines: 'all' },
-  attic: { variants: ['whole'], on: 'wall', shines: 'all' },
+  attic: { variants: ['whole'], on: 'gable', shines: 'all' },
   door: { variants: ['whole'], on: 'wall', shines: 'pale' },
-  sign: { variants: ['whole'], on: 'wall' },
+  sign: { variants: ['whole'], on: 'gable' },
   lamp: { variants: ['whole'], on: 'front', shines: 'lamp' },
   steps: { variants: ['narrow', 'broad'], on: 'front' },
-  balcony: { variants: ['whole'], on: 'front' },
-  buttress: { variants: ['1 storey', '2 storeys', '3 storeys'], on: 'wall', stone: true },
+  balcony: { variants: ['whole'], on: 'front', feet: [[-22, 0, -16, 7], [16, 0, 22, 7]] },
+  buttress: { variants: ['1 storey', '2 storeys', '3 storeys'], on: 'wall', stone: true, feet: [[-4, 0, 4, 6]] },
   ivy: { variants: ['1 storey, leaning left', '1 storey, leaning right', '2 storeys, leaning left', '2 storeys, leaning right', '3 storeys, leaning left', '3 storeys, leaning right'], on: 'front' },
   dormer: { variants: ['large', 'small'], on: 'roof', shines: 'all', stone: true, pitched: true },
   chimney: { variants: ['1 pot', '2 pots', '3 pots', '4 pots'], on: 'roof', stone: true },
@@ -202,7 +205,7 @@ function frameIn<T>(sheet: string, pictures: () => readonly T[], id: (picture: T
 interface Body {
   n: number;
   readonly look: HouseLook; readonly storeys: number; readonly edge: 'eaves' | 'wing' | 'tower';
-  readonly cells: ReadonlyMap<string, HouseTile>;
+  readonly cells: ReadonlyMap<number, HouseTile>;
   pitch: HousePitch;
   /** The roof a wing runs into, how deep that house is there, and whether the wing goes right through it. */
   behind?: Body; depth?: number; through?: boolean;
@@ -210,12 +213,12 @@ interface Body {
 const kindOf = (tile: HouseTile) => (tile.edge === 'gable' ? 'eaves' : tile.edge);
 /** Tiles that touch and are alike are one part of a house. */
 function bodiesOf(tiles: readonly HouseTile[]): Body[] {
-  const map = new Map<string, HouseTile>(), seen = new Set<string>(), bodies: Body[] = [];
+  const map = new Map<number, HouseTile>(), seen = new Set<number>(), bodies: Body[] = [];
   for (const tile of tiles) map.set(at(tile.tileX, tile.tileY), tile);
   const sorted = [...map.values()].sort((a, b) => a.tileY - b.tileY || a.tileX - b.tileX);
   for (const first of sorted) {
     if (seen.has(at(first.tileX, first.tileY))) continue;
-    const cells = new Map<string, HouseTile>(), open = [first]; seen.add(at(first.tileX, first.tileY));
+    const cells = new Map<number, HouseTile>(), open = [first]; seen.add(at(first.tileX, first.tileY));
     for (let tile = open.pop(); tile !== undefined; tile = open.pop()) {
       cells.set(at(tile.tileX, tile.tileY), tile);
       for (const [x, y] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
@@ -246,8 +249,8 @@ function leanOn(wing: Body, bodies: readonly Body[]): void {
 interface Shape { ring(x: number, y: number): number; mask(x: number, y: number): number; side(x: number, y: number): string; crest(x: number, y: number): string; solid(x: number, y: number): boolean }
 const REACH = 12;
 /** Rings and joins of a part whose roof falls to every edge that is no gable. `taller`: another house at least as high stands there, so the roof runs up to it. */
-function hipped(cells: ReadonlyMap<string, HouseTile>, taller: (x: number, y: number) => boolean): Shape {
-  const sides = new Map<string, string>(), beyond = new Set<string>(), has = (x: number, y: number) => cells.has(at(x, y)), gable = (x: number, y: number) => cells.get(at(x, y))?.edge === 'gable';
+function hipped(cells: ReadonlyMap<number, HouseTile>, taller: (key: number) => boolean): Shape {
+  const sides = new Map<number, string>(), beyond = new Set<number>(), has = (x: number, y: number) => cells.has(at(x, y)), gable = (x: number, y: number) => cells.get(at(x, y))?.edge === 'gable';
   for (const [key, tile] of cells) {
     if (tile.edge !== 'gable') continue;
     const [x, y] = place(key), wide = gable(x + 1, y) || gable(x - 1, y), tall = gable(x, y + 1) || gable(x, y - 1);
@@ -256,7 +259,7 @@ function hipped(cells: ReadonlyMap<string, HouseTile>, taller: (x: number, y: nu
     sides.set(key, side); const [dx, dy] = side === 'W' ? [-1, 0] : side === 'E' ? [1, 0] : [0, 1];
     for (let n = 1; n < REACH; n += 1) beyond.add(at(x + dx! * n, y + dy! * n));
   }
-  const solid = (x: number, y: number) => has(x, y) || beyond.has(at(x, y)) || taller(x, y), rings = new Map<string, number>();
+  const solid = (x: number, y: number) => { const key = at(x, y); return cells.has(key) || beyond.has(key) || taller(key); }, rings = new Map<number, number>();
   const ring = (x: number, y: number): number => {
     if (!solid(x, y)) return -1;
     const known = rings.get(at(x, y)); if (known !== undefined) return known;
@@ -289,23 +292,48 @@ function winged(body: Body): Shape {
 }
 
 // ------------------------------------------------------------------ which pictures, and where
-/** Order inside one part of a house: wall, what hangs on it, roof, patches, head of a tower, what stands on the roof. */
-export const HOUSE_LAYERS = { wall: 0, hung: 1, roof: 2, patch: 3, parapet: 4, standing: 5 } as const;
+/** Order inside one part of a house: wall, what hangs on it, what stands before it, roof, patches, head of a tower, what stands on the roof. */
+export const HOUSE_LAYERS = { wall: 0, hung: 1, front: 2, roof: 3, patch: 4, parapet: 5, standing: 6 } as const;
 export interface HousePiece {
   readonly sheet: string; readonly frame: number;
   /** The tile whose bottom middle carries the foot of the picture, and how many pixels it is lifted. */
   readonly tileX: number; readonly tileY: number; readonly up: number;
   /** Order on one row: lower houses first, then part by part, then the layers of a part. */
   readonly storeys: number; readonly body: number; readonly layer: number;
+  /** Only for a part: which one, how it shines at night, and how far it is moved sideways. */
+  readonly part?: string; readonly shine?: HouseShine; readonly shift?: number;
+}
+/** A part that somebody has put on a house. */
+export interface HousePartPlace {
+  readonly id: string; readonly name: HousePartName;
+  readonly tileX: number; readonly tileY: number;
+  readonly variant: number; readonly shine: HouseShine;
+  /** Counted from the ground, which is 1; parts of gables and roofs do not read it. */
+  readonly storey: number;
+  /** Pixels up from the floor of its storey, or from the eaves. */
+  readonly raise: number;
+  readonly shift: number;
+  /** For a part without a house behind it. */
+  readonly look: HouseLook;
 }
 export const compareHousePieces = (a: HousePiece, b: HousePiece) => a.tileY - b.tileY || a.storeys - b.storeys || a.body - b.body || a.layer - b.layer;
 
-/** Every picture of the houses on these tiles, in the order in which they are drawn. */
-export function housePieces(tiles: readonly HouseTile[]): readonly HousePiece[] {
-  const bodies = bodiesOf(tiles), pieces: HousePiece[] = [];
+/** Every picture of the houses on these tiles, in the order in which they are drawn. A window without room for all of it is left out. */
+export function housePieces(tiles: readonly HouseTile[], parts: readonly HousePartPlace[] = []): readonly HousePiece[] {
+  const bodies = bodiesOf(tiles), pieces: HousePiece[] = [], owners = new Map<number, Body>(), ground = new Map<number, HouseTile>();
+  for (const body of bodies) for (const [key, tile] of body.cells) { owners.set(key, body); ground.set(key, tile); }
+  for (const part of parts) {
+    const { on, half, high }: HousePart = HOUSE_PARTS[part.name], body = owners.get(at(part.tileX, part.tileY)), look = body?.look ?? part.look, fromEaves = on === 'gable' || on === 'roof';
+    const up = (fromEaves ? (body?.storeys ?? 0) : part.storey - 1) * HOUSE_STOREY + part.raise, middle = part.tileX * 16 + 8, wanted = middle + part.shift;
+    const x = body === undefined || half === undefined ? wanted : fitOn(ground, wanted, part.tileY, up, half, high![part.variant] ?? 0);
+    if (x === null) continue;
+    const shines = housePartShines(part.name, houseSlates(look)), shine = shines.includes(part.shine) ? part.shine : shines.at(-1)!;
+    const layer = on === 'roof' ? HOUSE_LAYERS.standing : on === 'front' ? HOUSE_LAYERS.front : HOUSE_LAYERS.hung;
+    pieces.push({ sheet: housePartSheet(part.name, look, body?.pitch ?? 'normal'), frame: part.variant, tileX: part.tileX, tileY: part.tileY, up, storeys: body?.storeys ?? 0, body: body?.n ?? -1, layer, part: part.id, shine, shift: Math.round(x) - middle });
+  }
   for (const body of bodies) {
     const slates = houseSlates(body.look), rise = HOUSE_RISE[slates][body.pitch], eaves = body.storeys * HOUSE_STOREY, tower = body.edge === 'tower';
-    const shape = body.edge === 'wing' ? winged(body) : hipped(body.cells, (x, y) => bodies.some(other => other !== body && other.storeys >= body.storeys && !(other.edge === 'wing' && other.storeys === body.storeys) && other.cells.has(at(x, y))));
+    const shape = body.edge === 'wing' ? winged(body) : hipped(body.cells, key => { const other = owners.get(key); return other !== undefined && other !== body && other.storeys >= body.storeys && !(other.edge === 'wing' && other.storeys === body.storeys); });
     const add = (sheet: string, frame: number | null, tileX: number, tileY: number, up: number, layer: number) => { if (frame !== null) pieces.push({ sheet, frame, tileX, tileY, up, storeys: body.storeys, body: body.n, layer }); };
     const roof = (x: number, y: number, mask: number, ring: number, verge: string, crest: string, cut?: readonly [number, number, number]) => {
       const low = ring === 0 && !tower, open: HouseRoofPicture = { mask, low, verge: '', crest, x: level(mask) ? mod(x, 4) : 0, y: sideways(mask) ? mod(y, 4) : 0 };
@@ -317,7 +345,7 @@ export function housePieces(tiles: readonly HouseTile[]): readonly HousePiece[] 
         if (frame !== null) { add(sheet, frame, x, y, eaves + ring * rise, HOUSE_LAYERS.roof); return; }
       }
     };
-    const slopes = new Map<string, { ring: number; mask: number; crest: string }>();
+    const slopes = new Map<number, { ring: number; mask: number; crest: string }>();
     for (const key of body.cells.keys()) {
       const [x, y] = place(key), here = (dx: number, dy: number) => body.cells.has(at(x + dx, y + dy)), ring = shape.ring(x, y), mask = shape.mask(x, y), side = shape.side(x, y), crest = shape.crest(x, y), v = Math.floor(chance(x, y, 77) * 4);
       if (!here(0, 1)) {
@@ -354,10 +382,10 @@ const parapetId = (picture: HouseParapetPicture) => `${picture.sides}:${picture.
 const patchId = (picture: HousePatchPicture) => `${picture.kind}:${picture.n}:${picture.p}:${picture.row}`;
 
 /** Which patches lie where. The same place on the map always gives the same ones; a patch without room gives way to a smaller one. */
-function patchesOn(slopes: ReadonlyMap<string, { readonly ring: number; readonly mask: number; readonly crest: string }>): readonly { picture: HousePatchPicture; x: number; y: number; ring: number }[] {
+function patchesOn(slopes: ReadonlyMap<number, { readonly ring: number; readonly mask: number; readonly crest: string }>): readonly { picture: HousePatchPicture; x: number; y: number; ring: number }[] {
   const found: { picture: HousePatchPicture; x: number; y: number; ring: number }[] = [];
-  const lay = (x: number, y: number, ring: number, kind: HousePatchPicture['kind'], n: number, used: Set<string>): boolean => {
-    const { from, to, rows } = HOUSE_PATCHES[kind][n]!, keys: string[] = [];
+  const lay = (x: number, y: number, ring: number, kind: HousePatchPicture['kind'], n: number, used: Set<number>): boolean => {
+    const { from, to, rows } = HOUSE_PATCHES[kind][n]!, keys: number[] = [];
     for (let row = 0; row < rows; row += 1) for (let dx = from; dx <= to; dx += 1) {
       const key = at(x + dx, y - row), slope = slopes.get(key);
       if (slope === undefined || used.has(key) || slope.ring !== ring + row || !(slope.mask === S || row === 1 && slope.mask === (N | S)) || row + 1 < rows && slope.crest !== '') return false;
@@ -367,7 +395,7 @@ function patchesOn(slopes: ReadonlyMap<string, { readonly ring: number; readonly
     for (let row = 0; row < rows; row += 1) found.push({ picture: { kind, n, p: mod(x, 4), row }, x, y: y - row, ring: ring + row });
     return true;
   };
-  const places = [...slopes].map(([key, { ring }]) => [...place(key), ring] as const).sort((a, b) => chance(a[0], a[1], 47) - chance(b[0], b[1], 47)), large = new Set<string>(), single = new Set<string>();
+  const places = [...slopes].map(([key, { ring }]) => [...place(key), ring] as const).sort((a, b) => chance(a[0], a[1], 47) - chance(b[0], b[1], 47)), large = new Set<number>(), single = new Set<number>();
   for (const [x, y, ring] of places) if (chance(x, y, 37) < 0.3 && !lay(x, y, ring, 'shade', 0, large)) lay(x, y, ring, 'shade', 1, large);
   for (const [x, y, ring] of places) {
     const roll = chance(x, y, 41), kind = roll < 0.5 ? 'dark' : roll < 0.92 ? 'light' : 'moss', count = HOUSE_PATCHES[kind].length, first = Math.floor(chance(x, y, 43) * count);
@@ -378,26 +406,30 @@ function patchesOn(slopes: ReadonlyMap<string, { readonly ring: number; readonly
 }
 
 // ------------------------------------------------------------------ parts on the wall
+/** Four storeys and the steepest roof before it: nothing further in front can hide a wall. */
+const HIDING_ROWS = 15;
 /** The stretch of wall around `x` that one can see at a height, in pixels of the map; what stands before it hides the rest.
  * `up` and `high`: the bottom of the part over the ground, and how high it is. */
-export function houseWallSpan(tiles: readonly HouseTile[], x: number, tileY: number, up: number, high: number): readonly [from: number, to: number] | null {
-  const map = new Map(tiles.map(tile => [at(tile.tileX, tile.tileY), tile])), tileX = Math.floor(x / 16), own = map.get(at(tileX, tileY));
+function wallSpan(map: ReadonlyMap<number, HouseTile>, x: number, tileY: number, up: number, high: number): readonly [from: number, to: number] | null {
+  const tileX = Math.floor(x / 16), own = map.get(at(tileX, tileY));
   const same = (other: HouseTile | undefined) => other !== undefined && own !== undefined && other.look === own.look && other.storeys === own.storeys && other.pitch === own.pitch && kindOf(other) === kindOf(own);
   const wall = (column: number) => same(map.get(at(column, tileY))) && !same(map.get(at(column, tileY + 1)));
   if (own === undefined || !wall(tileX) || up + high > own.storeys * HOUSE_STOREY) return null;
   let left = tileX, right = tileX; while (wall(left - 1)) left -= 1; while (wall(right + 1)) right += 1;
   const corner = 4; let from = left * 16 + (same(map.get(at(left - 1, tileY))) ? 0 : corner), to = right * 16 + 16 - (same(map.get(at(right + 1, tileY))) ? 0 : corner);
-  for (const other of tiles) {
-    if (other.tileY <= tileY) continue;
-    const top = other.storeys * HOUSE_STOREY - (other.tileY - tileY) * 16, roof = HOUSE_RISE[houseSlates(other.look)][other.pitch] * 2;
+  for (let column = left - 1; column <= right + 1; column += 1) for (let row = 1; row <= HIDING_ROWS; row += 1) {
+    const other = map.get(at(column, tileY + row)); if (other === undefined) continue;
+    const top = other.storeys * HOUSE_STOREY - row * 16, roof = HOUSE_RISE[houseSlates(other.look)][other.pitch] * 2;
     if (up > top + roof) continue;
-    const eaves = up + high > top - 12 ? 5 : 1, a = other.tileX * 16 - eaves, b = other.tileX * 16 + 16 + eaves;
+    const eaves = up + high > top - 12 ? 5 : 1, a = column * 16 - eaves, b = column * 16 + 16 + eaves;
     if (b <= x) from = Math.max(from, b); else if (a >= x) to = Math.min(to, a); else return null;
   }
   return from < to ? [from, to] : null;
 }
-/** Moves a part of the wall sideways until all of it can be seen, or null when there is no room for it. `half`: half its width. */
-export function fitHouseWallPart(tiles: readonly HouseTile[], x: number, tileY: number, up: number, half: number, high: number): number | null {
-  const span = houseWallSpan(tiles, x, tileY, up, high);
+function fitOn(map: ReadonlyMap<number, HouseTile>, x: number, tileY: number, up: number, half: number, high: number): number | null {
+  const span = wallSpan(map, x, tileY, up, high);
   return span === null || span[1] - span[0] < half * 2 ? null : Math.min(span[1] - half, Math.max(span[0] + half, x));
 }
+/** Moves a part of the wall sideways until all of it can be seen, or null when there is no room for it. `half`: half its width. */
+export const fitHouseWallPart = (tiles: readonly HouseTile[], x: number, tileY: number, up: number, half: number, high: number): number | null => (
+  fitOn(new Map(tiles.map(tile => [at(tile.tileX, tile.tileY), tile])), x, tileY, up, half, high));
