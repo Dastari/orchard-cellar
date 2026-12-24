@@ -1,4 +1,4 @@
-import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
+import { STROKES_AT_ONCE, cliffFall, createWorks, footprint, groundAt, landLevel, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
 import {
@@ -29036,6 +29036,7 @@ function serverRailway(ctx: WorldReducerContext, spaceId: number, stateJson?: st
     {
       loaded,
       clear,
+      level: (p) => landLevel(collision, p),
       travel,
       keeper: (actor) => accountOf(Identity.fromString(actor)).toHexString(),
       canBoard: (actor, _, p) => travel(actor, p),

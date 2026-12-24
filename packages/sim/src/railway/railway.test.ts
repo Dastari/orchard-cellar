@@ -41,6 +41,33 @@ describe('light railway', () => {
     expect(r.place('a', p(1, -1))).toBe(false);
     expect(r.visuals().rails.find((x) => x.tileX === 1 && x.tileY === 0)?.visual).toBe('rail_switch');
   });
+  it('lays no track across the edge of a hill, and lets two run beside each other there', () => {
+    // From column 3 on the land is two levels higher.
+    const r = setup(2);
+    r.world.level = ({ tileX }) => (tileX >= 3 ? 2 : 0);
+    expect(r.preview('a', p(3))).toEqual({ ok: false, reason: 'cliff' });
+    expect(r.place('a', p(3))).toBe(false);
+    expect(r.state.network[key(p(2))]!.links).toEqual(['west']);
+    // Up there it goes on by itself, right to the edge.
+    for (const x of [5, 4, 3]) expect(r.place('a', p(x)), String(x)).toBe(true);
+    expect([2, 3, 4].map((x) => r.state.network[key(p(x))]!.links)).toEqual([['west'], ['east'], ['east', 'west']]);
+    expect(r.place('a', p(3, 1))).toBe(true);
+    expect(r.preview('a', p(2, 1))).toMatchObject({ ok: true, apart: true });
+    expect(r.preview('a', p(4, 1))).toMatchObject({ ok: true, apart: false });
+  });
+  it('keeps a track across an edge that was laid before', () => {
+    const old = setup(4), t = train(old);
+    old.world.level = ({ tileX }) => (tileX >= 3 ? 2 : 0);
+    const r = resume(old);
+    // A new track beside it takes nothing away from it.
+    expect(r.place('a', p(3, 1))).toBe(true);
+    expect([2, 3].map((x) => r.state.network[key(p(x))]!.links)).toEqual([['east', 'west'], ['east', 'south', 'west']]);
+    expect(r.service('a', t.id, null)).toBe(true);
+    expect(r.service('a', t.id, { slots: 1, stacks: [{ kind: 'coal', count: 1 }] })).toBe(true);
+    expect(r.drive('a', t.id, 'go')).toBe(true);
+    ticks(r, 40);
+    expect(r.state.trains[0]!.cars.map(({ at }) => at.tileX)).toEqual([4, 3, 2]);
+  });
   it('routes a push cart via a switch and protects locked track', () => {
     const r = setup(2);
     r.place('a', p(1, 1), 'buffer_stop');
