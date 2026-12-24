@@ -1,0 +1,62 @@
+{
+  "name": "icon_valuable_ruby_ring",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......1111......",
+        ".....1aa771.....",
+        "....17755991....",
+        ".....175591.....",
+        ".....045540.....",
+        ".....064430.....",
+        "....06400480....",
+        "...0660..0330...",
+        "...060....030...",
+        "..060......020..",
+        "..080......020..",
+        "...080....020...",
+        "...0830..0220...",
+        "....03300220....",
+        ".....002200.....",
+        ".......00......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#26071f",
+    "2": "#d9690c",
+    "3": "#f99c1c",
+    "4": "#5a1a1c",
+    "5": "#db3540",
+    "6": "#fffbe0",
+    "7": "#ffb39a",
+    "8": "#ffec86",
+    "9": "#a81c38",
+    "a": "#fff0e4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_ruby_ring.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_ruby_ring.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

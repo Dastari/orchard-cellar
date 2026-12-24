@@ -1,0 +1,59 @@
+{
+  "name": "icon_valuable_pearl_string",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...00.3333.00...",
+        "...0103763020...",
+        "..0050.33.0150..",
+        ".0210......0110.",
+        ".0150......0150.",
+        ".020........010.",
+        ".040........010.",
+        ".0210......0210.",
+        ".0140......0150.",
+        "..02100..00240..",
+        "..014220024150..",
+        "...0214241100...",
+        "....00015000....",
+        ".......00.......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2f2a48",
+    "1": "#f6f3ee",
+    "2": "#ffffff",
+    "3": "#3a1018",
+    "4": "#4b4468",
+    "5": "#dbd8de",
+    "6": "#f99c1c",
+    "7": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_pearl_string.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_pearl_string.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

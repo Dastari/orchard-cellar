@@ -1,0 +1,65 @@
+{
+  "name": "icon_valuable_ship_in_a_bottle",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "..11111111......",
+        ".1900090001.....",
+        "190000800001116.",
+        "10000080000903a6",
+        "1000c088000003a6",
+        "100333333300116.",
+        ".1d577775b01....",
+        "..1b5555001.....",
+        ".22221112222....",
+        ".24442.24442....",
+        ".22222.22222....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#86ccc8",
+    "1": "#122a3e",
+    "2": "#150a14",
+    "3": "#1c4458",
+    "4": "#7e4030",
+    "5": "#10204e",
+    "6": "#2f1219",
+    "7": "#a65c40",
+    "8": "#fffaee",
+    "9": "#ffffff",
+    "a": "#f2b273",
+    "b": "#2f5cb8",
+    "c": "#f8ebd0",
+    "d": "#9abcf2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_ship_in_a_bottle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_ship_in_a_bottle.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
