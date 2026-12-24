@@ -391,6 +391,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
             cameraY,
             scale,
             false,
+            item.lit && itemLight !== undefined,
           );
           return;
         }
