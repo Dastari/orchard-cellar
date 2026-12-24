@@ -96,6 +96,18 @@ export const KNOWN_FAILURES = [
   ['descent_door_out_of_range', 'Go closer to the door'],
   ['descent_inventory_locked', 'Your bag waits above until you leave the Delve'],
   ['equipment_light_required', 'Equip a switchable light in your Off Hand slot'],
+  ['guild_not_found', 'That guild is not available'],
+  ['guild_already_member', 'You already belong to a guild'],
+  ['guild_not_member', 'You do not belong to that guild'],
+  ['guild_expelled', 'You cannot rejoin that guild'],
+  ['guild_join_cooldown', 'Wait one real day before joining another guild'],
+  ['guild_rank_not_found', 'That guild rank is not available'],
+  ['guild_rank_order_required', 'Earn the earlier rank first'],
+  ['guild_rank_required', 'Reach the top rank first'],
+  ['guild_level_required', 'Your skill level is too low for that rank'],
+  ['guild_standing_required', 'You need more standing for that rank'],
+  ['guild_trial_required', 'Finish the rank trial first'],
+  ['guild_invalid_standing', 'That standing change is not valid'],
 ] as const satisfies FailureWording;
 
 export function failureToastText(error: unknown, overrides: FailureWording = []): string {

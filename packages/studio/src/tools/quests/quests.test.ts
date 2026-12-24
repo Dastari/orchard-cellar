@@ -58,7 +58,7 @@ describe('what Play through finds', () => {
   it('names a dead end, a card nobody reaches, a goal nobody can do and a word the game does not know yet', () => {
     expect(marks({ ...quest, stages: quest.stages.map(stage => ({ ...stage, lines: [] })) })).toEqual(expect.arrayContaining(['Dead end', 'Not reached']));
     expect(marks(addGoal(quest, first, { id: 'fight', kind: 'statistic', label: 'Take three blows', statisticKind: 'damage_taken', subjectKind: '', count: 3 }).quest)).toContain('Cannot be done');
-    expect(marks({ ...quest, endings: quest.endings.map(ending => ({ ...ending, effects: [{ kind: 'changeStanding', with: 'guild:mages', amount: 30 }] })) })).toContain('Not yet');
+    expect(marks({ ...quest, endings: quest.endings.map(ending => ({ ...ending, effects: [{ kind: 'remember', key: 'flag', value: true }] })) })).toContain('Not yet');
     expect(marks(changeQuest(quest, { giver: 'npc:nobody' }))).toContain('Not there');
   });
   it.each([
@@ -121,3 +121,41 @@ describe('talk that belongs to a stage', () => {
 });
 
 it('calls every card by a name', () => { for (const quest of quests) for (const { id } of [...quest.stages, ...quest.endings]) expect(stageTitle(quest, id)).not.toMatch(CODE); });
+
+it('shows guild conditions and effects cleanly on the Studio quest page', () => {
+  const guild = parseContentDefinition('guild', {
+    id: 'guild:test_gardeners', kind: 'guild', schemaVersion: 1, displayName: 'Test Gardeners', attributes: ['con'], skillTrack: 'farming',
+    ranks: [
+      { id: 'rank_1', name: 'Seedling', requiredLevel: 0, requiredStanding: 0 },
+      { id: 'rank_2', name: 'Sprout', requiredLevel: 8, requiredStanding: 100, trialQuest: 'quest:test_gardeners_trial_2' },
+      { id: 'rank_3', name: 'Tender', requiredLevel: 18, requiredStanding: 400, trialQuest: 'quest:test_gardeners_trial_3' },
+      { id: 'rank_4', name: 'Keeper', requiredLevel: 28, requiredStanding: 900, trialQuest: 'quest:test_gardeners_trial_4' },
+      { id: 'rank_5', name: 'Steward', requiredLevel: 40, requiredStanding: 1600, trialQuest: 'quest:test_gardeners_trial_5' },
+    ],
+    reentry: { rankOneFree: true, priceKind: 'bronze', amountsByRank: [0, 100, 500, 2000, 0] },
+  });
+  const trial = writeOwnTalk(newQuest('quest:test_gardeners_trial_2', 'Sprout Trial', 'npc:marlow', 'Marlow'), { offer: true, handIn: true });
+  const guildQuest = read({
+    ...trial,
+    offerWhen: [{ noGuild: true }, { guild: { id: 'guild:test_gardeners', rankAtLeast: 'rank_1' } }, { standing: { with: 'guild:test_gardeners', atLeast: 100 } }],
+    endings: trial.endings.map((ending) => ({
+      ...ending,
+      effects: [
+        { kind: 'joinGuild', guild: 'guild:test_gardeners' },
+        { kind: 'changeStanding', with: 'guild:test_gardeners', amount: 10, duty: true },
+        { kind: 'setGuildRank', guild: 'guild:test_gardeners', rank: 'rank_2' },
+        { kind: 'finishGuild', guild: 'guild:test_gardeners' },
+        { kind: 'leaveGuild', guild: 'guild:test_gardeners' },
+      ],
+    })),
+  });
+  const withGuild = new Map(content).set(guild.id, guild).set(guildQuest.id, guildQuest);
+  const guildWords = new QuestWords({ ...live, guilds: new Map([[guild.id, guild]]) } as typeof live);
+  expect(guildWords.condition({ noGuild: true })).toBe('not in a guild');
+  expect(guildWords.condition({ guild: { id: 'guild:test_gardeners', rankAtLeast: 'rank_2' } })).toBe('Test Gardeners: at least Sprout');
+  expect(guildWords.condition({ standing: { with: 'guild:test_gardeners', atLeast: 100 } })).toBe('standing with Test Gardeners at least 100');
+  expect(guildWords.effect({ kind: 'joinGuild', guild: 'guild:test_gardeners' }).text).toBe('Joins Test Gardeners');
+  expect(guildWords.effect({ kind: 'setGuildRank', guild: 'guild:test_gardeners', rank: 'rank_2' }).text).toBe('Test Gardeners: Sprout');
+  expect(guildWords.effect({ kind: 'changeStanding', with: 'guild:test_gardeners', amount: 10, duty: true }).text).toBe('Test Gardeners +10 (duty)');
+  expect(playThrough(guildQuest, withGuild, live, guildWords).faults).toEqual([]);
+});

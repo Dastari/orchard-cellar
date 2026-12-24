@@ -18,12 +18,14 @@ export class QuestPlayer {
   readonly facts: Mutable<Known> & Omit<QuestFacts, keyof Known>;
 
   constructor() {
+    const answers = this.answers;
     const yes = (question: string) => (subject: string): boolean => this.answers.get(`${question} ${subject}`) === true, held = (question: string, subject: string) => Number(this.answers.get(`${question} ${subject}`) ?? 0);
     this.facts = {
       statistic: (kind, subject) => this.counters.get(`${kind}:${subject}`) ?? 0n, itemCount: (kind) => this.items.get(kind) ?? 0,
       equipmentCount: (category) => held('equipment', category), furnishingCount: (category) => held('furnishing', category),
       memory: (key) => this.answers.get(`memory ${key}`), questState: (id) => (this.answers.get(`questState ${id}`) ?? 'available') as 'available', questEnding: (id) => this.answers.get(`questEnding ${id}`) as string | undefined,
       guildMembership: (id) => (this.answers.get(`guild ${id}`) ?? 'none') as QuestGuildMembership, guildRankAtLeast: (id, rank) => yes('rank')(`${id} ${rank}`), guildTimesLeft: (id) => held('timesLeft', id),
+      get inAnyGuild() { return [...answers.entries()].some(([key, value]) => key.startsWith('guild ') && value === 'member'); },
       standing: (holder) => held('standing', holder), knowsSpell: yes('spell'), knowsRecipe: yes('recipe'), wears: yes('wears'), skillRank: (id) => held('skill', id), inPlace: yes('place'),
       bronze: 0n, minuteOfDay: 720, day: 1, season: 'spring', weather: 'clear', moon: 'new', partySize: 1,
     };
@@ -46,6 +48,12 @@ export class QuestPlayer {
       if (timesLeftAtLeast !== undefined || timesLeftAtMost !== undefined) set(`timesLeft ${id}`, timesLeftAtLeast ?? timesLeftAtMost ?? 0, timesLeftAtLeast === undefined ? timesLeftAtMost! + 1 : timesLeftAtLeast - 1);
       else if (rankAtLeast !== undefined) set(`rank ${id} ${rankAtLeast}`, true);
       if (wanted || (rankAtLeast === undefined && timesLeftAtLeast === undefined && timesLeftAtMost === undefined)) set(`guild ${id}`, membership ?? 'member', membership === 'none' ? 'member' : 'none');
+    } else if ('noGuild' in condition) {
+      if (wanted) {
+        for (const [key, value] of [...this.answers.entries()]) if (key.startsWith('guild ') && value === 'member') this.answers.set(key, 'none');
+      } else if (!this.facts.inAnyGuild) {
+        this.answers.set('guild guild:other', 'member');
+      }
     } else if ('standing' in condition) { const { with: holder, atLeast, atMost } = condition.standing; set(`standing ${holder}`, atLeast ?? atMost ?? 0, atLeast === undefined ? (atMost ?? 0) + 1 : atLeast - 1); }
     else if ('knowsSpell' in condition) set(`spell ${condition.knowsSpell}`, true);
     else if ('knowsRecipe' in condition) set(`recipe ${condition.knowsRecipe}`, true);

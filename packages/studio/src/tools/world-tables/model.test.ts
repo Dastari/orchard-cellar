@@ -20,7 +20,9 @@ describe('WorldAuthoringModel', () => {
   it('exposes the authored traversal policy through the generic world-table browser', () => {
     const model = createWorldAuthoringModel({ access: 'read_only' });
     expect(WORLD_TABLE_KINDS).toContain('world_rules');
+    expect(WORLD_TABLE_KINDS).toContain('guild');
     expect(model.browser('world_rules').map(row => row.id)).toEqual(['world_rules:traversal']);
+    expect(model.browser('guild')).toEqual([]);
   });
   it('shares deterministic browser, validation, history, diff, undo, and CAS publish state', async () => {
     const publishContentChangeSet = vi.fn(async () => undefined);

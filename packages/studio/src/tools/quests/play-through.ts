@@ -25,7 +25,7 @@ function supplies(registry: ContentRegistry): ReadonlySet<string> {
 }
 const MARKS: Readonly<Record<QuestIssueCode, string>> = {
   too_many: 'Too much', duplicate_id: 'Twice', missing_start: 'No start', missing_target: 'Leads nowhere', unreachable: 'Not reached', dead_end: 'Dead end', no_way_out: 'No way out', may_stick: 'May stop here', no_good_ending: 'No good ending', endless_loop: 'Goes round',
-  never_tried: 'Never used', impossible_goal: 'Cannot be done', bad_clock: 'Clock', missing_reference: 'Not there', choice_not_offered: 'Not in the talk', choice_unknown: 'Not used', memory_never_written: 'Never happens', invalid_goal: 'Not finished', invalid_reward: 'Reward',
+  never_tried: 'Never used', impossible_goal: 'Cannot be done', bad_clock: 'Clock', missing_reference: 'Not there', choice_not_offered: 'Not in the talk', choice_unknown: 'Not used', memory_never_written: 'Never happens', invalid_goal: 'Not finished', invalid_reward: 'Reward', invalid_guild: 'Guild',
 };
 /** What an issue means for the person who writes the quest, and what to do about it. */
 function said(issue: QuestIssue, quest: QuestContentDefinition, words: QuestWords): string {

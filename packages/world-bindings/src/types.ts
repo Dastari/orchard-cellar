@@ -573,6 +573,12 @@ export const FreightLot = __t.object("FreightLot", {
 });
 export type FreightLot = __Infer<typeof FreightLot>;
 
+export const GuildClock = __t.object("GuildClock", {
+  id: __t.u8(),
+  offsetMicros: __t.i64(),
+});
+export type GuildClock = __Infer<typeof GuildClock>;
+
 export const HearthResourceDepletion = __t.object("HearthResourceDepletion", {
   resourceId: __t.u64(),
   activationOrdinal: __t.u32(),
@@ -1134,6 +1140,24 @@ export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
+export const OwnGuildRecord = __t.object("OwnGuildRecord", {
+  guildId: __t.string(),
+  state: __t.string(),
+  rank: __t.u8(),
+  standing: __t.i32(),
+  timesJoined: __t.u32(),
+  timesLeft: __t.u32(),
+  joinedAtMicros: __t.option(__t.u64()),
+  leftAtMicros: __t.option(__t.u64()),
+  finishedAtMicros: __t.option(__t.u64()),
+  dutyDay: __t.u32(),
+  dutyStandingCount: __t.u16(),
+});
+export type OwnGuildRecord = __Infer<typeof OwnGuildRecord>;
+
+export const OwnGuilds = __t.object("OwnGuilds", {});
+export type OwnGuilds = __Infer<typeof OwnGuilds>;
+
 export const OwnHearthStashSlots = __t.object("OwnHearthStashSlots", {});
 export type OwnHearthStashSlots = __Infer<typeof OwnHearthStashSlots>;
 
@@ -1443,6 +1467,23 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
   skillPriority: __t.array(__t.string()),
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
+
+export const PlayerGuild = __t.object("PlayerGuild", {
+  id: __t.string(),
+  identity: __t.identity(),
+  guildId: __t.string(),
+  state: __t.string(),
+  rank: __t.u8(),
+  standing: __t.i32(),
+  timesJoined: __t.u32(),
+  timesLeft: __t.u32(),
+  joinedAtMicros: __t.option(__t.u64()),
+  leftAtMicros: __t.option(__t.u64()),
+  finishedAtMicros: __t.option(__t.u64()),
+  dutyDay: __t.u32(),
+  dutyStandingCount: __t.u16(),
+});
+export type PlayerGuild = __Infer<typeof PlayerGuild>;
 
 export const PlayerIndustry = __t.object("PlayerIndustry", {
   identity: __t.identity(),

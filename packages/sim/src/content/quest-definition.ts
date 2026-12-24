@@ -20,6 +20,7 @@ export type QuestConditionContent =
   | { readonly questState: { readonly quest: QuestDefinitionId; readonly state: 'available' | 'active' | 'complete' | 'turned_in' } }
   | { readonly questEnding: { readonly quest: QuestDefinitionId; readonly ending: string } }
   | { readonly guild: { readonly id: `guild:${string}`; readonly membership?: 'none' | 'member' | 'finished' | 'left' | 'expelled'; readonly rankAtLeast?: string; readonly timesLeftAtLeast?: number; readonly timesLeftAtMost?: number } }
+  | { readonly noGuild: true }
   | { readonly standing: { readonly with: string; readonly atLeast?: number; readonly atMost?: number } }
   | { readonly knowsSpell: `spell:${string}` }
   | { readonly knowsRecipe: `recipe:${string}` }
@@ -50,7 +51,7 @@ export type QuestEffectContent =
   | { readonly kind: 'placeSurfaceItem'; readonly goal: string; readonly surfaceId: string; readonly slot: number; readonly item: `item:${string}` }
   | { readonly kind: 'reward'; readonly reward: QuestRewardContent }
   | { readonly kind: 'remember'; readonly key: string; readonly value: string | number | boolean }
-  | { readonly kind: 'changeStanding'; readonly with: string; readonly amount: number }
+  | { readonly kind: 'changeStanding'; readonly with: string; readonly amount: number; readonly duty?: boolean }
   | { readonly kind: 'joinGuild' | 'leaveGuild' | 'finishGuild'; readonly guild: `guild:${string}` }
   | { readonly kind: 'setGuildRank'; readonly guild: `guild:${string}`; readonly rank: string }
   | { readonly kind: 'learnSpell'; readonly spell: `spell:${string}` }
@@ -262,6 +263,7 @@ const CONDITIONS: Readonly<Record<string, (source: Reader) => QuestConditionCont
     return { guild: part.end({ id: part.id('id', 'guild'), ...part.maybe('membership', (key) => part.one(key, GUILD_MEMBERSHIP)), ...part.maybe('rankAtLeast', (key) => part.text(key)),
       ...part.maybe('timesLeftAtLeast', (key) => part.integer(key)), ...part.maybe('timesLeftAtMost', (key) => part.integer(key)) }) };
   },
+  noGuild: (source) => ({ noGuild: (source.flag('noGuild') || fail(source.at('noGuild'), 'expected true')) as true }),
   standing: (source) => { const part = source.object('standing'); return { standing: part.end({ with: part.text('with'), ...part.maybe('atLeast', (key) => part.integer(key, Number.MIN_SAFE_INTEGER)), ...part.maybe('atMost', (key) => part.integer(key, Number.MIN_SAFE_INTEGER)) }) }; },
   knowsSpell: (source) => ({ knowsSpell: source.id('knowsSpell', 'spell') }),
   knowsRecipe: (source) => ({ knowsRecipe: source.id('knowsRecipe', 'recipe') }),
@@ -300,7 +302,7 @@ function readEffect(source: Reader): QuestEffectContent {
     case 'placeSurfaceItem': return { kind, goal: source.text('goal'), surfaceId: unsigned(source, 'surfaceId'), slot: source.integer('slot'), item: source.id('item', 'item') };
     case 'reward': return { kind, reward: parseReward(source.raw('reward'), source.at('reward')) };
     case 'remember': return { kind, key: source.text('key'), value: source.state('value') };
-    case 'changeStanding': return { kind, with: source.text('with'), amount: source.integer('amount', Number.MIN_SAFE_INTEGER) };
+    case 'changeStanding': return { kind, with: source.text('with'), amount: source.integer('amount', Number.MIN_SAFE_INTEGER), ...source.maybe('duty', (key) => source.flag(key)) };
     case 'joinGuild': case 'leaveGuild': case 'finishGuild': return { kind, guild: source.id('guild', 'guild') };
     case 'setGuildRank': return { kind, guild: source.id('guild', 'guild'), rank: source.text('rank') };
     case 'learnSpell': return { kind, spell: source.id('spell', 'spell') };
