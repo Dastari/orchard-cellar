@@ -2,10 +2,15 @@ import {expect,it} from 'vitest';
 import {isClockLampAsset,streetlampState,mapStreetlampPlans} from './streetlamp.js';
 import {AUTHORITY_TICKS_PER_DAY,dayProgressAtClockTime} from './time.js';
 import {createLiveIslandMapDocument} from './map-document-v3.js';
-const tick=(hour:number)=>BigInt(Math.round(dayProgressAtClockTime(hour)*AUTHORITY_TICKS_PER_DAY));
+const tick=(hour:number,day=1)=>BigInt(day*AUTHORITY_TICKS_PER_DAY)+BigInt(Math.round(dayProgressAtClockTime(hour)*AUTHORITY_TICKS_PER_DAY));
 it('auto follows dawn and dusk while manual settings persist across clock changes',()=>{
- for(const hour of [6,12,17])expect(streetlampState('{}',tick(hour)).lit).toBe(false);
- for(const hour of [18,23,0,5])expect(streetlampState('{}',tick(hour)).lit).toBe(true);
+ // Mid-spring (day 1): sunrise 05:00, sunset ~20:00 (blending toward summer 21:00 after noon, World-D4).
+ for(const hour of [6,12,19])expect(streetlampState('{}',tick(hour)).lit).toBe(false);
+ for(const hour of [21,23,0,4])expect(streetlampState('{}',tick(hour)).lit).toBe(true);
+ // Mid-winter (day 10): sunrise 07:00, sunset ~19:00 (blending slightly toward spring 20:00 after noon).
+ expect(streetlampState('{}',tick(6,10)).lit).toBe(true);
+ expect(streetlampState('{}',tick(7,10)).lit).toBe(false);
+ expect(streetlampState('{}',tick(20,10)).lit).toBe(true);
  for(const hour of [0,6,12,18]){
   expect(streetlampState('{"mode":"on"}',tick(hour)).lit).toBe(true);
   expect(streetlampState('{"mode":"off"}',tick(hour)).lit).toBe(false);

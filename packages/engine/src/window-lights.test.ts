@@ -5,8 +5,9 @@ import { litHouseLights, litHousePicture, windowsLitAt } from './window-lights.j
 
 const tick = (hour: number) => BigInt(Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY));
 
-it('lights the windows from six in the evening to six in the morning, like the town lamps', () => {
-  for (const [hour, lit] of [[6, false], [12, false], [17, false], [18, true], [22, true], [0, true], [5, true]] as const) {
+it('lights the windows from dusk to dawn, following seasonal daylight like the town lamps', () => {
+  // Day 0 (early spring): sunrise ~06:00, sunset ~19:30 -> lit at 20:00..05:00, off at 07:00..19:00.
+  for (const [hour, lit] of [[7, false], [12, false], [19, false], [20, true], [22, true], [0, true], [4, true]] as const) {
     expect(windowsLitAt(tick(hour)), `${hour}:00`).toBe(lit);
   }
   expect([litHousePicture('building_cf_farmhouse', true), litHousePicture('building_cf_barn', false)]).toEqual(['on', 'base']);

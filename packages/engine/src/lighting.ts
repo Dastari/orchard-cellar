@@ -1,5 +1,6 @@
 import { mergeLightField, type LightField } from './light-field.js';
 import { markCanvasRevision } from './webgl/hooks.js';
+import { daylightHoursAtTick } from '@orchard/sim/celestial-lighting';
 import { authorityDayProgress, dayProgressAtClockTime, lunarIlluminationAtAuthorityTick } from '@orchard/sim/time';
 import { TERRAIN_LEVEL_COUNT } from '@orchard/sim/terrain-elevation';
 import {
@@ -304,37 +305,77 @@ function mixLightHash(hash: number, value: number): number {
   return Math.imul(hash ^ value, 16_777_619) >>> 0;
 }
 
+export interface DaylightWindow {
+  readonly sunrise: number;
+  readonly sunset: number;
+}
+
+function seasonalAmbient(clockHours: number, { sunrise, sunset }: DaylightWindow): { readonly base: RgbColor; readonly lunarWeight: number } {
+  const DAWN: RgbColor = { r: 222, g: 174, b: 126 };
+  const DAY: RgbColor = { r: 255, g: 255, b: 255 };
+  const DUSK: RgbColor = { r: 166, g: 128, b: 157 };
+  const preDawn = sunrise - 0.5;
+  const fullDay = sunrise + 1.5;
+  const nightfall = sunset + 0.5;
+  const fullNight = sunset + 1;
+  const blend = (a: RgbColor, b: RgbColor, t: number): RgbColor => ({
+    r: lerp(a.r, b.r, t), g: lerp(a.g, b.g, t), b: lerp(a.b, b.b, t),
+  });
+  if (clockHours >= fullNight || clockHours <= preDawn) return { base: FULL_MOON_NIGHT_AMBIENT, lunarWeight: 1 };
+  if (clockHours < sunrise) {
+    const t = (clockHours - preDawn) / (sunrise - preDawn);
+    return { base: blend(FULL_MOON_NIGHT_AMBIENT, DAWN, t), lunarWeight: 1 - t };
+  }
+  if (clockHours < fullDay) {
+    return { base: blend(DAWN, DAY, (clockHours - sunrise) / (fullDay - sunrise)), lunarWeight: 0 };
+  }
+  if (clockHours <= sunset) return { base: DAY, lunarWeight: 0 };
+  if (clockHours < nightfall) {
+    return { base: blend(DAY, DUSK, (clockHours - sunset) / (nightfall - sunset)), lunarWeight: 0 };
+  }
+  const t = (clockHours - nightfall) / (fullNight - nightfall);
+  return { base: blend(DUSK, FULL_MOON_NIGHT_AMBIENT, t), lunarWeight: t };
+}
+
 export function ambientAtProgress(
   dayProgress: number,
   rainDarkening = 0,
   lunarIlluminationPerMille = 1000,
+  daylight?: DaylightWindow,
 ): RgbColor {
   const progress = Math.max(0, Math.min(1, dayProgress));
-  let left = AMBIENT_KEYFRAMES[0] ?? { progress: 0, color: { r: 255, g: 255, b: 255 } };
-  let right = AMBIENT_KEYFRAMES.at(-1) ?? left;
-  for (let index = 1; index < AMBIENT_KEYFRAMES.length; index += 1) {
-    const candidate = AMBIENT_KEYFRAMES[index];
-    if (candidate === undefined || candidate.progress < progress) {
-      if (candidate !== undefined) left = candidate;
-      continue;
+  let base: RgbColor;
+  let lunarWeight: number;
+  if (daylight !== undefined) {
+    const clockHours = (6 + progress * 24) % 24;
+    ({ base, lunarWeight } = seasonalAmbient(clockHours, daylight));
+  } else {
+    let left = AMBIENT_KEYFRAMES[0] ?? { progress: 0, color: { r: 255, g: 255, b: 255 } };
+    let right = AMBIENT_KEYFRAMES.at(-1) ?? left;
+    for (let index = 1; index < AMBIENT_KEYFRAMES.length; index += 1) {
+      const candidate = AMBIENT_KEYFRAMES[index];
+      if (candidate === undefined || candidate.progress < progress) {
+        if (candidate !== undefined) left = candidate;
+        continue;
+      }
+      right = candidate;
+      break;
     }
-    right = candidate;
-    break;
+    const span = Math.max(0.0001, right.progress - left.progress);
+    const amount = Math.max(0, Math.min(1, (progress - left.progress) / span));
+    base = {
+      r: lerp(left.color.r, right.color.r, amount),
+      g: lerp(left.color.g, right.color.g, amount),
+      b: lerp(left.color.b, right.color.b, amount),
+    };
+    lunarWeight = lunarNightWeightAtProgress(progress);
   }
-  const span = Math.max(0.0001, right.progress - left.progress);
-  const amount = Math.max(0, Math.min(1, (progress - left.progress) / span));
-  const base = {
-    r: lerp(left.color.r, right.color.r, amount),
-    g: lerp(left.color.g, right.color.g, amount),
-    b: lerp(left.color.b, right.color.b, amount),
-  };
   const moon = Math.max(0, Math.min(1000, lunarIlluminationPerMille)) / 1000;
   const lunarNight = {
     r: lerp(NEW_MOON_NIGHT_AMBIENT.r, FULL_MOON_NIGHT_AMBIENT.r, moon),
     g: lerp(NEW_MOON_NIGHT_AMBIENT.g, FULL_MOON_NIGHT_AMBIENT.g, moon),
     b: lerp(NEW_MOON_NIGHT_AMBIENT.b, FULL_MOON_NIGHT_AMBIENT.b, moon),
   };
-  const lunarWeight = lunarNightWeightAtProgress(progress);
   const weather = 1 - Math.max(0, Math.min(0.18, rainDarkening));
   return {
     r: Math.max(NEW_MOON_NIGHT_AMBIENT.r, Math.round(lerp(base.r, lunarNight.r, lunarWeight) * weather)),
@@ -348,6 +389,7 @@ export function ambientAtTick(authorityTick: bigint, rainDarkening = 0): RgbColo
     authorityDayProgress(authorityTick),
     rainDarkening,
     lunarIlluminationAtAuthorityTick(authorityTick),
+    daylightHoursAtTick(authorityTick),
   );
 }
 
