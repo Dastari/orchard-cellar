@@ -3,7 +3,7 @@
  * stopped by it. Inside a forest whole tiles are closed; at its edge the painter says which quarters of a tile a trunk takes.
  */
 import { TERRAIN_PICTURE_SQUARE } from '@orchard/sim/terrain-pictures';
-import { canonicalCell, mapCellKey, type MapCellOverride } from '@orchard/sim';
+import { canonicalCell, mapCellKey, type MapCellOverride, type MapDocumentV3CellOverride } from '@orchard/sim';
 import { WOOD_WAY, type WoodEdge } from '@orchard/terrain-painter/wood';
 import { WOOD_SLOT, woodTiles, type WoodTerrain } from './wood-pictures.js';
 import type { SquarePlace } from './ground-pictures.js';
@@ -44,7 +44,10 @@ export function woodCellChanges(cells: Readonly<Record<string, MapCellOverride>>
       const place = parts.findIndex(({ slot }) => slot === SOLID), part = { slot: SOLID, family: solid } as const;
       const kept = solid === undefined ? parts.filter(({ slot }) => slot !== SOLID) : place < 0 ? [...parts, { ...part, family: solid }] : parts.map((one, at) => at === place ? { ...part, family: solid } : one);
       const next = canonicalCell({ ...rest, parts: kept, ...(others || (!whole && !ours) ? { ...(collision === undefined ? {} : { collision }), ...(collisionReason === undefined ? {} : { collisionReason }) } : whole ? { collision: 'force_block', collisionReason: WOOD_REASON } : {}) });
-      if (JSON.stringify(next) !== JSON.stringify(canonicalCell(cell))) changes.set(key, next);
+      if (JSON.stringify(next) === JSON.stringify(canonicalCell(cell))) continue;
+      // The kind of land is a field that `canonicalCell` does not know.
+      const { biome } = cell as MapDocumentV3CellOverride;
+      changes.set(key, biome === undefined ? next : { ...next, biome } satisfies MapDocumentV3CellOverride);
     }
   }
   return changes;

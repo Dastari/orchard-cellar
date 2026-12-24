@@ -104,6 +104,15 @@ describe('ground closed by painted forest', () => {
     expect(Object.values(open).every(({ collision, parts }) => collision === undefined && (parts ?? []).length === 0)).toBe(true);
   });
 
+  it('keeps the kind of land when it closes ground, and when it opens it again', () => {
+    const ash = { surface: 'stone', biome: 'volcanic_ash' } as const, bare = land(() => null), terrain = land(grove);
+    const cells = Object.fromEntries(Object.entries(cellsOf(grove)).map(([key, cell]) => [key, { ...ash, ...cell }])), closed = applied(cells, woodCellChanges(cells, terrain, judge(cells, terrain)));
+    expect(closed['40,42']).toEqual({ ...ash, collision: 'force_block', collisionReason: WOOD_REASON, parts: [{ slot: 'forest', family: 'pine' }] });
+    const felled = Object.fromEntries(Object.entries(closed).map(([key, cell]) => [key, { ...cell, parts: (cell.parts ?? []).filter(({ slot }) => slot !== 'forest') }]));
+    // Only the land is left, and it is not nothing: a cell without it would turn into the base ground of the map.
+    expect(applied(felled, woodCellChanges(felled, bare, judge(felled, bare)))['40,42']).toEqual(ash);
+  });
+
   it('leaves alone what is closed for another reason, and adds to quarters that something else closes', () => {
     const cells = { ...cellsOf(grove), '40,42': { collision: 'force_block', collisionReason: 'lava', parts: [{ slot: 'forest', family: 'pine' }] }, '10,10': { collision: 'force_block', collisionReason: 'a hole' } } satisfies Record<string, MapCellOverride>;
     const terrain = land(grove), changes = woodCellChanges(cells, terrain, judge(cells, terrain), (x, y) => (x === 45 && y === 42 ? 0x000f : 0));
