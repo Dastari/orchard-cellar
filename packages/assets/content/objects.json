@@ -1384,6 +1384,210 @@
     }
   },
   {
+    "id": "object:cinder_beach_boat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Broken Boat",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_boat",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_cask",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Washed-up Cask",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_cask",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_driftwood_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bleached Log",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_driftwood_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_driftwood_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Driftwood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_driftwood_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_driftwood_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Driftwood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_driftwood_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_fire",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cold Campfire",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_fire",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:cinder_blade",
     "kind": "object",
     "schemaVersion": 1,
@@ -3525,6 +3729,244 @@
       },
       "sprite": {
         "asset": "prop_cinder_sea_columns_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_4",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_4",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_5",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_5",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_6",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_6",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_7",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_7",
         "animationByState": {
           "default": "base"
         }
