@@ -3,6 +3,7 @@ import { mapCellKey, resolvedMapCellAt } from './map-document.js';
 import { resolvedMapBiomeAt, terrainDocumentForMapV3, type MapDocumentV3 } from './map-document-v3.js';
 import type { MapPoint } from './map-editing.js';
 import { mapObjectCollisionCells } from './map-object-records.js';
+import { resourcePlacementChanges } from './map-resource-placement.js';
 import { pavingFamilyOf } from './paving-ground.js';
 
 /**
@@ -66,8 +67,8 @@ export function clearWildGrowth(document: MapDocumentV3, { before, closed, drain
   const objects = new Map<string, MapPoint>(), placed = new Map((document.resourcePlacements ?? []).map(placement => [placement.id, placement]));
   for (const { id, of, from, to } of moved) {
     if (of === 'map') { objects.set(id, to); continue; }
-    const { originTileX, originTileY } = placed.get(id) ?? { originTileX: from.tileX, originTileY: from.tileY };
-    if (originTileX === to.tileX && originTileY === to.tileY) placed.delete(id); else placed.set(id, { id, originTileX, originTileY, tileX: to.tileX, tileY: to.tileY });
+    const next = { ...(placed.get(id) ?? { id, originTileX: from.tileX, originTileY: from.tileY }), ...to };
+    if (resourcePlacementChanges(next)) placed.set(id, next); else placed.delete(id);
   }
   const found = new Set(moved.map(({ of, id }) => `${of}:${id}`));
   // A tree of the map without room goes like the growth around it; one of the world stays and is named.
