@@ -6,6 +6,7 @@ export function lightCasterPainterOrder(
 ): NonNullable<LightTrunkOccluder['painterOrder']> {
   const elevation = terrainProjectedElevationAtFoot(terrain, worldX, contactY);
   return {
+    mapY: painterFootY,
     footY: painterFootY - terrainProjectedDepthAtFoot(terrain, worldX, contactY),
     depthOffset: terrainProjectedSortOffset(elevation),
     elevationLayer: Math.ceil(Math.max(0, elevation - 0.001)),
