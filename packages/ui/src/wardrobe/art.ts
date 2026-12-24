@@ -93,7 +93,7 @@ export class WardrobeArt {
     const pixels = (name: string): SheetPixels => {
       const sheet = this.#sheets.get(`${density}:${name}`); if (sheet === undefined) throw new Error(`Wardrobe sheet ${name} is not loaded`); return sheet;
     };
-    return { info: (name): WardrobeSheet => wardrobe.sheets.get(name)!, pixels, tinted: (name, tint) => {
+    return { hands: wardrobe.hands, info: (name): WardrobeSheet => wardrobe.sheets.get(name)!, pixels, tinted: (name, tint) => {
       const key = `${density}:${name}|${tint}`; let palette = this.#tints.get(key);
       if (palette === undefined) palette = tintPalette(pixels(name).palette, tint, wardrobe.colours); else this.#tints.delete(key);
       this.#tints.set(key, palette);

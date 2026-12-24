@@ -2195,6 +2195,23 @@
     }
   },
   {
+    "id": "item:climbing_rope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Climbing Rope",
+    "icon": {
+      "asset": "icon_climbing_rope"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:clogs",
     "kind": "item",
     "schemaVersion": 1,

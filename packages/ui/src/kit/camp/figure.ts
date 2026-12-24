@@ -28,8 +28,7 @@ export function lookColours(part: 'hairColour' | 'eyes', kind: string, { skin }:
 /** What the figure wears and holds. */
 export function dressed(looks: CampLooks): WardrobeLook {
   const worn = Object.fromEntries((looks.worn ?? []).flatMap(kind => { const piece = wornItemLook(kind); return piece ? [piece] : []; }));
-  // An apple is held up to the mouth, which would hide the face of someone who only stands there.
-  const held = looks.held?.map(heldItemLook).find(thing => thing !== undefined && thing.design !== 'apple');
+  const held = looks.held?.map(heldItemLook).find(thing => thing !== undefined);
   return { ...personLook(looks), worn, ...(held && { held }) };
 }
 export type CampArt = (name: string) => LoadedAsset | undefined;
