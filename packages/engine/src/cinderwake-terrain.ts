@@ -799,7 +799,7 @@ export function cinderwakeTerrainOverrideSource(
   return null;
 }
 
-const MASONRY = /^tile_cf_(masonry_overlay|quay_)/;
+const MASONRY = /^(?:tile_cf_(?:masonry_overlay|quay_)|prop_cinder_harbour_(?:floor|jetty_a))/;
 /** Tiles of a map whose road or quay is laid out in stamps, not in the ground: 1 where masonry lies. Undefined where there is none. */
 export function masonryStampTiles({ prefabs, objects }: MapObjectConnectionRecords, width: number, height: number): Uint8Array | undefined {
   const masonry = new Set(prefabs.filter(({ placements }) => placements.some(({ assetName }) => MASONRY.test(assetName))).map(({ id }) => id));

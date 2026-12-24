@@ -66,7 +66,7 @@ vi.mock('@orchard/ui', async (original) => {
       name,
       emissiveFrames: name==='tile_cf_volcano_design_sheet'?{base:[[],Array.from({length:16},(_,y)=>[y,0,16]).flat()]}:name==='prop_cf_cinder_lavafall_flow'?{base:[[10,20,48,11,20,48,12,20,48]]}:undefined,
       metadata: {
-        variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:{},
+        variants:name==='tile_cf_volcano_design_sheet'?{base:[frame(0,16),frame(16,16)]}:name.startsWith('prop_cinder_harbour_')?{base:Array.from({length:64},(_,index)=>frame(index*16,16))}:{},
         image: `${name}.png`,
         animations: { shimmer: [frame(0), frame(48), frame(64)], burn: [frame(0), frame(16)], sway: [frame(32), frame(48, 48)] },
         animationMeta: { sway: { fps: 5 } },
@@ -489,6 +489,17 @@ describe('map object presentation import boundary', () => {
   });
 });
 
+
+it('gives a quay the picture of its tile, and lights joined planks like the ground', async () => {
+  const flat = (name: string) => prefab(name, { placements: [placement(name, `prop_cinder_harbour_${name}`, { kind: 'state', name: 'base' }, { layer: 'ground', visual: { kind: 'variant', name: 'base', frameIndex: 0 } })] });
+  const lies = (id: string, tileX: number, tileY: number): MapObjectInstance => ({ id: `${id}-${tileX}`, prefabId: id, prefabRevision: flat(id).revision, tileX, tileY, elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false, enabled: true });
+  const map: MapObjectRecords = { id: 'quay', layers: [{ id: 'ground', order: 0 }], prefabs: [flat('floor'), flat('jetty_across')], objects: [lies('floor', 10, 3), lies('jetty_across', 20, 3), lies('jetty_across', 21, 3)] };
+  await preloadMapObjectAssets(map);
+  const { items } = drawSpecs((context, enqueue) => enqueueMapObjects(map, { context, enqueue, connectionDocument: map, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, visible: () => true }));
+  const drawn = items.map(({ calls }) => (calls.find(call => Array.isArray(call) && call[0] === 'drawImage') as unknown[])[2]);
+  expect(drawn).toEqual([(3 * 8 + 2) * 16, 2 * 32, 8 * 32]);
+  expect(items.map(({ calls }) => calls.some(call => Array.isArray(call) && call[0] === 'ground-source'))).toEqual([true, true, true]);
+});
 
 it('aligns native ground tiles and their emissive source to the logical cell without shifting painter feet', async () => {
   const tile = prefab('native-ground', {placements:[placement('tile','tile_native_ground_fixture',{kind:'state',name:'base'},{layer:'ground'})]});

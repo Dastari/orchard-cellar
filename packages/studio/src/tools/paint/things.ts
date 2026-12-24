@@ -6,6 +6,8 @@ export const THING_KINDS = [
   { id: 'harbour', name: 'Harbour', test: /quay|boat|crane|net|buoy|dock|pier|crate|barrel|cargo/u }, { id: 'ground', name: 'Ground details', test: /^tile_/u }, { id: 'other', name: 'Furniture and more', test: /^/u },
 ] as const;
 export type ThingKind = typeof THING_KINDS[number]['id'];
+/** Whatever belongs to a harbour set stays together, its lamps and its walls too. */
+const kindOf = (asset: string): ThingKind => /_harbour_/u.test(asset) ? 'harbour' : THING_KINDS.find(entry => entry.test.test(asset))!.id;
 export interface Thing { readonly prefab: MapPrefabDocumentV2; readonly name: string; readonly kind: ThingKind; readonly count: number; /** Joins its neighbours by itself. */ readonly joins: boolean }
 
 /** A name a person would say. Most things on the map only carry the name of their picture file. */
@@ -19,7 +21,7 @@ export function thingTitle(title: string, asset: string): string {
 /** A thing that is not on this map, by its picture: a machine, a chest, a tent somebody puts up. */
 export function drawnThing(asset: string): Thing {
   const visual = { kind: 'animation', name: 'base' } as const;
-  return { name: thingTitle(asset, asset), kind: THING_KINDS.find(entry => entry.test.test(asset))!.id, count: 0, joins: false, prefab: { schemaVersion: 2, kind: 'map_prefab', id: asset, title: asset, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 0, assetRegistryRevision: '', tags: [], collection: null, behaviors: [], cells: [],
+  return { name: thingTitle(asset, asset), kind: kindOf(asset), count: 0, joins: false, prefab: { schemaVersion: 2, kind: 'map_prefab', id: asset, title: asset, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 0, assetRegistryRevision: '', tags: [], collection: null, behaviors: [], cells: [],
     placements: [{ id: asset, layer: 'objects', tileX: 0, tileY: 0, assetName: asset, visual, flipX: false, quarterTurns: 0 }] } as unknown as MapPrefabDocumentV2 };
 }
 /** Every thing the map knows, one entry a name, the most used first. */
@@ -28,7 +30,7 @@ export function mapThings(document: Pick<MapDocumentV3, 'prefabs' | 'objects'>):
   const byName = new Map<string, Thing>();
   for (const prefab of document.prefabs) {
     const asset = prefab.placements[0]?.assetName; if (!asset || asset.startsWith('tile_')) continue;
-    const joins = prefab.tags.includes('studio.smart-family'), kind = joins ? 'walls' : THING_KINDS.find(entry => entry.test.test(asset))!.id, count = counts.get(prefab.id) ?? 0, plain = joins ? prefab.title : thingTitle(prefab.title, asset);
+    const joins = prefab.tags.includes('studio.smart-family'), kind = joins ? 'walls' : kindOf(asset), count = counts.get(prefab.id) ?? 0, plain = joins ? prefab.title : thingTitle(prefab.title, asset);
     // Two pictures of the same thing are two things to choose from.
     let name = plain; for (let number = 2; !joins && byName.has(name) && byName.get(name)!.prefab.placements[0]?.assetName !== asset; number += 1) name = `${plain} ${number}`;
     const known = byName.get(name);
