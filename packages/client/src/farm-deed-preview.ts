@@ -1,5 +1,8 @@
+import type { ContentRegistry } from '@orchard/sim';
 import { farmLand, FARM_BLOCK, type FarmLand } from '@orchard/sim/farm-land';
 import { farmGroundFromChunks, type FarmChunkSource, type FarmGround } from '@orchard/sim/farm-land-chunks';
+import { farmKeepsOff } from '@orchard/sim/farm-places';
+import { farmHouseTile } from '@orchard/sim/farm-site';
 import { farmPlotNotes } from '@orchard/sim/farm-land-notes';
 import { FARM_PLOT, farmPlotRefusal, type FarmPlotPlace, type IslandTile } from '@orchard/sim/farm-land-plots';
 import { surveyFarmLand, type FarmLandSurvey } from '@orchard/engine/farm-land-picture';
@@ -60,18 +63,22 @@ export class FarmDeedPreview {
     }
     if (entry.full === null && now - entry.since >= FARM_DEED_REST_MS) {
       const { aim } = entry, land = farmLand(entry.ground, plot.tileX * FARM_BLOCK - 1, plot.tileY * FARM_BLOCK - 1, FARM_PLOT * FARM_BLOCK + 2, FARM_PLOT * FARM_BLOCK + 2);
-      entry.full = { ...aim, deed: { ...aim.deed, ...(aim.allowed ? farmPlotWords(farmPlotNotes(land, plot, entry.ground)) : {}), survey: farmSurveys(land, plot) } };
+      const survey = farmSurveys(land, plot);
+      // The world asks the same before it founds a farm.
+      entry.full = aim.allowed && farmHouseTile(entry.ground, land, plot) === null
+        ? { ...aim, allowed: false, deed: { ...aim.deed, state: 'refused', lines: [farmRefusalWords('no_house')], brief: [farmRefusalWords('no_house', true)], survey } }
+        : { ...aim, deed: { ...aim.deed, ...(aim.allowed ? farmPlotWords(farmPlotNotes(land, plot, entry.ground)) : {}), survey } };
     }
     return entry.full ?? entry.aim;
   }
 }
 
 /** Doors and other farms as the client knows them. A farm of today counts as the plot round its tent. */
-export function farmDeedWorld(source: FarmChunkSource, portals: Iterable<{ readonly fromSpace: number; readonly fromTileX: number; readonly fromTileY: number; readonly kind?: string }>,
+export function farmDeedWorld(source: FarmChunkSource, registry: ContentRegistry, portals: Parameters<typeof farmKeepsOff>[1],
   homesteads: Iterable<{ readonly overworldTileX: number; readonly overworldTileY: number }>, gold: number, region?: FarmDeedWorld['region']): FarmDeedWorld {
   return {
     source, gold, ...(region === undefined ? {} : { region }), taken: [...homesteads].map(home => farmPlotRound(home.overworldTileX, home.overworldTileY)),
-    doors: [...portals].filter(({ fromSpace, kind }) => fromSpace === 0 && kind?.startsWith('homestead_enter:') !== true).map(({ fromTileX, fromTileY }) => ({ tileX: fromTileX, tileY: fromTileY })),
+    doors: farmKeepsOff(registry, portals),
   };
 }
 

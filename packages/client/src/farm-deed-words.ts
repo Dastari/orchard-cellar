@@ -1,5 +1,6 @@
 import type { FarmFeature, FarmPlotNotes, FarmSide } from '@orchard/sim/farm-land-notes';
-import { FARM_PLOT, type FarmPlotPlace, type FarmPlotRefusal } from '@orchard/sim/farm-land-plots';
+import { FARM_PLOT, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
+import type { FarmPlanRefusal } from '@orchard/sim/farm-site';
 
 /** The words of a deed. A clerk writes the sheet; the small slip on a phone has the same in few words. */
 const WHERE: Readonly<Record<FarmSide, string>> = {
@@ -11,12 +12,12 @@ const WHAT: Readonly<Record<Told, string>> = { river: 'River', lake: 'Lake', sea
 const BOUNDS: Readonly<Record<Exclude<Told, 'wood' | 'cliff'>, readonly [by: string, through: string]>> = {
   river: ['the river', 'The river runs'], lake: ['a lake', 'A lake lies'], sea: ['the sea', 'The sea reaches'], lava: ['lava', 'Lava flows'],
 };
-const NO: Readonly<Record<FarmPlotRefusal, string>> = {
+const NO: Readonly<Record<FarmPlanRefusal, string>> = {
   road: 'A road or a bridge lies here.', place: 'Too near to a house, a door or a special place.', taken: 'Another farm lies here.', wet: 'Too much water. Three fifths must be dry land.',
-  no_way_in: 'Nobody can walk to this place.',
+  no_way_in: 'Nobody can walk to this place.', no_house: 'No level ground for a house that one can walk to.',
 };
-const NO_BRIEF: Readonly<Record<FarmPlotRefusal, string>> = { road: 'A road lies here', place: 'Too near to a special place', taken: 'Another farm lies here', wet: 'Too much water', no_way_in: 'Nobody can walk here' };
-export const farmRefusalWords = (refusal: FarmPlotRefusal, brief = false): string => (brief ? NO_BRIEF : NO)[refusal];
+const NO_BRIEF: Readonly<Record<FarmPlanRefusal, string>> = { road: 'A road lies here', place: 'Too near to a special place', taken: 'Another farm lies here', wet: 'Too much water', no_way_in: 'Nobody can walk here', no_house: 'No room for a house' };
+export const farmRefusalWords = (refusal: FarmPlanRefusal, brief = false): string => (brief ? NO_BRIEF : NO)[refusal];
 
 const spread = (side: FarmSide): boolean => side === 'middle' || side === 'scattered' || side === 'everywhere';
 function clause(feature: Told, side: FarmSide, stair: boolean): string {

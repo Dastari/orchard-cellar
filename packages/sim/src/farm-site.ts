@@ -5,11 +5,11 @@
  * The space holds the land of the plot and one tile round it. That tile is walked on like the land inside: whoever stands on it has left the farm.
  */
 import { FARM_BLOCK, farmKindAt, farmLand, farmLevelAt, type FarmIsland, type FarmLand } from './farm-land.js';
-import { FARM_PLOT, farmBuildRefusal, farmPlotRefusal, type FarmPlotPlace, type FarmPlotRefusal, type IslandTile, type PlotIsland } from './farm-land-plots.js';
+import { FARM_PLOT, farmBuildRefusal, farmPlotOver, farmPlotRefusal, type FarmBuildRefusal, type FarmPlotPlace, type FarmPlotRefusal, type IslandTile, type PlotIsland } from './farm-land-plots.js';
 import { farmLandRule } from './farm-land-rules.js';
 import { positionCollides, PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import { RULE_MEDIA } from './rule-catalogue.js';
-import { FARM_SPACE_FIRST_TILE as FIRST, FARM_SPACE_PLOT_TILES as SIDE, FARM_SPACE_SIZE_TILES as SPACE } from './spaces.js';
+import { FARM_SPACE_FIRST_TILE as FIRST, FARM_SPACE_PLOT_TILES as SIDE, FARM_SPACE_SIZE_TILES as SPACE, isFarmLand } from './spaces.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Vec2Fixed } from './state.js';
 import { terrainWalkingStepAllowed, type TerrainTransition } from './terrain-elevation.js';
 import { compiledElevationRange, compiledMapTerrainPlaneCollisionBytes, type CompiledMapDocument } from './terrain-plane-collision.js';
@@ -84,6 +84,31 @@ export function planFarm(island: FarmIsland & PlotIsland, plot: FarmPlotPlace, p
   if (refusal !== null) return refusal;
   const land = farmGroundOf(island, plot), house = farmHouseTile(island, land, plot);
   return house === null ? 'no_house' : { land, house };
+}
+
+export interface FarmMarker { readonly sizeTier: number; readonly overworldTileX: number; readonly overworldTileY: number }
+/** The plots of all farms on the land of the island. Farms of before have a tent there and no plot yet. */
+export const farmPlotsOf = (homes: Iterable<FarmMarker>): readonly FarmPlotPlace[] => [...homes].filter(isFarmLand).map(farmPlotOfMarker);
+/** The island with plots on it: what grows there by itself is small now and stops nobody. Nothing else changes, so a plot can open a way and never close one. */
+export function openFarmPlots(island: CollisionMap, plots: readonly FarmPlotPlace[], tile: number): CollisionMap {
+  if (plots.length === 0 || island.obstacles === undefined) return island;
+  const obstacles = island.obstacles.filter(({ left, right, top, bottom }) => farmPlotOver(plots, Math.floor((left + right) / 2 / tile), Math.floor((top + bottom) / 2 / tile)) === null);
+  return obstacles.length === island.obstacles.length ? island : { ...island, obstacles };
+}
+
+/** What a farm is asked about a tile: `build` for houses, chests, trees and all else that is put down, `plough` for fields, `machine` for the works. */
+export type FarmUse = 'build' | 'plough' | 'machine';
+export type FarmUseRefusal = FarmBuildRefusal | /** Crops grow in beds only. */ 'bed';
+export function farmUseRefusal(farm: { readonly land: FarmLand; readonly plot: FarmPlotPlace }, tiles: readonly { readonly tileX: number; readonly tileY: number }[], use: FarmUse): FarmUseRefusal | null {
+  const { x, y } = farmShift(farm.plot), at = tiles.map(({ tileX, tileY }) => ({ x: tileX + x, y: tileY + y }));
+  if (use === 'machine') {
+    // Chutes, lifts and shafts belong at cliffs, wheels at the water; those have rules of their own.
+    for (const tile of at) { const refusal = farmBuildRefusal(farm.land, [farm.plot], [tile]); if (refusal === 'line' || refusal === 'strip' || refusal === 'stair' || refusal === 'lava') return refusal; }
+    return null;
+  }
+  const refusal = farmBuildRefusal(farm.land, [farm.plot], at);
+  if (refusal !== null || use === 'build') return refusal;
+  return at.every(tile => farmLandRule(farmKindAt(farm.land, tile.x, tile.y))?.plough === 'soil') ? null : 'bed';
 }
 
 /** The stairs of a farm in tiles of its space. */

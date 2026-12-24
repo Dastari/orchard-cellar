@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bootstrapContentRegistry } from '@orchard/sim';
 import type { FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
@@ -14,7 +15,8 @@ function map(): FarmChunkSource & { there: boolean } {
   return source as unknown as FarmChunkSource & { there: boolean };
 }
 
-const seen = (source: FarmChunkSource, portals: Parameters<typeof farmDeedWorld>[1] = [], homes: Parameters<typeof farmDeedWorld>[2] = [], region?: Parameters<typeof farmDeedWorld>[4]) => farmDeedWorld(source, portals, homes, 5, region);
+const registry = bootstrapContentRegistry();
+const seen = (source: FarmChunkSource, portals: Parameters<typeof farmDeedWorld>[2] = [], homes: Parameters<typeof farmDeedWorld>[3] = [], region?: Parameters<typeof farmDeedWorld>[5]) => farmDeedWorld(source, registry, portals, homes, 5, region);
 describe('the deed in the hand', () => {
   it('says at once whether a farm fits, and has its land surveyed when the pointer has come to rest', () => {
     const preview = new FarmDeedPreview(), world = seen(map());
@@ -37,6 +39,15 @@ describe('the deed in the hand', () => {
     // Another farm was founded, or a door is known, since the last look.
     expect(why(24, seen(source, [], [{ overworldTileX: 22, overworldTileY: 30 }]))).toBe(farmRefusalWords('taken'));
     expect(new FarmDeedPreview().at(24, 30, seen(source, [{ fromSpace: 0, fromTileX: 28, fromTileY: 30 }]), 0)!.deed.lines[0]).toBe(farmRefusalWords('place'));
+  });
+  it('refuses land where no house can stand, once the surveyor has looked', () => {
+    // A rock without a stair fills the plot, but for one low corner that is too small.
+    const rough = map(), { elevations } = rough.peekChunk(0, 0)!.arrays as { elevations: Int16Array };
+    for (let y = 28; y < 33; y += 1) for (let x = 22; x < 27; x += 1) elevations[(y + 1) * WORLD_CHUNK_STRIDE + x + 1] = x + y > 50 ? 1 : 0;
+    const preview = new FarmDeedPreview(), world = seen(rough);
+    expect(preview.at(24, 30, world, 0)!.allowed).toBe(true);
+    const shown = preview.at(24, 30, world, FARM_DEED_REST_MS)!;
+    expect(shown.allowed).toBe(false); expect(shown.deed).toMatchObject({ state: 'refused', lines: [farmRefusalWords('no_house')], survey: expect.any(Function) });
   });
   it('names the region when it has one, and gives every place a lasting number', () => {
     expect(new FarmDeedPreview().at(32, 30, seen(map(), [], [], (x, y) => x === 32 && y === 30 ? 'Willow Bank' : null), 0)!.deed.place).toBe('Willow Bank, parcel 167');

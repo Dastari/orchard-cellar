@@ -13,7 +13,8 @@ import type { LocalProjectilePrediction } from './overworld-prediction.js';
 import type { SelectedEntityTarget, TargetableWorldEntity } from './entity-targeting.js';
 import type { LiveObjectPresentationCache } from './content/object-presentation.js';
 import type { AuthoredActionArt } from './content/action-art.js';
-import type { FarmMiniature } from './farm-miniature.js';
+import type { FarmMiniature, FarmPlotPicture } from './farm-miniature.js';
+import type { FarmPlotTarget } from './farm-plot.js';
 import type { TopsideMapRecords } from '@orchard/engine/chunk-map-records';
 
 export interface PendingBowProjectile extends LocalProjectilePrediction {
@@ -61,6 +62,9 @@ export interface GameplayPainterInputs {
   readonly objectPresentations: LiveObjectPresentationCache;
   /** The small picture of a farm in the place of its marker's tent, when there is one. */
   readonly farmMiniature: (spaceId: number) => FarmMiniature | null;
+  /** Farms that lie on the land of the island, and the small picture of each when it is ready. */
+  readonly farmPlots?: readonly FarmPlotTarget[];
+  readonly farmPlotPicture?: (target: FarmPlotTarget) => FarmPlotPicture | null;
   readonly lightVisible: import("@orchard/engine/camera").VisibleWorldBounds;
   readonly pointLights: PointLight[];
   readonly projectedLight: (light: PointLight, terrainSampleY?: number, terrainSampleX?:number) => PointLight;

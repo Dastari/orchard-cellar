@@ -23,7 +23,7 @@ import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bi
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  DelveRecord, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
+  DelveRecord, FarmPlot, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
@@ -163,7 +163,7 @@ export function regionSubscriptionQueryCount(
     return topsideDynamicQueryCount(tileBounds) + TOPSIDE_STATIC_TOTAL_QUERIES;
   }
   return WORLD_REGION_RANGE_QUERIES
-    + (generator === 'cellar' ? 1 : 0);
+    + (generator === 'cellar' || generator === 'homestead' ? 1 : 0);
 }
 
 export function rogueRunRequiresRegionRefresh(
@@ -866,6 +866,12 @@ export class OverworldConnection {
         spaceId: BigInt(head.spaceId), cx: head.cx, cy: head.cy, contentHash: head.contentHash }));
   }
 
+  /** The land of the farm the player is on, or null while it is on its way or on a farm of before. */
+  farmPlot(spaceId: number): FarmPlot | null {
+    for (const row of this.connection?.db.farmPlot.iter() ?? []) if (row.spaceId === spaceId) return row;
+    return null;
+  }
+
   private releaseConnection(): void {
     this.enterpriseSubscription = undefined;
     const connection = this.connection;
@@ -1429,6 +1435,9 @@ export class OverworldConnection {
   chooseDialogueOption(choiceId: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.chooseDialogueOption({ choiceId }));
   }
+  enterFarm(spaceId: number): Promise<void> {
+    return this.reducer((connection) => connection.reducers.enterFarm({ spaceId }));
+  }
   toggleHomesteadGate(): Promise<void> {
     return this.reducer((connection) => connection.reducers.toggleHomesteadGate({}));
   }
@@ -1961,6 +1970,7 @@ export class OverworldConnection {
       : [
           positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
+          ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId))] : []),
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];
     const queryCount = regionSubscriptionQueryCount(bounds, spaceId, definition?.generator) + discoveryQueries.length;

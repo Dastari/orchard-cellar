@@ -5,7 +5,7 @@ import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-a
 import { decodeFarmSnapshot } from '@orchard/sim/farm-snapshot';
 import type { ResourceVisualState } from '@orchard/sim/resource-visual-state';
 import type { Rail } from '@orchard/sim/railway';
-import type { MiniatureRole } from '@orchard/engine/farm-miniature-pixels';
+import { PLOT_TILES, type MiniatureRole } from '@orchard/engine/farm-miniature-pixels';
 import { treeArtName } from '@orchard/engine/tree-art';
 import machineMapping from '../../assets/props/automation_mapping.json' with { type: 'json' };
 import { trackGroup } from './rail-render.js';
@@ -21,7 +21,7 @@ export interface FarmPiece {
 }
 export interface FarmPlan {
   readonly pieces: readonly FarmPiece[];
-  /** Tiles of dug soil, `y * 32 + x`. */
+  /** Tiles of dug soil, `y * 32 + x`; on the land of the island a farm has 40 tiles in a row. */
   readonly soil: ReadonlySet<number>;
   /** Tiles where something shines at night, the brightest first. */
   readonly lights: readonly { readonly x: number; readonly y: number }[];
@@ -32,23 +32,24 @@ const FRUIT = new Set(['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry']);
 interface MachineArt { readonly asset: string; readonly idle: string; readonly rootCenter: readonly number[] }
 const MACHINES: Readonly<Record<string, Readonly<Record<string, MachineArt>>>> = machineMapping;
 
-export function farmMiniaturePlan(layout: string, registry: ContentRegistry): FarmPlan | null {
-  const things = decodeFarmSnapshot(layout);
+/** `house` is the door of the house on a farm that lies on the land of the island. Such a farm has no fence and no gate, and its wood shows from the first day. */
+export function farmMiniaturePlan(layout: string, registry: ContentRegistry, house?: { readonly x: number; readonly y: number }): FarmPlan | null {
+  const things = decodeFarmSnapshot(layout), wide = house === undefined ? FARM_TILES : PLOT_TILES, tent = house ?? FARM_TENT;
   // Land with nothing on it but its wild trees is still a tent in the grass.
-  if (things.every(({ look }) => look.startsWith('resource:'))) return null;
+  if (house === undefined && things.every(({ look }) => look.startsWith('resource:'))) return null;
   const pieces: FarmPiece[] = [], soil = new Set<number>(), lights: { x: number; y: number; strength: number }[] = [];
   const catalogue = connectedObjectCatalogue(registry.tilesets), machines = machineCatalogue(registry);
   const fence = registry.objects.get('object:fence'), fenceFamily = connectedObjectDefinitionFamily(fence, catalogue);
   const cells: ConnectedObjectCell[] = [];
   const cell = (family: ConnectedObjectCell['family'], x: number, y: number, definition = fence): ConnectedObjectCell => ({ tileX: x, tileY: y, elevation: 0, space: 0, family, ...(definition === undefined ? {} : { definition }) });
   const connected: ConnectedObjectCell[] = [];
-  if (fenceFamily !== null) for (let i = 0; i < FARM_TILES; i += 1) {
+  if (house === undefined && fenceFamily !== null) for (let i = 0; i < FARM_TILES; i += 1) {
     connected.push(cell(fenceFamily, i, 0));
     if (i !== FARM_GATE_X) connected.push(cell(fenceFamily, i, FARM_TILES - 1));
     if (i > 0 && i < FARM_TILES - 1) connected.push(cell(fenceFamily, 0, i), cell(fenceFamily, FARM_TILES - 1, i));
   }
   for (const { look, x, y } of things) {
-    if (look === 'soil') { soil.add(y * FARM_TILES + x); continue; }
+    if (look === 'soil') { soil.add(y * wide + x); continue; }
     const colon = look.indexOf(':'), kind = colon < 0 ? look.split('/')[0]! : look.slice(0, colon), [name = '', state = ''] = look.slice((colon < 0 ? kind.length : colon) + 1).split('/');
     if (kind === 'crop') pieces.push({ asset: runtimeCropDefinition(registry, name)?.assetKey ?? `crop_cf_${name}`, animation: 'base', frame: Number(state) || 0, role: 'crop', x, y });
     else if (kind === 'object') {
@@ -65,6 +66,7 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry): Fa
     } else if (kind === 'resource') {
       const visual = registry.resources.get(`resource:${name}`)?.visual;
       if (visual === undefined) continue;
+      if (house !== undefined && (visual.kind === 'ore' || visual.kind === 'rock')) pieces.push({ asset: visual.asset, animation: 'base', frame: 0, role: 'thing', x, y });
       if (visual.kind === 'tree') pieces.push({ asset: treeAsset(visual.asset, state as ResourceVisualState), animation: 'base', frame: 0, role: 'tree', x, y });
     } else if (kind === 'machine') {
       const own = machines.machines.get(name)?.definition.look, art = MACHINES[name]?.[state];
@@ -80,11 +82,11 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry): Fa
     const frame = connectedObjectResolvedFrame(at.family, mask(at), catalogue);
     if (frame !== null) pieces.push({ asset: frame.assetId, animation: 'base', frame: frame.frame, role: /fence|wall|hedge/u.test(at.definition?.id ?? '') ? 'fence' : 'flat', x: at.tileX, y: at.tileY });
   }
-  pieces.push({ asset: 'prop_cf_homestead_tent_large', animation: 'base', frame: 0, role: 'building', x: FARM_TENT.x, y: FARM_TENT.y - 1 });
+  pieces.push({ asset: 'prop_cf_homestead_tent_large', animation: 'base', frame: 0, role: 'building', x: tent.x, y: tent.y - 1 });
   // What lies on the ground first, then from the back to the front.
   pieces.sort((a, b) => Number(b.role === 'flat') - Number(a.role === 'flat') || a.y - b.y || a.x - b.x);
   lights.sort((a, b) => b.strength - a.strength);
-  return { pieces, soil, lights: [FARM_TENT, ...lights].slice(0, MOST_LIGHTS).map(({ x, y }) => ({ x, y })) };
+  return { pieces, soil, lights: [tent, ...lights].slice(0, MOST_LIGHTS).map(({ x, y }) => ({ x, y })) };
 }
 /** A tree with fruit on it has the one drawing with fruit: single fruits are too small to see here. */
 function treeAsset(tree: string, state: ResourceVisualState): string {

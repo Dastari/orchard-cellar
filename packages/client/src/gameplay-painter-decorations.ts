@@ -17,7 +17,9 @@ import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-s
 import { litHouseLights, litLandmarkLights, windowsLitAt } from '@orchard/engine/window-lights';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
-import { drawFarmMiniature, farmGroundTiles } from './farm-miniature.js';
+import { drawFarmMiniature, drawFarmPlotTile, farmGroundTiles } from './farm-miniature.js';
+import { farmPlotGround } from './farm-plot.js';
+import { farmPlotTiles } from '@orchard/sim/farm-site';
 import type { ContentRegistry } from '@orchard/sim';
 import type { GameplayPainterInputs, RuntimeSurvivalDecoration } from './gameplay-painter-inputs.js';
 
@@ -178,7 +180,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
   'topsideDecorations' | 'topsideMapRecords' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
-  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature'
+  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -188,7 +190,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     projectedLight, debugEntitiesHidden, activeSpaceDefinition, homesteadSurroundingDecorations, seed,
     topsideDecorations, topsideMapRecords, visible, enqueueWorldDepth, context, art,
     cameraX, cameraY, scale, visualTickClock, renderWeather,
-    frameLightingModel, drawSouthFacingReceiver, farmMiniature,
+    frameLightingModel, drawSouthFacingReceiver, farmMiniature, farmPlots = [], farmPlotPicture,
   } = input;
   const windowsLit = windowsLitAt(calendarTickForSnapshot(snapshot));
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='residence'&&activeSpaceDefinition.residenceArchitectureJson!==undefined){
@@ -282,7 +284,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
   const markers = debugEntitiesHidden ? [] : homesteadTentPresentationTargets(activeSpaceDefinition, snapshot.homesteads)
     .filter(({ tileX, tileY }) => worldPointVisible(tileX * 16 + 8, (tileY + 1) * 16, visible))
     .map(target => ({ ...target, farm: target.interior ? null : farmMiniature(target.spaceId) }));
-  const farmGround = farmGroundTiles(markers);
+  const farmGround = farmPlotGround(farmPlots.map(({ plot }) => plot), farmGroundTiles(markers));
   if (!debugEntitiesHidden && (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
     || activeSpaceDefinition.generator === 'homestead')) {
     const authoredMapDocument = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords : null;
@@ -366,6 +368,21 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
         }
       },
     }, decorationY, unifiedDecorationLightReceiver(decoration.kind));
+    }
+  }
+  // A farm on the land lies on the ground, each of its tiles at its own height, so that everybody walks over it.
+  if (!debugEntitiesHidden) for (const target of farmPlots) {
+    const { plot, spaceId } = target, tiles = farmPlotTiles(plot);
+    if (!tiles.some(({ tileX, tileY }) => worldPointVisible(tileX * 16 + 8, (tileY + 1) * 16, visible))) continue;
+    const picture = farmPlotPicture?.(target) ?? null;
+    if (picture === null) continue;
+    tiles.forEach(({ tileX, tileY }, n) => {
+      if (picture.filled.has(n)) enqueueWorldDepth(tileX * 16 + 8, (tileY + 1) * 16, { footY: (tileY + 1) * 16, tie: `farm-plot:${spaceId}:${n}`, depthPhase: 'surface',
+        draw: () => drawFarmPlotTile(context, picture, n, tileX * 16, tileY * 16, cameraX, cameraY, scale) });
+    });
+    if (collectLights) for (const { tile, x, y } of picture.lamps) {
+      const { tileX, tileY } = tiles[tile]!, foot = (tileY + 1) * 16;
+      pointLights.push(projectedLight({ worldX: tileX * 16 + x, worldY: tileY * 16 + y, receiverDirectionWorldY: foot, radiusTiles: .8, strengthPerMille: 620, color: { r: 255, g: 178, b: 92 } }, foot, tileX * 16 + 8));
     }
   }
   if (!debugEntitiesHidden) {

@@ -1,13 +1,12 @@
 import { FISH_POOL_RESOURCE_ID_BASE, isBreakableRockKind, legacySurfaceOreSlot, plantedFruitTreeId, runtimeResourceDefinition, SURVIVAL_CHUNK_TILES, TOPSIDE_SPACE_ID,
   type CollisionMap, type ContentRegistry, type GeneratedSurvivalResource } from '@orchard/sim';
 import { validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
-import { farmBuildRefusal, farmPlotOver, type FarmBuildRefusal, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
-import { farmKindAt, type FarmLand } from '@orchard/sim/farm-land';
+import type { FarmPlotPlace } from '@orchard/sim/farm-land-plots';
+import type { FarmLand } from '@orchard/sim/farm-land';
 import type { FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import { readFarmLand } from '@orchard/sim/farm-land-record';
-import { farmLandRule } from '@orchard/sim/farm-land-rules';
-import { farmCollision, farmHouseCovers, farmOwnsTile, farmPlotOfMarker, farmShift, type FarmTile } from '@orchard/sim/farm-site';
-import { FARM_SPACE_FIRST_TILE, FARM_SPACE_PLOT_TILES, isFarmLand } from '@orchard/sim/spaces';
+import { farmCollision, farmHouseCovers, farmOwnsTile, farmShift, type FarmTile } from '@orchard/sim/farm-site';
+import { FARM_SPACE_FIRST_TILE, FARM_SPACE_PLOT_TILES } from '@orchard/sim/spaces';
 import type { WorldChunk } from '@orchard/sim/world-chunk';
 import type { FarmLandSource } from './world-rules.js';
 
@@ -56,30 +55,7 @@ export function farmLandOf(row: FarmPlotRow): FarmLandHeld {
   return farm;
 }
 
-export interface FarmMarker { readonly sizeTier: number; readonly overworldTileX: number; readonly overworldTileY: number }
-/** The plots of all farms on the land of the island. Farms of before have a tent there and no plot yet. */
-export const farmPlotsOf = (homes: Iterable<FarmMarker>): readonly FarmPlotPlace[] => [...homes].filter(isFarmLand).map(farmPlotOfMarker);
-/** The island with plots on it: what grows there by itself is small now and stops nobody. Nothing else changes, so a plot can open a way and never close one. */
-export function openFarmPlots(island: CollisionMap, plots: readonly FarmPlotPlace[], tile: number): CollisionMap {
-  if (plots.length === 0 || island.obstacles === undefined) return island;
-  const obstacles = island.obstacles.filter(({ left, right, top, bottom }) => farmPlotOver(plots, Math.floor((left + right) / 2 / tile), Math.floor((top + bottom) / 2 / tile)) === null);
-  return obstacles.length === island.obstacles.length ? island : { ...island, obstacles };
-}
-
-/** What a farm is asked about a tile: `build` for houses, chests, trees and all else that is put down, `plough` for fields, `machine` for the works. */
-export type FarmUse = 'build' | 'plough' | 'machine';
-export type FarmUseRefusal = FarmBuildRefusal | /** Crops grow in beds only. */ 'bed';
-export function farmUseRefusal(farm: Pick<FarmLandHeld, 'land' | 'plot'>, tiles: readonly { readonly tileX: number; readonly tileY: number }[], use: FarmUse): FarmUseRefusal | null {
-  const { x, y } = farmShift(farm.plot), at = tiles.map(({ tileX, tileY }) => ({ x: tileX + x, y: tileY + y }));
-  if (use === 'machine') {
-    // Chutes, lifts and shafts belong at cliffs, wheels at the water; those have rules of their own.
-    for (const tile of at) { const refusal = farmBuildRefusal(farm.land, [farm.plot], [tile]); if (refusal === 'line' || refusal === 'strip' || refusal === 'stair' || refusal === 'lava') return refusal; }
-    return null;
-  }
-  const refusal = farmBuildRefusal(farm.land, [farm.plot], at);
-  if (refusal !== null || use === 'build') return refusal;
-  return at.every(tile => farmLandRule(farmKindAt(farm.land, tile.x, tile.y))?.plough === 'soil') ? null : 'bed';
-}
+export { farmPlotsOf, farmUseRefusal, openFarmPlots, type FarmMarker, type FarmUse, type FarmUseRefusal } from '@orchard/sim/farm-site';
 
 const STAGE = { mature: { growthStage: 3 }, young: { growthStage: 2 }, sapling: { growthStage: 1 } } as const;
 /**

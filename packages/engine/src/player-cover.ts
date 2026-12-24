@@ -112,6 +112,7 @@ export function openCoverRoundPlayer(items: WorldDepthItem[], view: CoverView): 
   let mask: TerrainCutawayMask | undefined;
   for (const item of over) {
     const { draw } = item;
+    (item as { opened?: boolean }).opened = true;
     (item as { draw: () => void }).draw = () => {
       mask ??= createTerrainCutawayMask(view.context, { ...focus, visibility: share, layers }, view.cameraX, view.cameraY, view.scale);
       drawWithTerrainCutaway(view.context, mask, draw);

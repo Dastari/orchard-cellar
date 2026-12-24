@@ -259,10 +259,14 @@ import {
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { FarmDeedGate } from './farm-deed-gate.js';
+import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
 import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
 import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
+import { farmPlotsOf, farmUseRefusal, openFarmPlots } from '@orchard/sim/farm-site';
+import { FARM_SPACE_SIZE_TILES, isFarmLand } from '@orchard/sim/spaces';
 import { FarmMiniatures } from './farm-miniature.js';
+import { clearFarmPlots, farmLandDoor, farmPlotTargets, farmUnder, openFarmPlotCover, type FarmPlotTarget } from './farm-plot.js';
 import { homesteadPreviewBlocked, homesteadTentPresentationTargets } from './homestead-presentation.js';
 
 import {
@@ -2089,7 +2093,7 @@ function topsideMapRecords(snapshot: OverworldView): TopsideMapRecords | null {
   const resolved = topsideMapResolution;
   if (resolved !== null && resolved.snapshot === snapshot && resolved.spaceId === activeSpaceDefinition.spaceId) return resolved.records;
   const records = activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID ? null
-    : topsideMapRecordsFrom(worldSource, snapshot.content.registry);
+    : clearFarmPlots(topsideMapRecordsFrom(worldSource, snapshot.content.registry), farmPlotsOf(snapshot.homesteads));
   topsideMapResolution = { snapshot, spaceId: activeSpaceDefinition.spaceId, records };
   return records;
 }
@@ -2221,7 +2225,17 @@ let cachedHomesteadDecorations: readonly GeneratedSurvivalDecoration[] = [];
 function homesteadIslandKey(): string {
   const site = activeSpaceDefinition.homesteadSite;
   if (activeSpaceDefinition.generator !== 'homestead' || site === undefined) return '';
-  return network.homesteadIslandPatch(site, activeSpaceDefinition.sizeTiles)?.key ?? 'awaiting';
+  const patch = network.homesteadIslandPatch(site, activeSpaceDefinition.sizeTiles);
+  return patch === undefined || (onFarmLand() && farmSpaceNow() === null) ? 'awaiting' : patch.key;
+}
+/** Whether the player is on a farm that lies on the land of the island. */
+const onFarmLand = (): boolean => activeSpaceDefinition.generator === 'homestead' && activeSpaceDefinition.sizeTiles === FARM_SPACE_SIZE_TILES;
+const farmSpaces = new FarmSpaceKeeper();
+/** The land of that farm; null on every other place, and while it is on its way. */
+function farmSpaceNow(): FarmSpace | null {
+  const site = activeSpaceDefinition.homesteadSite;
+  return !onFarmLand() || site === undefined ? null : farmSpaces.of(network.farmPlot(activeSpaceDefinition.spaceId), network.homesteadIslandPatch(site, activeSpaceDefinition.sizeTiles),
+    latestSnapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION, latestSnapshot.content.registry);
 }
 
 function ensureHomesteadSurroundings(seed: number): void {
@@ -2233,6 +2247,8 @@ function ensureHomesteadSurroundings(seed: number): void {
   if (key === homesteadSurroundingsKey) return;
   homesteadSurroundingsKey = key;
   if (island === 'awaiting') { cachedHomesteadResources = []; cachedHomesteadDecorations = []; return; }
+  const farm = farmSpaceNow();
+  if (farm !== null) { cachedHomesteadResources = farm.beyond; cachedHomesteadDecorations = farm.flowers; return; }
   cachedHomesteadResources = buildHomesteadSurroundingResources(seed, registry);
   cachedHomesteadDecorations = buildHomesteadSurroundingDecorations(seed, registry);
 }
@@ -2460,6 +2476,8 @@ function spaceTerrainForSnapshot(snapshot: OverworldView): TerrainArray {
   const seed = snapshot.worldSeed?.seed ?? SURVIVAL_WORLD_SEED;
   const version = snapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION;
   if (homesteadIslandKey() === 'awaiting') return awaitingHomesteadWindow(seed, version);
+  const farm = farmSpaceNow();
+  if (farm !== null) return farm.terrain;
   const base = spaceTerrain(activeSpaceDefinition, seed, version, snapshot.content.registry, homesteadTerrainGenerators);
   if (activeSpaceDefinition.generator !== 'cellar') return base;
   const key = `${activeSpaceDefinition.spaceId}:${seed}:${version}:${network.cellarExcavationRevision}`;
@@ -2514,7 +2532,7 @@ function refreshCollision(snapshot: OverworldView): void {
   const chunkCollision = topsideChunkCollision(snapshot);
   const standing = industry.machinesOnGround(snapshot, activeSpaceDefinition.spaceId);
   appliedMachines = standing.key;
-  const nextKey = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}:${lightingQuality.effective}:${chunkCollision === undefined ? 'none' : `chunks:${chunkCollision.serial}`}:${homesteadIslandKey()}:${standing.key}`;
+  const nextKey = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}:${lightingQuality.effective}:${chunkCollision === undefined ? 'none' : `chunks:${chunkCollision.serial}:${farmPlotsOf(snapshot.homesteads).map(({ tileX, tileY }) => `${tileX},${tileY}`).join(';')}`}:${homesteadIslandKey()}:${standing.key}`;
   if (collisionKey === nextKey) return;
   collisionKey = nextKey;
   appliedChunkCollisionSerial = chunkCollision?.serial ?? 0;
@@ -2535,13 +2553,15 @@ function refreshCollision(snapshot: OverworldView): void {
   const authoredGroundWalkableTiles = activeSpaceGroundWalkableTiles(
     snapshot.content.registry, activeSpaceDefinition.spaceId,
   );
-  const prepared = worldStaticProjection.prepare(
+  // On the land of the island the world's own map is the ground.
+  const farm = farmSpaceNow();
+  const prepared = { ...worldStaticProjection.prepare(
     terrain,
     `${terrain.version}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}`,
     authoredGroundWalkableTiles,
     art.cliff,
     !lightingEffectsDisabled,
-  );
+  ), ...(farm === null ? {} : { ground: farm.ground, water: farm.water }) };
   const baseCollision = createClientCollisionMap(
     terrain,
     snapshot.resources,
@@ -2665,9 +2685,11 @@ function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceColli
     furniture: live.entries.filter(({ furniture }) => furniture).map(({ obstacle }) => obstacle),
     dynamic: dynamicCollisionOverlays(snapshot),
     projectile: (ground, water) => worldStaticProjection.projectile(ground, water) });
-  worldCollision = maps.world;
-  furnitureCollision = maps.furniture;
-  boatCollision = maps.boat;
+  // A farm on the land stops nobody out there, as in the world's own map.
+  const plots = farmPlotsOf(snapshot.homesteads), open = (map: CollisionMap): CollisionMap => openFarmPlots(map, plots, TILE_SIZE_FIXED);
+  worldCollision = open(maps.world);
+  furnitureCollision = open(maps.furniture);
+  boatCollision = open(maps.boat);
   projectileCollision = maps.projectile;
   // Lighting reads the render window, the terrain this frame draws.
   const terrain = chunks.terrain;
@@ -3822,7 +3844,9 @@ function placementTileBlocked(
   });
   const cells = footprintReference === undefined ? [tile]
     : runtimeObjectFootprintTiles(snapshot.content.registry, { ...footprintReference, ...tile }, 'placement');
-  return cells.length === 0 || cells.some(cell => worldPlacementTileIsBlocked(worldCollision, cell, players));
+  const farm = farmSpaceNow();
+  return cells.length === 0 || cells.some(cell => worldPlacementTileIsBlocked(worldCollision, cell, players))
+    || (farm !== null && farmUseRefusal(farm, cells, 'build') !== null);
 }
 
 function boatPlacementTileBlocked(
@@ -4349,7 +4373,7 @@ function targetPortal(snapshot: OverworldView): SpacePortal | null {
   const tileY = Math.floor(position.y / TILE_SIZE_FIXED);
   const sourceLobby=runtimeHearthLobbyDefinition(snapshot.content.registry,position.spaceId);
   return [...snapshot.portals].find((portal) => {
-    if(portal.fromSpace!==position.spaceId)return false;
+    if(portal.fromSpace!==position.spaceId||farmLandDoor(portal,snapshot.homesteads))return false;
     const authoredPortal = authoredSpacePortalPrompt(snapshot.content.registry, portal);
     if (authoredPortal.authored && authoredPortal.prompt === null) return false;
     const destination=runtimeSpaceDefinition(snapshot.content.registry,portal.toSpace);
@@ -4370,7 +4394,8 @@ function targetOwnedHomesteadGate(snapshot: OverworldView): { readonly open: boo
   const home = snapshot.homesteads.get(activeSpaceDefinition.spaceId);
   if (home === undefined || home.spaceId !== activeSpaceDefinition.spaceId
     || home.owner.toHexString() !== accountHexOf(snapshot.identityHex)) return null;
-  const point = tileInteractionPoint(HOMESTEAD_GATE_TILE.tileX, HOMESTEAD_GATE_TILE.tileY);
+  // Without a gate one opens and closes the farm at the door of the house.
+  const gate = onFarmLand() ? activeSpaceDefinition.homesteadTent ?? HOMESTEAD_GATE_TILE : HOMESTEAD_GATE_TILE, point = tileInteractionPoint(gate.tileX, gate.tileY);
   const dx = point.x - predicted.position.x;
   const dy = point.y - predicted.position.y;
   return dx * dx + dy * dy <= (2 * TILE_SIZE_FIXED) ** 2 ? { open: home.gateOpen } : null;
@@ -4626,6 +4651,18 @@ worldInteractions.register('existing-world-entities', snapshot => {
 });
 worldInteractions.register('lodestone', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : travel.interactions(travelView(snapshot, Number(snapshot.clock?.authorityTick ?? 0n)), predicted.position));
+/** On a farm that lies on the land: everybody goes in from where they stand, and who may not is told why. */
+worldInteractions.register('farm-plot', snapshot => {
+  const position = network.ownPosition();
+  if (position === null || position.spaceId !== TOPSIDE_SPACE_ID || localMount(snapshot) !== null) return [];
+  const farm = farmUnder(snapshot.homesteads, position), home = farm === null ? undefined : snapshot.homesteads.get(farm.spaceId);
+  if (home === undefined || snapshot.identityHex === null) return [];
+  const own = accountHexOf(snapshot.identityHex), belongs = home.owner.toHexString() === own || [...snapshot.homesteadMembers].some(row => row.spaceId === home.spaceId && row.guest.toHexString() === own);
+  return [{
+    kind: 'farm-plot', stableId: `farm-plot:${home.spaceId}`, x: position.x, y: position.y, last: true, prompt: belongs ? '[E] Enter the farm' : '[E] Visit the farm',
+    activate: () => { portalTransitionStartedAtMs = performance.now(); showResult(network.enterFarm(home.spaceId), null); },
+  }];
+});
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions());
 worldInteractions.register('farm-life', snapshot => {
   if (predicted === null || localMount(snapshot) !== null) return [];
@@ -5159,12 +5196,16 @@ function drawHomesteadBuildGrid(
     drawFurniturePreview(context, cameraX, cameraY, scale);
     return;
   }
-  const bounds = homesteadPlotBounds(activeSpaceDefinition.sizeTiles);
+  const bounds = homesteadPlotBounds(activeSpaceDefinition.sizeTiles), farm = farmSpaceNow();
   const left = (bounds.minimumX * 16 - cameraX) * scale;
   const top = (bounds.minimumY * 16 - cameraY) * scale;
   const right = ((bounds.maximumX + 1) * 16 - cameraX) * scale;
   const bottom = ((bounds.maximumY + 1) * 16 - cameraY) * scale;
+  /** On a farm with hills every tile lies at its own height. */
+  const lift = (tileX: number, tileY: number): number => farm === null ? 0 : terrainProjectedDepthAtFoot(farm.terrain, tileX * 16 + 8, (tileY + 1) * 16);
   context.save();
+  if (farm !== null) drawFarmBuildGrid(context, farm, lift, cameraX, cameraY, scale);
+  else {
   context.fillStyle = 'rgba(255, 225, 137, 0.055)';
   context.fillRect(left, top, right - left, bottom - top);
   context.strokeStyle = 'rgba(255, 241, 184, 0.22)';
@@ -5184,10 +5225,11 @@ function drawHomesteadBuildGrid(
   context.strokeStyle = 'rgba(255, 211, 105, 0.9)';
   context.lineWidth = Math.max(1, scale);
   context.strokeRect(left, top, right - left, bottom - top);
+  }
   const tile = hoveredInteractionTile;
   if (tile !== null) {
     const selection = homesteadBuildPalette.selection;
-    const tent = homesteadTentFootprint(HOMESTEAD_TENT_TILE.tileX, HOMESTEAD_TENT_TILE.tileY, true);
+    const door = activeSpaceDefinition.homesteadTent ?? HOMESTEAD_TENT_TILE, tent = homesteadTentFootprint(door.tileX, door.tileY, true);
     const selectedBuild = selection.kind === 'place'
       ? runtimeHomesteadBuildDefinition(latestSnapshot.content.registry, selection.itemKind)
       : null;
@@ -5219,7 +5261,7 @@ function drawHomesteadBuildGrid(
       });
     for (const previewTile of previewTiles) {
       const tileLeft = Math.round((previewTile.tileX * 16 - cameraX) * scale);
-      const tileTop = Math.round((previewTile.tileY * 16 - cameraY) * scale);
+      const tileTop = Math.round((previewTile.tileY * 16 - lift(previewTile.tileX, previewTile.tileY) - cameraY) * scale);
       context.fillStyle = valid ? 'rgba(92, 199, 102, 0.38)' : 'rgba(190, 48, 61, 0.44)';
       context.fillRect(tileLeft, tileTop, 16 * scale, 16 * scale);
       context.strokeStyle = valid ? '#9df38c' : '#ff6671';
@@ -5238,7 +5280,7 @@ function drawHomesteadBuildGrid(
         0,
         0,
         tile.tileX * 16 + 8,
-        (tile.tileY + 1) * 16,
+        (tile.tileY + 1) * 16 - lift(tile.tileX, tile.tileY),
         cameraX,
         cameraY,
         scale,
@@ -5575,7 +5617,7 @@ function renderFrame(alpha = 1): void {
                   activeTopsideLandmarks(snapshot), 'automated_campfire',
                   (tileX, tileY) => terrainBiomeAt(terrain, tileX, tileY) === 'dirt_terrace',
                 ),
-                ...[...snapshot.homesteads].map((home) => ({
+                ...[...snapshot.homesteads].filter(home => !isFarmLand(home)).map((home) => ({
                   tileX: home.overworldTileX, tileY: home.overworldTileY + 1,
                 })),
               ]
@@ -5633,6 +5675,7 @@ function renderFrame(alpha = 1): void {
   weatherStageMs += performance.now() - weatherFollowStartedAt;
 
   const painterBuildStartedAt = performance.now();
+  const farmPlots = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? farmPlotTargets(snapshot.homesteads) : [];
   const painterInput = {
     terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: explorerSkills(snapshot).nightEyes,
     context, seasonalDynamic, localX, localTerrainContactY, art,
@@ -5645,6 +5688,8 @@ function renderFrame(alpha = 1): void {
       const layout = snapshot.homesteadLayouts.get(spaceId);
       return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
     },
+    farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
+      snapshot.homesteadLayouts.get(spaceId) ?? { spaceId, revision: -1, layout: '' }, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1, house),
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: topsideMapRecords(snapshot), visualTickClock,
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
@@ -5818,6 +5863,7 @@ function renderFrame(alpha = 1): void {
   const painterSortStartedAt = performance.now();
   const sortedWorldDepthItems = sortGameplayWorldDepthItems(worldDepthItems);
   openCoverRoundPlayer(sortedWorldDepthItems, { context, cameraX, cameraY, scale, now: painterSortStartedAt, localTie: `player:${snapshot.identityHex}` });
+  if (farmPlots.length > 0) openFarmPlotCover(sortedWorldDepthItems, farmPlots.map(({ plot }) => plot), projectionAt, { x: localX, y: projectedLocalY }, { context, cameraX, cameraY, scale });
   renderMetrics.recordStage('painterSort', performance.now() - painterSortStartedAt);
   const painterDrawStartedAt = performance.now();
   let painterWeatherMs = 0;
@@ -5953,7 +5999,7 @@ function renderFrame(alpha = 1): void {
         : [interactionTarget];
     const store = network.chunkTerrainStore;
     if (FARM_LAND_OPEN && deedSelected && store !== undefined) {
-      farmDeedAim = farmDeedPreview.at(interactionTarget.tileX, interactionTarget.tileY, farmDeedWorld(store, snapshot.portals, snapshot.homesteads, (placementContentDefinition?.economy.buy ?? 0) / Number(BRONZE_PER_GOLD)), performance.now());
+      farmDeedAim = farmDeedPreview.at(interactionTarget.tileX, interactionTarget.tileY, farmDeedWorld(store, snapshot.content.registry, snapshot.portals, snapshot.homesteads, (placementContentDefinition?.economy.buy ?? 0) / Number(BRONZE_PER_GOLD)), performance.now());
       if (farmDeedAim !== null) drawFarmPlot(context, farmDeedAim, (tileX, tileY) => projectionAt(tileX * 16 + 8, (tileY + 1) * 16 - 0.001), cameraX, cameraY, scale);
       renderItems += 1;
     } else for (const tile of previewTiles) {
@@ -7813,7 +7859,9 @@ window.addEventListener('keydown', (event) => {
         'failure',
         90,
       );
-      else if (homestead && homesteadPlacementBlocked(snapshot, tile)) {
+      else if (homestead && FARM_LAND_OPEN && farmDeedAim?.allowed !== true) {
+        setToast(farmDeedAim?.deed.lines[0] ?? 'The surveyor is still on the way', 'failure', 90);
+      } else if (homestead && !FARM_LAND_OPEN && homesteadPlacementBlocked(snapshot, tile)) {
         setToast('Homestead cannot be placed there', 'failure', 90);
       } else if (boat && boatPlacementTileBlocked(snapshot, tile)) {
         setToast('Boats can only be placed on open water', 'failure', 90);

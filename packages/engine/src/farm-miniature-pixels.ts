@@ -162,6 +162,41 @@ export function paintFarmMiniature(soil: ReadonlySet<number>, standing: Iterable
   return rgba;
 }
 
+/* ---- The plot of a farm on the land of the island ---- */
+
+/** A farm tile is an eighth of an island tile, so the plot shows the farm in its true size: four picture pixels, at the island's double detail. */
+export const PLOT_CELL = 4, PLOT_TILES = 40, PLOT_SIDE = 5;
+const BLOCK_TILES = PLOT_TILES / PLOT_SIDE, BLOCK = BLOCK_TILES * PLOT_CELL;
+/** Each of the 25 island tiles has a picture of its own, with room round it for what is larger, because each lies at its own height. */
+export const PLOT_ROOM = { side: 24, head: 44, foot: 8 } as const;
+export const PLOT_BLOCK_WIDTH = BLOCK + 2 * PLOT_ROOM.side, PLOT_BLOCK_HEIGHT = BLOCK + PLOT_ROOM.head + PLOT_ROOM.foot;
+export const PLOT_WIDTH = PLOT_BLOCK_WIDTH * PLOT_SIDE, PLOT_HEIGHT = PLOT_BLOCK_HEIGHT * PLOT_SIDE;
+/** What grows and stands on the plot, without its ground: that is the island's own. `filled` names the tiles that show anything, row by row. */
+export function paintFarmPlot(soil: ReadonlySet<number>, standing: readonly MiniatureStanding[]): { readonly rgba: Uint8ClampedArray; readonly filled: readonly number[] } {
+  const rgba = new Uint8ClampedArray(PLOT_WIDTH * PLOT_HEIGHT * 4), filled: number[] = [], cell = PLOT_CELL;
+  const isSoil = (x: number, y: number): boolean => x >= 0 && x < PLOT_TILES && soil.has(y * PLOT_TILES + x);
+  for (let n = 0; n < PLOT_SIDE * PLOT_SIDE; n += 1) {
+    const column = n % PLOT_SIDE, row = Math.floor(n / PLOT_SIDE), left = column * BLOCK_TILES, top = row * BLOCK_TILES;
+    const here = standing.filter(({ x, y }) => x >= left && x < left + BLOCK_TILES && y >= top && y < top + BLOCK_TILES), block = new Uint8ClampedArray(PLOT_BLOCK_WIDTH * PLOT_BLOCK_HEIGHT * 4);
+    let any = here.length > 0;
+    for (let y = top; y < top + BLOCK_TILES; y += 1) for (let x = left; x < left + BLOCK_TILES; x += 1) {
+      if (!isSoil(x, y)) continue;
+      any = true;
+      for (let j = 0; j < cell; j += 1) for (let i = 0; i < cell; i += 1) {
+        const first = i === 0, last = i === cell - 1, up = j === 0, down = j === cell - 1, o = (((y - top) * cell + j + PLOT_ROOM.head) * PLOT_BLOCK_WIDTH + (x - left) * cell + i + PLOT_ROOM.side) * 4;
+        const light = (first && !isSoil(x - 1, y)) || (up && !isSoil(x, y - 1)) ? .62 : (last && !isSoil(x + 1, y)) || (down && !isSoil(x, y + 1)) ? .74 : up ? 1.14 : down ? .82 : 1;
+        for (let c = 0; c < 3; c += 1) block[o + c] = SOIL_COLOUR[c]! * light;
+        block[o + 3] = 255;
+      }
+    }
+    if (!any) continue;
+    filled.push(n);
+    for (const { picture, x, y } of here) layMiniature(block, PLOT_BLOCK_WIDTH, PLOT_BLOCK_HEIGHT, picture, (x - left) * cell + (cell >> 1) + PLOT_ROOM.side, (y - top + 1) * cell + PLOT_ROOM.head);
+    for (let line = 0; line < PLOT_BLOCK_HEIGHT; line += 1) rgba.set(block.subarray(line * PLOT_BLOCK_WIDTH * 4, (line + 1) * PLOT_BLOCK_WIDTH * 4), ((row * PLOT_BLOCK_HEIGHT + line) * PLOT_WIDTH + column * PLOT_BLOCK_WIDTH) * 4);
+  }
+  return { rgba, filled };
+}
+
 /** Half as large, for a world shown at one screen pixel for each native one: four pixels become one, solid or clear. */
 export function halveMiniature(rgba: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
   const w = width >> 1, h = height >> 1, out = new Uint8ClampedArray(w * h * 4);
