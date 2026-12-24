@@ -448,10 +448,14 @@ export function workshopDepthItems(scene: WorkshopScene): WorkshopDepthItem[] {
   ];
 }
 
-/** In the order of the world's painter. What lies on a hill takes the row of the ground below it, not that of its own line: that line may
- * already be in front of the hill. */
+/** In the order of the world's painter. What lies on a hill sits on its own row: over the ground below it,
+ * under whoever walks on that row, and in front of cliff-edge rocks standing north of it. */
 export function workshopWorldItems(items: readonly WorkshopDepthItem[], terrain: TerrainArray, ctx: CanvasRenderingContext2D): WorldDepthItem[] {
-  return items.map(({ on, ...item }) => ({ ...item, ...(on ? { mapY: terrainLyingMapY(terrain, on.tileX * 16 + 8, on.tileY * 16 + 8) } : {}), draw: () => item.draw(ctx) }));
+  return items.map(({ on, ...item }) => ({
+    ...item,
+    ...(on ? { mapY: Math.max(terrainLyingMapY(terrain, on.tileX * 16 + 8, on.tileY * 16 + 8), on.tileY * 16) } : {}),
+    draw: () => item.draw(ctx),
+  }));
 }
 
 /** A whole workshop with nobody in it. */

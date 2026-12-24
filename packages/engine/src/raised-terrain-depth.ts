@@ -728,12 +728,18 @@ interface CachedRaisedEntry {
 }
 
 /** A painted square on this terrain: its strips cut where their place from back to front changes. */
-interface PlacedWalls { readonly square: PaintedWallSquare; readonly strips: readonly { readonly strip: WallStrip; readonly mapY: number }[] }
+interface PlacedWallStrip {
+  readonly strip: WallStrip;
+  readonly mapY: number;
+  /** Screen tiles covered by this standing rock's connected cluster, so a machine or track leaves out the whole rock cleanly. */
+  readonly standTiles?: readonly (readonly [number, number])[];
+}
+interface PlacedWalls { readonly square: PaintedWallSquare; readonly strips: readonly PlacedWallStrip[] }
 
 function placeWalls(terrain: TerrainArray, square: PaintedWallSquare): PlacedWalls {
   // A flight is cut into the hill, so the ground of every step lies in its tiles too. It comes after all of that.
   const size = TILE_SIZE_PIXELS, under = new Map<string, number>(), stairsLast = [...square.strips].sort((a, b) => Number(a.layer === 'stair') - Number(b.layer === 'stair'));
-  const strips = stairsLast.flatMap((strip) => {
+  const strips: PlacedWallStrip[] = stairsLast.flatMap((strip) => {
     if (strip.layer === 'stand') return [{ strip, mapY: strip.footY + strip.level * size }];
     // Water takes the height of the rim or rock it falls over; the ground at the foot of a wall is one height lower than the wall.
     const level = strip.layer === 'foot' ? strip.level - 1 : strip.layer === 'fall' ? strip.elevationLayer + (strip.depthPhase === 'surface' ? 0 : 1) : strip.level;
@@ -749,7 +755,61 @@ function placeWalls(terrain: TerrainArray, square: PaintedWallSquare): PlacedWal
     }
     return cut;
   });
+  // Group adjacent stand cells that belong to the same cliff-edge rock (same level and foot within one painter step).
+  const standIndices: number[] = [];
+  for (let i = 0; i < strips.length; i += 1) if (strips[i]!.strip.layer === 'stand') standIndices.push(i);
+  if (standIndices.length > 0) {
+    const visited = new Uint8Array(standIndices.length);
+    for (let i = 0; i < standIndices.length; i += 1) {
+      if (visited[i] === 1) continue;
+      visited[i] = 1;
+      const queue = [i];
+      const clusterIndices: number[] = [];
+      const seenTiles = new Set<string>();
+      const standTiles: (readonly [number, number])[] = [];
+      for (let head = 0; head < queue.length; head += 1) {
+        const current = queue[head]!;
+        const stripIndex = standIndices[current]!;
+        clusterIndices.push(stripIndex);
+        const a = strips[stripIndex]!.strip;
+        const ax = Math.floor(a.left / size), ay = Math.floor(a.top / size);
+        const tileKey = `${ax},${ay}`;
+        if (!seenTiles.has(tileKey)) { seenTiles.add(tileKey); standTiles.push([ax, ay]); }
+        for (let j = 0; j < standIndices.length; j += 1) {
+          if (visited[j] === 1) continue;
+          const b = strips[standIndices[j]!]!.strip;
+          if (b.level !== a.level || Math.abs(b.footY - a.footY) > 4) continue;
+          const bx = Math.floor(b.left / size), by = Math.floor(b.top / size);
+          if (Math.abs(ax - bx) <= 1 && Math.abs(ay - by) <= 1) {
+            visited[j] = 1;
+            queue.push(j);
+          }
+        }
+      }
+      for (const stripIndex of clusterIndices) {
+        strips[stripIndex] = { ...strips[stripIndex]!, standTiles };
+      }
+    }
+  }
   return { square, strips };
+}
+
+/** Screen tiles whose cliff-edge stand rocks should be left out because a machine or track sits there (and is not hidden behind a higher hill to its south). */
+export function clearedStandScreenTiles(
+  terrain: TerrainArray,
+  tiles: Iterable<{ readonly tileX: number; readonly tileY: number }>,
+): ReadonlySet<string> {
+  const maxElevation = terrainMaximumElevation(terrain);
+  const cleared = new Set<string>();
+  for (const { tileX, tileY } of tiles) {
+    const level = terrainElevationAt(terrain, tileX, tileY);
+    let behind = false;
+    for (let step = 1; step <= maxElevation - level; step += 1) {
+      if (terrainElevationAt(terrain, tileX, tileY + step) - level >= step) { behind = true; break; }
+    }
+    if (!behind) cleared.add(`${tileX},${tileY - level}`);
+  }
+  return cleared;
 }
 
 interface CachedLedgeEntry {
@@ -990,6 +1050,7 @@ export function enqueueRaisedTerrainDepth(
   lightReceiver: (x: number, y: number, level: number, face: 'flat' | 'south', draw: () => void) => void = (_x, _y, _level, _face, draw) => draw(),
   visible?: VisibleWorldBounds,
   circle?: VisibleWorldCircle,
+  clearStandTiles?: ReadonlySet<string>,
 ): number {
   const cache = raisedTerrainCacheFor(terrain);
   if (cache.flat && !cache.hasLedges && !cache.hasLadders) return 0;
@@ -1055,7 +1116,9 @@ export function enqueueRaisedTerrainDepth(
       if (painted === undefined) continue;
       // The foot of a coast lies below the land, but there is no lower light than that of the lowest land.
       const lowest = Math.min(0, terrainMinimumElevation(terrain));
-      for (const { strip, mapY } of painted.strips) {
+      for (const { strip, mapY, standTiles } of painted.strips) {
+        if (standTiles !== undefined && clearStandTiles !== undefined && clearStandTiles.size > 0
+          && standTiles.some(([x, y]) => clearStandTiles.has(`${x},${y}`))) continue;
         const { left: stripLeft, top: stripTop, layer, level } = strip, stripRight = stripLeft + strip.width, stripBottom = stripTop + strip.height;
         if (stripRight <= viewLeft || stripLeft >= viewRight || stripBottom <= viewTop || stripTop >= viewBottom) continue;
         if (circle && outsideWorldCircle(circle, stripLeft, stripTop, stripRight, stripBottom)) continue;
