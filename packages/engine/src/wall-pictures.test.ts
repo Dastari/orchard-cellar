@@ -54,19 +54,20 @@ describe('the painter order of a painted wall', () => {
     expect(strips.map(({ layer, left, top, width, elevationLayer, depthPhase }) => [layer, left, top, width, elevationLayer, depthPhase])).toEqual([
       ['cap', 0, 0, 16, 1, 'surface'], ['cap', 16, 0, 32, 0, 'surface'], ['cap', 48, 0, 16, 1, 'surface'],
       ['face', 16, 16, 16, 0, 'surface'], ['face', 48, 16, 16, 0, 'boundary'],
-      ['stair', 16, 0, 16, 0, 'surface'], ['stair', 32, 0, 16, 0, 'surface'], ['stair', 16, 16, 16, 0, 'surface'], ['stair', 32, 16, 16, 0, 'surface']]);
+      ['stair', 16, 0, 32, 0, 'surface'], ...[16, 20, 24, 28, 32, 36, 40, 44].map(left => ['stair', left, 16, 4, 0, 'surface'])]);
     const crossing = strips.filter(({ left, top }) => left === 16 && top === 16), at = (layer: string) => crossing.find(strip => strip.layer === layer)!.order;
     expect(at('face')).toBeLessThan(at('stair'));
   });
 });
 
-it('lights the steps like the rock beside them, tile by tile, and only the ground as lying ground', () => {
+it('lights the steps like the rock beside them, in narrow parts, and the top one like the high ground', () => {
   setGroundPictures({ image: () => image }); globalThis.document = { createElement: canvas } as unknown as Document;
-  const lit: [number, number, number, string][] = [], draw = hill([piece('cap', 4, 4, 6), piece('face', 4, 8, 2), piece('stair', 6, 8, 2)]);
+  const lit: [number, number, number, string][] = [], draw = hill([piece('cap', 4, 7, 6), piece('face', 4, 8, 2), piece('stair', 6, 7, 2), piece('stair', 6, 8, 2)]);
   draw((x, y, level, face) => { lit.push([x, y, level, face]); });
-  expect(lit).toEqual(expect.arrayContaining([[72, 152, 0, 'south'], [88, 152, 0, 'south'], [104, 152, 0, 'south'], [120, 152, 0, 'south']]));
-  expect(lit.filter(([, y, level]) => y === 152 && level === 0)).toHaveLength(4);
-  expect(lit.some(([, , level, face]) => level === 1 && face === 'flat')).toBe(true);
+  const steps = lit.filter(([x, y, level]) => y === 152 && level === 0);
+  expect(steps.map(([x, , , face]) => [x, face])).toEqual(expect.arrayContaining([[72, 'south'], [88, 'south'], ...[98, 102, 106, 110, 114, 118, 122, 126].map(x => [x, 'south'])]));
+  expect(steps).toHaveLength(10);
+  expect(lit).toContainEqual([112, 136, 1, 'flat']);
 });
 
 describe('falling water', () => {
