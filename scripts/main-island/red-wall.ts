@@ -1,7 +1,7 @@
 /**
  * The red wall in the desert (wiki: Roadmap/Fewer Stairs on the Main Island, wall C): a block of six steps between the desert and the western sea, which
  * one sees from far. There is no way up, and its top is shut (`collision: force_block`): neither feet nor hands nor a rope get there, up or down.
- * Its foot is row 434. The ground south of row 437 stays as it is, because something else is planned there.
+ * Its foot is row 434. South of row 436 the ground stays as it is and no tree goes there, because something else is planned.
  * Offline: reads and writes files, talks to no server.
  *   npx tsx scripts/main-island/red-wall.ts <directory with live-state.json> --rows rows.json [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json (the map as it was, for an undo) beside it.
@@ -17,7 +17,7 @@ import { type GroundPlan, MAIN_PLACE } from './ground.js';
 
 type Tile = readonly [x: number, y: number];
 const DESERT = { minX: 290, minY: 415, maxX: 335, maxY: 450 } as const;
-export const TOP = 6, WALL_FOOT = 434;
+export const TOP = 6, WALL_FOOT = 434, LAST_ROW = 436;
 /** The block, row by row: its first and last column. In the north-west it follows the coast, and the beach stays open. */
 const ROWS: Readonly<Record<number, Tile>> = { 427: [317, 320], 428: [317, 320], 429: [313, 321], 430: [313, 322], 431: [311, 322], 432: [311, 322], 433: [308, 321], 434: [308, 321] };
 export const blockTiles = (): Tile[] => Object.entries(ROWS).flatMap(([y, [from, to]]) => Array.from({ length: to - from + 1 }, (_, i) => [from + i, Number(y)] as const));
@@ -33,7 +33,7 @@ function raise(plan: GroundPlan): void {
 }
 
 export function buildWall(map: MapDocumentV3, tables: RowTables): { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[] } {
-  return changeGround(map, tables, raise, blockTiles());
+  return changeGround(map, tables, raise, blockTiles(), (_, y) => y <= LAST_ROW);
 }
 
 export function main(words: readonly string[]): void {

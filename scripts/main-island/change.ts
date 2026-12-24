@@ -38,12 +38,12 @@ function withFall(map: MapDocumentV3, art: ArtEntry, assetRegistryRevision: stri
 }
 
 /** Wild trees that would stand in water, under a rock, in a cliff, on a ledge nobody can climb or, but for palms, on sand go to the nearest free ground of their own kind. */
-function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan, tables: RowTables): MovedTree[] {
+function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan, tables: RowTables, open: (x: number, y: number) => boolean = () => true): MovedTree[] {
   const was = solidTiles(before), solid = solidTiles(after), taken = new Set<string>(takenTiles(tables)), moved: MovedTree[] = [];
   for (const { tileX, tileY } of rowPlaces(tables)) taken.add(key(tileX, tileY));
   const stairs = after.transitions.map(({ lowerTileX, lowerTileY }) => [lowerTileX, lowerTileY] as const);
   const slope = (x: number, y: number) => AREA.slice(0, 25).some(([dx, dy]) => plan.level(x + dx, y + dy) !== plan.level(x, y));
-  const roomAt = (x: number, y: number, ground: Ground, apart: number) => inMainIsland(x, y) && plan.ground(x, y) === ground && !solid(x, y) && !slope(x, y) && !AREA.slice(0, apart).some(([dx, dy]) => taken.has(key(x + dx, y + dy)))
+  const roomAt = (x: number, y: number, ground: Ground, apart: number) => inMainIsland(x, y) && open(x, y) && plan.ground(x, y) === ground && !solid(x, y) && !slope(x, y) && !AREA.slice(0, apart).some(([dx, dy]) => taken.has(key(x + dx, y + dy)))
     && !AREA.slice(0, 9).some(([dx, dy]) => plan.ground(x + dx, y + dy) === 'fresh_water' || plan.ground(x + dx, y + dy) === 'sea')
     && !stairs.some(([sx, sy]) => Math.abs(sx - x) <= 3 && Math.abs(sy - y) <= 3);
   // The waterline of a pool runs through the shore tiles that touch it, so a tree there has its foot in the water.
@@ -107,12 +107,13 @@ export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: F
   return { document: withTrees(map, ground, moved), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };
 }
 
-/** Any other change of the ground, with the wild trees that have to make room for it. `closed`: raised ground that nobody gets to. Its rim is blocked, so that nobody climbs there either, up or down. */
-export function changeGround(map: MapDocumentV3, tables: RowTables, change: (plan: GroundPlan) => void, closed: readonly (readonly [number, number])[] = []): { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[] } {
+/** Any other change of the ground, with the wild trees that have to make room for it. `closed`: raised ground that nobody gets to. Its rim is blocked, so that nobody climbs there either, up or down.
+ * `open`: where a tree may go; anywhere, unless the ground there is wanted for something else. */
+export function changeGround(map: MapDocumentV3, tables: RowTables, change: (plan: GroundPlan) => void, closed: readonly (readonly [number, number])[] = [], open?: (x: number, y: number) => boolean): { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[] } {
   const plan = new GroundPlan(map); change(plan);
   const raised = plan.document(), block = (tiles: typeof closed): MapDocumentV3 => ({ ...raised, cells: { ...raised.cells, ...Object.fromEntries(tiles.map(([x, y]) => [key(x, y), { ...raised.cells[key(x, y)], collision: 'force_block' as const }])) } });
   const rim = closed.filter(([x, y]) => AREA.slice(0, 5).some(([dx, dy]) => plan.level(x + dx, y + dy) < plan.level(x, y)));
-  const moved = moveTrees(map, block(closed), plan, tables);
+  const moved = moveTrees(map, block(closed), plan, tables, open);
   return { document: withTrees(map, block(rim), moved), plan, moved };
 }
 

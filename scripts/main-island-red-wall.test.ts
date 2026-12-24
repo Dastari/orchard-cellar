@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { applyMapDocumentDelta, collisionTileIsBlocked, createLiveIslandMapDocument, createMapDocumentDelta, createTileWalker, mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, type CollisionMap, type MapDocumentV3, type MapDocumentV3CellOverride } from '../packages/sim/src/index.js';
 import { mapCollision } from '../packages/engine/src/island-walker.js';
-import { blockTiles, buildWall, TOP, WALL_FOOT } from './main-island/red-wall.js';
+import { blockTiles, buildWall, LAST_ROW, TOP, WALL_FOOT } from './main-island/red-wall.js';
 
 /** The ground there as the map has it, from 298,422: grass, dry grass, bare desert, beach and sea. */
 const GROUND = [
@@ -34,11 +34,15 @@ describe('the red wall in the desert', () => {
     // Open ground inside is not blocked: the map check takes that for a mistake.
     expect(inside.filter(([x, y]) => collisionTileIsBlocked(ground, x, y))).toEqual([]); expect(inside.length).toBeGreaterThan(20);
   });
-  it('keeps the ground south of row 437 as it is, and the beach', () => {
-    expect(made.plan.changed().filter(([x, y]) => y > 436 || made.plan.groundBefore(x, y) === 'beach' || made.plan.groundBefore(x, y) === 'sea')).toEqual([]);
+  it('keeps the ground south of row 436 as it is, and the beach', () => {
+    expect(made.plan.changed().filter(([x, y]) => y > LAST_ROW || made.plan.groundBefore(x, y) === 'beach' || made.plan.groundBefore(x, y) === 'sea')).toEqual([]);
   });
   it('moves the trees off its top, where nobody could fell them', () => {
     expect(made.moved.map(({ id }) => id)).toEqual(['7']); expect(block.has(made.moved[0]!.to.join(','))).toBe(false);
+  });
+  it('sends no tree to the ground south of it', () => {
+    const dense = Array.from({ length: 14 }, (_, i) => ({ id: 20 + i, kind: 'tree_acacia', spaceId: 0, tileX: 308 + i, tileY: WALL_FOOT })), { moved } = buildWall(before, { world_resource: dense });
+    expect(moved).toHaveLength(14); expect(moved.filter(({ to }) => to[1] > LAST_ROW)).toEqual([]);
   });
   it('is a change the world takes, and so is the way back', () => {
     for (const [a, b] of [[before, after], [after, before]] as const) {
