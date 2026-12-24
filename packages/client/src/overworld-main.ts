@@ -211,6 +211,7 @@ import { drawAnimatedTerrain } from '@orchard/engine/animated-terrain';
 import { drawFarmSoil, drawInteractionTileReticle, drawInsetGround, farmSoilKey } from '@orchard/engine/farmland';
 
 import { GroundChunkCache } from '@orchard/engine/ground-cache';
+import { SeaWaves } from '@orchard/engine/sea-waves';
 import {
   createLightOcclusionMap,
   createSpriteLightOccluder,
@@ -314,7 +315,7 @@ import {
 import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
-import { groundPicturesWanted, startGroundPictures } from './terrain-picture-loader.js';
+import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
 if (canvasElement === null) throw new Error('Missing overworld canvas');
@@ -333,6 +334,7 @@ setLoadingScreenStage({
   title: 'Sailing to your island', detail: 'Connecting to the shared world', progress: 58,
 });
 const groundCache = new GroundChunkCache();
+const seaWaves = new SeaWaves();
 const lightmap = new TileLightmap();
 const atlasPresentation = new GameplayLightingPresentation();
 const celestialPass = new GameplayCelestialPass();
@@ -396,6 +398,7 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+startSeaPictures(seaPicturesWanted(import.meta.env.VITE_SEA_PICTURES, localStorage));
 startGroundPictures(groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage), hash => network.readTerrainPicture(hash));
 function returnToCamp(arrival: CampArrival): void {
   rememberPlaying(false);
@@ -5549,7 +5552,10 @@ function renderFrame(alpha = 1): void {
     }
     try {
       if (groundWidth && groundHeight) {
+        const seaMs = weatherVisualTick * AUTHORITY_TICK_MS, seaWind = { x: renderWeather.windDirectionX, y: renderWeather.windDirectionY, strength: renderWeather.wind };
+        groundCache.moveSea(seaMs, seaWind);
         renderItems += groundCache.draw(context, art, terrain, groundX, groundY, scale, groundWidth, groundHeight);
+        renderItems += seaWaves.draw(context, terrain, groundX, groundY, scale, groundWidth / scale, groundHeight / scale, seaMs, seaWind);
         renderItems += drawAnimatedTerrain(
           context,
           art,
@@ -5808,6 +5814,14 @@ function renderFrame(alpha = 1): void {
   drawGround();
   if (seasonalDynamic) {
     celestialPass.renderer!.compositeGround(context, scale);
+    // Out of sight there is no ground to shine.
+    const { left = 0, top = 0, width = frame.layout.width, height = frame.layout.height } = sightCrop || {};
+    if (width && height) {
+      context.save();
+      context.translate(left, top);
+      renderItems += groundCache.drawGlow(context, terrain, cameraX + left / scale, cameraY + top / scale, scale, width, height);
+      context.restore();
+    }
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
   }
   if (!debugEntitiesHidden) {

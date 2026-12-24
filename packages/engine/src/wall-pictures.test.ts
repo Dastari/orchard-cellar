@@ -7,7 +7,7 @@ import type { OverworldArt } from './overworld-art.js';
 import { enqueueRaisedTerrainDepth } from './raised-terrain-depth.js';
 import { sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
-import { underPaintedFall, wallPictureAt, wallStrips } from './wall-pictures.js';
+import { underPaintedFall, underPaintedLand, wallPictureAt, wallStrips } from './wall-pictures.js';
 
 const piece = (layer: string, x: number, y: number, w = 1, h = 1, more: Partial<TerrainPicturePiece> = {}): TerrainPicturePiece => ({ layer, level: 1, x, y, w, h, sheetX: x, sheetY: y, ...more });
 const pictureOf = (pieces: readonly TerrainPicturePiece[]): TerrainPicture =>
@@ -125,5 +125,25 @@ describe('an old fall that stands on the map as an object', () => {
     expect([[3, 13], [3, 4], [3, 16], [2, 10], [3, 40]].map(([x, y]) => underPaintedFall(terrain, old, x!, y!))).toEqual([true, true, false, false, false]);
     expect(underPaintedFall(terrain, 'prop_cf_cinder_lavafall_flow', 3, 10)).toBe(false);
     expect(underPaintedFall({}, old, 3, 10)).toBe(false);
+  });
+});
+
+describe('the old look of a land of fire, made of objects of one tile', () => {
+  it('makes way where painted ground or a painted wall shows; roads, plants and rocks stay', () => {
+    const biomes = new Uint8Array(1024).fill(SURVIVAL_BIOMES.indexOf('volcanic_ash')); biomes[5 * 32 + 5] = SURVIVAL_BIOMES.indexOf('water');
+    const terrain = { width: 32, height: 32, biomes, groundPictures: new Map([['1,0', pictureOf([])]]), wallPictures: new Map([['0,0', pictureOf([])]]) } as unknown as TerrainArray, ash = 'tile_cf_cinder_geology';
+    expect(underPaintedLand(terrain, ash, 3, 3)).toBe(false);
+    let answer: CanvasImageSource | 'pending' = 'pending';
+    setGroundPictures({ image: () => answer });
+    expect(underPaintedLand(terrain, ash, 3, 3)).toBe(false);
+    answer = image;
+    expect([[3, 3], [20, 3], [3, 20]].map(([x, y]) => underPaintedLand(terrain, ash, x!, y!))).toEqual([true, true, false]);
+    expect(underPaintedLand(terrain, 'tile_cf_masonry_overlay', 3, 3)).toBe(false);
+    // On the water only the rock makes way: the same sheet holds the sea.
+    expect([ash, 'tile_cf_cinder_flow_shelf', 'tile_cf_cinder_escarpment'].map(name => underPaintedLand(terrain, name, 5, 5))).toEqual([false, false, true]);
+    // Lava that hissed below the old fall goes too.
+    expect([35, 130, 131, 140, 141].map(frame => underPaintedLand(terrain, ash, 5, 5, frame))).toEqual([false, false, true, true, false]);
+    setGroundPictures(null);
+    expect(underPaintedLand(terrain, ash, 3, 3)).toBe(false);
   });
 });

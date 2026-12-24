@@ -33,7 +33,7 @@ import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
-import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
+import { isCinderwakeShore, cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
 import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
@@ -189,7 +189,9 @@ export interface MapObjectRenderOptions {
   readonly timeMs: number;
   readonly visible: (worldX: number, worldY: number) => boolean;
   /** Objects of the map that something else shows now. */
-  readonly replaced?: (assetName: string, tileX: number, tileY: number) => boolean;
+  readonly replaced?: (assetName: string, tileX: number, tileY: number, frame: number) => boolean;
+  /** The ground has a painted sea here: water that was laid out in stamps stays away. */
+  readonly seaPainted?: (tileX: number, tileY: number) => boolean;
   readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
 }
 
@@ -546,13 +548,13 @@ export function enqueueMapObjects(
   let count = 0;
   for (const stamp of candidates) {
     const { worldX, worldFootY, object } = stamp;
-    if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY)) continue;
+    if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY, stamp.appearance.placement.visual.frameIndex)) continue;
     const connection = connections.get(object.id);
     if (!cullBeforeEnqueue || connection !== undefined) {
       if (!options.visible(worldX, worldFootY)) continue;
     }
     const sprite = stamp.fixed ?? resolveStampFrame(stamp, options);
-    if (sprite === null) continue;
+    if (sprite === null || ((sprite.seaSize > 0 || isCinderwakeShore(object.id, stamp.appearance.placement.assetName)) && options.seaPainted?.(object.tileX, object.tileY) === true)) continue;
     const screenX = Math.round((worldX - options.cameraX) * scale);
     const screenY = Math.round((worldFootY - options.cameraY) * scale);
     if (cullBeforeEnqueue && connection === undefined) {
