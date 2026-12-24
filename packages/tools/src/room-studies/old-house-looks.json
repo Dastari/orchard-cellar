@@ -1,0 +1,21 @@
+{
+  "sizeTiles": 32,
+  "ambient": {"r": 236, "g": 232, "b": 236},
+  "roomPlan": {
+    "arrival": [3, 6], "exit": [3, 6],
+    "rooms": [
+      {"id": "old_oak", "shapes": [[32, 80, 128, 112]], "height": 48, "wall": "old_oak", "floor": "old_boards"},
+      {"id": "old_red_cloth", "shapes": [[144, 80, 240, 112]], "height": 48, "wall": "old_red_cloth", "floor": "old_laid_wood"},
+      {"id": "old_green_cloth", "shapes": [[256, 80, 352, 112]], "height": 48, "wall": "old_green_cloth", "floor": "old_flagstones"},
+      {"id": "old_low_oak", "shapes": [[32, 176, 128, 208]], "height": 48, "wall": "old_low_oak", "floor": "old_two_stones"},
+      {"id": "old_plaster", "shapes": [[144, 176, 240, 208]], "height": 48, "wall": "old_plaster", "floor": "old_brick"},
+      {"id": "old_bare_stone", "shapes": [[256, 176, 352, 208]], "height": 48, "wall": "old_bare_stone", "floor": "old_planks"},
+      {"id": "old_roof_boards", "shapes": [[32, 304, 128, 336]], "height": 32, "wall": "old_roof_boards", "floor": "old_boards"},
+      {"id": "old_high_oak", "shapes": [[144, 304, 240, 336]], "height": 64, "wall": "old_high_oak", "floor": "old_laid_wood"},
+      {"id": "old_great_hall", "shapes": [[256, 304, 352, 336]], "height": 80, "wall": "old_great_hall", "floor": "old_flagstones"}
+    ],
+    "doors": [],
+    "things": [],
+    "lamps": []
+  }
+}

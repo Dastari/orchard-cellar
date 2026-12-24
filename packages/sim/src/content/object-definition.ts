@@ -48,6 +48,15 @@ export interface ObjectSpriteComponent {
   readonly scale?: number;
   readonly variants?: readonly string[];
   readonly fenceJoin?: boolean;
+  readonly parts?: readonly ObjectSpritePart[];
+}
+
+/** A further picture of the same thing. Its foot line lies some rows further back, such as the rear columns of a pavilion:
+ * people stand before them and behind the front ones. A flat one is ground that everybody walks on. */
+export interface ObjectSpritePart {
+  readonly asset: string;
+  readonly rowsBack?: number;
+  readonly flat?: boolean;
 }
 
 export interface ObjectCollisionComponent {
@@ -830,6 +839,17 @@ function states(value: unknown, path: string): Readonly<Record<string, ObjectSta
   }));
 }
 
+function spriteParts(value: unknown, path: string): readonly ObjectSpritePart[] {
+  return array(value, path).map((entry, index) => {
+    const at = `${path}[${index}]`, part = record(entry, at);
+    return {
+      asset: stableName(part.asset, `${at}.asset`),
+      ...(part.rowsBack === undefined ? {} : { rowsBack: integer(part.rowsBack, `${at}.rowsBack`, 0, 8) }),
+      ...(part.flat === undefined ? {} : { flat: booleanValue(part.flat, `${at}.flat`) }),
+    };
+  });
+}
+
 function decoded(value: string | unknown): unknown {
   if (typeof value !== 'string') return value;
   try { return JSON.parse(value) as unknown; } catch (error) {
@@ -991,6 +1011,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
         ...(sprite.scale === undefined ? {} : { scale: finiteNumber(sprite.scale, '$.components.sprite.scale', 0.01) }),
         ...(sprite.variants === undefined ? {} : { variants: strings(sprite.variants, '$.components.sprite.variants') }),
         ...(sprite.fenceJoin === undefined ? {} : { fenceJoin: booleanValue(sprite.fenceJoin, '$.components.sprite.fenceJoin') }),
+        ...(sprite.parts === undefined ? {} : { parts: spriteParts(sprite.parts, '$.components.sprite.parts') }),
       } }),
       ...(collision === undefined ? {} : { collision: {
         footprint: footprint(collision.footprint, '$.components.collision.footprint'),

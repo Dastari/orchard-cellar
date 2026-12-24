@@ -23,8 +23,14 @@ function semanticFamily(asset: { readonly category: string; readonly name: strin
   if (category === 'props') {
     // The rooms of the mage tower: nobody else needs them.
     if (name.startsWith('prop_tower_')) return 'props-tower';
+    // A wall that joins itself has some sixty pictures to a sheet: each stone comes only where a map has such a wall.
+    if (/^prop_(?:garden|old_stone)_/.test(name)) return `props-${name.startsWith('prop_garden_') ? 'garden' : 'old-stone'}${/_wall(?:_|$)/.test(name) ? '-wall' : ''}`;
+    // Painted houses: the roofs by the colour of their slates and by their pitch, the walls and what hangs on them by their stone.
+    const house = /^prop_house_(pale|old|later)_(?:(?:roof|slates)_([a-z]+)|(wall|gable|parapet))?/.exec(name);
+    if (house !== null) return `props-house-${house[1]}-${house[2] === undefined ? house[3] === undefined ? 'parts' : 'wall' : `roof-${house[2]}`}`;
+    // A sailing ship is some twenty megabytes of drawings: each kind is fetched only where one is in view.
     family = stem.split('_')[0]!;
-    if (family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;
+    if (family === 'ship' || family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;
     return `props-${family}`;
   }
   return category;
@@ -55,7 +61,7 @@ function playerCorePack(name: string): string {
   // Humanoid actors (angels, goblins, knights, orcs): one pack per family.
   const actor = /^actor_cf_([a-z]+)_/.exec(name)?.[1];
   if (actor !== undefined) return `actor-${actor}`;
-  if (/^horse_cf_/.test(name)) return 'mount-horse';
+  if (/^horse_/.test(name)) return 'mount-horse';
   if (/^avatar_cf_/.test(name)) return 'player-avatar-legacy';
   return 'player-core';
 }

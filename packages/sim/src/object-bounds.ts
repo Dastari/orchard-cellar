@@ -16,13 +16,15 @@ import { runtimeSpaceSurfaceObstacle, type RuntimeSpaceSurfaceReference } from '
 import { MARLOW_TENT_BOOKSHELF_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE } from './spaces.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionObstacle } from './state.js';
 import {
-  connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectIndex,
+  connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectIndex, connectedObjectIsTall,
+  JOIN_NORTH_EAST, JOIN_NORTH_WEST, JOIN_SOUTH_EAST, JOIN_SOUTH_WEST,
   mapObjectConnectionMasks, type ConnectedObjectCell, type MapObjectConnectionRecords,
 } from './connected-objects.js';
 import {
   FENCE_JOIN_EAST, FENCE_JOIN_NORTH, FENCE_JOIN_WEST, fenceJoinMask, placeableObjectDefinition, runtimePlaceableBlocksMovement,
 } from './crafting.js';
 import type { MapLandmarkInstance, MapObjectInstance } from './map-document-v3.js';
+import { mapHouseFeet } from './map-houses.js';
 import type { MapPrefabDocumentV2 } from './map-prefab.js';
 import { mapObjectCollisionCells, mapObjectPrefab } from './map-object-records.js';
 
@@ -35,6 +37,8 @@ export interface ObjectBounds {
   /** Foot line at which actors change from behind to in front, from the anchor's foot line. */
   readonly line: number;
   readonly feet: readonly FootBox[];
+  /** Is drawn over whatever stands on the same row and overlaps it: the pier of a gate, over the end of the wall beside it. */
+  readonly front?: boolean;
   /** Lies on the ground: it blocks, but actors are always drawn over it. */
   readonly flat?: boolean;
   /** Stops actors even where the map prefab carries no collision cells. */
@@ -61,6 +65,10 @@ export interface JoinBounds {
   /** The drawing fills the whole tile width as soon as it joins east or west. */
   readonly wholeRail?: boolean;
   readonly solid?: boolean;
+  /** Taller than a person, for a wall: it covers whoever stands behind it, opens round them like a house, and stops shots. */
+  readonly height?: number;
+  /** What sticks out beyond the wall for one join: a buttress. By mask. */
+  readonly more?: Readonly<Record<string, readonly FootBox[]>>;
 }
 const table = boundsJson as unknown as {
   readonly objects: Readonly<Record<string, ObjectBounds>>;
@@ -72,7 +80,7 @@ export const OBJECT_BOUNDS = table.objects;
 export const JOIN_BOUNDS = table.joins;
 /** Older rows name a kind instead of a drawing. */
 export const OBJECT_BOUNDS_KINDS = table.kinds;
-/** Drawings no taller than an arrow flies: shots pass over them. A fence or hedge of any family is one. */
+/** Drawings no taller than an arrow flies: shots pass over them. A fence or hedge of any family is one, unless it states a height. */
 export const LOW_OBJECTS: ReadonlySet<string> = new Set(table.low);
 const own = <T>(record: Readonly<Record<string, T>>, key: string): T | null => (Object.hasOwn(record, key) ? record[key]! : null);
 export const objectBounds = (assetName: string): ObjectBounds | null => own(OBJECT_BOUNDS, assetName);
@@ -81,6 +89,12 @@ export function objectBoundsForKind(kind: string): ObjectBounds | null {
   return asset === null ? null : objectBounds(asset);
 }
 
+/** How high a wall is, in steps of the map: one step is one cliff step, a tile of the picture. Whoever climbs or throws a
+ * line reads this. A pier or a buttress counts as the wall it stands in; what reaches to the waist is one step. */
+export function wallSteps(family: string): number | null {
+  const plain = /^.*?_wall(?=_|$)/.exec(family)?.[0], join = plain === undefined ? null : own(JOIN_BOUNDS, plain);
+  return join === null ? null : Math.max(1, Math.round((join.height ?? 0) * FIXED_UNITS_PER_PIXEL / TILE_SIZE_FIXED));
+}
 /** The foot boxes of one fence or hedge piece. The rail and the post reach the
  * tile's south edge, so only a north neighbour needs an arm; joined pieces
  * touch without a slit. The rail is 11 deep, which leaves less than a player's
@@ -91,8 +105,15 @@ export function joinFeet(family: string, mask: number): readonly FootBox[] | nul
   const [top, bottom] = join.rail, east = (mask & FENCE_JOIN_EAST) !== 0, west = (mask & FENCE_JOIN_WEST) !== 0;
   const whole = join.wholeRail === true && (east || west);
   const rail: FootBox = [west || whole ? -8 : join.post[0], top, east || whole ? 8 : join.post[1], bottom];
-  return (mask & FENCE_JOIN_NORTH) === 0 ? [rail] : [rail, [join.post[0], -16, join.post[1], top]];
+  const feet: FootBox[] = (mask & FENCE_JOIN_NORTH) === 0 ? [rail] : [rail, [join.post[0], -16, join.post[1], top]];
+  // A slant goes from the middle of the tile to its corner in steps of two pixels, no higher than a walker slides over.
+  for (const [bit, sideways, down] of SLANTS) if ((mask & bit) !== 0) for (let at = 0; at < 8; at += 2) {
+    const left = sideways > 0 ? at : -at - 2, y = down * (at + 1);
+    feet.push([left, top + y, left + 2, bottom + y]);
+  }
+  return [...feet, ...(join.more === undefined ? null : own(join.more, String(mask))) ?? []];
 }
+const SLANTS = [[JOIN_NORTH_EAST, 1, -1], [JOIN_SOUTH_EAST, 1, 1], [JOIN_SOUTH_WEST, -1, 1], [JOIN_NORTH_WEST, -1, -1]] as const;
 
 /** Boxes of an object whose anchor is the bottom middle of a tile. They stay
  * whole: an actor caught inside one must be able to walk out of it, and a seam
@@ -117,6 +138,14 @@ const transformed = ([left, top, right, bottom]: FootBox, quarterTurns: number, 
   return box;
 };
 
+/** The parts of a map object's picture that lie over everybody, in world pixels. */
+export function mapObjectUnderBoxes(document: MapObjectConnectionRecords, object: MapObjectInstance): readonly FootBox[] {
+  const prefab = object.enabled ? mapObjectPrefab(document, object) : null, left = object.tileX * 16 + 8, foot = (object.tileY + 1) * 16;
+  return (prefab?.placements ?? []).flatMap(placement => (objectBounds(placement.assetName)?.under ?? []).map(box => {
+    const x = (placement.tileX - prefab!.pivot.tileX) * 16, y = (placement.tileY - prefab!.pivot.tileY) * 16, [l, t, r, b] = transformed(box, placement.quarterTurns, placement.flipX, 1);
+    const [l2, t2, r2, b2] = transformed([l + x, t + y, r + x, b + y], object.quarterTurns, object.flipX, object.scale ?? 1); return [l2 + left, t2 + foot, r2 + left, b2 + foot] as const;
+  }));
+}
 /** The feet of a map prefab whose drawings all have an entry, or null to keep its cells. */
 function prefabFeet(prefab: MapPrefabDocumentV2, object: MapObjectInstance, solid: boolean): readonly FootBox[] | null {
   // Cells without a drawing are an authored barrier.
@@ -139,6 +168,8 @@ const QUARTER = TILE_SIZE_FIXED / 4;
 export function mapObjectCollisionObstacles(document: MapObjectConnectionRecords, object: MapObjectInstance): readonly CollisionObstacle[] {
   const prefab = object.enabled ? mapObjectPrefab(document, object) : null;
   if (prefab === null) return [];
+  const house = mapHouseFeet(prefab, object);
+  if (house !== null) return footObstacles(house, object.tileX, object.tileY);
   const solid = prefab.cells.some(cell => cell.collisionMask !== 0);
   // Ground stamps are surfaces: they block only where their author drew cells.
   if (!solid && object.layer === 'ground') return [];
@@ -202,10 +233,11 @@ export function placedObjectObstacles(registry: ContentRegistry, rows: readonly 
       // A gate is drawn across its whole tile whatever stands beside it.
       const gate = definitions[index]!.components.sprite?.fenceJoin !== true;
       const feet = joinFeet(cell.family, mask(cell) | (gate ? FENCE_JOIN_EAST | FENCE_JOIN_WEST : 0));
-      if (feet !== null) return footObstacles(feet, row.tileX, row.tileY, true);
+      if (feet !== null) return footObstacles(feet, row.tileX, row.tileY, !connectedObjectIsTall(cell.family));
     }
-    const asset = definitions[index]?.components.sprite?.asset, bounds = asset === undefined ? null : objectBounds(asset);
-    if (bounds !== null) return footObstacles(bounds.feet, row.tileX, row.tileY, LOW_OBJECTS.has(asset!));
+    const sprite = definitions[index]?.components.sprite, asset = sprite?.asset, bounds = asset === undefined ? null : objectBounds(asset);
+    if (bounds !== null) return [...footObstacles(bounds.feet, row.tileX, row.tileY, LOW_OBJECTS.has(asset!)),
+      ...(sprite!.parts ?? []).flatMap(part => part.flat === true ? [] : footObstacles(objectBounds(part.asset)?.feet ?? [], row.tileX, row.tileY - (part.rowsBack ?? 0)))];
     // Unavailable content stays solid rather than opening a passage.
     if (definitions[index] === null) return [tileObstacle(row.tileX, row.tileY)];
     return runtimeObjectFootprintTiles(registry, row).map(tile => tileObstacle(tile.tileX, tile.tileY));

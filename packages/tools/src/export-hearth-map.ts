@@ -35,7 +35,7 @@ export async function exportHearthMap(inputPath:string,outputPath:string,reviewe
   const inputBytes=await readFile(inputFile),raw:unknown=JSON.parse(inputBytes.toString('utf8'));
   const fields=new Set(['schemaVersion','id','title','width','height','tileSize','themeId','baseElevation','baseSurface',
     'defaultCliffFamily','defaultSurfaceFamily','revision','cells','transitions','stairRuns','scenery','anchors','provenance',
-    'baseBiome','layers','prefabs','objects','landmarks','generatedSuppressions','combatRegions']);
+    'baseBiome','layers','prefabs','objects','landmarks','generatedSuppressions','combatRegions','regions']);
   if(raw===null||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(key=>!fields.has(key)))
     throw new Error('input_requires_lossless_current_v3_export');
   const input=parseMapDocumentV3(inputBytes.toString('utf8'));

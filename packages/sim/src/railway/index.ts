@@ -17,7 +17,7 @@ import {
 } from './track.js';
 import { FREIGHT_PLACES, move, type Stock, type Transfer } from './freight.js';
 export * from './track.js';
-export { FREIGHT_GOODS, FREIGHT_PLACES, type Stack, type Stock, type Transfer } from './freight.js';
+export { FREIGHT_GOODS, FREIGHT_PLACES, tidy, type Stack, type Stock, type Transfer } from './freight.js';
 
 export type Vehicle = 'minecart' | 'locomotive' | 'passenger_car' | 'freight_car';
 export interface Car {
@@ -26,6 +26,8 @@ export interface Car {
   facing: Direction;
   seats: (string | null)[];
   cargo: Stock;
+  /** The number of the hold with the chests that stand in this car. Each of them takes one of its places for goods. */
+  hold?: string;
 }
 export interface Stop {
   at: Tile;
@@ -179,6 +181,10 @@ export class Railway {
     t.cars.push(car(kind, p, facing));
     return true;
   }
+  /** Nobody and nothing goes up or down a cliff to get on or off a train. */
+  private level(a: Tile, b: Tile) {
+    return (this.world.level?.(a) ?? 0) === (this.world.level?.(b) ?? 0);
+  }
   board(actor: string, from: Tile, id: string, index: number) {
     const t = this.state.trains.find((x) => x.id === id);
     const c = t?.cars[index];
@@ -188,6 +194,7 @@ export class Railway {
       !c ||
       !aligned(t) ||
       !toward(from, c.at) ||
+      !this.level(from, c.at) ||
       !this.world.loaded(c.at) ||
       !this.world.canBoard(actor, t.owner, c.at) ||
       !this.world.travel(actor, c.at) ||
@@ -204,12 +211,14 @@ export class Railway {
       for (const c of t.cars) {
         const seat = c.seats.indexOf(actor);
         if (seat < 0 || !aligned(t)) continue;
-        for (const d of directions) {
-          const p = step(c.at, d);
-          if (!this.rail(p) && this.world.loaded(p) && this.world.canStand(actor, p)) {
-            c.seats[seat] = null;
-            return p;
-          }
+        const beside = directions
+          .map((d) => step(c.at, d))
+          .filter((p) => this.level(p, c.at) && this.world.loaded(p) && !this.occupied(p) && this.world.canStand(actor, p));
+        // On a narrow ledge the only way off is along the track.
+        const landing = beside.find((p) => !this.rail(p)) ?? beside[0];
+        if (landing) {
+          c.seats[seat] = null;
+          return landing;
         }
       }
     return null;
@@ -265,6 +274,21 @@ export class Railway {
     } else return false;
     return true;
   }
+  /** The freight car that can be reached through this port, or null. It must stand still, and at the same height. */
+  freightCar(actor: string, id: string, index: number, port: Transfer['port']): Car | null {
+    const t = this.owned(actor, id),
+      c = t?.cars[index];
+    return t &&
+      c?.kind === 'freight_car' &&
+      aligned(t) &&
+      key(step(port, port.direction)) === key(c.at) &&
+      this.level(port, c.at) &&
+      this.world.loaded(port) &&
+      this.world.loaded(c.at) &&
+      this.world.travel(actor, c.at)
+      ? c
+      : null;
+  }
   // resolve must return the live, authorized stock of the exact facing port.
   transfer(
     actor: string,
@@ -286,19 +310,8 @@ export class Railway {
     ]);
     const receipt = '$' + id;
     if (Object.hasOwn(this.state.receipts, receipt)) return this.state.receipts[receipt] === fingerprint;
-    const t = this.owned(actor, train),
-      c = t?.cars[index];
-    if (
-      !t ||
-      !c ||
-      c.kind !== 'freight_car' ||
-      !aligned(t) ||
-      key(step(port, port.direction)) !== key(c.at) ||
-      !this.world.loaded(port) ||
-      !this.world.loaded(c.at) ||
-      !this.world.travel(actor, c.at)
-    )
-      return false;
+    const c = this.freightCar(actor, train, index, port);
+    if (!c) return false;
     const bin = resolve(port, flow);
     if (!bin || !(flow === 'load' ? move(bin, c.cargo, stack) : move(c.cargo, bin, stack))) return false;
     this.state.receipts[receipt] = fingerprint;

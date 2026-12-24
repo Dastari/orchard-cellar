@@ -41,6 +41,7 @@ function fixture() {
     spawnReadiness: { status: () => ({ ready: true }) as { ready: boolean; reason?: string } }, WORLD_GAP_GRACE_MS, TOPSIDE_SPACE_ID: 0, TILE_SIZE_FIXED: 256,
     localAuthority: undefined as { spaceId: number; x: number; y: number } | undefined, worldSource: { setView: vi.fn(), advance: vi.fn(), window: vi.fn() },
     snapshot: { content: { registry: {} }, identityHex: 'me' }, travel: { crossing: vi.fn((): number | undefined => undefined) }, drawTravelVeil: vi.fn(),
+    onFarmLand: () => false, drawEntryFade: vi.fn(), FARM_ENTRY_FADE_MS: 5_500,
   };
   return { deps, render: () => new Function(...Object.keys(deps), code)(...Object.values(deps)) };
 }
@@ -98,6 +99,12 @@ describe('loading, a lost connection, or the last picture of the world', () => {
     const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'ready'; deps.localAuthority = { spaceId: 0, x: 256, y: 256 };
     deps.spawnReadiness = { status: () => ({ ready: false }) }; deps.travel.crossing.mockReturnValue(.8); deps.worldGapStartedAt = deps.renderStarted - 300; render();
     expect(deps.drawTravelVeil).toHaveBeenCalledWith('paper', 800, 600, .8); expect(deps.worldGate.note).not.toHaveBeenCalled(); expect(deps.renderer.endUi).toHaveBeenCalledOnce();
+  });
+  it('stays in the dark of the entry while the first view of a farm is painted, and says a word when that takes long', () => {
+    const { deps, render } = fixture(); deps.hasRenderedWorldFrame = deps.worldArtSettled = true; deps.network.recoveryState = 'ready'; deps.localAuthority = { spaceId: 9, x: 256, y: 256 };
+    deps.spawnReadiness = { status: () => ({ ready: false, reason: 'awaiting_space_pictures' }) }; deps.onFarmLand = () => true; deps.worldGapStartedAt = deps.renderStarted - 1_000; render();
+    expect(deps.drawEntryFade).toHaveBeenCalledWith('paper', 800, 600, 1); expect(deps.worldGate.note).not.toHaveBeenCalled(); expect(deps.renderer.endUi).toHaveBeenCalledOnce();
+    deps.worldGapStartedAt = deps.renderStarted - 6_000; render(); expect(deps.worldGate.note).toHaveBeenCalledWith('terrain');
   });
   it('does what the buttons say: load the page again, sign in, sign out or try again', () => {
     const run = new Function('location', 'network', 'rememberPlaying', `${transpile(declaration('activateConnectionRecovery').getText(source))}\nreturn activateConnectionRecovery;`);

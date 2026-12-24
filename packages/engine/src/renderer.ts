@@ -1,7 +1,7 @@
-import type { ActorCover } from './player-cover.js';
-import { comparePreparedWorldDepthItems, type WorldItemKind, type WorldItemIdentity } from './painter-depth.js';
+import type { ActorCover, PaintedCover } from './player-cover.js';
+import { comparePreparedWorldDepthItems, worldMapY, type WorldItemKind, type WorldItemIdentity } from './painter-depth.js';
 import { disposeHudDisplayCaches, hudDisplayCacheDiagnostics, setPixelTextDensity } from '@orchard/ui';
-export { WorldItemKind } from './painter-depth.js';
+export { WorldItemKind, worldMapY } from './painter-depth.js';
 import type { WorldScalePolicy } from './world-pass-present.js';
 import { CanvasWorldPassBackend } from './world-pass-canvas.js';
 import type { WorldPassBackend } from './world-pass-backend.js';
@@ -114,18 +114,23 @@ export interface WorldDepthItem {
    * prevents an unprojected cliff row from painting over an actor already
    * standing south of its visible wall. */
   readonly footY: number;
+  /** Place from back to front on the map, in pixels, before heights lift the picture: the foot of whatever stands, and for ground
+   * and rock the first row that may cover somebody. It decides first; see `worldMapY` for items without it. */
+  readonly mapY?: number;
   /** Small logical-foot painter tie-break within one elevation/phase. */
   readonly depthOffset?: number;
-  /** Integer terrain plane. Higher planes composite after every drawable on
-   * lower planes; projected foot-Y then resolves painter order within a plane. */
+  /** Integer terrain plane. It decides between items of one row of the map, and lifts items that do not name their row. */
   readonly elevationLayer?: number;
   /** Within one plane: surface, cliff boundary, then world entities. */
   readonly depthPhase?: 'surface' | 'boundary' | 'entity';
+  /** Lies over everybody and opens round whoever is under it: crowns over a path, an arch, a gate. The sort does not read it. */
+  readonly over?: boolean;
   /** Legacy producers are normalized at the shared painter boundary. */
   readonly tie: string | number;
   readonly debugTie?: string;
   readonly kind?: WorldItemKind;
   readonly sortKey?: number;
+  readonly sortRow?: number;
   readonly sortPlane?: number;
   readonly sortDepth?: number;
   readonly sortIdentity?: WorldItemIdentity;
@@ -133,9 +138,11 @@ export interface WorldDepthItem {
    * projection is known. Does not affect ordering or caster registration. */
   readonly visibleAtProjection?: (projection: number) => boolean;
   /** The picture this item can cover the player with; see player-cover.ts. */
-  readonly cover?: (() => ActorCover | undefined) | undefined;
+  readonly cover?: (() => ActorCover | PaintedCover | undefined) | undefined;
   /** Where it stands and how far the terrain lifts it, set at the shared painter boundary. */
   readonly place?: { readonly x: number; readonly projection: number };
+  /** This item has been opened round the player in this frame. */
+  readonly opened?: boolean;
   readonly draw: () => void;
 }
 
@@ -151,7 +158,7 @@ function terrainUnderlayOrder(phase: WorldDepthItem['depthPhase']): number {
 
 export function sortWorldDepthItems<T extends Pick<
   WorldDepthItem,
-  'footY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase' | 'debugTie' | 'sortKey' | 'sortPlane' | 'sortDepth' | 'sortIdentity'
+  'footY' | 'mapY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase' | 'debugTie' | 'sortKey' | 'sortRow' | 'sortPlane' | 'sortDepth' | 'sortIdentity'
 >>(
   items: readonly T[],
 ): T[] {
@@ -163,7 +170,7 @@ export function sortWorldDepthItems<T extends Pick<
  * second, subtly different depth implementation. */
 export function compareWorldDepthItems<T extends Pick<
   WorldDepthItem,
-  'footY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase' | 'debugTie' | 'sortKey' | 'sortPlane' | 'sortDepth' | 'sortIdentity'
+  'footY' | 'mapY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase' | 'debugTie' | 'sortKey' | 'sortRow' | 'sortPlane' | 'sortDepth' | 'sortIdentity'
 >>(
   left: T,
   right: T,
@@ -171,10 +178,10 @@ export function compareWorldDepthItems<T extends Pick<
   if (left.sortKey !== undefined && right.sortKey !== undefined) {
     return comparePreparedWorldDepthItems(left, right);
   }
-  return (left.elevationLayer ?? 0) - (right.elevationLayer ?? 0)
-    // A plane's opaque surface and cosmetic ground-contact trim must be below
-    // every painter-sorted actor on that plane, regardless of their row. A
-    // raised cap still covers all lower-plane actors by elevation ordering.
+  // From back to front on the map: a tree before a cliff covers the cliff, and the hill covers whoever is behind it, however high it is.
+  return worldMapY(left) - worldMapY(right)
+    || (left.elevationLayer ?? 0) - (right.elevationLayer ?? 0)
+    // Within one row the surface and the trim at the foot of a wall lie below whoever stands on them.
     || terrainUnderlayOrder(left.depthPhase) - terrainUnderlayOrder(right.depthPhase)
     || worldDepthY(left) - worldDepthY(right)
     || depthPhaseOrder(left.depthPhase) - depthPhaseOrder(right.depthPhase)

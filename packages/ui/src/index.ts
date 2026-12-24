@@ -36,8 +36,12 @@ export * from './npc-interaction-ui.js';
 export * from './orchard-backdrop.js';
 export * from './overworld-ui.js';
 export * from './spell-bar.js';
+export * from './spell-bars.js';
 export { changeInterfaceSize, interfacePercent, interfaceScale, interfaceSizeModel, readInterfaceSize, type InterfaceSizeModel } from './interface-size.js';
+export { changeTwoBars, readTwoBars } from './bars-setting.js';
 export { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+export { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
+export { changeShipSteering, readShipSteering } from './ship-steering-setting.js';
 export * from './player-cells.js';
 export * from './progress-bar.js';
 export * from './progression-tabs.js';
@@ -66,5 +70,5 @@ export * from "./outdoor-rewards.js";
 
 export * from './player-rig-assets.js';
 
-export { drawTimingPane, drawTimingTooltip, timingLabels } from './kit/components/timing-canvas.js';
+export { drawTimingPane, drawTimingTooltip, timingLabels, withoutTimeLeft } from './kit/components/timing-canvas.js';
 export { uiGamepadPagingKeys } from './kit/components/inventory-panel.js';

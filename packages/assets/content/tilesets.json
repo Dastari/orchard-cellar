@@ -640,7 +640,9 @@
           "topology": "cardinal",
           "neighbourPredicate": "connects-to",
           "members": {
-            "definitionIds": [],
+            "definitionIds": [
+              "object:hedge"
+            ],
             "assetIds": [
               "prop_cf_hearth_hedge_horizontal",
               "prop_cf_hearth_hedge_vertical",
@@ -4910,6 +4912,881 @@
             ]
           },
           "compatibleFamilies": []
+        },
+        {
+          "id": "garden_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall"
+            ],
+            "assetIds": [
+              "prop_garden_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "garden_wall_ivy",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_ivy"
+            ],
+            "assetIds": [
+              "prop_garden_wall_ivy"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_ivy",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "garden_wall_buttress",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_buttress"
+            ],
+            "assetIds": [
+              "prop_garden_wall_buttress"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_buttress",
+            "runs": []
+          }
+        },
+        {
+          "id": "garden_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_pier"
+            ],
+            "assetIds": [
+              "prop_garden_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "garden_wall_pier_lamp",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_pier_lamp"
+            ],
+            "assetIds": [
+              "prop_garden_wall_pier_lamp"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_pier_lamp",
+            "runs": []
+          }
+        },
+        {
+          "id": "garden_wall_gate_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_gate_pier"
+            ],
+            "assetIds": [
+              "prop_garden_wall_gate_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_gate_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "garden_low_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_low_wall"
+            ],
+            "assetIds": [
+              "prop_garden_low_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_low_wall_pier",
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_low_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "garden_low_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_low_wall_pier"
+            ],
+            "assetIds": [
+              "prop_garden_low_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_low_wall",
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_low_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "old_stone_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "old_stone_wall_ivy",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall_ivy"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall_ivy"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall_ivy",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "old_stone_wall_buttress",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall_buttress"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall_buttress"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall_buttress",
+            "runs": []
+          }
+        },
+        {
+          "id": "old_stone_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall_pier"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "old_stone_wall_pier_lamp",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall_pier_lamp"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall_pier_lamp"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall_pier_lamp",
+            "runs": []
+          }
+        },
+        {
+          "id": "old_stone_low_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_low_wall"
+            ],
+            "assetIds": [
+              "prop_old_stone_low_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_low_wall_pier",
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_low_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "old_stone_low_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_low_wall_pier"
+            ],
+            "assetIds": [
+              "prop_old_stone_low_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_low_wall",
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_low_wall_pier",
+            "runs": []
+          }
         }
       ]
     },

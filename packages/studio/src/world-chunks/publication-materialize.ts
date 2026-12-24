@@ -8,8 +8,11 @@ import {
   type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
 import { canonicalChunkJson, decodeWorldChunk, worldChunkHash } from '@orchard/sim/world-chunk';
-import type { LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
+import { liveIslandTerrain, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { prepareLiveMapPublication } from '../../../world/src/live-map-publication.js';
+import { assertLooksWanted } from '@orchard/engine/map-painting/land-tiles';
+import { terrainPictureRecord } from '@orchard/sim/terrain-pictures';
+import { repaint } from './repaint.js';
 import { mapPicturesIn, withMapPictures } from './map-pictures.js';
 import { assertMapRecordsReach, captureWorldChunkSnapshot, materializeWorldChunks, verifyWorldChunkParity } from './materialize.js';
 import {
@@ -63,7 +66,17 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
   });
   const assetRevision = worldChunkHash(new TextEncoder().encode(input.atlasIndexSource));
   onPhase('materialising');
-  const { snapshot, fit } = withMapPictures(captureWorldChunkSnapshot(row, registry), mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))));
+  const raw = captureWorldChunkSnapshot(row, registry);
+  const previous = [...mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes))), ...input.painted ?? []];
+  const lives: LiveMapDocumentRow = { mapId: LIVE_ISLAND_PUBLICATION_MAP_ID, revision: input.head.revision, documentJson: input.head.documentJson, contentHash: worldChunkHash(new TextEncoder().encode(input.head.documentJson)) };
+  const wanted = (stale: Parameters<typeof assertLooksWanted>[2]): void => { assertLooksWanted(() => liveIslandTerrain(lives, registry), raw.terrain, stale, input.newLooks); };
+  // Painting takes long, so an island that nobody said yes to is refused before it. What is painted here is never missing.
+  if (input.repaint) { wanted([]); onPhase('painting'); }
+  const painted = input.repaint ? repaint(raw.terrain, previous) : null;
+  const { snapshot, fit } = painted
+    ? { snapshot: { ...raw, records: [...raw.records, ...painted.pictures.map(terrainPictureRecord)] }, fit: { stale: [] } }
+    : withMapPictures(raw, previous);
+  if (!input.repaint) wanted(fit.stale);
   const result = materializeWorldChunks(snapshot, row, registry, { atlasPackIdsForAssets, assetRevision, includeAuthoredDocument: true });
   onPhase('verifying');
   verifyWorldChunkParity(snapshot, result);
@@ -73,6 +86,7 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
     registryContentHash: registry.contentHash,
     blobs: result.blobs.map((bytes, index) => ({ contentHash: result.manifest.chunks[index]!.contentHash, bytes })),
     stalePictures: fit.stale,
+    ...(painted && { images: painted.images }),
   };
 }
 

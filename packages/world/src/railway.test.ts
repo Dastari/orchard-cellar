@@ -26,6 +26,9 @@ function setup() {
       inventory[item] = inventory[item]! + n;
       return true;
     },
+    stow: () => {},
+    unstow: () => {},
+    name: (item) => item.replaceAll('_', ' '),
     land: (p) => {
       a.from = p;
     },
@@ -88,6 +91,19 @@ describe('saved railway authority', () => {
     expect(send('disembark')).toBe('ok');
     expect(a.from).toEqual(tile(4, 1));
   });
+  it('lands on low ground at the foot of a cliff, not on top of it', () => {
+    const { world, a, send } = setup();
+    for (let x = 2; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
+    expect(send('spawn', { ...tile(3), kind: 'minecart', facing: 'east' })).toBe('ok');
+    world.level = ({ tileY }) => (tileY < 2 ? 3 : 0);
+    a.from = tile(3, 1);
+    expect(send('board', { train: 'r4', car: 0 })).toBe('rejected');
+    a.from = tile(3, 3);
+    expect(send('board', { train: 'r4', car: 0 })).toBe('ok');
+    a.riding = true;
+    expect(send('disembark')).toBe('ok');
+    expect(a.from).toEqual(tile(3, 3));
+  });
   it('charges fuel and transfers only the adjacent cargo stack once', () => {
     const { world, a, inventory, send, read } = setup();
     for (let x = 1; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
@@ -111,6 +127,61 @@ describe('saved railway authority', () => {
     expect(JSON.stringify(railSnapshot(read().state, 'guest'))).not.toContain('coal');
     expect(send('unload', load)).toBe('ok');
     expect(inventory.coal).toBe(4);
+  });
+  it('puts the goods of a car in order for whoever may load it, and loses nothing', () => {
+    const { a, send, read } = setup();
+    for (let x = 1; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
+    expect(send('spawn', { ...tile(3), kind: 'locomotive', facing: 'east' })).toBe('ok');
+    expect(send('couple', { ...tile(2), train: 'r5', kind: 'freight_car' })).toBe('ok');
+    const cargo = () => read().state.trains[0]!.cars[1]!.cargo;
+    for (const [item, count] of [['wood', 9], ['coal', 1], ['plank', 3]] as const)
+      expect(send('load', { train: 'r5', car: 1, item, count })).toBe('ok');
+    expect(cargo().stacks.map(({ kind }) => kind)).toEqual(['wood', 'coal', 'plank']);
+    a.from = tile(1, 3);
+    expect(send('sort', { train: 'r5', car: 1 })).toBe('rejected');
+    a.from = tile(2, 3);
+    expect(send('sort', { train: 'r5', car: 0 })).toBe('rejected');
+    a.actor = 'guest';
+    expect(send('sort', { train: 'r5', car: 1 })).toBe('rejected');
+    a.actor = 'builder';
+    expect(send('sort', { train: 'r5', car: 1 })).toBe('ok');
+    expect(cargo().stacks).toEqual([{ kind: 'coal', count: 1 }, { kind: 'plank', count: 3 }, { kind: 'wood', count: 9 }]);
+    expect(cargo().slots).toBe(8);
+  });
+  it('hands a chest only to whoever may load the car, and shows it to nobody else', () => {
+    const { world, a, send, read } = setup();
+    for (let x = 1; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
+    expect(send('spawn', { ...tile(3), kind: 'locomotive', facing: 'east' })).toBe('ok');
+    expect(send('couple', { ...tile(2), train: 'r5', kind: 'freight_car' })).toBe('ok');
+    const taken: number[] = [];
+    a.stow = (car) => {
+      car.hold = '9';
+      car.cargo.slots -= 1;
+    };
+    a.unstow = (_car, place) => taken.push(place);
+    const chest = { train: 'r5', car: 1 };
+    a.from = tile(1, 3);
+    expect(send('stow', chest)).toBe('rejected');
+    a.from = tile(2, 3);
+    expect(send('stow', { ...chest, car: 0 })).toBe('rejected');
+    a.riding = true;
+    expect(send('stow', chest)).toBe('rejected');
+    a.riding = false;
+    expect(send('stow', chest)).toBe('ok');
+    expect(read().state.trains[0]!.cars[1]).toMatchObject({ hold: '9', cargo: { slots: 7 } });
+    for (const place of [undefined, -1, 0.5]) expect(send('unstow', { ...chest, place })).toBe('rejected');
+    expect(send('unstow', { ...chest, place: 0 })).toBe('ok');
+    expect(taken).toEqual([0]);
+    // From the foot of a cliff nobody reaches a car on the hill, neither for a chest nor to sort it.
+    world.level = ({ tileY }) => (tileY < 3 ? 3 : 0);
+    for (const op of ['stow', 'unstow', 'sort']) expect(send(op, { ...chest, place: 0 }), op).toBe('rejected');
+    world.level = () => 3;
+    expect(send('unstow', { ...chest, place: 0 })).toBe('ok');
+    a.actor = 'guest';
+    expect(send('unstow', { ...chest, place: 0 })).toBe('rejected');
+    const stowed = (hold: string) => [{ place: 0, item: 'chest in ' + hold, contents: '7' }];
+    expect(railSnapshot(read().state, 'builder', 'builder', stowed).trains[0]).toMatchObject({ stowed: [[], [{ item: 'chest in 9', contents: '7' }]] });
+    expect(JSON.stringify(railSnapshot(read().state, 'guest', 'guest', stowed))).not.toContain('chest');
   });
 });
 

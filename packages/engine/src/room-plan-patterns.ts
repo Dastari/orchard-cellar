@@ -1,13 +1,13 @@
 import type { RoomFloor, RoomInlay, RoomLongInlay, RoomRoundInlay, RoomShape, RoomWall, RoomWear } from '@orchard/sim/room-plan';
+import { HOUSE_FLOORS, HOUSE_INLAYS, HOUSE_WALLS } from './room-plan-house-patterns.js';
+import { clamp, hash, mod, noise, ramp, tone, type FloorPattern, type InlayPattern, type Ramp, type WallPattern } from './room-plan-tones.js';
 
 /**
  * The walls and floors of planned rooms (wiki: Roadmap/Mage Tower). A pattern answers with a colour for any point, so it
  * fits every room shape and has no missing piece. Ported from the drawing program of the approved pictures
  * (`art/hd/families/magetower`): the same numbers give the same pixels. Colours are `0xRRGGBB`; measures are native pixels.
  */
-export type Colour = number;
-type Ramp = readonly Colour[];
-const ramp = (text: string): Ramp => text.split(' ').map(hex => Number.parseInt(hex, 16));
+export { clamp, hash, mod, noise, tone, type Colour, type FloorPattern, type InlayPattern, type WallPattern, type WallPoint } from './room-plan-tones.js';
 export const ROOM_RAMPS = {
   stone: ramp('221a32 3d3350 63566f 8c7f8e b7aaab dcd2c6 f4eddd'), slate: ramp('10142e 1b2650 294072 3d6196 5f8dba 9cc4dc'),
   teal: ramp('08202c 0d3445 155262 1f7780 45aaa0 9fe0cc'), brass: ramp('3a1c18 6b3d1c a26a24 d49c36 f2cb5e fff0ac'),
@@ -21,29 +21,6 @@ const { stone, slate, teal, brass, verdigris, violet, walnut, glass, crimson, pe
 const GLOW = { rune: ramp('1cb0c9 5ee6e5 b4fff5 f4fffd'), hex: ramp('8a26a9 cc4cd5 f69af1 ffe6fe') } as const;
 
 const TAU = Math.PI * 2;
-export const clamp = (v: number, low = 0, high = 1): number => v < low ? low : v > high ? high : v;
-export const mod = (a: number, n: number): number => ((a % n) + n) % n;
-/** Repeatable random number 0..1 for a cell. */
-export function hash(x: number, y = 0, seed = 0): number {
-  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(seed | 0, 1442695041);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-export function noise(x: number, y: number, seed = 0): number {
-  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  return lerp(lerp(hash(xi, yi, seed), hash(xi + 1, yi, seed), u), lerp(hash(xi, yi + 1, seed), hash(xi + 1, yi + 1, seed), u), v);
-}
-/** Colour of a ramp at tone 0..1. */
-export const tone = (colours: Ramp, t: number): Colour => colours[clamp(Math.floor(clamp(t, 0, .9999) * colours.length), 0, colours.length - 1)]!;
-
-/** A point of a wall: `u` runs along it, `v` is the height above the floor, `n` turns it to (+) or from (-) the light. */
-export interface WallPoint { readonly u: number; readonly v: number; readonly n: number; readonly height: number }
-export type WallPattern = (at: WallPoint) => Colour;
-/** `foot` is the distance to the wall behind, for its shadow; 9 is far away. */
-export type FloorPattern = (x: number, y: number, foot: number) => Colour;
-export type InlayPattern = (x: number, y: number) => Colour | null;
-
 function courses(w: number, h: number, base: number, x: number, y: number, seed: number, gap: number, rough: number): number {
   const r = Math.floor(y / h), X = x + (mod(r, 2) ? w / 2 : 0) + hash(r, seed, 5) * w * .3, c = Math.floor(X / w);
   const wide = hash(c, r, seed + 9), u = mod(X, w), v = mod(y, h);
@@ -113,7 +90,7 @@ export const ROOM_WALL_PATTERNS: Readonly<Record<RoomWall, WallPattern>> = {
   panelled: panelled({ low: 17, seed: 2 }), hall: panelled({ low: 19, seed: 4, panel: 13 }), study: panelled({ low: 17, panel: 12 }),
   passage: panelled({ low: 17, base: .42 }), stone: plinth, crimson_cloth: panelled({ low: 15, panel: 10, cloth: crimson }),
   violet_cloth: panelled({ low: 17, panel: 10, cloth: violet }), teal_cloth: panelled({ low: 17, panel: 10, cloth: teal }),
-  glass: glassHouse, dome, vault, dark_stone: panelled({ low: 0, base: .4 }),
+  glass: glassHouse, dome, vault, dark_stone: panelled({ low: 0, base: .4 }), ...HOUSE_WALLS,
 };
 /** How high the wood of a wall goes; the years leave it alone. */
 const WOOD: Partial<Record<RoomWall, number>> = { panelled: 17, hall: 19, study: 17, passage: 17, crimson_cloth: 15, violet_cloth: 17, teal_cloth: 17, glass: 11, dome: 17 };
@@ -172,6 +149,7 @@ export const ROOM_FLOOR_PATTERNS: Readonly<Record<RoomFloor, (shapes: readonly R
   wide_slate: same(slabs({ colours: slate, base: .5, size: 14, shift: 7, seed: 2, gap: .14 })),
   teal_stone: same(slabs({ colours: verdigris, base: .34, size: 10, shift: 5, seed: 8, gap: .13 })),
   cellar_stone: same(slabs({ base: .34, size: 14, shift: 7, seed: 12, gap: .16 })),
+  ...Object.fromEntries(Object.entries(HOUSE_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof HOUSE_FLOORS, () => FloorPattern>,
 };
 
 const crack = ({ points, width, seed }: NonNullable<RoomWear['cracks']>[number]) => (x: number, y: number): number => {
@@ -333,7 +311,7 @@ const ROUND_INLAYS: Readonly<Record<RoomRoundInlay, (circle: Circle) => InlayPat
   moon_circle: moonCircle, rune_ward: ward(GLOW.rune, 8), hex_ward: ward(GLOW.hex, 7), seven_ward: ward(GLOW.rune, 7), chalk_ward: chalkWard, brass_ring: brassRing, hearth,
   teal_rug: rimmedRug(teal, 24), crimson_rug: roundRug(crimson, 20), violet_rug: roundRug(violet, 20),
 };
-const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet), brass_bow: brassBow };
+const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet), brass_bow: brassBow, ...HOUSE_INLAYS };
 /** Holes and a frayed edge, where a pattern was worn away. */
 function holes({ look, shape }: RoomInlay): (x: number, y: number) => boolean {
   if (shape.length === 4) {

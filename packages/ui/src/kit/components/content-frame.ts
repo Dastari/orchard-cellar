@@ -2,7 +2,7 @@ import { sentenceCase } from '../../wording.js';
 import { uiHeading } from './parts.js';
 import { frameCapacities, uiFramePaneCells } from './frame-cells.js';
 import { uiIsStationFrame, uiStationFrame, type UiStationLive } from './machine/station-frame.js';
-import { uiTiming, timingFuelLabel, timingLabels } from './timing.js';
+import { uiTiming, timingFuelLabel, timingLabels, withoutTimeLeft } from './timing.js';
 import { uiGlyphButton, uiWindow } from './window.js';
 import { uiStationLayout, uiStationSlot } from './station.js';
 import type { ContentRegistry, TimingProjection, FrameContentDefinition, FrameRestrictionRegistry } from '@orchard/sim';
@@ -46,6 +46,12 @@ export interface UiContentFrameOptions {
   readonly hotbarStatus?: (index: number) => UiSlotStatus | null;
   /** One more section beside the panes: the known spells, to take one from. */
   readonly section?: UiElement;
+  /** An open pouch, where the screen has no room for it beside the window: it stands in the place of the equipment. */
+  readonly store?: UiElement;
+  /** On a screen too narrow for every pane in one line the equipment comes after the goods. */
+  readonly goodsFirst?: boolean;
+  /** The width the store beside the backpack may have. */
+  readonly storeWidth?: number;
 }
 export interface UiContentFrameElement extends UiElement {
   /** Refresh authored state without replacing inventory controls or their editors. */
@@ -141,7 +147,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
       ...(controls?.itemLabel ? { itemLabel: controls.itemLabel } : {}), layout: { width, gap: 0 } }); };
   const panel = (pane: Pane, label: string) => { const bindings = bindingsOf(pane); if (!bindings.length) return null;
     const controls = options.inventoryControls?.[bindings[0]!.containerId];
-    return uiPlayerInventoryPane({ ...common, ...controls, label, paneId: `pane:${pane.id}`, id: `${definition.id}.pane.${pane.id}`, container: bindings[0]!.containerId, cells: cells(pane), columns: pane.columns ?? 5, rows: pane.rows }); };
+    return uiPlayerInventoryPane({ ...common, ...controls, label, paneId: `pane:${pane.id}`, id: `${definition.id}.pane.${pane.id}`, container: bindings[0]!.containerId, cells: cells(pane), columns: pane.columns ?? 5, rows: pane.rows, ...(isEntity(pane) && options.storeWidth !== undefined ? { maxWidth: options.storeWidth } : {}) }); };
   const isBackpack = (pane: Pane) => 'self' in pane.bind && pane.bind.self === 'backpack';
   const isEntity = (pane: Pane) => 'entitySlots' in pane.bind;
   const backpackPane = definition.panes.find(isBackpack);
@@ -176,7 +182,8 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
       return visible(pane, uiStationSlot(sentenceCase(pane.label ?? pane.id), sort ? uiFlex({ direction: 'row', gap: 4, align: 'start' }, [g, sort]) : g)); };
     const inputs = entity.filter(pane => !pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });
     const outputs = entity.filter(pane => pane.restriction?.readOnly).flatMap(pane => { const node = slotFor(pane); return node ? [node] : []; });
-    const status = () => timingLabels(timing).status, time = () => timingLabels(timing).time;
+    const told = () => options.station?.().clock === false ? withoutTimeLeft(timing) : timing;
+    const status = () => timingLabels(timing).status, time = () => timingLabels(told()).time;
     const well = uiFlex({ width: uiFixed(72), height: uiFixed(80) }, []);
     const layout = uiStationLayout({
       inputs, outputs, machine: well, progress: timing.progress, status: status(),
@@ -185,8 +192,8 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     const header = layout.children[0]!, statusText = header.children.at(-1)!, meter = layout.children[1]!.children[1]!.children[1]!;
     const timeText = uiText(time(), { role: 'caption' }); header.append(timeText);
     if (timing.fuel !== undefined) {
-      const fuelText = uiText(timingFuelLabel(timing), { role: 'caption' }); header.append(fuelText);
-      refresh.push(() => { const text = timingFuelLabel(timing); if (fuelText.props['text'] !== text) fuelText.setProps({ text }); });
+      const fuelText = uiText(timingFuelLabel(told()), { role: 'caption' }); header.append(fuelText);
+      refresh.push(() => { const text = timingFuelLabel(told()); if (fuelText.props['text'] !== text) fuelText.setProps({ text }); });
     }
     refresh.push(() => { const text = status(), remaining = time(); if (statusText.props['text'] !== text) statusText.setProps({ text }); if (timeText.props['text'] !== remaining) timeText.setProps({ text: remaining });
       if (meter.props['value'] !== timing.progress) meter.setProps({ value: timing.progress }); });
@@ -195,8 +202,9 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
     for (const pane of definition.panes) {
       if (pane === backpackPane) continue;
       const override = custom(pane); if (override) { children.push(override); continue; }
-      if (pane.kind === 'paper_doll') { const bindings = bindingsOf(pane); children.push(uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading(sentenceCase(pane.label ?? 'Equipment')),
-        uiPaperDoll({ ...common, id: `${definition.id}.pane.${pane.id}`, container: bindings[0]?.containerId ?? 'equipment', cells: cells(pane), portrait: options.portrait })])); continue; }
+      if (pane.kind === 'paper_doll' && options.store) { children.push(options.store); continue; }
+      if (pane.kind === 'paper_doll') { const bindings = bindingsOf(pane); const doll = uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading(sentenceCase(pane.label ?? 'Equipment')),
+        uiPaperDoll({ ...common, id: `${definition.id}.pane.${pane.id}`, container: bindings[0]?.containerId ?? 'equipment', cells: cells(pane), portrait: options.portrait })]); doll.setProps({ equipment: true }, false); children.push(doll); continue; }
       if (isEntity(pane)) { const node = panel(pane, sentenceCase(pane.label ?? pane.id)); if (node) children.push(visible(pane, node)); continue; }
       const line = stateLine(pane); if (line) children.push(line);
     }
@@ -204,6 +212,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   }
   if (options.section) children.push(options.section);
   if (backpackPane) { const node = panel(backpackPane, 'Backpack'); if (node) children.push(node); }
+  const waiting = options.goodsFirst ? children.findIndex(child => child.props['equipment'] === true) : -1, tail = waiting < 0 ? undefined : children.splice(waiting, 1)[0];
   // The hotbar keeps one row of ten where it fits and breaks into rows of five on narrow screens.
   // It is the game's hotbar, selection included (green corners on the selected slot); digit keys stay with the host.
   const hotbar = definition.hotbar && options.aliases.hotbar ? uiPlayerHotbar({ ...common, container: options.aliases.hotbar, selected: options.hotbarSelected ?? (() => -1), ...(options.hotbarStatus ? { cellStatus: options.hotbarStatus } : {}) }) : undefined;
@@ -222,7 +231,7 @@ function uiDesignedContentFrame(options: UiContentFrameOptions): UiContentFrameE
   const frame = uiWindow({ id: definition.id, title: frameTitle(options), frame: storage ? 'crate' : 'window', onClose: options.onClose,
     // Sections sit side by side, tops aligned so their headings line up (owner item 8),
     // and stack on screens too narrow for both.
-    layout: bodyLayout, children: bodyChildren, footer: hotbar });
+    layout: bodyLayout, children: bodyChildren, footer: hotbar, ...(tail ? { tail } : {}) });
   // Hosts may position the window, but it always sizes itself to its content.
   if (options.layout) frame.setStyle({ ...frame.style, ...options.layout, width: frame.style.width, height: frame.style.height });
   const updateState = (next: NonNullable<UiContentFrameOptions['state']>): void => { state = next; for (const update of refresh) update(); };

@@ -6,10 +6,11 @@ import { drawWildlifeHitFlash } from './gameplay-painter-effects.js';
 import { authoredWildlifeShadowBody, humanoidShadowContactY, horseShadowBody, rogueEnemyShadowBody } from '@orchard/engine/overworld-art';
 import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
-import { drawOrchardSloop, drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
+import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { withNativeArt } from '@orchard/engine/world-detail';
 import { readReducedFlashes } from '@orchard/ui';
+import { drawShip, shipArtOf } from './ship-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -18,7 +19,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedWorldY' | 'targetableEntities' | 'projectTargetable' | 'enqueueWorldDepth' | 'context' |
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
-  'NPC_HIT_FLASH_MS' | 'terrain'
+  'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -29,7 +30,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     projectedWorldY, targetableEntities, projectTargetable, enqueueWorldDepth, context,
     art, horseAnimationFrame, cameraX, cameraY, scale,
     targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
-    NPC_HIT_FLASH_MS, terrain,
+    NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater,
   } = input;
   if (!debugEntitiesHidden) {
     const unitAlpha = alpha >= 0 && alpha <= 1;
@@ -77,15 +78,17 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     }
     const definition = runtimeNpcDefinition(snapshot.content.registry, npc);
     if (definition?.mount?.adapter === 'boat') {
+      const ship = shipArtOf(npc.kind);
       targetableEntities.push(projectTargetable({
-        target: { kind: 'npc', id: npc.id }, x, y, halfWidth: 22, height: 22,
+        target: { kind: 'npc', id: npc.id }, x, y, ...(ship === null ? { halfWidth: 22, height: 22 } : { halfWidth: 34, height: 34 }),
       }, x, y));
+      const pose = ship === null ? null : shipPose(npc, facing, false);
+      if (pose !== null) shipOnWater(npc, pose, x, y);
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `boat:${npc.id}`,
-        draw: () => npc.kind === 'orchard_sloop'
-          ? drawOrchardSloop(context, art, x, y, facing, false, 0, cameraX, cameraY, scale,
-            Boolean(snapshot.shipHolds?.get(npc.id)?.cells.length))
+        draw: () => ship !== null && pose !== null
+          ? drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false })
           : drawOverworldBoat(
             context, art, x, y, facing, npc.moving,
             horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale,

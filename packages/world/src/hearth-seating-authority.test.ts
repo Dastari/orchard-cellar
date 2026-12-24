@@ -29,8 +29,8 @@ function fixture(){
   const deps={...sim,...rules,advancePlayerStats:()=>{},SenderError:Error,requireAuthorizedSender:()=>{},requirePersistentInventoryAvailable:()=>{},mountedNpcFor:()=>null,handsOccupiedFor:()=>false,
     homesteadForSpace:()=>({residenceSpaceId:2}),homesteadRoleFor:()=>role,requireCombatActionReady:()=>{},contentRegistry:()=>registry,
     authoredPlaceableDefinition:()=>registry.objects.get(chair.definitionId),furnitureInResidence:()=>missing?[]:[sim.hearthFurniturePlacementFromRow(chair)!],
-    collisionForSpace:()=>collision,chunkAt:(value:number)=>Math.floor(value/(16*sim.TILE_SIZE_FIXED)),cancelFishingCastFor:()=>{}};
-  const code=ts.transpileModule(`${implementation('parseDirection')}\n${implementation('resetHearthSeatMovement')}\n${implementation('standHearthSeat')}\n${implementation('sitHearthFurniture')}\n${implementation('setInput')}\nreturn {sitHearthFurniture,standHearthSeat,setInput};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+    collisionForSpace:()=>collision,chunkAt:(value:number)=>Math.floor(value/(16*sim.TILE_SIZE_FIXED)),cancelFishingCastFor:()=>{},steersBlind:()=>false};
+  const code=ts.transpileModule(`${implementation('parseDirection')}\n${implementation('resetHearthSeatMovement')}\n${implementation('standHearthSeat')}\n${implementation('sitHearthFurniture')}\n${implementation('acceptMovementIntent')}\n${implementation('setInput')}\nreturn {sitHearthFurniture,standHearthSeat,setInput};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   const run=new Function(...Object.keys(deps),code)(...Object.values(deps));
   return {writes,collision,sit:()=>run.sitHearthFurniture(ctx,{placeableId:1n}),stand:()=>run.standHearthSeat(ctx,identity),
     position:()=>position,custody:()=>custody,removeSeat:()=>{missing=true;},relocate:()=>{position={...position,x:2*sim.TILE_SIZE_FIXED,y:2*sim.TILE_SIZE_FIXED,actionKind:'none'};},setOccupied:()=>{occupied=true;},setQueued:()=>{input.settleSteps=1;},setRole:()=>{role=null;},input:()=>input,packet:(direction:string,sequence:bigint,clientTick:bigint)=>run.setInput(ctx,{direction,sequence,clientTick,sprinting:false})};

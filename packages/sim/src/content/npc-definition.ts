@@ -140,6 +140,8 @@ export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionI
   readonly runtimeId: string;
   readonly actorAsset: string;
   readonly displayName: string;
+  /** What people call them, if that is not the whole name: Farmer Bob is Bob. A text says it with `{first:npc:…}`. */
+  readonly shortName?: string;
   readonly home: { readonly spaceId: number; readonly tileX: number; readonly tileY: number };
   readonly facing: 'up' | 'down' | 'left' | 'right';
   readonly ai: NpcAiContentDefinition;
@@ -258,7 +260,7 @@ const outfitPiece = (value: unknown, path: string): NpcOutfitPieceContentDefinit
   if (way !== undefined && !COLOUR_WAY.test(way)) throw new Error(`${path}.way: expected four colours`);
   return { piece: stableName(source.piece, `${path}.piece`), ...(way === undefined ? {} : { way }) };
 };
-const outfit = (value: unknown): NpcOutfitContentDefinition => {
+export const parseNpcOutfit = (value: unknown): NpcOutfitContentDefinition => {
   const source = object(value, '$.outfit');
   const looks = object(source.looks, '$.outfit.looks');
   const wears = source.wears === undefined ? undefined : object(source.wears, '$.outfit.wears');
@@ -445,6 +447,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
     runtimeId,
     actorAsset: string(source.actorAsset, '$.actorAsset'),
     displayName: string(source.displayName, '$.displayName'),
+    ...(source.shortName === undefined ? {} : { shortName: string(source.shortName, '$.shortName') }),
     home: { spaceId: integer(home.spaceId, '$.home.spaceId'), tileX: integer(home.tileX, '$.home.tileX'), tileY: integer(home.tileY, '$.home.tileY') },
     facing: facing as NpcContentDefinition['facing'],
     ai: parsedAi,
@@ -478,7 +481,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
       ...(recipeExchange === undefined ? {} : { recipeExchange }),
     } }),
     ...(source.day === undefined ? {} : { day: personDay(source.day) }),
-    ...(source.outfit === undefined ? {} : { outfit: outfit(source.outfit) }),
+    ...(source.outfit === undefined ? {} : { outfit: parseNpcOutfit(source.outfit) }),
   };
 }
 

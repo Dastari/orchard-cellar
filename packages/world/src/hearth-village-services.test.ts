@@ -56,7 +56,8 @@ describe('Willowharbour authored services',()=>{
     expect(smithGear.every(item=>item.startsWith('hearth_common_'))).toBe(true);
     for(const rarity of ['common','uncommon','rare','epic'])
       expect(smithOffers.filter(item=>item.startsWith(`hearth_${rarity}_`)&&item.endsWith('_plan'))).toHaveLength(8);
-    for(const item of merchantOffers('willow_cook')){
+    expect(merchantOffers('willow_cook')).toContain('salt'); // For dough (Farm-D5); an ingredient, not one of her meals.
+    for(const item of merchantOffers('willow_cook').filter(item=>item!=='salt')){
       const economy=itemEconomyDefinition(item)!;expect(economy.buyPriceBronze).toBe(economy.sellPriceBronze*2);
     }
   });

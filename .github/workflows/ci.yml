@@ -38,6 +38,8 @@ jobs:
       - run: npm run content:validate
       - run: npm run build -w @orchard/world
       - run: npm run typecheck:parallel
+      # The scripts of releases and trials: a fault in them stops a release.
+      - run: npm run world:release:typecheck
       - run: npm run lint -- --concurrency auto
       - run: npm run assets:validate
       - run: npm run assets:bible

@@ -15,6 +15,8 @@ import type { UiWindowElement } from '../window.js';
 import { uiMachineBackpack } from './backpack.js';
 import { UI_MACHINE_WIDTHS, type UiMachineArrangement } from './layout.js';
 import { UI_STATION_ACTIONS as ACT, UI_STATION_KINDS, UI_STATION_LIST, processInputs, stationSlot, uiStationModel, type UiStationFacts, type UiStationKind } from './stations.js';
+import { UI_STORE_SEARCH } from './model.js';
+import { uiStoreSearch } from './store-search.js';
 import { uiMachineWindow } from './window.js';
 
 type Pane = UiContentFrameOptions['definition']['panes'][number];
@@ -22,6 +24,7 @@ type Pane = UiContentFrameOptions['definition']['panes'][number];
 export interface UiStationLive {
   /** The kind of object that is open: a camp fire has the small window, a cooking fire the full one. */ readonly object?: string;
   readonly fire?: StationFireView | null;
+  /** False hides the time that is left: there is no watch and no clock. */ readonly clock?: boolean;
 }
 export interface UiStationFrameOptions extends UiContentFrameOptions {
   readonly station?: () => UiStationLive;
@@ -60,7 +63,7 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   for (const pane of definition.panes) {
     if (!isEntity(pane) && !isBench(pane)) continue;
     const list = bindings(pane), cells = uiFramePaneCells(definition, pane, list), bench = isBench(pane), role = pane.restriction?.acceptedFrom?.role, tag = pane.restriction?.acceptedFrom?.stationTag; if (tag) tags.add(tag);
-    if (!bench && list.length > 9) places.set(UI_STATION_LIST, () => uiInventoryPanel({ ...common, id: `${definition.id}.pane.${pane.id}`, container: list[0]!.containerId, cells, columns: 3, fixedColumns: true, visibleRows: 3, showFilter: false, gutter: 16, layout: { width: uiFixed(104), gap: 0 } }));
+    if (!bench && list.length > 9) places.set(UI_STATION_LIST, () => uiInventoryPanel({ ...common, id: `${definition.id}.pane.${pane.id}`, container: list[0]!.containerId, cells, columns: 3, fixedColumns: true, visibleRows: 3, showFilter: false, ...(search ? { filterModel: search.filter, itemLabel: (item: ItemStack) => name(item.itemKind) } : {}), gutter: 16, layout: { width: uiFixed(104), gap: 0 } }));
     list.forEach((binding, at) => {
       const name = bench ? `crafting:${binding.index}` : stationSlot(binding.index); if (!bench) entity = binding.containerId;
       if (bench && binding.index > 8) return; refs.set(name, { container: binding.containerId, index: binding.index });
@@ -83,9 +86,11 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   const kindOf = (): UiStationKind => base === 'cooking_fire' && options.station?.().object === 'campfire' ? 'campfire' : base;
   const shown = (value?: { readonly state: string; readonly equals: boolean | number | string }) => !value || state[value.state] === value.equals;
   const entitySort = () => base === 'barrel' ? options.inventoryControls?.[entity] : undefined;
+  const looks = entitySort(), search = looks?.filterModel && looks.showFilter !== false ? uiStoreSearch({ id: `${definition.id}.search`, filter: looks.filterModel, label: item => name(item.itemKind), onChange: () => machine.updateMachine(uiStationModel(facts())) }) : null;
   const facts = (): UiStationFacts => { const live = options.station?.(), object = live?.object, kind = kindOf(), bench = options.bench?.crafting();
     return { kind, id: definition.id, title: heading(kind === 'campfire' ? 'Campfire' : object === 'camp_cooking_fire' ? 'Camp cooking fire' : bench?.byHand === false ? 'Workbench' : definition.title), ...roles, stack: index => stackAt(entity, index), carried: kind => carried.get(kind) ?? 0, name,
-      most: kind => definitionOf(kind)?.maxStack ?? itemDefinition(kind)?.maxStack, processes, fire: live?.fire, ...(timing ? { timing } : {}), sealed: state['sealed'] === true, ...(entitySort()?.onSort ? { sort: { disabled: state['sealed'] === true || entitySort()?.sortEnabled?.() === false } } : {}),
+      most: kind => definitionOf(kind)?.maxStack ?? itemDefinition(kind)?.maxStack, processes, fire: live?.fire, ...(live?.clock === false ? { clock: false } : {}), ...(timing ? { timing } : {}), sealed: state['sealed'] === true, ...(entitySort()?.onSort ? { sort: { disabled: state['sealed'] === true || entitySort()?.sortEnabled?.() === false } } : {}),
+      ...(search ? { search: { action: search.action, open: search.open } } : {}),
       actions: (definition.buttons ?? []).filter(button => button.visibleWhen && shown(button.visibleWhen) && button.interaction !== 'seal').map(button => ({ id: button.interaction, label: sentenceCase(button.label), tone: button.tone === 'danger' ? 'red' as const : 'peach' as const })),
       ...(state['processJobPending'] === true ? { job: { label: String(state['processJobLabel'] ?? 'Your batch'), progress: Number(state['processJobProgress'] ?? 0) } } : {}),
       ...(bench ? { bench, benchStack: index => stackAt(refs.get(`crafting:${index}`)?.container ?? 'crafting', index) } : {}) }; };
@@ -104,6 +109,7 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
       case ACT.take: takeAll(roles.inputs); return;
       case ACT.collect: takeAll(roles.outputs.length ? roles.outputs : roles.inputs); return;
       case ACT.sort: if (entitySort()?.sortEnabled?.() !== false) entitySort()?.onSort?.(); return;
+      case UI_STORE_SEARCH: search?.toggle(); return;
       case ACT.recipes: options.bench?.recipes(); return;
       case ACT.make: options.bench?.craft(event.shiftKey === true); return;
       case ACT.makeAll: options.bench?.craft(true); return;
@@ -113,7 +119,8 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   };
   count();
   const machine = uiMachineWindow({ model: uiStationModel(facts()), artwork: options.artwork, iconAnimation: options.iconAnimation, onClose: options.onClose, onAction: act,
-    slot: key => key === 'result' ? options.bench?.result : places.get(key)?.() });
+    ...(search ? { dims: (key: string) => { const ref = refs.get(key); return ref !== undefined && search.hides(stackAt(ref.container, ref.index)); } } : {}),
+    slot: key => key === UI_STORE_SEARCH ? search?.field : key === 'result' ? options.bench?.result : places.get(key)?.() });
 
   // ---------- the backpack: beside the machine, or over it from its round button ----------
   let backpack: UiWindowElement | null = null, bagOpen = options.bagOpen === true, touch = false, taken = false, viewport = { width: Infinity, height: Infinity }, arranged = '';

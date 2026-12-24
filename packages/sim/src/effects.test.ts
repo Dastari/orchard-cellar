@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  activeEffects, modifiersForEffects, refreshEffect, type EffectDefinition,
+  activeEffects, DELVE_COURSE_SHARE, effectsReplacedBy, modifiersForEffects, refreshEffect, type EffectDefinition,
 } from './effects.js';
 import { resolveStats } from './stats.js';
 
@@ -80,5 +80,26 @@ describe('Systems/Stats & Vitals: effect definitions', () => {
     const stats = resolveStats(undefined, modifiersForEffects([tea], 1n, definitionFor));
     expect(stats.attributes.con).toBe(12);
     expect(stats.maxVigourCenti).toBe(12_000);
+  });
+});
+
+describe('one meal and one drink at a time', () => {
+  const rows: Record<string, EffectDefinition> = {
+    tea: { name: 'Tea', maxStacks: 1, durationTicks: 10, course: 'drink', modifiers: [{ id: 'tea', target: 'con', layer: 'flat', value: 2, source: 'effect' }] },
+    wine: { name: 'Wine', maxStacks: 1, durationTicks: 10, course: 'drink', modifiers: [{ id: 'wine', target: 'attackPower', layer: 'pctAdd', value: 300, source: 'effect' }] },
+    pie: { name: 'Pie', maxStacks: 1, durationTicks: 10, course: 'meal', modifiers: [] },
+    rested: { name: 'Rested', maxStacks: 1, durationTicks: 10, modifiers: [{ id: 'rested', target: 'vigourRegen', layer: 'pctAdd', value: 2500, source: 'effect' }] },
+  };
+  const definitionFor = (kind: string) => rows[kind] ?? null;
+  const active = Object.keys(rows).map((effectKind, index) => ({ id: BigInt(index), effectKind, stacks: 1, appliedTick: 0n, expiresTick: 10n }));
+
+  it('ends the other drink, never a meal or anything else', () => {
+    expect(effectsReplacedBy(active, 'wine', definitionFor).map(({ effectKind }) => effectKind)).toEqual(['tea']);
+    expect(effectsReplacedBy(active, 'rested', definitionFor)).toEqual([]);
+  });
+
+  it('halves meals and drinks in the Delve and leaves the rest', () => {
+    const values = modifiersForEffects(active, 5n, definitionFor, DELVE_COURSE_SHARE).map(({ value }) => value);
+    expect(values).toEqual([1, 150, 2500]);
   });
 });

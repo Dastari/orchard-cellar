@@ -38,7 +38,7 @@ it.each(['ash_staff', 'ash_wand'])('starts a spell at the tip of the %s in the h
   const look = appearanceLook(stored, focus);
   await Promise.all(lookSheets(look, wardrobeArt.wardrobe!).map((sheet) => wardrobeArt.request(sheet)));
   for (const facing of ['right', 'left', 'up', 'down'] as const) {
-    const pose = actorPose(look, { facing, moving: false, frame: 0 }, wardrobeArt.wardrobe);
+    const pose = actorPose(look, { facing, moving: false, frame: 0, cast: { gesture: 'thrust', released: false } }, wardrobeArt.wardrobe);
     const drawn = drawPlayerFigure(ctx, look, pose, facing === 'left', { x: 64, y: 52, cameraX: 0, cameraY: 0, zoom: 1 })!;
     const anchors = new Map([['peer', { x: 64, y: 52, ...drawn }]]);
     const row = { ...charge, focus, aimX: (64 + (facing === 'left' ? -46 : 46)) * U };

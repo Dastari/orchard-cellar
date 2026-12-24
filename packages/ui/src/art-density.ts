@@ -35,6 +35,11 @@ const expected = new WeakSet<object>();
 const shared = new Map<string, WeakRef<BandArt>>();
 const listeners = new Set<() => void>();
 let version = 0, worldVersion = 0;
+const worldListeners = new Set<() => void>();
+function worldArtChanged(): void {
+  worldVersion += 1;
+  for (const listener of worldListeners) listener();
+}
 
 /** Grows by one whenever a detail image the interface asked for becomes drawable. Caches of painted art add it to their key. */
 export function artDetailVersion(): number { return version; }
@@ -56,14 +61,15 @@ function bandArt(band: ArtDetailBand): BandArt {
 }
 /** Ties denser copies to a page image. A band is fetched when it is first drawn large enough to show. */
 export function registerArtDetail(image: CanvasImageSource, source: ArtDetailSource): void {
-  if (expected.delete(image as object)) worldVersion += 1;
-  if (details.has(image as object)) return;
+  const awaited = expected.delete(image as object);
+  if (details.has(image as object)) { if (awaited) worldArtChanged(); return; }
   const levels = ([2, 4] as const).flatMap(density => {
     const bands = source[density] ?? [], made = bands.map(band => new ArtLevel(density, band.y, band.height, bandArt(band)));
     made.forEach((level, index) => { level.peers = (bands[index]!.peers ?? []).map(peer => made[peer]!); });
     return made;
   });
   if (levels.length > 0) details.set(image as object, levels);
+  if (awaited) worldArtChanged();
 }
 /** Says that a detail list may follow, so the world does not settle on the native art too early. */
 export function expectArtDetail(image: CanvasImageSource): void { if (!details.has(image as object)) expected.add(image as object); }
@@ -73,7 +79,7 @@ function request({ band }: ArtLevel): Promise<CanvasImageSource> {
   const loading = band.loading = band.load();
   loading.then(image => {
     if (band.loading !== loading) return;
-    band.image = image; worldVersion += 1;
+    band.image = image; worldArtChanged();
     // The world repaints every frame; only the interface has surfaces to refresh.
     if (band.held) announceArt();
   }, (error: unknown) => { console.warn('Detail art failed to load; keeping the native art', error); });
@@ -193,6 +199,10 @@ let worldBytes = 0, budget: number | undefined, clock = 0, refusedUntil = 0, ref
 export function beginWorldArtFrame(now: number): void { clock = now; }
 /** Grows whenever `worldArt` may answer differently because something arrived. */
 export function worldArtVersion(): number { return worldVersion; }
+/** Called whenever that number grows, for a world picture that is not drawn again every frame (the map editor). */
+export function onWorldArtChanged(listener: () => void): () => void {
+  worldListeners.add(listener); return () => { worldListeners.delete(listener); };
+}
 export function setWorldArtBudget(bytes: number | undefined): void { budget = bytes; }
 export function onWorldArtDropped(listener: (image: CanvasImageSource) => void): () => void {
   droppedListeners.add(listener); return () => { droppedListeners.delete(listener); };
@@ -229,7 +239,7 @@ function readyInWorld(level: ArtLevel): boolean {
     if (!makeRoom(band.bytes)) { refusedUntil = clock + REFUSAL_MS; refusals += 1; return false; }
     worldBands.add(band); worldBytes += band.bytes;
   }
-  request(level).catch(() => { band.loading = undefined; band.retryAt = clock + RETRY_MS; worldVersion += 1; release(band); });
+  request(level).catch(() => { band.loading = undefined; band.retryAt = clock + RETRY_MS; release(band); worldArtChanged(); });
   return false;
 }
 /**

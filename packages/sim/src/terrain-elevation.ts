@@ -13,6 +13,10 @@ export const TERRAIN_ELEVATION_LIMIT = 15;
  * view can show them all at once, so nothing that draws a level may allow fewer. */
 export const TERRAIN_LEVEL_COUNT = TERRAIN_ELEVATION_LIMIT * 2 + 1;
 
+/** How many steps one sheer wall may take between two tiles side by side (wiki: Decisions/World-D2). One or two is an ordinary hill, three to
+ * five a real barrier, and anything above that a rare showpiece. The rules, the painter and the checks carry walls up to the highest. */
+export const TERRAIN_WALL_STEPS = { barrier: 5, highest: 8 } as const;
+
 /** A wide multi-course crossing. The compiler expands this compact source
  * record into ordinary single-contour transitions consumed by movement. */
 export interface StairRun {
@@ -25,6 +29,17 @@ export interface StairRun {
   readonly width?: number;
 }
 
+/** Natural ways up. Everybody walks on them as on built stairs; they only look different and may stand in other places.
+ * ramp: worn into the edge of a cliff, straight up its front, also over several steps at once; it cuts a notch into the hill.
+ * trail: runs along a wall and rises one step at a time, spread over `long` level tiles, half of them before the step and half behind it. */
+export const TERRAIN_WAY_LOOKS = {
+  ramp: { directions: ['up'], narrowest: 1, widest: 2, highest: 4 },
+  trail: { directions: ['left', 'right'], narrowest: 2, widest: 6, highest: 1 },
+} as const satisfies Readonly<Record<string, { readonly directions: readonly TerrainTransitionDirection[];
+  readonly narrowest: number; readonly widest: number; readonly highest: number }>>;
+export type TerrainWayLook = keyof typeof TERRAIN_WAY_LOOKS;
+export const TRAIL_LONG = 4, TRAIL_LONGS: readonly number[] = [2, 4, 6];
+
 /** Semantic connection across exactly one integer contour. Tilesets choose
  * its art; movement and editor tooling consume these endpoints directly. */
 export interface TerrainTransition {
@@ -35,6 +50,12 @@ export interface TerrainTransition {
   readonly lowerTileY: number;
   readonly upperTileX: number;
   readonly upperTileY: number;
+  /** A natural way up; without it these are built stairs. Only on a slope. */
+  readonly look?: TerrainWayLook;
+  /** Trails only: tiles over which the step rises, TRAIL_LONG if left out. */
+  readonly long?: number;
+  /** What an owner built this stair of on their farm. Such a stair may be one tile wide and may run sideways. */
+  readonly made?: 'wood' | 'stone';
 }
 
 export interface TerrainTransitionLane {
@@ -98,13 +119,20 @@ export function expandStairRun(run: StairRun): readonly TerrainTransition[] {
 export function terrainTransitionValid(transition: TerrainTransition): boolean {
   if (!Number.isInteger(transition.contourLevel)) return false;
   const delta = TRANSITION_DIRECTION_DELTA[transition.direction];
-  if (delta === undefined) return false;
+  if (delta === undefined || !wayLookValid(transition)) return false;
   return Number.isInteger(transition.lowerTileX)
     && Number.isInteger(transition.lowerTileY)
     && Number.isInteger(transition.upperTileX)
     && Number.isInteger(transition.upperTileY)
     && transition.upperTileX - transition.lowerTileX === delta[0]
     && transition.upperTileY - transition.lowerTileY === delta[1];
+}
+
+function wayLookValid({ look, long, kind, direction }: TerrainTransition): boolean {
+  if (look === undefined) return long === undefined;
+  if (!Object.hasOwn(TERRAIN_WAY_LOOKS, look) || kind !== 'slope') return false;
+  const directions: readonly TerrainTransitionDirection[] = TERRAIN_WAY_LOOKS[look].directions;
+  return directions.includes(direction) && (long === undefined || (look === 'trail' && TRAIL_LONGS.includes(long)));
 }
 
 /** Why a north-facing slope or stair run may not sit where it is (owner rule,
@@ -115,12 +143,17 @@ export function terrainTransitionValid(transition: TerrainTransition): boolean {
  *   free-standing stairs).
  * - `ramp_beside_cliff_end`: the cliff stops on one side (a plateau end, a notch).
  * - `ramp_beside_corner`: the neighbouring cell is the corner block.
- * - `ramp_cliff_too_shallow`: the raised ground above is only one row deep. */
+ * - `ramp_cliff_too_shallow`: the raised ground above is only one row deep.
+ * - `ramp_too_high`: a ramp over more steps than a ramp may have.
+ * A trail has a rule of its own: it needs level ground before and behind each step (`trail_too_steep`) and room for two (`trail_too_narrow`). */
 export type RampPlacementIssue =
   | 'ramp_without_cliff'
   | 'ramp_beside_cliff_end'
   | 'ramp_beside_corner'
-  | 'ramp_cliff_too_shallow';
+  | 'ramp_cliff_too_shallow'
+  | 'ramp_too_high'
+  | 'trail_too_steep'
+  | 'trail_too_narrow';
 
 export interface RampPlacementFinding {
   readonly issue: RampPlacementIssue;
@@ -131,10 +164,10 @@ export interface RampPlacementFinding {
   readonly width: number;
 }
 
-/** Checks every north-facing slope/stair course against the straight-edge rule.
+/** Checks every north-facing slope/stair course against the straight-edge rule, a ramp over several steps as a whole, and every trail.
  * `elevationAt` returns the integer contour level of a cell (outside the map is
- * treated by the caller, typically as the base level). Other directions have no
- * stair art and are refused elsewhere, so they are not reported here. */
+ * treated by the caller, typically as the base level). Built stairs in other directions have no
+ * art and are refused elsewhere, so they are not reported here. */
 export function rampPlacementFindings(
   transitions: readonly TerrainTransition[],
   elevationAt: (tileX: number, tileY: number) => number,
@@ -145,7 +178,20 @@ export function rampPlacementFindings(
     if (issue) findings.push({ issue, contourLevel: bank.contourLevel,
       tileX: bank.left, tileY: bank.lowerTileY, width: bank.right - bank.left + 1 });
   }
+  findings.push(...trailFindings(transitions, elevationAt));
   return findings;
+}
+
+function trailFindings(transitions: readonly TerrainTransition[], elevationAt: (tileX: number, tileY: number) => number): RampPlacementFinding[] {
+  const trails = transitions.filter(({ look }) => look === 'trail'), place = (t: TerrainTransition, row = t.lowerTileY) => `${t.contourLevel}:${t.direction}:${t.lowerTileX}:${row}`;
+  const lanes = new Set(trails.map((t) => place(t)));
+  return trails.flatMap((t) => {
+    const ahead = t.upperTileX - t.lowerTileX, half = (t.long ?? TRAIL_LONG) / 2, { contourLevel, lowerTileX: tileX, lowerTileY: tileY } = t;
+    const level = Array.from({ length: half }, (_, i) => i).every((i) => elevationAt(tileX - ahead * i, tileY) === contourLevel - 1
+      && elevationAt(t.upperTileX + ahead * i, tileY) === contourLevel);
+    const wide = lanes.has(place(t, tileY - 1)) || lanes.has(place(t, tileY + 1));
+    return level && wide ? [] : [{ issue: level ? 'trail_too_narrow' as const : 'trail_too_steep' as const, contourLevel, tileX, tileY, width: 1 }];
+  });
 }
 
 export interface NorthRampBank {
@@ -154,21 +200,25 @@ export interface NorthRampBank {
   readonly lowerTileY: number;
   readonly left: number;
   readonly right: number;
+  readonly look?: TerrainWayLook;
+  /** Steps it climbs in one go, one row of the map each; only a ramp has more than one. `contourLevel` and `lowerTileY` belong to the lowest. */
+  readonly steps?: number;
 }
 
 export function* northRampBanks(transitions: readonly TerrainTransition[]): Generator<NorthRampBank> {
   const courses = new Map<string, TerrainTransition[]>();
   for (const t of transitions) {
     if (t.direction !== 'up' || (t.kind !== 'slope' && t.kind !== 'stairs')) continue;
-    const key = `${t.contourLevel}:${t.kind}:${t.lowerTileY}`;
+    const key = `${t.contourLevel}:${t.kind}:${t.look ?? ''}:${t.lowerTileY}`;
     const course = courses.get(key);
     if (course) course.push(t);
     else courses.set(key, [t]);
   }
 
+  const ramps = new Map<string, NorthRampBank>(), rampKey = (b: NorthRampBank, up: number) => `${b.contourLevel + up}:${b.lowerTileY - up}:${b.left}:${b.right}`;
   for (const course of courses.values()) {
     const xs = [...new Set(course.map((t) => t.lowerTileX))].sort((a, b) => a - b);
-    const { contourLevel, lowerTileY } = course[0]!;
+    const { contourLevel, lowerTileY, look } = course[0]!;
 
     // Split into contiguous lane groups (separate banks on one row).
     let start = 0;
@@ -177,23 +227,41 @@ export function* northRampBanks(transitions: readonly TerrainTransition[]): Gene
       const left = xs[start]!;
       const right = xs[i - 1]!;
       start = i;
-      yield { kind: course[0]!.kind, contourLevel, lowerTileY, left, right };
+      const bank: NorthRampBank = { kind: course[0]!.kind, contourLevel, lowerTileY, left, right, ...(look === undefined ? {} : { look }) };
+      if (look === undefined) yield bank;
+      else ramps.set(rampKey(bank, 0), bank);
     }
+  }
+  // The steps of one ramp, from the lowest up.
+  for (const lowest of ramps.values()) {
+    if (ramps.has(rampKey(lowest, -1))) continue;
+    let steps = 1;
+    while (ramps.has(rampKey(lowest, steps))) steps += 1;
+    yield { ...lowest, steps };
   }
 }
 
 /** Report every missing support cell for edit comparisons. The compiler keeps
- * its historical single, highest-priority warning per course. */
+ * its historical single, highest-priority warning per course. On both sides the
+ * ground is as high as the way or higher in every row it climbs through, so a
+ * ramp may cut a notch into a sheer wall or go from terrace to terrace. */
 export function rampBankIssue(
-  { left, right, lowerTileY, contourLevel }: NorthRampBank,
+  { left, right, lowerTileY, contourLevel, look, steps = 1 }: NorthRampBank,
   elevationAt: (x: number, y: number) => number,
   missing?: (x: number, y: number) => void,
 ): RampPlacementIssue | null {
-  const upperTileY = lowerTileY - 1;
+  if (look !== undefined && steps > TERRAIN_WAY_LOOKS[look].highest) {
+    missing?.(left, lowerTileY);
+    return 'ramp_too_high';
+  }
+  const upperTileY = lowerTileY - steps;
   const step = (x: number) => {
-    const upper = elevationAt(x, upperTileY) >= contourLevel;
+    let upper = true;
+    for (let up = 1; up <= steps; up += 1) if (elevationAt(x, lowerTileY - up) < contourLevel + up - 1) {
+      upper = false;
+      missing?.(x, lowerTileY - up);
+    }
     const lower = elevationAt(x, lowerTileY) <= contourLevel - 1;
-    if (!upper) missing?.(x, upperTileY);
     if (!lower) missing?.(x, lowerTileY);
     return upper && lower;
   };
@@ -204,7 +272,7 @@ export function rampBankIssue(
   let shallow = false;
   for (let offset = -2; offset <= right - left + 2; offset += 1) {
     const x = left + offset;
-    if (elevationAt(x, upperTileY - 1) < contourLevel) {
+    if (elevationAt(x, upperTileY - 1) < contourLevel + steps - 1) {
       shallow = true;
       missing?.(x, upperTileY - 1);
     }
@@ -234,6 +302,7 @@ export function terrainTransitionLaneAt(
   const lanes = new Set(transitions.filter((candidate) => (
     candidate.contourLevel === transition.contourLevel
     && candidate.kind === transition.kind
+    && candidate.look === transition.look && candidate.made === transition.made
     && candidate.direction === transition.direction
     && candidate.lowerTileY === transition.lowerTileY
     && candidate.upperTileY === transition.upperTileY
@@ -243,14 +312,15 @@ export function terrainTransitionLaneAt(
   while (lanes.has(minimumX - 1)) minimumX -= 1;
   while (lanes.has(maximumX + 1)) maximumX += 1;
   const width = maximumX - minimumX + 1;
-  if (width < 2) return null;
+  // The stairs of a map have no picture one tile wide; a ramp and the stairs of an owner have.
+  if (width < 2 && transition.look !== 'ramp' && transition.made === undefined) return null;
   const laneIndex = transition.lowerTileX - minimumX;
   return {
     transition,
     endpoint,
     laneIndex,
     width,
-    position: laneIndex === 0 ? 'left' : laneIndex === width - 1 ? 'right' : 'middle',
+    position: width === 1 ? 'middle' : laneIndex === 0 ? 'left' : laneIndex === width - 1 ? 'right' : 'middle',
   };
 }
 
@@ -463,6 +533,7 @@ export interface TerrainStairFlight {
   readonly runPixels: number;
   /** World pixel of the first step on the axis of the stair. */
   readonly startPixel: number;
+  readonly look?: TerrainWayLook;
 }
 
 /** Whole tiles of any map or window, also just outside it. */
@@ -473,8 +544,9 @@ const stairFlightCaches = new WeakMap<readonly TerrainTransition[], ReadonlyMap<
 export function terrainStairFlights(transitions: readonly TerrainTransition[]): ReadonlyMap<number, TerrainStairFlight> {
   const cached = stairFlightCaches.get(transitions);
   if (cached !== undefined) return cached;
-  const key = (t: TerrainTransition, level: number, x: number, y: number) => `${level}:${t.kind}:${t.direction}:${x}:${y}`;
-  const walkable = transitions.filter((t) => (t.kind === 'slope' || t.kind === 'stairs') && terrainTransitionValid(t));
+  const key = (t: TerrainTransition, level: number, x: number, y: number) => `${level}:${t.kind}:${t.look ?? ''}:${t.direction}:${x}:${y}`;
+  const crossings = transitions.filter((t) => (t.kind === 'slope' || t.kind === 'stairs') && terrainTransitionValid(t));
+  const walkable = crossings.filter(({ look }) => look !== 'trail');
   const byLower = new Map(walkable.map((t) => [key(t, t.contourLevel, t.lowerTileX, t.lowerTileY), t]));
   const tops = new Set(walkable.map((t) => key(t, t.contourLevel, t.upperTileX, t.upperTileY)));
   const flights = new Map<number, TerrainStairFlight>();
@@ -497,6 +569,17 @@ export function terrainStairFlights(transitions: readonly TerrainTransition[]): 
       startPixel: (direction === 'up' || direction === 'left' ? first + 1 : first) * STAIR_TILE_PIXELS,
     };
     for (const tile of tiles) if (!flights.has(tile)) flights.set(tile, flight);
+  }
+  // Each step of a trail rises on its own, evenly over the level tiles on both sides of it.
+  for (const step of crossings) {
+    if (step.look !== 'trail') continue;
+    const ahead = step.upperTileX - step.lowerTileX, half = (step.long ?? TRAIL_LONG) / 2, border = Math.max(step.lowerTileX, step.upperTileX);
+    const flight: TerrainStairFlight = { direction: step.direction, bottomLevel: step.contourLevel - 1, topLevel: step.contourLevel, look: 'trail',
+      runPixels: half * 2 * STAIR_TILE_PIXELS, startPixel: (border - ahead * half) * STAIR_TILE_PIXELS };
+    for (let at = 0; at < half * 2; at += 1) {
+      const tile = stairKey(step.lowerTileX - ahead * (half - 1 - at), step.lowerTileY);
+      if (!flights.has(tile)) flights.set(tile, flight);
+    }
   }
   stairFlightCaches.set(transitions, flights);
   return flights;

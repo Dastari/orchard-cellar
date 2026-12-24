@@ -6,6 +6,8 @@ import {
   moveItemStacks, quickMoveItemStack, runtimeConsumeCraftingRecipe, sortAndStackContainer, runtimeStoredStackCodec,
 } from '@orchard/sim';
 import { tilePlacementResult } from './world-rules.js';
+import { writeHold } from './filled-containers.js';
+import { holdTables } from './memory-table.fixture.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 
 const registry = bootstrapContentRegistry();
@@ -46,16 +48,9 @@ it('leaves a launch tile within boarding reach beyond the swept hull at a two-ti
 
 it('conserves a split load across two hulls when the first sinks with a visitor aboard', () => {
   type Db = Parameters<typeof ensureShipHold>[0];
-  type Hold = NonNullable<ReturnType<Db['ship_hold']['boatId']['find']>>;
-  const rows = new Map<bigint, Hold>();
   const overflow = vi.fn();
-  let next = 10n;
   const db = {
-    ship_hold: {
-      boatId: { find: (id: bigint) => [...rows.values()].find(row => row.boatId === id) ?? null },
-      insert: (row: Hold) => rows.set(++next, { ...row, id: next }),
-      id: { delete: (id: bigint) => rows.delete(id) },
-    },
+    ...holdTables(),
     inventory_overflow: { insert: overflow },
     inventory_overflow_retry: { identity: { find: () => null } },
   } as unknown as Db;
@@ -76,7 +71,7 @@ it('conserves a split load across two hulls when the first sinks with a visitor 
     fromContainer: 'backpack', fromIndex: 0, toContainer: large.id, toIndex: 15, quantity: 7,
   }, policy);
   if (!split.ok) throw Error(split.code);
-  first.cells = cargoChanges(first, split.containers[large.id]!, codec)!;
+  writeHold(db, first, cargoChanges(first, split.containers[large.id]!, codec)!);
   const aboard = { backpack: split.containers.backpack!, [small.id]: small };
   const shift = { fromContainer: 'backpack', fromIndex: 0 };
   expect(quickMoveItemStack(aboard, { ...shift, toContainers: [large.id] }, policy))
@@ -86,7 +81,7 @@ it('conserves a split load across two hulls when the first sinks with a visitor 
   expect(load.containers.backpack!.slots).toEqual([null]);
   const sorted = sortAndStackContainer(load.containers[small.id]!, policy);
   if (!sorted.ok) throw Error(sorted.code);
-  second.cells = cargoChanges(second, sorted.container, codec)!;
+  writeHold(db, second, cargoChanges(second, sorted.container, codec)!);
 
   ensureShipHold(db, sloop.id, 'orchard_sloop', guest);
   expect(pilotHold(db, guest, { ...sloop, rider: guest })).toBeNull();

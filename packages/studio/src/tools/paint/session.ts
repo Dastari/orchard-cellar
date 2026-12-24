@@ -14,7 +14,7 @@ import { thingTitle, worldThingName } from './things.js';
 import { isPaintJob, PAINT_SETS, paintSet, type MapJob, type PaintJob, type PaintSet, type PaintShape } from './sets.js';
 
 /** Something that was done to the map, by the name it is undone by. */
-export interface PaintChange { readonly name: string; readonly set?: string; readonly prefab?: string; readonly tiles: number; readonly at: MapPoint; /** Things that were left standing where they cannot stand. */ readonly standing?: readonly PaintFaultPlace[] }
+export interface PaintChange { readonly name: string; readonly set?: string; readonly prefab?: string; /** It changed names of the land. */ readonly regions?: true; readonly tiles: number; readonly at: MapPoint; /** Things that were left standing where they cannot stand. */ readonly standing?: readonly PaintFaultPlace[] }
 /** One step of work. */
 export interface PaintStep extends PaintChange { readonly from: MapDocumentV3; readonly to: MapDocumentV3 }
 export interface PaintFaultPlace { /** The thing of the map that stands there. */ readonly id?: string; readonly kind: string; readonly words: string; readonly fresh: boolean; readonly tiles: readonly MapPoint[]; readonly at: MapPoint; /** What the fixes are looked up by; a thing that stands in the way has none. */ readonly fault: Pick<TerrainPaintFault, 'kind' | 'detail'> | null }
@@ -40,6 +40,7 @@ const boxOf = (from: MapPoint, to: MapPoint): MapPoint[] => {
   const left = Math.min(from.tileX, to.tileX), top = Math.min(from.tileY, to.tileY), width = Math.abs(from.tileX - to.tileX) + 1, height = Math.abs(from.tileY - to.tileY) + 1;
   return Array.from({ length: width * height }, (_, index) => ({ tileX: left + index % width, tileY: top + Math.floor(index / width) }));
 };
+export { boxOf as paintBox, lineOf as paintLine };
 /** Tiles that touch belong to one place. */
 export function paintPlaces(tiles: readonly MapPoint[]): MapPoint[][] {
   const left = new Map(tiles.map(tile => [mapCellKey(tile.tileX, tile.tileY), tile])), places: MapPoint[][] = [];
@@ -151,7 +152,7 @@ export class MapPaintSession {
     this.#stroke = null; this.#start = this.#last = null;
     if (stroke.empty) { this.renderer.cancelTerrainStroke(); const held = stroke.held().length; this.news = held ? { state: 'needs', title: 'The stairs hold this ground', words: 'Take the stairs away first, then change its height.' } : null; this.invalidate(); return; }
     const from = this.document, cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
-    const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows() });
+    const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows(), grown: this.renderer.grownPlants() });
     this.accept(document, true); this.renderer.finishTerrainStroke(document, this.model.terrainIdentity());
     const standing = new Map(document.objects.map(object => [object.id, object])), loose = stroke.unsettled().flatMap(({ id, reason }) => { const object = standing.get(id); return object ? [{ object, reason }] : []; });
     const fresh = stroke.faults().filter(fault => !fault.before);
@@ -183,6 +184,8 @@ export class MapPaintSession {
   }
   /** The model takes a whole map from this session only. */
   accept(document: MapDocumentV3, terrain: boolean): void { this.model['acceptDocument'](document, terrain, terrain); this.survey = null; }
+  /** A change that another hand made, such as the names of the land: one step, undone by its name. */
+  change(to: MapDocumentV3, change: PaintChange, terrain = false): void { const from = this.document; if (to === from) return; this.accept(to, terrain); this.#remember({ ...change, from, to }); this.invalidate(); }
   #remember(step: PaintStep): void { this.#steps.push(step); this.#undone = []; }
 
   // ---------- on its way to the world ----------

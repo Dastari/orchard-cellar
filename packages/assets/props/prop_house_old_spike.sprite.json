@@ -1,0 +1,65 @@
+{
+  "name": "prop_house_old_spike",
+  "category": "props",
+  "size": [
+    4,
+    19
+  ],
+  "anchor": [
+    2,
+    17
+  ],
+  "frames": {
+    "base": [
+      [
+        "....",
+        ".30.",
+        "0310",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        "0210",
+        ".40.",
+        "...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "structure",
+    "build.house",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#0c0c18",
+    "1": "#20222f",
+    "2": "#535968",
+    "3": "#a9b0b6",
+    "4": "#7a8290"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_house_old_spike.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_house_old_spike.hd2.png"
+}

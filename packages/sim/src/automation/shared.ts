@@ -1,7 +1,8 @@
 import { burnRate, extraBeltSteps, type WorkshopRanks } from '../industry-skills.js';
 import type { MachineCatalogue } from './catalogue.js';
+import { beltTiles, isLong, movedOn, moving } from './long-belt.js';
 import { STEP_TICKS, WORK_PER_TICK, directions, ranksFor, type Machine, type Stack, type Works } from './model.js';
-import { fullProgress, outlook, type Unit } from './step.js';
+import { fullProgress, outlook, paceOf, type Unit } from './step.js';
 import { emptyMachine } from './stored.js';
 import { MACHINE_STATES } from './view.js';
 
@@ -13,7 +14,7 @@ import { MACHINE_STATES } from './view.js';
  * There is nothing in it but what stands there and what is in it: no account, no character, no receipts. Skills only
  * appear as the numbers a machine works with.
  */
-type LayoutLine = readonly [id: number, kind: string, tileX: number, tileY: number, direction: number, skills?: number];
+type LayoutLine = readonly [id: number, kind: string, tileX: number, tileY: number, direction: number, skills?: number | null, endX?: number, endY?: number, drop?: number];
 interface Layout { readonly m: readonly LayoutLine[]; readonly k?: readonly WorkshopRanks[] }
 type Goods = readonly (readonly [kind: string, count: number])[];
 /** Work that goes on: from which step, with how much in each step, and what there was before that. */
@@ -26,6 +27,8 @@ interface State {
   b?: readonly [kind: string, left: number | Going];
   r?: string; j?: string;
   p?: number | Going;
+  /** Long belt: how far each piece of `i` has come. */
+  l?: readonly (number | Going)[];
   c?: number; w?: number;
   /** The last minute, without the empty beginning. */
   n?: readonly [part: number, ...counts: number[]];
@@ -39,10 +42,10 @@ export function shareLayout(works: Works): string {
   const k: WorkshopRanks[] = [], known = new Map<WorkshopRanks, number>();
   const m = works.machines.map((machine): LayoutLine => {
     const { id, kind, tileX, tileY, direction } = machine, ranks = ranksFor(works, machine);
-    const line = [id, kind, tileX, tileY, directions.indexOf(direction)] as const;
-    if (Object.keys(ranks).length === 0) return line;
-    if (!known.has(ranks)) known.set(ranks, k.push(ranks) - 1);
-    return [...line, known.get(ranks)!];
+    const line = [id, kind, tileX, tileY, directions.indexOf(direction)] as const, trained = Object.keys(ranks).length > 0;
+    if (trained && !known.has(ranks)) known.set(ranks, k.push(ranks) - 1);
+    const skills = trained ? known.get(ranks)! : null;
+    return machine.end ? (machine.drop ? [...line, skills, ...machine.end, machine.drop] : [...line, skills, ...machine.end]) : skills === null ? line : [...line, skills];
   });
   return JSON.stringify({ m, ...(k.length ? { k } : {}) } satisfies Layout);
 }
@@ -54,15 +57,21 @@ function going(amount: number, rate: number, step: number): number | Going {
   const steps = Math.floor(amount / rate), rest = amount - steps * rate;
   return rest ? [step - steps, rate, rest] : [step - steps, rate];
 }
-function beltGoing(m: Machine, step: number, ranks: WorkshopRanks): Going {
+function beltGoing(progress: number, step: number, ranks: WorkshopRanks, rate = STEP_WORK): Going {
   // Belt Layer takes an extra step now and then, so look for the step the load came on.
-  const steps = Math.ceil(m.progress / STEP_WORK);
+  const steps = Math.floor(progress / rate);
   let from = step - steps;
   const passed = () => step - from + extraBeltSteps(from, step, ranks);
   while (from < step && passed() > steps) from++;
   // A load that came on during an extra step has already gone a step by then.
-  const rest = m.progress - passed() * STEP_WORK;
-  return rest > 0 ? [from, STEP_WORK, rest] : [from, STEP_WORK];
+  const rest = progress - passed() * rate;
+  return rest > 0 ? [from, rate, rest] : [from, rate];
+}
+/** The pieces on a long belt. One that goes on says when it would have set out, so its place stays the same until it stops. */
+function lineGoing(m: Machine, unit: Unit | undefined, step: number, catalogue: MachineCatalogue): readonly (number | Going)[] | undefined {
+  if (!isLong(m) || !m.places.length) return undefined;
+  const tile = fullProgress(m, catalogue), goes = unit ? moving(m.places, beltTiles(m) * tile, tile) : [], pace = unit ? paceOf(unit) : 0;
+  return m.places.map((place, i) => (goes[i] && pace > 0 ? beltGoing(place, step, unit!.ranks, pace) : place));
 }
 function shareState(m: Machine, unit: Unit | undefined, step: number, catalogue: MachineCatalogue): State {
   const spec = catalogue.machines.get(m.kind), belt = spec?.engine.type === 'belt', ranks = unit?.ranks ?? {};
@@ -70,8 +79,9 @@ function shareState(m: Machine, unit: Unit | undefined, step: number, catalogue:
   const burns = unit && m.burning && spec?.engine.type === 'jar' ? unit.burn : unit && m.burning && (unit.burn > 0 || (unit.rate > 0 && unit.spec.burnPermille > 0))
     ? burnRate(STEP_TICKS * unit.spec.burnPermille, ranks) : 0;
   const progress = belt
-    ? (unit && m.input.length && m.progress < fullProgress(m, catalogue) ? beltGoing(m, step, ranks) : m.progress)
+    ? (unit && !m.places && m.input.length && m.progress < fullProgress(m, catalogue) ? beltGoing(m.progress, step, ranks) : m.progress)
     : going(m.progress, unit?.rate ?? 0, step);
+  const line = lineGoing(m, unit, step, catalogue);
   const counts = m.made && !belt ? m.made.counts : [], first = counts.findIndex((count) => count > 0);
   return {
     ...(m.state === 'idle' ? {} : { s: MACHINE_STATES.indexOf(m.state) }),
@@ -84,6 +94,7 @@ function shareState(m: Machine, unit: Unit | undefined, step: number, catalogue:
     ...(m.recipe === null ? {} : { r: m.recipe }),
     ...(m.making === null ? {} : { j: m.making }),
     ...(progress === 0 ? {} : { p: progress }),
+    ...(line ? { l: line } : {}),
     ...(m.cursor ? { c: m.cursor } : {}),
     ...(m.power ? { w: m.power } : {}),
     ...(first >= 0 ? { n: [m.made!.part, ...counts.slice(first)] } : {}),
@@ -117,10 +128,12 @@ const stacks = (list: Goods | undefined): Stack[] => (list ?? []).map(([kind, co
 /** Puts the workshop together again. The answer works it out for any tick, with everything that goes on evenly. */
 export function readShared(shared: SharedWorkshop, catalogue: MachineCatalogue): (tick: number) => Works {
   const layout = JSON.parse(shared.layoutJson) as Layout;
-  const machines = layout.m.map(([id, kind, tileX, tileY, turned, skills]) => {
-    const json = shared.states.get(id), state = (json === undefined ? {} : JSON.parse(json)) as State;
+  const machines = layout.m.map(([id, kind, tileX, tileY, turned, skilled, endX, endY, drop]) => {
+    const skills = skilled ?? undefined;
+    const belt = catalogue.machines.get(kind)?.engine.type === 'belt', json = shared.states.get(id), state = (json === undefined ? {} : JSON.parse(json)) as State;
     // Machines with the same skills share a number; it says nothing about who built them.
-    const place = emptyMachine({ id, kind, spaceId: shared.spaceId, tileX, tileY, direction: directions[turned]!, by: skills === undefined ? 0 : skills + 1 });
+    const place = emptyMachine({ id, kind, spaceId: shared.spaceId, tileX, tileY, direction: directions[turned]!, by: skills === undefined ? 0 : skills + 1,
+      ...(endX === undefined || endY === undefined ? {} : { end: [endX, endY] as const }), ...(drop ? { drop } : {}) }, belt && endX !== undefined);
     const machine: Machine = {
       ...place, enabled: state.off !== 1, state: MACHINE_STATES[state.s ?? MACHINE_STATES.indexOf('idle')] ?? 'idle',
       input: stacks(state.i), output: stacks(state.o), fuel: stacks(state.f),
@@ -128,19 +141,22 @@ export function readShared(shared: SharedWorkshop, catalogue: MachineCatalogue):
       made: state.n ? { part: state.n[0], counts: [...Array<number>(11 - state.n.length).fill(0), ...state.n.slice(1)] } : null,
       ...(state.steam ? { steam: 1 } : {}), ...(state.until ? { boostUntil: state.until } : {}),
     };
-    return { machine, state, full: fullProgress(machine, catalogue), belt: catalogue.machines.get(kind)?.engine.type === 'belt',
+    return { machine, state, full: fullProgress(machine, catalogue), belt,
       ranks: skills === undefined ? {} : layout.k?.[skills] ?? {} };
   });
   const skills = Object.fromEntries((layout.k ?? []).map((ranks, i) => [i + 1, ranks]));
   const { owner, revision } = shared;
   return (tick) => {
     const step = stepAt(tick);
+    const reached = (going: number | Going, belt: boolean, ranks: WorkshopRanks) => (typeof going === 'number' ? going
+      : (going[2] ?? 0) + going[1] * (Math.max(0, step - going[0]) + (belt && step > going[0] ? extraBeltSteps(going[0], step, ranks) : 0)));
     return {
       owner, revision, tick, ...(layout.k ? { skills } : {}),
-      machines: machines.map(({ machine, state: { p = 0, b }, full, belt, ranks }) => ({
+      machines: machines.map(({ machine, state: { p = 0, b, l }, full, belt, ranks }) => ({
         ...machine,
-        progress: typeof p === 'number' ? p : Math.min(full, (p[2] ?? 0) + p[1] * (Math.max(0, step - p[0])
-          + (belt && step > p[0] ? extraBeltSteps(p[0], step, ranks) : 0))),
+        progress: typeof p === 'number' ? p : Math.min(full, reached(p, belt, ranks)),
+        // Nobody passes the one in front, however long ago the line was sent.
+        ...(l ? { places: movedOn(l.map((place) => reached(place, true, ranks)), beltTiles(machine) * full, full, 0) } : {}),
         burning: b === undefined ? null
           : { kind: b[0], left: typeof b[1] === 'number' ? b[1] : Math.max(1, (b[1][0] - step) * b[1][1] - (b[1][2] ?? 0)) },
       })),

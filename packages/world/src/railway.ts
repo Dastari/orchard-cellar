@@ -4,9 +4,11 @@ import {
   Railway,
   key,
   valid,
+  tidy,
   toward,
   allowed,
   type Transfer,
+  type Car,
   type Tile,
   type Stop,
   type Fixture,
@@ -33,7 +35,10 @@ export interface RailCommand {
     | 'water'
     | 'schedule'
     | 'load'
-    | 'unload';
+    | 'unload'
+    | 'sort'
+    | 'stow'
+    | 'unstow';
   workshopRevision?: number;
   port?: Transfer['port'];
   flow?: Transfer['flow'];
@@ -48,6 +53,8 @@ export interface RailCommand {
   stops: Stop[];
   item: string;
   count: number;
+  /** Which of the chests in the car to take out. */
+  place?: number;
 }
 export function parseRailCommand(raw: string): RailCommand | null {
   if (raw.length > 8192) return null;
@@ -91,7 +98,12 @@ export interface RailAuthority {
   portClear(p: Tile): boolean;
   take(item: string, count: number): void;
   give(item: string, count: number): boolean;
+  /** From the arms into the car, and from the car into the arms. */
+  stow(car: Car): void;
+  unstow(car: Car, place: number): void;
   land(p: Tile): void;
+  /** What a player reads for a kind of goods. */
+  name(item: string): string;
 }
 export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand): boolean {
   const { actor, from } = a;
@@ -148,12 +160,25 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
   const engine = t.cars[0]!;
   const driver = engine.seats.includes(actor);
   if (a.riding && !driver) return false;
-  if (q.op === 'load' || q.op === 'unload') {
+  if (q.op === 'load' || q.op === 'unload' || q.op === 'sort' || q.op === 'stow' || q.op === 'unstow') {
     // Whoever loads from the south has their feet on the edge of the car's tile. Only others are in the way.
     const open = (t: Tile) => valid(t) && allowed(rail.world, actor, t) && a.portClear(t) && a.reach(t);
-    if (a.riding || !car || !open(car.at) || !a.portClear(from) || !FREIGHT_GOODS.includes(q.item)) return false;
+    if (a.riding || !car || !open(car.at) || !a.portClear(from)) return false;
     const direction = toward(from, car.at);
     if (!direction) return false;
+    if (q.op === 'sort') {
+      const wagon = rail.freightCar(actor, t.id, q.car, { ...from, direction });
+      return !!wagon && tidy(wagon.cargo, a.name);
+    }
+    if (q.op === 'stow' || q.op === 'unstow') {
+      const wagon = rail.freightCar(actor, t.id, q.car, { ...from, direction });
+      if (!wagon) return false;
+      if (q.op === 'stow') a.stow(wagon);
+      else if (Number.isSafeInteger(q.place) && q.place! >= 0) a.unstow(wagon, q.place!);
+      else return false;
+      return true;
+    }
+    if (!FREIGHT_GOODS.includes(q.item)) return false;
     const stack = { kind: q.item, count: q.count };
     const loading = q.op === 'load';
     if (
@@ -205,7 +230,11 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
   }
 }
 /** `keeper` is whose trains the viewer runs: their account, when they play one of its other characters. */
-export function railSnapshot(state: RailwayState, viewer: string, keeper = viewer) {
+export function railSnapshot(
+  state: RailwayState, viewer: string, keeper = viewer,
+  /** The chests in a hold, by its number, and the number of what lies in each filled one. */
+  stowed: (hold: string) => readonly { readonly place: number; readonly item: string; readonly contents?: string }[] = () => [],
+) {
   const { rails, cars } = new Railway(
     {
       land: () => null,
@@ -234,7 +263,8 @@ export function railSnapshot(state: RailwayState, viewer: string, keeper = viewe
         fuel,
         water,
         push,
-        ...(owner === keeper ? { schedule, cursor, wait, cargo: cars.map((c) => c.cargo.stacks) } : {}),
+        ...(owner === keeper ? { schedule, cursor, wait, cargo: cars.map((c) => c.cargo.stacks),
+          stowed: cars.map((c) => c.hold === undefined ? [] : stowed(c.hold)) } : {}),
       }),
     ),
   };

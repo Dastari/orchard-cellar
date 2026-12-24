@@ -34,7 +34,25 @@
     "economy": {
       "buy": null,
       "sell": 4
-    }
+    },
+    "onUse": [
+      {
+        "id": "tint",
+        "verb": "secondary",
+        "prompt": "TINT IT IN PALE COLOURS",
+        "conditions": [],
+        "effects": [
+          {
+            "setState": {
+              "style": "country"
+            }
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:amethyst_ore",
@@ -181,6 +199,54 @@
       "buy": null,
       "sell": 1
     }
+  },
+  {
+    "id": "item:apple_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Apple Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_apple_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK APPLE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "apple_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "apple_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:arcane_essence",
@@ -472,7 +538,6 @@
       "buy": 1500,
       "sell": 70
     },
-    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 20
@@ -1236,6 +1301,25 @@
       "slot": "hand",
       "itemLevel": 36,
       "avatarAction": "ranged_weapon"
+    }
+  },
+  {
+    "id": "item:bread_oven",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bread Oven",
+    "icon": {
+      "asset": "icon_alchemy_oven"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.oven"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 160
     }
   },
   {
@@ -2097,6 +2181,54 @@
     }
   },
   {
+    "id": "item:cherry_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cherry Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_cherry_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK CHERRY WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "cherry_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "cherry_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:chest",
     "kind": "item",
     "schemaVersion": 1,
@@ -2193,6 +2325,23 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:climbing_rope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Climbing Rope",
+    "icon": {
+      "asset": "icon_climbing_rope"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
@@ -3876,6 +4025,24 @@
     }
   },
   {
+    "id": "item:dough",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dough",
+    "icon": {
+      "asset": "icon_food_dough"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.dough"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 29
+    }
+  },
+  {
     "id": "item:dungarees",
     "kind": "item",
     "schemaVersion": 1,
@@ -4191,6 +4358,246 @@
     }
   },
   {
+    "id": "item:fine_apple_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Apple Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_apple_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE APPLE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_apple_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_apple_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_cherry_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Cherry Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_cherry_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE CHERRY WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_cherry_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_cherry_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Grape Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_grape_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_peach_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Peach Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_peach_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE PEACH WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_peach_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_peach_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_pear_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Pear Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_pear_must"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE PEAR WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_pear_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_pear_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:fingerless_gloves",
     "kind": "item",
     "schemaVersion": 1,
@@ -4279,6 +4686,57 @@
       "buy": 10,
       "sell": 2
     }
+  },
+  {
+    "id": "item:fish_pie",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fish Pie",
+    "icon": {
+      "asset": "icon_food_fish_pie"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 5000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT FISH PIE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fish_pie"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 5000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "fish_pie"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:fishing_handbook",
@@ -4515,6 +4973,24 @@
     }
   },
   {
+    "id": "item:flour",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flour",
+    "icon": {
+      "asset": "icon_food_flour"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.flour"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
     "id": "item:flower_garland",
     "kind": "item",
     "schemaVersion": 1,
@@ -4586,6 +5062,57 @@
       "buy": null,
       "sell": 152
     }
+  },
+  {
+    "id": "item:fruit_tart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fruit Tart",
+    "icon": {
+      "asset": "icon_food_fruit_tart"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 4000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT FRUIT TART",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fruit_tart"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "fruit_tart"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:frying_pan",
@@ -4704,6 +5231,1190 @@
     "economy": {
       "buy": null,
       "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_old_house_armchair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Winged Armchair",
+    "icon": {
+      "asset": "prop_old_house_armchair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 57
+    }
+  },
+  {
+    "id": "item:furniture_old_house_armchair_left",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Winged Armchair, Facing Left",
+    "icon": {
+      "asset": "prop_old_house_armchair_left"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 46
+    }
+  },
+  {
+    "id": "item:furniture_old_house_armchair_right",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Winged Armchair, Facing Right",
+    "icon": {
+      "asset": "prop_old_house_armchair_right"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 46
+    }
+  },
+  {
+    "id": "item:furniture_old_house_armchair_up",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Winged Armchair, Facing Away",
+    "icon": {
+      "asset": "prop_old_house_armchair_up"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 57
+    }
+  },
+  {
+    "id": "item:furniture_old_house_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Narrow Oak Bed",
+    "icon": {
+      "asset": "prop_old_house_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 43
+    }
+  },
+  {
+    "id": "item:furniture_old_house_bedside",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bedside Cupboard",
+    "icon": {
+      "asset": "prop_old_house_bedside"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_old_house_bookcase",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wide Oak Bookcase",
+    "icon": {
+      "asset": "prop_old_house_bookcase"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 29
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_bookcase_narrow",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Bookcase",
+    "icon": {
+      "asset": "prop_old_house_bookcase_narrow"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_bust",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Head on a Pillar",
+    "icon": {
+      "asset": "prop_old_house_bust"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_old_house_chair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "High Oak Chair",
+    "icon": {
+      "asset": "prop_old_house_chair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_old_house_chair_left",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "High Oak Chair, Facing Left",
+    "icon": {
+      "asset": "prop_old_house_chair_left"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    }
+  },
+  {
+    "id": "item:furniture_old_house_chair_right",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "High Oak Chair, Facing Right",
+    "icon": {
+      "asset": "prop_old_house_chair_right"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    }
+  },
+  {
+    "id": "item:furniture_old_house_chair_up",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "High Oak Chair, Facing Away",
+    "icon": {
+      "asset": "prop_old_house_chair_up"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_old_house_chest",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Banded Oak Chest",
+    "icon": {
+      "asset": "prop_old_house_chest"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_clock",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tall Oak Clock",
+    "icon": {
+      "asset": "prop_old_house_clock"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_old_house_coat_rail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rail with Coats",
+    "icon": {
+      "asset": "prop_old_house_coat_rail"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 35
+    }
+  },
+  {
+    "id": "item:furniture_old_house_coat_stand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Coat Stand",
+    "icon": {
+      "asset": "prop_old_house_coat_stand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_old_house_curtained_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Curtained Bed",
+    "icon": {
+      "asset": "prop_old_house_curtained_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 157
+    }
+  },
+  {
+    "id": "item:furniture_old_house_dressing_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dressing Table",
+    "icon": {
+      "asset": "prop_old_house_dressing_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_old_house_fireplace",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fireplace with an Oak Shelf",
+    "icon": {
+      "asset": "prop_old_house_fireplace"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_old_house_great_hearth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Fireplace",
+    "icon": {
+      "asset": "prop_old_house_great_hearth"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 242
+    }
+  },
+  {
+    "id": "item:furniture_old_house_house_picture",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Picture of a Country House",
+    "icon": {
+      "asset": "prop_old_house_house_picture"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 39
+    }
+  },
+  {
+    "id": "item:furniture_old_house_letter_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Letter Table",
+    "icon": {
+      "asset": "prop_old_house_letter_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_old_house_log_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rack of Logs",
+    "icon": {
+      "asset": "prop_old_house_log_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 104
+    }
+  },
+  {
+    "id": "item:furniture_old_house_long_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Laid Dining Table",
+    "icon": {
+      "asset": "prop_old_house_long_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_old_house_long_table_side",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Laid Dining Table, Turned",
+    "icon": {
+      "asset": "prop_old_house_long_table_side"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_old_house_mirror",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tall Copper Mirror",
+    "icon": {
+      "asset": "prop_old_house_mirror"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 32
+    }
+  },
+  {
+    "id": "item:furniture_old_house_portrait_black_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Portrait in a Black Coat",
+    "icon": {
+      "asset": "prop_old_house_portrait_black_coat"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_old_house_portrait_green_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Portrait in a Green Coat",
+    "icon": {
+      "asset": "prop_old_house_portrait_green_coat"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_old_house_portrait_red_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Portrait in a Court Coat",
+    "icon": {
+      "asset": "prop_old_house_portrait_red_coat"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 33
+    }
+  },
+  {
+    "id": "item:furniture_old_house_portrait_short_hair",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Portrait with Short Hair",
+    "icon": {
+      "asset": "prop_old_house_portrait_short_hair"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_old_house_pot_rail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rail with Copper Pots",
+    "icon": {
+      "asset": "prop_old_house_pot_rail"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 34
+    }
+  },
+  {
+    "id": "item:furniture_old_house_practice_bar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Practice Bar",
+    "icon": {
+      "asset": "prop_old_house_practice_bar"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_old_house_rocking_horse",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rocking Horse",
+    "icon": {
+      "asset": "prop_old_house_rocking_horse"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 17
+    }
+  },
+  {
+    "id": "item:furniture_old_house_rug",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Large Lozenge Carpet",
+    "icon": {
+      "asset": "prop_old_house_rug"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 70
+    }
+  },
+  {
+    "id": "item:furniture_old_house_runner",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Hall Carpet",
+    "icon": {
+      "asset": "prop_old_house_runner"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 43
+    }
+  },
+  {
+    "id": "item:furniture_old_house_settle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Settle",
+    "icon": {
+      "asset": "prop_old_house_settle"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_old_house_settle_left",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Settle, Facing Left",
+    "icon": {
+      "asset": "prop_old_house_settle_left"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_old_house_settle_right",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Settle, Facing Right",
+    "icon": {
+      "asset": "prop_old_house_settle_right"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_old_house_small_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Supper Table",
+    "icon": {
+      "asset": "prop_old_house_small_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_old_house_stick_stand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stand for Walking Sticks",
+    "icon": {
+      "asset": "prop_old_house_stick_stand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_old_house_stool",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Stool",
+    "icon": {
+      "asset": "prop_old_house_stool"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:furniture_old_house_sword_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sword Rack",
+    "icon": {
+      "asset": "prop_old_house_sword_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_old_house_tapestry",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stag Tapestry",
+    "icon": {
+      "asset": "prop_old_house_tapestry"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 163
+    }
+  },
+  {
+    "id": "item:furniture_old_house_tapestry_wide",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wide Stag Tapestry",
+    "icon": {
+      "asset": "prop_old_house_tapestry_wide"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 243
+    }
+  },
+  {
+    "id": "item:furniture_old_house_tea_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Tea Table",
+    "icon": {
+      "asset": "prop_old_house_tea_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:furniture_old_house_wardrobe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Wardrobe",
+    "icon": {
+      "asset": "prop_old_house_wardrobe"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_old_house_washing_line",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Line of House Washing",
+    "icon": {
+      "asset": "prop_old_house_washing_line"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 90
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone House Window",
+    "icon": {
+      "asset": "prop_old_house_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_attic",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Attic Window",
+    "icon": {
+      "asset": "prop_old_house_window_attic"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_attic_pale",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wooden Attic Window",
+    "icon": {
+      "asset": "prop_old_house_window_attic_pale"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_pale",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wooden House Window",
+    "icon": {
+      "asset": "prop_old_house_window_pale"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_slit",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Narrow House Window",
+    "icon": {
+      "asset": "prop_old_house_window_slit"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_slit_pale",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wooden Narrow House Window",
+    "icon": {
+      "asset": "prop_old_house_window_slit_pale"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_wide",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Wide House Window",
+    "icon": {
+      "asset": "prop_old_house_window_wide"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_wide_curtains",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone House Window with Curtains",
+    "icon": {
+      "asset": "prop_old_house_window_wide_curtains"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 54
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_wide_curtains_pale",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wooden House Window with Curtains",
+    "icon": {
+      "asset": "prop_old_house_window_wide_curtains_pale"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 51
+    }
+  },
+  {
+    "id": "item:furniture_old_house_window_wide_pale",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wooden Wide House Window",
+    "icon": {
+      "asset": "prop_old_house_window_wide_pale"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_old_house_writing_desk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oak Writing Desk",
+    "icon": {
+      "asset": "prop_old_house_writing_desk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.old_house"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
     }
   },
   {
@@ -11874,6 +13585,184 @@
     ]
   },
   {
+    "id": "item:garden_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Bench",
+    "icon": {
+      "asset": "prop_garden_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:garden_bench_side",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Bench, from the Side",
+    "icon": {
+      "asset": "prop_garden_bench_side"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:garden_pavilion",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pavilion",
+    "icon": {
+      "asset": "prop_garden_pavilion"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Garden Walls, Hedges and a Pavilion",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 400,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:garden_bench",
+              "recipe:garden_bench_side",
+              "recipe:garden_pavilion",
+              "recipe:garden_rose_arch_red",
+              "recipe:garden_rose_arch_white",
+              "recipe:garden_urn",
+              "recipe:garden_wall",
+              "recipe:hedge",
+              "recipe:old_stone_wall"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:garden_rose_arch_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Rose Arch",
+    "icon": {
+      "asset": "prop_garden_rose_arch_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_rose_arch_white",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Rose Arch",
+    "icon": {
+      "asset": "prop_garden_rose_arch_white"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 100
+    }
+  },
+  {
+    "id": "item:garden_urn",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stone Urn",
+    "icon": {
+      "asset": "prop_garden_urn"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:garden_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Garden Wall",
+    "icon": {
+      "asset": "prop_garden_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:garlic",
     "kind": "item",
     "schemaVersion": 1,
@@ -12464,6 +14353,54 @@
       "buy": 40,
       "sell": 10
     }
+  },
+  {
+    "id": "item:grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grape Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_grape_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "grape_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:grave_dust",
@@ -16120,6 +18057,95 @@
     ]
   },
   {
+    "id": "item:hearty_stew",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hearty Stew",
+    "icon": {
+      "asset": "icon_food_hearty_stew"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 6000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT HEARTY STEW",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "hearty_stew"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 6000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "hearty_stew"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:hedge",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hedge",
+    "icon": {
+      "asset": "prop_cf_hearth_hedge_horizontal"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.hedge"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:hedge_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hedge Cutting",
+    "icon": {
+      "asset": "item_hedge_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw"
+    ],
+    "economy": {
+      "buy": 6,
+      "sell": 2
+    }
+  },
+  {
     "id": "item:helm",
     "kind": "item",
     "schemaVersion": 1,
@@ -17825,6 +19851,57 @@
     ]
   },
   {
+    "id": "item:meat_pie",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Meat Pie",
+    "icon": {
+      "asset": "icon_food_meat_pie"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 5000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT MEAT PIE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "meat_pie"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 5000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "meat_pie"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:memory_stone",
     "kind": "item",
     "schemaVersion": 1,
@@ -18210,6 +20287,225 @@
     "economy": {
       "buy": 2000,
       "sell": 800
+    }
+  },
+  {
+    "id": "item:old_house_chamber_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Bedrooms of an Old House",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 700,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_old_house_bed",
+              "recipe:furniture_old_house_bedside",
+              "recipe:furniture_old_house_chest",
+              "recipe:furniture_old_house_coat_stand",
+              "recipe:furniture_old_house_curtained_bed",
+              "recipe:furniture_old_house_dressing_table",
+              "recipe:furniture_old_house_rocking_horse",
+              "recipe:furniture_old_house_stick_stand",
+              "recipe:furniture_old_house_wardrobe"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:old_house_room_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Rooms of an Old House",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 900,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_old_house_armchair",
+              "recipe:furniture_old_house_armchair_left",
+              "recipe:furniture_old_house_armchair_right",
+              "recipe:furniture_old_house_armchair_up",
+              "recipe:furniture_old_house_bookcase",
+              "recipe:furniture_old_house_bookcase_narrow",
+              "recipe:furniture_old_house_bust",
+              "recipe:furniture_old_house_chair",
+              "recipe:furniture_old_house_chair_left",
+              "recipe:furniture_old_house_chair_right",
+              "recipe:furniture_old_house_chair_up",
+              "recipe:furniture_old_house_clock",
+              "recipe:furniture_old_house_fireplace",
+              "recipe:furniture_old_house_great_hearth",
+              "recipe:furniture_old_house_letter_table",
+              "recipe:furniture_old_house_log_rack",
+              "recipe:furniture_old_house_long_table",
+              "recipe:furniture_old_house_long_table_side",
+              "recipe:furniture_old_house_settle",
+              "recipe:furniture_old_house_settle_left",
+              "recipe:furniture_old_house_settle_right",
+              "recipe:furniture_old_house_small_table",
+              "recipe:furniture_old_house_stool",
+              "recipe:furniture_old_house_tea_table",
+              "recipe:furniture_old_house_writing_desk"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:old_house_wall_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Walls and Carpets of an Old House",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 500,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_old_house_coat_rail",
+              "recipe:furniture_old_house_house_picture",
+              "recipe:furniture_old_house_mirror",
+              "recipe:furniture_old_house_portrait_black_coat",
+              "recipe:furniture_old_house_portrait_green_coat",
+              "recipe:furniture_old_house_portrait_red_coat",
+              "recipe:furniture_old_house_portrait_short_hair",
+              "recipe:furniture_old_house_pot_rail",
+              "recipe:furniture_old_house_practice_bar",
+              "recipe:furniture_old_house_rug",
+              "recipe:furniture_old_house_runner",
+              "recipe:furniture_old_house_sword_rack",
+              "recipe:furniture_old_house_tapestry",
+              "recipe:furniture_old_house_tapestry_wide",
+              "recipe:furniture_old_house_washing_line"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:old_house_window_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Windows for Stone and Timber Houses",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 500,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_old_house_window",
+              "recipe:furniture_old_house_window_attic",
+              "recipe:furniture_old_house_window_attic_pale",
+              "recipe:furniture_old_house_window_pale",
+              "recipe:furniture_old_house_window_slit",
+              "recipe:furniture_old_house_window_slit_pale",
+              "recipe:furniture_old_house_window_wide",
+              "recipe:furniture_old_house_window_wide_curtains",
+              "recipe:furniture_old_house_window_wide_curtains_pale",
+              "recipe:furniture_old_house_window_wide_pale"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:old_stone_wall",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tall Old Stone Wall",
+    "icon": {
+      "asset": "prop_old_stone_wall"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "garden",
+      "build.garden_wall"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
     }
   },
   {
@@ -18704,6 +21000,54 @@
     }
   },
   {
+    "id": "item:peach_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Peach Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_peach_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK PEACH WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "peach_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "peach_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:pear",
     "kind": "item",
     "schemaVersion": 1,
@@ -18769,6 +21113,54 @@
       "buy": null,
       "sell": 1
     }
+  },
+  {
+    "id": "item:pear_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pear Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_pear_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK PEAR WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "pear_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "pear_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:pebble",
@@ -20754,6 +23146,15 @@
       "sell": 32
     },
     "containerSize": "small",
+    "holds": {
+      "places": 4,
+      "columns": 2,
+      "words": "Arrows, bolts",
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 4
@@ -20794,6 +23195,15 @@
       "sell": 372
     },
     "containerSize": "small",
+    "holds": {
+      "places": 8,
+      "columns": 4,
+      "words": "Arrows, bolts",
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 22
@@ -20826,6 +23236,15 @@
       "sell": 195
     },
     "containerSize": "small",
+    "holds": {
+      "places": 6,
+      "columns": 3,
+      "words": "Arrows, bolts",
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 14
@@ -21436,8 +23855,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.mineral",
-      "material.pending_source"
+      "material.mineral"
     ],
     "economy": {
       "buy": 8,
@@ -21676,6 +24094,246 @@
       "itemLevel": 12,
       "avatarAction": "swing_axe"
     }
+  },
+  {
+    "id": "item:select_apple_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Apple Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_apple_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT APPLE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_apple_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_apple_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_cherry_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Cherry Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_cherry_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT CHERRY WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_cherry_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_cherry_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Grape Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_grape_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_peach_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Peach Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_peach_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT PEACH WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_peach_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_peach_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_pear_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Pear Wine",
+    "icon": {
+      "asset": "icon_alchemy_fermented_pear_must"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT PEAR WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_pear_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_pear_wine"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:shed",
@@ -22636,6 +25294,62 @@
         "minimumRank": 1
       }
     }
+  },
+  {
+    "id": "item:spyglass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spyglass",
+    "icon": {
+      "asset": "icon_craft_spyglass"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.spyglass"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 200
+    }
+  },
+  {
+    "id": "item:spyglass_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spyglass Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "equipment.plan"
+    ],
+    "economy": {
+      "buy": 350,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:spyglass"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:staff_crook",
@@ -24350,7 +27064,6 @@
       "buy": null,
       "sell": 185
     },
-    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 32
@@ -24572,6 +27285,57 @@
       "buy": 18,
       "sell": 4
     }
+  },
+  {
+    "id": "item:vegetable_pie",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Vegetable Pie",
+    "icon": {
+      "asset": "icon_food_vegetable_pie"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 5000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT VEGETABLE PIE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "vegetable_pie"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 5000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "vegetable_pie"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:vest",
@@ -25011,6 +27775,61 @@
       "buy": 44,
       "sell": 11
     }
+  },
+  {
+    "id": "item:weather_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weather Glass",
+    "icon": {
+      "asset": "icon_craft_weather_glass"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 120
+    }
+  },
+  {
+    "id": "item:weather_glass_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weather Glass Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 190,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:weather_glass"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:wheat",

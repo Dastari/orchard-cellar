@@ -54,7 +54,7 @@ describe('live content authority schema and reducers', () => {
   });
 
   it('seeds only empty additive content tables on init and first reconnect', () => {
-    const seed = slice('function ensureContentRegistrySeed', 'function requireContentEditor');
+    const seed = slice('function ensureContentRegistrySeed', 'function ensureContentPublicationBase');
     expect(seed).toContain("if (existingRows.length > 0) throw new SenderError('content_head_missing')");
     expect(seed).not.toContain('.clear(');
     expect(seed).not.toContain('.delete(');
