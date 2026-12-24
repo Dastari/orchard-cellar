@@ -66,12 +66,13 @@ export function fillNamesIn<T>(value: T, definitions: NamedDefinitions): T {
     }
     return (next ?? value) as T;
   }
-  let next: Record<string, unknown> | undefined;
+  let next: PropertyDescriptorMap | undefined;
   for (const [key, before] of Object.entries(value)) {
     const after = fillNamesIn(before, definitions);
-    if (after !== before) (next ??= { ...value as Record<string, unknown> })[key] = after;
+    if (after !== before) (next ??= Object.getOwnPropertyDescriptors(value) as PropertyDescriptorMap)[key] = { value: after, enumerable: true, configurable: true, writable: true };
   }
-  return (next ?? value) as T;
+  // Defaults of the parser are there without being listed, such as the empty `onUse` of an item. They come along.
+  return next === undefined ? value : Object.create(Object.getPrototypeOf(value) as object | null, next) as T;
 }
 
 /** Every text inside a value, with the way to it. */

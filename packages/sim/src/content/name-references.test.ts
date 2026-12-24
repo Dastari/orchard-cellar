@@ -40,6 +40,8 @@ describe('names in texts', () => {
   it('leaves everything without a reference the very same object', () => {
     const value = { a: ['x', { b: 'y {percent}' }], c: { d: '{name:npc:sample_cook}' } }, filled = fillNamesIn(value, names);
     expect(filled).toEqual({ a: ['x', { b: 'y {percent}' }], c: { d: 'Testina' } }); expect(filled.a).toBe(value.a); expect(fillNamesIn(value.a, names)).toBe(value.a);
+    const hidden = Object.freeze(Object.defineProperty({ says: '{name:npc:sample_cook}' }, 'onUse', { value: [] })) as { readonly says: string; readonly onUse?: unknown };
+    expect(fillNamesIn(hidden, names).onUse).toBe(hidden.onUse); expect(Object.keys(fillNamesIn(hidden, names))).toEqual(['says']);
     expect(writtenLength('To {name:npc:sample_farmer}')).toBe(4); expect(readNameReferences('{first:npc:sample_cook}')).toEqual([{ form: 'first', id: 'npc:sample_cook' }]);
     expect(writtenName(names.get('npc:sample_long'), 'first')).toBeUndefined();
   });
@@ -58,7 +60,7 @@ describe('names in the content of the game', () => {
     expect(report.errors).toEqual([]);
     expect(registry.items.get('item:strawberry_seeds')!.displayName).toBe(`Seeds of ${marlow}`);
     expect(registry.definitions.get('item:strawberry_seeds')).toMatchObject({ displayName: 'Seeds of {name:npc:marlow}' });
-    expect(registry.items.get('item:wood')).toBe(registry.definitions.get('item:wood'));
+    expect(registry.items.get('item:strawberry_seeds')!.onUse).toEqual([]); expect(registry.items.get('item:wood')).toBe(registry.definitions.get('item:wood'));
   });
 
   it('knows what people call somebody', () => {
