@@ -204,6 +204,7 @@
     "prop_isle_stone_door": { "line": 0, "height": 67, "feet": [[-34, -12, 34, 0]] },
     "prop_isle_wagon": { "line": 0, "height": 43, "feet": [[-28, -26, 28, 0], [29, -18, 39, -6]], "differs": "grass grows around the wheels" },
     "prop_oak_barrel": { "line": 0, "height": 9, "feet": [[-6, -12, 6, 0]], "use": [["south", -4, 4]] },
+    "prop_old_house_main_stair": { "line": 0, "height": 40, "feet": [[-24, -8, -19, 33], [19, -8, 24, 33], [-19, -8, 19, 17]] },
     "prop_old_stone_gate_guest": { "line": 0, "height": 87, "feet": [[-35, -11, 7, -3], [20, -18, 35, -3]], "use": [["south", 9, 18]] },
     "prop_old_stone_gate_open": { "line": 0, "height": [83, 83], "feet": [[-35, -32, -27, -4], [27, -32, 35, -4]] },
     "prop_old_stone_gate_pier": { "line": 0, "front": true, "height": 117, "feet": [[-17, -22, 17, 2]] },

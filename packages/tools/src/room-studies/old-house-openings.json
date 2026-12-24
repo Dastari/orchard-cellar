@@ -1,0 +1,263 @@
+{
+  "sizeTiles": 40,
+  "ambient": {
+    "r": 204,
+    "g": 196,
+    "b": 206
+  },
+  "roomPlan": {
+    "arrival": [
+      11,
+      14
+    ],
+    "exit": [
+      11,
+      17
+    ],
+    "rooms": [
+      {
+        "id": "hall",
+        "shapes": [
+          [
+            32,
+            112,
+            320,
+            256
+          ]
+        ],
+        "height": 80,
+        "wall": "old_great_hall",
+        "floor": "old_two_stones",
+        "inlays": [
+          {
+            "look": "old_runner",
+            "shape": [
+              160,
+              150,
+              192,
+              252
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bedroom",
+        "shapes": [
+          [
+            352,
+            96,
+            480,
+            144
+          ]
+        ],
+        "height": 48,
+        "wall": "old_green_cloth",
+        "floor": "old_laid_wood"
+      },
+      {
+        "id": "stairs",
+        "shapes": [
+          [
+            352,
+            208,
+            480,
+            256
+          ]
+        ],
+        "height": 48,
+        "wall": "old_plaster",
+        "floor": "old_boards"
+      }
+    ],
+    "doors": [
+      {
+        "bounds": [
+          320,
+          112,
+          352,
+          144
+        ],
+        "floor": "old_boards",
+        "posts": "side"
+      },
+      {
+        "bounds": [
+          320,
+          216,
+          352,
+          248
+        ],
+        "floor": "old_boards",
+        "posts": "side"
+      },
+      {
+        "bounds": [
+          156,
+          256,
+          196,
+          288
+        ],
+        "floor": "old_two_stones",
+        "posts": "front"
+      }
+    ],
+    "things": [
+      {
+        "object": "object:furniture_old_house_window_tall",
+        "at": [
+          56,
+          113
+        ],
+        "up": 14
+      },
+      {
+        "object": "object:furniture_old_house_window_tall",
+        "at": [
+          80,
+          113
+        ],
+        "up": 14
+      },
+      {
+        "object": "object:furniture_old_house_door",
+        "at": [
+          120,
+          113
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_arch",
+        "at": [
+          120,
+          113
+        ],
+        "up": 47
+      },
+      {
+        "object": "object:furniture_old_house_rail",
+        "at": [
+          120,
+          113
+        ],
+        "up": 47
+      },
+      {
+        "object": "object:furniture_old_house_main_stair",
+        "at": [
+          176,
+          113
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_stair_arch",
+        "at": [
+          176,
+          113
+        ],
+        "up": 36
+      },
+      {
+        "object": "object:furniture_old_house_door_double",
+        "at": [
+          232,
+          113
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_window_great",
+        "at": [
+          288,
+          113
+        ],
+        "up": 13
+      },
+      {
+        "object": "object:furniture_old_house_window_wide_curtains",
+        "at": [
+          384,
+          97
+        ],
+        "up": 2
+      },
+      {
+        "object": "object:furniture_old_house_door_low",
+        "at": [
+          424,
+          97
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_window",
+        "at": [
+          456,
+          97
+        ],
+        "up": 13
+      },
+      {
+        "object": "object:furniture_old_house_stair_up",
+        "at": [
+          376,
+          209
+        ]
+      },
+      {
+        "object": "object:furniture_old_house_window_attic",
+        "at": [
+          410,
+          209
+        ],
+        "up": 18
+      },
+      {
+        "object": "object:furniture_old_house_window_slit",
+        "at": [
+          427,
+          209
+        ],
+        "up": 13
+      },
+      {
+        "object": "object:furniture_old_house_stair_down",
+        "at": [
+          456,
+          209
+        ]
+      }
+    ],
+    "lamps": [
+      {
+        "at": [
+          232,
+          120
+        ],
+        "radius": 90,
+        "light": "warm"
+      },
+      {
+        "at": [
+          100,
+          150
+        ],
+        "radius": 90,
+        "light": "warm"
+      },
+      {
+        "at": [
+          410,
+          110
+        ],
+        "radius": 80,
+        "light": "warm"
+      },
+      {
+        "at": [
+          410,
+          220
+        ],
+        "radius": 80,
+        "light": "warm"
+      }
+    ]
+  }
+}
