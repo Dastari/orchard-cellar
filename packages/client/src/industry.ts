@@ -728,6 +728,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     },
     passengerAt: (local: boolean, x: number, y: number) =>
       local ? !!actor && rail.riding(actor) : passengerPositions.has(x + ',' + y),
+    rideSound: () => actor ? rail.rideSound(actor) : undefined,
     riding: () => !!actor && rail.riding(actor),
     leave: () => {
       if (beltPointer !== null) return;

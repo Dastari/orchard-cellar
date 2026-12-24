@@ -41,7 +41,7 @@ function fixture() {
     spawnReadiness: { status: () => ({ ready: true }) as { ready: boolean; reason?: string } }, WORLD_GAP_GRACE_MS, TOPSIDE_SPACE_ID: 0, TILE_SIZE_FIXED: 256,
     localAuthority: undefined as { spaceId: number; x: number; y: number } | undefined, worldSource: { setView: vi.fn(), advance: vi.fn(), window: vi.fn() },
     snapshot: { content: { registry: {} }, identityHex: 'me' }, travel: { crossing: vi.fn((): number | undefined => undefined) }, drawTravelVeil: vi.fn(),
-    onFarmLand: () => false, drawEntryFade: vi.fn(), FARM_ENTRY_FADE_MS: 5_500,
+    onFarmLand: () => false, drawEntryFade: vi.fn(), FARM_ENTRY_FADE_MS: 5_500, sceneStage: { update: vi.fn() },
   };
   return { deps, render: () => new Function(...Object.keys(deps), code)(...Object.values(deps)) };
 }

@@ -28,7 +28,7 @@ import type { HelmOrder } from '@orchard/sim/sailing';
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared,
+  DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnRoomsSeenRecord, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
@@ -306,7 +306,7 @@ export interface OverworldView {
   readonly activePlaceable: WorldPlaceable | null;
   readonly cookingJob: PlayerCookingJob | null;
   readonly fishingCast: FishingCast | null;
-  readonly activeDialogue: ActiveDialogue | null; readonly questTalk: QuestTalkShown | null; readonly ownShown: readonly QuestOwnShown[]; readonly ownScene: OwnSceneRecord | null; readonly wallet: PlayerWallet | null;
+  readonly activeDialogue: ActiveDialogue | null; readonly questTalk: QuestTalkShown | null; readonly ownShown: readonly QuestOwnShown[]; readonly ownScene: OwnSceneRecord | null; readonly ownRoomsSeen: readonly OwnRoomsSeenRecord[]; readonly wallet: PlayerWallet | null;
   readonly tradeSession: PlayerTradeSession | null;
   readonly tradeOffers: ReadonlyKeyedStore<string, PlayerTradeOffer>;
   readonly quests: ReadonlyKeyedStore<string, PlayerQuest>;
@@ -366,7 +366,7 @@ export interface OverworldSnapshot {
   readonly chatMessages: readonly ChatMessage[]; readonly sessionChatNotices: readonly SessionChatNotice[]; readonly operationalChatNotices: readonly OperationalChatNotice[]; readonly worldSpeech: readonly WorldSpeech[];
   readonly motd: string | null; readonly characterProfile: CharacterProfile | null;
   readonly membership: Membership | null; readonly survival: PlayerSurvival | null; readonly stats: PlayerStats | null; readonly activeChest: WorldChest | null; readonly activePlaceable: WorldPlaceable | null; readonly cookingJob: PlayerCookingJob | null; readonly fishingCast: FishingCast | null;
-  readonly activeDialogue: ActiveDialogue | null; readonly questTalk: QuestTalkShown | null; readonly ownShown: readonly QuestOwnShown[]; readonly ownScene: OwnSceneRecord | null; readonly wallet: PlayerWallet | null;
+  readonly activeDialogue: ActiveDialogue | null; readonly questTalk: QuestTalkShown | null; readonly ownShown: readonly QuestOwnShown[]; readonly ownScene: OwnSceneRecord | null; readonly ownRoomsSeen: readonly OwnRoomsSeenRecord[]; readonly wallet: PlayerWallet | null;
   readonly tradeSession: PlayerTradeSession | null; readonly tradeOffers: readonly PlayerTradeOffer[];
   readonly quests: readonly PlayerQuest[]; readonly questBaselines: readonly PlayerQuestBaseline[]; readonly questRuns: readonly PlayerQuestRun[];
   readonly playerStatistics: readonly PlayerStatistic[]; readonly skillTracks: readonly PlayerSkillTrack[];
@@ -657,6 +657,7 @@ export class OverworldConnection {
   private questTalk: QuestTalkShown | null = null;
   private ownShown: readonly QuestOwnShown[] = [];
   private ownScene: OwnSceneRecord | null = null;
+  private ownRoomsSeen: readonly OwnRoomsSeenRecord[] = [];
   private readonly quests = new KeyedStore<string, PlayerQuest>();
   private readonly questBaselines = new KeyedStore<string, PlayerQuestBaseline>();
   private readonly questRuns = new KeyedStore<string, PlayerQuestRun>();
@@ -981,7 +982,7 @@ export class OverworldConnection {
     this.shipHolds.clear(); this.filledCells.clear();
     this.villageOrders.clear();
     this.hearthStashOpen=false;
-    this.placeableSession.reset(); this.cookingJob = null; this.activeDialogue = null; this.questTalk = null; this.takeOwnShown([]); this.ownScene = null;
+    this.placeableSession.reset(); this.cookingJob = null; this.activeDialogue = null; this.questTalk = null; this.takeOwnShown([]); this.ownScene = null; this.ownRoomsSeen = [];
     this.wallet = null; this.thought = null;
     this.clearSpaceScopedCaches();
     this.campfires.clear(); this.merchants.clear(); this.combatTargets.clear();
@@ -1022,7 +1023,7 @@ export class OverworldConnection {
       openStationFire: this.placeableSession.stationFire,
       chatChannels: this.chatChannels, chatMessages: this.chatMessages, sessionChatNotices: this.sessionChatNotices, operationalChatNotices: this.operationalChatNotices, worldSpeech: this.worldSpeech, motd: this.motd,
       characterProfile: this.characterProfile, membership: this.membership, survival: this.survival, stats: this.stats, activeChest: this.activeChest, activePlaceable: this.activePlaceable, cookingJob: this.cookingJob, fishingCast: this.fishingCast,
-      activeDialogue: this.activeDialogue, questTalk: this.questTalk, ownShown: this.ownShown, ownScene: this.ownScene, wallet: this.wallet,
+      activeDialogue: this.activeDialogue, questTalk: this.questTalk, ownShown: this.ownShown, ownScene: this.ownScene, ownRoomsSeen: this.ownRoomsSeen, wallet: this.wallet,
       tradeSession: this.tradeSession, tradeOffers: this.tradeOffers,
       quests: this.quests, questBaselines: this.questBaselines, questRuns: this.questRuns, playerStatistics: this.playerStatistics,
       combatState:this.combatState, equipmentSkillPriority:this.equipmentSkillPriority, skillTracks: this.skillTracks, skillNodes: this.skillNodes, activeFarmSkillNodes: this.activeFarmSkillNodes, questWorldItems: this.questWorldItems, thought: this.thought,
@@ -1927,6 +1928,7 @@ export class OverworldConnection {
       tables.ownQuestTalk,
       tables.ownShown,
       tables.ownScene,
+      tables.ownRoomsSeen,
       tables.ownPlayerStatistics,
       tables.ownEquipmentPreferences,
       tables.ownCombatState,
@@ -2830,6 +2832,8 @@ export class OverworldConnection {
     connection.db.ownShown.onInsert((context) => ownShown(context.event.id)); connection.db.ownShown.onDelete((context) => ownShown(context.event.id));
     const ownScene = (id: string) => incoming(id, () => { this.ownScene = [...connection.db.ownScene.iter()][0] ?? null; });
     connection.db.ownScene.onInsert((context) => ownScene(context.event.id)); connection.db.ownScene.onDelete((context) => ownScene(context.event.id));
+    const ownRoomsSeen = (id: string) => incoming(id, () => { this.ownRoomsSeen = [...connection.db.ownRoomsSeen.iter()]; });
+    connection.db.ownRoomsSeen.onInsert((context) => ownRoomsSeen(context.event.id)); connection.db.ownRoomsSeen.onDelete((context) => ownRoomsSeen(context.event.id));
     connection.db.ownPlayerQuestRuns.onInsert((context, row) => incoming(context.event.id, () => this.questRuns.set(row.id, row)));
     connection.db.ownPlayerQuestRuns.onUpdate((context, _old, row) => incoming(context.event.id, () => this.questRuns.set(row.id, row)));
     connection.db.ownPlayerQuestRuns.onDelete((context, row) => incoming(context.event.id, () => this.questRuns.delete(row.id)));
@@ -3083,7 +3087,7 @@ export class OverworldConnection {
     this.wallet = [...connection.db.ownWallet.iter()][0] ?? null;
     this.tradeSession = [...connection.db.ownTradeSession.iter()][0] ?? null;
     this.tradeOffers.clear(); for (const row of connection.db.ownTradeOffers.iter()) this.tradeOffers.set(row.id, row);
-    this.activeDialogue = [...connection.db.ownActiveDialogue.iter()][0] ?? null; this.questTalk = [...connection.db.ownQuestTalk.iter()][0] ?? null; this.takeOwnShown(connection.db.ownShown.iter()); this.ownScene = [...connection.db.ownScene.iter()][0] ?? null;
+    this.activeDialogue = [...connection.db.ownActiveDialogue.iter()][0] ?? null; this.questTalk = [...connection.db.ownQuestTalk.iter()][0] ?? null; this.takeOwnShown(connection.db.ownShown.iter()); this.ownScene = [...connection.db.ownScene.iter()][0] ?? null; this.ownRoomsSeen = [...connection.db.ownRoomsSeen.iter()];
     const currentHomestead = [...connection.db.ownCurrentHomestead.iter()][0];
     if (currentHomestead !== undefined) this.homesteads.set(currentHomestead.spaceId, currentHomestead);
     this.activeFarmUpgrades.clear(); this.homesteadUpgrades.clear();

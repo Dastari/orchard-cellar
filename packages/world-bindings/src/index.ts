@@ -103,6 +103,8 @@ import AnswerSceneReducer from "./answer_scene_reducer";
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
+import BeginDeveloperMapReducer from "./begin_developer_map_reducer";
+import BeginDeveloperModeReducer from "./begin_developer_mode_reducer";
 import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
 import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
@@ -133,6 +135,7 @@ import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
+import EndDeveloperModeReducer from "./end_developer_mode_reducer";
 import EnterAsCharacterReducer from "./enter_as_character_reducer";
 import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
@@ -219,6 +222,7 @@ import SendWorldSpeechReducer from "./send_world_speech_reducer";
 import SetAppearanceReducer from "./set_appearance_reducer";
 import SetCharacterAppearanceReducer from "./set_character_appearance_reducer";
 import SetChunkAuthorityReducer from "./set_chunk_authority_reducer";
+import SetDeveloperModeReducer from "./set_developer_mode_reducer";
 import SetDisplayNameReducer from "./set_display_name_reducer";
 import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
 import SetInputReducer from "./set_input_reducer";
@@ -389,6 +393,7 @@ import OwnRogueRewardOffersRow from "./own_rogue_reward_offers_table";
 import OwnRogueRoomExitsRow from "./own_rogue_room_exits_table";
 import OwnRogueRunRow from "./own_rogue_run_table";
 import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
+import OwnRoomsSeenRow from "./own_rooms_seen_table";
 import OwnSceneRow from "./own_scene_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
@@ -1754,6 +1759,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnRogueRunUpgradesRow),
+  ownRoomsSeen: __table({
+    name: 'own_rooms_seen',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnRoomsSeenRow),
   ownScene: __table({
     name: 'own_scene',
     indexes: [
@@ -1995,6 +2007,8 @@ const reducersSchema = __reducers(
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
+  __reducerSchema("begin_developer_map", BeginDeveloperMapReducer),
+  __reducerSchema("begin_developer_mode", BeginDeveloperModeReducer),
   __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
   __reducerSchema("build_farm_stair", BuildFarmStairReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
@@ -2025,6 +2039,7 @@ const reducersSchema = __reducers(
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
+  __reducerSchema("end_developer_mode", EndDeveloperModeReducer),
   __reducerSchema("enter_as_character", EnterAsCharacterReducer),
   __reducerSchema("enter_farm", EnterFarmReducer),
   __reducerSchema("enter_portal", EnterPortalReducer),
@@ -2111,6 +2126,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_appearance", SetAppearanceReducer),
   __reducerSchema("set_character_appearance", SetCharacterAppearanceReducer),
   __reducerSchema("set_chunk_authority", SetChunkAuthorityReducer),
+  __reducerSchema("set_developer_mode", SetDeveloperModeReducer),
   __reducerSchema("set_display_name", SetDisplayNameReducer),
   __reducerSchema("set_homestead_member_role", SetHomesteadMemberRoleReducer),
   __reducerSchema("set_input", SetInputReducer),

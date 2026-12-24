@@ -216,7 +216,7 @@ describe('production Studio typography', () => {
     (app as unknown as { buildShell(): void }).buildShell();
     const shell = mounted.mock.calls.at(-1)![0]; mounted.mockRestore();
     for (const options of matrices) check(shell, 'shell-connecting', options);
-    expect(tree(shell).some(element => element.label === 'Connecting to live Studio')).toBe(true);
+    expect(tree(shell).some(element => element.label === 'Connecting to Vespertine Studio')).toBe(true);
     shell.dispose(); app.dispose();
   });
 

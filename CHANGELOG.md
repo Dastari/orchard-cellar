@@ -6,6 +6,71 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.108.0 / Game 0.80.0 / World 0.55.0 / Sim 0.58.0 / Engine 0.49.0 / Assets 0.47.0 / UI 0.72.0 / Studio 0.34.0 — The mage tower, dense woods and black shores
+
+### New places on the islands
+
+- The mage tower stands on its hill on the main island, with its yard, its lit windows and a tall dark forest behind it. Everybody can walk up, go in at the door and visit all five floors.
+- Stairs of better stone show over the plain steps below them, and the door of the delve stays at the foot of its hill when the hill behind it is cut.
+- The main island has its first dense woods: dark pines behind the tower hill and to its east, five mixed woods with thin paths below the crowns, and in the south-east old giants in several blocks with wide open ways and glades between them. Wild trees on the open ways step aside, herds keep a clearing around their home, and no animal is walled in.
+- The painter knows the old dark forest: giants with huge trunks, pines and grey dead trees between them.
+- The desert on the main island has its red wall: six steps high, seen from far, with no way up. Nobody climbs it, with or without a rope.
+- The two oases of the main island have sandy shores and dry grass around them.
+- The quarry hill has its four-step cut wall with winding ramps, and the open moor has its five-step head of rock with a winding trail to the top.
+- Bushes and tall grass you can step into to stay out of sight are placed across the main island at the edges of woods, water and ways.
+- A small timber jetty lies on the north coast of the main island, so that whoever comes home in a sloop can get off there.
+- A new shore of black sand lies open to boats, with wet sand along the waterline and basalt sea stacks rising out of the water.
+- The old brown sea stacks are replaced by grey basalt stacks without the bright blue ring in the water.
+- The river of Willowharbour has real bridges now: stone where the brick road and the cobbled road cross, oak on the two dirt roads. They reach from bank to bank, have railings on both sides, and their lanterns light up at night.
+- The map tool has a new job, Bridges: draw from bank to bank, or press once on the river, and a stone or oak bridge fits itself between the banks. The stone matches the place, the width follows the road, and lanterns can be left out.
+- The quay arm of Willowharbour that was made of old bridge pieces is a timber jetty now, like the ones beside it: piles in front, a lamp at the end and two posts for boats.
+- Light burns behind the windows of Willowharbour's houses in the evening, in the fisherman's hut, Ada's workshop and the mill too, and falls on the ground before them. Every house keeps its own hours: the shop and workshop close early, the inn sits up until two.
+- The small things of the ground are drawn anew: every ore with a shape of its own, so you can tell copper from gold without looking at the colour, cut and pure pieces, loose stone, mossy and desert rocks, the boulders by the harbour, tulips and meadow flowers, mushrooms, grass tufts, stump, fallen log and emberglass. They now match the ground and the cliffs; sizes, places and what blocks your way stay the same.
+
+### Benches, building and farms
+
+- The Bookbinder's Bench: a press, a sewing frame and a pot of glue, built at a workbench. It makes paper from fiber, glue from bones and coal, and ink from coal with glue or pond slime.
+- Digging with a shovel in the shallow edge of ponds and streams now brings up small amounts of pond slime alongside clay.
+- Ink can be made at last, so the landscape painting, blue rug, blue tonic bottle and potted bluebells can be built.
+- Nine pieces of tower furniture take ink where they took coal, and the two bookcases and the notice board take paper instead of parchment.
+- The Saddler's Bench, built at a workbench, sews a Spell Pouch from two leather and a string.
+- The Spell Pouch is a twelve-slot pouch that opens beside your backpack and holds only made spell ingredients (up to 99 per slot; raw herbs stay in your bag).
+- Spells draw ingredients from a carried Spell Pouch before your bag, and the spell bar counts what lies in your pouches.
+- Furniture sets with a book of plans (tower, dark pieces, rustic, townhouse, and the weather glass) now require reading their plans before making them at the bench; pieces already placed or stored stay usable and recipes already learnt stay learnt.
+- Locked recipes at the bench now name the book of plans and who sells it.
+- Trade benches now show your trade book tally for each trade, the workbench notes when a recipe carries the first-piece experience bonus, and making beams at a Sawbench awards Woodwork experience.
+- Walls, fences, hedges and gates now always return the whole piece when taken away in Build mode, even after five minutes.
+- Visitors without a farm role can now open and shut player-built gates from the inside (or from either side when the wall does not close anything in), while gates stay shut from the outside.
+- Felled tree stumps now wait to grow back while a chest, furniture, field, beehive, stairs, machinery, or player occupies their tile, and sprout once the tile is clear.
+
+### Interface and sound
+
+- **Smooth letters** in Settings → Interface lets you choose Off, Light or Full (starting on Full), saved on your device and applied at once across HUD, windows, chat, speech bubbles, names over heads, camp, sign-in and Studio. Upright and level strokes stay sharp while slants and curves are softened, without changing line widths or thickening letter outlines.
+- **Auto interface size** now picks the nearest even size that fits your screen and steps cleanly between even sizes while you resize the window, without flickering between two sizes at a boundary.
+- Hear oak and stone underfoot, rain on the roof and insects on summer evenings. Sails, anchors, gates, carts and farm tools have their own quieter sounds.
+- Hear one hoofbeat per stride, softer low steps and the ground under your boots. Sails, anchors, climbing, seats, the spyglass and ovens have sound. Rain and machinery fade when you leave.
+- Phone thumb controls now reposition when extra homestead shortcuts (workshop and railway) appear or disappear, keeping the buttons clear of the hotbar.
+- Rooms can stay dark until your character has been in them. Each character remembers their own, also after leaving the game; people and things in a dark room cannot be seen, and the small map leaves the room out. No place in the game does this yet: whoever draws one switches it on with `dark` in the plan of its rooms.
+
+### Mended
+
+- The ferry at Bell Lake now lets players leave and arrive properly on Fin's dock instead of refusing every trip, and ferries, portals, and rescue points place your character's feet squarely inside the arrival tile rather than against its northern edge.
+- Pick-up prompts for gatherable resources (such as pebbles and herbs) now use the same tile-center pickup radius as the server, so nothing out of reach is offered.
+- Passive chat and world messages now draw behind an open farm deed sheet instead of covering its text.
+- Other players who teleport or jump now stand cleanly at their landing spot instead of drifting past it while standing still.
+- The Studio Players page now explains short reasons in plain words instead of showing `admin_invalid_reason`, and displays skill tracks in a readable table with name, level, and points instead of raw JSON.
+
+### Studio and tools
+
+- Studio is now called **Vespertine Studio** everywhere you read its name (browser tab, page headings, loading card, sign-in and in-game links). Its web address (`cellar.dastari.net`) stays the same.
+- Studio: a page with every name of the game in one list: people, creatures, items, places and regions. Find a name, type another one, and see every text as it will read. The page warns when a name is worn out, taken already or easily mixed up with another one. A new name can be undone or put back, and goes live like every other change.
+- Studio: after a new name the page of names shows which texts say he or she of that person, so that somebody reads them again.
+- The texts of the game no longer spell the names of people. They point at the person, so a new name for somebody shows in every talk, quest, letter and notice at once. Every text reads exactly as before. A check fails when somebody types a person's name into a text again.
+- Studio: you still see and type plain names. Studio keeps them as links when it saves. Somebody whose name has more than one word, such as Farmer Bob, has a field for what people call them.
+- Direct links and page reloads on Studio Operate and Observe tools now wait for the account role and open the requested tool instead of falling back to the Map Editor.
+- Resizing the browser window in Studio now resizes the canvas to fill the window in both directions instead of staying at its opening size.
+- Offline Hearth map export now rejects existing output directories before loading assets or composing the map, and caches repeated asset lookups during export.
+
 ## Root 0.107.0 / Game 0.79.0 / World 0.54.0 / Sim 0.57.0 / Engine 0.48.0 / Assets 0.46.0 / UI 0.71.0 / Studio 0.33.0 — Vespertine: a new name, farms on the land, a new sea
 
 ### The name and the interface

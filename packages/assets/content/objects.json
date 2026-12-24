@@ -388,6 +388,71 @@
     }
   },
   {
+    "id": "object:bookbinders_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bookbinder's Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.bookbinding"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_bookbinders_bench",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:bookbinders_bench",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:bread_oven",
     "kind": "object",
     "schemaVersion": 1,
@@ -460,6 +525,150 @@
       },
       "carry": {
         "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:bridge_lantern_far",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bridge Lantern, Far Side",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_bridge_lantern_far",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": 48
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:bridge_lantern_near",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bridge Lantern, Near Side",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_bridge_lantern_near",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": 4
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:bridge_lantern_side",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bridge Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_bridge_lantern_side",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          112
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": 8
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
       }
     }
   },
@@ -1166,6 +1375,210 @@
         "intensityPerMille": 2600,
         "profile": "flicker",
         "offsetY": -48
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_boat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Broken Boat",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_boat",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_cask",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Washed-up Cask",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_cask",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_driftwood_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bleached Log",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_driftwood_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_driftwood_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Driftwood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_driftwood_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_driftwood_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Driftwood",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_driftwood_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_beach_fire",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cold Campfire",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_beach_fire",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
       },
       "lighting": {
         "receivesGlobal": true,
@@ -3337,6 +3750,244 @@
     }
   },
   {
+    "id": "object:cinder_sea_stack_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_4",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_4",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_5",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_5",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_6",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_6",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:cinder_sea_stack_7",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Basalt Sea Stack",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.cinderwake",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cinder_sea_stack_7",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:cinder_shore_crates",
     "kind": "object",
     "schemaVersion": 1,
@@ -4048,7 +4699,8 @@
         ],
         "connectsTo": [
           "build.fence"
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       }
     }
   },
@@ -4096,7 +4748,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "states": {
         "open": {
@@ -23187,7 +23840,8 @@
             15,
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "states": {
         "open": {
@@ -23423,7 +24077,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
@@ -23971,7 +24626,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
@@ -24519,7 +25175,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
@@ -25796,7 +26453,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
@@ -25880,7 +26538,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
@@ -26144,6 +26803,71 @@
       },
       "placement": {
         "item": "item:quench_trough",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:saddlers_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Saddler's Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.saddler"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_saddlers_bench",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:saddlers_bench",
         "layer": "object",
         "spaces": [
           "homestead"
@@ -26511,6 +27235,855 @@
         "radiusTiles": 4,
         "profile": "flicker",
         "offsetY": -15
+      }
+    }
+  },
+  {
+    "id": "object:star_tower",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Star Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "building_star_tower",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          104
+        ],
+        "radiusTiles": 6,
+        "intensityPerMille": 2600,
+        "profile": "steady",
+        "offsetY": -22
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_banner",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banner of the Yard",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_banner",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_bed_crystal",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed of Growing Crystals",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_bed_crystal",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_bed_glow",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Bed of Moonwort",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_bed_glow",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_bed_lavender",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Lavender Bed",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_bed_lavender",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pale Stone Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_bench",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_dummy",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Straw Dummy",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_dummy",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_fern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bracken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_fern",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_fern_big",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Big Bracken",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_fern_big",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_gate_pillar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Gate Pillar with a Brass Ball",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_gate_pillar",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_lantern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Yard Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_lantern",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          140,
+          232,
+          232
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_road",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Paved Road to the Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_road",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_roots",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mossy Roots",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_roots",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_steps",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Upper Steps of the Tower Hill",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_steps",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_steps_lower",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lower Steps of the Tower Hill",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_steps_lower",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_stone_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "First Standing Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_stone_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_stone_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Second Standing Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_stone_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_stone_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Third Standing Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_stone_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_target",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Practice Target",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_target",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_terrace",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lawn and Paving before the Tower",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_terrace",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_toadstools",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Toadstools",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_toadstools",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_wall_east",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Yard Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_wall_east",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_wall_side_east",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Yard Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_wall_side_east",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_wall_side_west",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Yard Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_wall_side_west",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_wall_west",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Yard Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_wall_west",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:star_tower_yard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Paving of the Tower Yard",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_star_tower_yard",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
       }
     }
   },

@@ -75,6 +75,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
     advancePlayerStats:()=>db.player_stats.identity.find(sender),resolvedStatsForRow:()=>({maxHealthCenti:10000,maxVigourCenti:10000}),
     resolveDefendedPlayerHit:(_ctx:unknown,_identity:unknown,_tick:unknown,_origin:unknown,damageCenti:number)=>({damageCenti,vigourCenti:0}),
     enemyPace:()=>100,enemyHeld:()=>false,clearBowCharge:()=>{},cancelFishingCastFor:()=>{},noteFight:()=>{},
+    protectedInScene:()=>false,pauseScenesFor:()=>{},magicServices:{},questServices:{},
     teleportPlayer:(_ctx:unknown,row:Row,spaceId:number,x:number,y:number)=>db.player_position.identity.update({...row,spaceId,x,y}),
     combatRecovery:(_ctx:unknown,identity:Identity,tick:bigint,readyTick:bigint)=>db.player_combat_state.identity.update({identity,tick,readyTick}),
   },actualAttacks,boundedCollision);
@@ -198,7 +199,7 @@ describe('outdoor population authority',()=>{
     f.api.stepCommittedRogueAttack(f.ctx,npc,attack,114n,f.collision,{players:[f.player],policy:f.policy(),definition});
     const recovered=f.db.player_position.identity.find(f.player.identity)!;
     expect(recovered.x).toBe((sim.HEARTH_ISLANDS.cinderwake.arrival.tileX+.5)*f.unit);
-    expect(recovered.y).toBe((sim.HEARTH_ISLANDS.cinderwake.arrival.tileY+.5)*f.unit);
+    expect(recovered.y).toBe((sim.HEARTH_ISLANDS.cinderwake.arrival.tileY+.5)*f.unit+sim.PLAYER_HITBOX_FOOT_OFFSET);
     expect(f.db.player_stats.identity.find(f.player.identity)?.healthCenti).toBe(3500);
     expect(f.db.player_stats.identity.find(f.player.identity)?.vigourCenti).toBe(2500);
     f.api.stepCommittedRogueAttack(f.ctx,npc,{...attack,hitIdentities:[]},114n,f.collision,{players:[f.player],policy:f.policy(),definition});

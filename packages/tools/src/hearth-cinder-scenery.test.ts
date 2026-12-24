@@ -3,9 +3,9 @@ import { expect, it } from 'vitest';
 import { stableAssetId } from './assets/asset-id.js';
 import { CombatRegionPolicy, createLiveIslandMapDocument, compileMapDocument, terrainDocumentForMapV3,
   collisionMapForCompiledMapDocument, mapObjectCollisionCells, mapCollisionAtPlane, HEARTH_RESOURCE_SITES,
-  bootstrapContentRegistry, runtimeHearthSupplyCache, hearthSupplyCacheInstalled, hearthSupplyCacheApproachClear, hearthFerryLanding,
+  bootstrapContentRegistry, runtimeHearthSupplyCache, hearthSupplyCacheInstalled, hearthSupplyCacheApproachClear, hearthFerryApproachClear, hearthFerryLanding, hearthFerryStandPoint,
   runtimeHearthFerryNetwork, HEARTH_ENCOUNTERS, hearthResourceInstallationGeometry,
-  hearthResourceInstallationRoutes, positionCollides, TILE_SIZE_FIXED, type CollisionObstacle } from '@orchard/sim';
+  hearthResourceInstallationRoutes, movePlayer, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, TILE_SIZE_FIXED, type CollisionObstacle, type PlayerState } from '@orchard/sim';
 import {HEARTH_CINDER_NATIVE_BASES,HEARTH_CINDER_SCENERY_PLACEMENTS} from './hearth-cinder-scenery.js';
 import {composeHearthContentMap} from './hearth-map-composition.js';
 const assetFor = (name: string) => {
@@ -130,4 +130,49 @@ it('keeps four full-body lanes through each gate and ends paving on the protecte
     expect(document.cells[`668,${y}`]?.biome).toBe('paving');
     expect(document.cells[`669,${y}`]?.biome).toBe('volcanic_ash');
   }
+});
+
+it('completes all six ferry directions across the composed island map and lets arrivals walk off every dock (BUG-214)', () => {
+  const registry = bootstrapContentRegistry();
+  const network = runtimeHearthFerryNetwork(registry)!;
+  const policy = new CombatRegionPolicy(document.combatRegions ?? []);
+  const islandSpace = [...registry.spaces.values()].find(space => space.spaceId === network.spaceId)!;
+  const blocked = collision.blocked.slice();
+  for (const landmark of islandSpace.landmarks ?? []) {
+    for (const area of landmark.groundWalkableAreas ?? []) {
+      for (let y = area.minimumTileY; y <= area.maximumTileY; y += 1) {
+        for (let x = area.minimumTileX; x <= area.maximumTileX; x += 1) blocked[y * collision.width + x] = 0;
+      }
+    }
+  }
+  const map = { ...collision, blocked };
+  const safe = (tileX: number, tileY: number) => !policy.allowsHostileDamage({ spaceId: network.spaceId, tileX, tileY });
+  const exitWalk: Record<string, { readonly direction: 'left' | 'right' | 'up' | 'down'; readonly reached: (tileX: number, tileY: number) => boolean }> = {
+    orchard: { direction: 'left', reached: (tileX) => tileX <= 405 },
+    willowharbour: { direction: 'left', reached: (tileX) => tileX <= 201 },
+    cinderwake: { direction: 'right', reached: (tileX) => tileX >= 655 },
+  };
+  let trips = 0;
+  for (const from of network.destinations) {
+    for (const to of network.destinations) {
+      if (from.id === to.id) continue;
+      trips += 1;
+      const start = hearthFerryStandPoint(from.threshold.tileX, from.threshold.tileY);
+      expect(hearthFerryApproachClear(start, from, map), `${from.id} departure`).toBe(true);
+      if (from.id === 'orchard') {
+        expect(hearthFerryApproachClear({ x: 409.5 * TILE_SIZE_FIXED, y: 318 * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET }, from, map), 'Fin dock south edge').toBe(true);
+      }
+      const landing = hearthFerryLanding(to, map, safe);
+      expect(landing, `${from.id} -> ${to.id}`).not.toBeNull();
+      const arrived = hearthFerryStandPoint(landing!.tileX, landing!.tileY);
+      expect(positionCollides(arrived, map), `${from.id} -> ${to.id} standing`).toBe(false);
+      const walk = exitWalk[to.id]!;
+      let state: PlayerState = { position: arrived, facing: walk.direction, moving: false, location: 'estate' };
+      for (let step = 0; step < 64; step += 1) state = movePlayer(state, walk.direction, map);
+      const footX = Math.floor(state.position.x / TILE_SIZE_FIXED);
+      const footY = Math.floor((state.position.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED);
+      expect(walk.reached(footX, footY), `${from.id} -> ${to.id} walk off dock (ended ${footX},${footY})`).toBe(true);
+    }
+  }
+  expect(trips).toBe(6);
 });

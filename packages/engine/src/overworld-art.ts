@@ -1902,8 +1902,8 @@ export function drawOverworldPoiDecoration(
   frameIndex = 0,
   lit = true,
   waterShimmerFrame: number | null = null,
-  /** A house with an `on` drawing shows its lit windows. */
-  windowsLit = false,
+  /** The hour of the clock: a house with an `on` drawing shows its lit windows in the evening. */
+  hour = 12,
 ): void {
   if (kind === 'farm_fence' || kind === 'farm_gate') {
     drawOverworldPlaceable(
@@ -2012,7 +2012,7 @@ export function drawOverworldPoiDecoration(
   drawAnchored(
     context,
     asset,
-    kind === "camp_campfire" ? (lit ? "burn" : "off") : litHousePicture(asset.name, windowsLit) ?? "base",
+    kind === "camp_campfire" ? (lit ? "burn" : "off") : litHousePicture(asset.name, hour) ?? "base",
     kind === "camp_campfire" && lit ? frameIndex : 0,
     x,
     y,
