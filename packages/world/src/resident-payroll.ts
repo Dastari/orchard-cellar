@@ -1,6 +1,7 @@
 import {
   AUTHORITY_HZ,
   AUTHORITY_TICKS_PER_DAY as day,
+  dayProgressAtClockTime,
   TILE_SIZE_FIXED,
   type ContentRegistry,
 } from '@orchard/sim';
@@ -15,9 +16,25 @@ import { townServiceWorker } from './town-authority.js';
 // These contracts earn output fees in economy.ts. Once staples trade,
 // they also share the proceeds for attended garden, kitchen and porter time.
 const piecework = new Set(['resident_farmer', 'cook', 'resident_reader']);
-const wage = 8;
+/** Three pay tranches per slow day (06:00, 11:30, 16:00) for 24 bronze/day total (World-D4). */
+const trancheWage = 8;
+const warrantCap = trancheWage * 2;
+const dailyWage = 24;
 const town = 'willowharbour';
 const slotsPerDay = day / AUTHORITY_HZ;
+const trancheStarts = [
+  0,
+  Math.round((dayProgressAtClockTime(11, 30) * day) / AUTHORITY_HZ),
+  Math.round((dayProgressAtClockTime(16, 0) * day) / AUTHORITY_HZ),
+] as const;
+
+function payPeriod(slot: number): number {
+  if (slot < 0) return -1;
+  const d = Math.floor(slot / slotsPerDay);
+  const s = slot % slotsPerDay;
+  const sub = s >= trancheStarts[2] ? 2 : s >= trancheStarts[1] ? 1 : 0;
+  return d * 3 + sub;
+}
 type Credit = { household: string; samples: number; paid: number };
 type Employer = {
   role: string;
@@ -126,7 +143,7 @@ function open(s: InnState, roles: string[]): ResidentPayroll {
   const e = s.economy!;
   const purchases = e.orders.reduce((n, o) => n + (o.business === 'inn' ? o.budgetBronze : 0), 0);
   const free = Math.max(0, spendable(s.fish, 'inn') - purchases - 12);
-  const opening = Math.min(2, Math.floor(free / (roles.length * wage))) * wage;
+  const opening = Math.min(2, Math.floor(free / (roles.length * trancheWage))) * trancheWage;
   const employers = roles.map((role) => {
     const employer: Employer = {
       role,
@@ -183,7 +200,7 @@ function renew(s: InnState, payroll: ResidentPayroll) {
   for (let offset = 0; offset < posts.length; offset++) {
     const index = (start + offset) % posts.length;
     const post = posts[index]!;
-    let need = wage - post.bronze;
+    let need = Math.min(trancheWage, Math.max(0, warrantCap - post.bronze));
     if (need <= 0) continue;
     if (tills.reduce((sum, t) => sum + t.available, 0) < need) {
       payroll.nextPost = index;
@@ -204,7 +221,7 @@ function renew(s: InnState, payroll: ResidentPayroll) {
 // samples from one post with the denominator of another.
 function accrue(credit: Credit, start: number, end: number) {
   const slots = Math.ceil(end / AUTHORITY_HZ) - Math.floor(start / AUTHORITY_HZ);
-  return Math.floor((++credit.samples * wage) / slots) - credit.paid;
+  return Math.floor((++credit.samples * dailyWage) / slots) - credit.paid;
 }
 
 // Called on advanceEconomy's private copy before review. One observation per
@@ -223,21 +240,27 @@ export function settleResidentShifts(s: InnState, registry: ContentRegistry, sam
     s,
     roster.posts.map((p) => p.role),
   ));
-  if (Math.floor(slot / slotsPerDay) > Math.floor(payroll.lastSlot / slotsPerDay)) {
+  const newDay = Math.floor(slot / slotsPerDay) > Math.floor(payroll.lastSlot / slotsPerDay);
+  if (payPeriod(slot) > payPeriod(payroll.lastSlot)) {
     renew(s, payroll);
     // At most one third of the last period's actual sales. This is a
     // ceiling, not escrow. Orders and operating cash remain senior.
     if (e.provisions?.sold) {
       const sold = e.provisions.sold;
+      const added = Math.floor((sold - (payroll.staples?.sold ?? 0)) / 3);
       payroll.staples = {
         sold,
-        remaining: Math.floor((sold - (payroll.staples?.sold ?? 0)) / 3),
-        credits: [],
+        remaining: (newDay ? 0 : (payroll.staples?.remaining ?? 0)) + added,
+        credits: newDay ? [] : (payroll.staples?.credits ?? []),
       };
     }
     for (const employer of payroll.employers) {
-      employer.credits = [];
-      employer.funded = employer.bronze >= wage;
+      if (newDay) {
+        employer.credits = [];
+        employer.funded = employer.bronze >= trancheWage;
+      } else if (employer.bronze >= trancheWage) {
+        employer.funded = true;
+      }
     }
   }
   payroll.lastSlot = slot;
@@ -260,13 +283,13 @@ export function settleResidentShifts(s: InnState, registry: ContentRegistry, sam
     // if the next shift has a different substitute. Older saves have only
     // today's samples, so recover their fractional part on first use.
     const fractions = (employer.fractions ??= {});
-    const progress = (fractions[id] ?? (credit.samples * wage) % workSlots) + wage;
+    const progress = (fractions[id] ?? (credit.samples * dailyWage) % workSlots) + dailyWage;
     credit.samples++;
     fractions[id] = progress % workSlots;
     if (progress < workSlots) continue;
     // Relief workers may cover the break or bring their own fractions.
-    // Together they can draw at most one warrant per day.
-    if (employer.credits.reduce((sum, c) => sum + c.paid, 0) >= wage) continue;
+    // Together they can draw at most one daily wage (24b across 3 tranches, never more than the warrant holds).
+    if (employer.credits.reduce((sum, c) => sum + c.paid, 0) >= dailyWage || employer.bronze < 1) continue;
     const wallet = household(e, id);
     transfer(employer, wallet, 1);
     wallet.earned++;
@@ -302,5 +325,5 @@ export function residentPayrollStatus(s: InnState) {
   const short = s.economy?.payroll?.employers
     .filter((b) => !b.funded)
     .map((b) => b.role.replaceAll('_', ' '));
-  return short?.length ? 'Underfunded shifts (need ' + wage + ' bronze each) · ' + short.join(', ') : '';
+  return short?.length ? 'Underfunded shifts (need ' + trancheWage + ' bronze each) · ' + short.join(', ') : '';
 }

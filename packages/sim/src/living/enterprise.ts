@@ -18,13 +18,13 @@ import { siteError } from '../automation/model.js';
 import type { ContainerSnapshot } from '../item-containers.js';
 import { AUTHORITY_TICKS_PER_DAY, clockMinutesAtDayProgress, dayProgressAtClockTime } from '../time.js';
 import { chooseOpportunity } from './intentions.js';
-import { hourTicks, type Wellbeing } from './needs.js';
+import { calendarHourTicks, type Wellbeing } from './needs.js';
 
 export const ENTERPRISE_LIMITS = {
   /** One real day of unattended new work at 20 Hz authority ticks. */
   maxMandateTicks: 20 * 60 * 60 * 24,
   defaultMandateTicks: 20 * 60 * 60 * 24,
-  defaultSpendCapBronze: 250,
+  defaultSpendCapBronze: 750,
   maxSpendCapBronze: 1_000_000,
   maxActiveWorkers: 2,
   maxContracts: 8,
@@ -33,14 +33,14 @@ export const ENTERPRISE_LIMITS = {
   maxRequests: 32,
   maxSettledTombstones: 64,
   maxCommandBytes: 1024,
-  minShiftTicks: hourTicks, // 1 game hour (750 ticks)
-  maxShiftTicks: hourTicks * 6, // 6 game hours (4500 ticks)
+  minShiftTicks: calendarHourTicks, // 1 game hour (2300 ticks)
+  maxShiftTicks: calendarHourTicks * 6, // 6 game hours (13800 ticks)
   defaultWorkCadenceTicks: 20, // 1 second at 20 Hz
-  defaultTargetWorkUnits: 8,
+  defaultTargetWorkUnits: 24,
   minTargetWorkUnits: 1,
-  maxTargetWorkUnits: 64,
-  sleepStartTick: Math.round(dayProgressAtClockTime(22) * AUTHORITY_TICKS_PER_DAY), // 12000 (22:00)
-  sleepEndTick: AUTHORITY_TICKS_PER_DAY, // 18000 (06:00)
+  maxTargetWorkUnits: 192,
+  sleepStartTick: Math.round(dayProgressAtClockTime(22) * AUTHORITY_TICKS_PER_DAY),
+  sleepEndTick: AUTHORITY_TICKS_PER_DAY,
   minMoodToAccept: 35,
 } as const;
 
@@ -459,9 +459,9 @@ export function hasSleepWindowConflict(
 /** Deterministic resident wage floor adjusted for shift length and fatigue. */
 export function residentMinimumWage(candidate: EnterpriseCandidate, shiftStartTick: number, shiftEndTick: number): number {
   const duration = Math.max(ENTERPRISE_LIMITS.minShiftTicks, shiftEndTick - shiftStartTick);
-  const hours = Math.max(1, Math.ceil(duration / hourTicks));
-  const lengthSurcharge = Math.max(0, hours - 2) * 2;
-  const fatigueSurcharge = candidate.wellbeing.levels.energy < 450 ? 4 : 0;
+  const hours = Math.max(1, Math.ceil(duration / calendarHourTicks));
+  const lengthSurcharge = Math.max(0, hours - 2) * 6;
+  const fatigueSurcharge = candidate.wellbeing.levels.energy < 450 ? 12 : 0;
   return candidate.wageFloorBronze + lengthSurcharge + fatigueSurcharge;
 }
 

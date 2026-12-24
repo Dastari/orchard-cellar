@@ -232,8 +232,9 @@ export function residentStreetRows(
   };
 }
 
+const BREAK_TICKS = Math.round(day / 48);
 const tendsFire = (p: Plan) => p.stationRole === 'marlow' && p.start === 0;
-const onBreak = (p: Plan, time: number) => time >= p.pause && time < (tendsFire(p) ? at(15) : p.pause + 375);
+const onBreak = (p: Plan, time: number) => time >= p.pause && time < (tendsFire(p) ? at(15) : p.pause + BREAK_TICKS);
 const fishing = (p: Plan, activity: string) =>
   p.stationRole === 'fisherman_fin' &&
   ['fish_cast', 'fish_wait', 'fish_reel', 'fish_rest'].includes(activity);
@@ -743,7 +744,7 @@ export function tickResidents(
       stable &&
       elapsed < 20 &&
       old.calendarTick + BigInt(elapsed) === calendar &&
-      ![0, plan.start - 600, plan.start, plan.pause, plan.pause + 375, plan.end, at(22)].includes(time) &&
+      ![0, plan.start - 600, plan.start, plan.pause, plan.pause + BREAK_TICKS, plan.end, at(22)].includes(time) &&
       (authority + plan.id) % 20n !== 0n
     )
       continue;

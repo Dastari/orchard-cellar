@@ -20,7 +20,7 @@ export const harbourHomes = [
   ['resident_farmer', 'farmhouse', [9, 13, 11, 12]],
 ] as const;
 
-export const kitchenHours = [14, 18] as const;
+export const kitchenHours = [7, 21] as const;
 
 export interface WorkHours {
   readonly from: number;
@@ -30,12 +30,15 @@ export interface WorkHours {
   /** The fire this person looks after decides, whatever their own data says. */
   readonly fire: boolean;
 }
-/** When somebody is at their place: as their own data says, or as the village keeps it. */
+/** When somebody is at their place: as their own data says, or as the village keeps it.
+ * Shops and the inn kitchen run 7 to 21 across the longer day (World-D4). */
 export function workHours(registry: ContentRegistry, actor: NpcContentDefinition): WorkHours {
   if (runtimeLandmarkCampfirePlans(registry).some((fire) => fire.automation?.actor === actor.id)) return { from: 6, to: 19, rest: 9, fire: true };
   const own = actor.day?.hours;
   const [from, to]: readonly [number, number] = own ? [own.from, own.to]
-    : actor.id === 'npc:willow_cook' ? kitchenHours : actor.id === 'npc:willow_innkeeper' ? [7, 21] : [8, 18];
+    : actor.id === 'npc:willow_cook' ? kitchenHours
+      : actor.id === 'npc:willow_innkeeper' || actor.shop !== undefined ? [7, 21]
+        : [8, 18];
   return { from, to, rest: own?.rest ?? Math.floor((from + to) / 2), fire: false };
 }
 

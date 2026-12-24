@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
+  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, REAL_QUARTER_TICKS, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
@@ -29,7 +29,7 @@ export const magic_practice = table(
 );
 
 function firstToday(ctx: Context, id: string, tick: bigint, mark = true): boolean {
-  const day = tick / BigInt(AUTHORITY_TICKS_PER_DAY);
+  const day = tick / BigInt(REAL_QUARTER_TICKS);
   const previous = ctx.db.magic_practice.id.find(id);
   if (previous && previous.day >= day) return false;
   if (!mark) return true;
@@ -158,7 +158,7 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
     onceASeason(name, mark) {
       // The row keeps the number of the season in place of the day.
       const season = (tick + s.cropCalendarOffset(ctx)) / BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
-      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, season * BigInt(AUTHORITY_TICKS_PER_DAY), mark);
+      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, season * BigInt(REAL_QUARTER_TICKS), mark);
     },
     practise(targets = ['']) {
       if (untrained || s.rogueRunForIdentity(ctx, cast.owner)) return;

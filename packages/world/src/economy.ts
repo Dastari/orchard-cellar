@@ -1,6 +1,6 @@
 import type { Provisions } from './resident-provisions.js';
 import type { HarvestTimes } from './village-inputs.js';
-import { AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY as day, REAL_QUARTER_TICKS, type ContentRegistry } from '@orchard/sim';
 import { applyDelivery, createDeliveryLedger, type DeliveryLedger } from '@orchard/sim/living/ledger';
 import {
   farmProduction,
@@ -20,7 +20,7 @@ export interface Economy {
   merchant: DeliveryLedger;
   orders: Shortage[];
   lastTick: number;
-  shifts: { farm: number; kitchen: number };
+  shifts: { farm: number; farmJobs?: number; kitchen: number };
   households: {
     id: string;
     bronze: number;
@@ -105,7 +105,7 @@ export function quoteSupplies(s: InnState, tick: number) {
   e.orders = replenishOrders(
     s.fish.town,
     tick,
-    day,
+    REAL_QUARTER_TICKS,
     s.revision,
     e.orders,
     [
@@ -190,6 +190,9 @@ export interface EconomyAttendance {
   carrier?: { household: string; site: 'landing' | 'farm' | 'kitchen' };
 }
 
+/** Three farm jobs in a slow working day keeps output per real hour steady (World-D4). */
+export const FARM_JOBS_PER_DAY = 3;
+
 export function workFarm(
   s: InnState,
   registry: ContentRegistry,
@@ -198,7 +201,8 @@ export function workFarm(
 ) {
   const e = s.economy!;
   const today = Math.floor(tick / day);
-  if (e.shifts.farm === today || farmAccount(s).bronze < 12) return;
+  const doneToday = e.shifts.farm === today ? (e.shifts.farmJobs ?? FARM_JOBS_PER_DAY) : 0;
+  if (doneToday >= FARM_JOBS_PER_DAY || farmAccount(s).bronze < 12) return;
   const production = farmProduction(registry);
   let farm = s.farm;
   const units = (item: string) => bin(farm.ledger, 'item:' + item).units;
@@ -265,6 +269,7 @@ export function workFarm(
   transfer(farmAccount(s), h, 12);
   h.earned += 12;
   e.shifts.farm = today;
+  e.shifts.farmJobs = doneToday + 1;
 }
 
 // Separate attended pickup and receipt. Never appropriate player cargo or
@@ -289,7 +294,7 @@ export function haul(s: InnState, tick: number, carrier: NonNullable<EconomyAtte
       ...key,
       kind: 'claim',
       request: 'hire',
-      expires: tick + day,
+      expires: tick + REAL_QUARTER_TICKS,
     });
     Object.assign(
       ledger,

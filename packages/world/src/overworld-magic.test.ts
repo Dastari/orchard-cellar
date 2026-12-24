@@ -687,7 +687,7 @@ it('grows a crop one stage a day on wet soil only, and fruit trees at the last r
   expect(f.crop.growthTicks).toBeGreaterThanOrEqual(whole / 4n);
   expect(f.crop.growthTicks).toBeLessThan(whole / 4n + 100n);
   expect(f.casts.size).toBe(0);
-  expect(cast).toThrow('It grew by magic today. Come back tomorrow');
+  expect(cast).toThrow('Not yet — it grew by magic recently');
   ranks['magic_rain_quicken'] = 3;
   f.trees.push({ id: 1n, tileX: 5, tileY: 1, depleted: false, growthStage: 1, regrowthProgress: 6, fruitReadyAtTick: 0n },
     { id: 2n, tileX: 6, tileY: 2, depleted: false, growthStage: 3, regrowthProgress: 24, fruitReadyAtTick: 9_000n });
