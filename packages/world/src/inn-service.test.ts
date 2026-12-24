@@ -116,7 +116,7 @@ describe('Willow Lantern six-supper service loop', () => {
 
     // First 5 bookings: NPC guests run through seating, serving, eating, payment, departure, and cleanup.
     const npcIds = ['wren', 'otto', 'pip', 'fern', 'bram'];
-    const npcLabels = ['Wren', 'Otto', 'Pip', 'Fern', 'Bram'];
+    const npcLabels = [registry.npcs.get('npc:willow_resident_orchard')!.displayName, 'Otto', 'Pip', 'Fern', 'Bram'];
     let tick = 9000;
     for (let i = 0; i < 5; i++) {
       const seatId = seats[i]!;
@@ -290,7 +290,7 @@ describe('Willow Lantern six-supper service loop', () => {
     expect(state.service?.delivery).toMatchObject({
       status: 'on_time',
       source: 'npc_only',
-      carrierLabel: 'Wren',
+      carrierLabel: registry.npcs.get('npc:willow_resident_orchard')!.displayName,
       wageBronze: 30,
     });
     expect(
@@ -319,7 +319,7 @@ describe('Willow Lantern six-supper service loop', () => {
     expect(proj.counts.cleared).toBe(6);
     expect(proj.delivery.source).toBe('npc_only');
     expect(proj.menu.headline).toContain('Resident Delivery');
-    expect(proj.dialogue[0]?.line).toContain('Wren');
+    expect(proj.dialogue[0]?.line).toContain(registry.npcs.get('npc:willow_resident_orchard')!.displayName);
     expect(state.cooked).toBe(0);
     expect(state.service!.pantry.openingReady).toBe(0);
   });
@@ -718,12 +718,12 @@ describe('Willow Lantern six-supper service loop', () => {
     expect(decoded?.seats[0]?.guestLabel).toBe('Guest');
 
     // The board names people as the content calls them today.
-    expect(innBoard(state, 'bob', true, registry.definitions)).toContain('Nell’s supper · 30 bronze');
+    expect(innBoard(state, 'bob', true, registry.definitions)).toContain(`${registry.npcs.get('npc:willow_cook')!.displayName}’s supper · 30 bronze`);
     const cook = { ...registry.definitions.get('npc:willow_cook')!, displayName: 'Somebody' } as SupportedContentDefinition;
     const renamed = innBoard(state, 'bob', true, new Map([...registry.definitions, [cook.id, cook]]));
     expect(renamed).toContain('Somebody’s supper · 30 bronze');
     // A meal that was served keeps who served it, as it was written down then.
-    expect(renamed.replaceAll('served by Nell', '')).not.toContain('Nell');
-    expect(decodeInnServiceNotice(renamed, state.revision)?.dialogue.map((line) => line.speakerName).slice(0, 2)).toEqual(['Somebody', 'Mara']);
+    expect(renamed.replaceAll(/served by (?:Nell|Thamsine)/gu, '')).not.toMatch(new RegExp(`Nell|${registry.npcs.get('npc:willow_cook')!.displayName}`, 'u'));
+    expect(decodeInnServiceNotice(renamed, state.revision)?.dialogue.map((line) => line.speakerName).slice(0, 2)).toEqual(['Somebody', registry.npcs.get('npc:willow_innkeeper')!.displayName]);
   });
 });

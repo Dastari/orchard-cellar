@@ -64,7 +64,7 @@
     ],
     "runtimeId": "4294966950",
     "actorAsset": "npc_cf_farmer_buba",
-    "displayName": "Pip",
+    "displayName": "Esther",
     "home": {
       "spaceId": 65510,
       "tileX": 22,
@@ -172,7 +172,7 @@
     ],
     "runtimeId": "4294966951",
     "actorAsset": "npc_cf_desert_trader_03",
-    "displayName": "Sela",
+    "displayName": "Emelie",
     "home": {
       "spaceId": 65511,
       "tileX": 13,

@@ -7,7 +7,7 @@ import before from './fixtures/texts-before-references.json' with { type: 'json'
 
 const town = townRows.map((entry) => parseContentDefinition(entry.kind as SupportedContentKind, entry));
 const content = [...bootstrapContentDefinitions(), ...town];
-/** Fern is a plant as well as a person. */
+/** A fern is a plant, whoever is called Fern. */
 const PLANTS = /\b(?:Potted|Table) Fern\b/u;
 
 describe('names of people in the content', () => {

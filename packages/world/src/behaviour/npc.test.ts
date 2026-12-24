@@ -29,7 +29,7 @@ describe('authored NPC authority plans', () => {
         profile: { npcId: 3n, dialogueId: 'farmer_bob', shopId: 'farmer_supplies' } },
       { id: 7n, kind: 'fisherman_fin', name: 'Fisherman Fin', x: 104832, y: 81280, activity: 'fish_rest',
         profile: { npcId: 7n, dialogueId: 'fisherman_fin', shopId: '' } },
-      { id: 4294966920n, kind: 'delve_quartermaster', name: 'Orrin', x: 1408, y: 2944, activity: 'idle',
+      { id: 4294966920n, kind: 'delve_quartermaster', name: 'Abrahame', x: 1408, y: 2944, activity: 'idle',
         profile: { npcId: 4294966920n, dialogueId: 'delve_quartermaster', shopId: 'delve_supplies' } },
     ]);
   });

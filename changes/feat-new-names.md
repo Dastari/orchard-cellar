@@ -1,0 +1,1 @@
+- Fifteen people of the harbour, the Delve and the second town have new names, drawn by chance from real old lists. Winefred keeps the inn, Thamsine cooks, Ralfe meets you at the ferry. Nobody is called Pip twice any more. Marlow, Farmer Bob, Fisherman Fin and Nados Mum keep their names.

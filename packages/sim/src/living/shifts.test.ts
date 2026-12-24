@@ -103,7 +103,7 @@ describe('offline staffed shifts', () => {
     });
     const run = rehearseShifts(plan, [], 9010);
     const names = new Map([...registry.npcs.values()].map(actor => [actor.runtimeId, actor.displayName]));
-    expect(plan.map(s => names.get(whoCanServe(run, s.town, s.id, 6000)!))).toEqual(['Otto', 'Wren', 'Nell']);
+    expect(plan.map(s => names.get(whoCanServe(run, s.town, s.id, 6000)!))).toEqual(['npc:willow_resident_farmer', 'npc:willow_resident_orchard', 'npc:willow_cook'].map(id => registry.npcs.get(id)!.displayName));
     expect(run.transitions.filter(e => e.kind === 'returned')).toHaveLength(3);
   });
 });

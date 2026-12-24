@@ -84,15 +84,15 @@ describe('coming and going', () => {
   });
   it('gives a new name to every text that points at them, and saves only the name', () => {
     const session = table(), nell = who('willow_cook'), saved = () => session.model.snapshot().definitions, before = new Map(saved().map(entry => [entry.id, entry])), mara = () => JSON.stringify(session.talk('dialogue:willow_innkeeper'));
-    expect(mara()).toContain('Nell tends the kitchen'); expect(session.change('name', renamed(nell, session.talk(nell.dialogue), 'Tamsin Reed'))).toBe(true);
+    expect(mara()).toContain(`${nell.displayName} tends the kitchen`); expect(session.change('name', renamed(nell, session.talk(nell.dialogue), 'Tamsin Reed'))).toBe(true);
     expect(mara()).toContain('Tamsin tends the kitchen'); expect(session.talk(nell.dialogue)!.nodes.every(({ speaker }) => speaker === 'Tamsin Reed')).toBe(true);
     expect(saved().filter(entry => JSON.stringify(entry) !== JSON.stringify(before.get(entry.id))).map(({ id }) => id)).toEqual([nell.id]); expect(session.changes.map(({ id }) => id)).toEqual([nell.id]);
-    session.undo(); expect(mara()).toContain('Nell tends the kitchen'); expect(session.changes).toEqual([]);
+    session.undo(); expect(mara()).toContain(`${nell.displayName} tends the kitchen`); expect(session.changes).toEqual([]);
   });
   it('makes a name that is typed into a letter point at the person', () => {
-    const session = table(), talk = session.talk('dialogue:willow_smith')!, first = talk.nodes[0]!; expect(first.speaker).toBe('Bram');
-    session.change('words', [{ ...talk, nodes: talk.nodes.map(node => node === first ? { ...node, body: 'Ask Rowan or Farmer Bob.' } : node) }]);
-    expect(session.talk(talk.id)!.nodes[0]!.body).toBe('Ask Rowan or Farmer Bob.'); expect(session.model.snapshot().definitions.find(({ id }) => id === talk.id)).toMatchObject({ nodes: expect.arrayContaining([expect.objectContaining({ body: 'Ask {first:npc:willow_carpenter} or {name:npc:farmer_bob}.', speaker: '{name:npc:willow_smith}' })]) as unknown });
+    const session = table(), talk = session.talk('dialogue:willow_smith')!, first = talk.nodes[0]!; expect(first.speaker).toBe(who('willow_smith').displayName);
+    session.change('words', [{ ...talk, nodes: talk.nodes.map(node => node === first ? { ...node, body: `Ask ${who('willow_carpenter').displayName} or Farmer Bob.` } : node) }]);
+    expect(session.talk(talk.id)!.nodes[0]!.body).toBe(`Ask ${who('willow_carpenter').displayName} or Farmer Bob.`); expect(session.model.snapshot().definitions.find(({ id }) => id === talk.id)).toMatchObject({ nodes: expect.arrayContaining([expect.objectContaining({ body: 'Ask {first:npc:willow_carpenter} or {name:npc:farmer_bob}.', speaker: '{name:npc:willow_smith}' })]) as unknown });
   });
   it('makes somebody new whom the world takes, with a number nobody has', () => {
     const session = table(), smith = who('willow_smith'), made = newPerson(session, registry, 'Isaura Venn', smith, besides(registry, everybody(session), smith, () => false)); expect(made.person.id).toBe('npc:isaura_venn'); expect(refused(made.person, made.talk)).toEqual([]);

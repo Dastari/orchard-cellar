@@ -6,10 +6,11 @@ import { innFixture } from './towns.js';
 
 const registry = bootstrapContentRegistry();
 const plan = innFixture(registry);
+const orchardKeeper = registry.npcs.get('npc:willow_resident_orchard')!.displayName, farmer = registry.npcs.get('npc:willow_resident_farmer')!.displayName;
 const run = (scenario: SupperScenario) => rehearseSupper(registry, plan, scenario);
 
 describe('Willow Lantern evening deliveries', () => {
-  it.each([['normal', 'Wren'], ['tired', 'Otto']] as const)('settles a %s shift with %s once', (scenario, porter) => {
+  it.each([['normal', orchardKeeper], ['tired', farmer]] as const)('settles a %s shift with %s once', (scenario, porter) => {
     const result = run(scenario);
     const id = result.bids.find(p => p.name === porter)!.id;
     expect(result).toMatchObject({ selected: porter, landing: 0, remaining: 0, served: 6, cooked: 3,
@@ -20,7 +21,7 @@ describe('Willow Lantern evening deliveries', () => {
   });
 
   it('lets the tired preferred porter choose sleep while a substitute takes the job', () => {
-    expect(run('tired').bids[0]).toMatchObject({ name: 'Wren', preferred: 'bed', reason: 'urgent',
+    expect(run('tired').bids[0]).toMatchObject({ name: orchardKeeper, preferred: 'bed', reason: 'urgent',
       rejected: [{ id: 'supper-fish', reason: 'urgent relief required' }] });
   });
 
@@ -33,7 +34,7 @@ describe('Willow Lantern evening deliveries', () => {
 
   it('returns the whole lot on an urgent interruption without paying a wage', () => {
     const result = run('interrupted');
-    expect(result).toMatchObject({ selected: 'Wren', interruption: 'urgent', landing: 3,
+    expect(result).toMatchObject({ selected: orchardKeeper, interruption: 'urgent', landing: 3,
       receipt: null, cooked: 0, served: 3 });
     expect(result.accounts.map(a => a.bronze)).toEqual([500, 0, 0]);
   });
@@ -91,7 +92,7 @@ describe('map-timed supper dispatch', () => {
 
   it('offers the job only to reachable workers and refuses invalid durations', () => {
     expect(rehearseSupper(registry, plan, 'normal', null).selected).toBeNull();
-    expect(rehearseSupper(registry, plan, 'normal', { ...travel, approach: { [otto]: 710 } }).selected).toBe('Otto');
+    expect(rehearseSupper(registry, plan, 'normal', { ...travel, approach: { [otto]: 710 } }).selected).toBe(farmer);
     expect(rehearseSupper(registry, plan, 'normal', { ...travel, toKitchen: 3000 }).selected).toBeNull();
     expect(() => rehearseSupper(registry, plan, 'normal', { ...travel, toDesk: -1 })).toThrow('travel time');
   });

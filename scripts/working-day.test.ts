@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import { planHarbour } from "./harbour-supper.js";
 import { workingDay } from "./working-day.js";
+import { bootstrapContentRegistry } from "@orchard/sim";
+
+const named = (id: string) => bootstrapContentRegistry().npcs.get(id)!.displayName;
 
 // Keep collision-independent replay tests runnable without an external map.
 // The harbour-supper integration test covers the real candidate's hitboxes.
@@ -37,13 +40,13 @@ it("resumes a player at every boundary and settles exactly once", () => {
   expect(final.served).toBe(6);
 });
 
-it("moves staffed shifts and pays the willing substitute when Wren sleeps", () => {
+it("moves staffed shifts and pays the willing substitute when the orchard keeper sleeps", () => {
   expect(day.view(day.initial).staff[0]?.position).not.toEqual(
     day.view(offer).staff[0]?.position,
   );
-  expect(day.bids[0]).toMatchObject({ name: "Wren", preferred: "bed" });
+  expect(day.bids[0]).toMatchObject({ name: named("npc:willow_resident_orchard"), preferred: "bed" });
   let state = day.advance(offer, "delegate");
-  expect(day.view(state).courier?.name).toBe("Otto");
+  expect(day.view(state).courier?.name).toBe(named("npc:willow_resident_farmer"));
   expect(day.view(day.advance(state, "walk")).courier?.position).not.toEqual(
     day.view(state).courier?.position,
   );
