@@ -89,6 +89,14 @@ describe('slopes along a wall', () => {
     expect(new Set([wallSquareKey(terrace), ...changes.map(change => wallSquareKey({ ...terrace, ways: [{ ...way, ...change }] }))]).size).toBe(changes.length + 1);
   });
 
+  it('carry no stones or bushes one would have to walk through', () => {
+    // Where stones lie follows from the place on the map, so look at a few places.
+    const standing = (ways: readonly WallWay[]): number => [0, 160, 320, 480, 640, 800].reduce((sum, x0) => sum + wallSquare({ ...terrace, x0, level: (x, y) => terrace.level(x - x0, y), ways: ways.map(one => ({ ...one, x: one.x + x0 })) })
+      .cells.filter(({ layer, x, y, level }) => layer === 'stand' && level < 3 && x >= 6 && x <= 9 && y >= 7 && y <= 10).length, 0);
+    expect(standing([])).toBeGreaterThan(0);
+    expect(standing([way])).toBe(0);
+  });
+
   it('leave a square alone that lies away from them', () => {
     expect(wallSquareKey({ ...terrace, ways: [{ ...way, x: 60 }] })).toBe(wallSquareKey(terrace));
   });
