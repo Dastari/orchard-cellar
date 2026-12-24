@@ -323,7 +323,6 @@ export class MapScreen {
   #stepPlace(by: number): void { const { session } = this, all = this.#shownPlaces(); if (all.length === 0) return; session.chosenPlace = (session.chosenPlace + by + all.length) % all.length; this.goTo(all[session.chosenPlace]!.at, Math.max(2, this.view.zoom)); this.app.refresh(); }
   stepName({ name }: PaintChange): string { return `${name[0]!.toUpperCase()}${name.slice(1)}`; }
   /** The nearest place with a name: numbers of tiles mean nothing to anybody. */
-  near(at: MapPoint): string { const [place] = PLACES.map(entry => ({ name: entry.name, far: Math.hypot(entry.at.tileX - at.tileX, entry.at.tileY - at.tileY) })).sort((a, b) => a.far - b.far); return place && place.far < 90 ? `, ${place.name}` : ''; }
   stepPicture(step: PaintChange): UiStudioPictureSource { const { app } = this; if (step.regions) return { glyph: 'regions' }; if (step.set) return () => app.pictures.terrain(paintSet(step.set!).sample); if (step.prefab) return () => { const prefab = this.session.document.prefabs.find(({ id }) => id === step.prefab); return prefab ? app.pictures.prefab(prefab) : undefined; }; return step.name === 'steps' ? () => app.pictures.terrain(STEPS_SAMPLE) : { icon: 'wrench' }; }
 
   // ---------- what floats over the map ----------

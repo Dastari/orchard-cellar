@@ -81,3 +81,12 @@ it('has the slider and Auto inside the smallest window a size may leave, and say
   const { root, find } = sized({ interfaceSize: interfaceSizeModel({ width: 390, height: 763, dpr: 3, touch: true }, null) });
   expect(find('settings.interface-size')).toBeUndefined(); expect(root.entries().some(entry => entry.element.label === 'Auto')).toBe(true); root.dispose();
 });
+
+it('offers the trial of the new ship steering, off until the player turns it on',()=>{
+  const onShipSteering=vi.fn(),audioVolumes={master:.8,music:.7,sfx:.35},settings=uiSettings({model:{audioVolumes},onVolume:vi.fn(),onMute:vi.fn(),onBackground:vi.fn(),onNameplates:vi.fn(),onLighting:vi.fn(),onBack:vi.fn(),onShipSteering,layout:{zLayer:'modal'}});
+  const root=new UiRoot({scale:1});root.resize(640,480);root.mount(settings);root.arrange();
+  const line=root.entries().find(e=>e.element.id==='settings.ship-steering')!.element;
+  expect(line.props['value']).toBe(false);
+  root.focus.set(line,'keyboard');root.key({key:'Enter'});expect(onShipSteering).toHaveBeenCalledWith(true);
+  settings.updateSettings({audioVolumes,shipSteering:true});expect(line.props['value']).toBe(true);
+});
