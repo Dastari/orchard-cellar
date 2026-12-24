@@ -8449,7 +8449,8 @@ window.addEventListener('keydown', (event) => {
       }
       const tile = targetFarmTile();
       if (tile === null) {
-        setToast('No farm tile targeted', 'failure', 90);
+        // With a tile under the pointer, a farm refuses only those it does not belong to.
+        setToast(targetInteractionTile() !== null && latestSnapshot.homesteads.get(activeSpaceDefinition.spaceId) !== undefined ? 'Only the owner farms this land' : 'No farm tile targeted', 'failure', 90);
       } else {
         const restoring = farmToolAction.restoreActionId !== null && cropAtTarget === null
           && latestSnapshot.soil.get(farmSoilKey(
