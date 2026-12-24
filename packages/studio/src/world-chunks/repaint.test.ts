@@ -28,7 +28,11 @@ describe('private map publication', () => {
     for (let y = 5; y < 11; y++) elevations.fill(1, y * width + 13, y * width + 18);
     const authoredFarmland = new Uint8Array(cells); authoredFarmland[width * 7 + 15] = 1;
     const raised = { ...terrain, elevations, authoredFarmland };
-    const next = repaint(raised, first.pictures);
+    expect(repaint(terrain, [], terrain).images).toHaveLength(0);
+    const partial = repaint(raised, [], terrain);
+    expect(partial.pictures.filter(p => p.painter === 'ground').map(p => p.squareX)).toEqual([0, 1]);
+    expect(partial.pictures.some(p => p.painter === 'wall')).toBe(true);
+    const next = repaint(raised, first.pictures, terrain);
     expect(next.pictures.some(p => p.painter === 'wall')).toBe(true);
     expect(next.pictures.slice(0, 2).every(p => !first.pictures.includes(p))).toBe(true);
     expect(next.pictures[2]).toBe(first.pictures[2]);
@@ -37,7 +41,7 @@ describe('private map publication', () => {
     expect(next.pictures.every(p => p.images.every(i => hashes.has(i.hash)))).toBe(true);
     expect(fitMapPictures(raised, next.pictures).stale).toEqual([]);
     expect(repaint(raised, next.pictures).images).toHaveLength(0);
-  }, 30000);
+  }, 90000);
 
   it('stages pictures before chunks and never commits a failed painting or upload', async () => {
     const calls: string[] = [], bytes = new Uint8Array([1]);
