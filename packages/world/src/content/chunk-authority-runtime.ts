@@ -1,6 +1,6 @@
 import {
-  CombatRegionPolicy, resolvedMapBiomeAt, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION,
-  type CollisionMap, type CollisionObstacle, type CombatRegion, type ContentRegistry, type GeneratedSurvivalResource, type MapBiomeId,
+  CombatRegionPolicy, resolvedMapBiomeAt, worldChunkMapRegions, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION,
+  type CollisionMap, type CollisionObstacle, type CombatRegion, type ContentRegistry, type GeneratedSurvivalResource, type MapBiomeId, type MapRegion,
   type MapDocumentV3,
 } from '@orchard/sim';
 import { validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
@@ -60,6 +60,8 @@ export interface LiveIslandStaticView {
   readonly resourcePlacements: NonNullable<MapDocumentV3['resourcePlacements']>;
   readonly combatRegions: readonly CombatRegion[];
   readonly generatedSuppressions: readonly string[];
+  /** Names of the land, for `mapRegionAt`; empty on a map without any. */
+  readonly regions: readonly MapRegion[];
   /** Undefined outside the map or in a missing chunk. */
   biomeAt(tileX: number, tileY: number): MapBiomeId | undefined;
 }
@@ -317,6 +319,7 @@ export function assembleChunkLiveIslandRuntime(
     resourcePlacements: builder.records<NonNullable<MapDocumentV3['resourcePlacements']>[number]>('resourcePlacements'),
     combatRegions: meta.combatRegions,
     generatedSuppressions: meta.generatedSuppressions,
+    regions: worldChunkMapRegions(manifest),
     biomeAt(tileX, tileY) {
       if (!Number.isInteger(tileX) || !Number.isInteger(tileY) || tileX < 0 || tileY < 0 || tileX >= width || tileY >= height) return undefined;
       const value = biomes[tileY * width + tileX]!;
@@ -384,6 +387,7 @@ export function documentStaticView(document: MapDocumentV3): LiveIslandStaticVie
     resourcePlacements: document.resourcePlacements ?? [],
     combatRegions: document.combatRegions ?? [],
     generatedSuppressions: document.generatedSuppressions,
+    regions: document.regions ?? [],
     biomeAt: (tileX, tileY) => tileX < 0 || tileY < 0 || tileX >= document.width || tileY >= document.height
       ? undefined : resolvedMapBiomeAt(document, tileX, tileY),
   };
@@ -508,6 +512,7 @@ export function compareLiveIslandRuntime(a: ComparableLiveIslandRuntime, b: Comp
   scalar('staticView.id', va.id, vb.id);
   list('combatRegions', va.combatRegions, vb.combatRegions);
   list('staticView.generatedSuppressions', va.generatedSuppressions, vb.generatedSuppressions);
+  list('staticView.regions', va.regions, vb.regions);
   list('staticView.objects', va.objects, vb.objects);
   list('staticView.landmarks', va.landmarks, vb.landmarks);
   list('staticView.prefabs', va.prefabs, vb.prefabs);

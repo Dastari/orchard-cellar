@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { bootstrapContentRegistry, MAIN_HAND_SELECTED_SLOT } from '@orchard/sim';
 import { GameHud, gameHudArrangement, gameHudCharacterTop, type GameHudModel, type GameHudSurface } from './hud.js';
+import { uiArrivalStrength } from '../kit/components/hud-chrome.js';
 import { uiPurseWidth } from '../kit/components/purse.js';
 import { touchControlLayout } from '../touch-control-layout.js';
 import { TouchControls } from '../touch-controls.js';
@@ -35,6 +36,14 @@ function fixture(width = 320, height = 180) {
   return { host, callbacks, painters, node, point, click };
 }
 describe('production shared HUD compositions', () => {
+  it('shows the name of the land one walks into for a few seconds, clear of the flag and the map, and never takes a click', () => {
+    for (const [width, height] of [[320, 180], [480, 270], [640, 360]] as const) {
+      const f = fixture(width, height), at = performance.now(); f.host.update({ ...model(), arrival: { title: 'The Home Meadows', above: 'An island', at } });
+      const name = f.node('zoneMinimap', 'hud.arrival'), flag = f.node('zoneMinimap', 'hud.zone'); expect(name.rect.y, `${height}`).toBeGreaterThanOrEqual(flag.rect.y + flag.rect.height);
+      expect(f.host.roots.zoneMinimap.pointer({ type: 'down', point: { x: width / 2, y: name.rect.y + 10 }, pointerId: 1, button: 0 })).toBe(false);
+    }
+    expect([0, 700, 3000, 4800].map(uiArrivalStrength)).toEqual([0, 1, 1, 0]);
+  });
   it('routes one selection command and displays only the supplied optimistic/authoritative selection, including rejection', () => {
     const f = fixture(), root = f.host.roots.hotbarVitals;
     f.click('hotbarVitals', 'game.hud.hotbar.slot.2'); expect(f.callbacks.selectHotbar).toHaveBeenCalledExactlyOnceWith(2);
