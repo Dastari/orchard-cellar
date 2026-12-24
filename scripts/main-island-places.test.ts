@@ -12,7 +12,7 @@ const folder = new URL('./main-island/places/', import.meta.url), PLACES = readd
 /** Grass with the camps of today on it, and one wild tree that an earlier map has already moved. */
 function today(): MapDocumentV3 {
   const empty = migrateMapDocumentV2(createEmptyMapDocument({ id: 'live-island', title: 'Places', width: 620, height: 620 }));
-  const cells: MapDocumentV3['cells'] = { ...empty.cells };
+  const cells: Record<string, MapDocumentV3['cells'][string]> = { ...empty.cells };
   // Give Fin's lake freshwater matching the live island shoreline so the pier, quay edges and moored vessels sit over real water.
   const finLake: readonly (readonly [number, number, number])[] = [
     [306, 412, 425], [307, 411, 425], [308, 409, 426], [309, 409, 426], [310, 408, 426], [311, 407, 426],
