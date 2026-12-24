@@ -267,6 +267,8 @@ export * from './terrain-rule-catalogue.js';
 export * from './traversal.js';
 export * from './traversal-medium.js';
 export * from './content/world-rules-definition.js';
+export * from './content/land-rules-definition.js';
+export * from './land-rules.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
 export * from './content/spell-definition.js';
