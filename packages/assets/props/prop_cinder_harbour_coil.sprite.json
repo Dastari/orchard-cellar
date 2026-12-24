@@ -1,0 +1,55 @@
+{
+  "name": "prop_cinder_harbour_coil",
+  "category": "props",
+  "size": [
+    14,
+    10
+  ],
+  "anchor": [
+    7,
+    9
+  ],
+  "frames": {
+    "base": [
+      [
+        "....121121....",
+        "..2111221112..",
+        ".212111111212.",
+        ".211113311112.",
+        "S200003300002S",
+        "S202000000202S",
+        ".S2000220002S.",
+        "..SS020020SS..",
+        "..............",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "cinderwake"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#776654",
+    "1": "#a38f70",
+    "2": "#241c20",
+    "3": "#17162a",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_cinder_harbour_coil.hd2.png",
+  "sourcePath": "packages/assets/detail/cinder/prop_cinder_harbour_coil.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

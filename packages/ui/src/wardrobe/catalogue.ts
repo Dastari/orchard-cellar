@@ -19,12 +19,16 @@ export interface WornPiece {
   readonly overFeet?: boolean;
   /** The feet stay bare, so the trousers end at the ankle. */
   readonly bareToes?: boolean;
+  /** Belongs to one of the people of the village. No item shows it, and it has drawings only for what those people do. */
+  readonly people?: boolean;
 }
 export interface HeldDesign { readonly sheet: string; readonly way?: string; /** Key of `carries`. */ readonly carry: string }
 /** How things of one kind are carried: the arms while they are used, and where they are the rest of the time. */
 export interface CarryClass { readonly ready: 'one' | 'two' | 'bow' | 'light'; readonly rest: 'back' | 'belt' | 'hand' }
 /** Things without a design of their own show their picture: `small` in the closed hand, `big` in both arms. */
 export type ThingSize = 'small' | 'big';
+/** What somebody has in their hands while they work, eat or wash: a hammer, an apple, a cloth. */
+export interface TaskThing { readonly sheet: string }
 export interface QuiverDesign { readonly sheet: string; readonly way?: string; readonly front: string }
 interface SheetRecord { readonly layout: number; readonly map: number; readonly cells: number; readonly size: number }
 interface CatalogueFile {
@@ -36,6 +40,7 @@ interface CatalogueFile {
   readonly hands: Readonly<Record<string, readonly (readonly [number, number])[]>>;
   /** Items that are carried as their picture. The atlas build adds them, and the sheets `thing_small` and `thing_big`, whose groups are the item kinds. */
   readonly things?: Readonly<Record<string, ThingSize>>;
+  readonly tasks?: Readonly<Record<string, TaskThing>>;
   readonly quivers: Readonly<Record<string, QuiverDesign>>;
   readonly hair: readonly string[];
   readonly beards: readonly string[];
@@ -78,6 +83,7 @@ export interface Wardrobe {
   readonly hands: Readonly<Record<string, readonly (readonly [number, number])[]>>;
   /** Empty while the pictures are not built, for example in tests. */
   readonly things: Readonly<Record<string, ThingSize>>;
+  readonly tasks: Readonly<Record<string, TaskThing>>;
   readonly quivers: Readonly<Record<string, QuiverDesign>>;
   readonly hair: readonly string[];
   readonly beards: readonly string[];
@@ -108,16 +114,16 @@ export function parseWardrobe(value: unknown): Wardrobe {
     if (!pictures || pictures.length !== 2 || !pictures.every(picture => FILE.test(picture))) throw new Error(`Wardrobe sheet without pictures: ${name}`);
     sheets.set(name, { name, size: record.size, cells: record.cells, groups: layout.groups, map });
   }
-  const { pieces, held, carries, hands, things = {}, quivers, hair, beards, starters } = catalogue;
+  const { pieces, held, carries, hands, things = {}, tasks = {}, quivers, hair, beards, starters } = catalogue;
   const named = [...Object.values(pieces), ...Object.values(quivers)].flatMap(piece => piece.front === undefined ? [piece.sheet] : [piece.sheet, piece.front])
-    .concat(Object.values(held).map(design => design.sheet), ['base', 'hands', 'strap', 'strap_bow'], Object.keys(things).length === 0 ? [] : ['thing_small', 'thing_big'],
+    .concat(Object.values(held).map(design => design.sheet), ['base', 'hands', 'strap', 'strap_bow'], Object.keys(tasks).length === 0 ? [] : ['base_task', 'hands_task', ...Object.values(tasks).map(({ sheet }) => sheet)], Object.keys(things).length === 0 ? [] : ['thing_small', 'thing_big'],
       hair.flatMap(style => ['', '_under', '_fringe'].map(cut => `hair_${style}${cut}`)), beards.flatMap(beard => ['', '_fringe'].map(cut => `beard_${beard}${cut}`)),
       Object.entries(starters).flatMap(([slot, names]) => names.map(name => `start_${slot}_${name}`)), starters.pants.map(name => `start_pants_${name}_ankle`));
   const absent = named.find(name => !sheets.has(name));
   if (absent !== undefined) throw new Error(`Wardrobe design without a sheet: ${absent}`);
   const stray = Object.keys(held).find(design => carries[held[design]!.carry] === undefined);
   if (stray !== undefined) throw new Error(`Held design without a way to carry it: ${stray}`);
-  return { pieces, held, carries, hands, things, quivers, hair, beards, starters, colours, sheets, files };
+  return { pieces, held, carries, hands, things, tasks, quivers, hair, beards, starters, colours, sheets, files };
 }
 
 /** The cell a frame shows, or undefined when the sheet has no such pose. Frame numbers wrap. */
