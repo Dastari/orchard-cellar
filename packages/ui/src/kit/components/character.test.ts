@@ -5,12 +5,19 @@ import {uiCharacter} from './character.js';
 import type {CharacterScreenModel} from '../../character-screen.js';
 const model:CharacterScreenModel={appearanceCatalog:runtimePlayerAppearanceCatalog(bootstrapContentRegistry())!,playerId:'mara',displayName:'Mara',appearance:{hairKind:'mop',shirtKind:'farmer_green',pantsKind:'farmer_white_brown',shoesKind:'brown',hairColour:'brown',skin:'light',eyes:'natural',beard:'none'},baseAttributes:{str:10,dex:10,con:10,int:10,wis:10,cha:10},resolvedAttributes:{str:12,dex:10,con:10,int:10,wis:10,cha:10},health:8000,maxHealth:10000,mana:5000,maxMana:10000,vigour:9000,maxVigour:10000,tracks:[],effects:['Rested'],equipment:[{slot:2,itemKind:'watch',quantity:1}]};
 it('keeps appearance preview across authority updates, displays all equipment and exposes navigation',()=>{
- const root=new UiRoot({scale:1});root.resize(640,600);const change=vi.fn(),navigate=vi.fn();const frame=uiCharacter({model,onAppearance:change,onNavigate:navigate});root.mount(frame);root.arrange();
+ const root=new UiRoot({scale:1});root.resize(640,600);const change=vi.fn(),navigate=vi.fn(),openSkills=vi.fn();const frame=uiCharacter({model,onAppearance:change,onNavigate:navigate,onOpenSkills:openSkills});root.mount(frame);root.arrange();
  const nodes=()=>root.entries().map(e=>e.element);
+ expect(nodes().filter(n=>n.kind==='tab').map(n=>n.id)).toEqual(['book.tab.character','book.tab.quests','book.tab.statistics']);
+ expect(nodes().some(n=>n.id==='book.tab.skills')).toBe(false);
  expect(nodes().filter(n=>n.kind==='slot')).toHaveLength(EQUIPMENT_SLOTS.length);expect(nodes().some(n=>n.label==='Strength 10 base, +2 from equipment')).toBe(true);
  const next=nodes().find(n=>n.label==='Next Hair')!;expect(next).toBeDefined();root.focus.set(next,'keyboard');root.key({key:'Enter'});expect(change).toHaveBeenCalledWith({...model.appearance,hairKind:'quiff'});
  frame.updateCharacter({...model,health:9000});root.arrange();expect(nodes().some(n=>n.label==='Quiff')).toBe(true);expect(root.focus.current).toBe(next);
  expect(['Hair','Hair colour','Skin','Eyes','Beard','Chest','Legs','Boots'].every(name=>nodes().some(n=>n.label===`Next ${name}`))).toBe(true);
+ const skills=nodes().find(n=>n.id==='character.skills')!;expect(skills.kind).toBe('button');expect(skills.parent?.id).toBe('character.professions.header');
+ expect(nodes().some(n=>n.id==='character.skills.points')).toBe(false);
+ root.focus.set(skills,'keyboard');root.key({key:'Enter'});expect(openSkills).toHaveBeenCalledOnce();
+ frame.updateCharacter({...model,tracks:[{track:'farming',experience:1200n,spentPoints:2,bonusPoints:0},{track:'combat',experience:200n,spentPoints:0,bonusPoints:0}]});root.arrange();
+ const mark=nodes().find(n=>n.id==='character.skills.points')!;expect(mark).toBeDefined();expect(mark.props['points']).toBe(3);
  const stats=nodes().find(n=>n.id==='book.tab.statistics')!;root.focus.set(stats,'keyboard');root.key({key:'Enter'});expect(navigate).toHaveBeenCalledWith('statistics');root.dispose();
 });
 

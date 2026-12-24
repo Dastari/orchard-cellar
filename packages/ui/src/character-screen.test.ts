@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { EQUIPMENT_SLOTS, bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
-import { CharacterScreen, cycleAppearanceValue, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
+import { CharacterScreen, characterUnspentSkillPoints, cycleAppearanceValue, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { scrollUiElement } from './kit/layout/scroll.js';
@@ -23,13 +23,13 @@ function model(): CharacterScreenModel {
     equipment: EQUIPMENT_SLOTS.map(slot => ({ slot: slot.index, itemKind: 'wood', quantity: 3, durability: 17, lit: false })) };
 }
 function fixture(setAppearance = vi.fn<(_: CharacterScreenModel['appearance']) => void | Promise<void>>(), width = 640, height = 400) {
-  const drawDoll = vi.fn(), drawItem = vi.fn(), navigate = vi.fn(), close = vi.fn();
-  const screen = new CharacterScreen(art, { setAppearance }, drawDoll, drawItem, { onNavigate: navigate, onClose: close }); screens.push(screen);
+  const drawDoll = vi.fn(), drawItem = vi.fn(), navigate = vi.fn(), openSkills = vi.fn(), close = vi.fn();
+  const screen = new CharacterScreen(art, { setAppearance }, drawDoll, drawItem, { onNavigate: navigate, onOpenSkills: openSkills, onClose: close }); screens.push(screen);
   screen.update(model()); screen.setBounds(progressionWindowRect(width, height), width, height); screen.focus();
   const node = (id: string) => { screen.root.arrange(); return screen.root.entries().find(entry => entry.element.id === id)!.element; };
   const press = (id: string) => { screen.root.focus.set(node(id)); screen.root.key({ key: 'Enter' }); };
   const point = (id: string) => { const element = node(id); screen.root.focus.set(element); screen.root.arrange(); return { x: element.clip.x + element.clip.width / 2, y: element.clip.y + element.clip.height / 2 }; };
-  return { screen, node, press, point, drawDoll, drawItem, navigate, close, setAppearance };
+  return { screen, node, press, point, drawDoll, drawItem, navigate, openSkills, close, setAppearance };
 }
 const nextHair = 'character.appearance.hairKind.next';
 describe('production retained character adapter', () => {
@@ -201,6 +201,10 @@ describe('production retained character adapter', () => {
   it('delegates navigation/close and preserves compact scrolling and long labels', () => {
     const f = fixture(undefined, 320, 180); f.screen.update({ ...model(), displayName: 'A very long character name '.repeat(3), effects: ['A long effect '.repeat(10)] }); f.screen.root.arrange();
     expect(f.node('character.content').scroll.maxY).toBeGreaterThan(0);
+    expect(f.screen.root.entries().some(entry => entry.element.id === 'book.tab.skills')).toBe(false);
+    expect(f.screen.root.entries().filter(entry => entry.element.kind === 'tab').map(entry => entry.element.id)).toEqual(['book.tab.character', 'book.tab.quests', 'book.tab.statistics']);
+    f.press('character.skills'); expect(f.openSkills).toHaveBeenCalledOnce();
+    expect(characterUnspentSkillPoints({ tracks: [{ track: 'farming', experience: 1200n, spentPoints: 2, bonusPoints: 1 }] })).toBe(3);
     const stats = f.screen.root.entries().find(entry => entry.element.id === 'book.tab.statistics')!.element;
     f.screen.root.focus.set(stats); f.screen.root.key({ key: 'Enter' }); expect(f.navigate).toHaveBeenCalledExactlyOnceWith('statistics');
     f.screen.root.key({ key: 'Escape' }); expect(f.close).toHaveBeenCalledOnce();
