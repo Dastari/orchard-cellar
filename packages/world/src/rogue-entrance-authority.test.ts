@@ -29,7 +29,7 @@ describe('authored run entrance admission', () => {
     expect(doors).not.toContain('runEntrances');
     expect(abandon).not.toContain('runEntrances');
     const resolver = source.slice(source.indexOf('function activeSpaceDefinition('), source.indexOf('function activeItemContainerContent('));
-    expect(resolver).toContain('runtimeSpaceDefinition(contentRegistry(ctx), spaceId, instanceRow)');
+    expect(resolver).toContain('runtimeSpaceDefinition(registryAt(ctx, contentRegistry(ctx), spaceId), spaceId, instanceRow)');
     expect(resolver).not.toMatch(/\b(?:bootstrapContentRegistry|spaceDefinitionFor)\s*\(/u);
   });
 });
