@@ -41,7 +41,7 @@ export const landOfCell = ({ biome, parts }: Pick<Cell, 'biome' | 'parts'>): str
 export const landIsWritten = (parts: readonly CellPart[] | undefined): boolean => family(parts, 'land') !== undefined;
 
 /** Today's paving that has a like kind in every land. Quays, piers and mown grass were laid for one place and stay. */
-const PATH_OF_PAVING: Readonly<Record<string, string>> = { village_setts: 'cobble', village_brick: 'brick', village_yard: 'dirt', village_trail: 'track', village_crag: 'track' };
+const PATH_OF_PAVING: Readonly<Record<string, string>> = { village_setts: 'cobble', village_brick: 'brick', village_yard: 'dirt', village_soot: 'dirt', village_trail: 'track', village_crag: 'track' };
 /** A trodden trail takes its colours from the ground below it. */
 const COLOURLESS = 'path:trodden';
 const isPath = (slot: string): boolean => slot.startsWith('path:') && slot !== COLOURLESS;

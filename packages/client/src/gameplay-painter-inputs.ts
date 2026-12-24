@@ -59,6 +59,8 @@ export interface GameplayPainterInputs {
   /** Gather light sources into pointLights. Every lighting mode uses them; Basic draws hard-edged pools (BUG-061). */
   readonly collectLights: boolean;
   readonly objectPresentations: LiveObjectPresentationCache;
+  /** How a sailing ship is drawn; the facing and the movement count for one that is moved the old way. */
+  readonly shipPose: (boat: import('./ship-view.js').Boat, facing: Direction, moving: boolean) => import('@orchard/engine/ship-art').ShipPose;
   /** The small picture of a farm in the place of its marker's tent, when there is one. */
   readonly farmMiniature: (spaceId: number) => FarmMiniature | null;
   readonly lightVisible: import("@orchard/engine/camera").VisibleWorldBounds;

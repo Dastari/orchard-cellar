@@ -2,7 +2,8 @@
  * The painters of the ground's picture. They run where the map is made (Studio's worker, the publisher),
  * never in a player's game, which only loads the finished pictures.
  *
- * The painters come from the art workshop and stay as they were written there; this file is their only door.
+ * The painters come from the art workshop and stay as they were written there; this file is their only door. Dense forest has one of its own,
+ * `@orchard/terrain-painter/wood`, so that nobody loads it who does not paint it.
  */
 import { squareKey, VERSION as WALL_VERSION, wallSquare, type WallSquareInput } from './cliffs/square.mjs';
 import { STYLES } from './cliffs/styles.mjs';
@@ -44,11 +45,3 @@ export function paintWallSquare(input: WallSquareInput): PaintedWalls | null {
   if (painted.cells.length === 0) return null;
   return { key, version: WALL_VERSION, ...packSquare(painted.cells, painted.data) };
 }
-
-/** Dense forest: painted like a wall, from finished sheets of trees. */
-export {
-  paintWoodRoof, paintWoodSquare, WOOD_KINDS, WOOD_PAINTER_VERSION, WOOD_REACH, WOOD_WAY, woodSquareKey,
-  type PaintedWood, type WoodEdge, type WoodPiece, type WoodSquareInput,
-} from './wood.js';
-export { readWoodSet, type WoodSheet } from './wood-set.js';
-export type { WoodPicture, WoodSet } from './wood/woodsquare.mjs';
