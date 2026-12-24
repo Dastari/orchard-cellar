@@ -19,6 +19,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], entries: [
     'WASD or arrows: move in eight directions. On touch devices, drag the left thumb pad.',
     'Hold Shift while moving to sprint. Sprinting spends Vigour; pause to recover when you run low.',
+    'T: walk low. Tap to switch it, or hold it for as long as you like. Low, you are half as fast, but quieter and harder to see. Darkness and rain hide you too.',
     '1-0: select the item or use the spell on that hotbar slot; 0 is the tenth slot.',
     '- / + or the world mouse wheel: change world zoom. Shift - / + changes interface scale.',
     'Use Settings to adjust sound, display and touch controls. The menu offers full screen on supported browsers.',

@@ -132,7 +132,10 @@ const CALM: LookOutcome = { mood: 'calm' };
 const SURE: LookOutcome = { mood: 'sure' };
 
 /** One look. It returns the very same doubt when nothing changed, so that the caller writes nothing. */
-export function lookAgain(before: Doubt | null, share: number | null, heard: boolean, tick: bigint): LookOutcome {
+export function lookAgain(last: Doubt | null, share: number | null, heard: boolean, tick: bigint): LookOutcome {
+  // A watcher who looks all the time becomes sure at the first look after the tick is due. Much later means nobody was
+  // near and it did not look at all, or it died and came back: it has forgotten.
+  const before = last !== null && last.seen && tick > last.dueTick + BigInt(2 * LOOK_EVERY_TICKS) ? null : last;
   if (share !== null) {
     const due = tick + BigInt(ticksToBeSure(share));
     if (before === null || !before.seen) return { mood: 'doubt', doubt: { seen: true, dueTick: due } };

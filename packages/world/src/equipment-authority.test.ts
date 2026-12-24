@@ -77,7 +77,7 @@ function fixture(ranks:Record<string,number>={}) {
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','brokenGuardTicks','requireCombatActionReady','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
+    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireCombatActionReady','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',

@@ -99,7 +99,7 @@ class FakeConnection {
   readonly db = new Proxy({}, { get: (_target, key) => this.table(String(key)) });
   readonly reducers = {
     acknowledgeInventoryProtocol: vi.fn(async () => undefined),
-    setInput: vi.fn(async () => undefined),
+    setMovement: vi.fn(async () => undefined),
     heartbeat: vi.fn(async () => undefined),
   };
   readonly disconnect = vi.fn();

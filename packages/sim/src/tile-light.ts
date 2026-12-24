@@ -7,7 +7,7 @@ import { boundMapAppearance } from './content/map-appearance.js';
 import { resolveObjectDefinitionAppearance } from './content/object-archetype.js';
 import type { ObjectContentDefinition } from './content/object-definition.js';
 import type { ContentRegistry } from './content/registry.js';
-import type { StateValue } from './content/stateful-components.js';
+import type { StateValues } from './content/stateful-components.js';
 import type { MapDocumentV3 } from './map-document-v3.js';
 import { mapObjectPrefab } from './map-object-records.js';
 import type { RgbColor } from './spaces.js';
@@ -47,11 +47,11 @@ export function placedLamp(
   const { light } = resolveObjectDefinitionAppearance(definition, { ...parsedState(row.stateJson), lit: row.lit });
   return light === null ? null : lampAt((row.tileX + .5) * TILE_SIZE_FIXED, (row.tileY + 1) * TILE_SIZE_FIXED, light, false);
 }
-function parsedState(json: string): Record<string, StateValue> {
+function parsedState(json: string): StateValues {
   if (json === '' || json === '{}') return {};
   try {
     const state: unknown = JSON.parse(json);
-    return state !== null && typeof state === 'object' && !Array.isArray(state) ? state as Record<string, StateValue> : {};
+    return state !== null && typeof state === 'object' && !Array.isArray(state) ? state as StateValues : {};
   } catch { return {}; }
 }
 

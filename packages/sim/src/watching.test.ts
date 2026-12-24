@@ -105,6 +105,12 @@ describe('a watcher in doubt', () => {
     const lost = doubt(lookAgain(doubt(lookAgain(null, 0, false, 100n)), null, false, 105n));
     expect(lookAgain(lost, 0, false, 110n)).toEqual({ mood: 'doubt', doubt: { seen: true, dueTick: 120n } });
   });
+  it('has forgotten everything after a time without looking', () => {
+    const seen = doubt(lookAgain(null, 0, false, 100n));
+    expect(lookAgain(seen, 0, false, 115n)).toEqual({ mood: 'sure' });
+    expect(lookAgain(seen, 0, false, 5_000n)).toEqual({ mood: 'doubt', doubt: { seen: true, dueTick: 5_010n } });
+    expect(lookAgain(seen, null, false, 5_000n)).toEqual({ mood: 'calm' });
+  });
 });
 
 it('looks four times a second, neighbours in turn', () => {

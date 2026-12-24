@@ -50,6 +50,7 @@ import { stepWildPlants } from './wild-herbs.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
 import { iceCollision, icePath, nearestBank, standsByIce, type IceTile } from '@orchard/sim/spell-ice';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
+import { npc_doubt, player_cover, roomRadiance, watchTick, type WatchedPlace } from './watching.js';
 import {
   Railway,
   allowed as railAllowed,
@@ -83,6 +84,7 @@ import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
+import { lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questWordsOf } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
@@ -1084,6 +1086,10 @@ const player_position = table(
     spaceId: t.u16().default(0),
     /** Additive migration: switchable held lights default to on. */
     equippedLit: t.bool().default(true),
+    /** Additive migration: whether this person walks or stands low. */
+    low: t.bool().default(false),
+    /** How deep the shadow lies on them, in four steps for the picture. The exact cover stays private (`player_cover`). */
+    shroud: t.u8().default(0),
   },
 );
 
@@ -1107,6 +1113,8 @@ const player_input = table(
     /** T10 private acknowledgement cutover. The legacy player_position column
      * remains in schema but is no longer written after migration. */
     lastProcessedSequence: t.u64().default(0n),
+    /** Append-only migration: whether the current movement run is a low walk. */
+    low: t.bool().default(false),
   },
 );
 
@@ -3594,7 +3602,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, spell_state,
+  magic_cast, spell_book, magic_practice, character_spell, spell_state, player_cover, npc_doubt,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence,
   world_projectile,
   projectile_charge,
@@ -14808,6 +14816,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
       jumpFromY: undefined,
       jumpUntilTick: undefined,
       spaceId: TOPSIDE_SPACE_ID,
+      low: false,
+      shroud: 0,
     });
     ctx.db.player_input.insert({
       identity: ctx.sender,
@@ -14823,6 +14833,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
       creditStartedAtMicros: ctx.timestamp.microsSinceUnixEpoch,
       creditedSteps: 0n,
       sprinting: false,
+      low: false,
       lastProcessedSequence: 0n,
     });
   } else {
@@ -14851,6 +14862,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
         jumpFromY: undefined,
         jumpUntilTick: undefined,
         spaceId: TOPSIDE_SPACE_ID,
+        low: false,
+        shroud: 0,
       });
     } else if (enteringSurvivalWorld) {
       ctx.db.player_jump_state.identity.delete(ctx.sender);
@@ -14912,6 +14925,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
         creditStartedAtMicros: ctx.timestamp.microsSinceUnixEpoch,
         creditedSteps: 0n,
         sprinting: false,
+        low: false,
         lastProcessedSequence: connectedPosition?.lastProcessedSequence ?? 0n,
       });
     } else {
@@ -20049,46 +20063,63 @@ function resolveUnwardedPlayerHit(ctx: WorldReducerContext, identity: WorldReduc
   return blocked;
 }
 
+interface MovementIntent { readonly direction: string; readonly sequence: bigint; readonly clientTick: bigint; readonly sprinting: boolean; readonly low: boolean }
+/** One change of what the feet do. The run before it is settled with the pace it really had. */
+function acceptMovementIntent(ctx: WorldReducerContext, { direction, sequence, clientTick, sprinting, low }: MovementIntent): void {
+  if (low && sprinting) throw new SenderError('invalid_gait');
+  parseDirection(direction);
+  const input = ctx.db.player_input.identity.find(ctx.sender);
+  if (input === null) throw new SenderError('player_not_ready');
+  if (sequence <= input.sequence) return;
+  if (sprinting !== input.sprinting || direction !== input.direction) {
+    const clock = ctx.db.world_clock.id.find(0);
+    if (clock !== null) advancePlayerStats(ctx, ctx.sender, clock.authorityTick);
+  }
+  const defense = ctx.db.player_combat_state.identity.find(ctx.sender);
+  const exclusiveDefense = defense?.kind === 'dodge' || defense?.kind === 'block';
+  if (ctx.db.rail_rider?.identity.find(ctx.sender)) return;
+  const wasSeated=ctx.db.player_seat.identity.find(ctx.sender)!==null;
+  const seatReleased=wasSeated&&direction!=='idle'&&standHearthSeat(ctx,ctx.sender);
+  const suppressPreviousRun=exclusiveDefense||wasSeated;
+  const settled = settleMovementRun(
+    suppressPreviousRun ? 'idle' : input.direction,
+    suppressPreviousRun ? false : input.sprinting,
+    input.runStartClientTick,
+    clientTick,
+    suppressPreviousRun ? 'idle' : input.settleDirection,
+    suppressPreviousRun ? 0 : input.settleSteps,
+    !suppressPreviousRun && input.low,
+  );
+  ctx.db.player_input.identity.update({
+    ...input,
+    direction:wasSeated&&!seatReleased?'idle':direction,
+    sprinting:wasSeated&&!seatReleased?false:sprinting,
+    low:wasSeated&&!seatReleased?false:low,
+    sequence,
+    updatedAtMicros: ctx.timestamp.microsSinceUnixEpoch,
+    runStartClientTick: clientTick > input.runStartClientTick ? clientTick : input.runStartClientTick,
+    appliedSteps: 0n,
+    ...(suppressPreviousRun ? {creditStartedAtMicros:ctx.timestamp.microsSinceUnixEpoch,creditedSteps:0n} : {}),
+    settleDirection: settled.pendingDirection,
+    settleSteps: settled.pendingSteps,
+    ...queueMovementAcknowledgement(input.settledSequence, sequence, settled.pendingSteps),
+    ...(wasSeated?{lastProcessedSequence:sequence}:{}),
+  });
+}
+
+/** For clients from before the low walk. */
 export const setInput = spacetimedb.reducer(
   { direction: t.string(), sequence: t.u64(), clientTick: t.u64(), sprinting: t.bool() },
-  (ctx, { direction, sequence, clientTick, sprinting }) => {
+  (ctx, intent) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    parseDirection(direction);
-    const input = ctx.db.player_input.identity.find(ctx.sender);
-    if (input === null) throw new SenderError('player_not_ready');
-    if (sequence <= input.sequence) return;
-    if (sprinting !== input.sprinting || direction !== input.direction) {
-      const clock = ctx.db.world_clock.id.find(0);
-      if (clock !== null) advancePlayerStats(ctx, ctx.sender, clock.authorityTick);
-    }
-    const defense = ctx.db.player_combat_state.identity.find(ctx.sender);
-    const exclusiveDefense = defense?.kind === 'dodge' || defense?.kind === 'block';
-    if (ctx.db.rail_rider?.identity.find(ctx.sender)) return;
-    const wasSeated=ctx.db.player_seat.identity.find(ctx.sender)!==null;
-    const seatReleased=wasSeated&&direction!=='idle'&&standHearthSeat(ctx,ctx.sender);
-    const suppressPreviousRun=exclusiveDefense||wasSeated;
-    const settled = settleMovementRun(
-      suppressPreviousRun ? 'idle' : input.direction,
-      suppressPreviousRun ? false : input.sprinting,
-      input.runStartClientTick,
-      clientTick,
-      suppressPreviousRun ? 'idle' : input.settleDirection,
-      suppressPreviousRun ? 0 : input.settleSteps,
-    );
-    ctx.db.player_input.identity.update({
-      ...input,
-      direction:wasSeated&&!seatReleased?'idle':direction,
-      sprinting:wasSeated&&!seatReleased?false:sprinting,
-      sequence,
-      updatedAtMicros: ctx.timestamp.microsSinceUnixEpoch,
-      runStartClientTick: clientTick > input.runStartClientTick ? clientTick : input.runStartClientTick,
-      appliedSteps: 0n,
-      ...(suppressPreviousRun ? {creditStartedAtMicros:ctx.timestamp.microsSinceUnixEpoch,creditedSteps:0n} : {}),
-      settleDirection: settled.pendingDirection,
-      settleSteps: settled.pendingSteps,
-      ...queueMovementAcknowledgement(input.settledSequence, sequence, settled.pendingSteps),
-      ...(wasSeated?{lastProcessedSequence:sequence}:{}),
-    });
+    acceptMovementIntent(ctx, { ...intent, low: false });
+  },
+);
+export const setMovement = spacetimedb.reducer(
+  { direction: t.string(), sequence: t.u64(), clientTick: t.u64(), sprinting: t.bool(), low: t.bool() },
+  (ctx, intent) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    acceptMovementIntent(ctx, intent);
   },
 );
 
@@ -24009,6 +24040,18 @@ function panicNearbyWildlife(
   }
 }
 
+/** A shy animal is sure of somebody: it flees, and its herd with it. */
+function startleWildlife(ctx: WorldReducerContext, npc: WorldNpcRow, species: string, player: PlayerPositionRow, authorityTick: bigint): void {
+  const definition = runtimeWildlifeDefinition(contentRegistry(ctx), species);
+  if (definition === null) return;
+  const panicUntilTick = authorityTick + BigInt(definition.panic.durationTicks);
+  updateWorldNpc(ctx, {
+    ...npc, moving: true, wanderDirection: 'panic', nextDecisionTick: panicUntilTick, authorityTick,
+    panicUntilTick, panicSource: player.identity, panicSourceX: player.x, panicSourceY: player.y,
+  });
+  panicNearbyWildlife(ctx, npc, species, player.identity, player, authorityTick);
+}
+
 function damageHuntableWildlife(
   ctx: WorldReducerContext,
   npc: WorldNpcRow,
@@ -27058,6 +27101,7 @@ export const stepWorld = spacetimedb.reducer(
       for (const npc of ctx.db.world_npc.iter()) {
         if (npc.id >= BigInt(WILDLIFE_FIRST_NPC_ID)) ctx.db.world_npc.id.delete(npc.id);
       }
+      ctx.db.npc_doubt.clear();
       ctx.db.world_hive.clear();
       const starterHorse = runtimeStarterHorseDefinition(wildlifeRegistry);
       if (starterHorse !== null) ensureAuthoredNpcWildlifeProfile(ctx, starterHorse);
@@ -27496,6 +27540,9 @@ export const stepWorld = spacetimedb.reducer(
       };
       const startedX = row.x;
       const startedY = row.y;
+      // Nobody walks low on a mount, or with both arms round a chest. The client asks the same before it predicts.
+      const mayWalkLow = input !== null && !mounted
+        && (input.low || input.settleDirection.includes('~')) && !handsOccupiedFor(ctx, row.identity);
       if (input !== null && !stale && !jumpActive && defended === null) {
         const available = movementCreditAvailable(
           input.creditStartedAtMicros,
@@ -27567,12 +27614,13 @@ export const stepWorld = spacetimedb.reducer(
             ? Math.min(4_000, sprintAbility.speedPermille + rogueMoveSpeed)
             : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
             : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)));
+          const pacePermille = intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
           player = mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
               sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction))
-            : movementSpeedPermille !== 1_000
+            : pacePermille !== 1_000
                 ? movePlayerAtSpeedPermille(
-                  player, intent.direction, walking, movementSpeedPermille,
+                  player, intent.direction, walking, pacePermille,
                 )
                 : movePlayer(player, intent.direction, walking);
           if (canSprint && (player.position.x !== beforeX || player.position.y !== beforeY)) {
@@ -27660,6 +27708,7 @@ export const stepWorld = spacetimedb.reducer(
         authorityTick,
         actionKind: nextActionKind,
         actionStartedTick: defended?.actionStartedTick ?? (clearAction ? authorityTick : row.actionStartedTick),
+        low: mayWalkLow && input.low && !stale && !jumpActive && defended === null,
       };
       if (moved && (Math.floor(row.x / TILE_SIZE_FIXED) !== Math.floor(nextPosition.x / TILE_SIZE_FIXED)
         || Math.floor(row.y / TILE_SIZE_FIXED) !== Math.floor(nextPosition.y / TILE_SIZE_FIXED))) {
@@ -27675,7 +27724,7 @@ export const stepWorld = spacetimedb.reducer(
       }
       const positionUpdated = updateRowWhenChanged(row, nextPosition, [
         'x', 'y', 'chunkX', 'chunkY', 'facing', 'moving',
-        'actionKind', 'actionStartedTick',
+        'actionKind', 'actionStartedTick', 'low',
       ], updateCounters, 'playerPositionUpdates', (next) => {
         ctx.db.player_position.identity.update(next);
       });
@@ -27993,6 +28042,18 @@ export const stepWorld = spacetimedb.reducer(
     tickStageTiming(telemetryTimingSample, 'npc');
     const outdoorPlayers = onlinePlayers.map(player => ctx.db.player_position.identity.find(player.identity))
       .filter((player): player is PlayerPositionRow => player !== null);
+    const watch = watchTick(ctx, contentRegistry(ctx), authorityTick, outdoorPlayers, (spaceId): WatchedPlace | null => {
+      const collision = collisionBySpace.get(spaceId), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
+      if (collision === undefined || space === undefined) return null;
+      const open = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime?.staticView : undefined;
+      return {
+        collision, map: open ?? null,
+        radiance: space.ambient === 'clock' ? skyRadiance(calendarTick) : roomRadiance(space.ambient),
+        raining: magicServices.rainFallsIn(ctx, spaceId), lampsLit: streetlampState('{}', calendarTick).lit,
+        biomeAt: space.environment === 'outdoor' ? (tileX, tileY) => open?.biomeAt(tileX, tileY) : null,
+      };
+    });
+    watch.settleCovers();
     stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy);
     stepHearthResourceRespawns(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime);
     const occupiedNpcs = [...npcsBySpace.values()].flat();
@@ -28394,6 +28455,23 @@ export const stepWorld = spacetimedb.reducer(
           continue;
         }
         if (!wildlifeActivityNearPlayers(npc.chunkX, npc.chunkY, wildlifePlayerChunks)) continue;
+        const senses = runtimeWildlifeDefinition(wildlifeRegistry, wildlifeProfile.species)?.senses;
+        if (senses !== undefined) {
+          const found = watch.look(npc, senses, runtimeWildlifeSleepingAtTick(wildlifeRegistry, wildlifeProfile.species, calendarTick) === true);
+          if (found.mood === 'sure') {
+            startleWildlife(ctx, npc, wildlifeProfile.species, found.towards, authorityTick);
+            recordTickRowTouch(updateCounters, 'npcUpdates');
+            continue;
+          }
+          if (found.mood === 'doubt') {
+            // It stops with its head up, and turns to whatever it saw or heard. That is the warning a hunter gets.
+            const facing = found.towards === undefined ? npc.facing
+              : npcFacingTowardPoint(npc, found.towards, parseNpcFacing(npc.facing));
+            updateRowWhenChanged(npc, { ...npc, facing, moving: false, wanderDirection: 'alert', nextDecisionTick: authorityTick, authorityTick },
+              ['facing', 'moving', 'wanderDirection'], updateCounters, 'npcUpdates', (next) => updateWorldNpc(ctx, next));
+            continue;
+          }
+        }
         if (npc.id === starterHorseRuntimeId && starterHorseMount !== null) {
           const stepped = stepWanderingNpc({
             id: npc.id,

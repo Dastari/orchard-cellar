@@ -1,0 +1,2 @@
+- You can walk low: tap T to switch it, or hold T for as long as you need it. You go at half your pace and make hardly a sound. Running stands you up, and nobody walks low on a mount or with their arms full.
+- Frogs, mice, swans and vultures notice you now. They look ahead of them and listen all round. First they stop and lift their head; if they still see you a moment later, they flee. In the dark, bent low, in the rain or standing still you get much nearer. A lantern in your hand gives you away.

@@ -517,6 +517,7 @@ export class OverworldConnection {
   private inputReady = false;
   private desiredDirection: NetworkDirection = 'idle';
   private desiredSprinting = false;
+  private desiredLow = false;
   private idleRefreshPending = false;
   private lastIdleSequence = 0n;
   private inputRefreshAge = 0;
@@ -813,7 +814,7 @@ export class OverworldConnection {
   }
 
   private clearHeldInput(): void {
-    this.desiredDirection = 'idle'; this.desiredSprinting = false;
+    this.desiredDirection = 'idle'; this.desiredSprinting = false; this.desiredLow = false;
     this.idleRefreshPending = false; this.inputRefreshAge = 0;
   }
 
@@ -1007,12 +1008,13 @@ export class OverworldConnection {
   setDirection(direction: NetworkDirection): void {
     this.setMovementIntent(direction, false);
   }
-  setMovementIntent(direction: NetworkDirection, sprinting: boolean): void {
+  setMovementIntent(direction: NetworkDirection, sprinting: boolean, low = false): void {
     if (!this.gameplayReady) { this.clearHeldInput(); return; }
-    const nextSprinting = direction !== 'idle' && sprinting;
-    if (direction === this.desiredDirection && nextSprinting === this.desiredSprinting) return;
+    const nextSprinting = direction !== 'idle' && sprinting, nextLow = low && !nextSprinting;
+    if (direction === this.desiredDirection && nextSprinting === this.desiredSprinting && nextLow === this.desiredLow) return;
     this.desiredDirection = direction;
     this.desiredSprinting = nextSprinting;
+    this.desiredLow = nextLow;
     if (direction === 'idle') this.idleRefreshPending = true;
     this.retryArmed = true; this.sendDesiredDirection();
   }
@@ -1657,7 +1659,7 @@ export class OverworldConnection {
     this.sequence += 1n; this.inputRefreshAge = 0;
     const command = this.prediction.recordSend(
       this.sequence, this.desiredDirection, this.desiredSprinting,
-    );
+    ), low = this.desiredLow;
     if (command.direction === 'idle') this.lastIdleSequence = command.sequence;
     this.sentAt.set(command.sequence, performance.now());
     if (this.sentAt.size > RTT_SAMPLE_CAPACITY) {
@@ -1666,11 +1668,12 @@ export class OverworldConnection {
     }
     void this.call(() => {
       if (!this.currentConnection(connection)) throw new Error('not_connected');
-      return connection.reducers.setInput({
+      return connection.reducers.setMovement({
       direction: command.direction,
       sequence: command.sequence,
       clientTick: command.clientTick,
       sprinting: command.sprinting,
+      low,
       });
     })
       .then(() => { if (this.currentConnection(connection)) this.persistentInputError = null; })
