@@ -3,7 +3,7 @@ import { ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchar
 import type { Pick, QuestDesk } from './desk.js';
 import { push, row } from './desk.js';
 import { addAnswer, addCast, addMoment, addMove, addQuestion, canSwap, changeAnswer, changeAsk, changeCast, changeMoment, changeMove, endWith, freeDoor, leadTo, lineAfter, moveScene, removeAnswer, removeCast, removeMoment, removeMove, sceneOf, setScene, setSeconds, swapMoments } from './scene-edit.js';
-import { DOOR_ROW, isPerson, LIGHT_ROW, moveWords, named, placesAt, plainSound, saidSeconds, sceneEnds, sceneFault, secondsOf, SILENCE, SAYS_NOTHING, SOUND_ROW, steps, type NamedScene, type SceneLineUp, type ScenePlace, type SceneStep } from './scene-way.js';
+import { DOOR_ROW, isPerson, LIGHT_ROW, momentName, moveWords, named, placesAt, plainSound, saidSeconds, sceneEnds, sceneFault, secondsOf, SILENCE, SAYS_NOTHING, SOUND_ROW, steps, type NamedScene, type SceneLineUp, type ScenePlace, type SceneStep } from './scene-way.js';
 import { stageTitle } from './words.js';
 
 type Quest = QuestContentDefinition;
@@ -35,10 +35,10 @@ export class QuestSceneDesk {
     if (spot.at === 'scene') return 'The scene'; if (spot.at === 'cast') return this.#name(now, spot.who); const at = now.line.moments.findIndex(({ id }) => id === spot.step), moment = `Moment ${at + 1}`; if (spot.at === 'moment') return moment;
     const move = now.scene.steps.find(({ id }) => id === spot.step)?.does[spot.index]; return spot.index < 0 ? 'A question' : move ? { show: 'Appear', hide: 'Go', walk: 'Walk', turn: 'Turn', set: 'Change', say: 'Say', light: 'Light', door: 'Door of light', sound: 'Sound' }[move.kind] : moment;
   }
-  page(now: SceneNow, spot: SceneSpot): UiElement[] {
+  page(now: SceneNow, spot: SceneSpot, most?: number): UiElement[] {
     const step = 'step' in spot ? now.scene.steps.find(({ id }) => id === spot.step) : undefined;
     const parts = spot.at === 'cast' ? this.#cast(now, spot.who) : !step || spot.at === 'scene' ? this.#whole(now) : spot.at === 'moment' ? this.#moment(now, step) : spot.index < 0 ? this.#question(now, step) : step.does[spot.index] ? this.#move(now, step, spot.index, step.does[spot.index]!) : this.#moment(now, step);
-    return [this.host.desk.scroll(`scene.${spot.at}.${'who' in spot ? spot.who : 'step' in spot ? spot.step : ''}`, parts)];
+    return [this.host.desk.scroll(`scene.${spot.at}.${'who' in spot ? spot.who : 'step' in spot ? spot.step : ''}`, parts, most)];
   }
 
   // ---------- the whole ----------
@@ -110,8 +110,8 @@ export class QuestSceneDesk {
   // ---------- a question ----------
   #question(now: SceneNow, step: SceneStep): UiElement[] {
     const { desk } = this.host, { scene, line } = now, ask = step.ask; if (!ask) return this.#moment(now, step); const locked = !this.host.writable(), others = scene.steps.filter(({ id }) => id !== step.id), number = (id: string | undefined) => { const at = line.moments.findIndex(entry => entry.id === id); return at < 0 ? 0 : at + 1; };
-    const words = (id: string | undefined): string => { const to = scene.steps.find(entry => entry.id === id); if (!to) return 'The end'; const say = to.does.find(move => move.kind === 'say'), first = to.does[0]; return say ? `"${say.body}"` : to.ask ? `"${to.ask.body}"` : first ? `${this.#who(now, first)}: ${moveWords(first).toLowerCase()}` : number(id) ? `Moment ${number(id)}` : 'An empty moment'; };
-    const leads = (answer: string, to: string | undefined) => desk.pickButton(`scene.answer.${answer}.to`, 'Then', words(to), () => ({ title: 'What follows?', ...(to ? { chosen: to } : {}), all: others.map(({ id }) => ({ id, name: words(id), ...(number(id) ? { words: `Moment ${number(id)}` } : {}), picture: { icon: 'right' } as const })), pick: next => this.#set(now, 'what follows', leadTo(scene, step.id, answer, next)) }));
+    const words = (id: string | undefined): string => { const to = scene.steps.find(entry => entry.id === id); return to ? momentName(scene, to) : 'The end'; };
+    const leads = (answer: string, to: string | undefined) => desk.pickButton(`scene.answer.${answer}.to`, 'Then', words(to), () => ({ title: 'What follows?', ...(to ? { chosen: to } : {}), all: others.map(({ id }) => ({ id, name: words(id), words: number(id) ? `Moment ${number(id)}` : 'On another way', picture: { icon: 'right' } as const })), pick: next => this.#set(now, 'what follows', leadTo(scene, step.id, answer, next)) }));
     const person = scene.cast.filter(isPerson);
     return [ui.studio.quiet(`Moment ${number(step.id)}`), desk.pickButton('scene.asks', 'Who asks', this.#name(now, ask.who), () => ({ title: 'Who asks?', chosen: ask.who, all: person.map(entry => ({ id: entry.id, name: entry.name, picture: this.host.face(entry) })), pick: who => this.#set(now, 'who asks', changeAsk(scene, step.id, was => ({ ...was, who }))) })),
       desk.letter(`scene.ask.${step.id}`, 'The question', ask.body, body => this.#set(now, 'question', changeAsk(scene, step.id, was => ({ ...was, body })), true), 3), this.#seconds(now, step, 'Time to answer'),

@@ -9,7 +9,10 @@ import { stageTitle } from '../quests/words.js';
 import type { StudioFrameApp } from './app.js';
 import { QuestSceneStage, type SceneSight } from './quest-screen-stage.js';
 
-const HURRY_TICKS = 60, CONTROLS = 24;
+/** `TALK` is the room that the game's talk window takes, `ENOUGH` what the window on the right needs to end above the line, `FRAME` its wood and the room around it. */
+const HURRY_TICKS = 60, CONTROLS = 24, TALK = 142, ENOUGH = 230, FRAME = 60;
+/** A page lower than this has room for the picture or for the line, not for both. */
+const SMALL = 380;
 export interface QuestScenesHost {
   readonly app: StudioFrameApp; readonly desk: QuestDesk; readonly writable: () => boolean; readonly change: (was: QuestContentDefinition, name: string, quest: QuestContentDefinition, more?: boolean) => boolean; readonly say: (words: string) => void;
 }
@@ -68,14 +71,19 @@ export class QuestScenes {
   }
 
   // ---------- the page ----------
+  /** How much of the page the line and its buttons take. On a small page it is folded away while the scene plays. */
+  #foot(now: SceneNow, height: number): { readonly tall: number; readonly foot: number } { const small = height < SMALL, rows = 2 + now.scene.cast.length + Math.max(1, now.line.doors.length), tall = small && this.#player ? 0 : UI_STUDIO_SCENE_HEAD + Math.min(rows, small ? 5 : 9) * UI_STUDIO_SCENE_ROW + 4; return { tall, foot: tall + CONTROLS }; }
+  /** What stays free under the window on the right, so that the end of the line can be seen. On a small page nothing does: there the line is pulled out from under it. */
+  under(quest: QuestContentDefinition, height: number): number { const now = this.#look(quest), foot = now ? this.#foot(now, height).foot : 0; return height - foot >= ENOUGH ? foot : 0; }
   /** The picture and everything that lies over it. `across` is what the window on the right covers. */
   page(quest: QuestContentDefinition, across: number, width: number, height: number): readonly UiElement[] {
     const { app } = this.host, { studio } = ui, now = this.#look(quest); if (!now) return [ui.flex({ position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 }, align: 'center', justify: 'center' }, [ui.window({ id: 'scene.none', title: 'No scene yet', layout: { width: uiFixed(230), gap: 4 }, children: [ui.text('A scene plays in the world, before the eyes of one player: somebody comes, the light sinks, words are said.', { wrap: true, layout: { width: 'grow' } }), ui.button({ id: 'scene.new.first', label: 'New scene', icon: 'plus', tone: 'success', size: 'md', disabled: !this.host.writable(), layout: { width: 'grow' }, onPress: () => this.add(quest) })] })])];
     const { scene, line } = now, player = this.#player; if (player) this.#keepPlaying();
     const doors = line.doors, cast = scene.cast, rows = [{ id: LIGHT_ROW, label: 'Light', picture: { glyph: 'sun' } as const }, ...cast.map(entry => ({ id: entry.id, label: entry.name, picture: this.face(entry), chosen: this.spot.at === 'cast' && this.spot.who === entry.id })), ...(doors.length ? doors : ['door_1']).map((id, index) => ({ id: `${DOOR_ROW}${id}`, label: index ? `Door of light ${index + 1}` : 'Door of light', picture: { glyph: 'gate' } as const })), { id: SOUND_ROW, label: 'Sound', picture: { glyph: 'note' } as const }];
-    const left = width - across, small = height < 380, tall = UI_STUDIO_SCENE_HEAD + Math.min(rows.length, small ? 5 : 9) * UI_STUDIO_SCENE_ROW + 4, foot = tall + CONTROLS, chosen = player ? player.step : 'step' in this.spot ? this.spot.step : undefined, view = this.#view(`${quest.id} ${now.stage}`);
+    const left = width - across, small = height < SMALL, { tall, foot } = this.#foot(now, height), chosen = player ? player.step : 'step' in this.spot ? this.spot.step : undefined, view = this.#view(`${quest.id} ${now.stage}`);
     const asked = line.moments.filter(({ ask }) => ask), here = line.moments.findIndex(({ id }) => id === chosen), question = asked.findLast(({ id }) => line.moments.findIndex(entry => entry.id === id) <= here) ?? asked[0];
-    const room = (bounds: UiRect): UiRect => { const { scale } = app.root; return { x: bounds.x, y: bounds.y + (small ? 22 : 26) * scale, width: Math.max(1, bounds.width - across * scale), height: Math.max(1, bounds.height - (foot + (small ? 22 : 26)) * scale) }; };
+    const over = player && asked.length ? TALK : 0, covered = this.under(quest, height) ? 0 : across;
+    const room = (bounds: UiRect): UiRect => { const { scale } = app.root; return { x: bounds.x, y: bounds.y + (small ? 22 : 26) * scale, width: Math.max(1, bounds.width - across * scale), height: Math.max(1, bounds.height - (foot + over + (small ? 22 : 26)) * scale) }; };
     const talk = player ? this.#talk() : null, stages = quest.stages.filter(stage => sceneOf(stage));
     return [
       this.stage.page(() => this.#sight(now), room, this.host.writable() && !player),
@@ -85,11 +93,11 @@ export class QuestScenes {
         studio.band({ id: 'scene.controls', edge: 'bottom', layout: { width: 'grow', height: uiFixed(CONTROLS), padding: { left: 4, right: 4, top: 2 }, gap: 4 }, children: [
           ui.button({ id: 'scene.play', label: player ? 'Stop' : this.spot.at === 'scene' || this.spot.at === 'cast' ? 'Play it' : 'Play from here', icon: player ? 'stop' : 'play', tone: 'primary', size: 'md', onPress: () => this.play() }),
           ui.button({ id: 'scene.try', label: 'Try it in the game', icon: 'swap', tone: 'success', size: 'md', onPress: () => this.host.say('This comes with the next step: the scene as it stands here, only for you, in the running game.') }),
-          ...(left > 420 ? [studio.slip({ parts: () => [player ? 'It plays' : 'Press a free place to add something', ...(player || left < 640 ? [] : ['Pull the end of a moment to make it longer'])], layout: { width: uiFixed(Math.min(left - 180, 400)) } })] : [])] }),
-        studio.sceneLine({ id: 'scene.line', label: `The moments of ${stageTitle(quest, now.stage)}`, rows, moments: line.moments, blocks: line.blocks, view, ...(chosen ? { chosen } : {}), covered: across, names: small ? 78 : 96, layout: { height: uiFixed(tall) },
+          ...(left > 420 ? [studio.slip({ parts: () => [player ? `It plays: moment ${here + 1} of ${line.moments.length}` : 'Press a free place to add something', ...(player || left < 640 ? [] : ['Pull the end of a moment to make it longer'])], layout: { width: uiFixed(Math.min(left - 180, 400)) } })] : [])] }),
+        ...(tall === 0 ? [] : [studio.sceneLine({ id: 'scene.line', label: `The moments of ${stageTitle(quest, now.stage)}`, rows, moments: line.moments, blocks: line.blocks, view, ...(chosen ? { chosen } : {}), covered, names: small ? 78 : 96, layout: { height: uiFixed(tall) },
           playhead: () => this.#player ? { moment: this.#player.step, part: this.#player.tick(performance.now()) / (scene.steps.find(({ id }) => id === this.#player!.step)?.ticks ?? 1) } : null,
           onRow: id => { if (cast.some(entry => entry.id === id)) this.go({ at: 'cast', who: id }); }, onMoment: step => this.go({ at: 'moment', step }), onBlock: id => { const cut = id.lastIndexOf('.'), step = id.slice(0, cut); this.go({ at: 'move', step, index: Number(id.slice(cut + 1)) }); },
-          ...(this.host.writable() ? { onFree: (at: string, step: string) => this.panels.free(now, at, step), onLength: (step: string, seconds: number) => { this.host.change(quest, 'length', this.#long(now, step, seconds)); } } : {}) })]),
+          ...(this.host.writable() ? { onFree: (at: string, step: string) => this.panels.free(now, at, step), onLength: (step: string, seconds: number) => { this.host.change(quest, 'length', this.#long(now, step, seconds)); } } : {}) })])]),
     ];
   }
   #long({ quest, stage, scene }: SceneNow, step: string, seconds: number): QuestContentDefinition { return { ...quest, stages: quest.stages.map(entry => entry.id === stage ? { ...entry, scene: { ...scene, steps: scene.steps.map(one => one.id === step ? { ...one, ticks: Math.round(seconds * 20) } : one) } } : entry) }; }
@@ -119,7 +127,7 @@ export class QuestScenes {
     });
   }
   /** The window on the right. While it plays the picture has all the room. */
-  side(quest: QuestContentDefinition): { readonly title: string; readonly children: UiElement[] } | null { const now = this.#look(quest); return !now || this.#player ? null : { title: this.panels.title(now, this.spot), children: this.panels.page(now, this.spot) }; }
+  side(quest: QuestContentDefinition, height: number): { readonly title: string; readonly children: UiElement[] } | null { const now = this.#look(quest); return !now || this.#player ? null : { title: this.panels.title(now, this.spot), children: this.panels.page(now, this.spot, Math.max(80, height - this.under(quest, height) - FRAME)) }; }
   has(quest: QuestContentDefinition): boolean { return quest.stages.some(stage => sceneOf(stage)); }
 
   // ---------- around it ----------

@@ -49,6 +49,14 @@ export function moveWords(move: QuestSceneMove, at: { readonly from?: ScenePlace
   }
 }
 
+const small = (words: string): string => `${words[0]!.toLowerCase()}${words.slice(1)}`;
+/** A moment by what one sees or hears in it, for a list where it stands without the line. */
+export function momentName(scene: QuestScene, step: QuestSceneStep): string {
+  const say = step.does.find(move => move.kind === 'say'); if (say) return `"${say.body}"`; if (step.ask) return `"${step.ask.body}"`; const [first] = step.does; if (!first) return `A pause of ${saidSeconds(secondsOf(step))}`;
+  const entry = 'who' in first ? scene.cast.find(({ id }) => id === first.who) : undefined, words = first.kind === 'light' ? first.level >= 100 ? 'The light is full again' : `The light goes to ${first.level}` : first.kind === 'door' ? `A door of light ${first.open ? 'opens' : 'shuts'}` : first.kind === 'sound' ? `A sound: ${small(plainSound(first.sound))}` : `${entry?.name ?? 'Somebody'} ${small(moveWords(first, { person: isPerson(entry) }))}`;
+  return step.does.length > 1 ? `${words}, and more` : words;
+}
+
 export interface SceneLineUp { readonly path: readonly number[]; readonly moments: readonly (UiStudioSceneMoment & { readonly step: SceneStep })[]; readonly blocks: readonly UiStudioSceneBlock[]; readonly doors: readonly string[]; readonly seconds: number }
 export const blockId = (step: string, index: number): string => `${step}.${index}`;
 /** One way through the scene, for the line of moments. `at` tells how things stand when a moment of the way begins. */
