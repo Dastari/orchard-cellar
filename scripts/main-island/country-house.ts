@@ -444,7 +444,7 @@ export const UNDERGROWTH: readonly { readonly asset: string; readonly at: Tile }
   { asset: 'prop_isle_bush_wide', at: [458, 453] },
   { asset: 'prop_isle_bush', at: [467, 453] },
   { asset: 'prop_isle_bush', at: [475, 453] },
-  { asset: 'prop_isle_bush_wide', at: [465, 462] },
+  { asset: 'prop_isle_bush_wide', at: [469, 463] },
   { asset: 'prop_isle_bush', at: [446, 462] },
   { asset: 'prop_isle_bush', at: [482, 484] },
   { asset: 'prop_isle_bush_wide', at: [476, 489] },
@@ -610,7 +610,10 @@ export function buildCountryHouseGrounds(
   for (const { asset, at } of gardenPlants()) {
     pushObject(`${MARK}${asset.replace(/^crop_cf_/u, 'bed-')}-${at[0]}-${at[1]}`, registerPrefab(plantPrefab(entry(asset), assetRegistryRevision)), at);
   }
-  for (const { asset, at } of [...GROUNDS_SCENERY, ...UNDERGROWTH]) {
+  // A bush gives way to an animal that stands or lives there.
+  const lairs = (tables.world_npc ?? []).filter(row => Number(row.spaceId ?? 0) === TOPSIDE_SPACE_ID).flatMap(({ x, y, homeX, homeY }) => [[x, y], [homeX, homeY]]).map(([x, y]) => [Math.floor(Number(x) / TILE_SIZE_FIXED), Math.floor(Number(y) / TILE_SIZE_FIXED)] as const);
+  const undergrowth = UNDERGROWTH.filter(({ asset, at }) => FERN.test(asset) || !lairs.some(([x, y]) => Math.abs(x - at[0]) <= 1 && Math.abs(y - at[1]) <= 1));
+  for (const { asset, at } of [...GROUNDS_SCENERY, ...undergrowth]) {
     const prefab = registerPrefab((FERN.test(asset) ? fernPrefab : sceneryPrefab)(entry(asset), assetRegistryRevision));
     pushObject(`${MARK}${asset.replace(/^(prop|building)_/u, '').replaceAll('_', '-')}-${at[0]}-${at[1]}`, prefab, at);
   }
