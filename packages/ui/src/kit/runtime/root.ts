@@ -1,6 +1,7 @@
 import { pixelTextKey, setPixelTextDensity, withPixelTextZoom } from '../../pixel-ui.js';
 import { paintUiSkin } from '../components/art.js';
 import { onArtDetailReady } from '../../art-density.js';
+import { beginWholePixels, endWholePixels } from '../../device-pixels.js';
 import { UiTextBridge } from './text-bridge.js';
 import type { UiKitArt } from '../components/art.js';
 import type { UiPoint, UiRect } from '../../geometry.js';
@@ -63,7 +64,8 @@ export class UiRoot {
     this.viewport = { x: 0, y: 0, width: Math.floor(this.cssWidth / this.scale / this.zoomed), height: Math.floor(this.cssHeight / this.scale / this.zoomed) };
     if (this.canvas) {
       this.canvas.width = Math.round(this.cssWidth * dpr); this.canvas.height = Math.round(this.cssHeight * dpr);
-      this.canvas.style.width = `${this.cssWidth}px`; this.canvas.style.height = `${this.cssHeight}px`;
+      // Shown at exactly its own pixels: a size in between would make the browser stretch the picture.
+      this.canvas.style.width = `${this.canvas.width / dpr}px`; this.canvas.style.height = `${this.canvas.height / dpr}px`;
     }
     this.tree.invalidate();
   }
@@ -115,6 +117,7 @@ export class UiRoot {
     this.arrange();
     context.save();
     context.imageSmoothingEnabled = false;
+    beginWholePixels(context);
     try {
       const paint = (element: UiElement, hook: UiElementHooks['paint']) => {
         if (!hook || element.clip.width <= 0 || element.clip.height <= 0) return;
@@ -147,7 +150,7 @@ export class UiRoot {
         if (entry.element.hooks.paintOverlay || this.focus.current === entry.element) overlays.push(entry.element);
       }
       flush();
-    } finally { context.restore(); }
+    } finally { endWholePixels(context); context.restore(); }
     this.dirty = false;
     if (this.canvas) this.canvas.setAttribute('aria-label', `${this.label}${this.focus.current ? `: ${this.focus.current.label || this.focus.current.id}` : ''}`);
   }
