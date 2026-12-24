@@ -17,7 +17,7 @@ import { ExplorationJournal } from './exploration-storage.js';
 import { industryHud } from './industry.js';
 import { workshopWorldItems } from './workshop-render.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
-import { installInnOrders } from './inn-orders.js';
+import { installInnOrders, underTheMap } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
@@ -5888,6 +5888,8 @@ function renderFrame(alpha = 1): void {
   const mapClearance = (compact ? 56 : 32) * uiScale + 'px';
   if (document.body.style.getPropertyValue('--map-clearance') !== mapClearance)
     document.body.style.setProperty('--map-clearance', mapClearance);
+  const underMap = underTheMap(overworldUi.minimapBounds, uiScale);
+  if (document.body.style.getPropertyValue('--under-map') !== underMap) document.body.style.setProperty('--under-map', underMap);
   renderMetrics.recordStage('snapshotPrepare', performance.now() - renderStarted);
   const sightCrop = explored && visibleGround(cameraX, cameraY, frame.layout.width, frame.layout.height,
       scale, localX, projectedLocalY, sight?.radius);
