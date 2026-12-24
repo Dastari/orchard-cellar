@@ -15,6 +15,8 @@ import {
   type MapObjectInstance,
   type MapPrefabDocumentV2,
 } from '@orchard/sim';
+import { HOUSE_STOREY } from '@orchard/sim/house-set';
+import { HOUSE_TILE_PROPERTIES, housePartProperties, mapHouses } from '@orchard/sim/map-houses';
 import type { AssetFrameSource, AtlasFrame, LoadedAsset } from '@orchard/ui';
 import { withGroundSpriteSource } from './ground-light-source.js';
 import {
@@ -966,4 +968,37 @@ describe('measured map-object spatial lookup and viewport culling', () => {
     expect(expectedReaching.length).toBeGreaterThan(0);
     expect(spatialReaching).toEqual(expectedReaching);
   });
+});
+
+it('a house painted tile by tile is drawn as one house, throws one shadow for each tile and lifts the light of its lamp', async () => {
+  const of = (id: string, asset: string, properties: ReturnType<typeof housePartProperties>) => prefab(id, {
+    placements: [placement('picture', asset, { kind: 'state', name: 'base' })], presentation: { properties, rules: [] },
+  });
+  const at = (id: string, prefabId: string, tileX: number, tileY: number, state: NonNullable<MapObjectInstance['state']> = {}): MapObjectInstance => ({ id, prefabId, prefabRevision: 0, tileX, tileY, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true, state });
+  const map = (storey: number): MapObjectRecords => ({
+    id: 'houses', layers: [{ id: 'objects', order: 0 }],
+    prefabs: [of('house', 'prop_house_old_wall', HOUSE_TILE_PROPERTIES), of('lamp', 'prop_house_old_lamp', housePartProperties('lamp')), prefab('torch', { placements: [placement('flame', 'prop_cf_standing_torch', { kind: 'animation', name: 'burn' })] })],
+    objects: [...Array.from({ length: 15 }, (_, n) => at(`tile-${n}`, 'house', n % 5, Math.floor(n / 5), { storeys: 2 })), at('lamp', 'lamp', 1, 2, { storey }), at('torch', 'torch', 9, 2)],
+  });
+  const records = map(2), { pieces, parts } = mapHouses(records);
+  expect(parts.has('lamp')).toBe(true);
+  expect(mapObjectAssetsReady({ ...records, objects: [] })).toBe(true);
+  expect(mapObjectAssetsReady(records)).toBe(false);
+  await preloadMapObjectAssets(records);
+  expect(mapObjectAssetsReady(records)).toBe(true);
+
+  const context = recordingContext(), items: WorldDepthItem[] = [];
+  const count = enqueueMapObjects(records, { context, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, calendarTick: tick(12), visible: () => true, enqueue: (_x, _y, item) => { items.push(item); } });
+  // Every picture of the house once, and the torch beside it.
+  expect([count, items.length]).toEqual([pieces.length + 1, pieces.length + 1]);
+
+  const casters = mapObjectLightOccluders(records, { version: 1 } as TerrainArray, directSampler, registry, 0);
+  expect(casters).toHaveLength(15 + mapObjectLightOccluders({ ...records, objects: records.objects.slice(-1) }, { version: 1 } as TerrainArray, directSampler, registry, 0).length);
+
+  const base = registry.objects.get('object:garden_wall_pier_lamp')!;
+  const lamp = { ...base, id: 'object:house_old_lamp' as const, components: { ...base.components, sprite: { ...base.components.sprite!, asset: 'prop_house_old_lamp' } } };
+  const lit = { ...registry, objects: new Map([...registry.objects, [lamp.id, lamp] as const]) } as typeof registry;
+  const light = (storey: number) => mapObjectPointLights({ ...map(storey), objects: map(storey).objects.slice(0, -1) }, lit, tick(22), false, undefined, tick(22));
+  expect(light(1)).toHaveLength(1);
+  expect(light(2)[0]).toMatchObject({ worldX: light(1)[0]!.worldX, worldY: light(1)[0]!.worldY - HOUSE_STOREY });
 });
