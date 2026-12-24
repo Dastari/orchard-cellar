@@ -979,7 +979,7 @@ export class OverworldConnection {
     this.shipHolds.clear(); this.filledCells.clear();
     this.villageOrders.clear();
     this.hearthStashOpen=false;
-    this.placeableSession.reset(); this.cookingJob = null; this.activeDialogue = null; this.questTalk = null; this.ownShown = []; this.ownScene = null;
+    this.placeableSession.reset(); this.cookingJob = null; this.activeDialogue = null; this.questTalk = null; this.ownShown = []; this.ownScene = null; this.content.setPrivatePlaces([]);
     this.wallet = null; this.thought = null;
     this.clearSpaceScopedCaches();
     this.campfires.clear(); this.merchants.clear(); this.combatTargets.clear();
@@ -1683,6 +1683,7 @@ export class OverworldConnection {
   setMessageOfDay(body: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.setMessageOfDay({ body }));
   }
+  feelWall(): Promise<void> { return this.reducer((connection) => connection.reducers.feelWall({})); }
   usePortal(portalId: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.usePortal({ portalId }));
   }
@@ -1915,6 +1916,7 @@ export class OverworldConnection {
       tables.ownQuestTalk,
       tables.ownShown,
       tables.ownScene,
+      tables.ownPrivatePlaces,
       tables.ownPlayerStatistics,
       tables.ownEquipmentPreferences,
       tables.ownCombatState,
@@ -2818,6 +2820,8 @@ export class OverworldConnection {
     connection.db.ownShown.onInsert((context) => ownShown(context.event.id)); connection.db.ownShown.onDelete((context) => ownShown(context.event.id));
     const ownScene = (id: string) => incoming(id, () => { this.ownScene = [...connection.db.ownScene.iter()][0] ?? null; });
     connection.db.ownScene.onInsert((context) => ownScene(context.event.id)); connection.db.ownScene.onDelete((context) => ownScene(context.event.id));
+    const ownPrivatePlaces = (id: string) => incoming(id, () => this.refreshPrivatePlaces(connection));
+    connection.db.ownPrivatePlaces.onInsert((context) => ownPrivatePlaces(context.event.id)); connection.db.ownPrivatePlaces.onDelete((context) => ownPrivatePlaces(context.event.id));
     connection.db.ownPlayerQuestRuns.onInsert((context, row) => incoming(context.event.id, () => this.questRuns.set(row.id, row)));
     connection.db.ownPlayerQuestRuns.onUpdate((context, _old, row) => incoming(context.event.id, () => this.questRuns.set(row.id, row)));
     connection.db.ownPlayerQuestRuns.onDelete((context, row) => incoming(context.event.id, () => this.questRuns.delete(row.id)));
@@ -3018,6 +3022,14 @@ export class OverworldConnection {
     });
   }
 
+  /** The doors of found places stand among the others; the table of doors that everybody reads does not have them. */
+  private refreshPrivatePlaces(connection: DbConnection): void {
+    const before = this.content.privateDoors;
+    this.content.setPrivatePlaces(connection.db.ownPrivatePlaces.iter());
+    const now = this.content.privateDoors;
+    for (const { id } of before) if (!now.some((door) => door.id === id)) this.portals.delete(id);
+    for (const { id, kind, fromSpace, fromTileX, fromTileY, toSpace, toTileX, toTileY } of now) this.portals.set(id, { id, kind, fromSpace, fromTileX, fromTileY, toSpace, toTileX, toTileY });
+  }
   private refreshContent(connection: DbConnection): void {
     const previousRegistry = this.content.state.registry;
     const head = connection.db.contentHead.packId.find('live') as ContentHead | null;
@@ -3025,6 +3037,8 @@ export class OverworldConnection {
     const priorWasContentError = this.error === 'content_engine_update_required'
       || this.error === 'content_registry_invalid';
     const state = this.content.update(head, rows);
+    // Doors lead between places by name, and the places they lead from come with the content.
+    this.refreshPrivatePlaces(connection);
     if (state.status === 'engine_update_required') this.error = 'content_engine_update_required';
     else if (state.status === 'invalid') this.error = 'content_registry_invalid';
     else if (priorWasContentError) this.error = null;
@@ -3071,6 +3085,7 @@ export class OverworldConnection {
     this.wallet = [...connection.db.ownWallet.iter()][0] ?? null;
     this.tradeSession = [...connection.db.ownTradeSession.iter()][0] ?? null;
     this.tradeOffers.clear(); for (const row of connection.db.ownTradeOffers.iter()) this.tradeOffers.set(row.id, row);
+    this.refreshPrivatePlaces(connection);
     this.activeDialogue = [...connection.db.ownActiveDialogue.iter()][0] ?? null; this.questTalk = [...connection.db.ownQuestTalk.iter()][0] ?? null; this.ownShown = [...connection.db.ownShown.iter()]; this.ownScene = [...connection.db.ownScene.iter()][0] ?? null;
     const currentHomestead = [...connection.db.ownCurrentHomestead.iter()][0];
     if (currentHomestead !== undefined) this.homesteads.set(currentHomestead.spaceId, currentHomestead);

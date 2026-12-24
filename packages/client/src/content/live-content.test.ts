@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry, contentDefinitionRowsHash } from '@orchard/sim';
+import { openTile, sample, SAMPLE, second } from '@orchard/sim/private-places-fixture';
 import stageAContentRows from '../../../sim/src/content/fixtures/stage-a-content-459.json';
 import {
   CLIENT_CONTENT_ENGINE_VERSION,
@@ -26,6 +27,17 @@ function fixture(): { readonly rows: ReturnType<typeof bootstrapContentRows>; re
 }
 
 describe('live client content registry', () => {
+  it('has the private places that were sent beside the content, and saves only the content', () => {
+    const { rows, head } = fixture(), storage = new MemoryStorage(), content = new LiveContentRegistry('places', storage);
+    content.update(head, rows); const open = content.state;
+    content.setPrivatePlaces([{ json: JSON.stringify(sample(openTile(open.registry))) }, { json: 'broken' }, { json: JSON.stringify(second()) }]);
+    expect(content.state.registry.spaces.get('space:sample_one')?.spaceId).toBe(SAMPLE.spaceId); expect(content.state).toBe(content.state);
+    expect(content.privateDoors.map(({ id }) => id)).toContain(SAMPLE.in); expect(content.state.registry.contentHash).toBe(open.registry.contentHash);
+    // The next revision still has them, and nothing of them is ever on the disk.
+    expect(content.update({ ...head, revision: 5n }, rows).registry.spaces.has('space:sample_one')).toBe(true); expect([...storage.values.values()].join()).not.toContain('sample_one');
+    content.setPrivatePlaces([]); expect(content.state.registry.spaces.has('space:sample_one')).toBe(false); expect(content.privateDoors).toEqual([]);
+  });
+
   const stageAHead: LiveContentHead = {
     packId: 'live', revision: 1n, contentHash: 'ba28da55',
     engineVersion: CLIENT_CONTENT_ENGINE_VERSION, definitionCount: 459,
