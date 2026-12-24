@@ -19,6 +19,21 @@ it.each(entries)('preserves every native source pixel for $name',async entry=>{
   const source=decodePng(await readFile(resolve(root,asset.sourcePath!)));
   const frames=asset.frames[entry.visual]!;expect(frames).toHaveLength(entry.count);
   const [width,height]=asset.size;
+  // A house of our own drawing: its pixels are the detail sheet at half size, one frame after the other.
+  if(asset.sourcePath!.startsWith('packages/assets/detail/')) {
+    const sheet=Object.values(asset.frames).flat();expect([source.width,source.height]).toEqual([2*width*sheet.length,2*height]);
+    for(const [frame,rows] of sheet.entries()) {
+      let wrong=0;
+      for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+        const alpha=[0,1,2,3].map(part=>source.rgba[((2*y+(part>>1))*source.width+2*(frame*width+x)+(part&1))*4+3]!);
+        const symbol=rows[y]![x]!,shade=alpha.filter(value=>value>0&&value<255).length>=3;
+        if((symbol!=='.')!==(alpha.filter(value=>value>0).length>=2)) wrong++;
+        else if(symbol!=='.'&&(asset.sourcePalette![symbol]===asset.bakedShadowColor)!==shade) wrong++;
+      }
+      expect(wrong,`frame ${frame}`).toBe(0);
+    }
+    return;
+  }
   for(let frame=0;frame<entry.count;frame++) {
     const expected=new Uint8Array(width*height*4),actual=new Uint8Array(expected.length);
     expect(entry.x+(frame+1)*width).toBeLessThanOrEqual(source.width);

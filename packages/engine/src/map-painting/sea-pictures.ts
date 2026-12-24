@@ -10,10 +10,10 @@ import { landTiles } from './land-tiles.js';
 
 export const SEA_PAINTER = 'sea';
 /** The climate a land gives the water round it. Every other land has the usual one. */
-const CLIMATE_OF_BIOME: Readonly<Record<string, string>> = { volcanic_ash: 'volcanic', lava: 'volcanic', desert: 'warm', desert_ridge: 'warm', desert_shore: 'warm', savanna: 'warm' };
+const CLIMATE_OF_BIOME: Readonly<Record<string, string>> = { volcanic_ash: 'volcanic', lava: 'volcanic', black_beach: 'volcanic', desert: 'warm', desert_ridge: 'warm', desert_shore: 'warm', savanna: 'warm' };
 const CLIMATE_OF_LAND: Readonly<Record<string, string>> = { snow: 'cold', swamp: 'swamp', jungle: 'warm', desert: 'warm', volcanic: 'volcanic' };
 /** Ground one can wade in from. */
-const SAND: ReadonlySet<string> = new Set(['sand', 'dsand']);
+const SAND: ReadonlySet<string> = new Set(['sand', 'dsand', 'blackbeach']);
 /** Without painted cliffs the land of ash shows tiles, and this near to it the sea ends along them. */
 const NEAR = 5;
 const FRESH: ReadonlySet<string> = new Set(['freshwater', 'oasis_water']);
@@ -48,8 +48,11 @@ export function seaSquareReader(terrain: GroundTerrain, cliffs = false, tiles = 
   // Such a cliff has no height, but where it stands in the water the sea breaks on it all the same.
   const stamps = terrain.cliffStamps, stamped = (x: number, y: number): boolean => x >= left && y >= top && x < left + w && y < top + h && stamps?.[(y - top) * w + x - left] === 1 && biome(x, y) === 'water';
   // The land of ash stands on painted cliffs over a lower sea: its wall hides one row of water, and at its round corners the water goes on below the land.
-  const steep = cliffs && ember !== null, coast = (x: number, y: number): boolean => steep && ember.near(x, y) && !ember.lowSea(x, y);
-  const washed = (x: number, y: number): boolean => { if (!coast(x, y) || level(x, y) !== 0) return false; for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) if (ember!.lowSea(x + a, y + b)) return true; return false; };
+  const steep = cliffs && ember !== null, coast = (x: number, y: number): boolean => steep && ember.near(x, y) && !ember.lowSea(x, y) && !ember.lowSand(x, y);
+  const touched = (x: number, y: number): boolean => { if (!coast(x, y) || level(x, y) !== 0) return false; for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) if (ember!.lowSea(x + a, y + b)) return true; return false; };
+  // Where a rock ends on black sand at the waterline, the water goes on below it for one tile more: the round corner of the shore would stay open there.
+  const sandy = (x: number, y: number): boolean => ember!.lowSand(x, y), beside = (x: number, y: number, is: (x: number, y: number) => boolean): boolean => is(x - 1, y) || is(x + 1, y) || is(x, y - 1) || is(x, y + 1);
+  const washed = (x: number, y: number): boolean => touched(x, y) || (coast(x, y) && level(x, y) === 0 && (beside(x, y, sandy) || sandy(x - 1, y - 1) || sandy(x + 1, y - 1)) && beside(x, y, touched));
   const standing = steep ? (x: number, y: number): boolean => coast(x, y) || coast(x, y - 1) : stamps === undefined ? undefined : stamped;
   const seen = steep ? (x: number, y: number): string => washed(x, y) ? 'sea' : kind(x, y) : kind, height = steep ? (x: number, y: number): number => coast(x, y) && !washed(x, y) ? Math.max(1, level(x, y)) : Math.max(0, level(x, y)) : level;
   const grounds = lands === null ? null : groundSquareReader(terrain, cliffs, tiles);

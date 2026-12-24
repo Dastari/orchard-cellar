@@ -25,14 +25,20 @@ export interface MapChange {
   readonly says: (base: MapDocumentV3, target: MapDocumentV3) => string;
 }
 const key = ([x, y]: Tile): string => `${x},${y}`;
+/** The map to go back to: the one from before. The world still has some old built stairs that it would not take today; one of them that `target` took away
+ * comes back as plain steps in the same place, with the same way up. */
+export function wayBackFrom(target: MapDocumentV3, base: MapDocumentV3): MapDocumentV3 {
+  const place = ({ contourLevel, direction, lowerTileX, lowerTileY }: MapDocumentV3['transitions'][number]) => [contourLevel, direction, lowerTileX, lowerTileY].join(), still = new Set(target.transitions.filter(({ kind }) => kind === 'stairs').map(place));
+  return base.transitions.every(one => one.kind !== 'stairs' || still.has(place(one))) ? base : { ...base, transitions: base.transitions.map(one => one.kind === 'stairs' && !still.has(place(one)) ? { ...one, kind: 'slope' as const } : one) };
+}
 
 export function makeMapChange(words: readonly string[], { island: { minX, minY, maxX, maxY, arrival }, survey: box, change, reaches, closes, mayBe, says }: MapChange): void {
   const directory = resolve(words[0] ?? ''), at = words.indexOf('--rows'); if (at < 0 || words[at + 1] === undefined) throw new Error('--rows is missing');
   const state = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] | null };
   const { tables } = JSON.parse(readFileSync(resolve(words[at + 1]!), 'utf8')) as { tables: RowTables };
   const { registry, report } = buildContentRegistry([...state.contentRows ?? bootstrapContentRows()]); if (!report.valid) throw new Error('the live content is not valid');
-  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base, tables)), landmarks);
-  for (const [from, to, what] of [[base, target, 'map'], [target, base, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
+  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base, tables)), landmarks), back = wayBackFrom(target, base);
+  for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 
   const survey = (map: MapDocumentV3) => new Set(surveyMapDocument(map, box).flatMap(({ kind, detail, tiles }) => tiles.map(tile => `${kind} (${detail}) at ${tile.join(',')}`))), before = survey(base), after = survey(target);
   const worse = [...after].filter(fault => !before.has(fault) && (mayBe === undefined || !fault.startsWith(mayBe)));
@@ -53,7 +59,7 @@ export function makeMapChange(words: readonly string[], { island: { minX, minY, 
   const shut = (map: MapDocumentV3) => new Set(boatReport(map).faults.map(boatFaultLine)), shutBefore = shut(base), shutNow = [...shut(target)].filter(line => !shutBefore.has(line)); if (shutNow.length > 0) throw new Error(`boats lose their way to the sea: ${shutNow.slice(0, 8).join('; ')}`);
 
   const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parseMapDocumentV3(applyMapDocumentDelta(base, delta), landmarks)) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
-  for (const [file, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['way-back-map.json', base]] as const) writeFileSync(join(directory, file), JSON.stringify(value));
+  for (const [file, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['way-back-map.json', back]] as const) writeFileSync(join(directory, file), JSON.stringify(value));
   console.log([`revision ${state.mapRow.revision} (${state.mapRow.contentHash}) -> ${mapDocumentSemanticHash(target)}`, says(base, target),
     `faults of the ground around it before: ${before.size}, after: ${after.size}; tiles people can walk on before: ${walkedBefore.size}, after: ${walked.size}`].join('\n'));
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry, itemContainerContentResolver } from './index.js';
 import type { ItemStack } from './item-containers.js';
 import {
-  BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, firstPieceKey, madeItemKinds, makePiece, pieceResult, type CarriedContainers,
+  BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, firstPieceKey, madeItemKinds, makePiece, pieceResult,
+  tradeBalance, tradeBooks, tradeBookSummary, type CarriedContainers,
 } from './trades.js';
 
 const registry = buildContentRegistry(bootstrapContentRows()).registry, content = itemContainerContentResolver(registry);
@@ -39,6 +40,37 @@ describe('experience for making things', () => {
     const salvaged = [...registry.objects.values()].flatMap(({ components: { damageable } }) => damageable?.salvageRecipe === undefined ? [] : [damageable.salvageRecipe.replace('recipe:', '')]);
     expect(salvaged.length).toBeGreaterThan(0);
     for (const id of salvaged) expect(recipe(id)?.experience, id).toBeUndefined();
+  });
+
+  it('reads first-piece factor and batch cap from authored balance rows, and turns the bonus off at 1', () => {
+    expect(tradeBalance(registry)).toEqual({ firstPieceFactor: 5, benchBatchMaximum: 99 });
+    const row = (value: number, retired = false) => ({ value, retired });
+    const tuned = { balances: new Map([['balance:trade_first_piece_factor', row(3)], ['balance:trade_bench_batch_maximum', row(20)]]) } as unknown as Pick<typeof registry, 'balances'>;
+    expect(tradeBalance(tuned)).toEqual({ firstPieceFactor: 3, benchBatchMaximum: 20 });
+    expect(pieceResult(sword, 1, new Set(), tradeBalance(tuned).firstPieceFactor)).toMatchObject({ experience: sword.experience! * 3, firstBonus: sword.experience! * 2 });
+    expect(benchPieces([{ itemKind: 'x', needed: 1, carried: 500 }], tradeBalance(tuned).benchBatchMaximum)).toBe(20);
+    // Setting the factor to 1 turns off the bonus by content; retired rows fall back to defaults.
+    const disabled = { balances: new Map([['balance:trade_first_piece_factor', row(1)], ['balance:trade_bench_batch_maximum', row(10, true)]]) } as unknown as Pick<typeof registry, 'balances'>;
+    expect(tradeBalance(disabled)).toEqual({ firstPieceFactor: 1, benchBatchMaximum: BENCH_BATCH_MAXIMUM });
+    expect(pieceResult(sword, 1, new Set(), tradeBalance(disabled).firstPieceFactor)).toMatchObject({ experience: sword.experience!, firstBonus: 0 });
+  });
+
+  it('gives the Sawbench beam woodwork part experience', () => {
+    expect(recipe('beam')).toMatchObject({ trade: 'woodwork', experience: 3 });
+  });
+
+  it('tracks a trade book per trade from the shared first-piece record', () => {
+    const empty = tradeBooks(registry, new Set());
+    expect(empty.map(({ trade }) => trade)).toEqual(['smithing', 'leather', 'tailoring', 'woodwork', 'jewels']);
+    for (const book of empty) {
+      expect(book.made).toBe(0);
+      expect(book.total).toBeGreaterThan(10);
+    }
+    const smithing = tradeBookSummary(registry, 'smithing', new Set(['arming_sword', 'dirk', 'bandana']));
+    expect(smithing).toMatchObject({ trade: 'smithing', name: 'Smithing', made: 2, madeKinds: ['arming_sword', 'dirk'] });
+    // Salvaged recipes without experience (like chest) are not part of the woodwork trade book total.
+    const woodwork = tradeBookSummary(registry, 'woodwork', new Set(['chest', 'beam']));
+    expect(woodwork).toMatchObject({ trade: 'woodwork', name: 'Woodwork', made: 1, madeKinds: ['beam'] });
   });
 });
 

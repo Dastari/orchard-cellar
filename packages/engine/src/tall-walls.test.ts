@@ -121,6 +121,16 @@ describe('people, trees and sheer walls', () => {
       }
     }
   });
+  it('lays a flat picture at the foot of a stair over the steps, and under whoever climbs them, on the lowest ground too', () => {
+    for (const from of [0, 1]) {
+      const terrain = terrainOf((x, y) => x >= 4 && x < 26 && y >= 4 && y < 20 ? from + 1 : from, [12, 13].map(x => ({ contourLevel: from + 1, kind: 'slope', direction: 'up', lowerTileX: x, lowerTileY: 20, upperTileX: x, upperTileY: 19 }) as TerrainTransition));
+      const order = sortWorldDepthItems([...queued(terrain), somebody(terrain, 12, 20, 'surface', 'stair'), somebody(terrain, 12, 20), somebody(terrain, 12, 19, 'entity', 'above'), somebody(terrain, 3, 25, 'surface', 'path')]).map(({ tie }) => String(tie));
+      const flight = Math.max(...order.flatMap((tie, at) => new RegExp(`^0-terrain:${from + 1}:.*:1[23]$`, 'u').test(tie) ? [at] : []));
+      expect(flight).toBeGreaterThanOrEqual(0); expect(order.indexOf('stair'), `from ${from}`).toBeGreaterThan(flight);
+      for (const name of ['somebody', 'above']) expect(order.indexOf(name), name).toBeGreaterThan(order.indexOf('stair'));
+      if (from === 0) expect(order.indexOf('path')).toBe(0);
+    }
+  });
 });
 
 describe('somebody who climbs down', () => {

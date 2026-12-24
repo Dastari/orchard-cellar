@@ -1161,6 +1161,7 @@ function parseRoomPlan(value: unknown): RoomPlan {
       }) }) } satisfies RoomWear };
   };
   return Object.freeze({
+    ...(plan.dark === undefined ? {} : { dark: yes(plan.dark, '$.roomPlan.dark') }),
     arrival: numbers(plan.arrival, '$.roomPlan.arrival', [2]) as unknown as RoomPlan['arrival'],
     exit: numbers(plan.exit, '$.roomPlan.exit', [2]) as unknown as RoomPlan['exit'],
     rooms: array(plan.rooms, '$.roomPlan.rooms').map((entry, index) => {

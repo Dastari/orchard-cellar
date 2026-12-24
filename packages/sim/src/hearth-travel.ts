@@ -1,6 +1,7 @@
 import type {ContentRegistry} from './content/registry.js';
-import {type CollisionMap,TILE_SIZE_FIXED} from './state.js';
-import {collisionCellIndex,collisionTileIsBlockedAtPlane,playerHitboxBounds,positionCollides} from './movement.js';
+import {combatSegmentObstructed} from './combat-actions.js';
+import {type CollisionMap,TILE_SIZE_FIXED,type Vec2Fixed} from './state.js';
+import {collisionCellIndex,collisionTileIsBlockedAtPlane,PLAYER_HITBOX_FOOT_OFFSET,playerHitboxBounds,playerInteractionOrigin,positionCollides,terrainPlaneAtPosition} from './movement.js';
 
 export type HearthFerryDock=string;
 export interface HearthFerryDestination {
@@ -46,6 +47,21 @@ export function hearthFerryDestinations(
 ):readonly HearthFerryDestination[]{
   return network.destinations.filter(({id})=>id!==source);
 }
+/** Authority anchor for a player whose feet stand in the middle of a tile. */
+export function hearthFerryStandPoint(tileX:number,tileY:number):Vec2Fixed {
+  return {x:(tileX+.5)*TILE_SIZE_FIXED,y:(tileY+.5)*TILE_SIZE_FIXED+PLAYER_HITBOX_FOOT_OFFSET};
+}
+/** One physical reach contract for the ferry prompt and reducer authority. */
+export function hearthFerryApproachClear(
+  position:Vec2Fixed,destination:Pick<HearthFerryDestination,'threshold'>,collision:CollisionMap,
+):boolean {
+  const point=hearthFerryStandPoint(destination.threshold.tileX,destination.threshold.tileY);
+  const dx=point.x-position.x,dy=point.y-position.y;
+  return dx*dx+dy*dy<=(2*TILE_SIZE_FIXED)**2
+    &&!positionCollides(point,collision)
+    &&terrainPlaneAtPosition(position,collision)===terrainPlaneAtPosition(point,collision)
+    &&!combatSegmentObstructed(playerInteractionOrigin(position),playerInteractionOrigin(point),collision);
+}
 /** A blocked arrival may use a nearby tile on the same dock plane, never a
  * remote fallback or a hostile landing. Every result has a body-clear route
  * back to the destination ferry threshold. */
@@ -56,7 +72,7 @@ export function hearthFerryLanding(destination:HearthFerryDestination,collision:
   // World tiles through the shared addressing (whole maps on the server; any window is blocked outside).
   const elevationAt=(tileX:number,tileY:number)=>{const cell=collisionCellIndex(collision,tileX,tileY);return cell<0?undefined:collision.elevations?.[cell]??0;};
   const elevation=elevationAt(origin.tileX,origin.tileY)??0;
-  const point=(tileX:number,tileY:number)=>({x:(tileX+.5)*TILE_SIZE_FIXED,y:(tileY+.5)*TILE_SIZE_FIXED});
+  const point=hearthFerryStandPoint;
   const clear=(tileX:number,tileY:number)=>collisionCellIndex(collision,tileX,tileY)>=0
     &&safe(tileX,tileY)&&elevationAt(tileX,tileY)===elevation
     &&!positionCollides(point(tileX,tileY),collision);

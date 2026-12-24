@@ -1,9 +1,10 @@
 /** Draws a space of planned rooms with the renderer of the game, for a look beside its approved picture. No network, no player data.
- * Run: npx tsx packages/tools/src/render-room-study.ts <space id or plan.json> <out.png> [--style=<style>] [--unlit] [--native] [--day | --time=18:30] [--webgl] [--player=<tile x>,<tile y>] [--check]
+ * Run: npx tsx packages/tools/src/render-room-study.ts <space id or plan.json> <out.png> [--style=<style>] [--unlit] [--native] [--day | --time=18:30] [--webgl] [--player=<tile x>,<tile y>] [--seen=<room>,<room>] [--check]
  * `--check`: left the game, with people who walked as far as they can to every piece; right the ground: footprints and walls red,
  * free floor that something covers blue, what floats above everybody green, and the feet of the same people white.
  * A plan of your own is a file with `sizeTiles`, `ambient` and `roomPlan`, as in `spaces.json`; it never enters the game.
  * Windows show the night unless it is `--day`; `--time` asks the game's own hours. The light of a room is the same at all hours.
+ * `--seen` shows the rooms as somebody finds them who has been in these only; the plan need not be `dark` for it.
  * `--style` turns all its rooms into another style, for a set that has more than one.
  * Needs `npm run assets:build` once, and Chrome.
  */
@@ -26,7 +27,8 @@ type OwnPlan = Space & { readonly roomPlan: RoomPlan };
 async function readPlan(file: string): Promise<OwnPlan> {
   const { sizeTiles, ambient, roomPlan } = JSON.parse(await readFile(file, 'utf8')) as OwnPlan, style = flag('style')?.split('=')[1], known = bootstrapContentRegistry().objects;
   const plan = style === undefined ? roomPlan : { ...roomPlan, rooms: roomPlan.rooms.map(room => ({ ...room, style })), things: roomPlan.things?.map(thing => style === 'country' && known.has(`${thing.object}_pale` as never) ? { ...thing, object: `${thing.object}_pale` } : thing), doors: roomPlan.doors.map(door => ({ ...door, style })) } as RoomPlan;
-  const problems = roomPlanProblems(plan, sizeTiles);
+  const problems = [...roomPlanProblems(plan, sizeTiles)];
+  for (const id of flag('seen')?.split('=')[1]?.split(',') ?? []) if (!plan.rooms.some(room => room.id === id)) problems.push(`No room ${id}: ${plan.rooms.map(room => room.id).join(', ')}`);
   if (problems.length > 0) throw new Error(problems.join('\n'));
   return { id: 'space:study', kind: 'space', schemaVersion: 1, spaceId: 64_999, name: 'Study', sizeTiles, generator: 'room_plan', environment: 'indoor', ambient, weather: false, audioBed: 'homestead', portals: [], roomPlan: plan };
 }
@@ -45,7 +47,7 @@ function areas() {
   for (const wanted of ['north', 'south', 'west', 'east']) for (const { side, x, y } of places) if (side === wanted && !people.some(other => Math.abs(other.x - x) < 12 && Math.abs(other.y - y) < 14)) people.push({ x, y });
   return { boxes, people, blocked: [...roomPlanCollisionForSpace(registry, registry.spaces.get(spaceId)!.spaceId)!.blocked] };
 }
-const settings = { check: flag('check') === undefined ? null : areas(), space: spaceId, own, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, time: flag('time')?.split('=')[1]?.split(':').map(Number) ?? null, webgl: flag('webgl') !== undefined, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null };
+const settings = { check: flag('check') === undefined ? null : areas(), space: spaceId, own, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, time: flag('time')?.split('=')[1]?.split(':').map(Number) ?? null, webgl: flag('webgl') !== undefined, seen: flag('seen')?.split('=')[1]?.split(',') ?? null, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null };
 
 const scene = `
 import {TileLightmap} from '/packages/engine/src/lighting.ts';
@@ -60,6 +62,7 @@ import {terrainForSpace,terrainProjectedDepthAtFoot} from '/packages/engine/src/
 import {GroundChunkCache} from '/packages/engine/src/ground-cache.ts';
 import {loadOverworldArt,drawOverworldAvatar} from '/packages/engine/src/overworld-art.ts';
 import {enqueueRoomThings,roomPlanLights} from '/packages/engine/src/room-things.ts';
+import {darkRooms,drawRoomCover} from '/packages/engine/src/room-dark.ts';
 import {windowsLitAt} from '/packages/engine/src/window-lights.ts';
 import {AUTHORITY_TICKS_PER_DAY,dayProgressAtClockTime} from '/packages/sim/src/time.ts';
 import {WebGLWorldPassBackend} from '/packages/engine/src/webgl/world-pass-webgl.ts';
@@ -78,7 +81,7 @@ try{
  const page=canvas.getContext('2d'),gpu=settings.webgl?new WebGLWorldPassBackend():null,ctx=gpu?.context??page;gpu?.reserve(canvas.width,canvas.height,canvas.width,canvas.height);ctx.imageSmoothingEnabled=false;
  const terrain=terrainForSpace(space,1,1,registry),sky0=celestialLightingAtTick(0n),off={intensity:0,illumination:{r:0,g:0,b:0}};
  const sky={...sky0,diffuse:space.ambient,combined:space.ambient,sun:{...sky0.sun,...off},moon:{...sky0.moon,...off}};
- const lightmap=new TileLightmap(),lighting=new WorldLightingRenderer(terrain),ground=new GroundChunkCache(),lights=roomPlanLights(space.roomPlan,space.ambient),visible={left,top,right:left+width,bottom:top+height};
+ const lightmap=new TileLightmap(),lighting=new WorldLightingRenderer(terrain),ground=new GroundChunkCache(),dark=settings.seen&&darkRooms({...space.roomPlan,dark:true},new Set(settings.seen)),lights=roomPlanLights(dark?.plan??space.roomPlan,space.ambient),visible={left,top,right:left+width,bottom:top+height};
  if(settings.lit){
    if(!await worldAtlasVariants.prepare()||!worldAtlasVariants.commit())throw new Error('Lighting atlas unavailable');
    setWorldAssetPresentation(ctx,worldAtlasVariants,'omit-baked-shadow');
@@ -90,9 +93,10 @@ try{
    if(settings.lit){lightmap.prepare(terrain,left,top,scale,canvas.width,canvas.height,space.ambient,lights,createLightOcclusionMap(terrain,[],[],[],art.cliff),'unified',true);lighting.begin(sky,[],[],lightmap,left,top,width,height);}
    ground.draw(ctx,art,terrain,left,top,scale,canvas.width,canvas.height);
    if(settings.lit){lighting.compositeGround(ctx,scale);lighting.compositeFlameGlows(ctx,lights,scale);}
+   if(dark)drawRoomCover(ctx,dark.cover,left,top,scale);
    const {worldDepthItems,enqueueWorldDepth}=createGameplayPainter({terrain,context:ctx,scale,seasonalDynamic:settings.lit,
      projectionAt:(x,y)=>terrainProjectedDepthAtFoot(terrain,x,y),drawWorldReceiver:(x,y,draw,face='south')=>settings.lit?lighting.drawReceiver(ctx,x,y,0,face,draw):draw()});
-   enqueueRoomThings(registry,space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now:0,night:settings.time?windowsLitAt(BigInt(Math.round(dayProgressAtClockTime(...settings.time)*AUTHORITY_TICKS_PER_DAY))):settings.night,...(fade?{people:()=>crowd}:{}),visible,enqueue:enqueueWorldDepth});
+   enqueueRoomThings(registry,dark?.plan??space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now:0,night:settings.time?windowsLitAt(BigInt(Math.round(dayProgressAtClockTime(...settings.time)*AUTHORITY_TICKS_PER_DAY))):settings.night,...(fade?{people:()=>crowd}:{}),visible,enqueue:enqueueWorldDepth});
    crowd.forEach(({x,y},index)=>enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'player:'+index,draw:()=>drawOverworldAvatar(ctx,art,x,y,'down',false,0,left,top,scale,null)}));
    sortGameplayWorldDepthItems(worldDepthItems);for(const item of worldDepthItems)item.draw();
    if(settings.lit)shineLightFields(ctx,lights,left,top,scale);
