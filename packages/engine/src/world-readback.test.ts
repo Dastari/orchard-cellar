@@ -20,6 +20,8 @@ const CPU_SOURCE_READERS: Readonly<Record<string, readonly string[]>> = {
   'engine/dressed-art.ts': ['context.getImageData(0, 0, width, height)'],
   // One drawing of the game, once each, from a canvas of its own: made small for the pictures of farms.
   'client/farm-miniature.ts': ['scratch.getImageData(0, 0, width, height)'],
+  // The shore map of one square of sea (how far each pixel is from land), once each, from a canvas of its own.
+  'engine/sea-wash.ts': ['reading.getImageData(0, 0, reader.width, reader.height)'],
   'engine/sprite-variant.ts': ['context.getImageData(0, 0, canvas.width, canvas.height)'],
 };
 function sources(directory: URL): URL[] {

@@ -206,7 +206,7 @@ export class SeaWash {
   /** Puts the finished foam over the bare ground, in its place on the sheet. */
   #moment({ sheet, context, rows, size }: Shore, { image, moment }: Build): void {
     if (this.#scratch === null) {
-      const canvas = this.createCanvas(), made = canvas.getContext('2d', { willReadFrequently: true });
+      const canvas = this.createCanvas(), made = canvas.getContext('2d');
       if (made === null) return;
       this.#scratch = { canvas, context: made };
     }
