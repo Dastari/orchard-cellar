@@ -17,7 +17,7 @@ const BOARD = 196, wide = { width: 'grow' } as const;
 export class ThingPage {
   job: ThingJob = 'look'; box = 0; copied = false; readonly footprints: Footprints; readonly #walk = new ThingWalk(); #plan: UiRect | null = null;
   #held: { readonly from: UiPoint; readonly shape: ObjectBounds; readonly grip: BoxGrip | null; readonly pull: number } | null = null; #pulls = 0;
-  constructor(readonly map: MapScreen, public thing: Thing) { this.footprints = new Footprints(localStorage, () => { this.copied = false; map.app.refresh(); }); }
+  constructor(readonly map: MapScreen, public thing: Thing) { this.footprints = new Footprints(map.drafts, () => { this.copied = false; map.app.refresh(); }); }
   get app(): StudioFrameApp { return this.map.app; }
   get asset(): string { return this.thing.prefab.placements.at(-1)!.assetName; }
   get shape(): ObjectBounds { return this.footprints.of(this.asset); }
