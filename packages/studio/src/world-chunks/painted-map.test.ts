@@ -49,6 +49,13 @@ describe('the painted look of a map that is being worked on', () => {
     const before = names.length; map.look({ ...VIEW, left: 33 }); map.change(terrain, []); all(); expect(painted()).toHaveLength(before);
   });
 
+  it('paints only the layers it is told to, and puts the others away', () => {
+    const { map, all, painted } = setup(1), sizes = () => Object.values(map.lists).map(({ size }) => size > 0); map.show([]); map.look(VIEW); map.start(island()); all();
+    expect(painted()).toEqual([]); expect(map.missing).toBe(0);
+    map.show(['ground']); all(); expect(sizes()).toEqual([true, false, false]); expect(new Set(painted().map(({ layer }) => layer))).toEqual(new Set(['ground']));
+    map.show([]); expect(sizes()).toEqual([false, false, false]);
+  });
+
   it('knows a map that was here before without asking again', () => {
     const { map, all, hands } = setup(), terrain = island(), tile = { tileX: 40, tileY: 40 }, i = 40 * SIZE + 40, before = {}, after = {}; map.look(VIEW); map.start(terrain, before); all();
     const old = map.lists.groundPictures.get('2,2')!; terrain.biomes[i] = code('freshwater'); map.uncover([tile], () => 0); map.change(terrain, [tile], after); all(); const fresh = map.lists.groundPictures.get('2,2')!;
