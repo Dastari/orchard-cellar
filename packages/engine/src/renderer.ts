@@ -138,6 +138,8 @@ export interface WorldDepthItem {
   readonly cover?: (() => ActorCover | PaintedCover | undefined) | undefined;
   /** Where it stands and how far the terrain lifts it, set at the shared painter boundary. */
   readonly place?: { readonly x: number; readonly projection: number };
+  /** This item has been opened round the player in this frame. */
+  readonly opened?: boolean;
   readonly draw: () => void;
 }
 

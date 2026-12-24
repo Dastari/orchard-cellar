@@ -104,6 +104,7 @@ import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
 import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
+import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
@@ -133,6 +134,7 @@ import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
 import EnterAsCharacterReducer from "./enter_as_character_reducer";
+import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
@@ -188,6 +190,7 @@ import QuenchForgingReducer from "./quench_forging_reducer";
 import QuickMoveAllMenuItemsReducer from "./quick_move_all_menu_items_reducer";
 import QuickMoveMenuItemReducer from "./quick_move_menu_item_reducer";
 import RailwayActionReducer from "./railway_action_reducer";
+import RemoveFarmStairReducer from "./remove_farm_stair_reducer";
 import RemoveHomesteadBuildableReducer from "./remove_homestead_buildable_reducer";
 import RemoveHomesteadMemberReducer from "./remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "./remove_party_member_reducer";
@@ -306,6 +309,8 @@ import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
 import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
+import FarmPlotRow from "./farm_plot_table";
+import FarmStairRow from "./farm_stair_table";
 import HomesteadRow from "./homestead_table";
 import HomesteadLayoutRow from "./homestead_layout_table";
 import LiveMapHeadRow from "./live_map_head_table";
@@ -513,6 +518,34 @@ const tablesSchema = __schema({
       { name: 'enemy_attack_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, EnemyAttackRow),
+  farmPlot: __table({
+    name: 'farm_plot',
+    indexes: [
+      { accessor: 'id', name: 'farm_plot_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_space', name: 'farm_plot_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'farm_plot_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, FarmPlotRow),
+  farmStair: __table({
+    name: 'farm_stair',
+    indexes: [
+      { accessor: 'id', name: 'farm_stair_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_space', name: 'farm_stair_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'farm_stair_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, FarmStairRow),
   homestead: __table({
     name: 'homestead',
     indexes: [
@@ -1903,6 +1936,7 @@ const reducersSchema = __reducers(
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
   __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
+  __reducerSchema("build_farm_stair", BuildFarmStairReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
@@ -1932,6 +1966,7 @@ const reducersSchema = __reducers(
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
   __reducerSchema("enter_as_character", EnterAsCharacterReducer),
+  __reducerSchema("enter_farm", EnterFarmReducer),
   __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
@@ -1987,6 +2022,7 @@ const reducersSchema = __reducers(
   __reducerSchema("quick_move_all_menu_items", QuickMoveAllMenuItemsReducer),
   __reducerSchema("quick_move_menu_item", QuickMoveMenuItemReducer),
   __reducerSchema("railway_action", RailwayActionReducer),
+  __reducerSchema("remove_farm_stair", RemoveFarmStairReducer),
   __reducerSchema("remove_homestead_buildable", RemoveHomesteadBuildableReducer),
   __reducerSchema("remove_homestead_member", RemoveHomesteadMemberReducer),
   __reducerSchema("remove_party_member", RemovePartyMemberReducer),
@@ -2110,6 +2146,10 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "delve_wins": Omit<typeof tablesSchema.schemaType.tables["delveWins"], "accessorName"> & { readonly accessorName: "delve_wins" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
+    /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
+    readonly "farm_plot": Omit<typeof tablesSchema.schemaType.tables["farmPlot"], "accessorName"> & { readonly accessorName: "farm_plot" };
+    /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
+    readonly "farm_stair": Omit<typeof tablesSchema.schemaType.tables["farmStair"], "accessorName"> & { readonly accessorName: "farm_stair" };
     /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
     readonly "homestead_layout": Omit<typeof tablesSchema.schemaType.tables["homesteadLayout"], "accessorName"> & { readonly accessorName: "homestead_layout" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
@@ -2211,6 +2251,8 @@ const tableAccessorAliases = {
   "content_head": "contentHead",
   "delve_wins": "delveWins",
   "enemy_attack": "enemyAttack",
+  "farm_plot": "farmPlot",
+  "farm_stair": "farmStair",
   "homestead_layout": "homesteadLayout",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
@@ -2282,6 +2324,10 @@ export type Tables = __TablesBase & {
   readonly "delve_wins": __TablesBase["delveWins"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
+  /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
+  readonly "farm_plot": __TablesBase["farmPlot"];
+  /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
+  readonly "farm_stair": __TablesBase["farmStair"];
   /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
   readonly "homestead_layout": __TablesBase["homesteadLayout"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */

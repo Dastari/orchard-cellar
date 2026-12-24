@@ -497,6 +497,14 @@ export const FarmActivity = __t.object("FarmActivity", {
 });
 export type FarmActivity = __Infer<typeof FarmActivity>;
 
+export const FarmEntry = __t.object("FarmEntry", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type FarmEntry = __Infer<typeof FarmEntry>;
+
 export const FarmParcel = __t.object("FarmParcel", {
   id: __t.u64(),
   owner: __t.identity(),
@@ -507,6 +515,26 @@ export const FarmParcel = __t.object("FarmParcel", {
   height: __t.u8(),
 });
 export type FarmParcel = __Infer<typeof FarmParcel>;
+
+export const FarmPlot = __t.object("FarmPlot", {
+  id: __t.u32(),
+  spaceId: __t.u16(),
+  tileX: __t.u16(),
+  tileY: __t.u16(),
+  pricePaid: __t.u64(),
+  ground: __t.byteArray(),
+});
+export type FarmPlot = __Infer<typeof FarmPlot>;
+
+export const FarmStair = __t.object("FarmStair", {
+  id: __t.u32(),
+  spaceId: __t.u16(),
+  tileX: __t.u16(),
+  tileY: __t.u16(),
+  kind: __t.string(),
+  climb: __t.string(),
+});
+export type FarmStair = __Infer<typeof FarmStair>;
 
 export const FishingCast = __t.object("FishingCast", {
   identity: __t.identity(),
@@ -569,6 +597,8 @@ export const Homestead = __t.object("Homestead", {
   gateOpen: __t.bool(),
   residenceExpansionRank: __t.u8(),
   residenceArchitectureJson: __t.string(),
+  homeTileX: __t.u16(),
+  homeTileY: __t.u16(),
 });
 export type Homestead = __Infer<typeof Homestead>;
 

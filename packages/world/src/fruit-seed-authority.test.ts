@@ -42,7 +42,7 @@ function fixture(fruit = 'apple', spaceId = 10) {
     homesteadRoleFor: () => switches.authorized ? 'worker' : null,
     instanceForSpace: () => null,
     activeSpaceDefinition: () => ({ sizeTiles: 128 }),
-    requireWorldModificationAuthorized: () => { if (!switches.authorized) throw new Error('unauthorized'); },
+    requireFarmLand: () => {}, farmPlotAt: () => false, requireWorldModificationAuthorized: () => { if (!switches.authorized) throw new Error('unauthorized'); },
     collisionForSpace: () => collision, tileOverlapsAnyPlayer: () => switches.occupied,
     mountedNpcFor: () => switches.mounted ? {} : null, handsOccupiedFor: () => switches.hands,
     grantSkillExperience: () => writes.push('xp'), updateEquippedForIdentity: () => {},
@@ -96,7 +96,7 @@ it('preserves planted outdoor trees during generated resource reconciliation', (
     world_resource_mining_claim: { resourceId: { delete: () => {} } } } };
   const reconcile = (runtime: unknown) => compile(['reconcileGeneratedSurvivalResources', 'placedLiveIslandResources'], { ...sim, SenderError: Error,
     TOPSIDE_SPACE_ID: 0, contentRegistry: () => registry,
-    liveIslandCollisionRuntime: () => runtime, liveIslandGeneratedResources: () => [],
+    islandFarmPlots: () => [], farmPlotOver: () => null, liveIslandCollisionRuntime: () => runtime, liveIslandGeneratedResources: () => [],
   }).reconcileGeneratedSurvivalResources(ctx);
   // Static world S3-final: an unservable island never reconciles (it would delete every generated row).
   reconcile(null);

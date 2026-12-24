@@ -48,6 +48,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   homestead_upgrade: { purchasedBy: 'character' },
   homestead_guest: { guest: 'account', invitedBy: 'character' },
   homestead_deed_claim: { identity: 'account' },
+  farm_entry: { identity: 'character' },
   farm_parcel: { owner: 'account' },
   crop_patch: { owner: 'account' },
   world_crop: { owner: 'account' },

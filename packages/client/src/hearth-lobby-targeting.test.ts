@@ -14,7 +14,7 @@ function fixture(){
   const collision={width:32,height:32,blocked:new Uint8Array(1024),elevations:new Int16Array(1024)} satisfies CollisionMap;
   const active={generator:'island'};
   const dependencies={network:{ownPosition:()=>position},TILE_SIZE_FIXED,hearthLobbyPortalApproachClear,
-    cellarLadderApproachClear,cellarLadderPortal,
+    cellarLadderApproachClear,cellarLadderPortal,farmLandDoor:()=>false,
     authoredSpacePortalPrompt:()=>({authored:false,prompt:null}),
     activeSpaceDefinition:active,
     runtimeHearthLobbyDefinition:(_registry:unknown,id:number)=>id===65532

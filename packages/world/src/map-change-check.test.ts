@@ -80,6 +80,9 @@ describe('the tables of the world', () => {
     'player_seat', // the player who sits there is in player_position
     'ship_helm', // the ship lies where its boat in world_npc is
     'homestead_layout', // stands where its homestead stands, and that row is checked
+    'farm_plot', // the same, with all its tiles
+    'farm_stair', // in tiles of the farm's own space, not of the island
+    'farm_entry', // where somebody went in; the way out looks for free ground by itself
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();
