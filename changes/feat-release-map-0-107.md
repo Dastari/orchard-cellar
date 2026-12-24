@@ -1,0 +1,1 @@
+- The map changes of a release go out as one change with one way back, made and checked by one command.
