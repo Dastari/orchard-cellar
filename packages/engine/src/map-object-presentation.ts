@@ -52,7 +52,11 @@ import { highFires } from './high-fires.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import type { WorldDepthItem } from './renderer.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
+import { litHouseLights, litHousePicture } from './window-lights.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
+
+const isClockLitAsset = (assetName: string): boolean =>
+  isClockLampAsset(assetName) || litHousePicture(assetName, true) !== null;
 
 /** The records map-object presentation reads. A whole `MapDocumentV3`
  * satisfies this structurally; chunk records can supply the same lists.
@@ -320,7 +324,7 @@ function updateStampExtents(index: StampSpatialIndex): void {
     const aligned = objectScale === 1 && !object.flipX && !placement.flipX
       && object.quarterTurns === 0 && placement.quarterTurns === 0;
     const visual = placement.visual;
-    const lamp = isClockLampAsset(placement.assetName);
+    const lamp = isClockLitAsset(placement.assetName);
     const frames: AtlasFrame[] = [];
     if (lamp) {
       const base = selectAtlasFrame(asset.metadata, 'base', visual.frameIndex);
@@ -479,7 +483,7 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   // keep timed animations and calendar-driven streetlamps live.
   const asset = loadedAsset(placement.assetName);
   if (asset === null) return null;
-  const lamp = isClockLampAsset(placement.assetName);
+  const lamp = isClockLitAsset(placement.assetName);
   if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
   const visual = lamp
     ? { ...placement.visual, name: streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base' }
@@ -830,16 +834,24 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
         const components = binding?.definition.components;
         const explicit = components?.lighting !== undefined || components?.overrides?.some(o => o.lighting !== undefined);
         const excluded = explicit ? appearance?.lighting.castsShadow === 'none' && !appearance.lighting.occludesLight
-          : appearance?.light != null && !appearance.lighting.occludesLight;
+          : (appearance?.light != null && !appearance.lighting.occludesLight) || litHousePicture(assetName, true) !== null;
         if (!excluded) index.animations.push({ asset, visual });
       }
+      const houseWindows: MapEmitter['component'][] = litHouseLights(assetName, 0, 0, true).map(({ worldX, worldY, radiusTiles, strengthPerMille, color }) => ({
+        color: [color.r, color.g, color.b] as const,
+        radiusTiles,
+        intensityPerMille: strengthPerMille,
+        profile: 'steady' as const,
+        offsetX: worldX,
+        offsetY: worldY,
+      }));
       let component: MapEmitter['component'] = appearance?.light ?? null;
-      if (!component && (!isLavaAsset(asset) || (ground && (object.tileX % 4 !== 0 || object.tileY % 4 !== 0)))) continue;
+      if (!component && houseWindows.length === 0 && (!isLavaAsset(asset) || (ground && (object.tileX % 4 !== 0 || object.tileY % 4 !== 0)))) continue;
       if (visual.kind !== 'animation') {
         const frame = visualFrame(asset, visual, 0);
         if (!frame) continue;
         component ??= nativeLavaLight(asset, frame, ground);
-        if (!component) continue;
+        if (!component && houseWindows.length === 0) continue;
       }
       let seed = 0n;
       for (const character of `${object.id}/${placement.id}`) seed = (seed * 31n + BigInt(character.charCodeAt(0))) & 0xffffffffffffffffn;
@@ -851,12 +863,16 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       if (part !== undefined && component !== null) component = { ...component, offsetY: (component.offsetY ?? 0) - (part.storey - 1) * HOUSE_STOREY - part.raise };
       const scale = (object.scale ?? 1) * scalePermille / 1000;
       // The light of the content, and the fires high on a tall building: the same fire, each with a flicker of its own.
-      const own = component, fires = own === null ? [own]
-        : [own, ...highFires(assetName).map(([offsetX, offsetY, radiusTiles]) => ({ ...own, offsetX, offsetY, radiusTiles }))];
+      const own = component, fires: MapEmitter['component'][] = [
+        ...(own === null
+          ? (houseWindows.length > 0 ? [] : [null])
+          : [own, ...highFires(assetName).map(([offsetX, offsetY, radiusTiles]) => ({ ...own, offsetX, offsetY, radiusTiles }))]),
+        ...houseWindows,
+      ];
       for (const [part, lit] of fires.entries()) {
         const emitter: MapEmitter = {
           order: index.emitters.length,
-          asset, visual, component: lit, ground, lamp: isClockLampAsset(assetName),
+          asset, visual, component: lit, ground, lamp: isClockLitAsset(assetName),
           seed: seed + BigInt(part), kind: binding?.definition.id ?? 'native.lava', placement, object,
           x, y, scale,
         };
@@ -990,7 +1006,7 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       const appearance=binding?.appearance;
       const explicitLighting=binding?.definition.components.lighting!==undefined||binding?.definition.components.overrides?.some(o=>o.lighting!==undefined)===true;
       if(explicitLighting ? appearance?.lighting.castsShadow==='none'&&!appearance.lighting.occludesLight
-        : appearance?.light != null && !appearance.lighting.occludesLight)continue;
+        : (appearance?.light != null && !appearance.lighting.occludesLight) || litHousePicture(placement.assetName,true)!==null)continue;
       const asset=loadedAsset(placement.assetName);
       if(!asset)continue;
       const frame=visualFrame(asset,placement.visual,timeMs);

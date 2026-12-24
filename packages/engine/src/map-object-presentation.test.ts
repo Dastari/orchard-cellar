@@ -378,6 +378,24 @@ describe('map object presentation', () => {
     expect(mapObjectPointLights(null, registry, 0n)).toEqual([]);
     expect(mapObjectLightOccluders(null, FIXTURE_TERRAIN, directSampler, registry, 0)).toEqual([]);
   });
+
+  it('lights window-lit map-object buildings like the farmhouse and barn at night only', async () => {
+    const base = fixtureDocument(), state = { kind: 'state', name: 'base' } as const;
+    const farm = prefab('farmhouse', { placements: [placement('visual', 'building_cf_farmhouse', state)] });
+    const barn = prefab('barn', { placements: [placement('visual', 'building_cf_barn', state)] });
+    const records = {
+      ...base,
+      prefabs: [farm, barn],
+      objects: [
+        { ...base.objects[0]!, id: 'farmhouse-1', prefabId: 'farmhouse', tileX: 10, tileY: 10 },
+        { ...base.objects[0]!, id: 'barn-1', prefabId: 'barn', tileX: 16, tileY: 8 },
+      ],
+    };
+    await preloadMapObjectAssets(records);
+    expect(mapObjectPointLights(records, registry, 0n, false, undefined, tick(12))).toEqual([]);
+    expect(mapObjectPointLights(records, registry, 0n, false, undefined, tick(22))).toHaveLength(5);
+    expect(mapObjectLightOccluders(records, FIXTURE_TERRAIN, directSampler, registry, 0)).toEqual([]);
+  });
 });
 
 /** Import boundary: the presentation module must be loadable without the

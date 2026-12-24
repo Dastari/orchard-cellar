@@ -6,6 +6,7 @@ export const STREETLAMP_ASSET='prop_cf_hearth_streetlamp';
 /** Lamps that are only drawn from the map. Nobody switches them; they follow the clock like a town lamp left on `auto`. */
 const SCENERY_LAMP_ASSETS:ReadonlySet<string>=new Set(['prop_village_lamp_quay','prop_village_lamp_yard','prop_village_lamp_garden','structure_village_lighthouse',
  'prop_isle_old_oak','prop_isle_stone_door','prop_isle_stone_door_top','prop_isle_wagon',
+ 'prop_isle_farm_gate','prop_isle_root_cellar','prop_isle_grave_lamp','prop_isle_fin_hut','prop_isle_ferry_bell','prop_isle_ferry','prop_isle_spire',
  'prop_house_pale_lamp','prop_house_old_lamp',
  'prop_garden_wall_pier_lamp','prop_garden_wall_gate_pier',
  'prop_old_stone_wall_pier_lamp','prop_old_stone_gate_pier','prop_old_stone_gate_pier_bell',
