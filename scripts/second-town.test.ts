@@ -33,6 +33,7 @@ import {
 } from '../packages/sim/src/survival-rules.js';
 import { secondTownCandidate } from '../packages/sim/src/living/second-town.js';
 import { runtimeSuppressesGeneratedResource } from '../packages/world/src/content/live-island-composition.js';
+import { delveTrail } from '../packages/world/src/resident-housing.js';
 import { residentRoster } from '../packages/world/src/residents.js';
 import { compileTownRoster } from '../packages/world/src/town-authority.js';
 import { site, route } from '../packages/world/src/resident-route.js';
@@ -208,13 +209,7 @@ it.skipIf(!fixture)(
     const delveThreshold = site(0, HEARTH_DELVE_APPROACH.threshold.tileX, HEARTH_DELVE_APPROACH.threshold.tileY);
     const checkpoints = [
       site(0, orchard.arrival.tileX, orchard.arrival.tileY),
-      site(0, 406, 305),
-      site(0, 429, 305),
-      site(0, 429, 351),
-      trail,
-      site(0, 485, 365),
-      site(0, 511, 375),
-      site(0, 511, 418),
+      ...delveTrail,
       delveReturn,
       delveThreshold,
     ];
