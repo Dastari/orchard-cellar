@@ -110,7 +110,9 @@ describe('asset pipeline', () => {
       expect(frame.slice(48).every((row) => /^[. ]+$/.test(row)), `${name} bottom padding`).toBe(true);
     }
     const capybaras = assets.filter((asset) => asset.name.startsWith('wildlife_cf_capybara_'));
-    expect(capybaras.length).toBeGreaterThanOrEqual(12);
+    expect(capybaras.length).toBeGreaterThanOrEqual(13);
+    // BUG-014: canonical wildlife_cf_capybara_01 resolves an atlas frame for wiki & UI icons.
+    expect(assets.find((asset) => asset.name === 'wildlife_cf_capybara_01')?.frames.base?.length).toBeGreaterThan(0);
     for (const capybara of capybaras) {
       // No swimming capybara frame may carry an opaque blue background square (BUG-215).
       for (const frame of Object.values(capybara.frames).flat()) {
