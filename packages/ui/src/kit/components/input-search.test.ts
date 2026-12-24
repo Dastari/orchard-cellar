@@ -42,7 +42,7 @@ describe('the search field', () => {
     expect(Math.abs((text.top + text.bottom) / 2 - (height - 3) / 2)).toBeLessThanOrEqual(.75);
   });
   it('is the field of the bags', () => {
-    const bags = uiInventoryPanel({ label: 'Bags', count: 4, columns: 4 }), kinds: string[] = [];
+    const bags = uiInventoryPanel({ count: 4, columns: 4 }), kinds: string[] = [];
     const walk = (node: UiElement): void => { kinds.push(node.kind); node.children.forEach(walk); }; walk(bags);
     expect(kinds).toContain('search-sign'); bags.dispose();
   });
