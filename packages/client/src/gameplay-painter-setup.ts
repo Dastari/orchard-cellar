@@ -9,11 +9,13 @@ import { createGameplayPainter } from './gameplay-painter.js';
 import { celestialLightingAtTick, celestialLightingAtCalendar } from '@orchard/engine/celestial-lighting';
 import { AUTHORITY_TICK_MS, TOPSIDE_SPACE_ID, nightEyesLight } from '@orchard/sim';
 import { visibleWorldBounds, worldPointVisible } from '@orchard/engine/camera';
-import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type UnifiedLightReceiver } from '@orchard/engine/lighting';
+import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type RgbColor, type UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { terrainLevelsOver } from '@orchard/engine/terrain-cutaway';
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
 import { enqueueMapObjects } from '@orchard/engine/map-object-presentation';
 import { underPaintedFall } from '@orchard/engine/wall-pictures';
+import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
+import { receiverColor } from '@orchard/engine/receiver-frame-source';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
 import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
@@ -87,6 +89,10 @@ function buildPrepareGameplayPainter(input: Inputs) {
     localTerrainContactY,
   );
   const visibleCircle = crop !== undefined ? sightCircle(localX, projectedLocalY, scale) : undefined;
+  const lightTerrain = (x: number, y: number, level: number, face: 'flat' | 'south', draw: () => void): void => {
+    if (seasonalDynamic) celestialPass.renderer!.drawReceiver(context, x, y, level, face, draw);
+    else draw();
+  };
   enqueueRaisedTerrainDepth(
     worldDepthItems,
     context,
@@ -110,13 +116,12 @@ function buildPrepareGameplayPainter(input: Inputs) {
         tie: `player:${snapshot.identityHex}`,
       },
     },
-    (x, y, level, face, draw) => {
-      if (seasonalDynamic) celestialPass.renderer!.drawReceiver(context, x, y, level, face, draw);
-      else draw();
-    },
+    lightTerrain,
     crop ? visibleWorldBounds(left, top, width, height, scale, 0) : undefined,
     visibleCircle,
   );
+  enqueueWoodPictures(worldDepthItems, terrain, { context, cameraX, cameraY, scale, visible: visibleWorldBounds(left, top, width, height, scale, 0), circle: visibleCircle,
+    light: { ground: (level, draw) => lightTerrain(0, 0, level, 'flat', draw), at: (x, y, level) => { let colour: RgbColor | undefined; lightTerrain(x, y, level, 'south', () => { colour = receiverColor(context); }); return colour; } } });
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'delve_lobby') {
     const lobby=activeHearthLobbyDefinition(snapshot.content.registry);
     const door=hearthLobbyOutsideDoor(context,art,cameraX,cameraY,scale,snapshot.content.registry);
