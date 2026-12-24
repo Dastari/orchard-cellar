@@ -111,6 +111,7 @@ import { DefenseHoldInput } from './defense-input.js';
 import { targetKind } from './target-kind.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
 import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
+import { roomMap } from './room-map.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
 import { drawFriendHeart, farmLifeInteractions } from './farm-life.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
@@ -1148,6 +1149,7 @@ let spokenRemark: ResidentRemark | null = null;
 let latestTargetableEntities: readonly TargetableWorldEntity[] = [];
 const resourcePerceptionCache = new ResourcePerceptionCache();
 let minimapTerrainCache: {
+  readonly terrain: TerrainArray;
   readonly key: string;
   readonly canvas: HTMLCanvasElement;
 } | null = null;
@@ -1434,9 +1436,9 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   const firstTileX = Math.floor(centerTileX - columns / 2);
   const firstTileY = Math.floor(centerTileY - rows / 2);
   const coastPilot = sailing(snapshot) && sailingSkills(snapshot).pilot, fieldMap = carriedInstruments(snapshot).fieldMap;
-  const delveRoom = activeSpaceDefinition.rogueRoom, delveMap = delveRoom === undefined ? null : delvePlace(delveRoom.theme);
+  const room = roomMap(activeSpaceDefinition, terrain);
   const cacheKey = [
-    activeSpaceDefinition.spaceId, delveMap?.name,
+    activeSpaceDefinition.spaceId, room?.name,
     seed,
     version,
     centerTileX,
@@ -1445,7 +1447,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     columns, rows, coastPilot, fieldMap,
     ...(minimap.key === '' ? [] : [minimap.key]),
   ].join(':');
-  if (minimapTerrainCache?.key !== cacheKey) {
+  // A room changes under one's feet: a wall is built, a cellar is dug.
+  if (minimapTerrainCache?.key !== cacheKey || (room !== null && minimapTerrainCache.terrain !== terrain)) {
     const cacheCanvas = document.createElement('canvas');
     // One dot to a tile; the map draws it as large as its zoom asks for.
     cacheCanvas.width = columns;
@@ -1458,13 +1461,13 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
           // Sight ends where the glass does: the tile just past it fills the rim.
-          cacheContext.fillStyle = delveMap !== null ? (Math.min(x, y) < 0 || Math.max(x, y) >= activeSpaceDefinition.sizeTiles ? delveMap.rock : delveMap.floor) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
+          cacheContext.fillStyle = room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
             ? fieldMap ? explored.color(x, y) : UNSEEN_LAND : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(column, row, 1, 1);
         }
       }
     }
-    minimapTerrainCache = { key: cacheKey, canvas: cacheCanvas };
+    minimapTerrainCache = { key: cacheKey, terrain, canvas: cacheCanvas };
   }
   // The player's own tile lies under the middle of the glass.
   context.imageSmoothingEnabled = false;
@@ -8169,7 +8172,7 @@ window.addEventListener('keydown', (event) => {
     const furniture = heldFurniture(snapshot);
     if (furniture?.place === 'ready') {
       const tile = targetInteractionTile();
-      if (tile === null) setToast('No placement tile targeted', 'failure', 90);
+      if (tile === null) setToast(worldPointer === null ? 'No placement tile targeted' : 'Move closer to place it', 'failure', 90);
       else placeFurnitureAt(tile, furniture.itemKind);
       event.preventDefault();
       return;
