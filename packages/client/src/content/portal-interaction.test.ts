@@ -128,3 +128,18 @@ it("labels the Farmers' Union entrance and exit", () => {
   expect(authoredSpacePortalPrompt(base, portalRow('farmers_union_exit')))
     .toEqual({ authored: true, prompt: "Leave The Farmers' Union" });
 });
+
+it('labels the country house front door and every doorway between its rooms', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_enter'))).toEqual({ authored: true, prompt: 'Enter Country House, Entrance Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_exit'))).toEqual({ authored: true, prompt: 'Leave Country House, Entrance Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_entrance_west'))).toEqual({ authored: true, prompt: 'Go to Country House, Great Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_great_hall_east'))).toEqual({ authored: true, prompt: 'Go to Country House, Entrance Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_great_hall_north'))).toEqual({ authored: true, prompt: 'Go to Country House, Library' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_library_south'))).toEqual({ authored: true, prompt: 'Go to Country House, Great Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_entrance_east'))).toEqual({ authored: true, prompt: 'Go to Country House, Dining Room' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_dining_west'))).toEqual({ authored: true, prompt: 'Go to Country House, Entrance Hall' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_dining_east'))).toEqual({ authored: true, prompt: 'Go to Country House, Music Room' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_music_west'))).toEqual({ authored: true, prompt: 'Go to Country House, Dining Room' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_music_north'))).toEqual({ authored: true, prompt: 'Go to Country House, Winter Garden' });
+  expect(authoredSpacePortalPrompt(base, portalRow('country_house_winter_garden_south'))).toEqual({ authored: true, prompt: 'Go to Country House, Music Room' });
+});

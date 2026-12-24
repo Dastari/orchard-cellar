@@ -14,6 +14,20 @@
     "shown": "always"
   },
   {
+    "id": "place:country_house",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Country House",
+    "words": "A dark stone country house behind tall walls and pine woods east of the river.",
+    "space": "space:island",
+    "at": {
+      "tileX": 452,
+      "tileY": 456
+    },
+    "radius": 26,
+    "shown": "always"
+  },
+  {
     "id": "place:farmers_union",
     "kind": "place",
     "schemaVersion": 1,
