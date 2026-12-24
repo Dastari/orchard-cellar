@@ -15,7 +15,7 @@ function ride(kind: string) {
   const player = { identity: rider, spaceId: 0, x: 40 * FIXED_UNITS_PER_PIXEL, y: 60 * FIXED_UNITS_PER_PIXEL, facing: 'right', actionKind: 'none', actionStartedTick: 0n, equippedKind: 'empty', equippedLit: true };
   enqueueGameplayPlayers({
     debugEntitiesHidden: false, alpha: 1, collectLights: false, lightPreviewKind: null, bowChargeStartedAtMs: null,
-    snapshot: { identityHex: 'abc', players: [player], placeables: [], npcs: [npc], profiles: new Map([['abc', { online: true }]]), playerJumps: new Map(), appearances: new Map(), playerCells: { container: () => [] }, content: { registry } },
+    snapshot: { identityHex: 'abc', players: [player], placeables: [], chests: [], combatTargets: [], npcs: [npc], profiles: new Map([['abc', { online: true }]]), playerJumps: new Map(), appearances: new Map(), playerCells: { container: () => [] }, content: { registry } },
     remoteDisplay: new Map(), previousRemoteDisplay: new Map(), renderedPlayerAnchors: new Map(), avatarAnimations: new Map(),
     renderTickClock: { renderTick: 10 }, visualTickClock: { renderTick: 10 }, renderedLocal: { x: player.x, y: player.y },
     predicted: { position: player, facing: 'right', moving: true }, previousPredicted: { position: player },

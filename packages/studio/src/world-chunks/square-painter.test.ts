@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, type CellPart, type SurvivalBiome } from '@orchard/sim';
-import { groundSquareReader } from './ground-pictures.js';
-import { seaSquareReader } from './sea-pictures.js';
+import { groundSquareReader } from '@orchard/engine/map-painting/ground-pictures';
+import { seaSquareReader } from '@orchard/engine/map-painting/sea-pictures';
 import { SquarePainter, mapToPaint, tilesToPaint, type SquareLayer, type SquareSpot } from './square-painter.js';
-import { wallSquareReader, type WallTerrain } from './wall-pictures.js';
+import { wallSquareReader, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const SIZE = 64, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome);
 /** An island of meadow with a hill and a pond. */

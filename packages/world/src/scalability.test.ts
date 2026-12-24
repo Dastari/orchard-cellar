@@ -155,17 +155,24 @@ describe('Architecture/World-SpacetimeDB: stage-1 scalability rules', () => {
       .toBeLessThan(projectileStage.indexOf('if (projectile.expiresTick <= authorityTick)'));
   });
 
-  it('repairs the deterministic bee roster through primary-key probes', () => {
+  it('repairs the bee roster from its own rows and never builds the layout of the animals in a tick (BUG-197)', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
     const start = source.indexOf('if (authorityTick % 600n === 0n)');
     const end = source.indexOf("tickStageTiming(telemetryTimingSample, 'collision')", start);
     const roster = source.slice(start, end);
 
     expect(start).toBeGreaterThanOrEqual(0);
-    expect(roster).toContain('world_wildlife_profile.npcId.find(npcId)');
-    expect(roster).toContain('world_npc.id.find(npcId)');
-    expect(roster).not.toContain('world_wildlife_profile.iter()');
+    expect(roster).toContain('hiveRoster(wildlifeRegistry, ctx.db.world_hive.iter(), ctx.db.world_wildlife_profile.iter())');
+    expect(roster).toContain('world_npc.id.find(BigInt(animal.id))');
+    // The rows of the few hundred animals are read once every thirty seconds. The table with everybody in it is not.
     expect(roster).not.toContain('world_npc.iter()');
+    // Seconds of work, for everybody at once: only where the animals are placed for the first time or anew.
+    const step = source.slice(source.indexOf('export const stepWorld ='), end);
+    const anew = step.indexOf('wildlifeGeneration.version < WILDLIFE_GENERATION_VERSION'), placed = step.indexOf('WILDLIFE_GENERATION_VERSION };', anew);
+    expect(anew).toBeGreaterThan(0);
+    const layouts = [...step.matchAll(/generateSurvivalWildlife\w*\(/gu)].map(({ index }) => index);
+    expect(layouts).toHaveLength(2);
+    expect(layouts.every((index) => index > anew && index < placed)).toBe(true);
   });
 
   it('keeps identity index results equivalent to the removed full scans', () => {

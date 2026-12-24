@@ -46,7 +46,8 @@ export interface PlayerState {
 export type MovementMedium = 'ground' | 'water' | 'air';
 
 export interface CollisionMap {
-  readonly clearance?: (position: Vec2Fixed) => boolean;
+  /** Whether something bigger than a foot box has room there. With `from` it is a step, and whoever is caught may leave. */
+  readonly clearance?: (position: Vec2Fixed, from?: Vec2Fixed) => boolean;
   /** Additive D6 semantic channels. Absent on legacy/unbackfilled geometry. */
   readonly traversalChannels?: import('./traversal.js').MediumCollisionChannels;
   readonly width: number;

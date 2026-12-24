@@ -31,7 +31,7 @@ export const TABLE = {
     waters: [['bog', 'Bog water']], rocks: ['swamp'], woods: ['cypress', 'dead'], trees: [['cypress', .6], ['willow', .4]],
     plants: wild('swamp', [[0, 'Mossy boulder', .5], [1, 'Reeds', 1.6, 'beside water'], [2, 'Thin reeds', 1.4, 'beside water'], [3, 'Mossy log', .5], [4, 'Iris', 1], [5, 'Dead tree', .3]]), small: [], first: ['reedland', 'bogmoss'], sets: { houses: 'swamp-stilt', furniture: 'swamp-stilt', old: 'swamp-drowned' }, page: 'World/Biomes/Swamp' },
   jungle: { name: 'Jungle',
-    grounds: [['leaffloor', 'Leaf floor', .6], ['jmoss', 'Jungle moss', .25], ['redearth', 'Red earth', .15]],
+    grounds: [['leaffloor', 'Leaf floor', .69], ['jmoss', 'Jungle moss', .25], ['redearth', 'Red earth', .06]],
     bank: { any: 'jmoss' }, paths: [['jungle.track', 'Worn track', 'path'], ['jungle.road', 'Red road', 'road'], ['jungle.dirt', 'Red earth path', 'square'], ['jungle.cobble', 'Temple setts', 'special'], ['jungle.brick', 'Brick', 'special'], ['jungle.paved', 'Temple slabs', 'special'], ['jungle.boards', 'Boardwalk', 'boards']],
     waters: [['lagoon', 'Lagoon']], rocks: ['jungle'], woods: ['jungle'], trees: [['kapok', .3], ['treefern', .3], ['bamboo', .24], ['banana', .16]],
     plants: wild('jungle', [[0, 'Mossy boulder', .6], [1, 'Big leaves with orchid', 2.4], [2, 'Big leaves', 2], [3, 'Orchids', 1.4], [4, 'Mossy log', .5], [5, 'Flowering shrub', 1.6]]),

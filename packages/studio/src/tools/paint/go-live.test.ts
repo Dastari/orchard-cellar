@@ -22,7 +22,7 @@ function table(tables: MapChangeRowTables | null = EMPTY) {
     conflictRevision: () => (!publishing && live.revision !== base.revision && mine !== base ? live.revision : null),
     acceptDocument: (next: MapDocumentV3) => { mine = next; }, reloadLatest: () => { mine = base = live; }, publish: vi.fn(async () => { publishing = true; }),
   };
-  const renderer = { beginTerrainStroke: () => true, stepTerrainStroke: () => undefined, finishTerrainStroke: () => undefined, cancelTerrainStroke: () => undefined }, controller = { liveMarkers: () => [] };
+  const renderer = { beginTerrainStroke: () => true, stepTerrainStroke: () => undefined, finishTerrainStroke: () => undefined, cancelTerrainStroke: () => undefined, grownPlants: () => [] }, controller = { liveMarkers: () => [] };
   const session = new MapPaintSession(model as unknown as MapEditorModel, controller as unknown as MapEditorController, renderer as unknown as MapEditorRenderer, () => undefined);
   const documents = new Map([['1', flat(1)], ['3', live]]);
   const adapter = {

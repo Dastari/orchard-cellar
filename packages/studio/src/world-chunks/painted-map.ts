@@ -5,7 +5,7 @@
  */
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { mapToPaint, tilesToPaint, type MapToPaint, type SquareLayer, type SquareSpot, type TilesToPaint } from './square-painter.js';
-import type { WallTerrain } from './wall-pictures.js';
+import type { WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 export type PainterOrder =
   | { readonly kind: 'map'; readonly map: MapToPaint }
@@ -57,6 +57,7 @@ export class PaintedMap {
   #box: TileBox | null = null;
   /** Goes up with every change of the map: answers about an older one are dropped. */
   #round = 0;
+  #layers: readonly SquareLayer[] = LAYERS;
   #sent = false;
   #stopped = false;
 
@@ -101,6 +102,8 @@ export class PaintedMap {
     if (old !== null && this.#wanted.length > 0 && (['left', 'top', 'right', 'bottom'] as const).every(side => Math.floor(old[side] / SQUARE) === Math.floor(box[side] / SQUARE))) return;
     this.#plan();
   }
+  /** Which layers are shown as pictures. The others keep their tiles. */
+  show(layers: readonly SquareLayer[]): void { const next = LAYERS.filter(layer => layers.includes(layer)); if (next.join() === this.#layers.join()) return; this.#layers = next; this.#plan(); }
   stop(): void { this.#stopped = true; for (const thread of this.threads) thread.stop(); }
 
   #anew(state?: object): void {
@@ -114,7 +117,7 @@ export class PaintedMap {
     // The ground of high land lies further south than it is drawn.
     for (let squareY = Math.floor((box.top - ROUND) / SQUARE); squareY <= Math.floor((box.bottom + ROUND + HIGHEST) / SQUARE); squareY += 1) for (let squareX = Math.floor((box.left - ROUND) / SQUARE); squareX <= Math.floor((box.right + ROUND) / SQUARE); squareX += 1) {
       const inside = squareX >= Math.floor(box.left / SQUARE) && squareX <= Math.floor(box.right / SQUARE) && squareY >= Math.floor(box.top / SQUARE) && squareY <= Math.floor(box.bottom / SQUARE), far = Math.hypot(squareX - x, squareY - y);
-      for (const layer of LAYERS) seen.push({ spot: { layer, squareX, squareY }, rank: far + (inside ? 0 : 1000) + (layer === 'ground' ? 0 : .5) });
+      for (const layer of this.#layers) seen.push({ spot: { layer, squareX, squareY }, rank: far + (inside ? 0 : 1000) + (layer === 'ground' ? 0 : .5) });
     }
     this.#wanted = seen.sort((a, b) => a.rank - b.rank).map(({ spot }) => spot);
     const near = new Set(this.#wanted.map(nameOf));

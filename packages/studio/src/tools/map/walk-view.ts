@@ -1,6 +1,6 @@
 import {
   WalkCover, clientLiveRowObstacles, terrainBaseDatum, terrainElevationAt, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation,
-  terrainProjectedElevationAtFoot, terrainProjectedSortOffset, walkAreas, walkDrawnBefore, walkRim, WALK_AREAS, WALK_BLOCKED, type TerrainArray, type WalkArea, type WorldDepthItem,
+  terrainContactWorldYForPlayer, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, walkAreas, walkDrawnBefore, walkRim, WALK_AREAS, WALK_BLOCKED, type TerrainArray, type WalkArea, type WorldDepthItem,
 } from '@orchard/engine';
 import {
   activeSpaceGroundWalkableTiles, authoredMapObstacles, compiledMapTerrainPlaneCollisionBytes, homesteadTentObstacles, mapObjectUnderBoxes, standingObjectObstacles, TILE_SIZE_PIXELS, TOPSIDE_SPACE_ID,
@@ -125,10 +125,11 @@ export class WalkView {
     this.#ground?.walk.reach(tileOf(part.x), tileOf(part.y), tileOf(part.x + part.width) + 1, tileOf(part.y + part.height) + high);
     const ranks = new Map<string, number>(), tileLift = (tileX: number, tileY: number) => terrainProjectedDepthForElevation(terrain, terrainElevationAt(terrain, tileX, tileY));
     const areas = walkAreas({ left: x * PIECE, top: y * PIECE, width: PIECE, height: PIECE }, cover, {
-      collision: this.#collision, plane: (tileX, tileY) => terrainElevationAt(terrain, tileX, tileY), lift: (at, footY) => terrainProjectedDepthAtFoot(terrain, at, footY), tileLift, highest: Math.max(0, terrainProjectedDepthForElevation(terrain, terrainMaximumElevation(terrain))),
+      collision: this.#collision, plane: (tileX, tileY) => terrainElevationAt(terrain, tileX, tileY), lift: (at, footY) => terrainProjectedDepthAtFoot(terrain, at, terrainContactWorldYForPlayer(footY)), tileLift, highest: Math.max(0, terrainProjectedDepthForElevation(terrain, terrainMaximumElevation(terrain))),
       before: (at, footY) => {
-        const elevation = terrainProjectedElevationAtFoot(terrain, at, footY), depth = { footY: footY - terrainProjectedDepthAtFoot(terrain, at, footY), depthOffset: terrainProjectedSortOffset(elevation), elevationLayer: Math.ceil(Math.max(0, elevation - .001)), tie: 'player:' };
-        const key = `${depth.footY} ${depth.depthOffset} ${depth.elevationLayer}`; let rank = ranks.get(key); if (rank === undefined) { rank = walkDrawnBefore(sorted, depth); ranks.set(key, rank); } return rank;
+        // As the game's painter does it for a player.
+        const contactY = terrainContactWorldYForPlayer(footY), elevation = terrainProjectedElevationAtFoot(terrain, at, contactY), depth = { footY: footY - terrainProjectedDepthAtFoot(terrain, at, contactY), mapY: terrainStandingMapY(terrain, at, footY, contactY), depthOffset: terrainProjectedSortOffset(elevation), elevationLayer: Math.ceil(Math.max(0, elevation - .001)), tie: 'player:' };
+        const key = `${depth.footY} ${depth.mapY} ${depth.elevationLayer}`; let rank = ranks.get(key); if (rank === undefined) { rank = walkDrawnBefore(sorted, depth); ranks.set(key, rank); } return rank;
       },
     });
     const old = this.#pieces.get(`${x},${y}`), canvas = old?.canvas ?? document.createElement('canvas'); canvas.width = canvas.height = PIECE; const paint = canvas.getContext('2d'); if (!paint) return false;

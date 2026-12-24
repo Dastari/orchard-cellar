@@ -61,7 +61,7 @@ export class MapScreen {
   readonly keep = (): void => { const { session } = this; keepChanges(this.drafts, session.model.baseRevision(), session.model.dirty() ? session.changes : []); if (this.#framed) keepPlace(this.drafts, { at: this.middle(), zoom: this.view.zoom }); };
   dispose(): void { this.keep(); window.removeEventListener('keyup', this.keyUp); window.removeEventListener('pagehide', this.keep); clearTimeout(this.#measuring); this.session.model.dispose(); this.session.renderer.dispose(); this.#walk.dispose(); this.#liveSide?.renderer.dispose(); }
   live(): void {
-    const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (this.goLive.follow()) { this.note = new CanvasTextEditor({ maxLength: 120 }); if (this.panel === 'publish' && session.changes.length === 0) this.panel = null; }
+    const { session, app } = this, view = app.controller.liveAdapter()?.view(); session.model.reconcileLiveHead(); if (view?.mapDocument) session.renderer.asLive(view.mapDocument); if (this.goLive.follow()) { this.note = new CanvasTextEditor({ maxLength: 120 }); if (this.panel === 'publish' && session.changes.length === 0) this.panel = null; }
     if (view?.rows && this.#rows !== view.rows) { this.#rows = view.rows; session.controller.setLiveRows(view.rows, app.registry); }
   }
 
@@ -245,7 +245,7 @@ export class MapScreen {
   }
   #renderLive(context: CanvasRenderingContext2D, bounds: UiRect): void {
     const { session, app } = this, published = this.goLive.beside?.document ?? session.model.publishedDocument(); if (!published || !app.art || this.curtain === null) return;
-    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.showPainted(paintedLook(1)); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
+    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.showPainted(paintedLook(1)); renderer.asLive(app.controller.liveAdapter()?.view().mapDocument); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
     const side = this.#liveSide!, at = this.curtain * bounds.width; if (!side.renderer.inspectionTerrain(side.model.terrainIdentity())) { app.root.invalidate(); return; } clipPaintSide(context, { ...bounds, width: at }, () => { side.renderer.draw(context, side.model, session.controller, this.grid, app.art!); }); drawPaintCurtain(context, bounds, bounds.x + at);
   }
   /** The real map as a still picture, for the start page and lists. */
