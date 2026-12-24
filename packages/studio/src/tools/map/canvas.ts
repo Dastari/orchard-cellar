@@ -2232,6 +2232,23 @@ export function buildMapCanvasTool(context: StudioCanvasToolContext): StudioCanv
   }
   const parts: MapCanvasParts = { kit: {} };
   parts.kit.overlays = kit.stack({ width: 'grow', height: 'grow' });
+  state.interaction.setLiveObjectDragHandler({
+    canDrag: (marker) => marker.ownership === 'world'
+      && marker.mapMaterialized !== true
+      && !state.runtimeObjectCommitting
+      && currentRuntimeObjectAvailability(state, context, mapId, marker).allowed,
+    onDrop: (marker, target) => {
+      if (!currentRuntimeObjectAvailability(state, context, mapId, marker).allowed) return;
+      resetLiveSpawn(state);
+      state.resizeMode = false;
+      cancelMapResize(state);
+      resetRuntimeObjectAction(state);
+      state.runtimeObjectMarker = marker;
+      requestRuntimeObjectPreview(state, context, mapId, {
+        operation: 'move_entity', tileX: target.tileX, tileY: target.tileY,
+      }, target);
+    },
+  });
   appendLeftDrawer(state, context, parts, mapId);
   appendRightDrawer(state, context, parts);
   appendWorldOverlayControls(state, context, parts);
