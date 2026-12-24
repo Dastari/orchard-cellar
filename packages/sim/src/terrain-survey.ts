@@ -9,7 +9,7 @@ import { raisedTerrainProjectionRowsPerLevel } from './raised-terrain-autotile.j
 import { TOPSIDE_SPACE_ID } from './spaces.js';
 import { generateSurvivalResources, legacySurfaceOreSlot, SURVIVAL_WORLD_SEED } from './survival-world.js';
 import type { GeneratedSurvivalResource } from './survival-rules.js';
-import { rampPlacementFindings, TERRAIN_ELEVATION_LIMIT, type TerrainTransition } from './terrain-elevation.js';
+import { rampPlacementFindings, TERRAIN_ELEVATION_LIMIT, TERRAIN_WALL_STEPS, type TerrainTransition } from './terrain-elevation.js';
 import { compiledMapElevationAt } from './terrain-plane-collision.js';
 import { terrainCliffTileSet } from './terrain-tilesets.js';
 
@@ -20,9 +20,9 @@ import { terrainCliffTileSet } from './terrain-tilesets.js';
  * Pure and by neighbourhood only, so the survey script, Studio's map check and a test on the live map share one set of rules.
  */
 export const TERRAIN_FAULT_KINDS = [
-  'stair_off_straight_cliff', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
+  'stair_off_straight_cliff', 'trail_off_its_ledge', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
   'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing', 'ground_on_cliff_rim', 'unseen_wall',
-  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill', 'no_way_out',
+  'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill', 'no_way_out', 'wall_too_high',
 ] as const;
 export type TerrainFaultKind = typeof TERRAIN_FAULT_KINDS[number];
 
@@ -62,6 +62,7 @@ export interface TerrainSurveyBox { readonly minX: number; readonly minY: number
 
 const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSource; readonly message: string }>> = {
   stair_off_straight_cliff: { source: 'map', message: 'Stairs need a straight cliff edge with two clear cells on both sides' },
+  trail_off_its_ledge: { source: 'map', message: 'A trail needs level ground before and behind each step, and room for two' },
   water_closed_by_banks: { source: 'map', message: 'Water less than two tiles wide shows only its banks' },
   water_pinched: { source: 'map', message: 'Water that meets over one tile is cut in two by its banks; let two tiles overlap' },
   water_drop_without_fall: { source: 'map', message: 'Water changes level without a waterfall' },
@@ -77,6 +78,7 @@ const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSo
   hidden_by_hill: { source: 'map', message: 'A hill in front of it covers it, only its top may show' },
   no_way_out: { source: 'map', message: 'Whoever climbs down here does not get out again: it needs a ramp, a trail or steps' },
   unseen_wall: { source: 'map', message: 'Open ground that nobody can walk on, with nothing to show for it' },
+  wall_too_high: { source: 'map', message: `One sheer wall takes ${TERRAIN_WALL_STEPS.highest} steps at most; put a ledge in between` },
 };
 export const terrainFaultMessage = (fault: Pick<TerrainFault, 'kind' | 'detail'>): string =>
   `${MISSING_ART.has(fault.detail) ? 'No tile joins these two grounds yet' : FACTS[fault.kind].message} (${fault.detail.replaceAll('_', ' ')})`;
@@ -160,6 +162,22 @@ function hiddenByHill(level: (x: number, y: number) => number, height: number, r
   return false;
 }
 
+/** How many steps the ground falls from this tile to the lowest one beside it. */
+const wallAt = (level: (x: number, y: number) => number, x: number, y: number): number => level(x, y) - Math.min(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1));
+
+export interface TerrainShowpiece {
+  /** The most steps its wall falls at once. */
+  readonly steps: number;
+  /** North-west tile of the wall, and every tile along its edge. */
+  readonly tileX: number; readonly tileY: number; readonly tiles: readonly (readonly [number, number])[];
+}
+/** The walls that are higher than a barrier needs to be, so that they stay rare. Nothing is wrong with them. */
+export function terrainShowpieces({ width, height, elevationAt }: Pick<TerrainSurveyInput, 'width' | 'height' | 'elevationAt'>): readonly TerrainShowpiece[] {
+  const level = (x: number, y: number) => elevationAt(Math.max(0, Math.min(width - 1, x)), Math.max(0, Math.min(height - 1, y))), edge: Tile[] = [];
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { const steps = wallAt(level, x, y); if (steps > TERRAIN_WALL_STEPS.barrier && steps <= TERRAIN_WALL_STEPS.highest) edge.push([x, y]); }
+  return places(edge).map(tiles => ({ steps: Math.max(...tiles.map(([x, y]) => wallAt(level, x, y))), tileX: Math.min(...tiles.map(([x]) => x)), tileY: tiles[0]![1], tiles }));
+}
+
 export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox = { minX: 0, minY: 0, maxX: input.width - 1, maxY: input.height - 1 }): TerrainFault[] {
   const minX = Math.max(0, box.minX), minY = Math.max(0, box.minY), maxX = Math.min(input.width - 1, box.maxX), maxY = Math.min(input.height - 1, box.maxY);
   // Past the edge the map goes on as it ends, so its border is no fault.
@@ -179,9 +197,11 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
 
   for (const { issue, tileX, tileY, width } of rampPlacementFindings(input.transitions, input.elevationAt)) {
     if (tileX < minX || tileX > maxX || tileY < minY || tileY > maxY) continue;
-    add('stair_off_straight_cliff', issue, Array.from({ length: width }, (_, i) => [tileX + i, tileY] as const));
+    add(issue.startsWith('trail') ? 'trail_off_its_ledge' : 'stair_off_straight_cliff', issue, Array.from({ length: width }, (_, i) => [tileX + i, tileY] as const));
   }
 
+  // A ramp one tile wide cuts a notch one tile wide, and the painter knows it.
+  const notch = new Set(input.transitions.flatMap(({ look, lowerTileX, lowerTileY, upperTileX, upperTileY }) => look === 'ramp' ? [`${lowerTileX},${lowerTileY}`, `${upperTileX},${upperTileY}`] : []));
   const falls: Tile[] = [], coast = new Map<string, CoastSide[]>();
   for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) {
     const own = ground(x, y), high = level(x, y);
@@ -214,10 +234,12 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
         const start = `${x + fromX},${y + fromY}`, list = coast.get(start) ?? []; list.push({ x, y, end: `${x + toX},${y + toY}`, way: `${toX - fromX},${toY - fromY}` }); coast.set(start, list);
       }
     }
+    const drop = wallAt(level, x, y);
+    if (drop > TERRAIN_WALL_STEPS.highest) mark('wall_too_high', `${drop} steps`, x, y);
     for (let contour = high; contour > Math.min(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1)); contour -= 1) {
       if (!inSquare(x, y, (i, j) => level(i, j) >= contour)) mark('cliff_too_thin', `ledge_of_level_${contour}`, x, y);
     }
-    for (let contour = high + 1; contour <= Math.max(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1)); contour += 1) {
+    if (!notch.has(`${x},${y}`)) for (let contour = high + 1; contour <= Math.max(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1)); contour += 1) {
       if (!inSquare(x, y, (i, j) => level(i, j) < contour)) mark('cliff_too_thin', `gap_in_level_${contour}`, x, y);
     }
   }
@@ -278,7 +300,7 @@ function soughtOnMap(document: MapDocumentV3, transitions: readonly TerrainTrans
 
 /** `registry`: the content the map is played with. With it the survey also knows the ways into other places and the wild rocks. */
 export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBox, registry?: ContentRegistry): TerrainFault[] {
-  const compiled = compileMapDocument(terrainDocumentForMapV3(document)), faults = surveyCompiled(document, compiled, box, registry);
+  const compiled = compileMapDocument(terrainDocumentForMapV3(document)), faults = surveyTerrain(surveyInputOf(document, compiled, registry), box);
   // A way out may lie anywhere, so this is only asked of the whole map.
   return registry === undefined || box !== undefined ? faults : [...faults, ...placesWithoutWayOut(document, compiled, registry)];
 }
@@ -290,12 +312,12 @@ function placesWithoutWayOut(document: MapDocumentV3, compiled: ReturnType<typeo
     .map(({ tiles, level }) => ({ kind: 'no_way_out', source: FACTS.no_way_out.source, detail: `level ${level}`, tileX: tiles[0]![0], tileY: tiles[0]![1], tiles }));
 }
 
-function surveyCompiled(document: MapDocumentV3, compiled: ReturnType<typeof compileMapDocument>, box?: TerrainSurveyBox, registry?: ContentRegistry): TerrainFault[] {
+function surveyInputOf(document: MapDocumentV3, compiled: ReturnType<typeof compileMapDocument>, registry?: ContentRegistry): TerrainSurveyInput {
   const cliffs = compiled.tilesets?.tileSetFor(compiled.defaultCliffFamily) ?? terrainCliffTileSet(compiled.defaultCliffFamily);
   const falls = new Map(document.prefabs.filter(({ placements }) => placements.some(({ assetName }) => FALL_OBJECT.test(assetName))).map(({ id, placements }) => [id, placements[0]!]));
   const rocks = new Map(document.prefabs.flatMap(({ id, placements }) => { const name = placements[0]?.assetName ?? ''; return ROCK_OBJECT.test(name) ? [[id, SEA_ROCK_OBJECT.test(name)] as const] : []; }));
   const crests = new Set(document.objects.filter(({ prefabId, enabled }) => enabled && falls.has(prefabId)).flatMap(({ tileX, tileY }) => [-1, 0, 1].map(dx => `${tileX + dx},${tileY}`)));
-  return surveyTerrain({
+  return {
     width: document.width, height: document.height, transitions: compiled.transitions,
     biomeAt: (x, y) => resolvedMapBiomeAt(document, x, y),
     elevationAt: (x, y) => compiledMapElevationAt(compiled, x, y),
@@ -303,13 +325,18 @@ function surveyCompiled(document: MapDocumentV3, compiled: ReturnType<typeof com
     rocks: document.objects.flatMap(({ prefabId, tileX, tileY, enabled }) => { const wet = rocks.get(prefabId); return !enabled || wet === undefined ? [] : [{ tileX, tileY, wet }]; }),
     fallObjectAt: (x, y) => crests.has(`${x},${y}`),
     sought: soughtOnMap(document, compiled.transitions, registry), rowsPerLevel: cliffs === null ? 0 : raisedTerrainProjectionRowsPerLevel(cliffs),
-  }, box);
+  };
 }
 
-/** The survey as warnings of Studio's map check. Stairs are left out: `validateMapDocument` already reports them. */
+/** The survey as warnings of Studio's map check, and its showpieces as a note. Stairs are left out: `validateMapDocument` already reports them. */
 export function terrainFaultIssues(document: MapDocumentV3, registry?: ContentRegistry): readonly MapValidationIssue[] {
-  return surveyMapDocument(document, undefined, registry).filter(({ kind }) => kind !== 'stair_off_straight_cliff').map((fault) => ({
+  const compiled = compileMapDocument(terrainDocumentForMapV3(document)), input = surveyInputOf(document, compiled, registry);
+  const faults = [...surveyTerrain(input), ...registry === undefined ? [] : placesWithoutWayOut(document, compiled, registry)].filter(({ kind }) => kind !== 'stair_off_straight_cliff').map((fault): MapValidationIssue => ({
     severity: 'warning', code: `terrain_${fault.kind}_${fault.detail.replaceAll(' ', '_')}`, tileX: fault.tileX, tileY: fault.tileY,
     message: `${fault.tileX},${fault.tileY}: ${terrainFaultMessage(fault)}${fault.tiles.length > 1 ? `, ${fault.tiles.length} tiles` : ''}`,
   }));
+  return [...faults, ...terrainShowpieces(input).map(({ steps, tileX, tileY, tiles }): MapValidationIssue => ({
+    severity: 'info', code: 'terrain_showpiece', tileX, tileY,
+    message: `${tileX},${tileY}: Showpiece: a sheer wall of ${steps} steps along ${tiles.length} tiles. Nothing to mend; ordinary hills take 1 to 2 steps, barriers up to ${TERRAIN_WALL_STEPS.barrier}`,
+  }))];
 }

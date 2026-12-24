@@ -1,3 +1,4 @@
+import { fillNamesIn, NO_NAMES, type NamedDefinitions } from '../content/name-references.js';
 import type { HearthInterior } from '../hearth-interiors.js';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '../time.js';
 import { marketPrice } from './economy.js';
@@ -556,7 +557,7 @@ export function explainMealProvenance(receipt: InnMealReceipt, viewerId: string 
     case 'opening_inbound':
       return `${dish}${drink} came from kitchen prep (${provenance.sourceReceiptId}), served by ${server}, and paid ${receipt.totalBronze} bronze by ${payer}.`;
     case 'farm_pantry':
-      return `${dish}${drink} substituted from Otto’s farm pantry (${provenance.sourceReceiptId}), served by ${server}, and paid ${receipt.totalBronze} bronze by ${payer}.`;
+      return `${dish}${drink} substituted from {first:npc:willow_resident_farmer}’s farm pantry (${provenance.sourceReceiptId}), served by ${server}, and paid ${receipt.totalBronze} bronze by ${payer}.`;
     case 'staple_garden':
       return `${dish}${drink} drawn from emergency staple stock (${provenance.sourceReceiptId}), served by ${server}, and paid ${receipt.totalBronze} bronze by ${payer}.`;
   }
@@ -629,9 +630,9 @@ export function projectInnMenu(
     consequence =
       `Landing fish order missed${delivery.reason ? ` (${delivery.reason})` : ''}. ` +
       (stock.pantryLunch > 0
-        ? `Nell substituted Farm Pantry Lunch (${stock.pantryLunch} available).`
+        ? `{first:npc:willow_cook} substituted Farm Pantry Lunch (${stock.pantryLunch} available).`
         : stock.stapleMeal > 0
-          ? `Nell fell back to Hearth Turnip Broth (${stock.stapleMeal} available).`
+          ? `{first:npc:willow_cook} fell back to Hearth Turnip Broth (${stock.stapleMeal} available).`
           : 'No alternate pantry stock remains — late guests will be turned away.');
   } else if (stock.fireLit) {
     headline = 'Harbour Supper · Hearth Cooking';
@@ -784,10 +785,10 @@ export function projectInnDialogue(
   }
 
   const lines: InnDialogueLine[] = [
-    { speakerId: 'npc:willow_cook', speakerName: 'Nell', mood, line: nellLine },
+    { speakerId: 'npc:willow_cook', speakerName: '{first:npc:willow_cook}', mood, line: nellLine },
     {
       speakerId: 'npc:willow_innkeeper',
-      speakerName: 'Mara',
+      speakerName: '{first:npc:willow_innkeeper}',
       mood: turnedAwayCount > 0 ? 'strained' : dirtyCount >= 3 ? 'busy' : 'content',
       line: maraLine,
     },
@@ -806,11 +807,13 @@ export function projectInnDialogue(
   return lines;
 }
 
+/** What one viewer sees of the supper. The texts of this file point at people; their names are filled in here. */
 export function projectInnService(
   service: InnServiceState,
   stock: InnPantryStockSnapshot,
   revision: number,
   viewerId: string | null = null,
+  names: NamedDefinitions = NO_NAMES,
 ): InnServiceProjection {
   const menu = projectInnMenu(service, stock, viewerId);
   const dialogue = projectInnDialogue(service, menu, stock, viewerId);
@@ -818,7 +821,7 @@ export function projectInnService(
 
   const count = (phase: InnSeatPhase) => service.seats.filter((s) => s.phase === phase).length;
 
-  return {
+  const projection: InnServiceProjection = {
     version: 1,
     revision,
     town: service.town,
@@ -903,6 +906,7 @@ export function projectInnService(
       explanation: explainMealProvenance(r, viewerId),
     })),
   };
+  return fillNamesIn(projection, names);
 }
 
 export function encodeInnServiceNotice(projection: InnServiceProjection): string {
