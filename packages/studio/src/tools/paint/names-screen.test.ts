@@ -42,6 +42,11 @@ describe('the page of names', () => {
     for (const [id, name] of [['space:willow_inn', 'The Blue Door'], ['enemy:cinder_skull', 'Skull']] as const) { screen.show(id); expect(screen.session).toBe(people); expect(screen.rename(id, name), id).toBe(true); } expect(people.changes).toHaveLength(2); expect(people.model.snapshot().canPublish).toBe(true); expect(changeTitle(people, people.changes)).toContain('The Blue Door');
     screen.show('region:long-meadow'); expect(screen.session).toBeNull(); expect(screen.rename('region:long-meadow', 'Short Meadow')).toBe(true); screen.rename('region:long-meadow', 'Shorter Meadow'); expect(map.document.regions!.find(({ id }) => id === 'long-meadow')).toEqual({ ...REGIONS[0], name: 'Shorter Meadow' }); expect(map.changes).toHaveLength(1); screen.key({ key: 'z', ctrlKey: true } as KeyboardEvent); expect(map.document.regions).toEqual(live(map)); expect(screen.changedNames(screen.names()!)).toHaveLength(3);
   });
+  it('shows after a new name which texts say he or she, and only then', () => {
+    const { screen, show, said } = table(), again = () => show().filter(({ id }) => id?.startsWith('names.again.')).map(({ label }) => label); screen.show(BOB); expect(again()).toEqual([]);
+    screen.rename(BOB, 'Farmer Zeb'); expect(again()).toEqual(expect.arrayContaining([expect.stringContaining('He knows more about soil')])); expect(said()).toContain('Does it still fit Zeb?');
+    screen.putBack(BOB); expect(again()).toEqual([]);
+  });
   it('says why a name cannot be, and changes nothing', () => {
     const { screen, people, said } = table(); screen.show(BOB); for (const name of ['', '{name:npc:marlow}', 'x'.repeat(60)]) expect(screen.rename(BOB, name)).toBe(false); expect(people.changes).toHaveLength(0); expect(said()).toContain('No more than 48 letters.');
     screen.show('region:long-meadow'); expect(screen.rename('region:long-meadow', 'Taken')).toBe(false); expect(said()).toContain('There is one with this name already.');

@@ -1,5 +1,5 @@
-import { normalizeMapDocumentV3, parseContentDefinition, type SupportedContentDefinition, type SupportedContentKind } from '@orchard/sim';
-import { nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherName, type NamedThing, type NameUse, type NameWarning, type TextChange } from '@orchard/sim/content/names';
+import { fillNames, normalizeMapDocumentV3, parseContentDefinition, type SupportedContentDefinition, type SupportedContentKind } from '@orchard/sim';
+import { heOrShe, nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherName, type NamedThing, type NameUse, type NameWarning, type TextChange } from '@orchard/sim/content/names';
 import { CONTENT_KIND_SCOPE } from '../../../../sim/src/studio-scopes.js';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
@@ -152,7 +152,7 @@ export class NamesScreen implements ContentPage {
     const { studio } = ui, { id } = thing, may = this.mayRename(thing), was = names.was.get(id), other = was !== undefined && (was.name !== thing.name || was.short !== thing.short) && this.#differs(names, id), warnings = names.warnings.get(id) ?? [], uses = names.uses.get(id) ?? [], hand = names.byHand.get(id) ?? 0, fault = this.#fault?.id === id ? this.#fault.words : null, small = body < 260;
     const longest = draftOf(thing) === 'map' ? 40 : 48, field = this.#fields.field(`${id}.name`, thing.name, value => { this.rename(id, value); }, { most: longest }), person = names.written.get(id), called = person?.kind === 'npc' && person.mount === undefined && /\s/u.test(thing.name);
     // Without a new name the texts are set beside ones without any name, so that one sees where it stands.
-    const beside = other ? names.live.get(id) : person && withOtherName(person, '*'), texts = beside ? textChanges(uses, new Map(names.written).set(id, beside), names.written) : [], rows = asRead(texts, thing.name);
+    const beside = other ? names.live.get(id) : person && withOtherName(person, '*'), texts = beside ? textChanges(uses, new Map(names.written).set(id, beside), names.written) : [], rows = asRead(texts, thing.name), again = other ? this.#again(names, id, uses) : [];
     const said = (name: string, input: UiElement) => row([ui.text(name, { layout: { width: uiFixed(34) } }), input]);
     return this.#window('one', thing.name, 'letter', width, body, [
       row([studio.picture({ label: thing.name, picture: this.#picture(thing), well: true, layout: { width: uiFixed(38), height: uiFixed(38) } }), ui.flex({ width: 'grow', gap: 2 }, [ui.fact({ name: 'What', value: thing.group === 'items' && thing.kind === 'npc' ? 'Boat' : thing.group === 'creatures' && thing.kind === 'npc' ? 'Animal to ride' : KINDS[thing.kind] ?? thing.kind }), ui.fact({ name: 'Id, never changes', value: id.replace(/^region:/u, '') })])], 8),
@@ -166,13 +166,20 @@ export class NamesScreen implements ContentPage {
       ui.heading(other ? texts.length === 0 ? 'No text changes' : `${count(texts.length, 'text reads', 'texts read')} so from then on` : texts.length === 0 ? 'No text names it' : `Stands in ${count(texts.length, 'text', 'texts')}`),
       ...(hand > 0 ? [studio.quiet(`${count(hand, 'more has', 'more have')} this word typed by hand and ${hand === 1 ? 'stays' : 'stay'} as ${hand === 1 ? 'it is' : 'they are'}.`, { layout: wide })] : []),
       ...(thing.kind === 'region' ? [studio.quiet('Players read it on the map and when they walk in.', { layout: wide })] : []),
-      ui.scrollArea({ width: 'grow', height: 'grow', gap: 2 }, [...rows.slice(0, TEXTS).map((text, index) => this.#text(names, text, index)), ...(rows.length > TEXTS ? [studio.quiet(`And ${rows.length - TEXTS} more.`, { layout: wide })] : [])]),
+      ui.scrollArea({ width: 'grow', height: 'grow', gap: 2 }, [...(again.length > 0 ? [ui.text(`${count(again.length, 'text says', 'texts say')} he or she. Does it still fit ${thing.short ?? thing.name}? These words do not change by themselves.`, { wrap: true, layout: wide }), ...again, ui.studio.gap()] : []), ...rows.slice(0, TEXTS).map((text, index) => this.#text(names, text, index)), ...(rows.length > TEXTS ? [studio.quiet(`And ${rows.length - TEXTS} more.`, { layout: wide })] : [])]),
     ]);
   }
+  /** Texts to read again after a new name, because they say he or she. */
+  #again(names: Names, id: string, uses: readonly NameUse[]): UiElement[] {
+    return heOrShe(names.written, id, uses).map(({ definition, path, text, word }, index) => {
+      const after = fillNames(text, names.written), at = after.search(new RegExp(`(?<![\\p{L}\\p{N}_])${word}(?![\\p{L}\\p{N}_])`, 'u'));
+      return this.#text(names, { definition, path, before: after.slice(0, Math.max(0, at)), after, times: 1 }, index, 'again');
+    });
+  }
   /** One text, and where it stands. */
-  #text(names: Names, change: ReadText, index: number): UiElement {
+  #text(names: Names, change: ReadText, index: number, list: 'text' | 'again' = 'text'): UiElement {
     const people = this.#session('people'), definition = people?.definitions.get(change.definition), own = names.byId.get(change.definition), where = own ? KINDS[own.kind] ?? own.name : people ? changeSubject(people, { id: change.definition, ...(definition ? { after: definition } : {}) }).name : '';
-    return ui.studio.row({ id: `names.text.${index}`, label: aroundChange(change), words: change.times > 1 ? `${where}, ${change.times} times` : where, ...(own ? { after: 'Show', onPress: () => this.show(own.id) } : {}) });
+    return ui.studio.row({ id: `names.${list}.${index}`, label: aroundChange(change), ...(list === 'again' ? { picture: { icon: 'warn' as const } } : {}), words: change.times > 1 ? `${where}, ${change.times} times` : where, ...(own ? { after: 'Show', onPress: () => this.show(own.id) } : {}) });
   }
   #shelf(names: Names, thing: NamedThing, room: number): UiElement {
     const { studio } = ui, changed = this.changedNames(names), fit = Math.max(2, Math.floor((room - 100) / 74));

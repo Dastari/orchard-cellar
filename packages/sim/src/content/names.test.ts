@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { loadBootstrapPackDefinitions } from './bootstrap-pack-loader.js';
 import type { SupportedContentDefinition } from './definitions.js';
 import blocked from './blocked-names.json' with { type: 'json' };
-import { mixedUp, nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherName, wornOut } from './names.js';
+import { heOrShe, mixedUp, nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherName, wornOut } from './names.js';
 
 const definitions: ReadonlyMap<string, SupportedContentDefinition> = new Map(loadBootstrapPackDefinitions().map((entry) => [entry.id, entry]));
 const regions = [{ id: 'long-meadow', name: 'Long Meadow', kind: 'region' as const }, { id: 'sea', name: '', kind: 'island' as const }], things = namedThings(definitions, regions), thing = (id: string) => things.find((entry) => entry.id === id)!;
@@ -24,6 +24,21 @@ describe('all names of the game in one list', () => {
   it('counts what somebody typed by hand', () => {
     const typed = { id: 'quest:y', kind: 'quest', title: 'Ask Marlow' } as unknown as SupportedContentDefinition;
     expect(nameSpelledByHand(definitions).get('npc:marlow')).toBeUndefined(); expect(nameSpelledByHand(new Map([...definitions, [typed.id, typed]])).get('npc:marlow')).toBe(1);
+  });
+});
+
+describe('he and she', () => {
+  const said = (id: string, from: ReadonlyMap<string, SupportedContentDefinition> = definitions) => heOrShe(from, id, nameUses(from).get(id) ?? []).map(({ definition, word }) => `${definition} ${word}`);
+  it('finds the texts that say it of a person, and leaves out the ones about somebody else', () => {
+    expect(said('npc:farmer_bob')).toEqual(expect.arrayContaining(['dialogue:tool_merchant He', 'quest:farmer_bob_fast_strawberries his']));
+    expect(said('npc:fisherman_fin')).toContain('quest:fisherman_first_catch his'); expect(said('npc:marlow')).toContain('dialogue:tool_merchant man');
+    // The innkeeper speaks of a gull.
+    expect(said('npc:willow_innkeeper')).toEqual([]); expect(said('npc:horse')).toEqual([]); expect(said('item:apple')).toEqual([]);
+  });
+  it('looks at the whole of a quest, and only at what is said together in a talk', () => {
+    const quest = { id: 'quest:z', kind: 'quest', title: 'For {first:npc:marlow}', summary: 'Look at his tent.' } as unknown as SupportedContentDefinition;
+    const talk = { id: 'dialogue:z', kind: 'dialogue', nodes: [{ speaker: '{name:npc:marlow}', body: 'She left.' }, { speaker: 'x', body: 'Ask {first:npc:marlow}.', choices: [{ label: 'Where is he?' }] }] } as unknown as SupportedContentDefinition;
+    const with2 = new Map([...definitions, [quest.id, quest], [talk.id, talk]]); expect(said('npc:marlow', with2).filter((entry) => /:z /u.test(entry)).sort()).toEqual(['dialogue:z he', 'quest:z his']);
   });
 });
 

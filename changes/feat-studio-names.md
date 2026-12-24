@@ -1,1 +1,2 @@
 - Studio: a page with every name of the game in one list: people, creatures, items, places and regions. Find a name, type another one, and see every text as it will read. The page warns when a name is worn out, taken already or easily mixed up with another one. A new name can be undone or put back, and goes live like every other change.
+- Studio: after a new name the page of names shows which texts say he or she of that person, so that somebody reads them again.

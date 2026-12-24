@@ -70,6 +70,28 @@ export interface TextChange extends Omit<NameUse, 'text'> { readonly before: str
 export const textChanges = (uses: readonly NameUse[], before: Definitions, after: Definitions): readonly TextChange[] =>
   uses.map(({ definition, path, text }) => ({ definition, path, before: fillNames(text, before), after: fillNames(text, after) })).filter((change) => change.before !== change.after);
 
+/** Words that say whether somebody is a man or a woman. No new name changes them. */
+const HE_OR_SHE = /(?<![\p{L}\p{N}_])(?:he|she|him|his|hers?|himself|herself|man|woman|boy|girl|lad|lass|lady|gentleman|husband|wife|father|mother|brother|sister|son|daughter)(?![\p{L}\p{N}_])/giu;
+/** What somebody says about themselves. In their own talk "he" and "she" are somebody else. */
+const OF_ONESELF = /^(?:man|woman|boy|girl|lad|lass|lady|gentleman)$/iu;
+export interface SaysHeOrShe extends NameUse { readonly word: string }
+/**
+ * Texts that may say he or she of this person: they stand where the person is named, or the person says it. For somebody who
+ * reads them again after a new name. It finds too much rather than too little, because only a reader knows who is meant.
+ */
+export function heOrShe(definitions: Definitions, id: string, uses: readonly NameUse[]): readonly SaysHeOrShe[] {
+  const person = definitions.get(id); if (person?.kind !== 'npc' || person.mount !== undefined) return [];
+  // In a talk what is said together belongs together; a quest is read as a whole. Who speaks is no word about anybody.
+  const together = (definition: string, path: string): string => `${definition} ${definition.startsWith('dialogue:') ? /^nodes\[\d+\]/u.exec(path)?.[0] ?? path : ''}`;
+  const named = new Set(uses.filter(({ path }) => !/(?:^|\.)speaker$/u.test(path)).map(({ definition, path }) => together(definition, path))), found: SaysHeOrShe[] = [];
+  for (const definition of new Set([...uses.map((use) => use.definition), ...(person.dialogue ? [person.dialogue] : [])])) for (const [path, text] of textsIn(definitions.get(definition))) {
+    if (!/\s/u.test(text)) continue;
+    const near = named.has(together(definition, path)), word = [...text.matchAll(HE_OR_SHE)].map(([said]) => said).find((said) => near || definition === person.dialogue && OF_ONESELF.test(said));
+    if (word !== undefined) found.push({ definition, path, text, word });
+  }
+  return found;
+}
+
 // ---------- another name ----------
 /** The same definition with another name. Nothing else of it changes, and never its id. */
 export function withOtherName<T extends SupportedContentDefinition>(entry: T, name: string): T {
