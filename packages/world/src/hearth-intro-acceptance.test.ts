@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,it,expect,vi} from 'vitest';
 import * as sim from '@orchard/sim';
-import {readQuestTalkNode,runtimeQuestGraph} from '@orchard/sim/quest-engine';
+import {isQuestOwnNpcId,readQuestTalkNode,runtimeQuestGraph} from '@orchard/sim/quest-engine';
 import {acceptQuest,creditQuestSpeaker,questRefusal,questRowId} from './quest-runs.js';
 import {QuestWorld} from './quest-runs.fixture.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
@@ -39,11 +39,11 @@ function dialogueFixture(){
   const f=fixture(),active={npcId:f.pip,dialogueId:'willow_harbour_guide',nodeId:'hearth_arrival_request'};
   const effect=vi.fn(()=>f.accept()),credit=vi.fn(creditQuestSpeaker),update=vi.fn((row:typeof active)=>Object.assign(active,row));
   const ctx=Object.assign(f.w.ctx,{senderAuth:{jwt:null}});
-  Object.assign(ctx.db,{membership:{identity:{find:()=>null}},world_clock:{id:{find:()=>({authorityTick:f.w.tick})}},active_dialogue:{identity:{update,delete:vi.fn()}}});
-  const admission=vi.fn(()=>({active})),rememberInteraction=vi.fn();
-  const dependencies={...sim,contentRegistry:()=>registry,readQuestTalkNode,runtimeQuestGraph,questRefusal,questRowId,questServices:f.w.services,refreshPlayerQuests:()=>undefined,
+  Object.assign(ctx.db,{membership:{identity:{find:()=>null}},world_clock:{id:{find:()=>({authorityTick:f.w.tick})}},active_dialogue:{identity:{find:()=>active,update,delete:vi.fn()}}});
+  const admission=vi.fn(()=>({active,seen:{gone:false}})),rememberInteraction=vi.fn();
+  const dependencies={...sim,contentRegistry:()=>registry,readQuestTalkNode,runtimeQuestGraph,isQuestOwnNpcId,questRefusal,questRowId,questServices:f.w.services,refreshPlayerQuests:()=>undefined,
     recordPlayerStatistic:f.w.services.record,SenderError:Error,requireAuthorizedSender:vi.fn(),
-    rememberInteraction,cropCalendarTick:()=>99n,activeMerchantSession:admission,raiseDialogueChoiceEvent:effect,creditQuestSpeaker:credit};
+    rememberInteraction,cropCalendarTick:()=>99n,activeMerchantSession:admission,raiseDialogueChoiceEvent:effect,creditQuestSpeaker:credit,questPersonSeen:()=>({gone:false})};
   const statement=source.statements.find(node=>ts.isVariableStatement(node)&&
     node.declarationList.declarations.some(item=>item.name.getText(source)==='chooseDialogueOption')) as ts.VariableStatement;
   const initializer=statement.declarationList.declarations[0]!.initializer as ts.CallExpression;

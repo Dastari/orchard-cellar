@@ -30,7 +30,7 @@ const rows = [
     shaft: { ports: [side('west', 'in', 0, -1), side('east', 'out', 1, -1)], through: true },
     stores: [{ role: 'input', medium: 'item', room: 16 }, { role: 'output', medium: 'item', room: 16 }],
     engine: { type: 'process', stationTag: 'station.test_saw', speedPermille: 1000, defaultProcess: 'process:test_plank' },
-    power: { need: 3 },
+    power: { need: 12 },
   },
   {
     id: 'process:test_steel', kind: 'process', schemaVersion: 1, stationTag: 'station.test_furnace', ticksPerUnit: 100,
@@ -116,7 +116,7 @@ describe('machines from content', () => {
     let w = build(['waterwheel', 1, 1], ['test_saw', 2, 2]);
     w = sent(w, { op: 'deposit', id: 2, stack: { kind: 'wood', count: 5 } }).works;
     w = steps(w, 4);
-    expect(w.machines[1]).toMatchObject({ making: 'process:test_plank', progress: 8000, state: 'working', power: 3 });
+    expect(w.machines[1]).toMatchObject({ making: 'process:test_plank', progress: 8000, state: 'working', power: 12 });
     expect(send(w, { op: 'choose', id: 2, recipe: 'process:test_steel' })).toEqual({ ok: false, error: 'invalid' });
     w = sent(w, { op: 'choose', id: 2, recipe: 'process:test_beam' }).works;
     expect(w.machines[1]).toMatchObject({ making: null, progress: 0 });
@@ -149,7 +149,7 @@ describe('machines from content', () => {
     expect(state(w, 2)).toBe('working');
     expect(state(w, 1, dry)).toBe('no_water');
     w.machines[2]!.input = wood;
-    expect(state(w, 2)).toBe('low_power'); // 4 for two that need 3 each
+    expect(state(w, 2)).toBe('low_power'); // 16 for two that need 12 each
     w.machines[1]!.output = [{ kind: 'plank', count: 11 }];
     expect([state(w, 2), state(w, 3)]).toEqual(['output_full', 'working']);
     w.machines[1]!.enabled = false;
@@ -181,7 +181,7 @@ describe('machines from content', () => {
     expect(view()?.[1]).toEqual({ leftTicks: 60, totalTicks: 1800 });
     mill().input = [{ kind: 'wood', count: 10 }];
     w = steps(w, 10);
-    expect([jar().state, mill().state, mill().power]).toEqual(['working', 'working', 2]);
+    expect([jar().state, mill().state, mill().power]).toEqual(['working', 'working', 8]);
     expect(view()?.[1]).toEqual({ leftTicks: 60 - 10 * STEP_TICKS, totalTicks: 1800 });
     // A lesser charge changes nothing, a greater one fills it up to what the glass holds.
     expect(chargeJar(w, 1, 20, machines)).toBeNull();
@@ -372,8 +372,8 @@ describe('what a window shows about a machine', () => {
     expect(saw.recipes.map(({ id }) => id)).toEqual(['process:test_plank', 'process:test_beam']);
     expect(saw.inputs).toEqual([{ kind: 'wood', medium: 'item', stock: expect.any(Number), room: 16, perUnit: 1, links: [{ id: 2, kind: 'hopper', name: 'Hopper', stuck: false }] }]);
     expect(saw.outputs).toEqual([{ kind: 'plank', medium: 'item', stock: expect.any(Number), room: 16, perUnit: 6, links: [{ id: 6, kind: 'bin', name: 'Bin', stuck: false }] }]);
-    expect(saw.power).toEqual({ need: 3, has: 2.4, gives: 4, others: 2, sources: [{ id: 1, kind: 'waterwheel', name: 'Water Wheel', gives: 4, stuck: false }], users: expect.arrayContaining([{ id: 4, kind: 'test_saw', name: 'Test Saw', need: 3 }, { id: 7, kind: 'mill', name: 'Mill', need: 2 }]) });
-    expect(view(w, 1).power).toMatchObject({ need: 0, has: 4, gives: 4, others: 5 });
+    expect(saw.power).toEqual({ need: 12, has: 9.6, gives: 16, others: 8, sources: [{ id: 1, kind: 'waterwheel', name: 'Water Wheel', gives: 16, stuck: false }], users: expect.arrayContaining([{ id: 4, kind: 'test_saw', name: 'Test Saw', need: 12 }, { id: 7, kind: 'mill', name: 'Mill', need: 8 }]) });
+    expect(view(w, 1).power).toMatchObject({ need: 0, has: 16, gives: 16, others: 20 });
     // It is done exactly when the window says.
     const { endTick } = saw.work!;
     const before = steps(w, (endTick! - w.tick) / STEP_TICKS - 1), after = steps(before, 1);
@@ -409,7 +409,7 @@ describe('what a window shows about a machine', () => {
     w.machines[2]!.input = w.machines[3]!.input = w.machines[4]!.input = [{ kind: 'wood', count: 4 }];
     w = steps(w, 1);
     expect(view(w, 1)).toMatchObject({ state: 'working', recipe: null, power: null, fuel: { burning: { leftTicks: 3998, totalTicks: 4000 }, forUnits: null } });
-    expect(view(w, 3).power).toMatchObject({ need: 2, has: 2, gives: 8, others: 0 });
+    expect(view(w, 3).power).toMatchObject({ need: 8, has: 8, gives: 32, others: 0 });
     expect(view(w, 4)).toMatchObject({ inputs: [], outputs: [{ kind: 'wood', stock: 4, room: 32, links: [] }], freeInputs: 4 });
     expect(view(w, 5)).toMatchObject({ name: 'lost_machine', state: 'bad_site', inputs: [{ kind: 'wood', stock: 4 }] });
     expect(machineView(w, 99, machines)).toBeNull();
@@ -423,7 +423,7 @@ describe('what a window shows about a machine', () => {
     const belt = view(w, 5), hopper = view(w, 4), shaft = view(w, 2);
     expect([belt.type, names(belt.from), names(belt.to)]).toEqual(['belt', ['Hopper'], ['Bin']]);
     expect([hopper.type, names(hopper.from), names(hopper.to), hopper.room]).toEqual(['store', [], ['Bin'], 32 - total(w.machines[3]!.input)]);
-    expect(shaft).toMatchObject({ type: 'shaft', state: 'working', power: { gives: 4, others: 2, sources: [{ name: 'Water Wheel', gives: 4, stuck: false }], users: [{ name: 'Mill', need: 2 }] } });
+    expect(shaft).toMatchObject({ type: 'shaft', state: 'working', power: { gives: 16, others: 8, sources: [{ name: 'Water Wheel', gives: 16, stuck: false }], users: [{ name: 'Mill', need: 8 }] } });
     expect([view(w, 7).turns, view(w, 3).turns]).toEqual([4, null]);
   });
 });
@@ -476,8 +476,8 @@ describe('the sawmill and the crusher, which are content rows only', () => {
     w.machines[1]!.input = [{ kind: 'wood', count: 1 }];
     w.machines[2]!.input = [{ kind: 'stone', count: 3 }];
     w = steps(w, 10, world);
-    // They need 6 together and the wheel gives 4: both run at two thirds.
-    expect(machineView(w, 2, content)).toMatchObject({ state: 'low_power', power: { need: 2, gives: 4, others: 4 }, recipe: { id: 'process:saw_planks' } });
+    // They need 18 together and the wheel gives 16: both run at eight ninths.
+    expect(machineView(w, 2, content)).toMatchObject({ state: 'low_power', power: { need: 8, gives: 16, others: 10 }, recipe: { id: 'process:saw_planks' } });
     w = steps(w, 2000, world);
     // The belt corner takes goods from the hopper only, so the planks stay in the sawmill for a hand to fetch.
     expect(w.machines[7]!.input).toEqual([{ kind: 'sand', count: 3 }]);

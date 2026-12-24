@@ -1,0 +1,70 @@
+{
+  "name": "icon_craft_spyglass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........099...",
+        ".........023i9..",
+        ".........723ee9.",
+        "........7c513dd9",
+        ".......7c8851339",
+        "......05888a5440",
+        ".....02258aab70.",
+        ".....02115ab7...",
+        "....02231457....",
+        "...02211440.....",
+        "..02211400......",
+        "..021140........",
+        "6633140.........",
+        "6hg300..........",
+        "03f6............",
+        ".066............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#28120f",
+    "1": "#d49c36",
+    "2": "#fff0ac",
+    "3": "#3a1c18",
+    "4": "#a26a24",
+    "5": "#33121f",
+    "6": "#160916",
+    "7": "#260d1a",
+    "8": "#b85d35",
+    "9": "#0d2440",
+    "a": "#8a3a29",
+    "b": "#5b2024",
+    "c": "#df8b4b",
+    "d": "#46a9cf",
+    "e": "#93dbe8",
+    "f": "#593030",
+    "g": "#7a4a3c",
+    "h": "#c99570",
+    "i": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_craft_spyglass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_spyglass.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

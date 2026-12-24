@@ -79,6 +79,7 @@ export interface CompiledEffectDefinition {
   readonly modifiers: readonly Modifier[];
   readonly family?: string;
   readonly scaleModifiersWithStacks?: boolean;
+  readonly course?: 'meal' | 'drink';
 }
 
 function slug(id: string): string {
@@ -182,6 +183,7 @@ export function compiledProjection(
       name: definition.name, maxStacks: definition.maxStacks, durationTicks: definition.durationTicks,
       modifiers: definition.modifiers, ...(definition.family === undefined ? {} : { family: definition.family }),
       ...(definition.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: definition.scaleModifiersWithStacks }),
+      ...(definition.course === undefined ? {} : { course: definition.course }),
     }])),
     statistics: Object.fromEntries(statistics.filter((definition) => definition.retired !== true)
       .map((definition) => [slug(definition.id), compiledStatisticProjection(definition)])),

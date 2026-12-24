@@ -9,7 +9,8 @@ import {itemContainerContentResolver} from './item-containers.js';
  * `inventory` is the player's carried cells, container addressed (Uncapped Storage step 5). `backpackCapacity` is the
  * player's accessible backpack capacity as already resolved (equipped bag and debug slots), the same one the world's bow
  * uses, so a bow counted ready can fire and one that can fire is counted (BUG-068). */
-export function hearthExpeditionPreparation(registry:ContentRegistry,inventory:readonly CarriedCellEntry[],backpackCapacity:number):{weapon:number;body:number}{
+export function hearthExpeditionPreparation(registry:ContentRegistry,inventory:readonly CarriedCellEntry[],backpackCapacity:number,
+  /** The ammunition that lies in quivers, which the bow takes from as well. */ inQuivers:(itemKind:string)=>number=()=>0):{weapon:number;body:number}{
   const content=itemContainerContentResolver(registry);
   const valid=(row:CarriedCellEntry)=>{
     const item=registry.items.get(`item:${row.itemKind}`);
@@ -30,7 +31,7 @@ export function hearthExpeditionPreparation(registry:ContentRegistry,inventory:r
     const ammunition=ranged.ammunitionItemKind;
     // The cells the bow draws from (BUG-056, BUG-068): the hotbar and the accessible backpack, nothing stranded.
     const shots=inventory.filter(row=>isAccessibleCarriedCell(row,backpackCapacity)
-      &&row.itemKind===ammunition&&valid(row)).reduce((sum,row)=>sum+row.quantity,0);
+      &&row.itemKind===ammunition&&valid(row)).reduce((sum,row)=>sum+row.quantity,0)+inQuivers(ammunition);
     ready=shots>=10;
   }
   return {weapon:ready?1:0,body:body?1:0};

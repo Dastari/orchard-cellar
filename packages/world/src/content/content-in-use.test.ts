@@ -80,6 +80,12 @@ describe('the world before it takes a definition away', () => {
     expect(said(rows, PLAIN, retired)).toEqual(['item:apple: 1 on the ground']); expect(said(rows, retired, retired)).toEqual([]); expect(said(rows, retired, PLAIN)).toEqual([]);
   });
 
+  it('counts the goods of a numbered hold once, where they are, and a packed chest as the object it comes back as', () => {
+    expect(said({ ship_hold: [{ cells: [apples(8)], container: 5n }], placeable_container_cell: [apples(8)] })).toEqual(['item:try_apple: 8 in storage']);
+    const packed = (kind: string) => ({ kind: 'packed', stateJson: JSON.stringify({ kind, definitionId: `object:${kind}` }) });
+    expect(said({ container: [packed('try_chest'), packed('chest'), { kind: 'pouch', stateJson: '{}' }] })).toEqual(['object:try_chest: 1 in storage']);
+  });
+
   it('takes a change that harms nobody without reading one table, and one that takes an unused thing away', () => {
     const closed = new Proxy({}, { get: () => { throw new Error('read'); } }) as Db;
     expect(contentInUse(closed, PLAIN, WITH)).toEqual([]); expect(contentInUse(closed, PLAIN, PLAIN)).toEqual([]);
@@ -104,6 +110,7 @@ describe('the world as a whole', () => {
   it('knows every table with goods in it: a new one is read here, or named with the reason why not', () => {
     const NOT_READ: Readonly<Record<string, string>> = {
       bow_charge: 'the bow in the hand, which is in the bag', player_process_job_receipt: 'a note of a job that is done', quest_world_item: 'things of a quest, which names them itself',
+      shop_spared: 'a number of goods that are counted where they lie',
     };
     const tables = [...source.matchAll(/^const \w+ = table\(\s*\{[\s\S]*?name: '(\w+)'[\s\S]*?^\);/gmu)].filter(([text]) => /\b(?:item|output|input|ammunitionItem)Kind: t\./u.test(text)).map(([, name]) => name!);
     expect(tables.length).toBeGreaterThan(12); expect(tables.filter(name => !(name in NOT_READ) && !check.includes(`db.${name}.`))).toEqual([]);

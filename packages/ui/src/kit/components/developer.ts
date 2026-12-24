@@ -1,3 +1,4 @@
+import { weatherModeName } from '@orchard/sim/weather';
 import { sentenceCase } from '../../wording.js';
 import type { UiElement } from '../runtime/element.js';
 import type { UiStyle } from '../layout/box.js';
@@ -55,7 +56,7 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
     model=nextModel;
     for(const control of [previous,next,time,weather,wind,lighting,ore,protocol])control.setDisabled(!model.canAdministerWorld);
     time.setProps({value:model.timeFraction},false);
-    weather.setProps({label:`Weather ${model.weatherMode}`,tone:model.raining?'success':'primary'});
+    weather.setProps({label:`Weather ${weatherModeName(model.weatherMode)}`,tone:model.raining?'success':'primary'});
     const direction=model.windDirectionMode??'auto';
     wind.setProps({label:`Wind ${direction}${direction==='auto'&&model.windDirectionLabel?` (${model.windDirectionLabel})`:''}`});
     date.setProps({text:`${model.dateLabel} · ${model.timeLabel}`});

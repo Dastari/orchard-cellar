@@ -6,7 +6,10 @@ import type { UiKitArt } from '../kit/components/art.js';
 import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
 import { drawOutlinedPixelText, measurePixelText } from '../pixel-ui.js';
-import { UI_ARRIVAL_HEIGHT, UI_ZONE_BANNER_HEIGHT, uiArrival, type UiArrivalModel, uiZoneHeader, uiMinimap, uiZoneFlagWidth, uiZoneHeaderHeight, type UiZoneHeaderElement, type UiMinimapElement, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
+import { UI_ARRIVAL_HEIGHT, uiArrival, type UiArrivalModel, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
+import { uiRoundMap, uiRoundMapSize, type UiRoundMapElement, type UiRoundMapMark, type UiRoundMapModel, type UiRoundMapSize } from '../kit/components/round-map.js';
+import { UI_BAR_SWITCH, uiBarSwitch } from '../kit/components/bar-switch.js';
+import { forecastLabel } from '../kit/components/forecast-line.js';
 import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
 import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
@@ -15,7 +18,7 @@ import { uiTooltip } from '../kit/components/tooltip.js';
 import { uiScrollArea } from '../kit/components/layout.js';
 import { uiText } from '../kit/components/text.js';
 import { HUD_SHORTCUT, HUD_SHORTCUTS, hudHotbarSize, hudShortcutGrid, touchControlLayout, touchControlsUseCompactLayout, type TouchControlPreferences } from '../touch-control-layout.js';
-import { uiViewport } from '../kit/components/viewport.js';
+import { barOfSlot, barSlot } from '@orchard/sim/inventory-layout';
 import { UI_UNIT_HEIGHT, UI_UNIT_MIN_WIDTH, UI_UNIT_REACH, uiUnitFrame, uiUnitWidth, type UiUnitFrameElement, type UiUnitKind, type UiUnitModel, type UiUnitPart, type UiUnitSize } from '../kit/components/unit-frame.js';
 import type { UiVitalValues } from '../kit/components/vitals.js';
 import { uiFixed } from '../kit/layout/box.js';
@@ -31,6 +34,12 @@ export interface GameHudModel {
   readonly sessionKey: string;
   /** Watch data is already gated by the equipped authoritative watch slot. */
   readonly zone: Omit<UiZoneHeaderModel, 'collapsed'> & { readonly description?: string; readonly moon?: { readonly phase: number; readonly label: string } };
+  /** What the carried instruments give the round map (UI-D6). Without a compass it points nowhere, without a field map it has no zoom and no large map. */
+  readonly instruments?: { readonly compass: boolean; readonly fieldMap: boolean };
+  /** Rooms are drawn twice as large as the open land. */
+  readonly indoors?: boolean;
+  /** What the compass points at, the first one first. */
+  readonly mapMarks?: readonly UiRoundMapMark[];
   /** The land somebody has just walked into; its name shows for a few seconds. */
   readonly arrival?: UiArrivalModel;
   readonly minimapTrackingEnabled: boolean;
@@ -43,6 +52,9 @@ export interface GameHudModel {
     readonly mainHand: ItemStack | null;
     readonly selectedSlot: number; readonly balanceBronze: bigint;
   };
+  /** Only for a character who knows spells. `shown` is the bar the number keys work on, 0 for the item bar; `upper` is the
+   * spell bar above the item bar when both are on screen. Places have their stored number (`barSlot`). */
+  readonly spellBars?: { readonly shown: number; readonly upper: number; readonly both: boolean; readonly stacks: readonly { readonly slot: number; readonly stack: ItemStack }[]; readonly armedSlot: number | null };
   readonly player?: { readonly id: string; readonly name?: string; readonly values: UiVitalValues; readonly hunger?: { readonly current: number; readonly maximum: number }; readonly vigourDenied?: boolean };
   readonly target?: { readonly id: string; readonly name: string; readonly values: UiVitalValues; readonly kind?: Exclude<UiUnitKind, 'player'>;
     /** What it is, in a word or two. */ readonly doing?: string; /** The game does not know its health: no bar and no number. */ readonly healthHidden?: boolean };
@@ -56,6 +68,9 @@ export interface GameHudModel {
 export interface GameHudCallbacks {
   readonly focusSurface?: (surface: GameHudSurface) => void;
   readonly selectHotbar: (index: number) => void;
+  /** A press on a place of a spell bar, by its stored number. */
+  readonly pressSpellSlot?: (slot: number) => void;
+  readonly turnBar?: (step: 1 | -1) => void;
   readonly toggleInventory: () => void;
   readonly toggleCrafting: () => void;
   readonly toggleBuild?: () => void;
@@ -73,8 +88,8 @@ export interface GameHudPainters {
   readonly drawItem: (context: CanvasRenderingContext2D, bounds: UiRect, stack: ItemStack) => void;
   /** The live content registry, so hotbar wear bars read authored (published or Studio) durability. */
   readonly contentRegistry?: () => ContentRegistry | undefined;
-  /** A hotbar slot's cooldown, and what is missing to use it (spells). */
-  readonly slotStatus?: (index: number) => UiSlotStatus | null;
+  /** The cooldown of a spell in a slot, and what is missing to use it. */
+  readonly slotStatus?: (index: number, bar: number) => UiSlotStatus | null;
   readonly drawPlayerHead: (context: CanvasRenderingContext2D, playerId: string, bounds: UiRect) => void;
   readonly drawTargetPortrait: (context: CanvasRenderingContext2D, targetId: string, bounds: UiRect) => void;
   readonly drawMinimap: (context: CanvasRenderingContext2D, bounds: UiRect, zoom: number, trackingEnabled: boolean) => void;
@@ -105,17 +120,27 @@ export function gameHudArrangement(width: number, touch: boolean): GameHudArrang
 export function gameHudFrameSize(width: number, touch: boolean): UiUnitSize { return gameHudArrangement(width, touch) === 'row' ? 'full' : 'small'; }
 /** Top of the player's frame in the non-touch HUD; it stands directly on the hotbar (the shortcuts live in the
  * bottom-left corner, never above the frames). */
-export function gameHudFramesTop(width: number, height: number): number {
-  return Math.max(0, height - 6 - hudHotbarSize(width).height - 4 - UI_UNIT_HEIGHT[gameHudFrameSize(width, false)]);
+export function gameHudFramesTop(width: number, height: number, twoBars = false): number {
+  return Math.max(0, height - 6 - hudHotbarSize(width).height - (twoBars ? BAR_PITCH : 0) - 4 - UI_UNIT_HEIGHT[gameHudFrameSize(width, false)]);
 }
 /** The same with room for the player's effects above the frame. Chat keeps this clear at all times, so that it does not
  * jump whenever an effect comes or goes. */
-export function gameHudCharacterTop(width: number, height: number): number { return Math.max(0, gameHudFramesTop(width, height) - EFFECTS_ABOVE); }
+export function gameHudCharacterTop(width: number, height: number, twoBars = false): number { return Math.max(0, gameHudFramesTop(width, height, twoBars) - EFFECTS_ABOVE); }
+/** From one bar to the one above it, and from a bar to its switch. */
+const BAR_PITCH = 33, SWITCH_GAP = 3;
+/** On a phone the switch beside a bar of one row reaches up past it, so that a thumb finds both halves. */
+const THUMB_SWITCH_HEIGHT = 48;
 /** The usual width of a message with a key and a few words. */
 const MESSAGE_WIDTH = 200;
 const EFFECTS_ABOVE = UI_STATUS_EFFECTS_HEIGHT + 2;
 /** Two small frames side by side. The player's place never moves when a target comes, goes or changes. */
 const SMALL_FRAMES_WIDTH = 214, FRAMES_GAP = 4;
+/** Logical pixels to a tile of open land under the full glass. At the usual zoom the glass is as wide as the player's sight. */
+const MAP_ZOOM = { least: 1, usual: 2, most: 4 } as const;
+/** From this height up there is room for the full round map beside the frames and the list of quests. */
+const FULL_MAP_HEIGHT = 300;
+/** The followed quests of a phone, and the room round the player they leave free: the name stands well above the head. */
+const QUESTS = { width: 170, least: 38, most: 96 } as const, PLAYER_ROOM = { side: 36, above: 100, below: 12 } as const;
 function scoped(node: UiElement): UiElement { node.setProps({ singlePointer: true }); return node; }
 const VITAL_MAXIMA = { health: 'maxHealth', mana: 'maxMana', vigour: 'maxVigour' } as const;
 function vitalLabel(kind: keyof typeof VITAL_MAXIMA, value: UiVitalValues, centi: boolean): string {
@@ -138,21 +163,22 @@ function targetUnit(target: NonNullable<GameHudModel['target']>): UiUnitModel {
   const { kind = 'enemy', values } = target, peaceful = kind === 'person' || kind === 'animal';
   return { name: target.name, kind, ...(target.doing ? { doing: target.doing } : {}), ...(target.healthHidden || (peaceful && values.health >= values.maxHealth) ? {} : vitalAmounts(values, 1)) };
 }
-/** `effects` only while they hang under the ribbon, as on a phone; above the frames they belong to `rest`. */
-export interface GameHudPlaces { readonly ribbon: UiRect; readonly map: UiRect; readonly effects: UiRect | null; readonly bars: UiRect; readonly target: UiRect | null; readonly rest: readonly UiRect[] }
+/** `effects` only while they stand in the top left corner, as on a phone; above the frames they belong to `rest`. */
+export interface GameHudPlaces { readonly map: UiRect; readonly effects: UiRect | null; readonly bars: UiRect; readonly target: UiRect | null; readonly rest: readonly UiRect[] }
 /** Three production compositions, sharing the host's snapshot and command transport.
  * No subscriptions, inventory controller, prediction, timers, DOM listeners or RAF. */
 export class GameHud {
   readonly roots: Readonly<Record<GameHudSurface, UiRoot>>;
   private model: GameHudModel | null = null;
   private width = 0; private height = 0;
-  private zoneCollapsed = false; private mapCollapsed = false; private compactMapExpanded = false; private mapZoom = 2;
-  private readonly zone: UiZoneHeaderElement;
-  private readonly zonePanel: UiElement;
+  private mapCollapsed = false; /** Thumb buttons set high on a low screen, or the followed quests of a small phone leave no room for the open map. */ private mapCrowded = false; private compactMapExpanded = false; private mapZoom: number = MAP_ZOOM.usual;
   private readonly arrival: UiElement;
-  private readonly map: UiMinimapElement;
-  private readonly moon: UiElement;
+  private readonly map: UiRoundMapElement;
   private readonly hotbar: UiElement;
+  private readonly upperBar: UiElement;
+  private readonly barSwitch: UiElement;
+  /** Both bars are on screen now: the player wants it and there is room. */
+  private bothBars = false;
   private readonly hotbarPanel: UiElement;
   private hoveredSlot: number | null = null;
   private tipSlot: () => number | null = () => null;
@@ -170,14 +196,13 @@ export class GameHud {
   private readonly target: UiUnitFrameElement;
   private readonly effects: UiElement;
   private readonly effectViewport: UiElement;
-  private compactPage: 'you' | 'status' | 'zone' | 'map' = 'you';
+  private compactPage: 'you' | 'status' | 'map' = 'you';
   private compactMounted = false;
   private shortcutsDocked = true;
   private shortcutsMountedDocked = true;
-  private readonly compactViews: Record<'you' | 'status' | 'zone' | 'map', UiElement>;
-  private readonly compactBodies: Record<'you' | 'status' | 'zone' | 'map', UiElement>;
+  private readonly compactViews: Record<'you' | 'status' | 'map', UiElement>;
+  private readonly compactBodies: Record<'you' | 'status' | 'map', UiElement>;
   private readonly compactTabs: readonly UiElement[];
-  private readonly compactZone: UiElement;
   private readonly compactMap: UiElement;
   private readonly compactEmptyStatus: UiElement;
   constructor(art: UiKitArt | undefined, private readonly callbacks: GameHudCallbacks, private readonly painters: GameHudPainters) {
@@ -198,43 +223,46 @@ export class GameHud {
       },
     }));
     const mount = (surface: GameHudSurface, node: UiElement) => this.roots[surface].tree.children[0]!.append(node);
-    this.zone = uiZoneHeader({ title: '', reserve: 26, get activateOn() { return activation(); }, onToggle: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } this.zoneCollapsed = !this.zoneCollapsed; this.sync(); this.focusVisibleZone(); }, onPlayers: () => this.callbacks.openOnlinePlayers() });
-    this.zonePanel = scoped(uiTooltip(() => {
-      const zone = this.model?.zone;
-      return [zone?.title, zone?.subtitle, zone?.description, zone?.watch && `${zone.watch.time} · ${zone.watch.date} · ${zone.watch.moon}`].filter(Boolean).join('\n');
-    }, this.zone, { width: 'grow', height: 'grow' })); mount('zoneMinimap', this.zonePanel);
-    this.map = uiMinimap({ ...(this.callbacks.openFieldMap && { onOpenMap: this.callbacks.openFieldMap }), zoom: 2, minZoom: 1, maxZoom: 4, get activateOn() { return activation(); }, onToggle: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } if (this.compactQuestLayout) this.compactMapExpanded = !this.compactMapExpanded;
-      else this.mapCollapsed = !this.mapCollapsed; this.sync(); this.focusVisibleMap(); },
-      onZoom: zoom => { this.mapZoom = zoom; this.sync(); },
-      render: (context, bounds) => { if (this.model) this.painters.drawMinimap(context, bounds, this.mapZoom, this.model.minimapTrackingEnabled); } });
+    this.map = uiRoundMap({ activateOn: activation, model: () => this.roundMap,
+      land: (context, glass, tile) => { if (this.model) this.painters.drawMinimap(context, glass, tile, this.model.minimapTrackingEnabled); },
+      drawMoon: (context, bounds) => { const moon = this.model?.zone.moon; if (moon) this.painters.drawMoon(context, bounds, moon.phase); },
+      moonTip: () => this.model?.zone.moon?.label ?? '',
+      nameTip: () => { const zone = this.model?.zone; return [zone?.title, zone?.subtitle, zone?.description, zone?.watch && `${zone.watch.time} · ${zone.watch.date} · ${zone.watch.moon}`, zone?.forecast && forecastLabel(zone.forecast)].filter(Boolean).join('\n'); },
+      onFold: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } if (this.mapCrowded) { if (this.model?.instruments?.fieldMap) this.callbacks.openFieldMap?.(); return; } const by = this.roots.zoneMinimap.focus.inputSource; if (this.compactQuestLayout) this.compactMapExpanded = !this.compactMapExpanded; else this.mapCollapsed = !this.mapCollapsed; this.sync(); this.focusVisibleMap(by); },
+      ...(this.callbacks.openFieldMap && { onOpenMap: this.callbacks.openFieldMap }),
+      onZoom: step => { this.mapZoom = Math.max(MAP_ZOOM.least, Math.min(MAP_ZOOM.most, this.mapZoom + step)); this.sync(); }, onPlayers: () => this.callbacks.openOnlinePlayers() });
     scoped(this.map); mount('zoneMinimap', this.map);
-    this.moon = uiTooltip(() => this.model?.zone.moon?.label ?? '', uiViewport({ label: 'Moon phase', render: (context, bounds) => {
-      const moon = this.model?.zone.moon; if (moon) this.painters.drawMoon(context, bounds, moon.phase);
-    } })); this.moon.children[0]!.focusable = true; mount('zoneMinimap', this.moon);
     this.arrival = uiArrival({ arrival: () => this.model?.arrival ?? null }); mount('zoneMinimap', this.arrival);
-    this.hotbar = scoped(uiHotbar({ id: 'game.hud.hotbar', container: 'inventory', count: 10, columns: 10, digitKeys: false,
-      selected: () => this.model?.inventory.selectedSlot ?? -1, stack: index => this.stack(index),
-      onSelect: index => { if (this.model) this.callbacks.selectHotbar(index); }, renderContent: (context, bounds, item) => this.painters.drawItem(context, bounds, item),
-      contentRegistry: () => this.painters.contentRegistry?.(), cellStatus: index => this.painters.slotStatus?.(index) ?? null,
-    }));
+    const bar = (upper: boolean): UiElement => { const of = () => this.barOf(upper); return scoped(uiHotbar({ id: upper ? 'game.hud.spell-bar' : 'game.hud.hotbar', container: 'inventory', count: 10, columns: 10, digitKeys: false,
+      // The numbers stand on the bar the keys work on.
+      hotkeys: () => !this.bothBars || of() === this.model?.spellBars?.shown, face: () => of() > 0 ? 'spell' : 'item',
+      selected: () => this.markedOn(of()), stack: index => this.stack(index, of()),
+      onSelect: index => { if (!this.model) return; if (of() === 0) this.callbacks.selectHotbar(index); else this.callbacks.pressSpellSlot?.(barSlot(of(), index)); },
+      renderContent: (context, bounds, item) => this.painters.drawItem(context, bounds, item),
+      contentRegistry: () => this.painters.contentRegistry?.(), cellStatus: index => this.painters.slotStatus?.(index, of()) ?? null,
+    })); };
+    this.hotbar = bar(false); this.upperBar = bar(true);
     // The hovered (or keyboard-focused) slot's item, named in caps like the inventory windows, centred above that slot.
     const tipSlot = this.tipSlot = () => {
-      const focused = this.hotbar.children.indexOf(this.roots.hotbarVitals.focus.current!);
+      const focused = this.barCells.indexOf(this.roots.hotbarVitals.focus.current!);
       return this.hoveredSlot ?? (focused < 0 ? null : focused);
     };
     const hotbarTip = uiTooltip(() => {
-      const index = tipSlot(), stack = index === null ? null : this.stack(index);
+      const cell = tipSlot(), stack = cell === null ? null : this.stack(cell % 10, this.barOf(cell >= 10));
       return stack === null ? '' : this.painters.itemLabel(stack);
-    }, this.hotbar, { width: 'grow', height: 'grow' }, { side: 'above', anchor: () => {
-      const index = tipSlot(); return index === null ? null : this.hotbar.children[index]?.rect ?? null;
+    }, new UiElement({ style: { display: 'flex', direction: 'column', gap: 2, width: 'grow', height: 'grow' }, children: [this.upperBar, this.hotbar] }), { width: 'grow', height: 'grow' }, { side: 'above', anchor: () => {
+      const cell = tipSlot(); return cell === null ? null : this.barCells[cell]?.rect ?? null;
     } });
     this.hotbarTip = hotbarTip;
     this.hotbarPanel = new UiElement({ style: { display: 'stack' }, children: [hotbarTip], onPointerObserved: event => {
-      const index = this.hotbar.children.findIndex(slot => containsPoint(slot.rect, event.point));
-      const next = index < 0 ? null : index;
-      if (next !== this.hoveredSlot) { this.hoveredSlot = next; hotbarTip.invalidate(); }
+      const index = this.cellAt(event.point);
+      if (index !== this.hoveredSlot) { this.hoveredSlot = index; hotbarTip.invalidate(); }
     } });
     mount('hotbarVitals', this.hotbarPanel);
+    this.barSwitch = scoped(uiTooltip(() => { const bars = this.model?.spellBars; return bars ? [bars.shown === 0 ? 'Items' : `Spells ${bars.shown}`, ...(this.model?.touchControls?.enabled === true ? [] : ['Ctrl + wheel, or the key left of 1'])].join('\n') : ''; },
+      uiBarSwitch({ id: 'game.hud.bar-switch', bar: () => (this.model?.spellBars?.shown ?? 0) + 1, face: () => this.model?.spellBars?.shown ? 'spell' : 'item', onStep: step => this.callbacks.turnBar?.(step) })
+        .setStyle({ width: 'grow', height: 'grow' }), { width: 'grow', height: 'grow' }));
+    mount('hotbarVitals', this.barSwitch);
     this.playerFrame = uiUnitFrame({ id: 'game.hud.player', label: 'You', model: () => this.model?.player ? playerUnit(this.model.player) : null,
       portrait: (context, bounds) => { const player = this.model?.player; if (player) this.painters.drawPlayerHead(context, player.id, bounds); },
       tooltip: part => this.playerTip(part) });
@@ -299,26 +327,25 @@ export class GameHud {
       },
       onWheel(event, element) { scrollUiElement(element, element.scroll.x + (event.deltaX || event.deltaY), 0); return true; },
     })); mount('targetEffects', this.effectViewport);
-    this.compactBodies = Object.fromEntries((['you', 'status', 'zone', 'map'] as const).map(page => [page,
+    this.compactBodies = Object.fromEntries((['you', 'status', 'map'] as const).map(page => [page,
       new UiElement({ id: `game.hud.compact.${page}.body`, style: { display: 'stack', width: 'grow', height: uiFixed(112), shrink: 0 } }),
-    ])) as Record<'you' | 'status' | 'zone' | 'map', UiElement>;
+    ])) as Record<'you' | 'status' | 'map', UiElement>;
     this.compactEmptyStatus = uiText('No target\nor effects', { id: 'game.hud.compact.status.empty', align: 'center' });
     this.compactEmptyStatus.focusable = true;
     this.compactBodies.status.append(this.compactEmptyStatus);
-    this.compactViews = Object.fromEntries((['you', 'status', 'zone', 'map'] as const).map(page => {
+    this.compactViews = Object.fromEntries((['you', 'status', 'map'] as const).map(page => {
       const view = scoped(uiScrollArea({ id: `game.hud.compact.${page}`, label: `${page} information`, visible: false }, [this.compactBodies[page]]));
       view.setProps({ touchScroll: true });
       view.pointerMode = 'capture';
       mount(page === 'you' ? 'hotbarVitals' : page === 'status' ? 'targetEffects' : 'zoneMinimap', view);
       return [page, view];
-    })) as Record<'you' | 'status' | 'zone' | 'map', UiElement>;
+    })) as Record<'you' | 'status' | 'map', UiElement>;
     this.compactTabs = (['you', 'status'] as const).map(page => {
       const tab = scoped(uiButton({ id: `game.hud.compact.tab.${page}`, label: sentenceCase(page), size: 'sm', onPress: () => this.showCompactPage(page), face: compactTab }));
       mount('zoneMinimap', tab); return tab;
     });
-    this.compactZone = scoped(uiButton({ id: 'game.hud.compact.toggle-zone', label: 'Zone', size: 'sm', face: compactTab, onPress: () => this.showCompactPage(this.compactPage === 'zone' ? 'you' : 'zone') }));
     this.compactMap = scoped(uiButton({ id: 'game.hud.compact.toggle-map', label: 'Map', size: 'sm', face: compactTab, onPress: () => this.showCompactPage(this.compactPage === 'map' ? 'you' : 'map') }));
-    mount('zoneMinimap', this.compactZone); mount('zoneMinimap', this.compactMap);
+    mount('zoneMinimap', this.compactMap);
     this.sync();
   }
   private playerTip(part: UiUnitPart): string {
@@ -326,7 +353,7 @@ export class GameHud {
     return part !== 'hunger' ? vitalLabel(part, player.values, true) : player.hunger ? `Hunger ${(player.hunger.current / 100).toFixed(1)} / ${(player.hunger.maximum / 100).toFixed(1)}` : '';
   }
   private get compactTouchLayout(): boolean { return this.model?.touchControls?.enabled === true && touchControlsUseCompactLayout(this.width, this.height); }
-  private showCompactPage(page: 'you' | 'status' | 'zone' | 'map'): void {
+  private showCompactPage(page: 'you' | 'status' | 'map'): void {
     if (page !== this.compactPage) { for (const root of Object.values(this.roots)) root.input.cancelPointers(); this.compactPage = page; }
     this.sync();
     if (this.compactTouchLayout) {
@@ -338,7 +365,7 @@ export class GameHud {
     }
   }
   private focusCompactTabs(): void {
-    if (this.compactPage === 'zone' || this.compactPage === 'map') { this.compactPage = 'you'; this.sync(); }
+    if (this.compactPage === 'map') { this.compactPage = 'you'; this.sync(); }
     for (const root of Object.values(this.roots)) { root.input.cancelPointers(); root.focus.set(null); }
     const root = this.roots.zoneMinimap; root.arrange();
     root.focus.set(this.compactTabs[this.compactPage === 'status' ? 1 : 0]!, 'keyboard');
@@ -353,13 +380,32 @@ export class GameHud {
     const bottom = this.height - 6 - hudHotbarSize(this.width, this.compactTouchLayout).height - 4;
     return { x: left, y: 40, width: Math.max(0, right - left), height: Math.max(0, bottom - 40) };
   }
-  private stack(index: number): ItemStack | null { return this.model?.inventory.hotbar.find(row => row.index === index)?.stack ?? null; }
-  /** The hotbar slot under a point, while the bar is on screen. */
-  hotbarSlotAt(point: UiPoint): number | null {
-    if (!this.isVisible('hotbarVitals')) return null;
-    const index = this.hotbar.children.findIndex(slot => containsPoint(slot.rect, point));
-    return index < 0 ? null : index;
+  private stack(index: number, bar: number): ItemStack | null {
+    if (bar === 0) return this.model?.inventory.hotbar.find(row => row.index === index)?.stack ?? null;
+    return this.model?.spellBars?.stacks.find(row => row.slot === barSlot(bar, index))?.stack ?? null;
   }
+  /** The bar a row shows: 0 for the items, else a spell bar. The upper row is only there while both are on screen. */
+  private barOf(upper: boolean): number { const bars = this.model?.spellBars; return !bars ? 0 : upper ? bars.upper : this.bothBars ? 0 : bars.shown; }
+  /** The marked place of a bar, or -1. The Main Hand's selection number is also the number of a place on a spell bar, so
+   * the two are never compared. */
+  private markedOn(bar: number): number {
+    if (bar === 0) return this.model?.inventory.selectedSlot ?? -1;
+    const armed = this.model?.spellBars?.armedSlot ?? null; return armed !== null && barOfSlot(armed) === bar ? armed - barSlot(bar, 0) : -1;
+  }
+  /** The lower row, then the upper one. */
+  private get barCells(): readonly UiElement[] { return this.bothBars ? [...this.hotbar.children, ...this.upperBar.children] : this.hotbar.children; }
+  private cellAt(point: UiPoint): number | null { const cell = this.barCells.findIndex(slot => containsPoint(slot.rect, point)); return cell < 0 ? null : cell; }
+  /** The place under a point, by its stored number, while the bars are on screen. */
+  hotbarSlotAt(point: UiPoint): number | null {
+    const cell = this.isVisible('hotbarVitals') ? this.cellAt(point) : null;
+    return cell === null ? null : barSlot(this.barOf(cell >= 10), cell % 10);
+  }
+  /** The arrow under a point: a carried spell that rests there turns the bar. */
+  barStepAt(point: UiPoint): 1 | -1 | null {
+    const { rect } = this.barSwitch;
+    return !this.isVisible('hotbarVitals') || !this.model?.spellBars || !containsPoint(rect, point) ? null : point.y < rect.y + rect.height / 2 ? -1 : 1;
+  }
+  get twoBars(): boolean { return this.bothBars; }
   /** In the order they stand in. */
   private get shortcuts(): readonly UiElement[] { return [this.system, this.build, this.crafting, this.weapon, this.workshop, this.railway]; }
   get active(): boolean { return this.model !== null; }
@@ -368,10 +414,10 @@ export class GameHud {
   /** Where the HUD lies now, for what the Delve puts beside it. */
   get places(): GameHudPlaces {
     const compact = this.compactTouchLayout, underFlag = this.model?.touchControls?.enabled === true, shown = (node: UiElement): boolean => node.style.visible !== false, rect = (node: UiElement): UiRect => ({ ...node.rect });
-    return { ribbon: rect(compact ? this.compactZone : this.zonePanel), map: rect(compact ? this.compactMap : this.map),
+    return { map: rect(compact ? this.compactMap : this.map),
       effects: !compact && underFlag && shown(this.effectViewport) ? rect(this.effectViewport) : null, bars: rect(compact ? this.compactViews.you : this.player),
       target: !compact && shown(this.target) ? this.target.frame : null,
-      rest: [this.hotbarPanel, ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon, ...(underFlag ? [] : [this.effectViewport])].filter(shown)].map(rect) };
+      rest: [this.hotbarPanel, ...[this.barSwitch].filter(shown), ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon, ...(underFlag ? [] : [this.effectViewport])].filter(shown)].map(rect) };
   }
   /** On touch: the top of the player's frame, which the chat keeps clear. Null while the frame stands on a page of the short phone, or is not shown. */
   get touchFramesTop(): number | null {
@@ -384,21 +430,49 @@ export class GameHud {
     return (reaches ? y : this.player.rect.y) - 4;
   }
   private get compactQuestLayout(): boolean { return this.height < 230 && (this.model?.trackedQuestCount ?? 0) > 0; }
-  private get effectiveMapCollapsed(): boolean { return this.compactTouchLayout ? false : this.compactQuestLayout ? !this.compactMapExpanded : this.mapCollapsed; }
+  private get effectiveMapCollapsed(): boolean { return this.compactTouchLayout ? false : this.mapCrowded || (this.compactQuestLayout ? !this.compactMapExpanded : this.mapCollapsed); }
+  private get mapSize(): UiRoundMapSize {
+    return this.compactTouchLayout ? 'small' : this.effectiveMapCollapsed ? 'closed' : this.model?.touchControls?.enabled === true || this.height < FULL_MAP_HEIGHT ? 'small' : 'full';
+  }
+  private get roundMap(): UiRoundMapModel | null {
+    const { model } = this; if (!model) return null; const { zone } = model, compass = model.instruments?.compass === true, fieldMap = model.instruments?.fieldMap === true;
+    const zoom = fieldMap ? this.mapZoom : MAP_ZOOM.usual;
+    return { zone: zone.title, ...(zone.subtitle ? { warning: zone.subtitle } : {}), moon: zone.moon !== undefined, ...(zone.watch ? { watch: { time: zone.watch.time, date: zone.watch.date } } : {}), ...(zone.forecast ? { forecast: zone.forecast } : {}),
+      ...(zone.onlineCount === undefined ? {} : { online: zone.onlineCount }), compass, fieldMap, ...(compass && model.mapMarks ? { marks: model.mapMarks } : {}),
+      tile: zoom * (model.indoors ? 2 : 1) * (this.mapSize === 'full' ? 1 : .75), zoomIn: zoom < MAP_ZOOM.most, zoomOut: zoom > MAP_ZOOM.least };
+  }
   get questTrackerVisible(): boolean { return this.compactTouchLayout || !this.compactQuestLayout || !this.compactMapExpanded; }
   /** Temporary layout space, never a replacement for the player's saved anchor. */
   get questTrackerRegion(): UiRect | undefined {
     if (this.compactTouchLayout) { const r = this.compactCenter; return { x: r.x, y: r.y + r.height - 38, width: r.width, height: 38 }; }
-    if (this.model?.touchControls?.enabled) {
-      const lane = this.compactCenter, width = Math.min(170, lane.width);
-      const barY = this.height - 6 - hudHotbarSize(this.width).height;
-      const statusClearance = lane.width >= 200 ? 134 : 197;
-      return { x: lane.x + Math.floor((lane.width - width) / 2), y: 100, width, height: Math.min(96, Math.max(38, barY - statusClearance - 100)) };
-    }
+    if (this.model?.touchControls?.enabled) return this.touchQuests(this.map.rect);
     if (!this.compactQuestLayout) return undefined;
     const width = Math.min(170, Math.max(0, this.width - Math.max(28, Math.min(220, this.width - 168)) - 12));
     const barY = Math.max(0, this.height - 6 - hudHotbarSize(this.width).height);
     return { x: this.width - width - 4, y: 40, width, height: Math.max(0, barY - 73 - 40) };
+  }
+  private get thumbs(): readonly UiRect[] {
+    const { model } = this; if (model?.touchControls?.enabled !== true || this.compactTouchLayout) return [];
+    const pad = touchControlLayout(this.width, this.height, model.touchControls.preferences), radius = pad.joystickRadius + 8;
+    return [{ x: pad.joystickCenter.x - radius, y: pad.joystickCenter.y - radius, width: radius * 2, height: radius * 2 }, pad.blockButton, pad.dodgeButton, pad.interactButton, pad.jumpButton, pad.secondaryButton];
+  }
+  /** On touch the followed quests stand under the map. Where the thumbs leave no room there they stand between them,
+   * above or below the player: nothing covers the player. `fits` is false where neither place is free. */
+  private touchQuests(map: UiRect): UiRect & { readonly fits: boolean } {
+    const { width, height, thumbs } = this, wide = Math.min(QUESTS.width, width - 8), x = width - 4 - wide, y = map.y + map.height + 4;
+    const player = { x: width / 2 - PLAYER_ROOM.side, y: height / 2 - PLAYER_ROOM.above, width: PLAYER_ROOM.side * 2, height: PLAYER_ROOM.above + PLAYER_ROOM.below };
+    const over = (left: number, across: number) => (box: UiRect): boolean => box.x < left + across && left < box.x + box.width;
+    const floor = Math.min(...[...thumbs, player].filter(over(x, wide)).map(box => box.y - 4), this.height - 6 - hudHotbarSize(width).height - 134);
+    if (floor - y >= QUESTS.least) return { x, y, width: wide, height: Math.min(QUESTS.most, floor - y), fits: true };
+    const lane = this.compactCenter, across = Math.min(QUESTS.width, lane.width), left = lane.x + Math.floor((lane.width - across) / 2);
+    const bottom = height - 6 - hudHotbarSize(width).height - (lane.width >= 200 ? 134 : 197), count = this.model?.effects.length ?? 0;
+    const effects = { x: 4, y: 0, width: Math.min(uiStatusEffectsWidth(count), width - 140), height: 4 + UI_STATUS_EFFECTS_HEIGHT };
+    let from = 4, best = { y: 100, height: QUESTS.least as number, fits: false };
+    for (const box of [...[map, player, ...(count > 0 ? [effects] : [])].filter(over(left, across)).sort((a, b) => a.y - b.y), { y: bottom, height: 0 }]) {
+      const room = Math.min(box.y - 4, bottom) - from; if (room >= QUESTS.least && (!best.fits || room > best.height)) best = { y: from, height: Math.min(QUESTS.most, room), fits: true };
+      from = Math.max(from, box.y + box.height + 4);
+    }
+    return { x: left, width: across, ...best };
   }
   update(model: GameHudModel | null): void {
     if (model && model.ticksPerSecond !== 20) throw new Error('Game HUD expects the authoritative 20Hz clock');
@@ -416,8 +490,11 @@ export class GameHud {
     for (const root of Object.values(this.roots)) root.resize(width, height);
     this.sync();
   }
-  private focusVisibleZone(): void { this.roots.zoneMinimap.focus.set(this.roots.zoneMinimap.entries().find(({ element }) => element.id === (this.zoneCollapsed ? 'hud.zone.expand' : 'hud.zone'))?.element ?? null); }
-  private focusVisibleMap(): void { this.roots.zoneMinimap.focus.set(this.roots.zoneMinimap.entries().find(({ element }) => element.id === (this.effectiveMapCollapsed ? 'hud.minimap.expand' : 'hud.minimap'))?.element ?? null); }
+  /** Folding keeps the hand on the map. After a click no ring and no hint appear. */
+  private focusVisibleMap(by: 'keyboard' | 'pointer'): void {
+    const { focus } = this.roots.zoneMinimap, id = this.effectiveMapCollapsed ? 'hud.minimap.expand' : 'hud.minimap';
+    focus.set(this.roots.zoneMinimap.entries().find(({ element }) => element.id === id)?.element ?? null, by);
+  }
   private sync(): void {
     const model = this.model;
     // Repair local control focus after an authoritative row disappears. Do not
@@ -430,10 +507,7 @@ export class GameHud {
       root.tree.children[0]!.setStyle({ visible });
     }
     if (!model) return;
-    this.zone.updateZoneHeader({ ...model.zone, collapsed: this.compactTouchLayout ? false : this.zoneCollapsed });
-    this.map.updateMinimap({ collapsed: this.effectiveMapCollapsed, zoom: this.mapZoom });
-    this.purse.setProps({ balance: model.inventory.balanceBronze }); this.hotbar.invalidate();
-    this.hotbar.children.forEach((slot, index) => { const item = this.stack(index); slot.label = `${(index + 1) % 10} · ${item ? this.painters.itemLabel(item) : 'Empty slot'}`; });
+    this.purse.setProps({ balance: model.inventory.balanceBronze });
     this.weapon.invalidate();
     this.effects.setProps({ effects: model.effects });
     this.player.setStyle({ visible: Boolean(model.player) }); this.target.setStyle({ visible: Boolean(model.target) });
@@ -446,15 +520,15 @@ export class GameHud {
     const bottom = height - 6, barY = Math.max(0, bottom - barHeight);
     const shortcuts = this.shortcuts.filter(node => node.style.visible !== false);
     const purseWidth = Math.min(uiPurseWidth(model.inventory.balanceBronze), HUD_PURSE_MAX, Math.max(0, width - 16));
-    const zoneModel = { ...model.zone, collapsed: this.zoneCollapsed }, zoneHeight = uiZoneHeaderHeight(zoneModel);
-    const zoneWidth = this.zoneCollapsed ? 28 : Math.min(uiZoneFlagWidth(model.zone.title) + 60, Math.max(156, width - 140)), flagWidth = model.zone.title === '' ? 0 : Math.max(0, zoneWidth - 60);
     const touch = model.touchControls?.enabled === true, lane = touch ? this.compactCenter : { x: 0, width };
-    const thumbLayout = touch && !this.compactTouchLayout ? touchControlLayout(width, height, model.touchControls?.preferences) : null;
-    const thumbs = thumbLayout ? [{ x: thumbLayout.joystickCenter.x - thumbLayout.joystickRadius - 8, y: thumbLayout.joystickCenter.y - thumbLayout.joystickRadius - 8, width: (thumbLayout.joystickRadius + 8) * 2, height: (thumbLayout.joystickRadius + 8) * 2 },
-      thumbLayout.blockButton, thumbLayout.dodgeButton, thumbLayout.interactButton, thumbLayout.jumpButton, thumbLayout.secondaryButton] : [];
+    const { thumbs } = this;
+    // The switch stands right of the bar, for a character who knows spells.
+    const switchWidth = touch ? UI_BAR_SWITCH.touchWidth : UI_BAR_SWITCH.width, beside = model.spellBars ? SWITCH_GAP + switchWidth : 0;
     // Touch play keeps the one-row hotbar when it fits in the lane between the thumb banks.
-    const arrangement = gameHudArrangement(width, false) === 'row' && barHeight === 31 && (!touch || barWidth + 16 <= lane.width) ? 'row' : 'stacked';
-    const size: UiUnitSize = arrangement === 'row' && !touch ? 'full' : 'small', tall = UI_UNIT_HEIGHT[size], cardY = barY - 4 - tall;
+    const arrangement = gameHudArrangement(width, false) === 'row' && barHeight === 31 && (!touch || barWidth + beside + 16 <= lane.width) ? 'row' : 'stacked';
+    this.bothBars = model.spellBars?.both === true && arrangement === 'row' && !touch;
+    const size: UiUnitSize = arrangement === 'row' && !touch ? 'full' : 'small', tall = UI_UNIT_HEIGHT[size], topY = this.bothBars ? barY - BAR_PITCH : barY, cardY = topY - 4 - tall;
+    this.upperBar.setStyle({ visible: this.bothBars, height: uiFixed(31) });
     const playerWidth = uiUnitWidth(size, model.player ? playerUnit(model.player) : NOBODY), targetWidth = uiUnitWidth(size, model.target ? targetUnit(model.target) : NOBODY);
     // The round shortcuts always sit in the bottom-left corner (one row when it clears the centred hotbar, else two
     // columns); the thumb controls, and their height preference, stand above them.
@@ -487,11 +561,12 @@ export class GameHud {
       // corner; the hotbar slides left of centre to make room for every coin, and the purse rises above the
       // target only when even that is too narrow (on touch it shortens its coins to stay in the corner).
       const from = Math.max(minX, lane.x + 8);
-      let plate = purseWidth, purseX = width - 8 - plate, purseBeside = barWidth + 8 <= purseX - 8 - from;
-      if (!purseBeside && touch) { plate = Math.max(0, width - 8 - (from + barWidth) - 8); purseX = width - 8 - plate; purseBeside = true; }
+      let plate = purseWidth, purseX = width - 8 - plate, purseBeside = barWidth + beside + 8 <= purseX - 8 - from;
+      if (!purseBeside && touch) { plate = Math.max(0, width - 8 - (from + barWidth + beside) - 8); purseX = width - 8 - plate; purseBeside = true; }
       const centred = touch ? lane.x + Math.floor((lane.width - barWidth) / 2) : centredBar;
-      const x0 = purseBeside ? Math.max(from, Math.min(centred, purseX - 8 - barWidth)) : Math.max(minX, centred);
-      place(this.hotbarPanel, { x: x0, y: barY, width: barWidth, height: barHeight });
+      const x0 = purseBeside ? Math.max(from, Math.min(centred, purseX - 8 - barWidth - beside)) : Math.max(minX, centred);
+      place(this.hotbarPanel, { x: x0, y: topY, width: barWidth, height: barY + barHeight - topY });
+      const reach = touch ? THUMB_SWITCH_HEIGHT : barHeight; place(this.barSwitch, { x: x0 + barWidth + SWITCH_GAP, y: topY + barHeight - reach, width: switchWidth, height: reach });
       place(this.purse, { x: purseX, y: purseBeside ? height - 6 - 26 : cardY - 6 - 26, width: plate, height: 26 });
       if (!purseBeside) effectsRight = purseX - 4;
       frames(...(lanes = overBar(x0)));
@@ -499,18 +574,21 @@ export class GameHud {
       // Narrow screens: the hotbar wraps to two rows of five at the bottom, the frames stand above its ends and
       // the purse sits beside its last row in the bottom-right corner (the hotbar slides to make room). Touch keeps
       // the hotbar centred, as the thumb layout expects, and shortens the purse's coins to fit.
-      const besideX = width - 6 - purseWidth - 4 - barWidth;
+      const besideX = width - 6 - purseWidth - 4 - barWidth - beside;
       let purseBeside = besideX >= minX, plate = purseWidth;
       // Short of room, the hotbar slides as far left as it can so the purse keeps as many coins as possible.
       const hotbarX = Math.max(minX, Math.min(centredBar, besideX));
-      if (!purseBeside) { const room = width - 6 - (hotbarX + barWidth + 4); if (room >= 64 || (touch && room >= 40)) { plate = Math.min(purseWidth, room); purseBeside = true; } }
+      if (!purseBeside) { const room = width - 6 - (hotbarX + barWidth + beside + 4); if (room >= 64 || (touch && room >= 40)) { plate = Math.min(purseWidth, room); purseBeside = true; } }
       place(this.hotbarPanel, { x: hotbarX, y: barY, width: Math.min(barWidth, width - 8), height: barHeight });
+      const reach = Math.max(barHeight, touch ? THUMB_SWITCH_HEIGHT : 0); place(this.barSwitch, { x: Math.min(hotbarX + barWidth + SWITCH_GAP, width - 4 - switchWidth), y: barY + barHeight - reach, width: switchWidth, height: reach });
       // Pushed aside by a longer row of shortcuts, the hotbar reaches under the right thumb; the frames stay beside it.
       const right = Math.min(hotbarX + barWidth + SMALL_FRAMES_WIDTH, ...(shortcuts.length > HUD_SHORTCUTS ? thumbs : []).filter(t => t.x > width / 2).map(t => t.x - 4));
       const purseX = width - 6 - plate; if (!purseBeside) effectsRight = purseX - 4;
       frames(...(lanes = overBar(hotbarX, right)));
       place(this.purse, { x: purseX, y: purseBeside ? height - 6 - 26 : cardY - 6 - 26, width: plate, height: 26 });
     }
+    this.barSwitch.setStyle({ visible: model.spellBars !== undefined }); this.hotbar.invalidate(); this.upperBar.invalidate();
+    this.barCells.forEach((slot, cell) => { const item = this.stack(cell % 10, this.barOf(cell >= 10)); slot.label = `${(cell + 1) % 10} · ${item ? this.painters.itemLabel(item) : 'Empty slot'}`; });
     if (thumbs.length) {
       // Where a thumb bank reaches over the hotbar's ends, the frames move into the lane between the banks.
       const blocked = thumbs.some(t => lanes[0] < t.x + t.width && t.x < lanes[1] && cardY < t.y + t.height && t.y < cardY + tall);
@@ -519,16 +597,14 @@ export class GameHud {
         const left = lane.x + Math.max(0, Math.floor((lane.width - wide) / 2)), top = Math.min(...thumbs.map(t => t.y)) - 8, targetY = Math.min(barY - 88, top) - tall;
         frames(left, left + wide, paired ? targetY : targetY - tall - FRAMES_GAP, targetY);
       }
-      // Thumbs and quests need the middle of a phone, so the effects wait under the flag.
-      place(this.effectViewport, { x: 4 - UI_STATUS_EFFECTS_EDGE, y: zoneHeight + 8, width: Math.max(24, Math.min(effectsWide, height < 230 ? 104 : zoneWidth + 36, width - 140)), height: UI_STATUS_EFFECTS_HEIGHT });
+      // Thumbs and quests need the middle of a phone, so the effects wait in the top left corner.
+      place(this.effectViewport, { x: 4 - UI_STATUS_EFFECTS_EDGE, y: 4, width: Math.max(24, Math.min(effectsWide, width - 140)), height: UI_STATUS_EFFECTS_HEIGHT });
     }
-    place(this.zonePanel, { x: 4, y: 4, width: zoneWidth, height: zoneHeight });
-    place(this.moon, { x: 4 + flagWidth + 3, y: 4 + Math.floor((UI_ZONE_BANNER_HEIGHT - 8 - 24) / 2) + 2, width: 24, height: 24 });
-    this.moon.setStyle({ visible: Boolean(model.zone.moon) && !this.zoneCollapsed });
-    const mapHeight = Math.min(touch ? 92 : 112, Math.max(56, barY - 70 - 8));
-    place(this.map, { x: width - (this.effectiveMapCollapsed ? 28 : 128) - 4, y: 4, width: this.effectiveMapCollapsed ? 28 : 128, height: this.effectiveMapCollapsed ? 24 : mapHeight });
-    // Below the flag and the effects, over the head of the player; on a phone between the pages and the thumbs.
-    const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), touch && model.effects.length > 0 ? zoneHeight + 40 : 0);
+    const open = uiRoundMapSize('small', this.roundMap!), openMap = { x: width - 4 - open.width, y: 4, ...open }, quests = this.touchQuests(openMap);
+    this.mapCrowded = thumbs.some(t => t.x < openMap.x + open.width && openMap.x < t.x + t.width && t.y < 8 + open.height) || (thumbs.length > 0 && (model.trackedQuestCount ?? 0) > 0 && !quests.fits);
+    this.map.fit(width - 4, 4, this.mapSize);
+    // Below the effects, over the head of the player; on a phone between the pages and the thumbs.
+    const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), touch && model.effects.length > 0 ? 4 + UI_STATUS_EFFECTS_HEIGHT + 4 : 0);
     place(this.arrival, { x: 0, y: arrivalY, width, height: UI_ARRIVAL_HEIGHT });
     this.layoutCompact();
     for (const root of Object.values(this.roots)) root.arrange();
@@ -539,10 +615,10 @@ export class GameHud {
     const compact = this.compactTouchLayout;
     const { shortcuts } = this, shown = shortcuts.filter(node => node.style.visible !== false);
     const groups = { you: [this.player, ...(this.shortcutsDocked ? [] : shortcuts), this.purse],
-      status: [this.target, this.effectViewport], zone: [this.zonePanel], map: [this.map] };
+      status: [this.target, this.effectViewport], map: [this.map] };
     if (compact !== this.compactMounted || (compact && this.shortcutsDocked !== this.shortcutsMountedDocked)) {
       for (const root of Object.values(this.roots)) root.input.cancelPointers();
-      for (const page of ['you', 'status', 'zone', 'map'] as const) {
+      for (const page of ['you', 'status', 'map'] as const) {
         const parent = compact ? this.compactBodies[page] : this.roots[page === 'you' ? 'hotbarVitals' : page === 'status' ? 'targetEffects' : 'zoneMinimap'].tree.children[0]!;
         for (const node of groups[page]) parent.append(node);
       }
@@ -550,8 +626,8 @@ export class GameHud {
       if (this.shortcutsDocked) for (const node of shortcuts) this.roots.hotbarVitals.tree.children[0]!.append(node);
       this.compactMounted = compact; this.shortcutsMountedDocked = this.shortcutsDocked;
     }
-    for (const page of ['you', 'status', 'zone', 'map'] as const) this.compactViews[page].setStyle({ visible: compact && this.compactPage === page });
-    for (const node of [...this.compactTabs, this.compactZone, this.compactMap]) node.setStyle({ visible: compact });
+    for (const page of ['you', 'status', 'map'] as const) this.compactViews[page].setStyle({ visible: compact && this.compactPage === page });
+    for (const node of [...this.compactTabs, this.compactMap]) node.setStyle({ visible: compact });
     if (!compact) return;
     const center = this.compactCenter, hasTracker = (this.model?.trackedQuestCount ?? 0) > 0;
     const view = { x: center.x, y: center.y + 18, width: center.width, height: Math.max(0, center.height - 18 - (hasTracker ? 40 : 0)) };
@@ -560,11 +636,8 @@ export class GameHud {
       place(tab, { x: center.x + index * Math.floor(center.width / 2), y: center.y, width: Math.floor(center.width / 2) - 2, height: 16 });
       tab.setProps({ tone: this.compactPage === (index === 0 ? 'you' : 'status') ? 'warning' : 'muted' });
     }
-    place(this.compactZone, { x: 4, y: 4, width: 48, height: 24 });
     place(this.compactMap, { x: this.width - 52, y: 4, width: 48, height: 24 });
-    place(this.moon, { x: Math.floor(this.width / 2) - 12, y: 4, width: 24, height: 24 });
-    this.moon.setStyle({ visible: Boolean(this.model?.zone.moon) });
-    const contentWidth = Math.max(0, center.width - 16), zoneHeight = this.model ? uiZoneHeaderHeight({ ...this.model.zone, collapsed: false }) : UI_ZONE_BANNER_HEIGHT;
+    const contentWidth = Math.max(0, center.width - 16);
     place(this.compactEmptyStatus, { x: 0, y: 0, width: contentWidth, height: 24 });
     // YOU: the frame, the shortcuts when the corner has no room for them, then the purse.
     const { model } = this, tall = UI_UNIT_HEIGHT.small, playerWidth = uiUnitWidth('small', model?.player ? playerUnit(model.player) : NOBODY), targetWidth = uiUnitWidth('small', model?.target ? targetUnit(model.target) : NOBODY);
@@ -575,12 +648,10 @@ export class GameHud {
     // STATUS: the target, then the effects.
     this.target.fit({ x: UI_UNIT_REACH, y: UI_UNIT_REACH, width: Math.min(targetWidth, contentWidth - 2 * UI_UNIT_REACH), height: tall });
     place(this.effectViewport, { x: 0, y: tall + 2 * UI_UNIT_REACH, width: contentWidth, height: UI_STATUS_EFFECTS_HEIGHT });
-    place(this.zonePanel, { x: 0, y: 0, width: contentWidth, height: zoneHeight });
-    place(this.map, { x: 0, y: 0, width: Math.min(contentWidth, 128), height: 112 });
+    const mapSpace = model ? uiRoundMapSize('small', this.roundMap!) : { width: 0, height: 0 }; this.map.fit(Math.floor((contentWidth + mapSpace.width) / 2), 0, 'small');
     this.compactBodies.you.setStyle({ height: uiFixed(this.shortcutsDocked ? 70 : 105 + more) });
     this.compactBodies.status.setStyle({ height: uiFixed(tall + 2 * UI_UNIT_REACH + UI_STATUS_EFFECTS_HEIGHT) });
-    this.compactBodies.zone.setStyle({ height: uiFixed(zoneHeight) });
-    this.compactBodies.map.setStyle({ height: uiFixed(112) });
+    this.compactBodies.map.setStyle({ height: uiFixed(mapSpace.height) });
   }
   draw(context: CanvasRenderingContext2D, surface?: GameHudSurface): void {
     // Keyboard focus moving along the bar doesn't reach the tooltip wrapper; re-anchor it here.

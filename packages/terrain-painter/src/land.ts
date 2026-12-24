@@ -7,8 +7,10 @@ import { shade, SUNK, type SunkMap } from './ground/sunk.mjs';
 import type { PaintedGround } from './ground.js';
 import { once, ROUND, shown, takeTiles } from './near.js';
 import { packSquare } from './pack.js';
+import { squareTrail, type SquareTrail, type TrailInput } from './trail.js';
+import { overWays, WAYS } from './volcano/ways.mjs';
 
-export interface LandSquareInput extends LayerSquareInput {
+export interface LandSquareInput extends LayerSquareInput, TrailInput {
   /** Top left map tile of the square. */
   readonly x0: number;
   readonly y0: number;
@@ -25,7 +27,9 @@ export const LAND_PAINTER_VERSION: number = VERSION;
 /** The grounds, waters and paths a map tile may name. Every ground carries; water is closed to feet unless boards lie on it, see `landCarries`. */
 export const LAND_GROUNDS: readonly string[] = Object.freeze([...GROUND_NAMES]);
 export const LAND_WATERS: readonly string[] = Object.freeze([...WATER_NAMES]);
-export const LAND_PATHS: readonly string[] = Object.freeze([...PATH_NAMES]);
+/** Ways of the volcanic land. They are one kind of stone, whatever land they run through. */
+const MADE = new Map(WAYS.map(name => [`volcanic.${name}`, name]));
+export const LAND_PATHS: readonly string[] = Object.freeze([...PATH_NAMES, ...MADE.keys()]);
 /** Waters that stay clear away from the shore, so that the game's moving water shows. */
 export const LAND_CLEAR_WATERS: readonly string[] = Object.freeze([...CLEAR]);
 
@@ -40,13 +44,13 @@ interface Tile { readonly ground: string; readonly over: number; readonly water:
 /** What the painter gets to see: everything of the 26 x 26 tiles, and the paths of 36 x 36. */
 interface View { readonly tiles: readonly Tile[]; readonly paths: readonly (string | null)[]; readonly name: string }
 /** The views of a square, and for each of its 16 x 16 tiles the view it is painted from. */
-interface Seen { readonly views: readonly View[]; readonly from: readonly number[]; readonly hollow: Hollow | null }
+interface Seen { readonly views: readonly View[]; readonly from: readonly number[]; readonly hollow: Hollow | null; readonly trail: SquareTrail | null }
 /** What the shade of a hollow depends on, and its part of the name. */
 interface Hollow extends SunkMap { readonly name: string }
 
 const WIDE = SIDE + NEAR * 2, PATH_WIDE = SIDE + PATH_NEAR * 2;
 
-function read({ x0, y0, ground, over, water, path, quiet, level }: LandSquareInput): Seen {
+function read({ x0, y0, ground, over, water, path, quiet, level, trail }: LandSquareInput): Seen {
   const known = (names: ReadonlySet<string>, what: string, name: string, x: number, y: number): string => {
     if (!names.has(name)) throw new Error(`unknown_${what}:${name}:${x},${y}`);
     return name;
@@ -90,7 +94,9 @@ function read({ x0, y0, ground, over, water, path, quiet, level }: LandSquareInp
     }
     from.push(byHeight.get(height)!);
   }
-  return { views, from, hollow: hollowOf(x0, y0, levelAt, (x, y) => tileAt(x, y).ground) };
+  return { views, from, hollow: hollowOf(x0, y0, levelAt, (x, y) => tileAt(x, y).ground),
+    // Water has no ground that feet could wear; its own name says so.
+    trail: squareTrail(x0, y0, trail === undefined ? {} : { trail }, SIDE, (x, y) => tileAt(x, y).ground || tileAt(x, y).water!, levelAt) };
 }
 
 /** null where no tile of the square lies below 0. */
@@ -111,8 +117,8 @@ function hollowOf(x0: number, y0: number, level: SunkMap['level'], ground: (x: n
 }
 
 const letters = (text: string): number[] => [...text].map(letter => letter.charCodeAt(0));
-const nameOf = (x0: number, y0: number, { views, from, hollow }: Seen, version = VERSION): string => fnv([
-  version, x0, y0, ...views.flatMap(view => letters(view.name)), ...(views.length > 1 ? from : []), ...(hollow ? letters(hollow.name) : []),
+const nameOf = (x0: number, y0: number, { views, from, hollow, trail }: Seen, version = VERSION): string => fnv([
+  version, x0, y0, ...views.flatMap(view => letters(view.name)), ...(views.length > 1 ? from : []), ...(hollow ? letters(hollow.name) : []), ...(trail?.name ?? []),
 ]);
 
 /** No land in the square, nor so near that a shore reaches into it, and no boards whose shade does. In a hollow even open water has its shade. */
@@ -143,15 +149,18 @@ export function paintLandSquare(input: LandSquareInput): PaintedGround | null {
   const place = (v: number, from: number, margin: number): number => Math.max(0, Math.min(SIDE + margin * 2 - 1, v - from + margin));
   const paint = ({ tiles, paths }: View): Uint8ClampedArray => {
     const tile = (x: number, y: number): Tile => tiles[place(y, y0, NEAR) * WIDE + place(x, x0, NEAR)]!;
-    return layerSquare({
+    const pathOf = (x: number, y: number): string | null => paths[place(y, y0, PATH_NEAR) * PATH_WIDE + place(x, x0, PATH_NEAR)]!, made = paths.some(one => one !== null && MADE.has(one));
+    const square = layerSquare({
       ground: (x, y) => tile(x, y).ground, over: (x, y) => tile(x, y).over,
       ...(tiles.some(one => one.water !== null) ? { water: (x, y) => tile(x, y).water } : {}),
-      ...(paths.some(one => one !== null) ? { path: (x, y) => paths[place(y, y0, PATH_NEAR) * PATH_WIDE + place(x, x0, PATH_NEAR)]! } : {}),
+      ...(paths.some(one => one !== null) ? { path: (x, y) => { const one = pathOf(x, y); return one !== null && MADE.has(one) ? null : one; } } : {}),
       ...(tiles.some(one => one.quiet) ? { quiet: (x, y) => tile(x, y).quiet } : {}),
     }, x0, y0);
+    return made ? overWays(square, x0, y0, (x, y) => tile(x, y).water === null ? MADE.get(pathOf(x, y) ?? '') ?? null : null) : square;
   };
   const data = paint(seen.views[0]!);
   seen.views.slice(1).forEach((view, more) => takeTiles(data, paint(view), seen.from, more + 1));
+  seen.trail?.lay(data);
   if (seen.hollow) shade(data, seen.hollow, x0, y0);
   return { key: nameOf(x0, y0, seen), version: VERSION, ...packSquare(shown(data), data) };
 }

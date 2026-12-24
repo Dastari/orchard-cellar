@@ -32,6 +32,7 @@ describe('he and she', () => {
   it('finds the texts that say it of a person, and leaves out the ones about somebody else', () => {
     expect(said('npc:farmer_bob')).toEqual(expect.arrayContaining(['dialogue:tool_merchant He', 'quest:farmer_bob_fast_strawberries his']));
     expect(said('npc:fisherman_fin')).toContain('quest:fisherman_first_catch his'); expect(said('npc:marlow')).toContain('dialogue:tool_merchant man');
+    expect(said('npc:willow_cook')).toContain('balance:shop_wish_kitchen_dish herself');
     // The innkeeper speaks of a gull.
     expect(said('npc:willow_innkeeper')).toEqual([]); expect(said('npc:horse')).toEqual([]); expect(said('item:apple')).toEqual([]);
   });

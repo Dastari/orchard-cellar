@@ -1,9 +1,10 @@
 import { TILE_SIZE_PIXELS } from '@orchard/sim';
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPicturePiece } from '@orchard/sim/terrain-pictures';
-import { groundPicturesVersion, pictureImages, terrainPictureKey } from './ground-pictures.js';
+import { glowIndex, groundPicturesVersion, pictureImages, terrainPictureKey } from './ground-pictures.js';
 import type { TerrainArray } from './terrain-array.js';
-import { terrainBaseDatum, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
+import { terrainBaseDatum, terrainBiomeAt, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
 import type { WorldDepthItem } from './renderer.js';
+import { markCanvasRevision } from './webgl/hooks.js';
 import { denseCanvas, worldDetailScale } from './world-detail.js';
 
 /**
@@ -35,8 +36,12 @@ export interface WallStrip {
   readonly footY: number;
   /** Breaks ties within one row: a whole number is a height, a part of one a layer over it. */
   readonly order: number;
+  /** The top step lies on the rim of the high ground and has its light. */
+  readonly onRim?: true;
 }
 
+/** Steps take their light in parts of a tile, or it would show as columns on them. */
+const STEP_PARTS = 4;
 const tileKey = (level: number, x: number, y: number): number => (level + 128) * 256 + y * TERRAIN_PICTURE_SQUARE + x;
 interface Tile { readonly piece: TerrainPicturePiece; readonly layer: WallLayer; readonly x: number; readonly y: number; readonly underStair: boolean }
 
@@ -44,9 +49,10 @@ interface Tile { readonly piece: TerrainPicturePiece; readonly layer: WallLayer;
 export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' | 'density' | 'pieces'>): readonly WallStrip[] {
   const left = picture.squareX * TERRAIN_PICTURE_SQUARE, top = picture.squareY * TERRAIN_PICTURE_SQUARE, size = TILE_SIZE_PIXELS;
   // Steps lie on the ground below them and nobody is ever behind them. Rock and rim in the same tile go below the steps, or they would cover them.
-  const stairs = new Set<number>();
+  const stairs = new Set<number>(), rims = new Set<number>();
   for (const { layer, level, x, y, w, h } of picture.pieces) {
-    if (layer === 'stair') for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) stairs.add(tileKey(level, i, j));
+    const tiles = layer === 'stair' ? stairs : layer === 'cap' ? rims : undefined;
+    if (tiles !== undefined) for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) tiles.add(tileKey(level, i, j));
   }
   // Water falls over everything in its tile: over the rim of the high ground at the top, over the rock below it.
   const over = new Map<number, { level: number; rim: boolean; rank: number }>();
@@ -69,7 +75,8 @@ export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' |
       depthPhase: layer === 'stand' ? 'entity' : (layer === 'face' && !underStair) || (layer === 'fall' && !onRim) ? 'boundary' : 'surface',
       footY: layer === 'stand' && piece.foot !== undefined ? top * size + piece.foot * size / picture.density : bottom,
       // The rim of a hill lies below the foot of the next wall on it.
-      order: high || onRim ? elevationLayer + (onRim ? .5 : 0) : elevationLayer + 1 + (layer === 'face' && !underStair ? 0 : (1 + ORDER[layer]) / 16) });
+      order: high || onRim ? elevationLayer + (onRim ? .5 : 0) : elevationLayer + 1 + (layer === 'face' && !underStair ? 0 : (1 + ORDER[layer]) / 16),
+      ...(layer === 'stair' && rims.has(tileKey(level, Math.floor(x), y)) ? { onRim: true as const } : {}) });
   };
   for (const piece of picture.pieces) {
     const { layer, x, y, w, h, level } = piece;
@@ -78,8 +85,9 @@ export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' |
     for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w;) {
       const underStair = layer !== 'stair' && layer !== 'fall' && stairs.has(tileKey(level, i, j));
       let end = i + 1;
+      if (layer === 'stair' && !rims.has(tileKey(level, i, j))) { for (let part = 0; part < STEP_PARTS; part += 1) add({ piece, layer, x: i + part / STEP_PARTS, y: j, underStair }, 1 / STEP_PARTS, 1); i = end; continue; }
       // Rock and falling water take one light for each tile; everything else lies flat and may be one long strip.
-      if (layer !== 'face' && layer !== 'fall') while (end < x + w && (layer !== 'stair' && stairs.has(tileKey(level, end, j))) === underStair) end += 1;
+      if (layer !== 'face' && layer !== 'fall') while (end < x + w && (layer === 'stair' ? rims.has(tileKey(level, end, j)) : stairs.has(tileKey(level, end, j)) === underStair)) end += 1;
       add({ piece, layer, x: i, y: j, underStair }, end - i, 1);
       i = end;
     }
@@ -108,11 +116,18 @@ export class PaintedWallSquare {
     const context = canvas.getContext('2d');
     if (context === null) throw new Error('wall_picture_surface_unavailable');
     context.imageSmoothingEnabled = part !== 1; context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    // It never changes again: one upload to the graphics card is enough for all its pieces.
+    markCanvasRevision(canvas);
     return canvas;
   }
   /** The picture holds the high ground of this tile of the square, with its rim: the game leaves out its own. */
   hasCap(level: number, x: number, y: number): boolean { return this.#caps.has(tileKey(level, x, y)); }
   hasFall(x: number, y: number): boolean { return this.#falls.has(tileKey(0, x, y)); }
+  /** The same picture with nothing but the fire in it; null when none burns there. */
+  glow(context: CanvasRenderingContext2D, image: number): HTMLCanvasElement | null {
+    const at = glowIndex(this.picture, image);
+    return at < 0 ? null : this.sheet(context, at);
+  }
   /** The picture for a world pass: as painted, or averaged for one that shows a single pixel for each native one. */
   sheet(context: CanvasRenderingContext2D, image: number): HTMLCanvasElement {
     if (this.#density === 1 || worldDetailScale(context) > 1) return this.#sheets[image]!;
@@ -147,6 +162,29 @@ export function wallPictureAt(terrain: Pick<TerrainArray, 'wallPictures'>, squar
 const PLACED_FALLS: ReadonlySet<string> = new Set(['prop_cf_cliff_waterfall', 'prop_cf_willow_waterfall']);
 /** Rows between the foot of such an object and the water of the wall it stands on. */
 const FALL_REACH = 4;
+/** One-tile pieces of the old look of Cinderwake: its ash, lava, cliffs, coast and the foam round it. Roads, bridges, plants and rocks are not among them. */
+const LAND_STAMPS: ReadonlySet<string> = new Set(['tile_cf_cinder_geology', 'tile_cf_cinder_escarpment', 'tile_cf_volcano_design_sheet', 'tile_cf_cinder_flow_shelf', 'prop_cf_cinder_flow_lavafall', 'prop_cf_cinder_lavafall_flow']);
+/** What of them lies on water and belongs to the land: the rock, and lava that hisses where it falls into the sea. The others are the sea and its foam. */
+const ROCK_STAMP = 'tile_cf_cinder_escarpment', FIRE_STAMP = 'tile_cf_cinder_geology', HISS = [131, 140] as const;
+/** Such a piece is left out while painted ground or a painted wall shows in its place, and comes back with the tiles. */
+export function underPaintedLand(terrain: TerrainArray, assetName: string, tileX: number, tileY: number, frame = 0): boolean {
+  if (!LAND_STAMPS.has(assetName) || (terrain.groundPictures === undefined && terrain.wallPictures === undefined)) return false;
+  const landOwn = !assetName.startsWith('tile_') || assetName === ROCK_STAMP || (assetName === FIRE_STAMP && frame >= HISS[0] && frame <= HISS[1]);
+  if (!landOwn && terrainBiomeAt(terrain, tileX, tileY) === 'water') return false;
+  const squareX = Math.floor(tileX / TERRAIN_PICTURE_SQUARE), squareY = Math.floor(tileY / TERRAIN_PICTURE_SQUARE);
+  return picturesShown(terrain.groundPictures?.get(terrainPictureKey(squareX, squareY))) || picturesShown(terrain.wallPictures?.get(terrainPictureKey(squareX, squareY)));
+}
+/** Pictures that were all here once stay here as long as the switch is on. */
+const seen = new WeakMap<TerrainPicture, number>();
+function picturesShown(picture: TerrainPicture | undefined): boolean {
+  if (picture === undefined) return false;
+  if (seen.get(picture) === groundPicturesVersion()) return true;
+  const images = pictureImages(picture);
+  if (images === null || images === 'pending') return false;
+  seen.set(picture, groundPicturesVersion());
+  return true;
+}
+
 /** An old fall is left out while a painted one shows in its place, and comes back with the tiles. */
 export function underPaintedFall(terrain: Pick<TerrainArray, 'wallPictures'>, assetName: string, tileX: number, tileY: number): boolean {
   if (!PLACED_FALLS.has(assetName) || terrain.wallPictures === undefined) return false;

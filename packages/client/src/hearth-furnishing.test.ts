@@ -25,6 +25,20 @@ describe('furnishing controls', () => {
     expect(preview.failure).toBeNull(); expect(preview.candidate?.supportId).toBe('1');
     expect(furnishingPreview(registry, room(), position, 'furniture_townhouse_table_lamp', 5, 5, 1).failure).toBe('Choose a tabletop');
   });
+  it('puts the skulls with candles on a table where there is one, and on the floor elsewhere', () => {
+    const place = (tileX: number, tileY: number) => furnishingPreview(registry, room(), position, 'furniture_tower_skull_candles', tileX, tileY, 1);
+    expect(place(5, 4)).toMatchObject({ failure: null, candidate: { supportId: '1', shape: { layer: 'tabletop' } } });
+    const floor = place(8, 7);
+    expect(floor).toMatchObject({ failure: null, candidate: { shape: { layer: 'standing' } } }); expect(floor.candidate?.supportId).toBeUndefined();
+    expect(place(5, 5).failure).toBe('Furniture overlaps');
+  });
+  it('has room for small things on each empty table of the mage tower', () => {
+    for (const [name, columns, tileY] of [['long', [4, 5, 6, 7], 4], ['desk', [5, 6], 5], ['side', [5], 5]] as const) {
+      const context = { ...room(), existing: [{ ...table, shape: HEARTH_FURNITURE_SHAPES[`furniture_tower_plain_${name}`]! }] };
+      for (const tileX of columns) for (const thing of ['furniture_tower_desk_lamp', 'furniture_tower_desk_cloth', 'furniture_tower_floating_books', 'furniture_townhouse_table_lamp'])
+        expect(furnishingPreview(registry, context, position, thing, tileX, tileY, 1), `${thing} on ${name} at ${tileX}`).toMatchObject({ failure: null, candidate: { supportId: '1' } });
+    }
+  });
   it('selects attachments before their support and standing furniture before a rug', () => {
     const lamp: HearthFurniturePlacement = { id: '2', tileX: 5, tileY: 4, supportId: '1', shape: HEARTH_FURNITURE_SHAPES.furniture_townhouse_table_lamp! };
     const rug: HearthFurniturePlacement = { id: '3', tileX: 5, tileY: 5, shape: HEARTH_FURNITURE_SHAPES.furniture_rustic_woven_rug! };

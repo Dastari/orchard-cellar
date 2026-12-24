@@ -5,6 +5,18 @@ import { validChunkRuntimeBuildAudit } from '../packages/client/src/chunk-shadow
 
 const assetsDirectory = resolve('packages/client/dist/assets');
 const JavaScriptFiles = readdirSync(assetsDirectory).filter((file) => file.endsWith('.js'));
+// The developer frame is a separate graph. Its only entry point is the URL
+// chosen after server admission, never an index preload or service worker install.
+const developerDirectory = resolve(assetsDirectory, '../developer');
+const releases = readdirSync(developerDirectory);
+if (releases.length !== 1) throw new Error('Expected one version of the developer frame');
+const framePath = '/developer/' + releases[0] + '/frame.js';
+const frame = readFileSync(resolve(developerDirectory, releases[0]!, 'frame.js'), 'utf8');
+if (!frame.includes('start') || !frame.includes('end_developer_mode')) throw new Error('Incomplete developer frame');
+for (const file of ['index.html', 'service-worker.js']) {
+  if (readFileSync(resolve(assetsDirectory, '..', file), 'utf8').includes('/developer/'))
+    throw new Error('Developer Mode would load during game startup');
+}
 const forbiddenToolChunks = [
   'editor', 'design-studio', 'offline-editor', 'item-studio', 'ui-lab', 'character-studio', 'audio-preview',
 ] as const;
@@ -43,6 +55,7 @@ for (const chunk of stableChunks) oneChunkNamed(chunk);
 
 const overworldChunk = oneChunkNamed('overworld-main');
 const overworldSource = readFileSync(resolve(assetsDirectory, overworldChunk), 'utf8');
+if (!overworldSource.includes(framePath)) throw new Error('The game does not point to this developer frame');
 const overworldStaticImports = staticImports(overworldSource);
 const overworldDynamicImports = dynamicImports(overworldSource);
 
@@ -75,9 +88,11 @@ function visitStatic(file: string): void {
 }
 visitStatic(overworldChunk);
 if (visited.has(webglChunk) || visited.has(backendEntry)) throw new Error('Experimental WebGL implementation became an eager gameplay dependency');
-const delveChunks = chunksNamed('delve');
-if (delveChunks.length === 0 || !delveChunks.some((file) => overworldDynamicImports.includes(file))) throw new Error('The gameplay entry no longer dynamically imports the Delve screens');
-if (delveChunks.some((file) => visited.has(file))) throw new Error('The Delve screens became an eager gameplay dependency');
+for (const [name, what] of [['delve', 'Delve screens'], ['deed', 'farm deed']] as const) {
+  const chunks = chunksNamed(name);
+  if (chunks.length === 0 || !chunks.some((file) => overworldDynamicImports.includes(file))) throw new Error(`The gameplay entry no longer dynamically imports the ${what}`);
+  if (chunks.some((file) => visited.has(file))) throw new Error(`The ${what} became an eager gameplay dependency`);
+}
 if (!staticImports(readFileSync(resolve(assetsDirectory, backendEntry), 'utf8')).includes(webglChunk)) {
   throw new Error('Experimental backend entry no longer loads its isolated implementation');
 }

@@ -5,7 +5,7 @@ import { composeFigure, FIGURE_FOOT, FIGURE_SIZE, heldTip, type FigureOptions } 
 import { figureLayers, type FigureLayer } from './layers.js';
 import type { WardrobeLook } from './look.js';
 
-export interface FigurePose extends FigureOptions { readonly group: string; readonly index: number; /** A staff or wand is at work: the tip is its head, not the point of a blade. */ readonly focus?: true }
+export interface FigurePose extends FigureOptions { readonly group: string; readonly index: number }
 /** A last change to the finished pixels, for example the grey of a sleeping player's statue. Runs once per cached picture. */
 export interface FigureFinish { readonly key: string; readonly apply: (rgba: Uint8ClampedArray, width: number, height: number) => void }
 export interface FigureReach { readonly top: number; readonly bottom: number; readonly side: number }
@@ -17,7 +17,7 @@ export interface Figure {
   readonly layers: readonly FigureLayer[];
   /** The rows that are drawn, and how far the picture reaches to either side of the foot. */
   readonly reach: FigureReach;
-  /** The highest pixel of the held thing, if it is drawn. */
+  /** The far end of the thing in the hand, if it is drawn. */
   readonly tip?: readonly [number, number] | undefined;
   /** The same picture at 2x for the world pass, marked with its density. Null while a sheet is missing. Ask in the frame that draws it. */
   readonly redrawn: () => { readonly image: HTMLCanvasElement; readonly revision: number } | null;
@@ -44,8 +44,8 @@ export class FigureCache {
     const layers = figureLayers(look, pose.group, pose.index, wardrobe, sheet => art.has(sheet));
     if (layers === null) return null;
     const { stride } = pose;
-    const key = `${layers.map(layer => `${layer.part}=${layer.sheet}@${layer.tint}`).join('|')}|${pose.group}:${pose.index}|${pose.waist ?? ''}|${
-      stride ? `${stride.group}:${stride.index}:${stride.bob}` : ''}|${finish?.key ?? ''}`;
+    const key = `${layers.map(layer => `${layer.part}=${layer.sheet}@${layer.tint}${layer.thing ?? ''}`).join('|')}|${pose.group}:${pose.index}|${pose.waist ?? ''}|${
+      stride ? `${stride.group}:${stride.index}:${stride.bob}:${stride.shift ?? 0}` : ''}|${finish?.key ?? ''}`;
     const known = this.#slots.get(key);
     if (known !== undefined) { this.#slots.delete(key); this.#slots.set(key, known); return known; }
     let slot: Slot | undefined;

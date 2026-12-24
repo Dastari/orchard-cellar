@@ -56,7 +56,7 @@ class FakeConnection {
   private askedCharacter = false;
   readonly tableMap = new Map<string, FakeTable>();
   readonly db = new Proxy({}, { get: (_target, key) => this.table(String(key)) });
-  readonly reducers = { enterpriseCommand: vi.fn(async (value: unknown) => { void value; }), acknowledgeInventoryProtocol:vi.fn(async(args:unknown)=>{ void args; }), setInput: vi.fn(async (input: unknown) => { void input; }), heartbeat: vi.fn(async () => undefined),
+  readonly reducers = { enterpriseCommand: vi.fn(async (value: unknown) => { void value; }), acknowledgeInventoryProtocol:vi.fn(async(args:unknown)=>{ void args; }), setMovement: vi.fn(async (input: unknown) => { void input; }), heartbeat: vi.fn(async () => undefined),
     useSelected: vi.fn(async (args: unknown) => { void args; }),
     ...Object.fromEntries(CONTAINER_REDUCERS.map(name => [name, vi.fn(async (args: unknown) => { void args; })])) as Record<ContainerReducer, ReturnType<typeof vi.fn>> };
   readonly disconnect = vi.fn();
@@ -278,6 +278,23 @@ describe('authenticated OverworldConnection recovery', () => {
     }
   });
 
+  it('reads what lies in a pouch anew on every connection', async () => {
+    const network = create(); await flush();
+    const cell = { id: 71n, placeableId: 7n, index: 0, itemKind: 'arrow', quantity: 40, durability: 0, lit: true };
+    for (const index of [0, 1]) {
+      const connection = connections[index]!;
+      await hydrate(connection); applyTopsideCore(connection); await flush();
+      const table = connection.table('ownFilledContainerCells');
+      table.inserted[0]!({ event: { id: 'in' } }, cell); await flush();
+      expect(network.view().filledCells?.get(7n)).toEqual([cell]);
+      if (index === 0) {
+        connection.disconnected(connection, new Error('socket_closed'));
+        expect(network.view().filledCells?.get(7n)).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(501);
+      }
+    }
+  });
+
   it('reconnects the same account at unchanged coordinates with fresh subscriptions, idle input and preserved inventory', async () => {
     const network = create(); await flush();
     const first = connections[0]!;
@@ -298,7 +315,7 @@ describe('authenticated OverworldConnection recovery', () => {
     first.table('ownActiveHearthStash').inserted[0]?.({event:{id:'stash'}},{identity,connectionId:first.connectionId});
     await flush();expect(network.view().hearthStashOpen).toBe(true);
     network.setMovementIntent('right', true); await flush();
-    expect(first.reducers.setInput.mock.calls.at(-1)?.[0]).toMatchObject({ direction: 'right', sprinting: true });
+    expect(first.reducers.setMovement.mock.calls.at(-1)?.[0]).toMatchObject({ direction: 'right', sprinting: true });
     first.disconnected(first, new Error('socket_closed'));
     expect(clientErrorReporter.detach).toHaveBeenCalledOnce();
     expect(network.gameplayReady).toBe(false);
@@ -321,8 +338,8 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.view().playerCells.get({ container: 'hotbar', index: 0 })).toMatchObject({ itemKind: 'axe', durability: 17, quantity: 1 });
     expect(network.view().playerCells.get({ container: 'stash', index: 3 })).toMatchObject({itemKind:'torch',quantity:1,durability:73,lit:false});
     expect(network.view().hearthStashOpen).toBe(false);
-    expect(second.reducers.setInput.mock.calls).toHaveLength(1);
-    expect(second.reducers.setInput.mock.calls[0]?.[0]).toMatchObject({ direction: 'idle', sprinting: false });
+    expect(second.reducers.setMovement.mock.calls).toHaveLength(1);
+    expect(second.reducers.setMovement.mock.calls[0]?.[0]).toMatchObject({ direction: 'idle', sprinting: false });
     expect(second.disconnect).not.toHaveBeenCalled();
     second.subscriptions[2]?.error();
     expect(network.gameplayReady).toBe(false);
@@ -417,7 +434,7 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(connection.subscriptions).toHaveLength(6);
     connection.subscriptions[5]?.applied(); await flush();
     expect(network.gameplayReady).toBe(false);
-    expect(connection.reducers.setInput).not.toHaveBeenCalled();
+    expect(connection.reducers.setMovement).not.toHaveBeenCalled();
     connection.subscriptions[3]?.applied(); await flush();
     expect(network.gameplayReady).toBe(true);
     expect(network.view().cellarExcavations.get('44')).toMatchObject({ spaceId: 30_002, tileX: 8 });
@@ -483,8 +500,8 @@ describe('authenticated OverworldConnection recovery', () => {
     first.table('playerPosition').inserted[0]?.({ event: { id: 'stale-event' } }, { identity: null });
     await flush();
     expect(network.gameplayReady).toBe(true);
-    expect(first.reducers.setInput.mock.calls).toHaveLength(1);
-    expect(second.reducers.setInput.mock.calls).toHaveLength(1);
+    expect(first.reducers.setMovement.mock.calls).toHaveLength(1);
+    expect(second.reducers.setMovement.mock.calls).toHaveLength(1);
   });
 
   it('recovers from a malformed current hydration callback without poisoning the next latency queue', async () => {

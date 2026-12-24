@@ -5,10 +5,23 @@
  */
 import { liveMapHeadSource } from '@orchard/sim';
 import { validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
-import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
+import type { WorldChunk, WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { plantsIn, type GeneratedPlant } from '../tools/map/generated-plants.js';
+import { paintedSquares, type SquareNames } from './painted-parts.js';
+import { isWoodPicture } from '@orchard/engine/wood-pictures';
+import { TERRAIN_PICTURE_RECORD, parseTerrainPicture, type TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { manifestCarriesAuthoredDocument, rebuildWorldChunkDocument } from '@orchard/sim/world-chunk-document';
 
-export interface ChunkMapHead { readonly mapId: string; readonly revision: number; readonly contentHash: string; readonly documentJson: string }
+export interface ChunkMapHead { readonly mapId: string; readonly revision: number; readonly contentHash: string; readonly documentJson: string;
+  /** The squares that players see as finished pictures. Everything else of this map is still drawn from tiles. */
+  readonly painted: SquareNames;
+  /** Pictures of dense forest. They come from sheets that no browser has, so nobody paints them here. */
+  readonly forest: readonly TerrainPicture[];
+  /** Flowers, mushrooms and lilies of the island, which no line of the map tells of. */
+  readonly plants: readonly GeneratedPlant[] }
+const picturesIn = ({ records }: Pick<WorldChunk, 'records'>): readonly TerrainPicture[] => records.flatMap(record => (record.kind === TERRAIN_PICTURE_RECORD ? parseTerrainPicture(record) ?? [] : []));
+/** The place of a picture without its pieces, of which a whole map has very many. */
+const short = ({ squareX, squareY, painter }: TerrainPicture) => ({ squareX, squareY, painter });
 export type ChunkMapBlobReader = (head: { readonly spaceId: number; readonly cx: number; readonly cy: number;
   readonly contentHash: string; readonly byteLength: number }, signal?: AbortSignal) => Promise<Uint8Array>;
 
@@ -28,7 +41,8 @@ export interface ChunkMapLoadState {
 export async function loadChunkMapHead(mapId: string, manifestJson: string, readBlob: ChunkMapBlobReader, concurrency = 8, signal?: AbortSignal, state?: ChunkMapLoadState): Promise<ChunkMapHead> {
   const manifest: WorldChunkManifest = validateRuntimeManifest(JSON.parse(manifestJson));
   if (!manifestCarriesAuthoredDocument(manifest)) throw new Error('chunk_map_document_missing');
-  const blobs = new Map<string, Uint8Array>();
+  const blobs = new Map<string, Uint8Array>(), painted = new Map<string, readonly ReturnType<typeof short>[]>(), forest = new Map<string, readonly TerrainPicture[]>(), plants = new Map<string, readonly GeneratedPlant[]>();
+  const read = (bytes: Uint8Array, head: WorldChunkManifest['chunks'][number]): void => { const chunk = verifyRuntimeChunk(bytes, manifest, head.cx, head.cy), pictures = picturesIn(chunk), name = head.contentHash; painted.set(name, pictures.map(short)); forest.set(name, pictures.filter(isWoodPicture)); plants.set(name, plantsIn(chunk)); };
   const heads = [...new Map(manifest.chunks.map(head => [head.contentHash, head])).values()];
   const pending = [...heads];
   const controller = new AbortController();
@@ -38,7 +52,7 @@ export async function loadChunkMapHead(mapId: string, manifestJson: string, read
   for (const head of heads) {
     const bytes = state?.verifiedBlobs.get(head.contentHash);
     if (bytes === undefined) continue;
-    try { verifyRuntimeChunk(bytes, manifest, head.cx, head.cy); }
+    try { read(bytes, head); }
     catch (error: unknown) { state?.verifiedBlobs.delete(head.contentHash); throw error; }
     blobs.set(head.contentHash, bytes);
   }
@@ -49,7 +63,7 @@ export async function loadChunkMapHead(mapId: string, manifestJson: string, read
       if (blobs.has(head.contentHash)) continue;
       const bytes = await readBlob({ spaceId: manifest.spaceId, cx: head.cx, cy: head.cy, contentHash: head.contentHash, byteLength: head.byteLength }, readSignal);
       if (readSignal.aborted) throw new Error('chunk_map_load_cancelled');
-      verifyRuntimeChunk(bytes, manifest, head.cx, head.cy);
+      read(bytes, head);
       // The reader may retain its buffer; keep our verified snapshot private across retries.
       const retained = state === undefined ? bytes : bytes.slice();
       state?.verifiedBlobs.set(head.contentHash, retained);
@@ -62,5 +76,5 @@ export async function loadChunkMapHead(mapId: string, manifestJson: string, read
   if (document.id !== mapId) throw new Error('chunk_map_id_mismatch');
   const head = liveMapHeadSource(document, manifest.sourceRevision);
   if (head.contentHash !== manifest.sourceHash) throw new Error('chunk_map_head_unverified');
-  return { mapId, revision: manifest.sourceRevision, contentHash: head.contentHash, documentJson: head.documentJson };
+  return { mapId, revision: manifest.sourceRevision, contentHash: head.contentHash, documentJson: head.documentJson, painted: paintedSquares([...painted.values()].flat()), forest: [...forest.values()].flat(), plants: heads.flatMap(({ contentHash }) => plants.get(contentHash) ?? []) };
 }

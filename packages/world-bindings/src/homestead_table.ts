@@ -24,4 +24,6 @@ export default __t.row({
   gateOpen: __t.bool().name("gate_open"),
   residenceExpansionRank: __t.u8().name("residence_expansion_rank"),
   residenceArchitectureJson: __t.string().name("residence_architecture_json"),
+  homeTileX: __t.u16().name("home_tile_x"),
+  homeTileY: __t.u16().name("home_tile_y"),
 });

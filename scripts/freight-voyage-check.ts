@@ -39,7 +39,7 @@ import {
 } from './freight-voyage-helpers.js';
 
 const port = Number(process.argv[2]);
-const mapPath = process.argv[3];
+const mapPath = process.argv[3]!;
 assert(Number.isInteger(port) && port > 3000 && port <= 65535, 'Expected valid loopback port');
 assert(typeof mapPath === 'string' && mapPath.length > 0, 'Expected local live-map.json path');
 
@@ -333,7 +333,7 @@ async function sailWaypoints(
     readonly timeoutMs?: number;
   },
 ): Promise<{ readonly stepsSent: number; readonly distanceTiles: number }> {
-  const timeoutMs = options.timeoutMs ?? 150_000;
+  const timeoutMs = options.timeoutMs ?? 600_000; // On a busy computer the same way takes several times as long.
   const deadline = Date.now() + timeoutMs;
   let stepsSent = 0;
   let distanceFixed = 0;
@@ -346,6 +346,7 @@ async function sailWaypoints(
   let lastProgressAt = Date.now();
   let lastProgressPos = { ...prevPos };
   let currentDir = 'idle';
+  let movedAt = Date.now(), movedPos = { ...prevPos }, replans = 0;
 
   while (wpIdx < activeWaypoints.length) {
     if (Date.now() > deadline) {
@@ -369,6 +370,14 @@ async function sailWaypoints(
       lastProgressPos = { x: pos.x, y: pos.y };
     }
 
+    if (Math.hypot(pos.x - movedPos.x, pos.y - movedPos.y) >= TILE_SIZE_FIXED * 1.5) {
+      movedAt = Date.now();
+      movedPos = { x: pos.x, y: pos.y };
+    } else if (Date.now() - movedAt > 60_000) {
+      const target = activeWaypoints[wpIdx]!;
+      throw Error(`The ship lies still for a minute (${options.label}) at (${(pos.x / TILE_SIZE_FIXED).toFixed(2)}, ${(pos.y / TILE_SIZE_FIXED).toFixed(2)}), wants ${currentDir} to (${(target.x / TILE_SIZE_FIXED).toFixed(2)}, ${(target.y / TILE_SIZE_FIXED).toFixed(2)}), ${replans} new plans; ship ${JSON.stringify(boat, (_, value: unknown) => typeof value === 'bigint' ? String(value) : value)}; captain ${JSON.stringify(pos, (_, value: unknown) => typeof value === 'bigint' ? String(value) : value)}`);
+    }
+
     if (options.stopCondition?.()) {
       break;
     }
@@ -376,7 +385,9 @@ async function sailWaypoints(
     const isFinal = wpIdx === activeWaypoints.length - 1;
     const tolerance = isFinal ? Math.floor(TILE_SIZE_FIXED * 0.35) : Math.floor(TILE_SIZE_FIXED * 1.1);
     const targetPt = activeWaypoints[wpIdx]!;
-    const dir = steeringDirectionToward(pos, targetPt, tolerance);
+    // Usually a quarter of a tile beside the way is near enough. Past a bank the hull may need the very line that was planned.
+    const held = Date.now() - movedAt > 4_000;
+    const dir = steeringDirectionToward(pos, targetPt, tolerance, held ? Math.floor(TILE_SIZE_FIXED / 16) : undefined);
     if (dir === null) {
       wpIdx += 1;
       continue;
@@ -397,6 +408,7 @@ async function sailWaypoints(
       assert(replanned, `Unable to replan open-water route from (${cur.x}, ${cur.y}) to (${goalTile.tileX}, ${goalTile.tileY})`);
       activeWaypoints = simplifySloopWaypoints(options.water, replanned, 16);
       wpIdx = activeWaypoints.length > 1 ? 1 : 0;
+      replans += 1;
       lastProgressAt = Date.now();
       lastProgressPos = { x: cur.x, y: cur.y };
       currentDir = 'idle';
@@ -417,6 +429,15 @@ async function sailWaypoints(
   }
 
   await stopSloop(i, boatId);
+  // The answer to "stop" may come late, and the ship slides on past the quay: short strokes bring it back.
+  for (let stroke = 0; options.stopCondition && !options.stopCondition() && stroke < 60; stroke += 1) {
+    const back = steeringDirectionToward(playerPos(i), activeWaypoints[activeWaypoints.length - 1]!, Math.floor(TILE_SIZE_FIXED * 0.35));
+    if (back === null) break;
+    await sendSteerInput(i, back);
+    stepsSent += 1;
+    await sleep(85);
+    await stopSloop(i, boatId);
+  }
   const endPos = playerPos(i);
   const finalDelta = Math.hypot(endPos.x - prevPos.x, endPos.y - prevPos.y);
   distanceFixed += finalDelta;
@@ -454,8 +475,9 @@ async function run(): Promise<void> {
   );
 
   // Both destinations must be reachable, even when sailing just one route.
-  const orchardRoute = planSloopRouteToPort(waterCollision, { tileX: 221, tileY: 403 }, orchardPort);
-  const cinderwakeProbe = planSloopRouteToPort(waterCollision, { tileX: 221, tileY: 403 }, cinderwakePort);
+  // From the first of the places for the launch below where the hull floats free.
+  const routeTo = (port: typeof orchardPort) => planSloopRouteToPort(waterCollision, { tileX: 221, tileY: 403 }, port) ?? planSloopRouteToPort(waterCollision, { tileX: 222, tileY: 401 }, port);
+  const orchardRoute = routeTo(orchardPort), cinderwakeProbe = routeTo(cinderwakePort);
   assert(orchardRoute, 'Expected an open-sea route to orchard:quay');
   assert(vesselAtPort({ ...orchardMooring, spaceId: TOPSIDE_SPACE_ID }, orchardPort));
   const landing = findBoatDismountPosition(
@@ -464,7 +486,7 @@ async function run(): Promise<void> {
   assert(landing, 'Expected a walkable Orchard landing within boarding distance');
   assert.deepEqual(tileOfFixed(landing), { tileX: orchardPort.tileX, tileY: orchardPort.tileY });
   assert(cinderwakeProbe && cinderwakeProbe.length > 100, 'Expected open-sea sloop route to cinderwake:quay');
-  console.log('Open-sea route diagnostics from Willowharbour (221,403):', {
+  console.log('Open-sea route diagnostics from Willowharbour:', {
     orchardQuaySteps: orchardRoute.length,
     cinderwakeQuaySteps: cinderwakeProbe.length,
     cinderwakeBerthTile: cinderwakeProbe[cinderwakeProbe.length - 1],

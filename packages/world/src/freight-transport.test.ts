@@ -31,6 +31,7 @@ import {
   type CommercialFreightDb,
   type FreightVessel,
 } from "./freight.js";
+import { holdTables } from "./memory-table.fixture.js";
 import { ensureShipHold, pilotHold } from "./ship-cargo.js";
 import { checkManifest, freightAction, recoverManifest, shipmentNotice } from "./player-freight.js";
 
@@ -40,15 +41,9 @@ const registry = bootstrapContentRegistry();
 const owner = Identity.fromString("a".repeat(64));
 const stranger = Identity.fromString("b".repeat(64));
 
-type HoldRow = NonNullable<
-  ReturnType<CommercialFreightDb["ship_hold"]["boatId"]["find"]>
->;
-
 function makeWorldFixture() {
   const willowCart = new Map<number, { id: number; motion: string; item: string; quantity: number }>();
   const freightLot = new Map<string, { id: string; ledger: string }>();
-  const shipHolds = new Map<bigint, HoldRow>();
-  let nextHoldId = 10n;
   let authorityTick = 10n;
   const overflowRows: unknown[] = [];
   const retryDeletes = vi.fn();
@@ -77,22 +72,7 @@ function makeWorldFixture() {
         update: (row: { id: string; ledger: string }) => freightLot.set(row.id, { ...row }),
       },
     },
-    ship_hold: {
-      boatId: {
-        find: (boatId: bigint) =>
-          [...shipHolds.values()].find((r) => r.boatId === boatId) ?? null,
-      },
-      insert: (row: HoldRow) => {
-        const id = ++nextHoldId;
-        shipHolds.set(id, { ...row, id, cells: row.cells.map((c) => ({ ...c })) });
-      },
-      id: {
-        find: (id: bigint) => shipHolds.get(id) ?? null,
-        update: (row: HoldRow) =>
-          shipHolds.set(row.id, { ...row, cells: row.cells.map((c) => ({ ...c })) }),
-        delete: (id: bigint) => shipHolds.delete(id),
-      },
-    },
+    ...holdTables(),
     inventory_overflow: {
       insert: (row: unknown) => overflowRows.push(row),
     },

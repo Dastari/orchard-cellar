@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BoundedKeyedQueue, KeyedStore } from './keyed-store.js';
+import { BoundedKeyedQueue, KeyedStore, StoreWithout } from './keyed-store.js';
 
 describe('persistent keyed store', () => {
   it('versions mutations without invalidating identical snapshots', () => {
@@ -32,5 +32,18 @@ describe('bounded keyed queue', () => {
     queue.drain((value) => drained.push(value));
     expect(drained).toEqual([7, 8, 9, 20]);
     expect(queue.size).toBe(0);
+  });
+});
+
+describe('a store without some of its rows', () => {
+  it('leaves them out everywhere, and says that it changed', () => {
+    const all = new KeyedStore<number, string>(), seen = new StoreWithout(all);
+    all.set(1, 'one'); all.set(2, 'two'); const before = seen.revision;
+    expect([...seen]).toEqual(['one', 'two']);
+    seen.hide(new Set([2, 9]));
+    expect([...seen]).toEqual(['one']); expect([seen.size, seen.length, seen.get(2), seen.get(1), seen.hides(2)]).toEqual([1, 1, undefined, 'one', true]);
+    expect(seen.find((value) => value === 'two')).toBeUndefined(); expect(all.get(2)).toBe('two');
+    const hidden = seen.revision; expect(hidden).toBeGreaterThan(before); seen.hide(new Set([9, 2])); expect(seen.revision).toBe(hidden);
+    all.set(3, 'three'); expect(seen.revision).toBeGreaterThan(hidden); seen.hide(new Set()); expect(seen.size).toBe(3);
   });
 });

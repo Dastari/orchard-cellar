@@ -1,5 +1,10 @@
 import { serializeContentDefinitionForTransport } from './definitions.js';
-import { parseQuestDefinition, type QuestContentDefinition, type QuestEffectContent, type QuestTalkContent } from './quest-definition.js';
+import { readQuestMark } from './quest-mark.js';
+import { questOwnIssues } from './quest-own.js';
+import type { QuestShownList } from './quest-shown.js';
+import { parseQuestDefinition, parseShownList, type QuestContentDefinition, type QuestEffectContent, type QuestTalkContent } from './quest-definition.js';
+
+export { readQuestMark };
 
 /**
  * Letters nobody can read ahead. Design: wiki `Roadmap/Quest System`, "Letters nobody can read ahead".
@@ -15,14 +20,8 @@ export interface QuestLetters { readonly seal: string; readonly quest: string; r
 /** The words that belong to a seal, in order. */
 export type QuestWords = (seal: string) => readonly string[] | undefined;
 
-const MARK = /^✉([0-9a-f]{16})\.(0|[1-9]\d{0,4})$/u;
 /** What is said when a mark has no words. It must not stop the game. */
 export const QUEST_WORDS_LOST = 'These words cannot be read.';
-
-export function readQuestMark(text: string): { readonly seal: string; readonly index: number } | null {
-  const found = MARK.exec(text);
-  return found === null ? null : { seal: found[1]!, index: Number(found[2]) };
-}
 
 const effects = (written: readonly QuestEffectContent[], word: (text: string) => string): readonly QuestEffectContent[] => written.map((effect) => effect.kind === 'say' ? { ...effect, body: word(effect.body) } : effect);
 const talk = (written: QuestTalkContent, word: (text: string) => string): QuestTalkContent => ({
@@ -36,6 +35,12 @@ const talk = (written: QuestTalkContent, word: (text: string) => string): QuestT
   })),
 });
 
+/** People and things that only the player sees are kept back whole: who they are, where they stand and how they look. */
+function shown(list: QuestShownList, word: (text: string) => string): QuestShownList {
+  const text = word(typeof list === 'string' ? list : JSON.stringify(list));
+  return readQuestMark(text) === null ? parseShownList(JSON.parse(text)) : text;
+}
+
 /** The same quest with other words, asked for in a fixed order. The title, the summary and the goals stay: everybody sees them in the log. */
 function withWords(quest: QuestContentDefinition, word: (text: string) => string): QuestContentDefinition {
   const titled = <T extends { readonly title?: string; readonly text?: string }>(part: T): T => ({ ...part, ...(part.title === undefined ? {} : { title: word(part.title) }), ...(part.text === undefined ? {} : { text: word(part.text) }) });
@@ -45,7 +50,7 @@ function withWords(quest: QuestContentDefinition, word: (text: string) => string
     stages: quest.stages.map((stage) => ({
       ...titled(stage), ...(stage.onEnter === undefined ? {} : { onEnter: effects(stage.onEnter, word) }),
       ...(stage.moments === undefined ? {} : { moments: stage.moments.map((moment) => ({ ...moment, effects: effects(moment.effects, word) })) }),
-      ...(stage.talks === undefined ? {} : { talks: stage.talks.map((entry) => talk(entry, word)) }),
+      ...(stage.talks === undefined ? {} : { talks: stage.talks.map((entry) => talk(entry, word)) }), ...(stage.shows === undefined ? {} : { shows: shown(stage.shows, word) }),
       lines: stage.lines.map((line) => line.effects === undefined ? line : { ...line, effects: effects(line.effects, word) }),
     })),
     endings: quest.endings.map((ending) => ({ ...titled(ending), ...(ending.effects === undefined ? {} : { effects: effects(ending.effects, word) }) })),
@@ -53,7 +58,7 @@ function withWords(quest: QuestContentDefinition, word: (text: string) => string
 }
 
 /** Quests from before talks of their own have nothing that is not said in the open already. */
-export const questHasLetters = (quest: QuestContentDefinition): boolean => quest.offer !== undefined || quest.stages.some(({ talks }) => talks !== undefined && talks.length > 0);
+export const questHasLetters = (quest: QuestContentDefinition): boolean => quest.offer !== undefined || quest.stages.some(({ talks, shows }) => (talks !== undefined && talks.length > 0) || shows !== undefined);
 
 /** Every text of a quest that is kept back, as it is written: words or marks. */
 export function questWords(quest: QuestContentDefinition): readonly string[] {
@@ -113,12 +118,16 @@ export function openQuestRows<Row extends QuestRow>(rows: readonly Row[], words:
   return changed ? opened : rows;
 }
 
-/** Rows on their way into the open: quests are opened with the words that are known already and sealed anew. A mark nobody knows is refused. */
+/**
+ * Rows on their way into the open: quests are opened with the words that are known already and sealed anew. A mark nobody
+ * knows is refused. A quest whose own people do not add up stays open: nobody could see the mistake any more once it is
+ * sealed, and the check of the whole content refuses the change set by the same rule.
+ */
 export function sealQuestRows<Row extends QuestRow>(rows: readonly Row[], words: QuestWords): { readonly rows: readonly Row[]; readonly letters: readonly QuestLetters[] } {
   const letters: QuestLetters[] = [];
   return { letters, rows: rows.map((row) => {
     if (row.kind !== 'quest') return row;
-    const sealed = sealQuest(openQuest(parseQuestDefinition(row.json), words));
+    const quest = openQuest(parseQuestDefinition(row.json), words), sealed = questOwnIssues(quest).length > 0 ? null : sealQuest(quest);
     if (sealed === null) return row;
     letters.push(sealed.letters);
     return { ...row, json: written(sealed.quest) };

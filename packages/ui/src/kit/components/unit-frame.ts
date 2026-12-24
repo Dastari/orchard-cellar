@@ -1,4 +1,5 @@
 import { artDetailVersion } from '../../art-density.js';
+import { withWholePixels } from '../../device-pixels.js';
 import type { UiRect } from '../../geometry.js';
 import { measurePixelText, pixelTextKey } from '../../pixel-ui.js';
 import { uiFixed } from '../layout/box.js';
@@ -47,11 +48,11 @@ function paintSky(context: CanvasRenderingContext2D, r: UiRect, sky: readonly [s
   if (low > 0) { context.save(); context.globalAlpha *= .35 + .3 * low; fill(context, r.x, r.y, r.width, r.height, '#8a1030'); context.restore(); }
 }
 /** A disc drawn in rows of half a pixel. */
-function disc(context: CanvasRenderingContext2D, cx: number, cy: number, radius: number, ink: string): void {
+export function disc(context: CanvasRenderingContext2D, cx: number, cy: number, radius: number, ink: string): void {
   for (let y = -radius; y < radius; y += .5) { const half = Math.round(Math.sqrt(Math.max(0, radius * radius - (y + .25) ** 2)) * 2) / 2; fill(context, cx - half, cy + y, half * 2, .5, ink); }
 }
 /** Dots of a ring between two radii, coloured by their turn (0 at the foot, clockwise to 1). Dots of one ink that touch are one stroke. */
-function ring(context: CanvasRenderingContext2D, cx: number, cy: number, inner: number, outer: number, ink: (turn: number, x: number, y: number) => string): void {
+export function ring(context: CanvasRenderingContext2D, cx: number, cy: number, inner: number, outer: number, ink: (turn: number, x: number, y: number) => string): void {
   for (let y = -outer; y < outer; y += .5) {
     let from = 0, held: string | null = null;
     for (let x = -outer; x <= outer; x += .5) {
@@ -139,7 +140,7 @@ function paintOver(context: CanvasRenderingContext2D, r: UiRect, model: UiUnitMo
 }
 
 /** Thousands of small strokes, kept as a picture at the screen's own pixels until something in it changes. */
-class KeptPicture {
+export class KeptPicture {
   private key = ''; private canvas: HTMLCanvasElement | null = null;
   draw(context: CanvasRenderingContext2D, r: UiRect, look: string, paint: (context: CanvasRenderingContext2D) => void): void {
     const t = typeof document === 'undefined' ? null : context.getTransform();
@@ -150,7 +151,7 @@ class KeptPicture {
     if (this.key !== key || !this.canvas) {
       const canvas = this.canvas ??= document.createElement('canvas'); canvas.width = width; canvas.height = height;
       const target = canvas.getContext('2d'); if (!target) { this.canvas = null; paint(context); return; }
-      target.imageSmoothingEnabled = false; target.setTransform(t.a, 0, 0, t.d, t.e - left, t.f - top); paint(target); this.key = key;
+      target.imageSmoothingEnabled = false; target.setTransform(t.a, 0, 0, t.d, t.e - left, t.f - top); withWholePixels(target, () => paint(target)); this.key = key;
     }
     context.save(); context.setTransform(1, 0, 0, 1, 0, 0); context.drawImage(this.canvas, left, top); context.restore();
   }

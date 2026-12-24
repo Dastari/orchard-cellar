@@ -5,6 +5,7 @@ import type { Row, RowTables } from '../map-change-rows.js';
 export { solidTiles } from '../map-change-room.js';
 import { type Ground, GroundPlan, inMainIsland, key } from './ground.js';
 import { FALL, mendHills, mendMainIsland } from './mend.js';
+import { mendOases } from './oases.js';
 import { placeRocks } from './rocks.js';
 
 export const FALL_ART = 'prop_cf_cliff_waterfall';
@@ -45,10 +46,19 @@ function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan
   const roomAt = (x: number, y: number, ground: Ground, apart: number) => inMainIsland(x, y) && plan.ground(x, y) === ground && !solid(x, y) && !slope(x, y) && !AREA.slice(0, apart).some(([dx, dy]) => taken.has(key(x + dx, y + dy)))
     && !AREA.slice(0, 9).some(([dx, dy]) => plan.ground(x + dx, y + dy) === 'fresh_water' || plan.ground(x + dx, y + dy) === 'sea')
     && !stairs.some(([sx, sy]) => Math.abs(sx - x) <= 3 && Math.abs(sy - y) <= 3);
+  // The waterline of a pool runs through the shore tiles that touch it, so a tree there has its foot in the water.
+  const byPool = (x: number, y: number) => AREA.slice(0, 9).some(([dx, dy]) => plan.biome(x + dx, y + dy) === 'oasis_water');
   for (const row of [...tables.world_resource ?? []].sort((a, b) => Number(a.id) - Number(b.id))) {
     const x = Number(row.tileX), y = Number(row.tileY);
-    const sand = plan.ground(x, y) === 'beach' && plan.groundBefore(x, y) !== 'beach' && row.kind !== 'tree_palm';
-    if (!isWildTree(row) || Number(row.spaceId ?? 0) !== 0 || !inMainIsland(x, y) || was(x, y) || !solid(x, y) && !sand && !(slope(x, y) && plan.level(x, y) > plan.levelBefore(x, y))) continue;
+    const sand = row.kind !== 'tree_palm' && (plan.ground(x, y) === 'beach' && plan.groundBefore(x, y) !== 'beach' || plan.biome(x, y) === 'desert_shore' && plan.groundBefore(x, y) !== 'desert' && row.kind !== 'tree_acacia');
+    if (!isWildTree(row) || Number(row.spaceId ?? 0) !== 0 || !inMainIsland(x, y) || was(x, y) || !solid(x, y) && !sand && !byPool(x, y) && !(slope(x, y) && plan.level(x, y) > plan.levelBefore(x, y))) continue;
+    // On the shore of a pool a step back is enough, and palms and acacias may stay on the sand.
+    if (byPool(x, y)) {
+      const kinds: readonly Ground[] = sand || row.kind !== 'tree_palm' && row.kind !== 'tree_acacia' ? ['dry_grass', 'grass'] : ['desert', 'dry_grass', 'grass'];
+      const back = [5, 1].reduce<readonly [number, number] | undefined>((found, apart) => found ?? AREA.map(([dx, dy]) => [x + dx, y + dy] as const).find(([tx, ty]) => !byPool(tx, ty) && kinds.some(kind => roomAt(tx, ty, kind, apart))), undefined);
+      if (back === undefined) throw new Error(`no room on the shore near ${x},${y} for ${String(row.kind)}`);
+      taken.delete(key(x, y)); taken.add(key(...back)); moved.push({ id: String(row.id), kind: String(row.kind), from: [x, y], to: back }); continue;
+    }
     // Clear of its neighbours where it can be, and in a dense wood at least on a tile of its own.
     const near = AREA.map(([dx, dy]) => [x + dx, y + dy] as const), ground = plan.groundBefore(x, y), others = (['dry_grass', 'grass'] as const).filter(other => other !== ground);
     const spot = [9, 1].flatMap(apart => [ground, ...others].map(kind => [apart, kind] as const)).reduce<readonly [number, number] | undefined>((found, [apart, kind]) => found ?? near.find(([tx, ty]) => roomAt(tx, ty, kind, apart)), undefined);
@@ -95,4 +105,21 @@ export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: F
   const rocks = placeRocks(plan, map, tables, wild, (x, y) => built.has(key(x, y)) || fixed.areas.some(area => x >= area.minX - 3 && x <= area.maxX + 3 && y >= area.minY - 3 && y <= area.maxY + 3));
   const falls = withFall(plan.document(), art, assetRegistryRevision), ground = { ...falls, objects: [...falls.objects, ...rocks] }, moved = moveTrees(map, ground, plan, tables);
   return { document: withTrees(map, ground, moved), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };
+}
+
+/** Any other change of the ground, with the wild trees that have to make room for it. */
+export function changeGround(map: MapDocumentV3, tables: RowTables, change: (plan: GroundPlan) => void): { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[] } {
+  const plan = new GroundPlan(map); change(plan);
+  const ground = plan.document(), moved = moveTrees(map, ground, plan, tables);
+  return { document: withTrees(map, ground, moved), plan, moved };
+}
+
+/** The shores of the two oases, a change of its own: it works on the mended island as well as on the old one. Whatever is not a wild tree stays where it
+ * is, on dry ground or in the pool. The way back is the map as it was. */
+export function changeOases(map: MapDocumentV3, tables: RowTables, fixed: Fixed): MainIslandChange {
+  const plan = new GroundPlan(map), fall = map.objects.some(({ id }) => id === FALL_OBJECT) ? FALL : undefined, faultsBefore = plan.faults(fall), built = new Set(fixed.tiles.map(([x, y]) => key(x, y)));
+  mendOases(plan, (x, y) => built.has(key(x, y)) || fixed.areas.some(area => x >= area.minX - 3 && x <= area.maxX + 3 && y >= area.minY - 3 && y <= area.maxY + 3));
+  if (plan.changed().length === 0) throw new Error('the oases already have their shores');
+  const ground = plan.document(), moved = moveTrees(map, ground, plan, tables);
+  return { document: withTrees(map, ground, moved), plan, moved, rocks: 0, faultsBefore, faultsAfter: plan.faults(fall) };
 }

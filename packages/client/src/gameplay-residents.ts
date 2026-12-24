@@ -1,4 +1,3 @@
-import { webglWorldBackend } from '@orchard/engine/webgl/hooks';
 import {
   hearthInteriorNativePlacements,
   runtimeHearthInteriorForSpace,
@@ -6,68 +5,62 @@ import {
   type Direction,
   type NpcContentDefinition,
 } from '@orchard/sim';
-import { actionToolFlipsForDirection, characterSheetFacing } from '@orchard/sim/character-animation';
-import { receiverFrameSource } from '@orchard/engine/receiver-frame-source';
-import { groundSpriteSource } from '@orchard/engine/ground-light-source';
 import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
-import { actorPose, drawFigurePortrait, facesLeft, outfitLook, wardrobeArt, wardrobeFigures, type FigureFinish, type WardrobeLook } from '@orchard/ui/wardrobe';
-import {
-  paintResident,
-  residentFrame,
-  residentPortrait,
-  residents,
-  type Dress,
-  type Motion,
-  type Resident,
-  type Sheet,
-} from '@orchard/ui/resident-kit';
+import { actorPose, drawFigurePortrait, facesLeft, lookSheets, outfitLook, wardrobeArt, wardrobeFigures, type ActorMotion, type FigureFinish, type Wardrobe, type WardrobeDensity, type WardrobeLook } from '@orchard/ui/wardrobe';
 
-/** Somebody put together from the wardrobe by their own data (`outfit`), like a player. */
-type Figure = { figure: WardrobeLook };
-type Kit = { person: Resident; dress: Dress };
-type Look = Kit | Figure;
-type Clothes = Resident['wardrobe']['work'];
-function profession(
-  id: string,
-  professionHead: NonNullable<Resident['professionHead']>,
-  shirt: Clothes['shirt'],
-  pants: Clothes['pants'],
-): Resident {
-  return {
-    id,
-    professionHead,
-    hair: 'bald',
-    skin: professionHead.startsWith('npc_cf_desert_') ? 'umber' : 'natural',
-    eyes: 'dark',
-    beard: 'none',
-    wardrobe: {
-      work: { shirt, pants, shoes: 'brown' },
-      travel: { shirt, pants: 'farmer_black', shoes: 'black' },
-      sleep: { shirt: 'farmer_white_brown', pants },
-    },
-  };
+/** Somebody put together from the wardrobe, like a player: by their own data (`outfit`), or one of the villagers below. */
+export interface ResidentLook {
+  readonly figure: WardrobeLook;
+  /** What they do on the spot. Only villagers have drawings for it. */
+  readonly task?: NonNullable<ActorMotion['task']>;
+}
+type Shirt = 'orange' | 'green' | 'blue' | 'purple' | 'red' | 'white_brown';
+type Trousers = 'black' | 'blue' | 'white_brown' | 'green' | 'red';
+interface Villager {
+  /** With another drawing in their data they are shown as that drawing. */
+  readonly actorAsset: string;
+  readonly work: ResidentLook;
+  readonly doing: ReadonlyMap<string, ResidentLook>;
+}
+/**
+ * One of the people of the village. Head and hat are a drawing of their own, `head_<id>`; shirt and trousers have their
+ * colours. On the way they wear dark trousers and shoes, and in bed a white shirt.
+ */
+function villager(id: string, actorAsset: string, tool: string, shirt: Shirt, pants: Trousers, way: { shirt?: Shirt; shoes?: string; eyes?: string } = {}): readonly [string, Villager] {
+  const clothes = (top: Shirt, legs: Trousers, shoes: string, task?: string): WardrobeLook => ({
+    skin: actorAsset.startsWith('npc_cf_desert_') ? 'brown' : 'light', eyes: way.eyes ?? 'dark', hair: null, shirt: `farmer_${top}`, pants: `farmer_${legs}`, shoes,
+    worn: { head: { piece: `head_${id}` }, body: { piece: `body_villager_${top}` }, ...(legs === 'green' || legs === 'red' ? { legs: { piece: `legs_villager_${legs}` } } : {}) },
+    ...(task === undefined ? {} : { task }),
+  });
+  const work: ResidentLook = { figure: clothes(shirt, pants, 'brown') };
+  return [`npc:${id}`, { actorAsset, work, doing: new Map<string, ResidentLook>([
+    ['working', { figure: clothes(shirt, pants, 'brown', tool), task: 'work' }],
+    ['eat', { figure: clothes(shirt, pants, 'brown', 'apple'), task: 'eat' }],
+    ['wash', { figure: clothes(shirt, pants, 'brown', 'cloth'), task: 'wash' }],
+    ['sit', { figure: work.figure, task: 'sit' }],
+    ['walking', { figure: clothes(way.shirt ?? shirt, 'black', way.shoes ?? 'black') }],
+    ['sleep', { figure: clothes('white_brown', pants, 'none'), task: 'lie' }],
+  ]) }];
 }
 
-const villagers = new Map(
-  [
-    ...residents.filter((person) => person.id.startsWith('npc:')),
-    profession('npc:delve_quartermaster', 'npc_cf_miner_mike', 'farmer_orange', 'farmer_black'),
-    profession('npc:farmer_bob', 'npc_cf_farmer_bob', 'farmer_green', 'farmer_black'),
-    profession('npc:fisherman_fin', 'npc_cf_fisherman_fin', 'farmer_orange', 'farmer_green'),
-    profession('npc:willow_archivist', 'npc_cf_witch', 'farmer_purple', 'farmer_black'),
-    profession('npc:willow_harbour_guide', 'npc_cf_desert_person_01', 'farmer_blue', 'farmer_white_brown'),
-    profession('npc:willow_resident_farmer', 'npc_cf_desert_trader_02', 'farmer_red', 'farmer_white_brown'),
-    profession('npc:willow_resident_orchard', 'npc_cf_desert_person_02', 'farmer_green', 'farmer_red'),
-    profession('npc:willow_storekeeper', 'npc_cf_desert_trader_01', 'farmer_orange', 'farmer_white_brown'),
-    profession('npc:willow_furnisher', 'npc_cf_desert_person_03', 'farmer_red', 'farmer_black'),
-    profession('npc:willow_resident_reader', 'npc_cf_desert_person_04', 'farmer_purple', 'farmer_blue'),
-    profession('npc:marlow', 'npc_cf_bartender_bruno', 'farmer_white_brown', 'farmer_black'),
-    profession('npc:willow_cook', 'npc_cf_chef_chloe', 'farmer_white_brown', 'farmer_blue'),
-    profession('npc:willow_carpenter', 'npc_cf_lumberjack_jack', 'farmer_red', 'farmer_black'),
-    profession('npc:willow_resident_gardener', 'npc_cf_farmer_buba', 'farmer_green', 'farmer_blue'),
-    profession('npc:willow_smith', 'npc_cf_miner_mike', 'farmer_blue', 'farmer_black'),
-  ].map((person) => [person.id, person]),
-);
+export const villagers: ReadonlyMap<string, Villager> = new Map([
+  villager('willow_innkeeper', 'npc_cf_bartender_katy', 'spoon', 'white_brown', 'red', { shirt: 'purple', shoes: 'brown', eyes: 'green' }),
+  villager('delve_quartermaster', 'npc_cf_miner_mike', 'ledger', 'orange', 'black'),
+  villager('farmer_bob', 'npc_cf_farmer_bob', 'trowel', 'green', 'black'),
+  villager('fisherman_fin', 'npc_cf_fisherman_fin', 'ledger', 'orange', 'green'),
+  villager('willow_archivist', 'npc_cf_witch', 'ledger', 'purple', 'black'),
+  villager('willow_harbour_guide', 'npc_cf_desert_person_01', 'ledger', 'blue', 'white_brown'),
+  villager('willow_resident_farmer', 'npc_cf_desert_trader_02', 'trowel', 'red', 'white_brown'),
+  villager('willow_resident_orchard', 'npc_cf_desert_person_02', 'trowel', 'green', 'red'),
+  villager('willow_storekeeper', 'npc_cf_desert_trader_01', 'ledger', 'orange', 'white_brown'),
+  villager('willow_furnisher', 'npc_cf_desert_person_03', 'hammer', 'red', 'black'),
+  villager('willow_resident_reader', 'npc_cf_desert_person_04', 'ledger', 'purple', 'blue'),
+  villager('marlow', 'npc_cf_bartender_bruno', 'ledger', 'white_brown', 'black'),
+  villager('willow_cook', 'npc_cf_chef_chloe', 'spoon', 'white_brown', 'blue'),
+  villager('willow_carpenter', 'npc_cf_lumberjack_jack', 'hammer', 'red', 'black'),
+  villager('willow_resident_gardener', 'npc_cf_farmer_buba', 'trowel', 'green', 'blue'),
+  villager('willow_smith', 'npc_cf_miner_mike', 'hammer', 'blue', 'black'),
+]);
 
 type ResidentSignal = {
   wanderDirection: string;
@@ -125,6 +118,25 @@ export function residentAside(definition: NpcContentDefinition | null, npc: Resi
   return [mood, intent].filter(Boolean).join(' ') || undefined;
 }
 
+export interface ResidentRemark {
+  /** Who says what. */
+  readonly key: string;
+  readonly since: number;
+}
+const REMARK_SHOWN_MS = 6_000;
+/** Somebody who steps out of reach and back does not hear the same words again at once. */
+const REMARK_REST_MS = 60_000;
+
+/** A resident says a line once, for as long as any other speech bubble stands. */
+export function residentRemark(previous: ResidentRemark | null, key: string | undefined, now: number): ResidentRemark | null {
+  if (key === undefined) return previous;
+  return previous?.key === key && now - previous.since < REMARK_REST_MS ? previous : { key, since: now };
+}
+
+export function residentRemarkVisible(remark: ResidentRemark | null, key: string | undefined, now: number): boolean {
+  return remark !== null && remark.key === key && now - remark.since < REMARK_SHOWN_MS;
+}
+
 const nightclothes = new WeakMap<WardrobeLook, WardrobeLook>();
 /** In bed the hat hangs on its nail and the hands are empty. */
 function undressed(look: WardrobeLook): WardrobeLook {
@@ -137,45 +149,17 @@ function undressed(look: WardrobeLook): WardrobeLook {
   return bare;
 }
 
-export function npcLook(definition: NpcContentDefinition | null, activity: string): Look | undefined {
+export function npcLook(definition: NpcContentDefinition | null, activity: string): ResidentLook | undefined {
   if (!definition || (definition.ai.kind !== 'stationary' && definition.ai.kind !== 'fishing_cycle')) return;
-  const figure = definition.outfit && outfitLook(definition.outfit);
-  if (figure) return { figure: (activities.get(activity) ?? activity) === 'sleep' ? undressed(figure) : figure };
+  const figure = definition.outfit && outfitLook(definition.outfit), action = activities.get(activity) ?? activity;
+  if (figure) return { figure: action === 'sleep' ? undressed(figure) : figure };
   const person = villagers.get(definition.id);
-  if (!person || definition.actorAsset !== (person.professionHead ?? 'npc_cf_bartender_katy')) return;
-  const action = activities.get(activity) ?? activity;
-  const outfit = action === 'sleep' ? 'sleep' : action === 'walking' ? 'travel' : 'work';
-  // Legacy 'work' chooses the outfit only. 'working' signals the tool cycle.
-  const pose = action === 'working' ? 'work'
-    : action === 'sleep' || action === 'sit' || action === 'eat' || action === 'wash' ? action : undefined;
-  const tool = /_(smith|carpenter|furnisher)$/.test(person.id)
-    ? 'hammer'
-    : /_(cook|innkeeper)$/.test(person.id)
-      ? 'spoon'
-      : /_(farmer|orchard|gardener|bob)$/.test(person.id)
-        ? 'trowel'
-        : 'ledger';
-  return { person, dress: { outfit, pose, tool } };
+  if (!person || definition.actorAsset !== person.actorAsset) return;
+  return person.doing.get(action) ?? person.work;
 }
 
 type Point = { x: number; y: number };
 export type PlayerAnchor = Point & { lift?: number; hand?: Point; tip?: Point; holding?: boolean };
-type Cell = {
-  revision: number;
-  image: HTMLCanvasElement;
-  origin: readonly number[];
-  tip?: readonly number[];
-};
-
-// The indexed sheets are immutable for this client build. Cache only drawn
-// frames, never the product of wardrobe options. 256 x 64 x 64 RGBA = 4 MiB.
-// Canvas lighting caches by image identity. Only recycle canvases in WebGL,
-// where texture pages retain each image and accept explicit revisions.
-const canvasFrames = new Map<string, Cell>();
-const gpuFrames = new Map<string, Cell>();
-let revision = 0;
-let sheets: Map<string, Sheet> | undefined;
-let pending: Promise<void> | undefined;
 // Row of the chin in the 64 px idle frame, whose feet stand on row 47.
 const SLEEPER_CHIN = 32;
 const bedsByRegistry = new WeakMap<ContentRegistry, Map<number, ReadonlyMap<string, number>>>();
@@ -199,33 +183,12 @@ export function residentPillow(registry: ContentRegistry, spaceId: number, x: nu
   const inset = beds.get(tileX + ':' + (tileY - 1));
   return inset === undefined ? null : { x: tileX * 16 + 8 + inset, y: tileY * 16 - 19 + 47 - SLEEPER_CHIN };
 }
-export function drawTuckedResident(context: CanvasRenderingContext2D, look: Look | undefined, pillow: Point,
+export function drawTuckedResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, pillow: Point,
   cameraX: number, cameraY: number, scale: number) {
-  if (look && 'figure' in look) return drawFigure(context, look.figure, pillow.x, pillow.y, 'down', false, 0, cameraX, cameraY, scale, TUCKED);
-  return drawWorldResident(context, look && { ...look, dress: { ...look.dress, pose: undefined } },
-    pillow.x, pillow.y, 'down', false, 0, cameraX, cameraY, scale, undefined, null, true);
+  return look && drawFigure(context, { figure: look.figure }, pillow.x, pillow.y, 'down', false, 0, cameraX, cameraY, scale, TUCKED);
 }
 
-export function warmResidentSheets() {
-  return (pending ??= import('./gameplay-resident-sheets.js')
-    .then((module) => {
-      sheets = module.sheets;
-    })
-    .catch(() => {
-      /* The atlas renderer remains available offline. */
-    }));
-}
-
-/** Keep the front-facing head, lower its eyelids and leave the rest under the covers. */
-function tuckIn(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement) {
-  for (const eye of [29, 33]) {
-    ctx.drawImage(image, eye, 29, 1, 1, eye, 30, 1, 1);
-    ctx.drawImage(image, 31, 29, 1, 1, eye, 29, 1, 1);
-  }
-  ctx.clearRect(0, SLEEPER_CHIN + 1, 64, 63 - SLEEPER_CHIN);
-}
-
-/** The same for a figure of the wardrobe, native or at 2x. */
+/** Keep the front-facing head, lower its eyelids and leave the rest under the covers. The picture is native or at 2x. */
 const TUCKED: FigureFinish = { key: 'tucked', apply: (rgba, width) => {
   const unit = width / 64, copy = (fromX: number, fromY: number, toX: number, toY: number) => {
     for (let row = 0; row < unit; row += 1) {
@@ -237,170 +200,39 @@ const TUCKED: FigureFinish = { key: 'tucked', apply: (rgba, width) => {
   rgba.fill(0, (SLEEPER_CHIN + 1) * unit * width * 4);
 } };
 
-function drawFigure(context: CanvasRenderingContext2D, look: WardrobeLook, x: number, y: number, facing: Direction, moving: boolean, clock: number,
+/** Where somebody sits or lies on the ground, against where they stand. */
+const DOWN: Readonly<Partial<Record<NonNullable<ResidentLook['task']>, readonly [x: number, y: number]>>> = { sit: [0, 8], lie: [-3, 12] };
+const clothesOf = ({ work, doing }: Villager, wardrobe: Wardrobe) => new Set([work, ...doing.values()].flatMap(({ figure }) => lookSheets(figure, wardrobe)));
+/** Resolves when everything that villagers wear and work with is here, for tests and proof pictures. */
+export async function warmResidentSheets(density: WardrobeDensity = 1): Promise<void> {
+  const wardrobe = await wardrobeArt.load();
+  await Promise.all([...new Set([...villagers.values()].flatMap((person) => [...clothesOf(person, wardrobe)]))].map((sheet) => wardrobeArt.request(sheet, density)));
+}
+const dressed = new Set<string>();
+/** Fetches all that a villager wears through the day at once, so that nobody waits for clothes when they change them. */
+function fetchClothes({ figure }: ResidentLook) {
+  const { wardrobe } = wardrobeArt, head = figure.worn?.head?.piece;
+  if (wardrobe === undefined || head === undefined || dressed.has(head)) return;
+  dressed.add(head);
+  const person = villagers.get(head.replace('head_', 'npc:'));
+  if (person) for (const sheet of clothesOf(person, wardrobe)) wardrobeArt.has(sheet);
+}
+
+function drawFigure(context: CanvasRenderingContext2D, look: ResidentLook, x: number, y: number, facing: Direction, moving: boolean, clock: number,
   cameraX: number, cameraY: number, zoom: number, finish?: FigureFinish) {
-  const place = { x, y, cameraX, cameraY, zoom }, pose = actorPose(look, { facing, moving, frame: clock }, wardrobeArt.wardrobe);
-  return withPlayerArt(context, look, () => drawPlayerFigure(context, look, pose, facesLeft(facing), place, finish ? { finish } : {}));
+  const { figure, task } = look;
+  fetchClothes(look);
+  const [right, lower] = (task && DOWN[task]) ?? [0, 0], place = { x: x + right, y: y + lower, cameraX, cameraY, zoom };
+  const pose = actorPose(figure, { facing, moving, frame: clock, ...(task === undefined ? {} : { task }) }, wardrobeArt.wardrobe);
+  return withPlayerArt(context, figure, () => drawPlayerFigure(context, figure, pose, facesLeft(facing), place, finish ? { finish } : {}));
 }
 
-function cell(look: Kit, motion: Motion, facing: Direction, index: number, portrait = false, gpu = false, tucked = false) {
-  const frames = gpu ? gpuFrames : canvasFrames;
-  if (typeof document === 'undefined') return;
-  if (!sheets) {
-    void warmResidentSheets();
-    return;
-  }
-  const { person, dress } = look;
-  const side = actionToolFlipsForDirection(facing) ? 'left' : characterSheetFacing(facing);
-  const clothes = person.wardrobe[dress.outfit];
-  const key = [
-    person.professionHead && person.id,
-    person.professionHead,
-    person.skin,
-    person.eyes,
-    person.hair,
-    person.beard,
-    clothes.shirt,
-    clothes.pants,
-    clothes.shoes,
-    dress.pose,
-    dress.tool,
-    dress.hands,
-    dress.weaponIcon,
-    dress.tiers?.head,
-    dress.tiers?.body,
-    dress.tiers?.legs,
-    dress.tiers?.feet,
-    dress.tiers?.hands,
-    dress.head,
-    dress.body,
-    dress.legs,
-    dress.feet,
-    dress.hand,
-    motion,
-    side,
-    index,
-    portrait,
-    tucked,
-  ].join('|');
-  const cached = frames.get(key);
-  if (cached) {
-    frames.delete(key);
-    frames.set(key, cached);
-    return cached;
-  }
-  const read = (id: string) => sheets?.get(id);
-  const frame = portrait
-    ? residentPortrait(read, person, dress)
-    : residentFrame(read, person, dress, motion, side, index);
-  if (!frame || frame.fallback) return;
-  let recycled: HTMLCanvasElement | undefined;
-  if (frames.size >= 128) {
-    const oldest = frames.keys().next().value!;
-    if (gpu) recycled = frames.get(oldest)?.image;
-    frames.delete(oldest);
-  }
-  const image = recycled ?? document.createElement('canvas');
-  image.width = image.height = 64;
-  const ctx = image.getContext('2d');
-  if (!ctx) return;
-  paintResident(ctx, frame, ...frame.foot);
-  if (tucked) tuckIn(ctx, image);
-  const result = { revision: ++revision, image, origin: frame.origin, tip: frame.tip };
-  frames.set(key, result);
-  return result;
+export function drawResidentPortrait(context: CanvasRenderingContext2D, look: ResidentLook | undefined, rect: Point & { width: number; height: number }) {
+  return look !== undefined && drawFigurePortrait(context, wardrobeFigures, look.figure, rect);
 }
 
-export function drawResidentPortrait(
-  context: CanvasRenderingContext2D,
-  look: Look | undefined,
-  rect: Point & { width: number; height: number },
-) {
-  if (look && 'figure' in look) return drawFigurePortrait(context, wardrobeFigures, look.figure, rect);
-  const face =
-    look &&
-    cell(
-      { person: look.person, dress: { ...look.dress, hand: undefined, pose: undefined } },
-      'idle',
-      'down',
-      0,
-      true,
-    );
-  if (!face) return false;
-  const size = Math.min(rect.width, rect.height);
-  context.imageSmoothingEnabled = false;
-  context.drawImage(
-    face.image,
-    22,
-    16,
-    20,
-    20,
-    Math.round(rect.x + (rect.width - size) / 2),
-    Math.round(rect.y + (rect.height - size) / 2),
-    size,
-    size,
-  );
-  return true;
-}
-
-export function drawWorldResident(
-  context: CanvasRenderingContext2D,
-  look: Look | undefined,
-  x: number,
-  y: number,
-  facing: Direction,
-  moving: boolean,
-  clock: number,
-  cameraX: number,
-  cameraY: number,
-  scale: number,
-  action?: string,
-  actionFrame?: number | null,
-  tucked = false,
-) {
-  if (!look) return;
-  if ('figure' in look) return drawFigure(context, look.figure, x, y, facing, moving, clock, cameraX, cameraY, scale);
-  let motion: Motion = moving ? 'walk' : 'idle';
-  let index = !moving && look.dress.pose === 'sit' ? Math.floor(clock / 3) % 2 : clock % 6;
-  if (actionFrame != null) {
-    if (action === 'swing_axe' && look.dress.hand === 'item:iron_axe') motion = action;
-    else if (action === 'swing_sword' && look.dress.hand === 'item:sword') motion = action;
-    else if (action === 'ranged_weapon' && look.dress.hand === 'item:bow') motion = action;
-    else return;
-    index = actionFrame;
-  } else if (look.dress.hand === 'item:apple') {
-    motion = moving ? 'hold_walk' : 'hold_idle';
-    index = moving ? clock % 5 : 0;
-  }
-  const gpu = webglWorldBackend(context);
-  const sprite = cell(look, motion, facing, index, false, !!gpu, tucked);
-  if (!sprite) return;
-  const left = x - (actionToolFlipsForDirection(facing) ? 31 : 32);
-  const top = y - 47;
-  const source = groundSpriteSource(
-    context,
-    receiverFrameSource(context, {
-      image: sprite.image,
-      x: 0,
-      y: 0,
-      width: 64,
-      height: 64,
-    }),
-    left,
-    top,
-  );
-  gpu?.associateSource(source, { revision: sprite.revision });
-  context.drawImage(
-    source.image,
-    source.x,
-    source.y,
-    source.width,
-    source.height,
-    Math.round(left * scale) - Math.round(cameraX * scale),
-    Math.round(top * scale) - Math.round(cameraY * scale),
-    64 * scale,
-    64 * scale,
-  );
-  const point = (p: readonly number[]) => ({ x: left + p[0]!, y: top + p[1]! });
-  return { hand: point(sprite.origin), tip: sprite.tip && point(sprite.tip) };
+/** Undefined = the drawings are not here yet, and the caller shows the whole sheet of the person. */
+export function drawWorldResident(context: CanvasRenderingContext2D, look: ResidentLook | undefined, x: number, y: number, facing: Direction, moving: boolean, clock: number,
+  cameraX: number, cameraY: number, scale: number) {
+  return look && drawFigure(context, look, x, y, facing, moving, clock, cameraX, cameraY, scale);
 }

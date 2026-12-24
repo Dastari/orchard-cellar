@@ -1,11 +1,16 @@
 import type { IndustrySkillEffects } from '@orchard/sim';
 import { nearestInReach, tilesAway } from './content/station-labels.js';
-import { MADE_PART_TICKS, footprint, key, machineView, type Machine, type MachineCatalogue, type Tile, type Works } from '@orchard/sim/automation';
+import { type LandHeights, MADE_PART_TICKS, feet, footprint, key, machineView, type Machine, type MachineCatalogue, type Tile, type Works } from '@orchard/sim/automation';
 
 /** Workshop Eye and Flow Reader: one short line over the machine under the pointer, or over the nearest one. */
 
 const TICKS_PER_SECOND = 20;
 const number = (value: number) => String(Math.round(value * 10) / 10);
+
+/** Where the machine is nearest, for one that stands in two places. */
+function nearestFoot(machine: Machine, from: { readonly x: number; readonly y: number }): Machine {
+  return feet(machine).reduce((best, foot) => (tilesAway(foot, from) < tilesAway(best, from) ? foot : best));
+}
 
 /** What the line says, or null when the skills of the reader do not cover this machine. */
 export function machineLabel(works: Works, machine: Machine, catalogue: MachineCatalogue, skills: Pick<IndustrySkillEffects, 'eye' | 'flow'>, now: number): string | null {
@@ -37,7 +42,7 @@ export function labelledMachine(works: Works, catalogue: MachineCatalogue, point
   return nearestInReach(works.machines, (machine) => {
     // Belts are everywhere. Without a pointer only the machines between them speak, unless a belt is right here.
     const belt = catalogue.machines.get(machine.kind)?.engine.type === 'belt' ? 1.5 : 0;
-    return tilesAway(machine, from) + belt;
+    return tilesAway(nearestFoot(machine, from), from) + belt;
   }) ?? undefined;
 }
 
@@ -45,7 +50,7 @@ export function labelledMachine(works: Works, catalogue: MachineCatalogue, point
 export class WorkshopLabels {
   private last: { works: Works; id: number; second: number; eye: boolean; flow: boolean; text: string | null } | undefined;
   read(works: Works, catalogue: MachineCatalogue, skills: Pick<IndustrySkillEffects, 'eye' | 'flow'>,
-    pointed: Tile | null, player: { readonly tileX: number; readonly tileY: number }, now: number) {
+    pointed: Tile | null, player: { readonly tileX: number; readonly tileY: number }, now: number, heights?: LandHeights | null) {
     if (!skills.eye && !skills.flow) return null;
     const machine = labelledMachine(works, catalogue, pointed, player);
     if (!machine) return null;
@@ -56,6 +61,9 @@ export class WorkshopLabels {
         text: machineLabel(works, machine, catalogue, skills, Math.max(now, works.tick)) };
     }
     const { text } = this.last!;
-    return text === null ? null : { away: tilesAway(machine, { x: player.tileX, y: player.tileY }), pointed: pointed !== null && footprint(machine, catalogue).some((tile) => key(tile) === key(pointed)), x: machine.tileX * 16 + 8, y: machine.tileY * 16 - 4, name: text };
+    if (text === null) return null;
+    const from = { x: player.tileX, y: player.tileY }, under = pointed !== null && footprint(machine, catalogue).some((tile) => key(tile) === key(pointed));
+    const foot = nearestFoot(machine, under ? { x: pointed.tileX + 0.5, y: pointed.tileY + 0.5 } : from);
+    return { away: tilesAway(foot, from), pointed: under, x: foot.tileX * 16 + 8, y: (foot.tileY - (heights?.level(foot) ?? 0)) * 16 - 4, name: text };
   }
 }

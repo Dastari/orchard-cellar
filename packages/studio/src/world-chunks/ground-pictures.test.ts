@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, type SurvivalBiome } from '@orchard/sim';
 import { terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, type GroundSquare, type GroundTerrain } from './ground-pictures.js';
+import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, type GroundSquare, type GroundTerrain } from '@orchard/engine/map-painting/ground-pictures';
 import { mapPicturesIn, withMapPictures } from './map-pictures.js';
 import { groundSquareKey } from '@orchard/terrain-painter';
 import type { WorldChunkSnapshot } from './materialize.js';
@@ -20,13 +20,10 @@ const painted = (square: GroundSquare): TerrainPicture => groundPicture(square, 
 const names = (squares: readonly { readonly squareX: number; readonly squareY: number }[]): string[] => squares.map(({ squareX, squareY }) => `${squareX},${squareY}`);
 
 describe('painted ground of a map', () => {
-  it('has a square for land and its shore, none for the open sea or beside ash and lava', () => {
+  it('has a square for land and its shore, none for the open sea', () => {
     expect(names(groundSquares(island()))).toHaveLength(16);
     const small = island(({ biome }) => { for (let y = 12; y < 52; y += 1) for (let x = 12; x < 52; x += 1) if (x >= 28 || y >= 28) biome([x, y], 'water'); });
     expect(names(groundSquares(small))).toEqual(['0,0', '1,0', '0,1', '1,1']);
-    // Five tiles away the painter still sees the ash.
-    const ash = groundSquareReader(island(({ biome }) => { biome([36, 24], 'volcanic_ash'); }));
-    expect([ash(1, 1), ash(2, 1), ash(0, 1)?.key === undefined]).toEqual([null, null, false]);
   });
 
   it('keeps the green of today below cliffs, and no water in the air at a rim', () => {

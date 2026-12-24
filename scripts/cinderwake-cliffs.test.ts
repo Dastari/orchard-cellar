@@ -17,7 +17,7 @@ let mend: CinderMend; beforeAll(() => { mend = mendCinderwake(before, ART, 'art'
 
 describe('the cliffs of Cinderwake', () => {
   it('had every kind of fault that the eye found, and has none now', () => {
-    expect(kinds(before)).toEqual(['rim_covered', 'coast_without_edge', 'coast_wall_crowned', 'coast_wall_missing', 'coast_tooth', 'wall_on_flat_ground', 'lava_too_thin', 'gap_in_lava_too_thin', 'lava_picture_missing', 'lava_seam', 'fall_off_river', 'river_off_bridge', 'road_into_rail', 'kerb_loose', 'stairs_covered', 'sea_over_land', 'sea_faded_twice']);
+    expect(kinds(before)).toEqual(['rim_covered', 'coast_without_edge', 'coast_wall_crowned', 'coast_wall_missing', 'coast_tooth', 'wall_on_flat_ground', 'lava_too_thin', 'gap_in_lava_too_thin', 'lava_picture_missing', 'lava_seam', 'fall_off_river', 'river_off_bridge', 'road_into_rail', 'kerb_loose', 'stairs_covered', 'sea_over_land', 'sea_faded_twice', 'sea_hole']);
     expect(surveyMapDocument(before, ISLAND)).toHaveLength(13);
     expect(surveyCinderwake(mend.document, sheet)).toEqual([]);
     expect(surveyMapDocument(mend.document, ISLAND)).toEqual([]);
@@ -60,7 +60,7 @@ describe('the cliffs of Cinderwake', () => {
 
   it('is published by its own word', () => {
     const words = ['out', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token', '--change'];
-    expect(parseOptions([...words, 'cinderwake'])).toMatchObject({ change: 'cinderwake', mode: 'publish' }); expect(() => parseOptions([...words, 'toString'])).toThrow('unknown change');
+    for (const change of ['cinderwake', 'cinder-gate', 'cinder-woods']) expect(parseOptions([...words, change])).toMatchObject({ change, mode: 'publish' }); expect(() => parseOptions([...words, 'toString'])).toThrow('unknown change');
   });
 });
 

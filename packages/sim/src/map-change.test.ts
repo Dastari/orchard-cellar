@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createMapChangeGround, createTileWalker, mapChangeRefusal, MAP_CHANGE_TABLES, readMapChangeRefusal, rowsOnChangedGround, type MapChangeRowTables } from './map-change.js';
+import { createMapChangeGround, createTileWalker, groundWithoutWayOut, mapChangeRefusal, MAP_CHANGE_TABLES, readMapChangeRefusal, rowsOnChangedGround, type MapChangeRowTables } from './map-change.js';
 import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle } from './state.js';
+import type { TerrainTransition } from './terrain-elevation.js';
+import { terrainPlaneCollisionBytesForElevationGrid } from './terrain-plane-collision.js';
 
 const SIZE = 24, T = TILE_SIZE_FIXED;
 function land(closed: readonly (readonly [number, number])[] = [], more: Partial<CollisionMap> = {}): CollisionMap {
@@ -27,6 +29,32 @@ describe('the tile walker', () => {
         if (walk(x, y, dx, dy) !== open) expect.unreachable(`round ${round}: ${x},${y} by ${dx},${dy} should be ${open}`);
       }
     }
+  });
+});
+
+describe('ground nobody gets out of', () => {
+  /** Two steps high in the west, level ground in the east, and between them whatever a test wants. */
+  const world = (level: (x: number, y: number) => number, more: Partial<CollisionMap> = {}, closed: readonly (readonly [number, number])[] = []) => {
+    const elevations = Int16Array.from({ length: SIZE * SIZE }, (_, at) => level(at % SIZE, Math.floor(at / SIZE)));
+    return land(closed, { elevations, terrainPlaneBlocked: terrainPlaneCollisionBytesForElevationGrid(SIZE, SIZE, elevations, more.terrainTransitions ?? [], 'stone_1'), terrainMinimumElevation: 0, ...more });
+  };
+  const stuck = (map: CollisionMap, starts: readonly (readonly [number, number])[] = [[3, 3]]) => groundWithoutWayOut(map, createTileWalker(map), starts).map(({ level, entered, tiles }) => ({ level, entered, tiles: tiles.length }));
+  const pit = (x: number, y: number) => x >= 10 && x < 16 && y >= 10 && y < 16 ? 0 : 2;
+
+  it('finds the hollow one can climb down into, and no hill one can climb down from', () => {
+    const [hollow, ...others] = stuck(world(pit));
+    expect(hollow).toMatchObject({ level: 0, entered: true }); expect(hollow!.tiles).toBeGreaterThan(15); expect(others).toEqual([]);
+    expect(stuck(world((x, y) => 2 - pit(x, y)))).toEqual([]);
+  });
+  it('is content with a way up, and with one more step down that leads out', () => {
+    const terrainTransitions = [12, 13].flatMap((x): TerrainTransition[] => [[1, 16], [2, 17]].map(([contourLevel, upper]) => ({ contourLevel: contourLevel!, kind: 'slope', direction: 'down', lowerTileX: x, lowerTileY: upper! - 1, upperTileX: x, upperTileY: upper! })));
+    expect(stuck(world((x, y) => x >= 12 && x < 14 && y === 16 ? 1 : pit(x, y), { terrainTransitions }))).toEqual([]);
+    // The start lies on the lowest ground, the ledge in the middle has no stairs at all.
+    expect(stuck(world((x) => x < 8 ? 4 : x < 14 ? 2 : 0), [[3, 3], [20, 3]])).toEqual([]);
+  });
+  it('knows ground that nobody can reach either', () => {
+    const moat = Array.from({ length: SIZE }, (_, y) => [12, y] as const);
+    expect(stuck(world(() => 0, {}, moat))).toEqual([{ level: 0, entered: false, tiles: expect.any(Number) as number }]);
   });
 });
 

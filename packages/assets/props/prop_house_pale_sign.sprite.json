@@ -1,0 +1,65 @@
+{
+  "name": "prop_house_pale_sign",
+  "category": "props",
+  "size": [
+    14,
+    17
+  ],
+  "anchor": [
+    7,
+    16
+  ],
+  "frames": {
+    "base": [
+      [
+        "......11......",
+        ".....1021.....",
+        "....102251....",
+        "..1110002111..",
+        ".100500005061.",
+        "16000033000021",
+        "12200000000221",
+        ".100344443001.",
+        "..1000440001..",
+        "..1000000001..",
+        "..1003003001..",
+        "..1200000021..",
+        "..1221111221..",
+        "...11....11...",
+        "..............",
+        "..............",
+        ".............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "structure",
+    "build.house",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#d98a90",
+    "1": "#1e0a16",
+    "2": "#b85a6c",
+    "3": "#57203a",
+    "4": "#edc463",
+    "5": "#8a3650",
+    "6": "#f0b8b4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_house_pale_sign.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_house_pale_sign.hd2.png"
+}

@@ -10,7 +10,8 @@ import { pathToFileURL } from 'node:url';
 import { activeSurvivalLandmarks, bootstrapContentRegistry, collisionMapForCompiledMapDocument, compileMapDocument, createTileWalker, parseMapDocumentV3, surveyMapDocument, terrainDocumentForMapV3, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { cinderwakeSeaField } from '../../packages/engine/src/cinderwake-sea.js';
 import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-map-runtime.js';
-import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isLava, isLooseKerb, isOldWall, key, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SIDES, SPAN, tileOf, type CinderGround, type Laid, type Tile } from './ground.js';
+import { AROUND, CLIFF, GEOLOGY, inIsland, ISLAND, isLava, isLooseKerb, isOldWall, isQuay, key, PAVING, RAIL, readCinderGround, REEF_FOAM, reefTiles, SIDES, SPAN, tileOf, type CinderGround, type Laid, type Tile } from './ground.js';
+import { BEHIND } from './woods.js';
 
 /** `root`: what has to be mended, the map, the rule that chooses the tiles, or the picture. */
 export const CINDER_FAULTS = {
@@ -36,6 +37,7 @@ export const CINDER_FAULTS = {
   sea_over_land: { root: 'map', words: 'Surf is laid behind high ground and shows on top of it' },
   foam_on_land: { root: 'map', words: 'Surf washes around rocks that stand on dry land' },
   sea_faded_twice: { root: 'map', words: 'A picture of the sea fades by itself, and the game fades it once more: that makes a band' },
+  sea_hole: { root: 'map', words: 'The dark water has a hole: no picture of the sea lies there' },
   sea_cut: { root: 'rules', words: 'The deep water ends in a straight line' },
   feet_stopped: { root: 'map', words: 'Open ground that nobody can walk on, with nothing to show for it' },
   feet_too_free: { root: 'map', words: 'People walk where a wall, lava or the sea is drawn' },
@@ -81,11 +83,12 @@ export function openCliffFrames(sheet: { readonly frames: { readonly base: reado
 const isFloor = (laid: Laid): boolean => !laid.object && (laid.asset === GEOLOGY && !isLava(laid) && !isOldWall(laid) || laid.asset === PAVING);
 
 export function surveyCinderwake(map: MapDocumentV3, cliffSheet?: Parameters<typeof openCliffFrames>[0]): CinderFault[] {
-  const ground = readCinderGround(map), { level, kind, laid } = ground, by = new Map<string, { readonly kind: CinderFaultKind; readonly detail: string; readonly tiles: Tile[] }>();
+  const ground = readCinderGround(map), { level, kind, laid, way } = ground, by = new Map<string, { readonly kind: CinderFaultKind; readonly detail: string; readonly tiles: Tile[] }>();
   const mark = (name: CinderFaultKind, detail: string, x: number, y: number) => { const at = `${name}|${detail}`, group = by.get(at) ?? { kind: name, detail, tiles: [] }; group.tiles.push([x, y]); by.set(at, group); };
   const land = (x: number, y: number) => { const own = kind(x, y); return own === 'ash' || own === 'lava'; };
   const stairs = new Set(ground.stairs.flatMap(({ x, y }) => [key(x, y), key(x, y - 1)]));
-  const bridge = (x: number, y: number) => laid(x, y).some(({ asset }) => asset === SPAN || asset === RAIL);
+  const banks = (x: number, y: number, step: number) => [1, 2, 3].some(n => kind(x, y + n * step) === 'lava' && [1, 2, 3].slice(0, n - 1).every(m => way(x, y + m * step)));
+  const bridge = (x: number, y: number) => laid(x, y).some(({ asset }) => asset === SPAN || asset === RAIL) || way(x, y) && banks(x, y, -1) && banks(x, y, 1);
   const wallAt = (x: number, y: number) => laid(x, y).find(one => isOldWall(one) || one.asset === CLIFF && one.frame >= 6);
   /** Hidden by higher ground to the south, which is drawn one row further up for every level. */
   const behindLand = (x: number, y: number) => [1, 2, 3].some(up => level(x, y + up) >= up);
@@ -103,11 +106,11 @@ export function surveyCinderwake(map: MapDocumentV3, cliffSheet?: Parameters<typ
     }
     // 2. The coast of the lowest land is laid by hand, and so is the wall that every coast stands on.
     if (land(x, y) && high === 0 && !bridge(x, y)) {
-      const wet = AROUND.map(([dx, dy]) => kind(x + dx, y + dy) === 'sea' && !laid(x + dx, y + dy).some(({ asset }) => asset.startsWith('tile_cf_quay')));
-      const built = here.some(({ asset }) => asset.startsWith('tile_cf_quay'));
+      const wet = AROUND.map(([dx, dy]) => kind(x + dx, y + dy) === 'sea' && !laid(x + dx, y + dy).some(({ asset }) => isQuay(asset)));
+      const built = here.some(({ asset }) => isQuay(asset));
       if (!built && wet.some(Boolean) && !rimAt(x, y) && own === 'ash') mark('coast_without_edge', wet[4] ? 'south' : wet[0] ? 'north' : wet[2] || wet[6] ? 'side' : 'turn', x, y);
     }
-    if (land(x, y) && !(reefs.has(key(x, y)) && here.some(({ asset, frame }) => asset === CLIFF && frame >= 6 && frame <= 8)) && kind(x, y + 1) === 'sea' && !here.some(({ asset }) => asset.startsWith('tile_cf_quay'))) {
+    if (land(x, y) && !(reefs.has(key(x, y)) && here.some(({ asset, frame }) => asset === CLIFF && frame >= 6 && frame <= 8)) && kind(x, y + 1) === 'sea' && !here.some(({ asset }) => isQuay(asset))) {
       const wall = wallAt(x, y + 1);
       if (wall === undefined) mark('coast_wall_missing', `under level ${high}`, x, y + 1);
       else { let rows = 1; while (wallAt(x, y + 1 + rows) !== undefined || behindLand(x, y + 1 + rows)) rows += 1; if (rows < 3 && kind(x, y + 1 + rows) === 'sea') mark('coast_wall_missing', `${rows} of 3 rows`, x, y + rows); }
@@ -135,7 +138,7 @@ export function surveyCinderwake(map: MapDocumentV3, cliffSheet?: Parameters<typ
     }
     if (here.some(({ asset, frame }) => asset === PAVING && frame === 0) && [-1, 1].some(dy => laid(x, y + dy).some(({ asset }) => asset === RAIL))) mark('road_into_rail', `level ${high}`, x, y);
     // 4. Stairs: the steps of a flight fill the rows between the two heights.
-    if (here.some(one => isLooseKerb(one, x, y, (nx, ny) => stairs.has(key(nx, ny)) || laid(nx, ny).some(({ asset }) => asset === PAVING || asset.startsWith('tile_cf_quay_'))))) mark('kerb_loose', `level ${high}`, x, y);
+    if (here.some(one => isLooseKerb(one, x, y, (nx, ny) => stairs.has(key(nx, ny)) || laid(nx, ny).some(({ asset }) => asset === PAVING || isQuay(asset))))) mark('kerb_loose', `level ${high}`, x, y);
     if (stairs.has(key(x, y)) && here.some(({ asset }) => asset === PAVING) && level(x, y + 1) < high) mark('stairs_covered', `level ${high}`, x, y);
   }
 
@@ -167,13 +170,24 @@ export function surveyCinderwake(map: MapDocumentV3, cliffSheet?: Parameters<typ
     if (Math.max(Math.abs(mine - right), Math.abs(mine - below), x === 0 || y === 0 ? mine : 0) > SOFT_STEP && kind(ISLAND.minX + (x >> 1), ISLAND.minY + (y >> 1)) === 'sea') mark('sea_cut', 'a hard edge', ISLAND.minX + (x >> 1), ISLAND.minY + (y >> 1));
   }
 
+  // Every tile in the deep water needs a picture of it: a square of swell, a single tile, or surf.
+  const watery = new Set<string>(), prefabs = new Map(map.prefabs.map(prefab => [prefab.id, prefab]));
+  for (const { prefabId, tileX, tileY, enabled } of map.objects) { const prefab = prefabs.get(prefabId); if (enabled && prefab !== undefined && inIsland(tileX, tileY)) for (const { assetName, visual } of prefab.placements) {
+    if (assetName === 'prop_cf_cinder_swell') for (let i = 0; i < 16; i += 1) watery.add(key(tileX - 1 + i % 4, tileY - 1 + Math.floor(i / 4)));
+    else if (assetName === 'tile_cf_cinder_flow_shelf' || assetName === GEOLOGY && (visual.frameIndex >= 35 && visual.frameIndex <= 50 || visual.frameIndex >= 131 && visual.frameIndex <= 140 || visual.frameIndex >= 381)) watery.add(key(tileX, tileY));
+  } }
+  for (let y = ISLAND.minY; y <= ISLAND.maxY; y += 1) for (let x = ISLAND.minX; x <= ISLAND.maxX; x += 1) if (kind(x, y) === 'sea' && !watery.has(key(x, y)) && wallAt(x, y) === undefined && !behindLand(x, y) && !laid(x, y).some(({ asset }) => isQuay(asset)) && field[(y - ISLAND.minY) * 2 * across + (x - ISLAND.minX) * 2]! > SOFT_STEP) mark('sea_hole', 'no water drawn', x, y);
+
   // 7. Feet against the drawing.
   const collision = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(map))), walker = createTileWalker(collision, liveMapObjectCollisionObstacles(map));
+  // A wood closes the ground its trunks stand on, and at its edge a part of the tiles beside them.
+  const treed = (x: number, y: number) => map.cells[key(x, y)]?.parts?.some(({ slot }) => slot === 'forest') === true;
+  const wooded = (x: number, y: number) => { const cell = map.cells[key(x, y)]; return treed(x, y) || cell?.collisionReason === 'forest' || cell?.collisionReason === BEHIND || cell?.parts?.some(({ slot }) => slot === 'solid') === true && AROUND.some(([dx, dy]) => treed(x + dx, y + dy)); };
   for (let y = ISLAND.minY; y <= ISLAND.maxY; y += 1) for (let x = ISLAND.minX; x <= ISLAND.maxX; x += 1) {
     const own = kind(x, y), stands = walker.stand(x, y);
-    if (own === 'ash' && !stands && !behindFort(x, y) && !stairs.has(key(x, y)) && walker.obstaclesOn(x, y).length === 0 && !AROUND.some(([dx, dy]) => walker.obstaclesOn(x + dx, y + dy).length > 0 || !['ash', 'other'].includes(kind(x + dx, y + dy)) || level(x + dx, y + dy) !== level(x, y))) mark('feet_stopped', 'open ash', x, y);
+    if (own === 'ash' && !stands && !behindFort(x, y) && !wooded(x, y) && !stairs.has(key(x, y)) && walker.obstaclesOn(x, y).length === 0 && !AROUND.some(([dx, dy]) => walker.obstaclesOn(x + dx, y + dy).length > 0 || !['ash', 'other'].includes(kind(x + dx, y + dy)) || level(x + dx, y + dy) !== level(x, y))) mark('feet_stopped', 'open ash', x, y);
     if (own === 'lava' && stands) mark('feet_too_free', 'on lava', x, y);
-    if (own === 'sea' && stands && !laid(x, y).some(({ asset }) => asset.startsWith('tile_cf_quay') || asset === 'prop_cf_fishing_dock')) mark('feet_too_free', 'on the sea', x, y);
+    if (own === 'sea' && stands && !laid(x, y).some(({ asset }) => isQuay(asset) || asset === 'prop_cf_fishing_dock')) mark('feet_too_free', 'on the sea', x, y);
     for (const [dx, dy] of [[1, 0], [0, 1]] as const) if (level(x + dx, y + dy) !== level(x, y) && !stairs.has(key(x, y)) && !stairs.has(key(x + dx, y + dy)) && walker.walk(x, y, dx, dy)) mark('feet_too_free', 'over a cliff', x, y);
   }
   return [...by.values()].flatMap(({ kind: name, detail, tiles }) => places(tiles).map(place => ({ kind: name, detail, tiles: place }))).sort((a, b) => Object.keys(CINDER_FAULTS).indexOf(a.kind) - Object.keys(CINDER_FAULTS).indexOf(b.kind) || a.tiles[0]![1] - b.tiles[0]![1] || a.tiles[0]![0] - b.tiles[0]![0]);

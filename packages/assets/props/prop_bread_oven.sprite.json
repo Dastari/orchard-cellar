@@ -6,16 +6,8 @@
     32
   ],
   "anchor": [
-    16,
+    8,
     31
-  ],
-  "collision": [
-    [
-      0,
-      1,
-      2,
-      1
-    ]
   ],
   "approved": true,
   "frames": {

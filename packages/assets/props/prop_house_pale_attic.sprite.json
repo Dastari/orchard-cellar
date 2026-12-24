@@ -1,0 +1,91 @@
+{
+  "name": "prop_house_pale_attic",
+  "category": "props",
+  "size": [
+    12,
+    16
+  ],
+  "anchor": [
+    6,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....1111....",
+        "..11666011..",
+        ".1600000001.",
+        ".1002552001.",
+        "160222222001",
+        "100222222001",
+        "105555555501",
+        "100222222001",
+        ".1022222201.",
+        ".1002222001.",
+        "..11000011..",
+        "....1111....",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    ],
+    "on": [
+      [
+        "....1111....",
+        "..11666011..",
+        ".1600000001.",
+        ".1004334001.",
+        "160443344001",
+        "100443344001",
+        "103333333301",
+        "100443344001",
+        ".1044334401.",
+        ".1004334001.",
+        "..11000011..",
+        "....1111....",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant",
+    "on": "variant"
+  },
+  "emissiveColors": [
+    "#ed7614",
+    "#ffa214",
+    "#ffc825",
+    "#fff1a0"
+  ],
+  "tags": [
+    "structure",
+    "build.house",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#e0d1b3",
+    "1": "#1c121e",
+    "2": "#20222f",
+    "3": "#a86a2c",
+    "4": "#f4c860",
+    "5": "#7a8290",
+    "6": "#f6ecd2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_house_pale_attic.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_house_pale_attic.hd2.png"
+}
