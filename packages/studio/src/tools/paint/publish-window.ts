@@ -1,6 +1,7 @@
 import { ui, uiFixed, type UiElement } from '@orchard/ui/studio';
 import type { StudioPreviousMap } from '../../shell/studio-connection.js';
 import { FATE_WORDS } from '../../world-chunks/refusal-words.js';
+import { publishRegion } from './publish-region.js';
 import { changesInWords } from './drafts.js';
 import type { MapScreen } from './map-screen.js';
 import { worldThingName } from './things.js';
@@ -23,7 +24,7 @@ export function publishWindow(screen: MapScreen): UiElement {
   goLive.look(); const gate = goLive.words(), { harmed } = goLive, wrong = goLive.wrong?.length ?? 0, shown = harmed.length > 0 ? 3 : 4, waits = goLive.sure && gate.open;
   return window([
     ui.heading(many === 0 ? 'Nothing has changed' : `${count(many, 'change', 'changes')} on Main island`),
-    ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(shown, Math.max(1, many)) * 26) }, many === 0 ? [ui.text('Paint something first.')] : [...changes].reverse().map((step, index) => studio.row({ id: `map.publish.${index}`, label: screen.stepName(step), words: `${count(step.tiles, step.prefab ? 'thing' : 'tile', step.prefab ? 'things' : 'tiles')}${screen.near(step.at)}`, picture: screen.stepPicture(step), after: 'Show', onPress: () => screen.goTo(step.at) }))),
+    ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(shown, Math.max(1, many)) * 26) }, many === 0 ? [ui.text('Paint something first.')] : [...changes].reverse().map((step, index) => studio.row({ id: `map.publish.${index}`, label: screen.stepName(step), words: `${count(step.tiles, step.prefab ? 'thing' : 'tile', step.prefab ? 'things' : 'tiles')}${publishRegion(session.document.regions, step.at)}`, picture: screen.stepPicture(step), after: 'Show', onPress: () => screen.goTo(step.at) }))),
     ...(many === 0 ? [] : [ui.fact({ icon: gate.open ? 'check' : 'warn', name: gate.name, value: gate.value, tone: gate.tone }),
       ...(harmed.length > 0 ? [ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(2, harmed.length) * 26) }, harmed.map((entry, index) => studio.row({ id: `map.gate.${index}`, label: worldThingName(entry.what && entry.table !== 'player_position' ? entry.what : entry.label), words: entry.fate === 'stays' ? '' : FATE_WORDS[entry.fate], picture: { icon: 'warn' }, after: 'Show', onPress: () => screen.goTo(entry) })))] : []),
       studio.quiet(gate.words, { layout: wide }),

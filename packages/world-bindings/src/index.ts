@@ -234,6 +234,7 @@ import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
 import StartForgingReducer from "./start_forging_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
+import SteerShipReducer from "./steer_ship_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
@@ -394,6 +395,7 @@ import PlayerPositionRow from "./player_position_table";
 import PlayerPublicRow from "./player_public_table";
 import RogueEnemyProfileRow from "./rogue_enemy_profile_table";
 import RuntimeContentDefinitionsRow from "./runtime_content_definitions_table";
+import ShipHelmRow from "./ship_helm_table";
 import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
@@ -683,6 +685,22 @@ const tablesSchema = __schema({
       { name: 'rogue_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, RogueEnemyProfileRow),
+  shipHelm: __table({
+    name: 'ship_helm',
+    indexes: [
+      { accessor: 'boatId', name: 'ship_helm_boat_id_idx_btree', algorithm: 'btree', columns: [
+        'boatId',
+      ] },
+      { accessor: 'by_chunk', name: 'ship_helm_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'ship_helm_boat_id_key', constraint: 'unique', columns: ['boatId'] },
+    ],
+  }, ShipHelmRow),
   spaceAdminFlag: __table({
     name: 'space_admin_flag',
     indexes: [
@@ -1995,6 +2013,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
   __reducerSchema("start_forging", StartForgingReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
+  __reducerSchema("steer_ship", SteerShipReducer),
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
@@ -2087,6 +2106,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "player_public": Omit<typeof tablesSchema.schemaType.tables["playerPublic"], "accessorName"> & { readonly accessorName: "player_public" };
     /** @deprecated Use `rogueEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "rogue_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["rogueEnemyProfile"], "accessorName"> & { readonly accessorName: "rogue_enemy_profile" };
+    /** @deprecated Use `shipHelm` instead. This alias will be removed in the next major version. */
+    readonly "ship_helm": Omit<typeof tablesSchema.schemaType.tables["shipHelm"], "accessorName"> & { readonly accessorName: "ship_helm" };
     /** @deprecated Use `spaceAdminFlag` instead. This alias will be removed in the next major version. */
     readonly "space_admin_flag": Omit<typeof tablesSchema.schemaType.tables["spaceAdminFlag"], "accessorName"> & { readonly accessorName: "space_admin_flag" };
     /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
@@ -2176,6 +2197,7 @@ const tableAccessorAliases = {
   "player_position": "playerPosition",
   "player_public": "playerPublic",
   "rogue_enemy_profile": "rogueEnemyProfile",
+  "ship_helm": "shipHelm",
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
   "spell_state": "spellState",
@@ -2256,6 +2278,8 @@ export type Tables = __TablesBase & {
   readonly "player_public": __TablesBase["playerPublic"];
   /** @deprecated Use `rogueEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "rogue_enemy_profile": __TablesBase["rogueEnemyProfile"];
+  /** @deprecated Use `shipHelm` instead. This alias will be removed in the next major version. */
+  readonly "ship_helm": __TablesBase["shipHelm"];
   /** @deprecated Use `spaceAdminFlag` instead. This alias will be removed in the next major version. */
   readonly "space_admin_flag": __TablesBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */

@@ -3,7 +3,7 @@ import { LIVE_ISLAND_MAP_ID } from './live-island-map-id.js';
 import {parseMapEntityStates,type MapEntityStateEdit} from './map-entity-state.js';
 import {parseObjectPropertyState,type ObjectPropertyState} from './object-presentation.js';
 import {surroundMapMaterial, surroundMapMaterialGeometry} from './map-material-surround.js';
-import {parseMapResourcePlacements,type MapResourcePlacement} from './map-resource-placement.js';
+import {parseMapResourcePlacements,resourcePlacementChanges,type MapResourcePlacement} from './map-resource-placement.js';
 export type {MapResourcePlacement} from './map-resource-placement.js';
 import { parseCombatRegions, type CombatRegion } from './combat-regions.js';
 import { parseMapRegions, type MapRegion } from './map-regions.js';
@@ -633,9 +633,11 @@ export function applyMapDocumentV3Edit(
     const [placement]=parseMapResourcePlacements([command.placement],document.width,document.height);
     const previous=document.resourcePlacements?.find(value=>value.id===placement!.id);
     if(previous&&(previous.originTileX!==placement!.originTileX||previous.originTileY!==placement!.originTileY))throw new TypeError('map_resource_origin_changed');
-    if(JSON.stringify(previous)===JSON.stringify(placement))return {document,changed:[]};
+    // Moving a tree leaves its kind as the map has it.
+    const moved=placement!.kind===undefined&&previous?.kind!==undefined?{...placement!,originKind:previous.originKind!,kind:previous.kind}:placement!;
+    if(JSON.stringify(previous)===JSON.stringify(moved))return {document,changed:[]};
     const placements=(document.resourcePlacements??[]).filter(value=>value.id!==placement!.id);
-    if(placement!.tileX!==placement!.originTileX||placement!.tileY!==placement!.originTileY)placements.push(placement!);
+    if(resourcePlacementChanges(moved))placements.push(moved);
     return {document:normalizeMapDocumentV3({...document,revision:document.revision+1,resourcePlacements:placements}),changed:[]};
   }
   if (command.kind === 'terrain') {
