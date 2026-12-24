@@ -41,9 +41,10 @@ if (!existsSync(itemsModulePath) || !existsSync(worldModulePath)) {
 const { item } = await import(pathToFileURL(itemsModulePath).href) as {
   item: (name: string, options?: Record<string, unknown>, scale?: number) => RenderedImage;
 };
-const { pagePic, glint } = await import(pathToFileURL(worldModulePath).href) as {
+const { pagePic, glint, smallPic } = await import(pathToFileURL(worldModulePath).href) as {
   pagePic: (road: string) => RenderedImage;
   glint: (surface: RenderedImage, x: number, y: number, frame: number) => void;
+  smallPic: () => RenderedImage;
 };
 
 const palette = await loadPalette();
@@ -211,6 +212,38 @@ async function writeWorldPageProp(road: string): Promise<void> {
   );
 }
 
+async function writeApprenticePressProp(): Promise<void> {
+  const name = 'prop_apprentice_bookbinders_press';
+  const hd = cleanImage(smallPic());
+  if (hd.width !== 48 || hd.height !== 40) {
+    throw new Error(`${name}: unexpected dimensions ${hd.width}x${hd.height}`);
+  }
+  await writeFile(
+    new URL(`packages/assets/detail/icons/${name}.hd2.png`, workspaceRoot),
+    encodePng(hd.width, hd.height, new Uint8Array(hd.rgba.buffer)),
+  );
+  const small = reduceCell(hd);
+  const { grids, sourcePalette } = encodeFramesToSprite([small]);
+  await writeFile(
+    new URL(`packages/assets/props/${name}.sprite.json`, workspaceRoot),
+    `${JSON.stringify({
+      name,
+      category: 'props',
+      size: [24, 20],
+      anchor: [12, 18],
+      frames: { base: [grids[0]] },
+      frameKinds: { base: 'state' },
+      tags: ['station.bookbinding', 'source.orchard_original'],
+      placement: { layer: 'object', builderAvailable: true, blocksMovement: false },
+      sourcePalette,
+      sourcePaletteMode: 'exact',
+      approved: true,
+      importedFrom: `${name}.hd2.png`,
+      sourcePath: `packages/assets/detail/icons/${name}.hd2.png`,
+    }, null, 2)}\n`,
+  );
+}
+
 let count = 0;
 // 1. Four grimoire books.
 for (const [name, kind, dust] of [
@@ -241,5 +274,8 @@ for (const road of ROADS) {
   await writeWorldPageProp(road);
   count += 9;
 }
+
+await writeApprenticePressProp();
+count += 1;
 
 console.log(`Imported ${count} grimoire/page/chapter/world-glint assets cleanly.`);
