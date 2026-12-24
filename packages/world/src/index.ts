@@ -26810,7 +26810,7 @@ function applyChopBoatLifecycle(
   const registry = contentRegistry(ctx);
   if (position === null || survival === null || clock === null || boat === null
     || boat.health <= 0 || boat.spaceId !== position.spaceId
-    || boat.kind !== 'boat' || runtimeNpcMount(registry, boat)?.adapter !== 'boat'
+    || runtimeNpcMount(registry, boat)?.adapter !== 'boat'
     || sailingShip(boat.kind) !== null) {
     throw new SenderError('target_not_ready');
   }
@@ -26888,8 +26888,7 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
   }, liveMapRuntime);
   const terrainCollision = { ...collision, obstacles: [] };
   const isWoodcutting = runtimeToolSpecialization(registry, slot.itemKind) === 'woodcutting';
-  const isRowingBoat = (npc: WorldNpcRow) => npc.kind === 'boat'
-    && runtimeNpcMount(registry, npc)?.adapter === 'boat'
+  const isRowingBoat = (npc: WorldNpcRow) => runtimeNpcMount(registry, npc)?.adapter === 'boat'
     && sailingShip(npc.kind) === null;
   let boatTerrainCollision: CollisionMap | null = null;
   const boatLineOfSightCollision = () => {
