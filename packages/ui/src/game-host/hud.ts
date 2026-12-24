@@ -223,10 +223,9 @@ export class GameHud {
     this.map = uiRoundMap({ activateOn: activation, model: () => this.roundMap,
       land: (context, glass, tile) => { if (this.model) this.painters.drawMinimap(context, glass, tile, this.model.minimapTrackingEnabled); },
       drawMoon: (context, bounds) => { const moon = this.model?.zone.moon; if (moon) this.painters.drawMoon(context, bounds, moon.phase); },
-      drawFieldMap: (context, bounds) => this.painters.drawItem(context, bounds, { itemKind: 'field_map', quantity: 1 }),
       moonTip: () => this.model?.zone.moon?.label ?? '',
       nameTip: () => { const zone = this.model?.zone; return [zone?.title, zone?.subtitle, zone?.description, zone?.watch && `${zone.watch.time} · ${zone.watch.date} · ${zone.watch.moon}`].filter(Boolean).join('\n'); },
-      onFold: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } if (this.mapCrowded) { if (this.model?.instruments?.fieldMap) this.callbacks.openFieldMap?.(); return; } if (this.compactQuestLayout) this.compactMapExpanded = !this.compactMapExpanded; else this.mapCollapsed = !this.mapCollapsed; this.sync(); this.focusVisibleMap(); },
+      onFold: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } if (this.mapCrowded) { if (this.model?.instruments?.fieldMap) this.callbacks.openFieldMap?.(); return; } const by = this.roots.zoneMinimap.focus.inputSource; if (this.compactQuestLayout) this.compactMapExpanded = !this.compactMapExpanded; else this.mapCollapsed = !this.mapCollapsed; this.sync(); this.focusVisibleMap(by); },
       ...(this.callbacks.openFieldMap && { onOpenMap: this.callbacks.openFieldMap }),
       onZoom: step => { this.mapZoom = Math.max(MAP_ZOOM.least, Math.min(MAP_ZOOM.most, this.mapZoom + step)); this.sync(); }, onPlayers: () => this.callbacks.openOnlinePlayers() });
     scoped(this.map); mount('zoneMinimap', this.map);
@@ -471,9 +470,9 @@ export class GameHud {
     this.sync();
   }
   /** Folding keeps the hand on the map. After a click no ring and no hint appear. */
-  private focusVisibleMap(): void {
+  private focusVisibleMap(by: 'keyboard' | 'pointer'): void {
     const { focus } = this.roots.zoneMinimap, id = this.effectiveMapCollapsed ? 'hud.minimap.expand' : 'hud.minimap';
-    focus.set(this.roots.zoneMinimap.entries().find(({ element }) => element.id === id)?.element ?? null, focus.inputSource);
+    focus.set(this.roots.zoneMinimap.entries().find(({ element }) => element.id === id)?.element ?? null, by);
   }
   private sync(): void {
     const model = this.model;

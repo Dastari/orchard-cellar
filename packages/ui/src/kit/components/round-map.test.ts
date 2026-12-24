@@ -11,7 +11,7 @@ const bare: UiRoundMapModel = { zone: 'Home Meadows', moon: true, compass: false
 const rich: UiRoundMapModel = { ...bare, warning: 'Hostile', watch: { time: '12:48', date: 'Summer 24' }, online: 12, compass: true, fieldMap: true };
 function shown(model: UiRoundMapModel, size: 'full' | 'small' | 'closed' = 'full') {
   let now = model; const land = vi.fn(), root = new UiRoot({ scale: 1, art }); root.resize(300, 200);
-  const map = uiRoundMap({ model: () => now, land, drawMoon: vi.fn(), drawFieldMap: vi.fn(), moonTip: () => 'Full moon', nameTip: () => now.zone, onFold: vi.fn(), onOpenMap: vi.fn(), onZoom: vi.fn(), onPlayers: vi.fn() });
+  const map = uiRoundMap({ model: () => now, land, drawMoon: vi.fn(), moonTip: () => 'Full moon', nameTip: () => now.zone, onFold: vi.fn(), onOpenMap: vi.fn(), onZoom: vi.fn(), onPlayers: vi.fn() });
   root.mount(new UiElement({ kind: 'screen', style: { display: 'stack', width: 'grow', height: 'grow' }, children: [map] })); map.fit(296, 4, size); root.arrange();
   const canvas = createCanvas(300, 200), context = canvas.getContext('2d');
   const draw = (next: UiRoundMapModel = now): Uint8ClampedArray => { now = next; map.fit(296, 4, size); root.arrange(); context.clearRect(0, 0, 300, 200); root.drawInContext(context as unknown as CanvasRenderingContext2D, 0); return context.getImageData(0, 0, 300, 200).data; };

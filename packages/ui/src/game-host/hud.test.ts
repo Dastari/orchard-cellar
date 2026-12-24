@@ -91,7 +91,8 @@ describe('production shared HUD compositions', () => {
     f.click('zoneMinimap', 'hud.online-players'); expect(f.callbacks.openOnlinePlayers).toHaveBeenCalledOnce();
     const open = f.host.minimapBounds; expect(open.width).toBe(126); f.click('zoneMinimap', 'hud.zone'); expect(f.host.minimapBounds.height).toBe(26);
     expect(root.focus.current).toBe(f.node('zoneMinimap', 'hud.minimap.expand')); root.key({ key: 'Enter' }); expect(f.host.minimapBounds).toEqual(open);
-    f.click('zoneMinimap', 'hud.minimap'); expect(f.host.minimapBounds.height).toBe(26);
+    // A click leaves no keyboard ring behind.
+    f.click('zoneMinimap', 'hud.minimap'); expect(f.host.minimapBounds.height).toBe(26); expect(root.focus.inputSource).toBe('pointer');
   });
   it('gives the zoom and the large map to the Field Map alone, and the winds and the arrows to the compass', () => {
     const f = fixture(640, 360), ids = () => { f.host.roots.zoneMinimap.arrange(); return f.host.roots.zoneMinimap.entries().filter(row => row.element.visible && row.element.id.startsWith('hud.minimap.')).map(row => row.element.id); };

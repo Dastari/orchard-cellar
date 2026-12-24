@@ -66,6 +66,9 @@ const SIGNS: Readonly<Record<UiRoundMapSign, { readonly rim: readonly [string, s
   door: { rim: ['#e0c4ff', '#8a60c8'], rows: ['..aaaa..', '.accccb.', '.ackkcb.', '.ackkcb.', '.ackkcb.', '.ackkcb.', '.ackkcb.', '.ackkcb.'], inks: { a: '#e0c4ff', b: '#8a60c8', c: '#c49bff', k: '#1c1026' } },
 };
 const PEOPLE = { rows: ['...oooo..oooo...', '..oaaabooccddo..', '..oaaabooccddo..', '..oaabboocdddo..', '...oooo..oooo...', '..oaaaaboccddo..', '.oaaaaaabocdddo.', '.oaaaaaabocdddo.', '.oaaaabbbocdddo.', '.oooooooooooooo.'], inks: { o: '#1a0c14', a: '#fff0cf', b: '#d8b080', c: '#b88a60', d: '#8a6040' } as Readonly<Record<string, string>> };
+/** The button of the large map: a folded sheet. It is a sign, not an item, so it is drawn here. */
+const SHEET = { rows: ['.oooooo............oooooo.', 'ohhhhhhoo........oohhhhhho', 'opppppphhoooooooohhppppppo', 'oppppppppppppppppppppppppo', 'opppgggggqqqqqqqqprppprppo', 'oppgggggggqqqqqqqpprprpppo', 'opgggggggggqqqqqqppprppppo', 'opgggggggggqqqqqqpprprpppo', 'oppdddddddqqqqqqttrppprppo', 'opppdddddqqqqqttqppppppppo', 'oppppppppqqqqqqqqppppppppo', 'oppppppppqqqttqqqppppppppo', 'oppppppppqqqqqqqqpbbbbbppo', 'oppppppppqttqqqqqbbbbbbbpo', 'opppttppttqqqqqqbbbbbbbbbo', 'opppppttpqqqqqqqbbbbbbbbbo', 'oppppppppqqqqqqqqcccccccpo', 'oppppppppqqqqqqqqpcccccppo', '.ooooooppqqqqqqqqppoooooo.', '.......ooqqqqqqqqoo.......', '.........oooooooo.........'],
+  inks: { o: '#1a0c14', p: '#f0d8a0', q: '#d8b070', h: '#fff0cf', g: '#5aa848', d: '#3c7c3c', b: '#4c9ce0', c: '#3478b8', r: '#d04830', t: '#8a5a30' } as Readonly<Record<string, string>> };
 /** A small drawing in half pixels, one letter to a dot. */
 function paintDots(context: CanvasRenderingContext2D, rows: readonly string[], inks: Readonly<Record<string, string>>, left: number, top: number): void {
   rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const ink = inks[row[i]!]; if (ink) fill(context, left + i * .5, top + j * .5, .5, .5, ink); } });
@@ -139,7 +142,6 @@ export interface UiRoundMapOptions {
   readonly id?: string; readonly model: () => UiRoundMapModel | null;
   /** The land under the glass; it is cut round. */ readonly land: (context: CanvasRenderingContext2D, glass: UiRect, tile: number) => void;
   readonly drawMoon: (context: CanvasRenderingContext2D, bounds: UiRect) => void;
-  /** The field map's own picture, on the button of the large map. */ readonly drawFieldMap: (context: CanvasRenderingContext2D, bounds: UiRect) => void;
   readonly moonTip: () => string; readonly nameTip: () => string;
   readonly onFold: () => void; readonly onOpenMap?: () => void; readonly onZoom: (step: 1 | -1) => void; readonly onPlayers: () => void;
   readonly activateOn?: () => 'down' | 'up';
@@ -165,7 +167,7 @@ export function uiRoundMap(options: UiRoundMapOptions): UiRoundMapElement {
   const name = button('hud.zone', options.onFold, underline), people = button('hud.online-players', options.onPlayers, underline);
   const expand = button('hud.minimap.expand', options.onFold, () => {});
   const out = button('hud.minimap.zoom-out', () => options.onZoom(-1), (context, r, hot, off) => paintZoom(context, r, false, { hot, off })), into = button('hud.minimap.zoom-in', () => options.onZoom(1), (context, r, hot, off) => paintZoom(context, r, true, { hot, off }));
-  const open = button('hud.minimap.field-map', () => options.onOpenMap?.(), (context, r, hot) => { paintButton(context, r, { well: true, hot }); const inset = (r.width - 16) / 2; options.drawFieldMap(context, { x: r.x + inset, y: r.y + inset, width: 16, height: 16 }); });
+  const open = button('hud.minimap.field-map', () => options.onOpenMap?.(), (context, r, hot) => { paintButton(context, r, { well: true, hot }); paintDots(context, SHEET.rows, SHEET.inks, r.x + r.width / 2 - SHEET.rows[0]!.length / 4, Math.round((r.y + r.height / 2 - SHEET.rows.length / 4) * 2) / 2); });
   const moonView = uiViewport({ label: 'Moon phase', render: options.drawMoon }); moonView.focusable = true;
   const moon = uiTooltip(options.moonTip, moonView), tipped = (child: UiElement): UiElement => uiTooltip(options.nameTip, child, { width: 'grow', height: 'grow' }, { anchor: () => child.rect }), named = tipped(name), folded = tipped(expand);
   glass.label = 'Fold the map'; expand.label = 'Show the map'; out.label = 'Zoom out'; into.label = 'Zoom in'; open.label = 'Open Field Map';
