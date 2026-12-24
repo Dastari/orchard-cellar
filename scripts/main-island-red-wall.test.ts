@@ -40,8 +40,10 @@ describe('the red wall in the desert', () => {
   it('moves the trees off its top, where nobody could fell them', () => {
     expect(made.moved.map(({ id }) => id)).toEqual(['7']); expect(block.has(made.moved[0]!.to.join(','))).toBe(false);
   });
-  it('sends no tree to the ground south of it', () => {
-    const dense = Array.from({ length: 14 }, (_, i) => ({ id: 20 + i, kind: 'tree_acacia', spaceId: 0, tileX: 308 + i, tileY: WALL_FOOT })), { moved } = buildWall(before, { world_resource: dense });
+  it('sends no tree to the ground south of it, and leaves trees already moved by an earlier step where they stand', () => {
+    const dense = Array.from({ length: 14 }, (_, i) => ({ id: 20 + i, kind: 'tree_acacia', spaceId: 0, tileX: 308 + i, tileY: WALL_FOOT }));
+    const withOasis: MapDocumentV3 = { ...before, cells: { ...before.cells, '500,490': { surface: 'water', biome: 'oasis_water', elevation: 0 } }, resourcePlacements: [{ id: '99', originTileX: 501, originTileY: 490, tileX: 504, tileY: 490 }] };
+    const { moved } = buildWall(withOasis, { world_resource: [...dense, { id: 99, kind: 'tree_palm', spaceId: 0, tileX: 501, tileY: 490 }] });
     expect(moved).toHaveLength(14); expect(moved.filter(({ to }) => to[1] > LAST_ROW)).toEqual([]);
   });
   it('is a change the world takes, and so is the way back', () => {

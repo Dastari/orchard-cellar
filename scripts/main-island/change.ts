@@ -39,8 +39,10 @@ function withFall(map: MapDocumentV3, art: ArtEntry, assetRegistryRevision: stri
 
 /** Wild trees that would stand in water, under a rock, in a cliff, on a ledge nobody can climb or, but for palms, on sand go to the nearest free ground of their own kind. */
 function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan, tables: RowTables, open: (x: number, y: number) => boolean = () => true): MovedTree[] {
-  const was = solidTiles(before), solid = solidTiles(after), taken = new Set<string>(takenTiles(tables)), moved: MovedTree[] = [];
-  for (const { tileX, tileY } of rowPlaces(tables)) taken.add(key(tileX, tileY));
+  const was = solidTiles(before), solid = solidTiles(after), placed = new Map((before.resourcePlacements ?? []).map(entry => [entry.id, entry])), hidden = new Set(before.generatedSuppressions);
+  const taken = new Set<string>(takenTiles(tables, new Set([...placed.keys(), ...[...hidden].filter(id => id.startsWith('resource-')).map(id => id.slice(9))]))), moved: MovedTree[] = [];
+  for (const { table, row, tileX, tileY } of rowPlaces(tables)) if (table !== 'world_resource' || (!placed.has(String(row.id)) && !hidden.has(`resource-${String(row.id)}`))) taken.add(key(tileX, tileY));
+  for (const { tileX, tileY } of placed.values()) taken.add(key(tileX, tileY));
   const stairs = after.transitions.map(({ lowerTileX, lowerTileY }) => [lowerTileX, lowerTileY] as const);
   const slope = (x: number, y: number) => AREA.slice(0, 25).some(([dx, dy]) => plan.level(x + dx, y + dy) !== plan.level(x, y));
   const roomAt = (x: number, y: number, ground: Ground, apart: number) => inMainIsland(x, y) && open(x, y) && plan.ground(x, y) === ground && !solid(x, y) && !slope(x, y) && !AREA.slice(0, apart).some(([dx, dy]) => taken.has(key(x + dx, y + dy)))
@@ -49,7 +51,8 @@ function moveTrees(before: MapDocumentV3, after: MapDocumentV3, plan: GroundPlan
   // The waterline of a pool runs through the shore tiles that touch it, so a tree there has its foot in the water.
   const byPool = (x: number, y: number) => AREA.slice(0, 9).some(([dx, dy]) => plan.biome(x + dx, y + dy) === 'oasis_water');
   for (const row of [...tables.world_resource ?? []].sort((a, b) => Number(a.id) - Number(b.id))) {
-    const x = Number(row.tileX), y = Number(row.tileY);
+    if (hidden.has(`resource-${String(row.id)}`)) continue;
+    const at = placed.get(String(row.id)), x = at?.tileX ?? Number(row.tileX), y = at?.tileY ?? Number(row.tileY);
     const sand = row.kind !== 'tree_palm' && (plan.ground(x, y) === 'beach' && plan.groundBefore(x, y) !== 'beach' || plan.biome(x, y) === 'desert_shore' && plan.groundBefore(x, y) !== 'desert' && row.kind !== 'tree_acacia');
     if (!isWildTree(row) || Number(row.spaceId ?? 0) !== 0 || !inMainIsland(x, y) || was(x, y) || !solid(x, y) && !sand && !byPool(x, y) && !(slope(x, y) && plan.level(x, y) > plan.levelBefore(x, y))) continue;
     // On the shore of a pool a step back is enough, and palms and acacias may stay on the sand.
