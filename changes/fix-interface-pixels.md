@@ -1,0 +1,2 @@
+- Interface: no more stray lines under pictures such as plus and minus in the shop, and no more thin gaps between pieces of a window. Every picture, fill and line now lands on whole pixels of your screen, at every window size, browser zoom and interface size.
+- Interface: the magnifier stands fully inside its field and in line with the text, in the shop, the bags, the recipe book and the skills.

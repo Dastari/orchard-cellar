@@ -42,6 +42,7 @@ import { takingOrderInDialogue, townServiceAttending } from './town-authority.js
 import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
+import { residentGround } from './resident-route.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
 import { vesselAtPort } from '@orchard/sim/living/freight';
@@ -854,6 +855,7 @@ import {
   CHAT_CHANNEL_HISTORY_LIMIT,
   CHAT_SEND_COOLDOWN_MICROS,
   DEFAULT_MESSAGE_OF_DAY,
+  messageOfDayToday,
   GENERAL_CHAT_CHANNEL_ID,
   GENERAL_CHAT_CHANNEL_SLUG,
   SESSION_CHAT_NOTICE_LIMIT,
@@ -14864,6 +14866,8 @@ function prepareConnection(ctx: WorldReducerContext, waiting: boolean): void {
       updatedAt: ctx.timestamp,
       updatedBy: ctx.databaseIdentity,
     });
+  } else if (messageOfDayToday(motd.body) !== motd.body) {
+    motd = ctx.db.world_motd.id.update({ ...motd, body: messageOfDayToday(motd.body), updatedAt: ctx.timestamp });
   }
   ctx.db.connection_notice.insert({
     connectionId: ctx.connectionId,
@@ -29022,7 +29026,7 @@ export const stepWorld = spacetimedb.reducer(
         } else {
           const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry, additional.compiled) : undefined;
           const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
-          map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+          map = residentGround(activeContentRegistry, ground, () => waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
           // Read the post-movement footprint, including when nobody is on the street.
           if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
         }

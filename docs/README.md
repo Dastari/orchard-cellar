@@ -1,6 +1,6 @@
 # Documentation has moved to the wiki
 
-**https://wiki.orchard.dastari.net/** is the home of Orchard & Cellar's design,
+**https://wiki.orchard.dastari.net/** is the home of Vespertine's design,
 decisions, plans, runbooks and history. The numbered design docs, specs, handoffs,
 audits, reviews, release records and ADRs that used to live here were migrated to the
 wiki and removed from this repository on 2026-09-24.
@@ -29,7 +29,7 @@ only files that tooling or tests read, write or byte-check.
 
 ## Reading and editing
 
-- **People:** open the wiki in a browser and sign in with your Orchard & Cellar game
+- **People:** open the wiki in a browser and sign in with your Vespertine game
   account (the `wiki-editor` role is required). Pages save as you type and are
   committed to the wiki's Git repository automatically.
 - **Agents:** use the `orchard-wiki` MCP server (`search`, `read_page`, `list_pages`,

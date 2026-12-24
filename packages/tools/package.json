@@ -43,7 +43,6 @@
     "extract:cute-fantasy-nature": "tsx src/extract-cute-fantasy-nature.ts",
     "extract:cute-fantasy-npcs": "tsx src/extract-cute-fantasy-npcs.ts",
     "extract:skill-icons": "tsx src/extract-skill-icons.ts",
-    "pwa:assets": "tsx src/build-pwa-assets.ts",
     "document:cute-fantasy": "tsx src/document-cute-fantasy.ts",
     "document:clockwork-raven": "tsx src/document-clockwork-raven.ts",
     "document:reference-library": "tsx src/document-reference-library.ts",

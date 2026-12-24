@@ -78,13 +78,6 @@
     "furniture",
     "old_house"
   ],
-  "emissiveColors": [
-    "#e0781e",
-    "#f6a42c",
-    "#ffcc4e",
-    "#ffea9a",
-    "#fff8d8"
-  ],
   "placement": {
     "layer": "object",
     "footprint": [
