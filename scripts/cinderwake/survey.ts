@@ -83,11 +83,12 @@ export function openCliffFrames(sheet: { readonly frames: { readonly base: reado
 const isFloor = (laid: Laid): boolean => !laid.object && (laid.asset === GEOLOGY && !isLava(laid) && !isOldWall(laid) || laid.asset === PAVING);
 
 export function surveyCinderwake(map: MapDocumentV3, cliffSheet?: Parameters<typeof openCliffFrames>[0]): CinderFault[] {
-  const ground = readCinderGround(map), { level, kind, laid } = ground, by = new Map<string, { readonly kind: CinderFaultKind; readonly detail: string; readonly tiles: Tile[] }>();
+  const ground = readCinderGround(map), { level, kind, laid, way } = ground, by = new Map<string, { readonly kind: CinderFaultKind; readonly detail: string; readonly tiles: Tile[] }>();
   const mark = (name: CinderFaultKind, detail: string, x: number, y: number) => { const at = `${name}|${detail}`, group = by.get(at) ?? { kind: name, detail, tiles: [] }; group.tiles.push([x, y]); by.set(at, group); };
   const land = (x: number, y: number) => { const own = kind(x, y); return own === 'ash' || own === 'lava'; };
   const stairs = new Set(ground.stairs.flatMap(({ x, y }) => [key(x, y), key(x, y - 1)]));
-  const bridge = (x: number, y: number) => laid(x, y).some(({ asset }) => asset === SPAN || asset === RAIL);
+  const banks = (x: number, y: number, step: number) => [1, 2, 3].some(n => kind(x, y + n * step) === 'lava' && [1, 2, 3].slice(0, n - 1).every(m => way(x, y + m * step)));
+  const bridge = (x: number, y: number) => laid(x, y).some(({ asset }) => asset === SPAN || asset === RAIL) || way(x, y) && banks(x, y, -1) && banks(x, y, 1);
   const wallAt = (x: number, y: number) => laid(x, y).find(one => isOldWall(one) || one.asset === CLIFF && one.frame >= 6);
   /** Hidden by higher ground to the south, which is drawn one row further up for every level. */
   const behindLand = (x: number, y: number) => [1, 2, 3].some(up => level(x, y + up) >= up);

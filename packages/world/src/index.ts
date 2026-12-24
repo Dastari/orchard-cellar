@@ -50,6 +50,7 @@ import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
   character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
+import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
@@ -130,7 +131,7 @@ import {
   SUPPORTED_CONTENT_KINDS,
   AUTHORITY_HZ,
   hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile, roomPlanRescueTile,
-  hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments,
+  hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments, hearthFurnitureShapeAt,
   hearthFurnitureStateWithSupport, type HearthFurniturePlacement,
   hearthFurnitureDefinition, planHearthSeating,
   hearthFurnitureRevision, hearthFurnitureStateWithRevision,
@@ -15212,6 +15213,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
   }
   ensurePlayerStats(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   syncDelveCompletionKeepsake(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  const followingRecipes = learnRecipesAddedToReadBooks(ctx.db, ctx.sender, contentRegistry(ctx), ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  if (followingRecipes > 0) recordPlayerStatistic(ctx, ctx.sender, 'recipes_learned', BigInt(followingRecipes), ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   const ridden = mountedNpcFor(ctx, ctx.sender);
   if (ridden && runtimeNpcMount(contentRegistry(ctx), ridden)?.adapter === 'boat') {
     ensureShipHold(ctx.db, ridden.id, ridden.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
@@ -22085,7 +22088,7 @@ export const placeHearthFurniture = spacetimedb.reducer(
     const eligible = hearthFurnitureDefinition(contentRegistry(ctx), itemKind);
     if (eligible === null) throw new SenderError('furniture_definition_unavailable');
     const { definition, shape } = eligible;
-    const candidate = { id: 'new', shape, tileX, tileY, ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
+    const candidate = { id: 'new', shape: hearthFurnitureShapeAt(shape, supportId?.toString()), tileX, tileY, ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
     requireFurnitureDestination(ctx, position, candidate);
     const item = removePlayerBuildItem(ctx, itemKind);
     const row = insertWorldPlaceable(ctx, position, definition.id, tileX, tileY);
@@ -22104,7 +22107,8 @@ export const moveHearthFurniture = spacetimedb.reducer(
     const revision = hearthFurnitureRevision(row.stateJson);
     if (revision !== expectedRevision) throw new SenderError('furniture_changed');
     const candidate = { id: row.id.toString(),
-      shape: hearthFurnitureShapeForPlaceable(contentRegistry(ctx), row)!, tileX, tileY,
+      // Without the state of the row: where the piece goes decides how it stands, not where it stood.
+      shape: hearthFurnitureShapeAt(hearthFurnitureShapeForPlaceable(contentRegistry(ctx), { kind: row.kind, definitionId: row.definitionId })!, supportId?.toString()), tileX, tileY,
       ...(supportId === undefined ? {} : { supportId: supportId.toString() }) };
     requireFurnitureDestination(ctx, position, candidate);
     const stateJson = hearthFurnitureStateWithRevision(hearthFurnitureStateWithSupport(row.stateJson, candidate.supportId), revision + 1n);

@@ -10004,6 +10004,66 @@
     }
   },
   {
+    "id": "item:furniture_tower_plain_desk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Walnut Desk",
+    "icon": {
+      "asset": "prop_tower_plain_desk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_tower_plain_long",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Walnut Table",
+    "icon": {
+      "asset": "prop_tower_plain_long"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_tower_plain_side",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Round Walnut Table",
+    "icon": {
+      "asset": "prop_tower_plain_side"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
     "id": "item:furniture_tower_planter_glow",
     "kind": "item",
     "schemaVersion": 1,
@@ -26925,6 +26985,9 @@
               "recipe:furniture_tower_lectern",
               "recipe:furniture_tower_notice_board",
               "recipe:furniture_tower_parchment_line",
+              "recipe:furniture_tower_plain_desk",
+              "recipe:furniture_tower_plain_long",
+              "recipe:furniture_tower_plain_side",
               "recipe:furniture_tower_reading_table",
               "recipe:furniture_tower_scribe_desk",
               "recipe:furniture_tower_scroll_rack",

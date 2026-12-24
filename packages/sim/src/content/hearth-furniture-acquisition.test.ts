@@ -55,7 +55,7 @@ describe('furniture acquisition', () => {
       { ...recipe, kind: 'shapeless', inputs: { wood: 10 } });
     expect(unchanged).toMatchObject({ ok: true, movedQuantity: 0, containers: incompatible });
   });
-  it.each([['tower', 72], ['old_house', 59]] as const)('teaches the pieces of the set %s from books of plans, and nobody can sell them on at a gain', (set, count) => {
+  it.each([['tower', 75], ['old_house', 59]] as const)('teaches the pieces of the set %s from books of plans, and nobody can sell them on at a gain', (set, count) => {
     const pieces = Object.keys(HEARTH_FURNITURE_SHAPES).filter(id => id.startsWith(`furniture_${set}_`));
     expect(pieces).toHaveLength(count);
     const books = registry.shops.get('shop:willow_furnisher')!.offers.map(offer => (offer.item as string).slice(5)).filter(id => id.startsWith(`furniture_${set}_`) || id.startsWith(`${set}_`));
@@ -101,7 +101,7 @@ describe('furniture acquisition', () => {
   });
   it('reserves the one earned keepsake for Delve recipe knowledge rather than a shop or plan', () => {
     const id = 'delver_memorial_planter';
-    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(234);
+    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(237);
     expect(HEARTH_FURNITURE_SHAPES[id]).toBeDefined();
     const reward = delveCompletionRecipe(registry)!;
     expect(reward.id).toBe(`recipe:${id}`);

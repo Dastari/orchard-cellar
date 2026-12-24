@@ -1,6 +1,7 @@
 import type { MapBiomeId } from './biomes.js';
 import { cellPartIsPainted, type CellPart, type CellPartSlot } from './map-cell-parts.js';
 import type { MapFeatureKind, MapSurfaceKind } from './map-document.js';
+import { MADE_WAY_LAND, madeWayOf } from './made-ways.js';
 import type { MapPoint } from './map-editing.js';
 import { pavingFamilyOf } from './paving-ground.js';
 
@@ -76,7 +77,7 @@ export function applyLandPaint<T extends Cell>(cell: T, { land, biome, surface, 
     const style = usual[land]?.paths ?? land, paving = pavingFamilyOf(cell.parts), kind = paving === null ? undefined : PATH_OF_PAVING[paving.id];
     const lay = (from: CellPartSlot, like: string) => { next.delete(from); set(`path:${wanted.path === 'own' ? like : wanted.path!}`, style); };
     if (kind !== undefined) lay('surface', kind);
-    else for (const { slot } of cell.parts ?? []) if (isPath(slot) && (slot !== 'path:boards' || wanted.path === 'own' || !water)) lay(slot, slot.slice('path:'.length));
+    else for (const { slot } of cell.parts ?? []) if (isPath(slot) && (slot !== 'path:boards' || wanted.path === 'own' || !water)) lay(slot, style === MADE_WAY_LAND ? slot.slice('path:'.length) : madeWayOf([{ slot }])?.like ?? slot.slice('path:'.length));
   }
 
   // Paved tiles stay paved and banks stay banks: only their look changes. Boards and the like keep the ground they lie on.

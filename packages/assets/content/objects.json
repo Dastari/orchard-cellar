@@ -14538,6 +14538,215 @@
     }
   },
   {
+    "id": "object:furniture_tower_plain_desk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Walnut Desk",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_plain_desk"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_plain_desk",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        15,
+        12,
+        [
+          0,
+          0,
+          2,
+          1,
+          16
+        ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_plain_long",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Long Walnut Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_plain_long"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_plain_long",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        27,
+        20,
+        [
+          0,
+          0,
+          4,
+          1,
+          20
+        ]
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tower_plain_side",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Walnut Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "tower"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tower_plain_side"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tower_plain_side",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "style": {
+          "type": "enum",
+          "default": "tower",
+          "values": [
+            "tower",
+            "grave",
+            "frost"
+          ]
+        }
+      },
+      "furniture": [
+        6,
+        7,
+        [
+          0,
+          0,
+          1,
+          1,
+          17
+        ]
+      ]
+    }
+  },
+  {
     "id": "object:furniture_tower_planter_glow",
     "kind": "object",
     "schemaVersion": 1,
@@ -16097,7 +16306,8 @@
       },
       "furniture": [
         9,
-        8
+        8,
+        "t"
       ],
       "light": {
         "when": {

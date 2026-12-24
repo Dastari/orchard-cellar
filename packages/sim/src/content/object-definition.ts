@@ -79,7 +79,8 @@ export type ObjectFurnitureComponent =
   | readonly [
     baseHalfWidth: number,
     baseDepth: number,
-    surfaceOrSeat?: number | readonly [
+    /** `t`: may also be put on a table, where it takes its grid footprint and blocks nothing. */
+    surfaceOrSeat?: number | 't' | readonly [
       insetLeft: number,
       insetTop: number,
       width: number,
@@ -940,6 +941,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
       const depth = integer(furniture[1], '$.components.furniture[1]', 1, 64);
       const third = furniture[2];
       if (third === undefined) parsedFurniture = [halfWidth, depth];
+      else if (third === 't') parsedFurniture = [halfWidth, depth, 't'];
       else if (typeof third === 'number') {
         parsedFurniture = [halfWidth, depth, integer(third, '$.components.furniture[2]', -64, 64)];
       } else {

@@ -1,4 +1,4 @@
-import { PAVING_FAMILIES, type MapPoint, type TerrainPaint, type TerrainTransition } from '@orchard/sim';
+import { MADE_WAYS, PAVING_FAMILIES, type MapPoint, type TerrainPaint, type TerrainTransition } from '@orchard/sim';
 import type { TerrainSample } from '../map/terrain-picture.js';
 
 /** The jobs of the map, in the order a place is made: first the ground, then what stands on it, then the check. */
@@ -6,7 +6,7 @@ export const MAP_JOBS = [
   { id: 'look', name: 'Look', words: 'Move the map, pick a thing up' },
   { id: 'ground', name: 'Ground', words: 'Grass, sand, earth' },
   { id: 'water', name: 'Water', words: 'Rivers, ponds and the sea' },
-  { id: 'path', name: 'Paths', words: 'Trails, brick, setts, planks' },
+  { id: 'path', name: 'Paths', words: 'Trails, brick, setts, planks, old basalt' },
   { id: 'height', name: 'Height', words: 'Raise and lower the land' },
   { id: 'stairs', name: 'Stairs', words: 'Steps up a cliff' },
   { id: 'walls', name: 'Walls', words: 'Fences, hedges and walls in one line' },
@@ -54,6 +54,7 @@ export const PAINT_SETS: readonly PaintSet[] = [
   water('sea', 'Sea', 'Salt water. A beach comes by itself', 'water', rect(7, 0, 9, 16)),
   ...PAVING_FAMILIES.map((family): PaintSet => ({ id: short(family.id), job: 'path', name: ({ trail: 'Trail', crag: 'Crag path', mown: 'Mown', yard: 'Earth yard', worn: 'Quay', brick: 'Brick', setts: 'Setts', deck: 'Planks' } as Readonly<Record<string, string>>)[short(family.id)] ?? family.label, noun: family.label.toLowerCase(),
     words: family.label, lay: always({ kind: 'path', family: family.id }), sample: { id: short(family.id), view: VIEW, strokes: [{ lay: { kind: 'path', family: family.id }, tiles: rect(5, 7, 11, 5) }] } })),
+  ...MADE_WAYS.map(({ id, label, words }): PaintSet => ({ id, job: 'path', name: label, noun: label.toLowerCase(), words, lay: always({ kind: 'path', family: id }), sample: { id, way: id, view: VIEW, strokes: [] } })),
   height('raise', 'Raise', 'One step up', always({ kind: 'height', change: 1 }), { kind: 'height', change: 1 }),
   height('lower', 'Lower', 'One step down', always({ kind: 'height', change: -1 }), { kind: 'height', change: -1 }, rect(6, 5, 4, 5), { x: 6, y: 4, width: 4, height: 3 }),
   height('level', 'Level', 'As high as where the stroke begins', elevation => ({ kind: 'level', elevation }), { kind: 'height', change: 1 }, rect(3, 5, 12, 3), { x: 6, y: 4, width: 4, height: 3 }),
