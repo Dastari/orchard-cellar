@@ -326,6 +326,9 @@ import {
   wildHiveHoneycombs,
   homesteadRoleAtLeast,
   isHomesteadMemberRole,
+  checkSpaceLandAction,
+  isProtectedPlace,
+  type LandAction,
   type HomesteadEffectiveRole,
   type HomesteadUpgradeMechanic,
   estateVintageTier,
@@ -4598,8 +4601,14 @@ function usePortalRow(
     throw new SenderError('no_horses_underground');
   }
   if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId
-    && homesteadRoleFor(ctx, destinationHomestead, position.identity) === null
-    && !destinationHomestead.gateOpen) {
+    && !destinationHomestead.gateOpen
+    && !checkSpaceLandAction(registry, {
+      spaceId: destinationHomestead.spaceId,
+      generator: destination.generator,
+      home: destinationHomestead,
+      role: homesteadRoleFor(ctx, destinationHomestead, position.identity),
+      action: 'enter_closed_farm',
+    }).allowed) {
     throw new SenderError('homestead_private');
   }
   if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId && !isFarmLand(destinationHomestead)) {
@@ -4650,7 +4659,13 @@ export const enterFarm = spacetimedb.reducer({ spaceId: t.u16() }, (ctx, { space
   const feet = farmFeetTile(position);
   if (position.spaceId !== TOPSIDE_SPACE_ID || farmPlotOver([farmPlotOfMarker(home)], feet.tileX, feet.tileY) === null) throw new SenderError('farm_out_of_range');
   if (runtimeNpcMount(contentRegistry(ctx), mountedNpcFor(ctx, ctx.sender))?.adapter === 'boat') throw new SenderError('boat_cannot_use_portal');
-  if (homesteadRoleFor(ctx, home, ctx.sender) === null && !home.gateOpen) throw new SenderError('homestead_private');
+  if (!home.gateOpen && !checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: home.spaceId,
+    generator: 'homestead',
+    home,
+    role: homesteadRoleFor(ctx, home, ctx.sender),
+    action: 'enter_closed_farm',
+  }).allowed) throw new SenderError('homestead_private');
   const elevations = liveIslandCollisionRuntime(ctx)?.ground;
   const spot = farmArrival(collisionForSpace(ctx, spaceId), farmPlotOfMarker(home), position, elevations?.elevations?.[feet.tileY * elevations.width + feet.tileX] ?? null);
   if (spot === null) throw new SenderError('farm_no_room');
@@ -5563,13 +5578,24 @@ function mutableFarmTileAuthorized(
   position: PlayerPositionRow,
   tileX: number,
   tileY: number,
+  action: LandAction = 'till',
 ): boolean {
+  const registry = contentRegistry(ctx);
+  const home = position.spaceId === TOPSIDE_SPACE_ID ? null : homesteadForSpace(ctx, position.spaceId);
+  const space = home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home);
+  const decision = checkSpaceLandAction(registry, {
+    spaceId: position.spaceId,
+    generator: space?.generator,
+    home,
+    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(registry, position.spaceId, tileX, tileY),
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, position.identity),
+    action,
+  });
+  if (!decision.allowed) return false;
   if (position.spaceId === TOPSIDE_SPACE_ID) {
     return !activeWildlifeFeedReservedAt(ctx, tileX, tileY) && !farmPlotAt(ctx, tileX, tileY);
   }
-  const home = homesteadForSpace(ctx, position.spaceId);
-  if (home === null || !homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')) return false;
-  const space = activeSpaceDefinition(ctx, position.spaceId, home);
+  if (home === null) return false;
   // In the cellar the walls decide; only the foot of the ladder stays clear.
   return home.spaceId === position.spaceId ? homesteadPlayableTile(tileX, tileY, space?.sizeTiles)
     : space?.generator === 'cellar' && (tileX !== CELLAR_ENTRY_TILE.tileX || tileY !== CELLAR_ENTRY_TILE.tileY);
@@ -5577,10 +5603,18 @@ function mutableFarmTileAuthorized(
 
 /** Fires stand on the farm and in its house, where there is no soil to ask for. */
 function fireAuthorized(ctx: WorldReducerContext, position: PlayerPositionRow, tileX: number, tileY: number): boolean {
+  const registry = contentRegistry(ctx);
   const home = homesteadForSpace(ctx, position.spaceId);
-  return home !== null && home.spaceId !== position.spaceId
-    ? homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')
-    : mutableFarmTileAuthorized(ctx, position, tileX, tileY);
+  if (home !== null && home.spaceId !== position.spaceId) {
+    return checkSpaceLandAction(registry, {
+      spaceId: position.spaceId,
+      generator: activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+      home,
+      role: homesteadRoleFor(ctx, home, position.identity),
+      action: 'light_fire',
+    }).allowed;
+  }
+  return mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'light_fire');
 }
 
 /** What holds for everybody who changes something, whoever the land belongs to. */
@@ -5599,10 +5633,24 @@ function requireWorldModificationAuthorized(
   position: PlayerPositionRow,
 ): void {
   requireWorldModificationReady(ctx, position);
-  if (position.spaceId === TOPSIDE_SPACE_ID) return;
+  const registry = contentRegistry(ctx);
   const home = homesteadForSpace(ctx, position.spaceId);
-  if (home !== null && homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')) return;
-  throw new SenderError('homestead_owner_required');
+  const decision = checkSpaceLandAction(registry, {
+    spaceId: position.spaceId,
+    generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+    home,
+    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
+      registry,
+      position.spaceId,
+      Math.floor(position.x / TILE_SIZE_FIXED),
+      Math.floor(position.y / TILE_SIZE_FIXED),
+    ),
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, position.identity),
+    action: 'use',
+  });
+  if (decision.allowed) return;
+  if (decision.code === 'homestead_owner_required') throw new SenderError('homestead_owner_required');
+  throw new SenderError(decision.code);
 }
 
 function spaceAdminFlags(ctx: Pick<WorldReducerContext, 'db'>, spaceId: number): AdminJsonObject {
@@ -12632,9 +12680,16 @@ function worldBehaviourEffectWriter(
         throw new SenderError('mounted_action_forbidden');
       }
       const buildHome = homesteadForSpace(ctx, position.spaceId);
-      if (buildHome !== null
-        && !homesteadRoleAtLeast(homesteadRoleFor(ctx, buildHome, ctx.sender), 'builder')) {
-        throw new SenderError('homestead_builder_required');
+      const placeDecision = checkSpaceLandAction(contentRegistry(ctx), {
+        spaceId: position.spaceId,
+        generator: buildHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, buildHome)?.generator,
+        home: buildHome,
+        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        role: buildHome === null ? 'visitor' : homesteadRoleFor(ctx, buildHome, ctx.sender),
+        action: 'place',
+      });
+      if (!placeDecision.allowed) {
+        throw new SenderError(placeDecision.code);
       }
       const runtimeKind = definition.id.slice('object:'.length);
       if (hearthFurnitureShapeForPlaceable(
@@ -12680,9 +12735,16 @@ function worldBehaviourEffectWriter(
         throw new SenderError('mounted_action_forbidden');
       }
       const buildHome = homesteadForSpace(ctx, position.spaceId);
-      if (buildHome !== null
-        && !homesteadRoleAtLeast(homesteadRoleFor(ctx, buildHome, ctx.sender), 'builder')) {
-        throw new SenderError('homestead_builder_required');
+      const placeDecision = checkSpaceLandAction(contentRegistry(ctx), {
+        spaceId: position.spaceId,
+        generator: buildHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, buildHome)?.generator,
+        home: buildHome,
+        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        role: buildHome === null ? 'visitor' : homesteadRoleFor(ctx, buildHome, ctx.sender),
+        action: 'place',
+      });
+      if (!placeDecision.allowed) {
+        throw new SenderError(placeDecision.code);
       }
       plannedBoatId = validateBoatLaunch(ctx, position, tileX, tileY, effect.spawnNpc.definitionId);
       plannedItemSpawns += 1;
@@ -12714,7 +12776,17 @@ function worldBehaviourEffectWriter(
       if (plannedSeedPlant !== undefined) throw new SenderError('behaviour_effect_invalid');
       if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
       const { position, tileX, tileY } = requestedTile(effect.plantSeed);
-      if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
+      const plantHome = position.spaceId === TOPSIDE_SPACE_ID ? null : homesteadForSpace(ctx, position.spaceId);
+      const plantDecision = checkSpaceLandAction(contentRegistry(ctx), {
+        spaceId: position.spaceId,
+        generator: plantHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, plantHome)?.generator,
+        home: plantHome,
+        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        role: plantHome === null ? 'visitor' : homesteadRoleFor(ctx, plantHome, position.identity),
+        action: 'plant',
+      });
+      if (!plantDecision.allowed) throw new SenderError(plantDecision.code);
+      if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'plant')) {
         throw new SenderError('homestead_owner_required');
       }
       if (mountedNpcFor(ctx, ctx.sender) !== null) {
@@ -21693,7 +21765,13 @@ function validateHomesteadDeedPlacement(
   tileX: number,
   tileY: number,
 ): void {
-  if (position.spaceId !== TOPSIDE_SPACE_ID) throw new SenderError('homestead_topside_only');
+  const foundDecision = checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: position.spaceId,
+    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+    role: 'owner',
+    action: 'found_farm',
+  });
+  if (!foundDecision.allowed) throw new SenderError(foundDecision.code === 'homestead_owner_required' ? 'homestead_topside_only' : foundDecision.code);
   if (homesteadForOwner(ctx, ctx.sender) !== null) {
     throw new SenderError('homestead_already_established');
   }
@@ -21832,8 +21910,15 @@ function requireHomesteadBuildPlacement(
     throw new SenderError('furniture_placement_required');
   }
   const home = homesteadForSpace(ctx, position.spaceId);
-  if (home === null || !homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) {
-    throw new SenderError('homestead_builder_required');
+  const buildDecision = checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: position.spaceId,
+    generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+    home,
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+    action: 'build',
+  });
+  if (home === null || !buildDecision.allowed) {
+    throw new SenderError(buildDecision.allowed ? 'homestead_builder_required' : buildDecision.code);
   }
   const build = runtimeHomesteadBuildDefinition(contentRegistry(ctx), itemKind);
   if (build === null) throw new SenderError('item_not_buildable');
@@ -21932,7 +22017,17 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
   const definition=authoredPlaceableDefinition(ctx,row),outdoors=definition?.components.seats!==undefined;
   // Whoever may walk about on a farm may sit down there; a chair in a house is for whoever is asked in.
   const home=homesteadForSpace(ctx,position.spaceId);
-  if(!outdoors&&(home===null||home.residenceSpaceId!==position.spaceId||homesteadRoleFor(ctx,home,ctx.sender)===null))throw new SenderError('furniture_requires_residence');
+  if(!outdoors){
+    const rawRole=home===null?null:homesteadRoleFor(ctx,home,ctx.sender);
+    const seatDecision=checkSpaceLandAction(contentRegistry(ctx),{
+      spaceId:position.spaceId,
+      generator:home!==null&&home.residenceSpaceId===position.spaceId?'residence':undefined,
+      home,
+      role:rawRole===null?'visitor':(rawRole==='owner'||isHomesteadMemberRole(rawRole)?rawRole:'guest'),
+      action:'sit_indoor',
+    });
+    if(!seatDecision.allowed)throw new SenderError(seatDecision.code);
+  }
   requireCombatActionReady(ctx,ctx.sender,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
   if(ctx.db.player_jump_state.identity.find(ctx.sender)!==null||ctx.db.bow_charge.identity.find(ctx.sender)!==null)throw new SenderError('action_in_progress');
   const movementInput=ctx.db.player_input.identity.find(ctx.sender);
@@ -21974,12 +22069,16 @@ function requireFurnitureBuilder(ctx: WorldReducerContext): PlayerPositionRow {
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   const home = homesteadForSpace(ctx, position.spaceId);
-  if (home === null || home.residenceSpaceId !== position.spaceId
-    || activeSpaceDefinition(ctx, position.spaceId, home)?.generator !== 'residence') {
-    throw new SenderError('furniture_requires_residence');
-  }
-  if (!homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) {
-    throw new SenderError('homestead_builder_required');
+  const generator = home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator;
+  const furnishDecision = checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: position.spaceId,
+    generator: home !== null && home.residenceSpaceId === position.spaceId ? generator : generator === 'residence' ? 'interior' : generator,
+    home,
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+    action: 'furnish',
+  });
+  if (!furnishDecision.allowed) {
+    throw new SenderError(furnishDecision.code);
   }
   return position;
 }
@@ -22209,8 +22308,15 @@ function requireFarmStairBuilder(ctx: WorldReducerContext): { readonly position:
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   requireWorldModificationAuthorized(ctx, position);
   const home = homesteadForSpace(ctx, position.spaceId);
-  if (home === null || home.spaceId !== position.spaceId || !isFarmLand(home)) throw new SenderError('farm_stair_needs_farm');
-  if (!homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) throw new SenderError('homestead_builder_required');
+  const stairDecision = checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: position.spaceId,
+    generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+    home,
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+    action: 'build_stair',
+    farmLand: home !== null && home.spaceId === position.spaceId && isFarmLand(home),
+  });
+  if (home === null || !stairDecision.allowed) throw new SenderError(stairDecision.allowed ? 'farm_stair_needs_farm' : stairDecision.code);
   return { position, home, farm: farmGround(ctx, home.spaceId) };
 }
 /** Changes the stairs of a farm, unless somebody would then not get off it any more: people here, asleep or awake, and whoever comes out of the house or the cellar. */
@@ -22368,8 +22474,15 @@ export const removeHomesteadBuildable = spacetimedb.reducer(
     }
     requireWorldModificationAuthorized(ctx, position);
     const home = homesteadForSpace(ctx, position.spaceId);
-    if (home === null || !homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) {
-      throw new SenderError('homestead_builder_required');
+    const removeDecision = checkSpaceLandAction(contentRegistry(ctx), {
+      spaceId: position.spaceId,
+      generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+      home,
+      role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+      action: 'build',
+    });
+    if (home === null || !removeDecision.allowed) {
+      throw new SenderError(removeDecision.allowed ? 'homestead_builder_required' : removeDecision.code);
     }
     if (hearthFurnitureShapeForPlaceable(contentRegistry(ctx), placeable) !== null
       || isAuthoredLandmarkPlaceable(ctx, placeable.id) || runtimeHomesteadBuildDefinition(contentRegistry(ctx), placeable) === null) {
@@ -24547,6 +24660,16 @@ export const gatherWorldResource = spacetimedb.reducer(
       throw new SenderError('target_not_ready');
     }
     requireWorldModificationAuthorized(ctx, position);
+    if (position.spaceId === TOPSIDE_SPACE_ID) {
+      const pickDecision = checkSpaceLandAction(contentRegistry(ctx), {
+        spaceId: position.spaceId,
+        generator: 'island',
+        isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, resource.tileX, resource.tileY),
+        role: 'visitor',
+        action: 'pick',
+      });
+      if (!pickDecision.allowed) throw new SenderError(pickDecision.code);
+    }
     if (handsOccupiedFor(ctx, ctx.sender)) {
       throw new SenderError('hands_occupied');
     }
@@ -24669,7 +24792,14 @@ function applyDigCellarTileLifecycle(
     if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
     const definition = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId));
-    if (definition?.generator !== 'cellar') throw new SenderError('cellar_only');
+    const excavateDecision = checkSpaceLandAction(contentRegistry(ctx), {
+      spaceId: position.spaceId,
+      generator: definition?.generator,
+      home: definition?.generator === 'cellar' ? { spaceId: position.spaceId } : null,
+      role: 'owner',
+      action: 'excavate',
+    });
+    if (!excavateDecision.allowed) throw new SenderError(excavateDecision.code);
     requireWorldModificationAuthorized(ctx, position);
     if (tileX <= 0 || tileY <= 0 || tileX >= CELLAR_SIZE_TILES - 1 || tileY >= CELLAR_SIZE_TILES - 1) {
       throw new SenderError('cellar_boundary_reached');
@@ -26407,6 +26537,16 @@ function applyHarvestResourceLifecycle(
 
     const resourceDefinition = runtimeResourceDefinition(registry, resource);
     if (resourceDefinition === null) throw new SenderError('resource_definition_missing');
+    if (position.spaceId === TOPSIDE_SPACE_ID) {
+      const harvestDecision = checkSpaceLandAction(registry, {
+        spaceId: position.spaceId,
+        generator: 'island',
+        isProtected: isProtectedPlace(registry, position.spaceId, resource.tileX, resource.tileY),
+        role: 'visitor',
+        action: resourceDefinition.interaction.mode === 'mine' ? 'mine' : 'fell',
+      });
+      if (!harvestDecision.allowed) throw new SenderError(harvestDecision.code);
+    }
     if (resourceDefinition.interaction.mode === 'mine') {
       const nodeClass = miningClassForResource(registry, resource);
       const miningKind = resource.kind;
@@ -26706,6 +26846,16 @@ function applyFishingCastLifecycle(
       throw new SenderError('target_not_ready');
     }
     requireWorldModificationAuthorized(ctx, position);
+    if (position.spaceId === TOPSIDE_SPACE_ID) {
+      const fishDecision = checkSpaceLandAction(registry, {
+        spaceId: position.spaceId,
+        generator: 'island',
+        isProtected: isProtectedPlace(registry, position.spaceId, targetTileX, targetTileY),
+        role: 'visitor',
+        action: 'fish',
+      });
+      if (!fishDecision.allowed) throw new SenderError(fishDecision.code);
+    }
     if (pool !== null) {
       const result = resourceHarvestResult(
         position.x, position.y, selected.itemKind, pool, toolDefinition, registry,
@@ -27256,13 +27406,28 @@ function validateFarmToolLifecycleAction(
   if (position === null || survival === null || clock === null) {
     throw new SenderError('player_not_ready');
   }
-  if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
-    throw new SenderError('homestead_owner_required');
-  }
-  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
   const selectedItem = slot?.itemKind ?? 'empty';
   const registry = contentRegistry(ctx);
+  const toolLandAction: LandAction = runtimeItemHasTag(registry, selectedItem, 'tool.dig')
+    ? 'dig'
+    : runtimeItemHasTag(registry, selectedItem, 'tool.farming.water') ? 'water' : 'till';
+  const farmTileAllowed = toolLandAction === 'till'
+    ? mutableFarmTileAuthorized(ctx, position, tileX, tileY)
+    : mutableFarmTileAuthorized(ctx, position, tileX, tileY, toolLandAction);
+  if (!farmTileAllowed) {
+    const farmHome = position.spaceId === TOPSIDE_SPACE_ID ? null : homesteadForSpace(ctx, position.spaceId);
+    const farmDecision = checkSpaceLandAction(registry, {
+      spaceId: position.spaceId,
+      generator: farmHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, farmHome)?.generator,
+      home: farmHome,
+      isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(registry, position.spaceId, tileX, tileY),
+      role: farmHome === null ? 'visitor' : homesteadRoleFor(ctx, farmHome, position.identity),
+      action: toolLandAction,
+    });
+    throw new SenderError(farmDecision.allowed ? 'homestead_owner_required' : farmDecision.code);
+  }
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   if (runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')) requireFarmLand(ctx, position.spaceId, [{ tileX, tileY }], 'plough');
   const farmToolDefinition = runtimeToolDefinition(registry, selectedItem);
   const farmMode = runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')
@@ -27354,15 +27519,18 @@ function applyFarmToolUse(
     if (position === null || survival === null || clock === null || seed === null) {
       throw new SenderError('player_not_ready');
     }
-    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
+    const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    const selectedItem = slot?.itemKind ?? 'empty';
+    const registry = contentRegistry(ctx);
+    const useLandAction: LandAction = runtimeItemHasTag(registry, selectedItem, 'tool.dig')
+      ? 'dig'
+      : runtimeItemHasTag(registry, selectedItem, 'tool.farming.water') ? 'water' : 'till';
+    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, useLandAction)) {
       throw new SenderError('homestead_owner_required');
     }
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
-    const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
-    const selectedItem = slot?.itemKind ?? 'empty';
-    const registry = contentRegistry(ctx);
     const farmToolDefinition = runtimeToolDefinition(registry, selectedItem);
     const actionKind = runtimeItemAvatarAction(registry, selectedItem);
     const farmMode = runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')
@@ -27527,15 +27695,18 @@ function applyFarmTileRestore(
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
     if (position === null || survival === null || clock === null) throw new SenderError('player_not_ready');
-    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
+    const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    const selectedItem = slot?.itemKind ?? 'empty';
+    const registry = contentRegistry(ctx);
+    const useLandAction: LandAction = runtimeItemHasTag(registry, selectedItem, 'tool.dig')
+      ? 'dig'
+      : runtimeItemHasTag(registry, selectedItem, 'tool.farming.water') ? 'water' : 'till';
+    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, useLandAction)) {
       throw new SenderError('homestead_owner_required');
     }
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
-    const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
-    const selectedItem = slot?.itemKind ?? 'empty';
-    const registry = contentRegistry(ctx);
     const farmToolDefinition = runtimeToolDefinition(registry, selectedItem);
     const farmMode = runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')
       ? 'cultivate'
@@ -27579,7 +27750,7 @@ function compostCropPlan(
 ) {
   if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
-  if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) throw new SenderError('homestead_owner_required');
+  if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'water')) throw new SenderError('homestead_owner_required');
   if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, 3 * TILE_SIZE_FIXED)) {
     throw new SenderError('farm_tile_out_of_range');
   }
@@ -27618,7 +27789,7 @@ export const harvestCropTile = spacetimedb.reducer(
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
     if (position === null || survival === null || clock === null) throw new SenderError('player_not_ready');
-    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
+    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'harvest')) {
       throw new SenderError('homestead_owner_required');
     }
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
@@ -29803,6 +29974,7 @@ export const playTestScene = spacetimedb.reducer({}, (ctx) => {
   startTestScene(ctx, magicServices, sceneTick(ctx));
 });
 const ropeServices: RopeServices = {
+  registry: contentRegistry,
   requireReady: (ctx, position) => {
     requireWorldModificationAuthorized(ctx, position);
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');

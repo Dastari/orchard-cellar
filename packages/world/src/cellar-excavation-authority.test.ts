@@ -23,7 +23,7 @@ describe('cellar excavation authority', () => {
 
   it('requires an exposed cellar wall and a usable pickaxe on every strike', () => {
     const reducer = sourceBetween('function applyDigCellarTileLifecycle(', 'function applyHarvestResourceLifecycle(');
-    expect(reducer).toContain("definition?.generator !== 'cellar'");
+    expect(reducer).toContain("action: 'excavate'");
     expect(reducer).toContain('requireWorldModificationAuthorized(ctx, position)');
     expect(reducer).toContain("runtimeToolSpecialization(registry, slot.itemKind) !== 'mining'");
     expect(reducer).toContain('const registry = contentRegistry(ctx)');
