@@ -83,6 +83,9 @@ export default defineConfig(({ command, mode }) => {
   return ({
   envDir: '../..',
   ...(trial ? { resolve: { alias: {
+    ...(env.VITE_DEVELOPER_MAP === 'true' ? {
+      '/__private-tools/map.js': fileURLToPath(new URL('../studio/src/embedded/map.ts', import.meta.url)),
+    } : {}),
     '/__private-tools/talk.js': fileURLToPath(new URL('../studio/src/embedded/talk.ts', import.meta.url)),
   } } } : {}),
   define: {

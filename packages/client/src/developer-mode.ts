@@ -1,10 +1,12 @@
 import type { DbConnection } from '@orchard/world-bindings';
-import type { TalkHost, EmbeddedTool } from '@orchard/engine/developer-mode';
-import { canAdministerWorld } from '@orchard/sim';
+import type { MapHost, TalkHost, EmbeddedTool } from '@orchard/engine/developer-mode';
+import { canAdministerWorld, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldView } from './net/overworld-connection.js';
 
 interface TalkModule { openTalk(host: TalkHost): EmbeddedTool }
+interface MapModule { openMap(host: MapHost<DbConnection>): Promise<EmbeddedTool> }
 interface Game {
+  worldZoom(): number;
   canvas: HTMLCanvasElement;
   art: TalkHost['art'];
   dialogueAt: TalkHost['dialogueAt'];
@@ -23,11 +25,11 @@ export function admin(view: Pick<OverworldView, 'membership'>): boolean {
   return !!member && !member.blocked && member.revokedAt === undefined && canAdministerWorld(member.role);
 }
 
-// The two argument-free reducers exist only in the disposable module. No editor schema
+// The argument-free reducers exist only in the disposable module. No editor schema
 // in the production bindings, and an ordinary server refusing the call fails closed.
 export async function enterTrial(connection: Pick<DbConnection, 'callReducer'>, current: () => boolean,
-  load: () => Promise<unknown>): Promise<void> {
-  await connection.callReducer('begin_developer_mode', new Uint8Array());
+  load: () => Promise<unknown>, map = false): Promise<void> {
+  await connection.callReducer(map ? 'begin_developer_map' : 'begin_developer_mode', new Uint8Array());
   try {
     if (current()) await load();
   } catch (error) {
@@ -52,19 +54,33 @@ export function installDeveloperMode(game: Game) {
     catch { game.notice('Could not return. Reconnect to the private world.'); }
     finally { if (session === connection) reset(); }
   }
-  async function open(connection: DbConnection) {
+  async function open(connection: DbConnection, map: boolean) {
+    const start = game.view(), here = start.identityHex && start.players.get(start.identityHex);
+    if (!here) return;
     const current = () => session === connection && game.connection() === connection && !signal.aborted;
     session = connection;
     game.suspend();
     try {
       await enterTrial(connection, current, async () => {
+        const view = game.view(), content = view.content;
+        if (!admin(view) || content.status !== 'ready' || content.source !== 'live' || !content.head) throw new Error('not_ready');
+        if (map) {
+          const path = '/__private-tools/map.js', role = view.membership?.role;
+          if (role !== 'owner' && role !== 'admin') throw new Error('map_access_required');
+          const { openMap }: MapModule = await import(/* @vite-ignore */ path);
+          if (!current()) return;
+          const tool = await openMap({
+            canvas: game.canvas, art: game.art, connection, role, registry: content.registry,
+            hash: content.head.contentHash, zoom: game.worldZoom(),
+            at: { tileX: Math.floor(here.x / TILE_SIZE_FIXED), tileY: Math.floor(here.y / TILE_SIZE_FIXED) },
+            current: () => current() && admin(game.view()), back: () => { void back(); },
+          });
+          if (current()) editor = tool; else tool.dispose();
+          return;
+        }
         const path = '/__private-tools/talk.js';
         const { openTalk }: TalkModule = await import(/* @vite-ignore */ path);
         if (!current()) return;
-        const view = game.view(), content = view.content;
-        if (!admin(view) || content.status !== 'ready' || content.source !== 'live' || !content.head) throw new Error('not_ready');
-        const here = view.identityHex && view.players.get(view.identityHex);
-        if (!here) throw new Error('no_position');
         const distances = [...view.npcs].flatMap(npc => {
           const merchant = view.merchants.get(npc.id);
           if (!merchant || npc.spaceId !== here.spaceId) return [];
@@ -87,20 +103,20 @@ export function installDeveloperMode(game: Game) {
           },
           back: () => { void back(); },
         });
-      });
+      }, map);
     } catch {
       if (current()) { reset(); game.notice('Cannot edit here. Check your rights and stand safely ashore.'); }
     }
   }
 
   window.addEventListener('keydown', event => {
-    if (event.code === 'F4' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+    if (event.code === 'F4' && !event.altKey && !event.ctrlKey && !event.metaKey && (!event.shiftKey || import.meta.env.VITE_DEVELOPER_MAP === 'true')) {
       if (!session && (!game.ready() || !admin(game.view()))) return;
       event.preventDefault(); event.stopImmediatePropagation();
       if (event.repeat) return;
       if (session) { editor?.back(); return; }
       const connection = game.connection();
-      if (connection) void open(connection);
+      if (connection) void open(connection, event.shiftKey);
     } else if (session && event.target !== editor?.input) {
       event.stopImmediatePropagation();
       if (editor?.key(event)) event.preventDefault();
@@ -120,7 +136,10 @@ export function installDeveloperMode(game: Game) {
   }, { capture: true, passive: false, signal });
   for (const type of ['keyup', 'click', 'contextmenu'] as const) {
     window.addEventListener(type, event => {
-      if (session) { event.stopImmediatePropagation(); event.preventDefault(); }
+      if (session) {
+        if (event instanceof KeyboardEvent) editor?.keyUp?.(event);
+        event.stopImmediatePropagation(); event.preventDefault();
+      }
     }, { capture: true, passive: false, signal });
   }
   return {

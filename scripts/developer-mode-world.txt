@@ -3,11 +3,14 @@
 // The ordinary module and its generated client schema have no entry point for this experiment.
 import { trialRefusal } from './developer-mode.js';
 const EDITOR_CAMP = 'private-developer-mode';
-export const beginDeveloperMode = spacetimedb.reducer({}, ctx => {
+export const beginDeveloperMode = spacetimedb.reducer({}, ctx => beginTrial(ctx, 'narrative'));
+export const beginDeveloperMap = spacetimedb.reducer({}, ctx => beginTrial(ctx, 'map'));
+
+function beginTrial(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void {
   if (productionAuthEnabled() || !ctx.connectionId) throw new SenderError('developer_mode_disabled');
   const member = ctx.db.membership.identity.find(accountOf(ctx.sender));
   requireWorldOwner(ctx.senderAuth.jwt, member);
-  requireStudioScope(ctx, 'narrative');
+  requireStudioScope(ctx, tool);
   const id = ctx.connectionId, notice = ctx.db.connection_notice.connectionId.find(id);
   const leases = [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)];
   if (notice?.kind !== 'motd') throw new SenderError('developer_mode_busy');
@@ -15,7 +18,7 @@ export const beginDeveloperMode = spacetimedb.reducer({}, ctx => {
   const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
   requireCombatActionReady(ctx, ctx.sender, tick);
   const refusal = trialRefusal({
-    production: productionAuthEnabled(), member, scopes: scopesFor(ctx),
+    tool, production: productionAuthEnabled(), member, scopes: scopesFor(ctx),
     soleConnection: leases.length === 1 && leases[0]!.connectionId.isEqual(id),
     space: position?.spaceId, peaceful: !!position && !!policy && !outdoorHostileSegment(policy, position, position),
     inDelve: !!rogueRunForIdentity(ctx, ctx.sender), mounted: !!mountedNpcFor(ctx, ctx.sender),
@@ -31,7 +34,7 @@ export const beginDeveloperMode = spacetimedb.reducer({}, ctx => {
   takeCharacterOutOfWorld(ctx, ctx.sender, tick, false);
   // A camp connection can still edit. Its heartbeat cannot put a body back in the world.
   ctx.db.connection_notice.connectionId.update({ ...notice, kind: CAMP_NOTICE, body: EDITOR_CAMP + ':' + ctx.sender.toHexString(), issuedAt: ctx.timestamp });
-});
+}
 
 export const endDeveloperMode = spacetimedb.reducer({}, ctx => {
   if (productionAuthEnabled() || !ctx.connectionId) throw new SenderError('developer_mode_disabled');
