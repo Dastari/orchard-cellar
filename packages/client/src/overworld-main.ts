@@ -7900,7 +7900,8 @@ let supperArt: Awaited<ReturnType<typeof loadInnServiceArt>> | undefined;
 let supperArtLoading = false;
 const supperProjection = installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
   && !onlinePlayersVisible && !characterNamePrompt.isActive && !tradeUi.active && !chatOverlay.isOpen
-  && !delve.blocking);
+  // A shop needs the whole screen: the board would lie over the bag that goods are sold from.
+  && !delve.blocking && !npcInteractionUi.shopOpen);
 window.addEventListener('resize', resizeForViewportChange);
 window.visualViewport?.addEventListener('resize', resizeForViewportChange);
 // Recovery owns input even when the HUD was hidden. Update decisions retain

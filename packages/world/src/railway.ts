@@ -152,9 +152,10 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
   const t = rail.state.trains.find((t) => t.id === q.train);
   if (!t) return false;
   const car = Number.isSafeInteger(q.car) ? t.cars[q.car] : undefined;
+  // Whoever gets on from the south has their feet on the edge of the car's tile. Only others are in the way.
   if (q.op === 'board')
     return (
-      !a.riding && !!car && a.reach(car.at) && rail.world.clear(car.at) && rail.board(actor, from, t.id, q.car)
+      !a.riding && !!car && a.reach(car.at) && a.portClear(car.at) && rail.board(actor, from, t.id, q.car)
     );
   if (t.owner !== rail.keeper(actor)) return false;
   const engine = t.cars[0]!;

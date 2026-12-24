@@ -12936,8 +12936,10 @@ function worldBehaviourEffectWriter(
       if (survival === null || restored === null || effect.restoreHunger !== restored) {
         throw new SenderError('food_not_edible');
       }
+      // A good dish is eaten for what it does, so a full stomach does not stop it.
       if (survival.hungerCenti >= HUNGER_MAX_CENTI
-        && !runtimeItemHasTag(registry, selected.itemKind, 'crop.fruit')) {
+        && !runtimeItemHasTag(registry, selected.itemKind, 'crop.fruit')
+        && !runtimeItemHasTag(registry, selected.itemKind, 'food.dish')) {
         throw new SenderError('hunger_full');
       }
       plannedHungerRestore = restored;

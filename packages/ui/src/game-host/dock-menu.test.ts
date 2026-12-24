@@ -46,3 +46,11 @@ it('answers a press on a part, a step and a box, keeps the place in the list and
   expect(node('scroll').scroll.y).toBe(40); expect(node('part:Belt').props['selected']).toBe(true);
   press('close'); expect(onClose).toHaveBeenCalledOnce(); dock.dispose();
 });
+it('keeps the place in the list when other words above it need another size', () => {
+  const { dock, node } = menu(), fit = () => dock.resize({ width: 1264, height: 400 }, { width: 1280, height: 800 }, 1, 2, false); fit();
+  node('scroll').scroll.y = 40; dock.root.arrange(); const before = node('part:Press').rect.y - node('scroll').rect.y;
+  expect(dock.update(model('Belt', 'Belt · East\nMissing 2 × Iron bar'))).toBe(true); fit();
+  expect(node('scroll').scroll.y).toBe(40); expect(node('part:Press').rect.y - node('scroll').rect.y).toBe(before);
+  // Never past the end.
+  node('scroll').scroll.y = 9999; fit(); expect(node('scroll').scroll.y).toBe(node('scroll').scroll.maxY); dock.dispose();
+});

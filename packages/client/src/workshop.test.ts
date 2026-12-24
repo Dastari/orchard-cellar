@@ -74,6 +74,20 @@ describe('Workshop controls', () => {
     }
     expect(ui.hover(workshopBuildTile(camera, 80, 80, state.works))?.error).toBe('occupied');
   });
+  it('does not call the part just built a fault while the finger or the mouse still points at it', () => {
+    const state = snapshot(), tile = { spaceId: 1, tileX: 5, tileY: 5 };
+    const ui = new Workshop(() => state, () => { state.works.machines.push(machine('mill', 5, 5)); });
+    ui.choose('mill');
+    ui.hover(tile);
+    expect(ui.ghost?.error).toBeNull();
+    expect(ui.press(tile)).toBe(true);
+    expect(ui.ghost).toBeNull();
+    // A second try at the same place, or coming back to it, does say what is wrong.
+    expect(ui.press(tile)).toBe(false);
+    expect(ui.ghost?.error).toBe('occupied');
+    ui.hover({ ...tile, tileX: 12 });
+    expect(ui.hover(tile)?.error).toBe('occupied');
+  });
   it.each([1, 7])('aligns both ends of a bend in space %i', (space) => {
     const source = machine('mill', 2, 2, 'south', space),
       sink = machine('belt_straight', 1, 3, 'west', space);
