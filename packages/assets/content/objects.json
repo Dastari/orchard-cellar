@@ -4048,7 +4048,8 @@
         ],
         "connectsTo": [
           "build.fence"
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       }
     }
   },
@@ -4096,7 +4097,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "states": {
         "open": {
@@ -23187,7 +23189,8 @@
             15,
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "states": {
         "open": {
@@ -23423,7 +23426,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
@@ -23971,7 +23975,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
@@ -25796,7 +25801,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
@@ -25880,7 +25886,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,
