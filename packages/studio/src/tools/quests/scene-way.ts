@@ -1,4 +1,5 @@
 import { questSceneAnswered, questSceneNext, QUEST_SCENE_BEGIN, type QuestScene, type QuestSceneMove, type QuestSceneStep, type QuestShownFigure } from '@orchard/sim/quest-engine';
+import { effectBlocks, effectRow, effectTone, effectWords, isEffect } from './scene-effects.js';
 import type { UiStudioSceneBlock, UiStudioSceneMoment, UiStudioSceneTone } from '@orchard/ui/studio';
 
 /** A scene as the page shows it: one way through it from left to right. What the game calls a step is a moment here. */
@@ -32,8 +33,8 @@ export const secondsOf = ({ ticks }: QuestSceneStep): number => ticks / TICKS;
 export const saidSeconds = (seconds: number): string => `${Number.isInteger(seconds) ? seconds : seconds.toFixed(1)} s`;
 
 /** What one thing in a moment belongs to: a person, the light, a door or the sound. */
-export const rowOf = (move: QuestSceneMove): string => 'who' in move ? move.who : move.kind === 'light' ? LIGHT_ROW : move.kind === 'sound' ? SOUND_ROW : `${DOOR_ROW}${move.id}`;
-export const toneOf = (move: QuestSceneMove, person: boolean): UiStudioSceneTone => move.kind === 'light' ? 'light' : move.kind === 'sound' ? 'sound' : move.kind === 'door' ? 'door' : move.kind === 'say' ? 'say' : move.kind === 'walk' || person ? 'walk' : 'thing';
+export const rowOf = (move: QuestSceneMove): string => isEffect(move) ? effectRow(move) : 'who' in move ? move.who : move.kind === 'light' ? LIGHT_ROW : move.kind === 'sound' ? SOUND_ROW : move.kind === 'door' ? `${DOOR_ROW}${move.id}` : SOUND_ROW;
+export const toneOf = (move: QuestSceneMove, person: boolean): UiStudioSceneTone => isEffect(move) ? effectTone(move) : move.kind === 'light' ? 'light' : move.kind === 'sound' ? 'sound' : move.kind === 'door' ? 'door' : move.kind === 'say' ? 'say' : move.kind === 'walk' || person ? 'walk' : 'thing';
 export const plainSound = (sound: string): string => { const words = sound.replace(/^(?:travel|spell|ui)_/u, '').replaceAll('_', ' '); return `${words[0]!.toUpperCase()}${words.slice(1)}`; };
 
 export interface ScenePlace { readonly tileX: number; readonly tileY: number }
@@ -46,6 +47,7 @@ export function moveWords(move: QuestSceneMove, at: { readonly from?: ScenePlace
     case 'walk': return at.from ? `Walks ${steps(at.from, move)}` : 'Walks'; case 'turn': return TURNS[move.facing];
     case 'set': return move.lit !== undefined ? move.lit ? 'Lights up' : 'Goes out' : move.open ? 'Opens' : 'Shuts'; case 'say': return move.body;
     case 'light': return move.level >= 100 ? 'Full again' : `${move.level > (at.light ?? 100) ? 'Rises' : 'Sinks'} to ${move.level}`; case 'door': return move.open ? 'Opens' : 'Shuts'; case 'sound': return plainSound(move.sound);
+    default: return effectWords(move, () => 'somebody');
   }
 }
 
@@ -53,11 +55,11 @@ const small = (words: string): string => `${words[0]!.toLowerCase()}${words.slic
 /** A moment by what one sees or hears in it, for a list where it stands without the line. */
 export function momentName(scene: QuestScene, step: QuestSceneStep): string {
   const say = step.does.find(move => move.kind === 'say'); if (say) return `"${say.body}"`; if (step.ask) return `"${step.ask.body}"`; const [first] = step.does; if (!first) return `A pause of ${saidSeconds(secondsOf(step))}`;
-  const entry = 'who' in first ? scene.cast.find(({ id }) => id === first.who) : undefined, words = first.kind === 'light' ? first.level >= 100 ? 'The light is full again' : `The light goes to ${first.level}` : first.kind === 'door' ? `A door of light ${first.open ? 'opens' : 'shuts'}` : first.kind === 'sound' ? `A sound: ${small(plainSound(first.sound))}` : `${entry?.name ?? 'Somebody'} ${small(moveWords(first, { person: isPerson(entry) }))}`;
+  const entry = 'who' in first ? scene.cast.find(({ id }) => id === first.who) : undefined, words = isEffect(first) ? effectWords(first, id => scene.cast.find(entry => entry.id === id)?.name ?? 'somebody') : first.kind === 'light' ? first.level >= 100 ? 'The light is full again' : `The light goes to ${first.level}` : first.kind === 'door' ? `A door of light ${first.open ? 'opens' : 'shuts'}` : first.kind === 'sound' ? `A sound: ${small(plainSound(first.sound))}` : `${entry?.name ?? 'Somebody'} ${small(moveWords(first, { person: isPerson(entry) }))}`;
   return step.does.length > 1 ? `${words}, and more` : words;
 }
 
-export interface SceneLineUp { readonly path: readonly number[]; readonly moments: readonly (UiStudioSceneMoment & { readonly step: SceneStep })[]; readonly blocks: readonly UiStudioSceneBlock[]; readonly doors: readonly string[]; readonly seconds: number }
+export interface SceneLineUp { readonly path: readonly number[]; readonly moments: readonly (UiStudioSceneMoment & { readonly step: SceneStep })[]; readonly blocks: readonly UiStudioSceneBlock[]; readonly doors: readonly string[]; /** How many effects of the screen lie over each other. */ readonly lanes: number; readonly seconds: number }
 export const blockId = (step: string, index: number): string => `${step}.${index}`;
 /** One way through the scene, for the line of moments. `at` tells how things stand when a moment of the way begins. */
 export function lineUp(scene: NamedScene, answers: SceneAnswers, chosen: string | null, wrong: ReadonlySet<string> = new Set()): SceneLineUp {
@@ -66,15 +68,17 @@ export function lineUp(scene: NamedScene, answers: SceneAnswers, chosen: string 
     const step = scene.steps[index]!; for (const move of step.does) if (move.kind === 'door' && !doors.includes(move.id)) doors.push(move.id);
     for (const move of step.does) if (move.kind === 'door' && move.open) open.set(move.id, move);
     step.does.forEach((move, place) => {
+      if (isEffect(move)) return;
       const who = 'who' in move ? move.who : null, from = who ? places.get(who) : undefined, person = who !== null && kinds.get(who) === 'person', door = from !== undefined && person && [...open.values()].some(({ tileX, tileY }) => tileX === from.tileX && tileY === from.tileY), id = blockId(step.id, place);
       blocks.push({ id, row: rowOf(move), moment: step.id, label: moveWords(move, { ...(from ? { from } : {}), door, light, person }), tone: toneOf(move, person), chosen: id === chosen, wrong: wrong.has(id) });
     });
     if (step.ask) blocks.push({ id: blockId(step.id, -1), row: step.ask.who, moment: step.id, label: step.ask.body, tone: 'ask', chosen: blockId(step.id, -1) === chosen });
     for (const move of step.does) { if (move.kind === 'walk') places.set(move.who, move); if (move.kind === 'light') light = move.level; if (move.kind === 'door' && !move.open) open.delete(move.id); }
   }
+  const effects = effectBlocks(scene, path, chosen, wrong);
   const most = (id: string): number => { const here = blocks.filter(({ moment }) => moment === id), many = new Map<string, number>(); for (const { row, label } of here) many.set(row, (many.get(row) ?? 0) + (here.filter(other => other.row === row).length > 1 ? Math.min(56, 10 + label.length * 5) : 0)); return Math.max(0, ...many.values()); };
   const moments = path.map(index => { const step = scene.steps[index]!; return { id: step.id, seconds: secondsOf(step), least: most(step.id), mark: step.mark === true, ask: step.ask !== undefined, wrong: wrong.has(step.id), step }; });
-  return { path, moments, blocks, doors, seconds: moments.reduce((sum, { seconds }) => sum + seconds, 0) };
+  return { path, moments, blocks: [...effects.blocks, ...blocks], doors, lanes: effects.lanes, seconds: moments.reduce((sum, { seconds }) => sum + seconds, 0) };
 }
 /** Where everybody is when this moment of the way begins. */
 export function placesAt(scene: QuestScene, path: readonly number[], step: number): ReadonlyMap<string, ScenePlace> {

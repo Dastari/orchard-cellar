@@ -5,6 +5,7 @@ export * from './talk.js';
 export * from './shown.js';
 export * from './scene.js';
 export * from './scene-content.js';
+export * from './scene-screen.js';
 export * from './test-scene.js';
 export * from './flat.js';
 export * from './check.js';

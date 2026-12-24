@@ -20,7 +20,25 @@ export type QuestSceneMove =
   /** A door of light. It stands from the step that opens it to the step that shuts it. */
   | { readonly kind: 'door'; readonly id: string; readonly open: true; readonly tileX: number; readonly tileY: number }
   | { readonly kind: 'door'; readonly id: string; readonly open: false }
-  | { readonly kind: 'sound'; readonly sound: string };
+  | { readonly kind: 'sound'; readonly sound: string }
+  /** The whole picture of this player goes away, and comes back with `on: false` the same way. Behind it a place, an hour or people can change. */
+  | { readonly kind: 'cover'; readonly on: true; readonly way: QuestSceneCoverWay; readonly colour: 'black' | 'white'; /** Who an iris closes round. */ readonly round?: string }
+  | { readonly kind: 'cover'; readonly on: false }
+  /** Something that lies over the picture until its level is 0 again, in parts of a hundred. It is reached when the step ends. */
+  | { readonly kind: 'look'; readonly look: QuestSceneLookKind; readonly level: number }
+  /** One soft light over all. */
+  | { readonly kind: 'flash' }
+  /** Words in the middle of the picture for as long as the step lasts, such as how much time has passed. */
+  | { readonly kind: 'words'; readonly body: string }
+  /** The picture goes to somebody or to a place, and nearer: 100 is as near as it was, 200 twice as near. It comes back to the player with `back`. */
+  | { readonly kind: 'camera'; readonly to: string; readonly near: number }
+  | { readonly kind: 'camera'; readonly tileX: number; readonly tileY: number; readonly near: number }
+  | { readonly kind: 'camera'; readonly back: true }
+  /** The player stands still and nothing can hurt them. */
+  | { readonly kind: 'hold'; readonly on: boolean };
+export type QuestSceneCoverWay = 'fade' | 'iris' | 'wipe';
+export const QUEST_SCENE_LOOKS = ['bars', 'edges', 'cold', 'sepia', 'faded', 'blur', 'shake'] as const;
+export type QuestSceneLookKind = typeof QUEST_SCENE_LOOKS[number];
 export interface QuestSceneAnswer {
   readonly id: string;
   readonly label: string;
@@ -69,7 +87,7 @@ export type QuestSceneWritten = QuestScene | string;
 
 /** Everything in a scene that is read by the player. */
 export const questSceneTexts = ({ cast, steps }: QuestScene): readonly string[] => [...questShownTexts(cast), ...steps.flatMap(({ does, ask }) => [
-  ...does.flatMap((move) => move.kind === 'say' ? [move.body] : []), ...(ask === undefined ? [] : [ask.body, ...ask.answers.map(({ label }) => label)]),
+  ...does.flatMap((move) => move.kind === 'say' || move.kind === 'words' ? [move.body] : []), ...(ask === undefined ? [] : [ask.body, ...ask.answers.map(({ label }) => label)]),
 ])];
 
 /** First values, from the wiki page. */

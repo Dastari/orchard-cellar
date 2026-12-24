@@ -1,11 +1,12 @@
 import { drawAuthoredOverworldObject, drawOverworldItem, terrainIndexAt, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, type TerrainArray } from '@orchard/engine';
 import { PortalArt } from '@orchard/engine/portal-art';
+import { SceneScreenPainter } from '@orchard/engine/scene-screen';
 import { withRedrawnArt } from '@orchard/engine/world-detail';
 import { TILE_SIZE_PIXELS, type Direction, type MapPoint } from '@orchard/sim';
 import type { QuestShownThing } from '@orchard/sim/quest-engine';
 import { selectAtlasFrame, ui, type UiElement, type UiPoint, type UiRect } from '@orchard/ui/studio';
 import { clipPaintSide, drawPaintTiles } from '../map/paint-overlays.js';
-import { drawSceneDoor, drawSceneDusk, drawSceneFaint, drawSceneWay, type SceneWalk } from '../map/scene-overlays.js';
+import { drawSceneDoor, drawSceneDusk, drawSceneEffects, drawSceneFaint, drawSceneWay, sceneCamera, type SceneWalk } from '../map/scene-overlays.js';
 import type { SceneFigure, SceneStill } from '../quests/scene-play.js';
 import type { ScenePlace } from '../quests/scene-way.js';
 import type { StudioFrameApp } from './app.js';
@@ -24,7 +25,7 @@ interface Look { at: MapPoint; zoom: number }
 /** The real place with the scene on it, as large as the page allows. Pressing puts what is chosen there, holding moves the view, and the wheel goes nearer. */
 export class QuestSceneStage {
   readonly #looks = new Map<string, Look>(); #bounds: UiRect | null = null; #key = ''; #hover: MapPoint | null = null; #held: { readonly from: UiPoint; readonly at: MapPoint; went: boolean } | null = null;
-  readonly #portals = new PortalArt(); #dark: HTMLCanvasElement | null = null; #camera: RoomCamera | null = null;
+  readonly #portals = new PortalArt(); readonly #screen = new SceneScreenPainter(); #dark: HTMLCanvasElement | null = null; #camera: RoomCamera | null = null;
   constructor(readonly app: StudioFrameApp, readonly put: (tile: MapPoint) => void) {}
   reset(): void { this.#looks.clear(); }
 
@@ -56,12 +57,12 @@ export class QuestSceneStage {
     if (entry.kind === 'person') drawPersonStanding(context, name => this.app.pictures.asset(name), { person: { actorAsset: '', outfit: entry.outfit } as never, facing: figure.facing as Direction, at: figure, key: entry.id }, camera);
     else withRedrawnArt(context, camera.zoom, () => this.#thing(context, entry.look, figure, x, y, camera)); context.restore();
   }
-  /** `room` is the part of the stage that no window covers. */
-  page(sight: () => SceneSight, room: (bounds: UiRect) => UiRect, writable: boolean): UiElement {
+  /** `room` is the part of the stage that no window covers, `seen` the picture as the player has it: all that lies above the line. */
+  page(sight: () => SceneSight, room: (bounds: UiRect) => UiRect, writable: boolean, seen: (bounds: UiRect) => UiRect = room): UiElement {
     const { app } = this, redraw = () => app.root.invalidate(), spot = (at: ScenePlace, up: number) => { const bounds = this.#bounds, camera = this.#camera; if (!bounds || !camera) return { x: -999, y: -999 }; const terrain = sight().spaceId === 0 ? this.#terrain() : null, x = (at.tileX + .5) * TILE_SIZE_PIXELS, y = (at.tileY + 1) * TILE_SIZE_PIXELS, lift = terrain ? terrainProjectedDepthAtFoot(terrain, x, y - 2) : 0; return { x: bounds.x + (x - camera.x) * camera.zoom, y: bounds.y + (y - lift - up - camera.y) * camera.zoom }; };
     return ui.studio.stage({ id: 'scene.stage', label: 'The place of the scene', coordinateScale: app.root.scale, layout: { position: 'absolute', inset: { left: 0, right: 0, top: 0, bottom: 0 } },
       render: (context, bounds) => {
-        this.#bounds = bounds; if (bounds.width < 1 || !app.art || !app.map) return; const now = sight(), free = room(bounds), look = this.#look(now, free), at = this.#middle(look, bounds, free), camera = this.#camera = app.rooms.around(bounds, at, look.zoom), inside = now.spaceId !== 0, terrain = inside ? null : this.#terrain(), view = { viewport: bounds, camera, terrain };
+        this.#bounds = bounds; if (bounds.width < 1 || !app.art || !app.map) return; const now = sight(), free = room(bounds), look = this.#look(now, free), at = this.#middle(sceneCamera(look, now.still), bounds, free), camera = this.#camera = app.rooms.around(bounds, at, look.zoom), inside = now.spaceId !== 0, terrain = inside ? null : this.#terrain(), view = { viewport: bounds, camera, terrain };
         if (inside) app.rooms.draw(context, bounds, now.spaceId, camera); else { const { document } = app.map.session; app.controller.liveAdapter()?.setMapViewport?.({ spaceId: 0, mapWidthTiles: document.width, mapHeightTiles: document.height, cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom, viewportWidth: bounds.width, viewportHeight: bounds.height }); app.map.drawStill(context, bounds, at, look.zoom); }
         if (now.near) { const { at: spot, tiles } = now.near, ring: MapPoint[] = []; for (let dy = -tiles; dy <= tiles; dy += 1) for (let dx = -tiles; dx <= tiles; dx += 1) if (Math.hypot(dx, dy) <= tiles + .3) ring.push({ tileX: spot.tileX + dx, tileY: spot.tileY + dy }); drawPaintTiles(context, view, ring, 'known', { dash: true }); }
         clipPaintSide(context, bounds, () => {
@@ -70,6 +71,7 @@ export class QuestSceneStage {
           context.translate(-bounds.x, -bounds.y); if (still) drawSceneDusk(context, view, still, this.#dark ??= document.createElement('canvas')); context.translate(bounds.x, bounds.y);
           still?.doors.forEach((door, index) => { drawSceneDoor(context, view, door, index, this.#portals); for (const figure of still.figures) if (figure.tileY > door.tileY - .5 && Math.hypot(figure.tileX - door.tileX, figure.tileY - door.tileY) < 1.5) this.#figure(context, figure, camera, terrain); });
         });
+        if (now.still?.screen) drawSceneEffects(context, view, seen(bounds), now.still, now.still.screen, this.#screen);
         for (const way of now.ways) drawSceneWay(context, view, way);
         if (now.mark) drawPaintTiles(context, view, [{ tileX: Math.round(now.mark.tileX), tileY: Math.round(now.mark.tileY) }], this.blocked(now.spaceId, now.mark) ? 'fault' : 'hand'); if (writable && now.mark && this.#hover && !this.#held) drawPaintTiles(context, view, [this.#hover], 'hand', { dash: true });
       },

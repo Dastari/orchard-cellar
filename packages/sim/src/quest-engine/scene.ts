@@ -1,4 +1,5 @@
 import { QUEST_SCENE_LIMITS, type QuestScene, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep } from '../content/quest-scene.js';
+import { questSceneScreenFault, questSceneScreenLeft } from './scene-screen.js';
 import type { QuestShownFigure, QuestShownPerson, QuestShownThing } from '../content/quest-shown.js';
 
 /** Where a scene is: every step that was taken, the last one runs now. It is all that has to be kept. */
@@ -161,6 +162,7 @@ export function questSceneIssues(scene: QuestScene): readonly string[] {
     for (const move of step.does) {
       if ('who' in move && !cast.has(move.who)) issues.push(`${here}: nobody is called ${move.who}`);
       if (move.kind === 'light' && (move.level < 0 || move.level > FULL_LIGHT)) issues.push(`${here}: light goes from 0 to ${FULL_LIGHT}`);
+      const fault = questSceneScreenFault(move, cast); if (fault !== null) issues.push(`${here}: ${fault}`);
     }
     if (step.ask !== undefined && !cast.has(step.ask.who)) issues.push(`${here}: nobody is called ${step.ask.who}`);
     if (step.ask?.answers.length === 0) issues.push(`${here} asks and has no answer`);
@@ -179,6 +181,7 @@ export function questSceneIssues(scene: QuestScene): readonly string[] {
       const left = standing({ ...scene, steps: [...steps, { ticks: 1, does: [] }] }, [...path, steps.length])!;
       if (left.light !== FULL_LIGHT) issues.push(`the light does not come back after ${here}`);
       if (left.doors.length > 0) issues.push(`a door stays open after ${here}`);
+      for (const fault of questSceneScreenLeft(scene, path)) issues.push(`${fault} after ${here}`);
     }
   };
   walk(QUEST_SCENE_BEGIN, 0);
