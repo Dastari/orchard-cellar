@@ -84,7 +84,7 @@ import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
-import { keepQuestLetters, quest_letters, questWordsOf } from './content/quest-letters.js';
+import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
 import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
@@ -5835,7 +5835,7 @@ function expeditionPreparationFor(ctx:CarriedInventoryReadContext,identity:World
 
 /** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
 const questServices: QuestServices = {
-  registry: contentRegistry, words: (ctx) => questWordsOf(ctx.db), calendarTick: cropCalendarTick,
+  registry: contentRegistry, words: (ctx) => shownQuestWords(questWordsOf(ctx.db), contentRegistry(ctx)), calendarTick: cropCalendarTick,
   statisticValue: (ctx, identity, kind, subject) => ctx.db.player_statistic.id.find(playerStatisticRowId(identity.toHexString(), kind, subject))?.value ?? 0n,
   counts: (ctx, identity) => {
     let items: Map<string, number> | undefined, furnishing: ReturnType<typeof residenceFurnishingFor> | undefined, equipment: ReturnType<typeof expeditionPreparationFor> | undefined;
@@ -11061,6 +11061,8 @@ function commitContentPublication(
       ...plan.deletes.map(id => ctx.db.content_definition.id.find(id)?.kind ?? id.split(':')[0]!),
     ]);
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'studio_scope_required'); }
+  // Going back to an older revision is never stopped by this: a name that is lost still reads as words.
+  if (auditAction === 'publish_content_change_set' && questsWithLostNames(plan.upserts, questWordsOf(ctx.db), plan.registry).length > 0) throw new SenderError('quest_name_reference_lost');
   const contentBefore = contentRegistry(ctx);
   // A definition stays as long as somebody has the thing (BUG-161), for a change and for taking one back.
   requireContentUnused(ctx.db, contentBefore, plan.registry, message => new SenderError(message));
