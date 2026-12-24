@@ -102,7 +102,7 @@
     },
     {
       "clientId": "orchard-studio",
-      "name": "Orchard Studio production browser",
+      "name": "Vespertine Studio",
       "enabled": true,
       "publicClient": true,
       "clientAuthenticatorType": "client-secret",
