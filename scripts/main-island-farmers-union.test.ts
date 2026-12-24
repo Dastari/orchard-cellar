@@ -45,6 +45,8 @@ describe('the Farmers\' Union map step', () => {
     expect(surveyMapDocument(target, surveyBox)).toEqual(surveyMapDocument(base, surveyBox));
     expect(built.moved.length).toBe(3);
     expect(target.generatedSuppressions).toContain('resource-103');
+    // Ore can be in the yard and between the beds of today's island; not any more. In the meadow it still can.
+    expect(target.generatedSuppressions.filter(id => id.startsWith('ore-at-'))).toEqual(['ore-at-370-419', 'ore-at-376-413']);
 
     // Hall stands at the gateway (374,409), weighbridge at (382,413), eight beds in the trial garden.
     expect(target.objects.some(o => o.id === `farmers-union-hall-${FARMERS_UNION_GATEWAY[0]}-${FARMERS_UNION_GATEWAY[1]}`)).toBe(true);

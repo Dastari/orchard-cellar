@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import {
   activeSurvivalLandmarks, bootstrapContentRows, buildContentRegistry,
   generateSurvivalProceduralDecorations, legacySurfaceOreSlot, normalizeMapDocumentV3,
-  objectBounds, parseMapDocumentV3, resolveBoundaryCells, SURVIVAL_WORLD_SEED,
+  objectBounds, oreFreeTiles, parseMapDocumentV3, resolveBoundaryCells, SURVIVAL_WORLD_SEED,
   TOPSIDE_SPACE_ID, wildKindOf,
   type BoundaryCell, type CellPart, type ContentDefinitionRow, type ContentRegistry,
   type MapDocumentV3, type MapDocumentV3CellOverride, type MapObjectInstance,
@@ -480,6 +480,9 @@ export function buildFarmersUnion(
   for (const { id, tileX, tileY } of generateSurvivalProceduralDecorations(map.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED, registry)) {
     if (inUnionClearArea(tileX, tileY)) hidden.add(`decoration-${id}`);
   }
+
+  // No ore stands in the yard, on the road or between the beds, and none comes back there; the world gives it another place.
+  for (const name of oreFreeTiles(inUnionClearArea, map.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED, registry)) hidden.add(name);
 
   const prefabNames = new Map(map.prefabs.map(({ id, title, placements: shown }) => [id, shown[0]?.assetName ?? title]));
   const rocks = new Set(map.objects
