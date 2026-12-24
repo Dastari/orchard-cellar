@@ -56,7 +56,7 @@ export class WoodSheet {
   #hour: LitCopy | null = null;
   readonly width: number; readonly height: number;
   /** `density`: picture pixels in one native pixel. */
-  constructor(readonly image: CanvasImageSource, width: number, height: number, private readonly density: number, private readonly outline?: unknown) {
+  constructor(readonly image: CanvasImageSource, width: number, height: number, private readonly density: number, private readonly outline?: string) {
     this.width = width / density; this.height = height / density;
     if (density > 1) markCanvasDensity(image, density);
   }
