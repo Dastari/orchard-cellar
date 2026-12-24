@@ -265,7 +265,7 @@ import {
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { FarmDeedGate } from './farm-deed-gate.js';
 import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
-import { farmPaintWorker, FarmPictures } from './farm-pictures.js';
+import { FARM_PICTURE_WAIT_MS, FarmArrival, farmPaintHands, FarmPictures, farmPaintWorker } from './farm-pictures.js';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
 import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
@@ -408,8 +408,8 @@ let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
 const picturesWanted = groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage);
-/** The land of a farm is painted here, by a worker that starts with the first farm. */
-const farmPictures = new FarmPictures(farmPaintWorker);
+/** The land of a farm is painted here, by workers that start with the first farm. */
+const farmPictures = new FarmPictures(farmPaintWorker, farmPaintHands(navigator.hardwareConcurrency)), farmArrival = new FarmArrival();
 startGroundPictures(picturesWanted, hash => network.readTerrainPicture(hash), farmPictures);
 function returnToCamp(arrival: CampArrival): void {
   rememberPlaying(false);
@@ -943,6 +943,12 @@ travel.stage.sound = (name, x, y) => {
 function drawTravelVeil(context: CanvasRenderingContext2D, width: number, height: number, amount: number): void {
   context.save(); context.globalAlpha = amount * .92; context.fillStyle = '#17545e'; context.fillRect(0, 0, width, height); context.restore();
 }
+/** The dark one goes through on the way into a house, a cave or a farm. */
+function drawEntryFade(context: CanvasRenderingContext2D, width: number, height: number, amount: number): void {
+  context.save(); context.globalAlpha = amount; context.fillStyle = '#0b1020'; context.fillRect(0, 0, width, height); context.restore();
+}
+/** After so long in the dark a word is due. */
+const FARM_ENTRY_FADE_MS = FARM_PICTURE_WAIT_MS + 1_500;
 function travelView(snapshot: OverworldView, tick: number): TravelView {
   const { registry } = snapshot.content;
   return { registry, spaceId: activeSpaceDefinition.spaceId, own: snapshot.identityHex, tick,
@@ -5508,7 +5514,9 @@ function renderFrame(alpha = 1): void {
       );
       lastFramePresentation = gap.kind;
       const crossing = terrainWait === 'terrain' && (gap.kind === 'resyncing' || gap.kind === 'retained-world') ? travel.crossing(now, snapshot.identityHex) : undefined;
-      if (crossing !== undefined) { worldGate.close(); renderer.compositeWorld(); drawTravelVeil(renderer.beginUi(1), renderer.cssWidth, renderer.cssHeight, crossing); renderer.endUi(); }
+      const entering = terrainWait === 'terrain' && onFarmLand() && now - worldGapStartedAt < FARM_ENTRY_FADE_MS && (gap.kind === 'resyncing' || gap.kind === 'retained-world');
+      if (entering) { worldGate.close(); renderer.compositeWorld(); drawEntryFade(renderer.beginUi(1), renderer.cssWidth, renderer.cssHeight, Math.min(1, (now - worldGapStartedAt) / 200)); renderer.endUi(); }
+      else if (crossing !== undefined) { worldGate.close(); renderer.compositeWorld(); drawTravelVeil(renderer.beginUi(1), renderer.cssWidth, renderer.cssHeight, crossing); renderer.endUi(); }
       else if (gap.kind === 'initial-loading') worldGate.loading(loadingStage);
       else if (gap.kind === 'recovery') worldGate.recovery(gap.state, network.recoveryWait);
       else if (gap.kind === 'resyncing') worldGate.note(gap.reason);
@@ -7222,11 +7230,7 @@ function renderFrame(alpha = 1): void {
   }
   const portalTransitionElapsed = performance.now() - portalTransitionStartedAtMs;
   if (portalTransitionStartedAtMs >= 0 && portalTransitionElapsed < 250) {
-    uiContext.save();
-    uiContext.globalAlpha = Math.max(0, 1 - portalTransitionElapsed / 250);
-    uiContext.fillStyle = '#0b1020';
-    uiContext.fillRect(0, 0, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale);
-    uiContext.restore();
+    drawEntryFade(uiContext, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale, Math.max(0, 1 - portalTransitionElapsed / 250));
   }
   const veil = travel.veil(performance.now());
   if (veil > 0) drawTravelVeil(uiContext, renderer.cssWidth / uiScale, renderer.cssHeight / uiScale, veil);
@@ -7450,6 +7454,19 @@ function connectionRecoveryState(): ConnectionRecoveryState | null {
   return hasRenderedWorldFrame && state !== 'ready' ? 'reconnecting' : null;
 }
 
+/** The first view of a farm is still being painted, so the entry fade stays a moment longer (Farm-D3, wiki: Roadmap/Farms From the Land). */
+function farmPicturesAwaited(position: { readonly spaceId: number; readonly x: number; readonly y: number } | undefined): boolean {
+  const here = picturesWanted && position !== undefined && position.spaceId === activeSpaceDefinition.spaceId && onFarmLand(), farm = here ? farmSpaceNow() : null;
+  const waits = farmArrival.waits(here ? position.spaceId : null, farm === null ? null : () => {
+    const { width, height, integerScale } = worldPassLayout(renderer.cssWidth, renderer.cssHeight, renderer.dpr, worldZoom, renderer.worldScale), tile = integerScale * 16;
+    const x = position!.x / TILE_SIZE_FIXED, y = position!.y / TILE_SIZE_FIXED, row = y - (farm.terrain.elevations[Math.floor(y) * farm.terrain.width + Math.floor(x)] ?? 0);
+    return farmPictures.ready({ minX: Math.floor(x - width / tile / 2), maxX: Math.ceil(x + width / tile / 2), minY: Math.floor(row - height / tile / 2), maxY: Math.ceil(row + height / tile / 2) });
+  }, performance.now());
+  // The fade opens when there is something to see.
+  if (waits) portalTransitionStartedAtMs = performance.now();
+  return waits;
+}
+
 /** Terrain readiness around the local player (static world S4f): always ready in chunk
  * modes off and shadow and in other spaces, so those behave exactly as before. */
 function terrainReadiness(): SpawnReadiness {
@@ -7459,6 +7476,7 @@ function terrainReadiness(): SpawnReadiness {
   return spawnReadiness.update({
     mode: status?.mode, state: status?.state, store: network.chunkTerrainStore, resolved: network.chunkFailedKeys,
     window: worldSource.servedWindow, spaceId: position?.spaceId, awaitingSpaceTerrain: homesteadIslandKey() === 'awaiting',
+    awaitingSpacePictures: farmPicturesAwaited(position),
     collisionBlocked: worldSource.collisionBlocked,
     atlasPacksPending: status?.atlasPacksPending === true,
     tileX: position === undefined ? undefined : Math.floor(position.x / TILE_SIZE_FIXED),

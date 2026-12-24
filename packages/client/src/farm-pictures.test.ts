@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TerrainTransition } from '@orchard/sim/terrain-elevation';
 import type { FarmPaintAnswer, FarmPaintOrder } from './farm-paint.worker.js';
-import { FarmPictures, type FarmPaintWorker } from './farm-pictures.js';
+import { FARM_PICTURE_WAIT_MS, FarmArrival, farmPaintHands, FarmPictures, type FarmPaintWorker } from './farm-pictures.js';
 
 const SIDE = 64;
 type Land = Parameters<FarmPictures['of']>[0];
@@ -11,6 +11,7 @@ class Hand implements FarmPaintWorker {
   onmessage: FarmPaintWorker['onmessage'] = null; onerror: FarmPaintWorker['onerror'] = null;
   readonly orders: FarmPaintOrder[] = [];
   postMessage(order: FarmPaintOrder): void { this.orders.push(order); }
+  readonly terminate = vi.fn();
   jobs() { return this.orders.filter(order => order.kind === 'paint'); }
   /** Answers the last order. */
   paint(picture: 'made' | 'none' = 'made', job = this.jobs().at(-1)!.job): { close: ReturnType<typeof vi.fn> } {
@@ -19,9 +20,9 @@ class Hand implements FarmPaintWorker {
     return image;
   }
 }
-const setup = () => { const hand = new Hand(), start = vi.fn(() => hand), clock = { now: 0 }; return { hand, start, clock, pictures: new FarmPictures(start, () => clock.now) }; };
+const setup = () => { const hand = new Hand(), start = vi.fn(() => hand), clock = { now: 0 }; return { hand, start, clock, pictures: new FarmPictures(start, 1, () => clock.now) }; };
 const name = (map: Land['terrainTransitions'] | undefined | ReadonlyMap<string, { readonly images: readonly { readonly hash: string }[] }>, place: string): string => (map as ReadonlyMap<string, { readonly images: readonly { readonly hash: string }[] }>).get(place)!.images[0]!.hash;
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('pictures of a farm', () => {
   it('starts no worker before a picture is asked for, and paints one after the other', () => {
@@ -83,5 +84,75 @@ describe('pictures of a farm', () => {
     pictures.image(name(groundPictures, '0,0'));
     expect(pictures.image(name(groundPictures, '0,0'))).toBeNull();
     expect(pictures.of(land())).toEqual({});
+  });
+
+  it('asks for a whole view: the ground nearest to the player first, walls last, several at a time', () => {
+    const hands: Hand[] = [], pictures = new FarmPictures(() => { hands.push(new Hand()); return hands.at(-1)!; }, 2), high = new Int16Array(SIDE * SIDE);
+    // The land in the south is so high that its ground is drawn in the view, though it lies beyond it.
+    for (let x = 0; x < SIDE; x += 1) for (let y = 48; y < SIDE; y += 1) high[y * SIDE + x] = 10;
+    pictures.of(land({ elevations: high }));
+    const view = { minX: 16, maxX: 40, minY: 18, maxY: 44 }, order: string[] = [];
+    expect(pictures.ready(view)).toBe(false);
+    expect(hands).toHaveLength(2);
+    for (let left = 40; left > 0 && !pictures.ready(view); left -= 1) for (const hand of hands) {
+      const { layer, squareX, squareY, job } = hand.jobs().at(-1)!;
+      if (order.includes(`${job}`)) continue;
+      order.push(`${job}`, `${layer} ${squareX},${squareY}`); hand.paint('made', job);
+    }
+    const painted = order.filter((_, at) => at % 2 === 1);
+    expect(pictures.ready(view)).toBe(true);
+    expect(painted[0]).toBe('ground 1,1');
+    expect([...painted].sort()).toEqual(['ground 1,1', 'ground 1,2', 'ground 1,3', 'ground 2,1', 'ground 2,2', 'ground 2,3', 'wall 1,1', 'wall 1,2', 'wall 2,1', 'wall 2,2']);
+    expect(painted.findLastIndex(name => name.startsWith('ground'))).toBeLessThan(painted.findIndex(name => name.startsWith('wall')));
+  });
+
+  it('is ready when the painter fails, so nobody waits in the dark', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { hand, pictures } = setup(), view = { minX: 0, maxX: 20, minY: 0, maxY: 20 };
+    pictures.of(land());
+    expect(pictures.ready(view)).toBe(false);
+    hand.onerror!({ message: 'gone' });
+    expect(pictures.ready(view)).toBe(true);
+    expect(hand.terminate).toHaveBeenCalledOnce();
+  });
+
+  it('lets painters go that have nothing to do, and hires again', () => {
+    vi.useFakeTimers();
+    const { hand, start, pictures } = setup(), { groundPictures } = pictures.of(land());
+    pictures.image(name(groundPictures, '0,0'));
+    vi.advanceTimersByTime(60_000);
+    expect(hand.terminate).not.toHaveBeenCalled();
+    hand.paint();
+    vi.advanceTimersByTime(60_000);
+    expect(hand.terminate).toHaveBeenCalledOnce();
+    pictures.image(name(groundPictures, '1,0'));
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(hand.orders.map(({ kind }) => kind)).toEqual(['land', 'paint', 'land', 'paint']);
+  });
+
+  it('leaves one processor to the game', () => {
+    expect([undefined, 1, 2, 3, 4, 16].map(farmPaintHands)).toEqual([1, 1, 1, 2, 3, 3]);
+  });
+});
+
+describe('coming to a farm', () => {
+  it('waits for the first view only, and once', () => {
+    const arrival = new FarmArrival();
+    expect(arrival.waits(null, null, 0)).toBe(false);
+    // The land is still on its way: that wait is not counted.
+    expect(arrival.waits(9, null, 10_000)).toBe(false);
+    expect(arrival.waits(9, () => false, 20_000)).toBe(true);
+    expect(arrival.waits(9, () => true, 21_000)).toBe(false);
+    expect(arrival.waits(9, () => false, 21_100)).toBe(false);
+    expect(arrival.waits(10, () => false, 30_000)).toBe(true);
+    expect(arrival.waits(null, null, 31_000)).toBe(false);
+    expect(arrival.waits(10, () => true, 32_000)).toBe(false);
+  });
+  it('ends after a while, whatever the painter does', () => {
+    const arrival = new FarmArrival();
+    expect(arrival.waits(9, () => false, 0)).toBe(true);
+    expect(arrival.waits(9, () => false, FARM_PICTURE_WAIT_MS - 1)).toBe(true);
+    expect(arrival.waits(9, () => false, FARM_PICTURE_WAIT_MS)).toBe(false);
+    expect(arrival.waits(9, () => false, FARM_PICTURE_WAIT_MS + 1)).toBe(false);
   });
 });

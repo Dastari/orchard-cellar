@@ -27,7 +27,7 @@ const natural = [27, 28, 29].map(x => flight(1, 'up', x, 27));
 
 describe('the painter of farms', () => {
   it('paints ground and walls exactly as Studio paints the island', () => {
-    const land = farm(natural), paint = farmPainter(land), ground = groundSquareReader(land, true), wall = wallSquareReader(land), walls = wallPainter(land);
+    const land = farm(natural), { paint } = farmPainter(land), ground = groundSquareReader(land, true), wall = wallSquareReader(land), walls = wallPainter(land);
     let squares = 0;
     for (const [x, y] of [[0, 1], [1, 1], [2, 1]] as const) {
       const square = ground(x, y), studio = square && paintGround(square), mine = paint('ground', x, y);
@@ -42,16 +42,44 @@ describe('the painter of farms', () => {
 
   it('paints nothing on flat land but its ground, and leaves lands with a look of their own', () => {
     const land = farm([]);
-    expect(farmPainter(land)('wall', 0, 2)).toBeNull();
+    expect(farmPainter(land).paint('wall', 0, 2)).toBeNull();
     land.biomes[40 * SIDE + 40] = B['lava']!;
-    expect(farmPainter(land)('ground', 2, 2)).toBeNull();
+    expect(farmPainter(land).paint('ground', 2, 2)).toBeNull();
   });
 
   it('draws stairs from every side', () => {
-    const land = farm([...natural, flight(1, 'right', 17, 21, 'wood'), flight(1, 'left', 40, 22), flight(1, 'left', 40, 23), flight(1, 'left', 40, 24)]), paint = farmPainter(land);
+    const land = farm([...natural, flight(1, 'right', 17, 21, 'wood'), flight(1, 'left', 40, 22), flight(1, 'left', 40, 23), flight(1, 'left', 40, 24)]), { paint } = farmPainter(land);
     const steps = (x: number, y: number) => paint('wall', x, y)!.pieces.filter(({ layer }) => layer === 'stair').length;
     expect(steps(1, 1)).toBeGreaterThan(0);
     expect(steps(2, 1)).toBeGreaterThan(0);
+  });
+});
+
+describe('names of finished pictures', () => {
+  it('stay for the same land, and change with everything the picture shows', () => {
+    const names = (land: TerrainArray) => { const { name } = farmPainter(land); return { ground: name('ground', 1, 1), wall: name('wall', 1, 1), far: name('ground', 0, 2) }; };
+    const before = names(farm(natural));
+    expect(names(farm(natural))).toEqual(before);
+    const stairs = names(farm([...natural, flight(1, 'right', 17, 21, 'wood')]));
+    expect(stairs.ground).toBe(before.ground);
+    expect(stairs.wall).not.toBe(before.wall);
+    expect(names(farm([...natural, flight(1, 'right', 17, 21, 'stone')])).wall).not.toBe(stairs.wall);
+    const dry = farm(natural);
+    dry.biomes[22 * SIDE + 20] = B['forest']!;
+    const other = names(dry);
+    expect([other.ground === before.ground, other.wall === before.wall, other.far === before.far]).toEqual([false, false, true]);
+  });
+  it('are missing only where there is nothing to paint', () => {
+    const { name, paint } = farmPainter(farm(natural));
+    for (const [layer, x, y] of [['wall', 0, 9], ['ground', -3, 1]] as const) expect([name(layer, x, y), paint(layer, x, y)]).toEqual([null, null]);
+    for (const [layer, x, y] of [['wall', 1, 1], ['ground', 1, 1]] as const) expect([typeof name(layer, x, y), paint(layer, x, y) === null]).toEqual(['string', false]);
+  });
+  it('gives walls the same picture with grounds from elsewhere', () => {
+    const land = farm(natural), alone = farmPainter(land), helped = farmPainter(land), painted = alone.paint('wall', 1, 1);
+    expect(helped.groundsMissing(1, 1)).toHaveLength(9);
+    for (const [x, y] of [[1, 1], [2, 1], [1, 2]] as const) helped.know(x, y, alone.paint('ground', x, y)!);
+    expect(helped.groundsMissing(1, 1)).toHaveLength(6);
+    expect(helped.paint('wall', 1, 1)).toEqual(painted);
   });
 });
 
