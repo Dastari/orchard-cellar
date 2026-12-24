@@ -1,6 +1,6 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
+import { parseGuildDefinition, parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_CONDITIONS_TODAY, QUEST_EFFECTS_TODAY, questBeyondToday, runtimeQuestGraph, type QuestGraph } from '@orchard/sim/quest-engine';
 import { abandonQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, questFacts, questMoment, refreshQuests, turnInQuest, visitQuestPlaces } from './quest-runs.js';
@@ -249,20 +249,40 @@ describe('what is new on the server', () => {
 
   it('knows a fact for every condition, and does every effect, that the content may use', () => {
     const { w } = world(), facts = questFacts(w.ctx, w.services, w.identity) as unknown as Record<string, unknown>, warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const fact: Record<string, string> = { questState: 'questState', questEnding: 'questEnding', hasItem: 'itemCount', bronzeAtLeast: 'bronze', skillRank: 'skillRank', statisticAtLeast: 'statistic', knowsSpell: 'knowsSpell', knowsRecipe: 'knowsRecipe', timeOfDay: 'minuteOfDay', season: 'season', inPlace: 'inPlace' };
+    const fact: Record<string, string> = {
+      questState: 'questState', questEnding: 'questEnding', hasItem: 'itemCount', bronzeAtLeast: 'bronze', skillRank: 'skillRank',
+      statisticAtLeast: 'statistic', knowsSpell: 'knowsSpell', knowsRecipe: 'knowsRecipe', timeOfDay: 'minuteOfDay', season: 'season', inPlace: 'inPlace',
+      guild: 'guildMembership', noGuild: 'inAnyGuild', standing: 'standing',
+    };
     for (const [word, today] of Object.entries(QUEST_CONDITIONS_TODAY)) if (today && !['allOf', 'anyOf', 'not'].includes(word)) expect(facts[fact[word]!], word).toBeDefined();
+    const guild = parseGuildDefinition({
+      id: 'guild:test_all', kind: 'guild', schemaVersion: 1, displayName: 'Test All', attributes: ['con'], skillTrack: 'farming',
+      ranks: [
+        { id: 'r1', name: 'One', requiredLevel: 0, requiredStanding: 0 },
+        { id: 'r2', name: 'Two', requiredLevel: 0, requiredStanding: 0, trialQuest: 'quest:test_all_t2' },
+        { id: 'r3', name: 'Three', requiredLevel: 0, requiredStanding: 0, trialQuest: 'quest:test_all_t3' },
+        { id: 'r4', name: 'Four', requiredLevel: 0, requiredStanding: 0, trialQuest: 'quest:test_all_t4' },
+        { id: 'r5', name: 'Five', requiredLevel: 0, requiredStanding: 0, trialQuest: 'quest:test_all_t5' },
+      ],
+      reentry: { rankOneFree: true, priceKind: 'none', amountsByRank: [0, 0, 0, 0, 0] },
+    });
     const effects: Record<string, unknown> = {
       giveItems: { items: [{ item: 'item:bread', count: 1 }] }, takeItems: { items: [{ item: 'item:bread', count: 1 }] }, removeQuestItems: { items: [{ item: 'item:bread', count: 1 }] },
       placeSurfaceItem: { goal: 'ring', surfaceId: '1', slot: 0, item: 'item:bread' }, reward: { reward: { bronze: 1, experience: [], items: [] } }, say: { body: 'Oh.', tone: 'thought', durationTicks: 20 },
       learnSpell: { spell: 'spell:spark' }, learnRecipe: { recipe: 'recipe:bread' },
+      joinGuild: { guild: guild.id }, changeStanding: { with: guild.id, amount: 10 }, setGuildRank: { guild: guild.id, rank: 'r2' },
+      finishGuild: { guild: guild.id }, leaveGuild: { guild: guild.id },
     };
     const today = Object.entries(QUEST_EFFECTS_TODAY).filter(([, can]) => can).map(([kind]) => kind);
     expect(Object.keys(effects).sort()).toEqual([...today].sort());
-    const quest = { ...LAMP, id: 'quest:test_all', onStart: today.map((kind) => ({ kind, ...effects[kind] as object })) } as unknown as QuestContentDefinition;
-    const all = new QuestWorld({ ...registry, quests: new Map([[quest.id, quest]]) } as typeof registry);
+    const order = ['giveItems', 'takeItems', 'removeQuestItems', 'placeSurfaceItem', 'reward', 'say', 'learnSpell', 'learnRecipe', 'joinGuild', 'changeStanding', 'setGuildRank', 'leaveGuild'];
+    const quest = { ...LAMP, id: 'quest:test_all', onStart: order.map((kind) => ({ kind, ...effects[kind] as object })) } as unknown as QuestContentDefinition;
+    const all = new QuestWorld({ ...registry, guilds: new Map([[guild.id, guild]]), quests: new Map([[quest.id, quest]]) } as typeof registry);
+    all.db['player_quest']!.insert({ id: JSON.stringify(['me', 'test_all_t2']), identity: all.me, questId: 'test_all_t2', state: 'turned_in', acceptedTick: 1n, pinned: false });
     new QuestsNow(all).accept('test_all');
     expect(warned).not.toHaveBeenCalled();
     expect([all.bronze, all.learned, all.db['quest_world_item']!.rows.size, all.db['player_thought']!.rows.size]).toEqual([1n, ['spell:spark', 'recipe:bread'], 1, 1]);
+    expect(all.db['player_guild']!.id.find(JSON.stringify(['me', guild.id]))).toMatchObject({ state: 'left', rank: 2, standing: 10 });
     warned.mockRestore();
   });
 });

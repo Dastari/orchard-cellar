@@ -11,12 +11,12 @@ describe('Living World stage 0 supper replay', () => {
     expect(runSupper(supperFixture(false))).toEqual(run);
     expect(fixture.contentHash).toBe(bootstrapContentRegistry().contentHash);
     expect(fixture.towns[0]?.rooms).toEqual({ east: '4294966931', west: '4294966930' });
-    expect(run.trace.map(event => event.tick)).toEqual([6400, 7200, 9000]);
+    expect(run.trace.map(event => event.tick)).toEqual([18800, 19600, 27600]);
     expect(run.trace[0]?.checkpoint.towns[0]).toMatchObject({
-      pantryCooked: 3, pierRaw: 0, startedTick: 6400, slots: [{ itemKind: 'raw_fish', quantity: 3 }, null, null],
+      pantryCooked: 3, pierRaw: 0, startedTick: 18800, slots: [{ itemKind: 'raw_fish', quantity: 3 }, null, null],
     });
     expect(run.trace[1]?.checkpoint.towns[0]).toMatchObject({
-      startedTick: 7200, slots: [{ itemKind: 'raw_fish', quantity: 2 }, { itemKind: 'cooked_fish', quantity: 1 }, null],
+      startedTick: 19600, slots: [{ itemKind: 'raw_fish', quantity: 2 }, { itemKind: 'cooked_fish', quantity: 1 }, null],
     });
     expect(run.trace[2]?.checkpoint.towns[0]).toMatchObject({
       served: 6, pantryCooked: 0, budgetBronze: 470, porterBronze: 30, slots: [null, null, null], startedTick: null,

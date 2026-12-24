@@ -5,7 +5,7 @@ import { studioActionBar, studioIconAction, studioLibraryDrawer } from '../../sh
 import { studioSelectionEditor } from '../../shell/selection-editor.js';
 import { studioDefinitionPreview, studioDefinitionPreviewLifecycle } from '../../shell/definition-preview.js';
 import { hasPendingFields, studioDefinitionFields } from '../../shell/definition-fields.js';
-import type { SupportedContentDefinition } from '@orchard/sim';
+import { parseSpellTrailSecret, type SupportedContentDefinition } from '@orchard/sim';
 import { CanvasTextEditor, ui as kit, type UiElement, type UiTone, type UiTableState } from '@orchard/ui/studio';
 import type { StudioCanvasToolContext, StudioCanvasToolSurface } from '../../shell/canvas-tool.js';
 import { studioLiveContentSnapshot, studioLiveContentStatusSurface } from '../../shell/live-content-readiness.js';
@@ -33,6 +33,7 @@ interface WorldCanvasState {
   readonly query: CanvasTextEditor;
   readonly note: CanvasTextEditor;
   definition: CanvasTextEditor;
+  readonly secretDraft: CanvasTextEditor;
   readonly pack: CanvasTextEditor;
   readonly targetPlayer: CanvasTextEditor;
   readonly spaceId: CanvasTextEditor;
@@ -44,6 +45,8 @@ interface WorldCanvasState {
   selectedId: string | null;
   syncedId: string | null;
   syncedJson: string;
+  syncedSecretId: string | null;
+  syncedSecretJson: string;
   browserTable?: UiTableState;
   tab: string;
   mutationSequence: number;
@@ -90,6 +93,7 @@ function createState(context: StudioCanvasToolContext): WorldCanvasState {
     query: new CanvasTextEditor({ maxLength: 120 }),
     note: new CanvasTextEditor({ maxLength: 500 }),
     definition: new CanvasTextEditor({ maxLength: 64_000, multiline: true }),
+    secretDraft: new CanvasTextEditor({ maxLength: 64_000, multiline: true }),
     pack: new CanvasTextEditor({ maxLength: 8_000_000, multiline: true }),
     targetPlayer: new CanvasTextEditor({ maxLength: 128 }),
     spaceId,
@@ -101,6 +105,8 @@ function createState(context: StudioCanvasToolContext): WorldCanvasState {
     selectedId: model.browser(kind)[0]?.id ?? null,
     syncedId: null,
     syncedJson: '',
+    syncedSecretId: null,
+    syncedSecretJson: '',
     tab: 'fields',
     mutationSequence: 0,
     batchSummary: '',
@@ -253,9 +259,59 @@ export function buildWorldAuthoringCanvasTool(context: StudioCanvasToolContext):
     ...snapshot.validation.errors.map((issue, index) => ({ id: `world:error:${index}`, severity: 'error' as const, message: issue.message })),
     ...snapshot.validation.warnings.map((issue, index) => ({ id: `world:warning:${index}`, severity: 'warning' as const, message: issue.message })),
   ]);
+  const hasWorldRules = view?.scopes?.includes('world_rules') === true;
+  const secretRow = selected?.kind === 'spell_trail'
+    ? view?.spellTrailSecrets?.find((row) => row.trailId === selected.id) ?? null
+    : null;
+  const defaultSecretJson = selected?.kind === 'spell_trail'
+    ? JSON.stringify(secretRow === null
+      ? { trailId: selected.id, minSelfFound: 0, pageHints: [], spots: [] }
+      : {
+        trailId: secretRow.trailId,
+        minSelfFound: secretRow.minSelfFound,
+        pageHints: JSON.parse(secretRow.pageHintsJson),
+        spots: JSON.parse(secretRow.spotsJson),
+      }, null, 2)
+    : '';
+  if (selected?.kind === 'spell_trail' && (state.syncedSecretId !== selected.id || state.secretDraft.snapshot().value === state.syncedSecretJson)) {
+    state.syncedSecretId = selected.id;
+    state.syncedSecretJson = defaultSecretJson;
+    state.secretDraft.setValue(defaultSecretJson);
+  }
+  const secretControls: UiElement[] = selected?.kind !== 'spell_trail'
+    ? [text('secret-help', 'Select a spell_trail row to edit private places and hints.')]
+    : !hasWorldRules
+      ? [text('secret-scope', 'Requires world_rules Studio scope to view or edit private places and hints.')]
+      : [
+        text('secret-note', 'Stored in private world tables only — never exported to public packs or client caches.'),
+        kit.textArea({ id: id('secret-json'), label: 'Private places, drops, hints & minSelfFound', editor: state.secretDraft, readOnly: access === 'read_only', rows: 16, lineCount: true, resizable: true }),
+        button('save-secret', 'Save private places', () => {
+          if (live?.upsertSpellTrailSecret === undefined) return;
+          try {
+            const parsed = parseSpellTrailSecret(JSON.parse(state.secretDraft.snapshot().value));
+            if (parsed.trailId !== selected.id) throw new Error(`trailId must match ${selected.id}`);
+            const normalized = JSON.stringify(parsed, null, 2);
+            void live.upsertSpellTrailSecret({ trailId: selected.id, secretJson: normalized })
+              .then(() => {
+                state.syncedSecretJson = normalized;
+                context.controller.notifications.push('success', 'Private trail places saved', selected.id);
+              })
+              .catch((error: unknown) => report(context, 'Save private places failed', error))
+              .finally(context.invalidate);
+          } catch (error) { report(context, 'Invalid private trail secret', error); }
+        }, access === 'read_only' || live?.upsertSpellTrailSecret === undefined, 'success'),
+        ...(secretRow === null ? [] : [button('delete-secret', 'Clear private places', () => {
+          if (live?.deleteSpellTrailSecret === undefined) return;
+          void live.deleteSpellTrailSecret({ trailId: selected.id })
+            .then(() => context.controller.notifications.push('success', 'Private trail places cleared', selected.id))
+            .catch((error: unknown) => report(context, 'Clear private places failed', error))
+            .finally(context.invalidate);
+        }, access === 'read_only' || live?.deleteSpellTrailSecret === undefined, 'danger')]),
+      ];
   const inspector=studioSelectionEditor({id:id('tabs'),label:'World content editor',value:state.tab,onChange:tab=>{state.tab=tab;context.invalidate();},tabs:[
     {id:'fields',label:'Details',content:studioDefinitionFields(context,{id:id('field'),onChange:review.onFieldsChanged,draft:state.definition,definitions:snapshot.definitions,readOnly:access==='read_only',apply:applyDefinition})},
     {id:'editor',label:'JSON',content:editor},
+    ...(selected?.kind === 'spell_trail' ? [{id:'secrets',label:'Places & Hints',content:kit.scrollArea({width:'grow',height:'grow',gap:6},secretControls)}] : []),
     ...(packMode?[{id:'pack',label:'Pack',content:kit.text('Import or export the content pack in the workspace.',{wrap:true})}]:[]),
     {id:'preview',label:'Changes',content:kit.text('Review draft changes in the workspace.',{wrap:true})},
     {id:'playtest',label:'Playtest',content:kit.scrollArea({width:'grow',height:'grow',gap:4},playtestControls)},

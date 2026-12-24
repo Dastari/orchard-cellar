@@ -215,10 +215,12 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const solid = shroudSolid(shroud, whole, renderedLocal == null ? 0
       : Math.hypot(xFixed - renderedLocal.x, yFixed - renderedLocal.y) / TILE_SIZE_FIXED);
     if (shroud === 0 || whole) nameplates.push({
+      id: `player:${id}`,
       x,
       y: y - playerProjection,
       name: profileName(snapshot.profiles, id),
       ...(offline ? { offline: true } : {}),
+      ...(local ? { own: true } : {}),
     });
     if(seated&&art.itemIcons[seated.placement.shape.id]&&actionVisualForDirection(art,'sitting','down')){
       const contact=seated.anchor;

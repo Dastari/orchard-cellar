@@ -8,6 +8,7 @@ import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import { enqueueGameplayProjectiles } from './gameplay-painter-projectiles.js';
+import { LocalProjectileTracker } from './local-projectile-flight.js';
 import { enqueueGameplayResources } from './gameplay-painter-resources.js';
 
 vi.mock('@orchard/engine/overworld-art', async (original) => ({
@@ -357,7 +358,7 @@ describe('gameplay painter culling, edge equivalence and work counts', () => {
         npcs: [],
       },
       projectileDisplay: new Map(), projectileFlightTicks: new Map(), projectileHitProgress: new Map(),
-      renderTickClock: { renderTick: 5 }, pendingBowProjectile: null, projectileCollision: {},
+      renderTickClock: { renderTick: 5 }, localProjectiles: new LocalProjectileTracker(), projectileCollision: {},
     } as unknown as Parameters<typeof enqueueGameplayProjectiles>[0]);
     expect(projectileQueue).toHaveLength(0);
     expect(ownerHexSpy).not.toHaveBeenCalled();

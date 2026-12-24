@@ -23,7 +23,7 @@ const { tables } = JSON.parse(readFileSync(resolve(rowsAt), 'utf8')) as { tables
 const { registry, report } = buildContentRegistry([...state.contentRows ?? bootstrapContentRows()]); if (!report.valid) throw new Error('the live content is not valid');
 const drawn = new Set([...registry.objects.values()].map(object => object.components.sprite?.asset)), absent = [...new Set(facts.things.map(({ art }) => art))].filter(name => name.startsWith('prop_isle_') && !drawn.has(name));
 if (absent.length > 0) throw new Error(`publish the content of this release first: ${absent.length} pieces of ${facts.label} are unknown to the live world, such as ${absent.slice(0, 3).join(', ')}`);
-const art = JSON.parse(readFileSync(new URL('../../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: { assetId: number; name: string }[] };
+const art = JSON.parse(readFileSync(new URL('../../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: { assetId: number; name: string; animations?: Record<string, unknown> }[] };
 const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks);
 const stones = (lodestoneNetwork(registry)?.stones ?? []).filter(({ tileX, tileY }) => inMainIsland(tileX, tileY)); if (stones.length === 0) throw new Error('the world has no travel stone on the main island');
 const start = lodestoneArrival(stones[0]!), { document, cells, moved, hidden, things, landmarks: changedLandmarks } = buildPlace(base, facts, tables, art.assets, art.revision), target = parseMapDocumentV3(JSON.stringify(document), landmarks);

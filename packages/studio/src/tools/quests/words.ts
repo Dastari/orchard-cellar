@@ -1,10 +1,11 @@
+import { named, sceneEnds } from './scene-way.js';
 import type { ContentRegistry } from '@orchard/sim';
 import type { QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestLineContent, QuestRewardContent } from '@orchard/sim/quest-engine';
 import type { UiStudioBoardCard } from '@orchard/ui/studio';
 
 export type QuestIcon = UiStudioBoardCard['rows'][number]['icon'];
 export interface Said { readonly icon: QuestIcon; readonly text: string }
-type Names = Pick<ContentRegistry, 'items' | 'npcs' | 'quests' | 'crops' | 'creatures' | 'resources' | 'statistics' | 'spells' | 'recipes' | 'places' | 'enemies'>;
+type Names = Pick<ContentRegistry, 'items' | 'npcs' | 'quests' | 'crops' | 'creatures' | 'resources' | 'statistics' | 'spells' | 'recipes' | 'places' | 'enemies' | 'guilds'>;
 
 /** Work that is counted, as an author picks it: only what the world really counts today. `of` says what it is done with. */
 export interface CountedWork { readonly id: string; readonly verb: string; readonly of: 'item' | 'crop' | 'creature' | 'resource' | 'enemy' | 'spell' | null; readonly what?: string }
@@ -37,6 +38,8 @@ export class QuestWords {
   person(id: string): string { return this.registry.npcs.get(id)?.displayName ?? plain(id); }
   quest(id: string): string { return this.registry.quests.get(id)?.title ?? plain(id); }
   place(id: string): string { return this.registry.places.get(id)?.name ?? plain(id); }
+  guild(id: string): string { return this.registry.guilds?.get(id)?.displayName ?? plain(id); }
+  guildRank(guildId: string, rankId: string): string { return this.registry.guilds?.get(guildId)?.ranks.find(({ id }) => id === rankId)?.name ?? plain(rankId); }
   things(items: readonly QuestItemAmountContent[]): string { return listed(items.map(({ item, count }) => `${count} ${this.item(item)}`)); }
   /** What counted work is done with. */
   subject(statistic: string, subject: string): string {
@@ -73,8 +76,9 @@ export class QuestWords {
     if ('memory' in asks) return `remembers ${plain(asks.memory.key)}${asks.memory.equals === undefined ? '' : ` as ${String(asks.memory.equals)}`}`;
     if ('questState' in asks) return `${this.quest(asks.questState.quest)} is ${{ available: 'not begun', active: 'open', complete: 'ready to hand in', turned_in: 'done' }[asks.questState.state]}`;
     if ('questEnding' in asks) return `${this.quest(asks.questEnding.quest)} ended as ${plain(asks.questEnding.ending)}`;
-    if ('guild' in asks) return `${plain(asks.guild.id)}: ${asks.guild.membership ?? plain(asks.guild.rankAtLeast ?? 'member')}`;
-    if ('standing' in asks) return `standing with ${plain(asks.standing.with)} ${asks.standing.atLeast === undefined ? `up to ${asks.standing.atMost ?? 0}` : `at least ${asks.standing.atLeast}`}`;
+    if ('guild' in asks) return `${this.guild(asks.guild.id)}: ${asks.guild.rankAtLeast !== undefined ? `at least ${this.guildRank(asks.guild.id, asks.guild.rankAtLeast)}` : asks.guild.membership ?? 'member'}`;
+    if ('noGuild' in asks) return 'not in a guild';
+    if ('standing' in asks) return `standing with ${asks.standing.with.startsWith('guild:') ? this.guild(asks.standing.with) : plain(asks.standing.with)} ${asks.standing.atLeast === undefined ? `up to ${asks.standing.atMost ?? 0}` : `at least ${asks.standing.atLeast}`}`;
     if ('knowsSpell' in asks) return `knows ${plain(asks.knowsSpell)}`;
     if ('knowsRecipe' in asks) return `knows how to make ${plain(asks.knowsRecipe)}`;
     if ('wears' in asks) return `wears ${this.item(asks.wears)}`;
@@ -97,11 +101,11 @@ export class QuestWords {
       case 'placeSurfaceItem': return { icon: 'box', text: `Lays ${this.item(does.item)} on a table, only for this player` };
       case 'reward': return { icon: 'collect', text: this.reward(does.reward).map(({ text }) => text).join(', ') || 'Pays nothing' };
       case 'remember': return { icon: 'check', text: `Remembers ${plain(does.key)}` };
-      case 'changeStanding': return { icon: 'plus', text: `${plain(does.with)} ${does.amount < 0 ? '' : '+'}${does.amount}` };
-      case 'joinGuild': return { icon: 'plus', text: `Joins ${plain(does.guild)}` };
-      case 'leaveGuild': return { icon: 'cross', text: `Leaves ${plain(does.guild)}` };
-      case 'finishGuild': return { icon: 'check', text: `Has finished ${plain(does.guild)}` };
-      case 'setGuildRank': return { icon: 'up', text: `${plain(does.guild)}: ${plain(does.rank)}` };
+      case 'changeStanding': return { icon: 'plus', text: `${does.with.startsWith('guild:') ? this.guild(does.with) : plain(does.with)} ${does.amount < 0 ? '' : '+'}${does.amount}${does.duty === true ? ' (duty)' : ''}` };
+      case 'joinGuild': return { icon: 'plus', text: `Joins ${this.guild(does.guild)}` };
+      case 'leaveGuild': return { icon: 'cross', text: `Leaves ${this.guild(does.guild)}` };
+      case 'finishGuild': return { icon: 'check', text: `Has finished ${this.guild(does.guild)}` };
+      case 'setGuildRank': return { icon: 'up', text: `${this.guild(does.guild)}: ${this.guildRank(does.guild, does.rank)}` };
       case 'learnSpell': return { icon: 'plus', text: `Learns ${plain(does.spell)}` };
       case 'learnRecipe': return { icon: 'plus', text: `Learns to make ${plain(does.recipe)}` };
       case 'say': return { icon: 'info', text: `Thinks: "${does.body}"` };
@@ -116,9 +120,14 @@ export class QuestWords {
   /** What makes a player go this way, or nothing when it is simply the way on. */
   way(line: QuestLineContent, quest?: QuestContentDefinition): string | undefined {
     const { trigger } = line, asks = line.conditions?.map(part => this.condition(part)).join(', and ');
-    const said = trigger.kind === 'handIn' ? 'Handed in' : trigger.kind === 'choice' ? spoken(line, quest) ?? plain(trigger.choice) : trigger.kind === 'timeout' ? 'Too late' : trigger.kind === 'event' ? plain(trigger.counter.statisticKind) : undefined;
+    const said = trigger.kind === 'handIn' ? 'Handed in' : trigger.kind === 'choice' ? spoken(line, quest) ?? plain(trigger.choice) : trigger.kind === 'timeout' ? 'Too late' : trigger.kind === 'scene' ? sceneEnd(trigger.ends, quest, line) : trigger.kind === 'event' ? plain(trigger.counter.statisticKind) : undefined;
     return asks ? said === undefined ? `${asks[0]!.toUpperCase()}${asks.slice(1)}` : `${said}, if ${asks}` : said;
   }
+}
+/** What was answered in the scene to come to this end, or only that it is over. */
+function sceneEnd(ends: string | undefined, quest: QuestContentDefinition | undefined, line: QuestLineContent): string {
+  const scene = quest?.stages.find(({ lines }) => lines.some(({ id }) => id === line.id))?.scene, said = ends === undefined || scene === undefined || typeof scene === 'string' ? [] : sceneEnds(named(scene)).filter(entry => entry.ends === ends).map(({ after }) => after);
+  return said.length === 0 || said.includes('') ? 'After the scene' : said.join(' or ');
 }
 export const stageTitle = (quest: QuestContentDefinition, id: string): string => {
   const stage = quest.stages.find(entry => entry.id === id), ending = quest.endings.find(entry => entry.id === id);

@@ -89,7 +89,7 @@ function buildEnqueueOwnShown(input: Inputs): void {
       if (!worldPointVisible(x, y, visible)) continue;
       const marker = questMarkerForNpc(snapshot, row.standsFor ?? row.npcId), figure = ownFigure(row);
       if (marker !== null) questMarkerAnchors.push({ x, y: projectedWorldY(x, y), kind: marker });
-      nameplates.push({ x, y: projectedWorldY(x, y), name: row.name });
+      nameplates.push({ id: `own:${row.npcId}`, x, y: projectedWorldY(x, y), name: row.name });
       enqueueWorldDepth(x, y, {
         footY: y, tie,
         draw: () => drawSouthFacingReceiver(x, y, () => { drawWorldResident(context, figure, x, y, row.facing as Direction, row.moving === true, horseAnimationFrame + Number(row.npcId % 19n), cameraX, cameraY, scale); }),

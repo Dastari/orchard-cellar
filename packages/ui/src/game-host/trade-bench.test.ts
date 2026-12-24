@@ -1,7 +1,8 @@
 import { writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, type ItemStack } from '@orchard/sim';
+import { bootstrapContentRegistry, EMPTY_GRIMOIRE_RECORD, pageFoundKey, type ItemStack } from '@orchard/sim';
+import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_TRAIL_SLUG } from '@orchard/sim/grimoire-fixture';
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
 import { newHotPiece, type HotPiece } from '@orchard/sim/smithing';
 import type { UiKitArt } from '../kit/components/art.js';
@@ -226,5 +227,55 @@ describe('hot work at the anvil', () => {
     change({ hot: hot({}, 1) }); expect(node('pump')!.disabled).toBe(false);
     const coal = facts([...GOODS, { itemKind: 'coal', quantity: 1 }]);
     change({ hot: hot({}, 0), carried: coal.carried }); expect(node('pump')!.disabled).toBe(false);
+  });
+});
+
+describe('Bookbinder\'s Bench mending and binding window', () => {
+  it('hides Binding when switched off and shows trails, mend/bind actions, and stop-lose-nothing when enabled', () => {
+    // Switched off (default bootstrap): no Binding button at the Bookbinder's Bench.
+    const offWindow = bench(DESKTOP, facts([], { station: 'bookbinding', title: "Bookbinder's Bench" }));
+    expect(offWindow.node('trade-bench.binding')?.rect.width ?? 0).toBe(0);
+
+    // Switched on with a test trail: shows Binding toggle and switches to the binding view on active job.
+    const enabledReg = registryWithTestGrimoire(registry, { enabled: true });
+    const mendPage = vi.fn(), bindChapter = vi.fn(), collectBinding = vi.fn(), cancelBinding = vi.fn();
+    const window = new TradeBenchWindow(art, {
+      make: vi.fn(), close: vi.fn(), key: () => true, mendPage, bindChapter, collectBinding, cancelBinding,
+    });
+    open.push(window);
+    const record = {
+      ...EMPTY_GRIMOIRE_RECORD,
+      foundPages: [pageFoundKey(TEST_GRIMOIRE_TRAIL_SLUG, 1), pageFoundKey(TEST_GRIMOIRE_TRAIL_SLUG, 2)],
+      selfFoundPages: [pageFoundKey(TEST_GRIMOIRE_TRAIL_SLUG, 1), pageFoundKey(TEST_GRIMOIRE_TRAIL_SLUG, 2)],
+    };
+    const benchFacts = facts(
+      [{ itemKind: 'test_prism_page_1', quantity: 1 }, { itemKind: 'test_prism_page_2', quantity: 1 }, { itemKind: 'test_prism_page_3', quantity: 1 },
+        { itemKind: 'paper', quantity: 1 }, { itemKind: 'string', quantity: 2 }, { itemKind: 'glue', quantity: 1 }, { itemKind: 'leather', quantity: 1 }],
+      {
+        registry: enabledReg,
+        station: 'bookbinding',
+        title: "Bookbinder's Bench",
+        bookbinding: {
+          placeableId: 42n,
+          record,
+          job: {
+            kind: 'bind',
+            trailSlug: TEST_GRIMOIRE_TRAIL_SLUG,
+            pageNumber: 0,
+            outputItemKind: TEST_GRIMOIRE_CHAPTER_KIND,
+            startTick: 100n,
+            endsTick: 200n,
+          },
+        },
+      },
+    );
+    window.update(benchFacts, { ...DESKTOP, tick: 150n });
+    const find = (id: string) => window.root.entries().find((entry) => entry.element.id === id)?.element;
+    expect(find('bookbinding.collect')?.disabled).toBe(true);
+    expect(find('bookbinding.cancel')?.disabled).toBe(false);
+
+    // At endsTick, Collect enables.
+    window.update(benchFacts, { ...DESKTOP, tick: 200n });
+    expect(find('bookbinding.collect')?.disabled).toBe(false);
   });
 });

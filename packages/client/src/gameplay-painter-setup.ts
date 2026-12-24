@@ -29,7 +29,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' | 'farView' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
-> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number };
+> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number; clearStandTiles?: ReadonlySet<string> };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildPrepareGameplayPainter(input: Inputs) {
@@ -122,6 +122,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     lightTerrain,
     crop ? visibleWorldBounds(left, top, width, height, scale, 0) : undefined,
     visibleCircle,
+    input.clearStandTiles,
   );
   enqueueWoodPictures(worldDepthItems, terrain, { context, cameraX, cameraY, scale, visible: visibleWorldBounds(left, top, width, height, scale, 0), circle: visibleCircle,
     light: { ground: (level, draw) => lightTerrain(0, 0, level, 'flat', draw), at: (x, y, level) => { let colour: RgbColor | undefined; lightTerrain(x, y, level, 'south', () => { colour = receiverColor(context); }); return colour; } } });
@@ -153,7 +154,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       enqueue: (worldX, worldFootY, item) => enqueueWorldDepth(worldX, worldFootY, item),
     });
   }
-  const nameplates: Array<{ x: number; y: number; name: string; offline?: boolean }> = [];
+  const nameplates: Array<{ id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean }> = [];
   const questMarkerAnchors: Array<{ x: number; y: number; kind: 'offer' | 'complete' }> = [];
   const renderedPlayerAnchors = new Map<string, import('./gameplay-residents.js').PlayerAnchor>();
   const targetableEntities: TargetableWorldEntity[] = [];

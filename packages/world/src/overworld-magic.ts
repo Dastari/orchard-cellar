@@ -1,6 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
+  AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, REAL_QUARTER_TICKS, FIXED_UNITS_PER_PIXEL as U, isProtectedPlace, primerLevel, spellBook, TILE_SIZE_FIXED as T, trainedSpellNumbers,
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
@@ -29,7 +29,7 @@ export const magic_practice = table(
 );
 
 function firstToday(ctx: Context, id: string, tick: bigint, mark = true): boolean {
-  const day = tick / BigInt(AUTHORITY_TICKS_PER_DAY);
+  const day = tick / BigInt(REAL_QUARTER_TICKS);
   const previous = ctx.db.magic_practice.id.find(id);
   if (previous && previous.day >= day) return false;
   if (!mark) return true;
@@ -166,7 +166,7 @@ function momentOf(ctx: Context, s: MagicServices, player: Player, cast: SpellCas
     onceASeason(name, mark) {
       // The row keeps the number of the season in place of the day.
       const season = (tick + s.cropCalendarOffset(ctx)) / BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
-      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, season * BigInt(AUTHORITY_TICKS_PER_DAY), mark);
+      return firstToday(ctx, `season:${name}:${cast.owner.toHexString()}`, season * BigInt(REAL_QUARTER_TICKS), mark);
     },
     practise(targets = ['']) {
       if (untrained || s.rogueRunForIdentity(ctx, cast.owner)) return;
@@ -248,7 +248,11 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
     if (!spell || !row) throw new SenderError('invalid_spell');
     if (!scroll) ensureLearnedSpells(ctx.db, owner, spells, s.playerSkillRanks(ctx, owner));
     const known = spellRow(ctx.db, owner, spell);
-    if (!scroll && !known?.learned) throw new SenderError('You have not learned this spell');
+    if (!scroll && !known?.learned) {
+      const grimoire = s.grimoireCastCheck?.(ctx, owner, spell) ?? 'none';
+      if (grimoire === 'none') throw new SenderError('You have not learned this spell');
+      if (grimoire !== 'ok') throw new SenderError(grimoire);
+    }
     const source = scroll ? slot : carriedFocus(ctx, s, p);
     if (!source) throw new SenderError(NO_FOCUS);
     if (tick < (known?.readyTick ?? 0n)) throw new SenderError('Spell cooling down');
@@ -280,7 +284,9 @@ function stepCharge(moment: SpellMoment): void {
   const scroll = spellBook(s.contentRegistry(ctx)).scrolls.has(cast.focus), selected = scroll ? held(ctx, s, player) : null;
   const slot = scroll ? (selected?.quantity && selected.itemKind === cast.focus ? selected : null) : carriedFocus(ctx, s, player, cast.focus);
   const stats = ctx.db.player_stats.identity.find(cast.owner), book = ctx.db.spell_book.identity.find(cast.owner);
-  if (!book || !slot || !stats || stats.healthCenti < book.chargeHealth || player.x !== cast.x || player.y !== cast.y
+  const stillAllowed = scroll || spellRow(ctx.db, cast.owner, cast.spell)?.learned === true
+    || s.grimoireCastCheck?.(ctx, cast.owner, cast.spell) === 'ok';
+  if (!book || !slot || !stats || !stillAllowed || stats.healthCenti < book.chargeHealth || player.x !== cast.x || player.y !== cast.y
     || player.actionStartedTick > cast.start || !available(ctx, s, player, tick)) {
     casts.id.delete(cast.id);
     return;

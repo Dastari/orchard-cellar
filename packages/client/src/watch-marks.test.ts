@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALARM_MARK_MS, WatchMarks } from './watch-marks.js';
+import { ALARM_MARK_MS, markedWatchers, WatchMarks } from './watch-marks.js';
 
 const enemy = (wanderDirection: string, health = 10) => [{ id: 1n, health, wanderDirection }];
 
@@ -21,5 +21,12 @@ describe('the marks over a head', () => {
     expect(marks.observe(enemy('defeated', 0), 20).size).toBe(0);
     marks.observe(enemy('suspicious'), 30); marks.observe([], 40);
     expect(marks.observe(enemy('approach'), 50).size).toBe(0);
+  });
+  it('puts no sign over an animal, because a question mark over a frog reads as a quest', () => {
+    const frog = { id: 5n, health: 5, wanderDirection: 'alert' }, bandit = { id: 6n, health: 9, wanderDirection: 'suspicious' };
+    const watchers = markedWatchers([frog, bandit], new Map([[6n, {}]]));
+    expect(watchers).toEqual([bandit]);
+    expect([...new WatchMarks().observe(watchers, 0)]).toEqual([[6n, 'ask']]);
+    expect(markedWatchers([frog, bandit], undefined)).toEqual([]);
   });
 });

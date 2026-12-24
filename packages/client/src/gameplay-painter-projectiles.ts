@@ -1,17 +1,16 @@
 import { profilePainterProducer } from './painter-producer-profile.js';
-import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
-import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, bowProjectileArcPresentation, firstProjectileBlock } from '@orchard/sim/ranged';
+import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, bowProjectileArcPresentation } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { drawOverworldArrow, drawOverworldStone } from '@orchard/engine/overworld-art';
 import { runtimeItemHasTag } from '@orchard/sim/content/runtime';
 import { worldPointVisible } from '@orchard/engine/camera';
-import { sampleLocalProjectilePrediction } from './overworld-prediction.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
   'visible' | 'enqueueWorldDepth' | 'context' | 'art' | 'cameraX' |
   'cameraY' | 'scale' | 'debugEntitiesHidden' | 'snapshot' | 'projectileDisplay' |
-  'projectileFlightTicks' | 'projectileHitProgress' | 'renderTickClock' | 'pendingBowProjectile' | 'projectileCollision'
+  'projectileFlightTicks' | 'projectileHitProgress' | 'renderTickClock' |
+  'localProjectiles' | 'localProjectileNowMs' | 'onLocalProjectileHit' | 'projectileCollision'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -19,9 +18,14 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
   const {
     visible, enqueueWorldDepth, context, art, cameraX,
     cameraY, scale, debugEntitiesHidden, snapshot, projectileDisplay,
-    projectileFlightTicks, projectileHitProgress, renderTickClock, pendingBowProjectile, projectileCollision,
+    projectileFlightTicks, projectileHitProgress, renderTickClock,
+    localProjectiles, localProjectileNowMs, onLocalProjectileHit, projectileCollision,
   } = input;
-  const isArrow = (kind: string): boolean => runtimeItemHasTag(snapshot.content.registry, kind, 'ammo.arrow');
+  const registry = snapshot.content?.registry;
+  const isArrow = (kind: string): boolean =>
+    registry === undefined ? kind === 'arrow' : runtimeItemHasTag(registry, kind, 'ammo.arrow');
+  const isEmissiveArrow = (kind: string): boolean =>
+    registry?.items.get(`item:${kind}`)?.light !== undefined;
   const enqueueProjectileVisual = (
     tie: string,
     ammunition: string,
@@ -47,6 +51,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     );
     const renderX = arc.point.x / FIXED_UNITS_PER_PIXEL;
     const renderY = arc.point.y / FIXED_UNITS_PER_PIXEL;
+    const emissive = isEmissiveArrow(ammunition);
     enqueueWorldDepth(physicalX, physicalY, {
       footY: foregroundDepthY ?? physicalY,
       tie,
@@ -61,10 +66,20 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
         cameraY,
         scale,
         hit,
+        emissive,
       ),
-    });
+      // Too small for a front and a back: just south of a lamp it must not turn black.
+    }, undefined, 'omni');
   };
   if (!debugEntitiesHidden) {
+    // Advance local flights first so any newly deleted or bound server rows are
+    // reconciled before drawing remote/unmanaged projectiles.
+    const localVisuals = localProjectiles.sampleAll(
+      localProjectileNowMs ?? performance.now(),
+      snapshot.projectiles,
+      projectileCollision,
+      onLocalProjectileHit,
+    );
     let riders: Set<string> | undefined;
     const ownerMounted = (ownerHex: string): boolean => {
       if (riders === undefined) {
@@ -76,78 +91,70 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
       return riders.has(ownerHex);
     };
     for (const projectile of snapshot.projectiles) {
-    const display = projectileDisplay.get(projectile.id);
-    const physicalXFixed = display?.x ?? projectile.x;
-    const physicalYFixed = display?.y ?? projectile.y;
-    if (!worldPointVisible(
-      physicalXFixed / FIXED_UNITS_PER_PIXEL,
-      physicalYFixed / FIXED_UNITS_PER_PIXEL,
-      visible,
-    )) continue;
-    const ownerHex = projectile.owner.toHexString();
-    const state = display?.state ?? projectile.state;
-    const velocity = {
-      x: display?.velocityX ?? projectile.velocityX,
-      y: display?.velocityY ?? projectile.velocityY,
-    };
-    const flightTicks = projectileFlightTicks.get(projectile.id)
-      ?? BOW_MAX_PROJECTILE_FLIGHT_TICKS;
-    const progress = state === 'hit'
-      ? projectileHitProgress.get(projectile.id) ?? 1
-      : Math.max(0, Math.min(
-          1,
-          (renderTickClock.renderTick - Number(projectile.spawnedTick)) / flightTicks,
-        ));
-    const embeddedTarget = state === 'hit' && projectile.hitKind === 'combat_target'
-      ? snapshot.combatTargets.get(BigInt(projectile.hitId))
-      : undefined;
-    // A target hit changes painter depth only. Preserve the projectile's exact
-    // reconciled collision point; never snap embedded art to the target anchor.
-    const embeddedTargetDepthY = embeddedTarget === undefined
-      ? undefined
-      : embeddedTarget.y / FIXED_UNITS_PER_PIXEL + 1;
-    enqueueProjectileVisual(
-      `projectile:${projectile.id}`,
-      projectile.ammunitionItemKind,
-      physicalXFixed,
-      physicalYFixed,
-      velocity.x,
-      velocity.y,
-      ownerMounted(ownerHex),
-      progress,
-      flightTicks,
-      state === 'hit',
-      embeddedTargetDepthY,
-    );
-    }
-  }
-  if (!debugEntitiesHidden && pendingBowProjectile !== null) {
-    const projectileNowMs = performance.now();
-    const sample = sampleLocalProjectilePrediction(pendingBowProjectile, projectileNowMs);
-    if (sample !== null) {
-      const progress = Math.max(0, Math.min(
-        1,
-        (projectileNowMs - pendingBowProjectile.startedAtMs)
-          / AUTHORITY_TICK_MS / pendingBowProjectile.lifetimeTicks,
-      ));
-      const terrainHit = firstProjectileBlock(
-        pendingBowProjectile.origin,
-        sample,
-        projectileCollision,
-      );
-      const point = terrainHit ?? sample;
-      const displayedProgress = terrainHit === null ? progress : progress * terrainHit.fraction;
+      if (localProjectiles.managesServerProjectile(projectile.id)) continue;
+      const display = projectileDisplay.get(projectile.id);
+      const physicalXFixed = display?.x ?? projectile.x;
+      const physicalYFixed = display?.y ?? projectile.y;
+      if (!worldPointVisible(
+        physicalXFixed / FIXED_UNITS_PER_PIXEL,
+        physicalYFixed / FIXED_UNITS_PER_PIXEL,
+        visible,
+      )) continue;
+      const ownerHex = projectile.owner.toHexString();
+      const state = display?.state ?? projectile.state;
+      const velocity = {
+        x: display?.velocityX ?? projectile.velocityX,
+        y: display?.velocityY ?? projectile.velocityY,
+      };
+      const flightTicks = projectileFlightTicks.get(projectile.id)
+        ?? BOW_MAX_PROJECTILE_FLIGHT_TICKS;
+      const progress = state === 'hit'
+        ? projectileHitProgress.get(projectile.id) ?? 1
+        : Math.max(0, Math.min(
+            1,
+            (renderTickClock.renderTick - Number(projectile.spawnedTick)) / flightTicks,
+          ));
+      const embeddedTarget = state === 'hit' && projectile.hitKind === 'combat_target'
+        ? snapshot.combatTargets.get(BigInt(projectile.hitId))
+        : undefined;
+      // A target hit changes painter depth only. Preserve the projectile's exact
+      // reconciled collision point; never snap embedded art to the target anchor.
+      const embeddedTargetDepthY = embeddedTarget === undefined
+        ? undefined
+        : embeddedTarget.y / FIXED_UNITS_PER_PIXEL + 1;
       enqueueProjectileVisual(
-        `projectile:predicted:${pendingBowProjectile.token}`,
-        pendingBowProjectile.ammunitionItemKind,
-        point.x,
-        point.y,
-        pendingBowProjectile.velocity.x,
-        pendingBowProjectile.velocity.y,
-        pendingBowProjectile.mounted,
-        displayedProgress,
-        pendingBowProjectile.lifetimeTicks,
-        terrainHit !== null,
+        `projectile:${projectile.id}`,
+        projectile.ammunitionItemKind,
+        physicalXFixed,
+        physicalYFixed,
+        velocity.x,
+        velocity.y,
+        ownerMounted(ownerHex),
+        progress,
+        flightTicks,
+        state === 'hit',
+        embeddedTargetDepthY,
+      );
+    }
+    for (const visual of localVisuals) {
+      const embeddedTarget = visual.hit && visual.hitKind === 'combat_target'
+        ? snapshot.combatTargets.get(BigInt(visual.hitId))
+        : undefined;
+      const embeddedTargetDepthY = embeddedTarget === undefined
+        ? undefined
+        : embeddedTarget.y / FIXED_UNITS_PER_PIXEL + 1;
+      enqueueProjectileVisual(
+        visual.tie,
+        visual.ammunitionItemKind,
+        visual.x,
+        visual.y,
+        visual.velocityX,
+        visual.velocityY,
+        visual.mounted,
+        visual.progress,
+        visual.flightTicks,
+        visual.hit,
+        embeddedTargetDepthY,
       );
     }
   }

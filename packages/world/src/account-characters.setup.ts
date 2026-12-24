@@ -22,4 +22,7 @@ function playedCharacter(db: { account_active_character?: { account: { find(acco
   return db?.account_active_character?.account.find(account)?.identity ?? account;
 }
 
-Object.assign(globalThis, { accountOf, sameAccount, playedCharacter, accountOnly: <T>(action: T): T => action });
+/** Nobody tries a scene in those tests, unless their fake has the table. */
+const triesScene = (ctx: { db?: { scene_trial?: { identity: { find(identity: Fake): unknown } } } }, identity: Fake): boolean => ctx.db?.scene_trial != null && ctx.db.scene_trial.identity.find(identity) !== null;
+
+Object.assign(globalThis, { accountOf, sameAccount, playedCharacter, accountOnly: <T>(action: T): T => action, whileTrying: <T>(action: T): T => action, triesScene });

@@ -1,0 +1,70 @@
+{
+  "name": "icon_grimoire_bound",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".222222222228...",
+        ".21135f0003558..",
+        ".2003590000352..",
+        ".20030111111346.",
+        ".20030100901046.",
+        ".211301a0033748.",
+        ".2003010a077d758",
+        ".20030100a7dd758",
+        ".2003010093777g8",
+        ".211301a0003348.",
+        ".20030100001946.",
+        ".20033111111546.",
+        ".21135300905546.",
+        ".22044444444446.",
+        "...6hebbcc6666..",
+        "....eebbcc......"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#5e2a2e",
+    "1": "#401a24",
+    "2": "#1a0a12",
+    "3": "#220e18",
+    "4": "#3b2230",
+    "5": "#7a8290",
+    "6": "#2a1626",
+    "7": "#10111e",
+    "8": "#0c0c18",
+    "9": "#7e3f3c",
+    "a": "#9c5a4e",
+    "b": "#140f36",
+    "c": "#26071f",
+    "d": "#d6ffc4",
+    "e": "#3a1610",
+    "f": "#dfe2de",
+    "g": "#363a48",
+    "h": "#fff3d6"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_grimoire_bound.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_grimoire_bound.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.grimoire"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

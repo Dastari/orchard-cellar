@@ -13,6 +13,8 @@ import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
+import { receiverColor } from './receiver-frame-source.js';
+import type { RgbColor } from './lighting.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
 import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
@@ -2206,15 +2208,27 @@ export function overworldPlaceableVisualScale(kind: string): number {
   return 1;
 }
 
+/** Multiply a literal hex fill by the active dynamic receiver light so
+ * procedural strips match lit sprites in both Canvas 2D and WebGL. */
+function litHexColor(hex: string, light: RgbColor | undefined): string {
+  if (light === undefined || (light.r === 255 && light.g === 255 && light.b === 255)) return hex;
+  const value = parseInt(hex.slice(1), 16);
+  const r = Math.round(((value >> 16) & 255) * light.r / 255);
+  const g = Math.round(((value >> 8) & 255) * light.g / 255);
+  const b = Math.round((value & 255) * light.b / 255);
+  return `rgb(${r},${g},${b})`;
+}
+
 /** A tiny palette-matched arrow is rotated around its shaft so aiming is not
  * artificially limited to the character sheet's eight directional poses. */
 /** The stone of a sling: round, so it has no direction. */
 export function drawOverworldStone(
   context: CanvasRenderingContext2D, x: number, y: number, cameraX: number, cameraY: number, zoom: number,
 ): void {
+  const light = receiverColor(context);
   const previousFillStyle = context.fillStyle, left = Math.round((x - cameraX) * zoom), top = Math.round((y - cameraY) * zoom);
   const block = (color: string, dx: number, dy: number, width: number, height: number): void => {
-    context.fillStyle = color; context.fillRect(left + dx * zoom, top + dy * zoom, width * zoom, height * zoom);
+    context.fillStyle = litHexColor(color, light); context.fillRect(left + dx * zoom, top + dy * zoom, width * zoom, height * zoom);
   };
   block('#2c1b26', -1, -2, 3, 5); block('#2c1b26', -2, -1, 5, 3);
   block('#8b9bb4', -1, -1, 3, 3); block('#c0cbdc', -1, -1, 2, 1); block('#5a6988', 0, 1, 2, 1);
@@ -2232,7 +2246,9 @@ export function drawOverworldArrow(
   cameraY: number,
   zoom: number,
   hit: boolean,
+  emissive = false,
 ): void {
+  const light = emissive ? undefined : receiverColor(context);
   const screenX = Math.round((x - cameraX) * zoom);
   const screenY = Math.round((y - cameraY) * zoom);
   const previousFillStyle = context.fillStyle;
@@ -2242,12 +2258,13 @@ export function drawOverworldArrow(
   context.rotate(Math.atan2(velocityY, velocityX));
   // Keep the shaft visible on black basalt and bright lava, including the
   // first shot while the lazy arrow atlas is still loading.
-  context.fillStyle = "#2c1b26";
+  context.fillStyle = litHexColor("#2c1b26", light);
   context.fillRect(-8, -1, 15, 3);
-  const source = frame(art.itemArrow);
+  const selected = frame(art.itemArrow);
+  const source = selected === null ? null : worldAssetFrameSource(context, art.itemArrow, selected, undefined, !emissive);
   if (source !== null)
     context.drawImage(
-      art.itemArrow.image,
+      source.image,
       source.x,
       source.y,
       source.width,
@@ -2257,18 +2274,18 @@ export function drawOverworldArrow(
       source.width,
       source.height,
     );
-  context.fillStyle = "#fff0b2";
+  context.fillStyle = litHexColor("#fff0b2", light);
   context.fillRect(-7, 0, 10, 1);
   context.fillRect(-8, -2, 2, 1);
   context.fillRect(-8, 2, 2, 1);
-  context.fillStyle = "#f78c48";
+  context.fillStyle = litHexColor("#f78c48", light);
   context.fillRect(-7, -1, 3, 1);
   context.fillRect(-7, 1, 3, 1);
-  context.fillStyle = "#fff9df";
+  context.fillStyle = litHexColor("#fff9df", light);
   context.fillRect(3, -1, 2, 3);
   context.fillRect(5, 0, 2, 1);
   if (hit) {
-    context.fillStyle = "#f4dfb5";
+    context.fillStyle = litHexColor("#f4dfb5", light);
     context.fillRect(7, -2, 1, 1);
     context.fillRect(8, 0, 1, 1);
     context.fillRect(7, 2, 1, 1);

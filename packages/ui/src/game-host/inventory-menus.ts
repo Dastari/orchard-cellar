@@ -22,6 +22,12 @@ import { uiHeading } from '../kit/components/parts.js';
 import { measurePixelText } from '../pixel-ui.js';
 import { uiFixed } from '../kit/layout/box.js';
 import { uiWindow } from '../kit/components/window.js';
+import {
+  uiGrimoireWindow,
+  type UiGrimoireWindowElement,
+  type UiGrimoireWindowModel,
+  type UiGrimoireWindowOptions,
+} from '../kit/components/grimoire-window.js';
 import { measureUiElement } from '../kit/layout/measure.js';
 import { SPELL_CONTAINER } from '../spell-bar.js';
 
@@ -75,6 +81,8 @@ export interface InventoryMenuPouch {
   /** A pouch with several parts shows each under a heading of its own. */
   readonly parts?: readonly { readonly label: string; readonly first: number; readonly count: number; readonly columns: number; readonly rows: number }[];
   /** Nothing in it can be changed where it lies: a filled chest in a hold. */ readonly look?: UiStoreLook;
+  /** Open grimoire book model, shown in place of the two-part pouch window when spell pages are switched on. */
+  readonly grimoire?: UiGrimoireWindowModel;
 }
 
 /** Presentation boundary. Every mutation remains in OverworldUi: slot gestures run in the kit's shared
@@ -104,6 +112,8 @@ export interface InventoryMenuAuthority {
   contentRegistry?(): ContentRegistry | undefined;
   /** Item art for the held stack, which also shows over windows the host still draws. Defaults to the open frame's. */
   artwork?(): NonNullable<UiSlotOptions['artwork']>;
+  /** Callbacks for an open carried grimoire window. */
+  readonly grimoire?: Omit<UiGrimoireWindowOptions, 'model' | 'artwork' | 'iconAnimation' | 'onClose'>;
 }
 
 /** Touch modifiers apply only to slot presses. A swipe cancels the same gesture as a normal tap. */
@@ -142,6 +152,8 @@ export class InventoryMenus {
   private spells = 0;
   private pouch: string | undefined;
   private pouchWindow: UiElement | null = null;
+  private grimoireWindow: UiGrimoireWindowElement | null = null;
+  private grimoireMode = false;
   private readonly pouchFilter = new UiInventoryFilter();
   private readonly filter = new UiInventoryFilter();
   /** The entity pane's own filter (a chest's contents), never shared with the backpack (BUG-065). */
@@ -174,7 +186,11 @@ export class InventoryMenus {
   private scaled(point: UiPoint, by: number): UiPoint { return by === 1 ? point : { x: point.x * by, y: point.y * by }; }
   private inKit(point: UiPoint): UiPoint { return this.scaled(point, 1 / this.root.zoom); }
   hostRect(rect: UiRect): UiRect { const by = this.root.zoom; return by === 1 ? rect : { x: rect.x * by, y: rect.y * by, width: rect.width * by, height: rect.height * by }; }
-  contains(point: UiPoint): boolean { const at = this.inKit(point); return this.frame !== null && (containsPoint(this.frame.rect, at) || (this.pouchWindow !== null && containsPoint(this.pouchWindow.rect, at))); }
+  contains(point: UiPoint): boolean {
+    const at = this.inKit(point);
+    return (this.frame !== null && this.frame.parent !== null && containsPoint(this.frame.rect, at))
+      || (this.pouchWindow !== null && containsPoint(this.pouchWindow.rect, at));
+  }
 
   slotAt(point: UiPoint): { ref: UiInventorySlotRef; rect: UiRect } | null {
     this.root.arrange();
@@ -228,7 +244,8 @@ export class InventoryMenus {
       this.filter.editor.setValue(snapshot.filter); this.filter.refresh();
     }
     if (this.touchControls !== !!snapshot.touchControls || this.definition !== snapshot.definition || this.entityCapacity !== snapshot.entityCapacity
-      || snapshot.backpackCapacity > this.backpackCells || (snapshot.spells ?? 0) !== this.spells || snapshot.pouch?.key !== this.pouch) this.build(snapshot);
+      || snapshot.backpackCapacity > this.backpackCells || (snapshot.spells ?? 0) !== this.spells
+      || snapshot.pouch?.key !== this.pouch || Boolean(snapshot.pouch?.grimoire) !== this.grimoireMode) this.build(snapshot);
     // The slots' rules and membership come from the frame, the content and the backpack's capacity. Only a change
     // there makes the slots re-check their drop verdicts; an ordinary frame re-checks nothing.
     const contentRegistry = this.authority.contentRegistry?.();
@@ -242,6 +259,10 @@ export class InventoryMenus {
     this.frame!.updateTiming(snapshot.timing ?? { status: 'idle', reason: null, stage: null, progress: 0,
       remainingActiveTicks: null, nextTransitionTick: null, confidence: 'estimated' });
     if (snapshot.crafting && 'updateCrafting' in this.frame!) { this.frame.updateCrafting(snapshot.crafting); this.frame.setCraftingViewport(width - 4, height - 4, this.touchControls); }
+    if (this.grimoireWindow !== null && snapshot.pouch?.grimoire !== undefined) {
+      this.grimoireWindow.arrangeGrimoire(width, height, this.touchControls);
+      this.grimoireWindow.updateGrimoire(snapshot.pouch.grimoire);
+    }
     // Windows fit their content (approved redesign); the centring wrapper places them.
     this.controller.refresh();
     this.root.arrange();
@@ -253,7 +274,7 @@ export class InventoryMenus {
     this.root.tree.replaceChildren([]);
     this.definition = snapshot.definition; this.entityCapacity = snapshot.entityCapacity; this.backpackCells = snapshot.backpackCapacity; this.spells = snapshot.spells ?? 0;
     if (this.pouch !== snapshot.pouch?.key && this.pouchFilter.editor.snapshot().value) { this.pouchFilter.editor.setValue(''); this.pouchFilter.refresh(); }
-    this.pouch = snapshot.pouch?.key; this.pouchWindow = null;
+    this.pouch = snapshot.pouch?.key; this.pouchWindow = null; this.grimoireWindow = null; this.grimoireMode = Boolean(snapshot.pouch?.grimoire);
     // A different frame starts with an empty entity filter (BUG-065 review).
     if (this.entityFilter.editor.snapshot().value) { this.entityFilter.editor.setValue(''); this.entityFilter.refresh(); }
     const chest = snapshot.aliases.entity === 'chest';
@@ -332,11 +353,27 @@ export class InventoryMenus {
       recipeFilter: snapshot.recipeFilter, onRecipe: id => this.authority.recipe(id),
       onRecipeFilter: query => this.authority.recipeFilter(query), onCraft: all => this.authority.craft(all),
     }) : uiContentFrame(options);
-    if (pouch && !pouchInside) this.pouchWindow = uiWindow({ id: 'inventory.pouch.window', title: pouch.title, onClose: () => this.authority.closePouch?.(), closeLabel: `Close ${pouch.title}`,
-      layout: { direction: 'column', gap: 4, align: 'center', minWidth: uiFixed(measurePixelText(pouch.title, 1, 'bold') + 60) }, children: [pouchPane(pouch.takes)!] });
+    const grimoireModel = pouch?.grimoire;
+    let showFrame = true;
+    if (grimoireModel !== undefined) {
+      this.grimoireWindow = uiGrimoireWindow({
+        model: grimoireModel,
+        artwork: snapshot.artwork,
+        iconAnimation: item => this.authority.iconAnimation(item),
+        ...this.authority.grimoire,
+        onClose: () => this.authority.closePouch?.(),
+      });
+      this.grimoireWindow.arrangeGrimoire(this.root.viewport.width, this.root.viewport.height, this.touchControls);
+      this.pouchWindow = this.grimoireWindow;
+      const wide = (node: UiElement) => measureUiElement(node, { width: 4096, height: 4096 }).preferred.width;
+      showFrame = !this.touchControls && wide(this.frame) + 4 + wide(this.grimoireWindow) <= this.root.viewport.width;
+    } else if (pouch && !pouchInside) {
+      this.pouchWindow = uiWindow({ id: 'inventory.pouch.window', title: pouch.title, onClose: () => this.authority.closePouch?.(), closeLabel: `Close ${pouch.title}`,
+        layout: { direction: 'column', gap: 4, align: 'center', minWidth: uiFixed(measurePixelText(pouch.title, 1, 'bold') + 60) }, children: [pouchPane(pouch.takes)!] });
+    }
     this.root.mount(new UiElement({ id: 'game.inventory-menus', kind: 'inventory-menus',
       props: { touchScroll: true, singlePointer: true }, style: { display: 'flex', direction: 'row', gap: 4, justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' },
-      pointerMode: 'capture', children: [this.frame, ...(this.pouchWindow ? [this.pouchWindow] : [])],
+      pointerMode: 'capture', children: [...(showFrame ? [this.frame] : []), ...(this.pouchWindow ? [this.pouchWindow] : [])],
       onPointerObserved: event => this.authority.hover(this.scaled(event.point, this.root.zoom)),
       onPointer: event => this.controller.backgroundPointer(event, this.contains(this.scaled(event.point, this.root.zoom))),
       onKeyCapture: event => {
@@ -350,13 +387,18 @@ export class InventoryMenus {
           } else this.root.focus.set(null);
           return true;
         }
+        if (event.key === 'Escape' && this.grimoireWindow !== null) {
+          this.authority.closePouch?.();
+          return true;
+        }
         return event.key === 'Escape' ? this.authority.key(event) : false;
       },
       // Native editors keep all typing and modifier shortcuts out of gameplay.
-      onKey: event => this.root.focus.current?.props['editor'] ? false : this.authority.key(event), onDismiss: () => this.authority.close(),
+      onKey: event => this.root.focus.current?.props['editor'] ? false : this.authority.key(event),
+      onDismiss: () => { if (this.grimoireWindow !== null && !showFrame) this.authority.closePouch?.(); else this.authority.close(); },
     }));
     // No room beside the window: the pouch goes into it, in the place of the equipment.
-    if (this.pouchWindow) {
+    if (this.pouchWindow && this.grimoireWindow === null) {
       const wide = (node: UiElement) => measureUiElement(node, { width: 4096, height: 4096 }).preferred.width;
       if (wide(this.frame) + 4 + wide(this.pouchWindow) > this.root.viewport.width) this.build(snapshot, true);
     }

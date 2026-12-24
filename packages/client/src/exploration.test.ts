@@ -258,6 +258,27 @@ it('darkens the fog with the scene at night, leaves the sight circle clear and r
   expect(paint()).toEqual(day);
 });
 
+it('lets the edge of sight glide with a walking player instead of jumping from step to step', () => {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  const scale = 3, w = 2560, h = 90, ctx = createCanvas(w, h).getContext('2d');
+  const memory = new Exploration(192, 64);
+  /** Screen column at which the dark is half as strong as it gets, left of the player. */
+  const edge = (px: number) => {
+    const cameraX = Math.round((px - w / scale / 2) * scale) / scale;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    memory.draw(ctx as unknown as CanvasRenderingContext2D, cameraX, 500, w, h, scale, px, 512);
+    const row = ctx.getImageData(0, 36, w, 1).data;
+    let x = 0;
+    while (row[x * 4 + 1]! < 138) x++;
+    const before = row[x * 4 - 3]!, after = row[x * 4 + 1]!;
+    return x - (after - 138) / Math.max(1, after - before);
+  };
+  // The camera follows the player, so the edge has to stand still on the screen.
+  const places = Array.from({ length: 64 }, (_, step) => edge(1500 + step * 0.7));
+  expect(Math.max(...places) - Math.min(...places)).toBeLessThan(2);
+});
+
 it('takes the colour of the painted sea into the fog, so that no pale ring lies round open water', () => {
   vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
   const ctx = createCanvas(1536, 1024).getContext('2d'), memory = new Exploration(96, 64), sight = { x: 40, y: 32 };

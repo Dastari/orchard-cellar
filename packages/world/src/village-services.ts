@@ -1,6 +1,6 @@
-import { AUTHORITY_HZ, AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
+import { AUTHORITY_HZ, type ContentRegistry } from '@orchard/sim';
 import { villageHousing } from '../../sim/src/living/harbour.js';
-import { defaultEveningWindow, dishPriceBronze, totalFishReady } from '../../sim/src/living/inn-service.js';
+import { activeMealWindow, dishPriceBronze, totalFishReady } from '../../sim/src/living/inn-service.js';
 import type { WorldReducerContext } from './index.js';
 import type { InnState } from './inn-orders.js';
 import {
@@ -12,15 +12,16 @@ import {
 } from './inn-service.js';
 import { townServiceWorker } from './town-authority.js';
 
-// The calendar decides when the doors open. Delivery, eating and expiry use
-// authority ticks, including after a calendar change or a retained-world import.
+// The calendar decides when the doors open (breakfast, midday, supper).
+// Delivery, eating and expiry use authority ticks, including after a calendar change or retained-world import.
 export function evening(registry: ContentRegistry, input: InnState, tick: number, calendar: number) {
-  const today = Math.floor(calendar / day);
-  const window = defaultEveningWindow(today);
+  const active = activeMealWindow(calendar);
+  if (!active) return input;
+  const { serviceDay: today, mealSlot, meal, window } = active;
   if (
-    calendar < window.openTick ||
-    calendar >= window.serviceEndTick ||
-    (input.service && input.service.serviceDay >= today)
+    input.service &&
+    (input.service.serviceDay > today ||
+      (input.service.serviceDay === today && (input.service.mealSlot ?? 2) >= mealSlot))
   )
     return input;
   const offset = tick - calendar;
@@ -28,6 +29,8 @@ export function evening(registry: ContentRegistry, input: InnState, tick: number
     town: input.fish.town,
     revision: input.revision,
     tick,
+    mealSlot,
+    meal,
     // Only the initial opening has starter meals. Keep unused stock, without
     // replaying the previous delivery or refreshing the starter allowance.
     ...(input.service && {
@@ -45,6 +48,8 @@ export function evening(registry: ContentRegistry, input: InnState, tick: number
     },
   }).state;
   state.service!.serviceDay = today;
+  state.service!.mealSlot = mealSlot;
+  state.service!.meal = meal;
   return state;
 }
 
@@ -66,8 +71,7 @@ export function tickSupper(
 ) {
   if (authority % BigInt(AUTHORITY_HZ)) return;
   const time = Number(calendar);
-  const period = defaultEveningWindow(Math.floor(time / day));
-  if (time < period.openTick || time >= period.serviceEndTick) return;
+  if (!activeMealWindow(time)) return;
   const table = ctx.db.inn_supply.town;
   const row = table.find('willowharbour');
   if (!row || !registry.npcs.has('npc:willow_cook')) return;

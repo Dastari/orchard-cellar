@@ -13,6 +13,7 @@ import type {
   ContentEditorGrant,
   ContentHead,
   ContentRevision,
+  SpellTrailSecret,
   SupportGrant,
 } from '@orchard/world-bindings/types';
 import type { AdminObjectsApi } from '../admin/objects-api.js';
@@ -104,6 +105,7 @@ export function studioInitialSubscriptionQueries() {
     tables.contentHead.where((row) => row.packId.eq('live')),
     tables.contentDefinition,
     tables.ownContentRevisions,
+    tables.studioSpellTrailSecrets,
     tables.ownContentEditorGrant,
     tables.ownSupportGrant,
     tables.ownStudioScopeGrants,
@@ -130,6 +132,7 @@ export interface StudioConnectionView {
   readonly contentHead?: ContentHead | null;
   readonly contentDefinitions?: readonly Pick<ContentDefinition, 'id' | 'kind' | 'slug' | 'json'>[];
   readonly contentRevisions?: readonly ContentRevision[];
+  readonly spellTrailSecrets?: readonly SpellTrailSecret[];
   readonly contentEditorGrant?: ContentEditorGrant | null;
   readonly supportGrant?: SupportGrant | null;
   readonly mapRevision: number | null;
@@ -189,6 +192,8 @@ export interface StudioLiveAdapter {
   bringBackMap?(id: string, expectedRevision: number): Promise<void>;
   /** A few words about the map that has just gone live. */
   nameMap?(revision: number, words: string): Promise<void>;
+  /** Plays a scene as it lies on the desk, in the running game, only for whoever asks. Only Studio inside the game can. */
+  tryScene?(scene: string, path: readonly number[]): Promise<void>;
   /** Optional until final generated W4 bindings land. Connected U4 tools fail
    * closed when a live adapter does not implement this boundary. */
   readonly adminObjects?: AdminObjectsApi;
@@ -215,6 +220,8 @@ export interface StudioLiveAdapter {
     readonly revision: bigint; readonly expectedRevision: bigint;
     readonly clientMutationId: string; readonly note: string;
   }): Promise<void>;
+  upsertSpellTrailSecret?(request: { readonly trailId: string; readonly secretJson: string }): Promise<void>;
+  deleteSpellTrailSecret?(request: { readonly trailId: string }): Promise<void>;
 }
 
 const EMPTY_ROWS: StudioLiveRows = Object.freeze({
@@ -602,6 +609,7 @@ export class StudioConnection implements StudioLiveAdapter {
   #openedContent: { readonly head: ContentHead | null; readonly rows: readonly ContentDefinition[] } = { head: null, rows: this.#contentDefinitions };
   readonly #questLetters = new StudioQuestLetters(async (seals) => this.#connection?.procedures.readQuestLetters({ seals }) ?? [], () => { this.openContent(); this.onChanged(); });
   #contentRevisions: readonly ContentRevision[] = Object.freeze([]);
+  #spellTrailSecrets: readonly SpellTrailSecret[] = Object.freeze([]);
   #contentEditorGrant: ContentEditorGrant | null = null;
   #supportGrant: SupportGrant | null = null;
   #publishingMap = false;
@@ -657,6 +665,7 @@ export class StudioConnection implements StudioLiveAdapter {
       contentHead: this.#openedContent.head,
       contentDefinitions: this.#openedContent.rows,
       contentRevisions: this.#contentRevisions,
+      spellTrailSecrets: this.#spellTrailSecrets,
       contentEditorGrant: this.#contentEditorGrant,
       supportGrant: this.#supportGrant,
       mapRevision: this.#mapRevision,
@@ -903,6 +912,20 @@ export class StudioConnection implements StudioLiveAdapter {
     await connection.reducers.restoreContentRevision(request);
   }
 
+  async upsertSpellTrailSecret(request: { readonly trailId: string; readonly secretJson: string }): Promise<void> {
+    const connection = this.#connection;
+    if (!this.#connected || connection === null) throw new Error('not_connected');
+    if (!this.#scopes.includes('world_rules')) throw new Error('studio_scope_required:world_rules');
+    await connection.reducers.upsertSpellTrailSecret(request);
+  }
+
+  async deleteSpellTrailSecret(request: { readonly trailId: string }): Promise<void> {
+    const connection = this.#connection;
+    if (!this.#connected || connection === null) throw new Error('not_connected');
+    if (!this.#scopes.includes('world_rules')) throw new Error('studio_scope_required:world_rules');
+    await connection.reducers.deleteSpellTrailSecret(request);
+  }
+
   private bind(connection: DbConnection): void {
     const refresh = (kind: StudioConnectionRefreshKind): (() => void) => () => {
       if (connection !== this.#connection || this.#synchronizing) return;
@@ -911,7 +934,7 @@ export class StudioConnection implements StudioLiveAdapter {
     for (const table of [
       connection.db.ownMembership, connection.db.worldChunkShadow, connection.db.spaceAdminFlag,
       connection.db.contentHead, connection.db.contentDefinition,
-      connection.db.ownContentRevisions, connection.db.ownContentEditorGrant,
+      connection.db.ownContentRevisions, connection.db.studioSpellTrailSecrets, connection.db.ownContentEditorGrant,
       connection.db.ownSupportGrant,
       connection.db.ownStudioScopeGrants,
     ]) {
@@ -984,6 +1007,8 @@ export class StudioConnection implements StudioLiveAdapter {
     this.openContent();
     this.#contentRevisions = Object.freeze([...connection.db.ownContentRevisions.iter()]
       .sort((left, right) => left.revision < right.revision ? 1 : left.revision > right.revision ? -1 : 0));
+    this.#spellTrailSecrets = Object.freeze([...connection.db.studioSpellTrailSecrets.iter()]
+      .sort((left, right) => left.trailId.localeCompare(right.trailId)));
   }
 
   private openContent(): void { this.#openedContent = this.#questLetters.open(this.#contentHead, this.#contentDefinitions); }
@@ -1103,6 +1128,7 @@ export class StudioConnection implements StudioLiveAdapter {
     this.#questLetters.forget();
     this.openContent();
     this.#contentRevisions = Object.freeze([]);
+    this.#spellTrailSecrets = Object.freeze([]);
     this.#contentEditorGrant = null;
     this.#supportGrant = null;
     this.#publishingMap = false;

@@ -391,6 +391,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
             cameraY,
             scale,
             false,
+            item.lit && itemLight !== undefined,
           );
           return;
         }
@@ -398,7 +399,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           context, art, item.itemKind, x + shiftX, y, arcHeight, cameraX, cameraY, scale, item.lit,
         );
       },
-    });
+    }, undefined, landedArrowDirection === null ? undefined : 'omni');
   }
 }
 

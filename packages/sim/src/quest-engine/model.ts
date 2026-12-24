@@ -1,3 +1,4 @@
+import type { QuestSceneWritten } from '../content/quest-scene.js';
 import type { QuestShownList } from '../content/quest-shown.js';
 import type { StateValue } from '../behaviour/effects.js';
 import type { QuestItemRequirement, QuestObjectiveDefinition, QuestRewardDefinition } from '../quests.js';
@@ -27,6 +28,7 @@ export type QuestCondition =
   | { readonly questState: { readonly questId: string; readonly state: 'available' | 'active' | 'complete' | 'turned_in' } }
   | { readonly questEnding: { readonly questId: string; readonly endingId: string } }
   | { readonly guild: { readonly id: string; readonly membership?: QuestGuildMembership; readonly rankAtLeast?: string; readonly timesLeftAtLeast?: number; readonly timesLeftAtMost?: number } }
+  | { readonly noGuild: true }
   | { readonly standing: { readonly with: string; readonly atLeast?: number; readonly atMost?: number } }
   | { readonly knowsSpell: string }
   | { readonly knowsRecipe: string }
@@ -52,7 +54,7 @@ export type QuestEffect =
   /** The quest ends, and the player still has to say which one to take. */
   | { readonly kind: 'offerReward'; readonly options: readonly QuestRewardOption[] }
   | { readonly kind: 'remember'; readonly key: string; readonly value: StateValue }
-  | { readonly kind: 'changeStanding'; readonly with: string; readonly amount: number }
+  | { readonly kind: 'changeStanding'; readonly with: string; readonly amount: number; readonly duty?: boolean }
   | { readonly kind: 'joinGuild' | 'leaveGuild' | 'finishGuild'; readonly guildId: string }
   | { readonly kind: 'setGuildRank'; readonly guildId: string; readonly rank: string }
   | { readonly kind: 'learnSpell'; readonly spellId: string }
@@ -106,7 +108,9 @@ export type QuestLineTrigger =
   /** Something happened since the stage began, such as being seen. */
   | { readonly kind: 'event'; readonly counter: QuestCounter; readonly count: number }
   /** Only the conditions of the line decide. */
-  | { readonly kind: 'when' };
+  | { readonly kind: 'when' }
+  /** The scene of the stage is over. `ends`: only when it ended in this way. */
+  | { readonly kind: 'scene'; readonly ends?: string };
 
 export interface QuestLine {
   readonly id: string;
@@ -177,6 +181,8 @@ export interface QuestStage {
   readonly talks?: readonly QuestTalk[];
   /** People and things that only this player sees, or the mark of a sealed list. */
   readonly shows?: QuestShownList;
+  /** What plays once for this player only, or the mark of a sealed scene. */
+  readonly scene?: QuestSceneWritten;
   /** Tried from top to bottom; the first that fits is taken. */
   readonly lines: readonly QuestLine[];
 }

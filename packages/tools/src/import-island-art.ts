@@ -18,9 +18,13 @@ interface Piece { readonly name: string; readonly size: readonly [number, number
 /** What the game calls the drawings. */
 export const ISLAND_PIECES: Readonly<Record<string, string>> = {
   old_oak: 'old oak with lanterns', planks: 'planks', stone_door: 'old stone door', stone_door_top: 'old stone door, top', crate: 'crate', rug: 'rug with goods', land_board: 'land board', wagon: "pedlar's wagon", signpost: 'signpost',
-  boundary_stone_1: 'boundary stone 1', boundary_stone_2: 'boundary stone 2', ruin_2: 'broken wall, 2 tiles', ruin_4: 'broken wall, 4 tiles', ruin_5: 'broken wall, 5 tiles',
+  boundary_stone_1: 'boundary stone 1', boundary_stone_2: 'boundary stone 2', ruin_2: 'broken wall, 2 tiles', ruin_3: 'broken wall, 3 tiles', ruin_4: 'broken wall, 4 tiles', ruin_5: 'broken wall, 5 tiles',
   bush: 'bush-small', bush_violet: 'bush-small-violet', bush_red: 'bush-small-red', bush_wide: 'bush-wide', bush_wide_violet: 'bush-wide-violet', bush_wide_red: 'bush-wide-red',
   plot_sold: 'pegged plot 5 x 6, sold', plot_sale: 'pegged plot 3 x 6, for sale',
+  mug_table: 'mugTable', root_cellar: 'rootCellar', washing: 'washing', farm_gate: 'farmGate', milk_cart: 'milkCart', hen_house: 'henHouse', hives: 'hives',
+  grave_lamp: 'grave-lamp', garden_fence_2: 'garden-fence-2', garden_fence_3: 'garden-fence-3',
+  fin_hut: 'finHut', lake_finds: 'lakeFinds', ferry_bell: 'ferryBell', bell_frame: 'bellFrame', upturned: 'upturned', ferry: 'ferry', spire: 'spire',
+  lake_stones: 'lake stones',
 };
 
 const [given, ...only] = process.argv.slice(2);

@@ -86,13 +86,14 @@ describe('actual feedback authority projections',()=>{
 it.each([['running',true],['running',false],['paused',true]] as const)('passes authoritative processor %s timing to the shared hint without inventing a deadline (watch or clock: %s)',(status,timeKnown)=>{
  const timing={status,reason:status==='paused'?'no-fuel':null,confidence:'exact',remainingActiveTicks:120n,progress:.42,stage:null};
  const processor={tileX:3,tileY:4};const processorTiming=vi.fn(()=>({object:{displayName:'Furnace'},timing}));
- const body='let feedbackHint=null;'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
- const deps={interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
+ const body='let feedbackHint=null;'+between('  const worldHudHidden =','\n')+'\n'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
+ const deps={interfaceHidden:false,sceneStage:{hidesHud:false},worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
  snapshot:{content:{registry:{}},placeables:{revision:2},liveMapDocument:{revision:4}},network:{resourceRevision:2},
  resourcePerceptionForSnapshot:()=>({buriedOre:[]}),identifiedOreAtWorldPoint:()=>null,latestCameraX:0,latestCameraY:0,latestRenderedZoom:1,
  hoveredInteractionTile:null,debugEntitiesHidden:false,pointedStationId:null,timingHoverIndex:{pick:()=>processor},activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,
  worldZoom:1,uiScale:1,projectionAt:()=>16,processorTiming,authorityTick:900n,timingLabels,timeTold:told(timeKnown)};
  expect(execute(body,{...deps,inSight:()=>false})).toBeNull();
+ expect(execute(body,{...deps,sceneStage:{hidesHud:true},inSight:()=>true})).toBeNull();
  expect(processorTiming).not.toHaveBeenCalled();
  const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number;x:number;y:number};
  expect(processorTiming).toHaveBeenCalledExactlyOnceWith(expect.anything(),processor,900n);
@@ -105,8 +106,8 @@ it.each([[false,true],[true,true],[true,false]])('preserves crop projection and 
  const soil={watered:true,wateredAtTick:700n},definition={displayName:'Turnip',wateringTicks:200n};
  const timing={status:'paused',reason:'dry',confidence:'exact',remainingActiveTicks:120n,progress:.42,stage:2};
  const projectTiming=vi.fn(()=>timing),cropGrowthAt=vi.fn(()=>({watered:true,wateredUntilTick:960n}));
- const body='let feedbackHint=null;'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
- const deps={interfaceHidden:false,worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
+ const body='let feedbackHint=null;'+between('  const worldHudHidden =','\n')+'\n'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
+ const deps={interfaceHidden:false,sceneStage:{hidesHud:false},worldPointer:{x:60,y:60},overworldUi:{openWindow:null},chatOverlay:{isOpen:false},
  snapshot:{content:{registry:{}},placeables:{revision:2},resources:{revision:3},crops:{size:1},soil:new Map([[1n,soil]]),liveMapDocument:{revision:4}},network:{resourceRevision:2},
  resourcePerceptionForSnapshot:()=>({buriedOre:[]}),identifiedOreAtWorldPoint:()=>null,latestCameraX:0,latestCameraY:0,latestRenderedZoom:1,
  hoveredInteractionTile:null,debugEntitiesHidden:false,pointedStationId:null,timingHoverIndex:{pick:()=>null},growthTimingHoverIndex:{pick:()=>({kind:'crop',row})},
@@ -134,8 +135,9 @@ it('gives compact skill notices space without dropping rejection messages or ord
 });
 
 it.each([90n,150n,250n])('keeps fishing cast authority at tick%s through camera and UI scaling',tick=>{
- const body='let feedbackFishing=null;'+between('  if (!interfaceHidden && snapshot.fishingCast !== null','  if (!interfaceHidden) for (const marker')+'return feedbackFishing;';
- const result=execute(body,{interfaceHidden:false,snapshot:{fishingCast:{startedTick:100n},identityHex:'me'},renderedPlayerAnchors:new Map([['me',{x:100,y:100}]]),
- renderAuthorityTick:tick,fishingBiteTicks:()=>100n,cameraX:20,cameraY:10,worldZoom:2,uiScale:2});
- expect(result).toEqual({id:'me',progress:tick===90n?0:tick===150n?.5:1,x:80,y:56});
+ const body='let feedbackFishing=null;'+between('  const worldHudHidden =','\n')+'\n'+between('  if (!worldHudHidden && snapshot.fishingCast !== null','  if (!worldHudHidden) for (const marker')+'return feedbackFishing;';
+ const deps={interfaceHidden:false,sceneStage:{hidesHud:false},snapshot:{fishingCast:{startedTick:100n},identityHex:'me'},renderedPlayerAnchors:new Map([['me',{x:100,y:100}]]),
+ renderAuthorityTick:tick,fishingBiteTicks:()=>100n,cameraX:20,cameraY:10,worldZoom:2,uiScale:2};
+ expect(execute(body,deps)).toEqual({id:'me',progress:tick===90n?0:tick===150n?.5:1,x:80,y:56});
+ expect(execute(body,{...deps,sceneStage:{hidesHud:true}})).toBeNull();
 });

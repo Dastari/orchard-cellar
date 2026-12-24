@@ -40,6 +40,30 @@ describe('world lighting lifecycle', () => {
     expect(faded[0]).toBeGreaterThan(248);
     world.reset();
   });
+  it('keeps semi-transparent ground shadows dark under bright light instead of filling them with the light colour (BUG-174)', () => {
+    vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+    const world = new WorldLightingRenderer(terrain);
+    const field = createCanvas(8, 8), fieldContext = field.getContext('2d');
+    fieldContext.fillStyle = '#ff9632'; fieldContext.fillRect(0, 0, 8, 8);
+    Reflect.set(world, 'plane', () => ({ left: 0, top: 0, width: 8, height: 8, step: 1 }));
+    Reflect.set(world, 'planeCanvas', () => field);
+    Reflect.set(world, 'actorStamps', () => []);
+    const original = createCanvas(4, 4), originalContext = original.getContext('2d');
+    originalContext.fillStyle = '#c8b89a'; originalContext.fillRect(0, 0, 2, 2);
+    originalContext.fillStyle = 'rgba(0, 0, 0, 0.45)'; originalContext.fillRect(2, 0, 2, 2);
+    const source = world.groundSource({ image: original as unknown as CanvasImageSource, x: 0, y: 0, width: 4, height: 4 }, 0, 0, 0);
+    const painted = createCanvas(4, 4), context = painted.getContext('2d');
+    context.drawImage(source.image as unknown as typeof original, 0, 0);
+    const opaque = [...context.getImageData(0, 0, 1, 1).data];
+    const shadow = [...context.getImageData(2, 0, 1, 1).data];
+    const clear = [...context.getImageData(0, 3, 1, 1).data];
+    expect(opaque).toEqual([200, 108, 31, 255]);
+    expect(shadow.slice(0, 3)).toEqual([0, 0, 0]);
+    expect(shadow[3]).toBeGreaterThanOrEqual(113);
+    expect(shadow[3]).toBeLessThanOrEqual(116);
+    expect(clear).toEqual([0, 0, 0, 0]);
+    world.reset();
+  });
   it('reuses one warm flame halo and releases it with the lighting renderer', () => {
     const surface = { width: 0, height: 0, getContext: () => ({
       createRadialGradient: () => ({ addColorStop: vi.fn() }), fillRect: vi.fn(),

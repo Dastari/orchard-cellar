@@ -64,7 +64,7 @@ describe('bootstrap authored object behaviour parity', () => {
     const rooms = objects.filter(({ components }) => components.identity?.tags.some(tag => tag === 'tower' || tag === 'old_house') && components.placement === undefined);
     expect(rooms.every(({ components }) => components.interactions === undefined && components.container === undefined)).toBe(true);
     expect(objects.filter((definition) => !scenery.includes(definition) && !rooms.includes(definition)).map(({ id }) => id)).toEqual([
-      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive', 'object:bookbinders_bench', 'object:bread_oven',
+      'object:anvil', 'object:apprentice_bookbinders_press', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive', 'object:bookbinders_bench', 'object:bread_oven',
       'object:camp_cooking_fire', 'object:campfire', 'object:cauldron',
       'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:crystal_bed', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
@@ -80,11 +80,11 @@ describe('bootstrap authored object behaviour parity', () => {
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
     // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places.
-    // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 22 of Marlow's camp, the 37 of Cinderwake and the 33 of its harbour,
+    // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 41 of Marlow's camp, Bob's farm and Fin's dock, the 37 of Cinderwake and the 33 of its harbour,
     // the 22 of the country house and its garden and the 13 of the old stone walls that nobody can build, the 2 wall lamps of
-    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard and the 13 of the black shore have a picture, a foot and at most a light.
-    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star)_/u.test(id));
-    expect(heroes).toHaveLength(34 + 22 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13);
+    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union and the 52 of the Ashguard hall have a picture, a foot and at most a light.
+    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard)_/u.test(id));
+    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52);
     expect(scenery).toHaveLength(77 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);

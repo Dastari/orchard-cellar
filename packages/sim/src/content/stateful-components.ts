@@ -22,7 +22,7 @@ import {
   type GrowthProfile,
   type GrowthRateModifiers,
 } from '../growth.js';
-import { AUTHORITY_TICKS_PER_DAY, SEASONS, type Season } from '../time.js';
+import { REAL_QUARTER_TICKS, SEASONS, type Season } from '../time.js';
 import { ContentParseError } from './parse-contract.js';
 
 // ---------------------------------------------------------------------------
@@ -486,7 +486,8 @@ export interface StatefulSettlementResult {
 }
 
 const DEFAULT_MAX_FIRINGS = 64;
-const TICKS_PER_GAME_HOUR = BigInt(AUTHORITY_TICKS_PER_DAY / 24);
+/** `gameHours` in content is a time of growth: a 24th of a real quarter of an hour, however long the day is. */
+const TICKS_PER_GAME_HOUR = BigInt(REAL_QUARTER_TICKS / 24);
 
 export function createStatefulLifecycle(
   set: StatefulComponentSet,

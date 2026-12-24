@@ -169,6 +169,19 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const BookbindingJob = __t.object("BookbindingJob", {
+  placeableId: __t.u64(),
+  owner: __t.identity(),
+  kind: __t.string(),
+  trailSlug: __t.string(),
+  pageNumber: __t.u16(),
+  outputItemKind: __t.string(),
+  inputsJson: __t.string(),
+  startTick: __t.u64(),
+  endsTick: __t.u64(),
+});
+export type BookbindingJob = __Infer<typeof BookbindingJob>;
+
 export const BowCharge = __t.object("BowCharge", {
   identity: __t.identity(),
   startedTick: __t.u64(),
@@ -466,6 +479,12 @@ export const DelveWins = __t.object("DelveWins", {
 });
 export type DelveWins = __Infer<typeof DelveWins>;
 
+export const EarnedSpellHint = __t.object("EarnedSpellHint", {
+  key: __t.string(),
+  hint: __t.string(),
+});
+export type EarnedSpellHint = __Infer<typeof EarnedSpellHint>;
+
 export const EnemyAlarm = __t.object("EnemyAlarm", {
   npcId: __t.u64(),
   seenTick: __t.u64(),
@@ -572,6 +591,18 @@ export const FreightLot = __t.object("FreightLot", {
   ledger: __t.string(),
 });
 export type FreightLot = __Infer<typeof FreightLot>;
+
+export const GrimoireChapterBook = __t.object("GrimoireChapterBook", {
+  chapterKind: __t.string(),
+  bookItemKind: __t.string(),
+});
+export type GrimoireChapterBook = __Infer<typeof GrimoireChapterBook>;
+
+export const GuildClock = __t.object("GuildClock", {
+  id: __t.u8(),
+  offsetMicros: __t.i64(),
+});
+export type GuildClock = __Infer<typeof GuildClock>;
 
 export const HearthResourceDepletion = __t.object("HearthResourceDepletion", {
   resourceId: __t.u64(),
@@ -1033,6 +1064,20 @@ export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
 export const OwnAnimalProduce = __t.object("OwnAnimalProduce", {});
 export type OwnAnimalProduce = __Infer<typeof OwnAnimalProduce>;
 
+export const OwnBookbindingJobRecord = __t.object("OwnBookbindingJobRecord", {
+  placeableId: __t.u64(),
+  kind: __t.string(),
+  trailSlug: __t.string(),
+  pageNumber: __t.u16(),
+  outputItemKind: __t.string(),
+  startTick: __t.u64(),
+  endsTick: __t.u64(),
+});
+export type OwnBookbindingJobRecord = __Infer<typeof OwnBookbindingJobRecord>;
+
+export const OwnBookbindingJobs = __t.object("OwnBookbindingJobs", {});
+export type OwnBookbindingJobs = __Infer<typeof OwnBookbindingJobs>;
+
 export const OwnCharacter = __t.object("OwnCharacter", {
   identity: __t.identity(),
   number: __t.u8(),
@@ -1134,6 +1179,44 @@ export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
+export const OwnGrimoire = __t.object("OwnGrimoire", {});
+export type OwnGrimoire = __Infer<typeof OwnGrimoire>;
+
+export const OwnGrimoireRecord = __t.object("OwnGrimoireRecord", {
+  claimedSpots: __t.array(__t.string()),
+  foundPages: __t.array(__t.string()),
+  selfFoundPages: __t.array(__t.string()),
+  unsealedPages: __t.array(__t.string()),
+  boundChapters: __t.array(__t.string()),
+  followedTrail: __t.string(),
+  get earnedHints() {
+    return __t.array(EarnedSpellHint);
+  },
+  get chapterBooks() {
+    return __t.array(GrimoireChapterBook);
+  },
+});
+export type OwnGrimoireRecord = __Infer<typeof OwnGrimoireRecord>;
+
+export const OwnGuildRecord = __t.object("OwnGuildRecord", {
+  identity: __t.identity(),
+  guildId: __t.string(),
+  state: __t.string(),
+  rank: __t.u8(),
+  standing: __t.i32(),
+  timesJoined: __t.u32(),
+  timesLeft: __t.u32(),
+  joinedAtMicros: __t.option(__t.u64()),
+  leftAtMicros: __t.option(__t.u64()),
+  finishedAtMicros: __t.option(__t.u64()),
+  dutyDay: __t.u32(),
+  dutyStandingCount: __t.u16(),
+});
+export type OwnGuildRecord = __Infer<typeof OwnGuildRecord>;
+
+export const OwnGuilds = __t.object("OwnGuilds", {});
+export type OwnGuilds = __Infer<typeof OwnGuilds>;
+
 export const OwnHearthStashSlots = __t.object("OwnHearthStashSlots", {});
 export type OwnHearthStashSlots = __Infer<typeof OwnHearthStashSlots>;
 
@@ -1163,6 +1246,20 @@ export type OwnKnownRecipes = __Infer<typeof OwnKnownRecipes>;
 
 export const OwnMembership = __t.object("OwnMembership", {});
 export type OwnMembership = __Infer<typeof OwnMembership>;
+
+export const OwnNearbySpellPage = __t.object("OwnNearbySpellPage", {
+  trailSlug: __t.string(),
+  spotId: __t.string(),
+  road: __t.string(),
+  kind: __t.string(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  reachTiles: __t.u16(),
+});
+export type OwnNearbySpellPage = __Infer<typeof OwnNearbySpellPage>;
+
+export const OwnNearbySpellPages = __t.object("OwnNearbySpellPages", {});
+export type OwnNearbySpellPages = __Infer<typeof OwnNearbySpellPages>;
 
 export const OwnOpenChestSlots = __t.object("OwnOpenChestSlots", {});
 export type OwnOpenChestSlots = __Infer<typeof OwnOpenChestSlots>;
@@ -1259,6 +1356,8 @@ export const OwnSceneRecord = __t.object("OwnSceneRecord", {
   step: __t.u32(),
   stepTick: __t.u64(),
   dueTick: __t.option(__t.u64()),
+  tries: __t.bool(),
+  canSkip: __t.bool(),
   shown: __t.string(),
 });
 export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
@@ -1443,6 +1542,36 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
   skillPriority: __t.array(__t.string()),
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
+
+export const PlayerGrimoire = __t.object("PlayerGrimoire", {
+  identity: __t.identity(),
+  claimedSpots: __t.array(__t.string()),
+  foundPages: __t.array(__t.string()),
+  selfFoundPages: __t.array(__t.string()),
+  unsealedPages: __t.array(__t.string()),
+  boundChapters: __t.array(__t.string()),
+  followedTrail: __t.string(),
+  earnedHintsJson: __t.string(),
+  chapterBooksJson: __t.string(),
+});
+export type PlayerGrimoire = __Infer<typeof PlayerGrimoire>;
+
+export const PlayerGuild = __t.object("PlayerGuild", {
+  id: __t.string(),
+  identity: __t.identity(),
+  guildId: __t.string(),
+  state: __t.string(),
+  rank: __t.u8(),
+  standing: __t.i32(),
+  timesJoined: __t.u32(),
+  timesLeft: __t.u32(),
+  joinedAtMicros: __t.option(__t.u64()),
+  leftAtMicros: __t.option(__t.u64()),
+  finishedAtMicros: __t.option(__t.u64()),
+  dutyDay: __t.u32(),
+  dutyStandingCount: __t.u16(),
+});
+export type PlayerGuild = __Infer<typeof PlayerGuild>;
 
 export const PlayerIndustry = __t.object("PlayerIndustry", {
   identity: __t.identity(),
@@ -1677,6 +1806,14 @@ export const PlayerScene = __t.object("PlayerScene", {
   leftTick: __t.option(__t.u64()),
 });
 export type PlayerScene = __Infer<typeof PlayerScene>;
+
+export const PlayerSceneSeen = __t.object("PlayerSceneSeen", {
+  id: __t.string(),
+  identity: __t.identity(),
+  sceneKey: __t.string(),
+  seenAtTick: __t.u64(),
+});
+export type PlayerSceneSeen = __Infer<typeof PlayerSceneSeen>;
 
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
@@ -2094,6 +2231,17 @@ export type RuntimeContentDefinition = __Infer<typeof RuntimeContentDefinition>;
 export const RuntimeContentDefinitions = __t.object("RuntimeContentDefinitions", {});
 export type RuntimeContentDefinitions = __Infer<typeof RuntimeContentDefinitions>;
 
+export const SceneTrial = __t.object("SceneTrial", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  facing: __t.string(),
+  scene: __t.string(),
+  startedTick: __t.u64(),
+});
+export type SceneTrial = __Infer<typeof SceneTrial>;
+
 export const SessionChatNotice = __t.object("SessionChatNotice", {
   id: __t.u64(),
   recipientIdentity: __t.identity(),
@@ -2103,6 +2251,13 @@ export const SessionChatNotice = __t.object("SessionChatNotice", {
   issuedAt: __t.timestamp(),
 });
 export type SessionChatNotice = __Infer<typeof SessionChatNotice>;
+
+export const ShipBoat = __t.object("ShipBoat", {
+  boatId: __t.u64(),
+  shipId: __t.u64(),
+  crew: __t.identity(),
+});
+export type ShipBoat = __Infer<typeof ShipBoat>;
 
 export const ShipCargoCell = __t.object("ShipCargoCell", {
   index: __t.u16(),
@@ -2219,6 +2374,26 @@ export const SpellBook = __t.object("SpellBook", {
 });
 export type SpellBook = __Infer<typeof SpellBook>;
 
+export const SpellPageSpot = __t.object("SpellPageSpot", {
+  key: __t.string(),
+  trailId: __t.string(),
+  trailSlug: __t.string(),
+  spotId: __t.string(),
+  pageNumber: __t.u16(),
+  kind: __t.string(),
+  itemKind: __t.string(),
+  road: __t.string(),
+  spaceId: __t.u16(),
+  chunkX: __t.i32(),
+  chunkY: __t.i32(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  reachTiles: __t.u16(),
+  enemyDefId: __t.string(),
+  requires: __t.string(),
+});
+export type SpellPageSpot = __Infer<typeof SpellPageSpot>;
+
 export const SpellState = __t.object("SpellState", {
   id: __t.string(),
   spaceId: __t.u16(),
@@ -2230,6 +2405,16 @@ export const SpellState = __t.object("SpellState", {
   owner: __t.identity(),
 });
 export type SpellState = __Infer<typeof SpellState>;
+
+export const SpellTrailSecret = __t.object("SpellTrailSecret", {
+  trailId: __t.string(),
+  minSelfFound: __t.u16(),
+  pageHintsJson: __t.string(),
+  spotsJson: __t.string(),
+  updatedBy: __t.identity(),
+  updatedAt: __t.timestamp(),
+});
+export type SpellTrailSecret = __Infer<typeof SpellTrailSecret>;
 
 export const SpyglassLook = __t.object("SpyglassLook", {
   identity: __t.identity(),
@@ -2304,6 +2489,9 @@ export const StudioScriptReview = __t.object("StudioScriptReview", {
   reason: __t.string(),
 });
 export type StudioScriptReview = __Infer<typeof StudioScriptReview>;
+
+export const StudioSpellTrailSecrets = __t.object("StudioSpellTrailSecrets", {});
+export type StudioSpellTrailSecrets = __Infer<typeof StudioSpellTrailSecrets>;
 
 export const SupportGrant = __t.object("SupportGrant", {
   identity: __t.identity(),
@@ -2841,6 +3029,7 @@ export const WorldScalabilityMigration = __t.object("WorldScalabilityMigration",
   miningVersion: __t.u8(),
   privateStateVersion: __t.u8(),
   legacyFarmVersion: __t.u8(),
+  longerDayVersion: __t.u8(),
 });
 export type WorldScalabilityMigration = __Infer<typeof WorldScalabilityMigration>;
 

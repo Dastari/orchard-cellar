@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HouseBrush, houseSpot, withHouseChange, type HouseBrushWorld, type HousePointer, type HouseStroke, type HouseTool } from './house-brush.js';
+import { HOUSE_PLANS } from './house-plans.js';
 import { housePrefabs } from './house-prefabs.js';
 import { HOUSE_PART_NAMES } from './house-set.js';
 import { mapHouses } from './map-houses.js';
@@ -85,6 +86,18 @@ describe('the brush for houses', () => {
     expect([mapHouses(upper).parts.size, mapHouses(low).parts.size, low.objects.length]).toEqual([1, 0, 32]);
     // The wall with the door lies inside the house once the house grows to the front.
     const door = after(manor, { kind: 'part', name: 'door' }, [over(13, 13, 10)]); expect(mapHouses(after(door, house(), [at(10, 14), at(17, 15)])).parts.size).toBe(0); expect(mapHouses(after(door, house(), [at(10, 8), at(17, 9)])).parts.size).toBe(1);
+  });
+  it('puts up a whole house at once, with all its parts, or nothing', () => {
+    for (const plan of HOUSE_PLANS) {
+      const tool: HouseTool = { kind: 'plan', plan }, there = after(empty, tool, [at(3, 3), at(18, 20)]), houses = mapHouses(there), count = plan.rows.join('').replaceAll('.', '').length;
+      expect([houses.tiles.size, houses.parts.size, houses.left], plan.id).toEqual([count, plan.parts.length, []]);
+      expect(Math.max(...[...houses.tiles.values()].map(({ tileY }) => tileY)), plan.id).toBe(20); expect(new Set(there.objects.map(({ id }) => id)).size).toBe(there.objects.length);
+      expect(parseMapDocumentV3(serializeMapDocumentV3(there))).toEqual(normalizeMapDocumentV3(there));
+      expect(draw(world(there), tool, [at(20, 19)]), plan.id).toEqual({ ok: false, why: 'There is not enough free, level ground for this house.' });
+      expect(draw(world(empty), tool, [at(2, 20)]).ok, plan.id).toBe(false); expect(draw(world(empty, { elevationAt: ({ tileX }) => (tileX > 18 ? 1 : 0) }), tool, [at(18, 20)]).ok, plan.id).toBe(false);
+      // Taken away, it goes as a whole and leaves its neighbour alone.
+      const two = after(there, house(), [at(2, 30), at(5, 33)]), left = after(two, tool, [at(18, plan.rows.length > 4 ? 17 : 20)], true); expect([mapHouses(left).tiles.size, left.objects.length], plan.id).toEqual([16, 16]);
+    }
   });
   it('knows one kind of object for each stone and each part', () => {
     const prefabs = housePrefabs(pictures); expect(new Set(prefabs.map(({ id }) => id)).size).toBe(prefabs.length); expect(prefabs).toHaveLength(3 + HOUSE_PART_NAMES.length);

@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import { calendarAtTick, placeAreas, placeContains, QUEST_OWN_COUNTER, questKeepsOwnCount, questLocationContains, type ContentRegistry, type LifecycleEvent, type QuestProgressSource } from '@orchard/sim';
 import {
-  abandonQuestEffects, creditQuestTalk, handInQuest, openQuestGoals, openQuestText, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
+  abandonQuestEffects, creditQuestTalk, endSceneInQuest, handInQuest, openQuestGoals, openQuestText, QUEST_WORDS_LOST, questOffer, questRecordFromRun, questRunAgrees, questRunFromRecord, questRunFromRow, questStage, questTopics,
   refreshQuest, runtimeQuestGraph, settleQuest, startQuest,
   type QuestEffect, type QuestFacts, type QuestGoal, type QuestGraph, type QuestOwnResource, type QuestRecord, type QuestRun, type QuestStep, type QuestWords,
 } from '@orchard/sim/quest-engine';
@@ -70,7 +70,15 @@ export interface QuestServices {
   readonly growHomestead: (ctx: Context, identity: Identity, tier: number) => boolean;
   readonly learnSpell: (ctx: Context, identity: Identity, spell: string) => void;
   readonly learnRecipe: (ctx: Context, identity: Identity, recipe: string, tick: bigint) => void;
+  /** A quest has moved to another stage, or is gone: other scenes wait for this character now. */
+  readonly staged: (ctx: Context, identity: Identity, tick: bigint) => void;
   readonly think: (ctx: Context, identity: Identity, thought: { readonly body: string; readonly tone: string; readonly durationTicks: number }, tick: bigint) => void;
+  readonly guildFacts: (ctx: Context, identity: Identity) => Pick<QuestFacts, 'guildMembership' | 'guildRankAtLeast' | 'guildTimesLeft' | 'inAnyGuild' | 'standing'>;
+  readonly joinGuild: (ctx: Context, identity: Identity, guildId: string, tick: bigint, throwOnRefusal: boolean) => void;
+  readonly leaveGuild: (ctx: Context, identity: Identity, guildId: string, tick: bigint, throwOnRefusal: boolean) => void;
+  readonly setGuildRank: (ctx: Context, identity: Identity, guildId: string, rank: string, tick: bigint, throwOnRefusal: boolean) => void;
+  readonly finishGuild: (ctx: Context, identity: Identity, guildId: string, tick: bigint, throwOnRefusal: boolean) => void;
+  readonly changeStanding: (ctx: Context, identity: Identity, holder: string, amount: number, duty: boolean, throwOnRefusal: boolean) => void;
 }
 
 /** A text of a quest as the player reads it. */
@@ -148,6 +156,7 @@ export function questFacts(ctx: Context, s: QuestServices, identity: Identity): 
     questState: stateOf, questEnding: (questId) => ctx.db.player_quest_run.id.find(questRowId(identity, questId))?.ending,
     ...(bronze === undefined ? {} : { bronze }),
     skillRank: (skill) => s.skillRank(ctx, identity, skill), knowsSpell: (spell) => s.knowsSpell(ctx, identity, spell), knowsRecipe: (recipe) => s.knowsRecipe(ctx, identity, recipe),
+    ...s.guildFacts(ctx, identity),
     get minuteOfDay() { return calendar().hour * 60 + calendar().minute; }, get season() { return calendar().season; }, inPlace,
   };
 }
@@ -190,6 +199,11 @@ function carryOut(ctx: Context, s: QuestServices, { identity, graph, tick, asked
     case 'say': s.think(ctx, identity, { ...effect, body: questText(ctx, s, effect.body) }, tick); return;
     case 'learnSpell': s.learnSpell(ctx, identity, effect.spellId); return;
     case 'learnRecipe': s.learnRecipe(ctx, identity, effect.recipeId, tick); return;
+    case 'joinGuild': s.joinGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
+    case 'leaveGuild': s.leaveGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
+    case 'setGuildRank': s.setGuildRank(ctx, identity, effect.guildId, effect.rank, tick, asked !== undefined); return;
+    case 'finishGuild': s.finishGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
+    case 'changeStanding': s.changeStanding(ctx, identity, effect.with, effect.amount, effect.duty === true, asked !== undefined); return;
     // `questBeyondToday` keeps these out of the content until the world has a place for them.
     default: console.warn(`quest ${graph.id}: the world cannot do ${effect.kind} yet`);
   }
@@ -223,6 +237,7 @@ function move(ctx: Context, s: QuestServices, doing: Doing, before: QuestRun | n
     });
   } finally { moving.delete(id); }
   const happened = steps.flatMap(({ changes }) => changes);
+  s.staged(ctx, identity, tick);
   for (const event of told) s.raise(ctx, event);
   if (happened.some(({ kind }) => kind === 'started')) s.record(ctx, identity, 'quests_accepted', 1n, tick, graph.id);
   if (happened.some((change) => change.kind === 'ended' && change.outcome === 'success')) s.record(ctx, identity, 'quests_completed', 1n, tick, graph.id);
@@ -322,6 +337,14 @@ export function moveQuest(ctx: Context, s: QuestServices, graph: QuestGraph, ste
   move(ctx, s, { identity: ctx.sender, graph, tick, asked: 'hand_in' }, null, step);
 }
 
+/** The scene of a stage is over, and ended in this way. A stage without a way for it stays as it is. */
+export function endQuestScene(ctx: Context, s: QuestServices, identity: Identity, questId: string, stage: string, ends: string | undefined, tick: bigint): void {
+  const graph = runtimeQuestGraph(s.registry(ctx), questId), run = graph && questRunOf(ctx, identity, graph);
+  if (graph === null || run === null || run.ending !== undefined || run.stage !== stage) return;
+  const step = endSceneInQuest(graph, run, ends, questFacts(ctx, s, identity), tick);
+  if (step !== null) move(ctx, s, { identity, graph, tick }, null, step);
+}
+
 /** Things of the quest go back; what was gathered stays. Without its rows the quest can be taken again from the start. */
 export function abandonQuest(ctx: Context, s: QuestServices, questId: string, tick: bigint): void {
   const identity = ctx.sender, id = questRowId(identity, questId), row = ctx.db.player_quest.id.find(id);
@@ -333,6 +356,7 @@ export function abandonQuest(ctx: Context, s: QuestServices, questId: string, ti
   }
   ctx.db.player_quest.id.delete(id);
   ctx.db.player_quest_run.id.delete(id);
+  s.staged(ctx, identity, tick);
   s.record(ctx, identity, 'quests_abandoned', 1n, tick, questId);
 }
 
@@ -358,6 +382,7 @@ const asksForPlace = (graph: QuestGraph): boolean => {
  * they are at a named place is looked at when they come or go. Runs at every step; `from` is where they stood before.
  */
 export function visitQuestPlaces(ctx: Context, s: QuestServices, place: Place, tick: bigint, from?: Omit<Place, 'identity'>): void {
+  if (ctx.db.scene_trial.identity.find(place.identity) !== null) return;
   const area = placeAreas(s.registry(ctx)); let facts: QuestFacts | undefined;
   for (const { graph, run } of running(ctx, s, place.identity, asksForPlace)) {
     if (questRecordFromRun(graph, run)?.state === 'active') lookAtPlaces(ctx, s, place, graph, run, tick);

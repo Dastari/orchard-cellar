@@ -5,7 +5,8 @@ import { tables } from '@orchard/world-bindings';
 import {
   bootstrapContentRegistry,
   cargoAddress,
-  findBoatDismountPosition,
+  dockTiles,
+  wayOff,
   CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
   TILE_SIZE_FIXED,
   TOPSIDE_SPACE_ID,
@@ -480,11 +481,9 @@ async function run(): Promise<void> {
   const orchardRoute = routeTo(orchardPort), cinderwakeProbe = routeTo(cinderwakePort);
   assert(orchardRoute, 'Expected an open-sea route to orchard:quay');
   assert(vesselAtPort({ ...orchardMooring, spaceId: TOPSIDE_SPACE_ID }, orchardPort));
-  const landing = findBoatDismountPosition(
-    { ...orchardMooring, kind: 'orchard_sloop' }, 'left', composeChunkIslandCollision(chunkRuntime, 'ground'),
-  );
-  assert(landing, 'Expected a walkable Orchard landing within boarding distance');
-  assert.deepEqual(tileOfFixed(landing), { tileX: orchardPort.tileX, tileY: orchardPort.tileY });
+  const island = chunkRuntime.staticView, way = wayOff({ ...orchardMooring, kind: 'orchard_sloop' }, 'left', null,
+    { ground: composeChunkIslandCollision(chunkRuntime, 'ground'), water: waterCollision, docks: dockTiles(island), biomeAt: (x, y) => island.biomeAt(x, y) }, []);
+  assert(way.by !== 'none', 'Expected a way ashore from the Orchard mooring: a dock, or the boat of the ship');
   assert(cinderwakeProbe && cinderwakeProbe.length > 100, 'Expected open-sea sloop route to cinderwake:quay');
   console.log('Open-sea route diagnostics from Willowharbour:', {
     orchardQuaySteps: orchardRoute.length,

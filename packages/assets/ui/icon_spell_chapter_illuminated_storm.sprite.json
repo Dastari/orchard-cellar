@@ -1,0 +1,60 @@
+{
+  "name": "icon_spell_chapter_illuminated_storm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........111...",
+        "..111111110001..",
+        "..144500000502..",
+        ".75400000000032.",
+        "..1440000000032.",
+        "..1440000000032.",
+        "..1400006000032.",
+        "..1440006600032.",
+        ".75400006000032.",
+        "..1440000000032.",
+        "..1440000000032.",
+        ".75400000000032.",
+        "..1445555555032.",
+        "..1133333333332.",
+        "....2222222222..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#d97d0a",
+    "1": "#3a1610",
+    "2": "#2a1626",
+    "3": "#3b2230",
+    "4": "#9a4a0c",
+    "5": "#f3deb0",
+    "6": "#ffffff",
+    "7": "#38201c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_chapter_illuminated_storm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_chapter_illuminated_storm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.chapter"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -8,7 +8,8 @@ describe('homestead access authority schema', () => {
     expect(source).toContain("name: 'own_homestead_members'");
     expect(source).toContain('export const setHomesteadMemberRole = spacetimedb.reducer');
     expect(source).toContain('export const removeHomesteadMember = spacetimedb.reducer');
-    expect(source).toContain("homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')");
+    expect(source).toContain('checkSpaceLandAction(registry, {');
+    expect(source).toContain('homesteadRoleFor(ctx, home, position.identity)');
     expect(source).toContain("homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')");
     expect(source).toContain('insertEscrowStacksIntoInventory(ctx, harvestRecipient');
   });

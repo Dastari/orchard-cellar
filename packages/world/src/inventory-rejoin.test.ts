@@ -103,7 +103,7 @@ function runInventoryConnection(
   const dryRun = migrationBefore === null ? null : containerCells.planLegacyPlayerContainerMove(ctx.db as never, sender as never, migrationBefore as never);
   const plans: (PlayerContainerMigrationPlan | null)[] = [];
   const dependencies = {
-    ...playerCellDependencies, SenderError: Error, legacyGlobalSlotToCell, CURRENT_CONTAINER_LAYOUT_VERSION, pauseScenes: () => undefined,
+    ...playerCellDependencies, SenderError: Error, legacyGlobalSlotToCell, CURRENT_CONTAINER_LAYOUT_VERSION, pauseScenes: () => undefined, offerScenes: () => undefined, magicServices: {}, questServices: {},
     movePlayerToContainerCells: (...args: Parameters<typeof containerCells.movePlayerToContainerCells>) => {
       const plan = containerCells.movePlayerToContainerCells(...args);
       plans.push(plan);

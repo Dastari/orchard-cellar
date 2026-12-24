@@ -171,7 +171,7 @@
       {
         "id": "strawberry_request",
         "speaker": "{name:npc:farmer_bob}",
-        "body": "Jane loves strawberries. I promised her some before supper, but the ordinary seeds take all day and she has never been patient. Take these six special packets. My farm is protected, so till clear grass elsewhere in the overworld, plant all six, then water them once. They should be ready in about thirty seconds—even in winter.",
+        "body": "Jane loves strawberries. I promised her some before supper, but the ordinary seeds take a good quarter of an hour and she has never been patient. Take these six special packets. My farm is protected, so till clear grass elsewhere in the overworld, plant all six, then water them once. They should be ready in about thirty seconds—even in winter.",
         "mode": "dialogue",
         "choices": [
           {

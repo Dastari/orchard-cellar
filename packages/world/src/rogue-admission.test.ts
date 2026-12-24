@@ -41,7 +41,7 @@ function fixture(){
     handsOccupiedFor:()=>false,mountedNpcFor:()=>null,advancePlayerStats:()=>{advances++;return stats;},
     contentRegistry:()=>sim.bootstrapContentRegistry(),combatRecovery:()=>{},updateEquippedForIdentity:()=>{},
     nextRogueSpaceId:()=>50000,playerPartyId:()=>null,initializeRogueRoom:(_ctx:unknown,run:Row)=>run,
-    teleportPlayer:()=>{teleported=true;},
+    teleportPlayer:()=>{teleported=true;},triesScene:()=>false,heldInScene:()=>false,questServices:{},
   });
   return {start:()=>start(ctx),position,collision,unit,removeEntrance:()=>{entrances=[];},kill:()=>{stats.healthCenti=0;},
     state:()=>({stats,survival,charge,member,created,teleported,advances})};

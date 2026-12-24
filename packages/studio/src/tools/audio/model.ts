@@ -1,5 +1,6 @@
 import { takes } from '@orchard/engine/audio/recorded';
 import type { AudioStatus, GameAudio } from '@orchard/engine/audio/audio-bus';
+import recordedMusicManifest from '../../../../assets/music/recordings/manifest.json' with { type: 'json' };
 
 /**
  * Cue names discovered from the shared authored sources, so new songs/SFX appear without
@@ -12,10 +13,17 @@ export function audioCueNames(paths: readonly string[], suffix: '.song.json' | '
     .sort((left, right) => left.localeCompare(right));
 }
 
-// Title first, then the rest alphabetically: the order a composer usually auditions in.
-export const AUDIO_PREVIEW_SONGS: readonly string[] = audioCueNames(
-  Object.keys(import.meta.glob('../../../../assets/music/*.song.json', { eager: true, import: 'name' })), '.song.json',
-).toSorted((left, right) => Number(right === 'audition_camp') - Number(left === 'audition_camp'));
+export const AUDIO_RECORDED_SONGS: ReadonlySet<string> = new Set(Object.keys(recordedMusicManifest.cues));
+
+// Camp and title first, then the rest alphabetically: the order a composer usually auditions in.
+export const AUDIO_PREVIEW_SONGS: readonly string[] = [...new Set([
+  ...audioCueNames(Object.keys(import.meta.glob('../../../../assets/music/*.song.json', { eager: true, import: 'name' })), '.song.json'),
+  ...AUDIO_RECORDED_SONGS,
+])].sort((left, right) => left.localeCompare(right))
+  .toSorted((left, right) => {
+    const rank = (cue: string) => cue === 'audition_camp' ? 2 : cue === 'title' ? 1 : 0;
+    return rank(right) - rank(left);
+  });
 const recordings = Object.entries(takes).flatMap(([name, count]) =>
   Array.from({ length: count }, (_, i) => 'recording:' + name + '_' + (i + 1)));
 export const AUDIO_PREVIEW_SFX: readonly string[] = [...audioCueNames(

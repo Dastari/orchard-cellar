@@ -59,15 +59,23 @@ describe('item world-adapter row-write parity', () => {
   });
 
   it('preflights selected ownership, carrying precedence, permissions, and atomic consumption', () => {
-    expect(writer).toContain('const selected = selectedRow()');
-    expect(writer).toContain('const selectedCell = selectedSlotCell(survival.selectedSlot)');
-    expect(writer).toContain('subjectItem.containerId !== selectedCell.container');
-    expect(writer).toContain('subjectItem.slot !== selectedCell.index');
-    expect(writer).toContain('row.id !== subjectItem.instanceId');
-    expect(writer).toContain('row.itemKind !== subjectItem.kind');
-    expect(writer).toContain('requireWorldModificationAuthorized(ctx, position)');
-    expect(writer).toContain("throw new SenderError('mounted_action_forbidden')");
-    expect(writer).toContain("throw new SenderError('homestead_builder_required')");
+    const preflight = writer.slice(0, writer.indexOf('return createBehaviourEffectWriter({'));
+    expect(preflight).toContain('const selected = selectedRow()');
+    expect(preflight).toContain('const selectedCell = selectedSlotCell(survival.selectedSlot)');
+    expect(preflight).toContain('subjectItem.containerId !== selectedCell.container');
+    expect(preflight).toContain('subjectItem.slot !== selectedCell.index');
+    expect(preflight).toContain('row.id !== subjectItem.instanceId');
+    expect(preflight).toContain('row.itemKind !== subjectItem.kind');
+    expect(preflight).toContain('requireWorldModificationAuthorized(ctx, position)');
+    expect(preflight).toContain("throw new SenderError('mounted_action_forbidden')");
+    const spawnNpcValidate = preflight.slice(
+      preflight.indexOf("if (kind === 'spawnNpc')"),
+      preflight.indexOf("if (kind === 'foundHomestead')"),
+    );
+    expect(spawnNpcValidate).toContain('checkSpaceLandAction(contentRegistry(ctx), {');
+    expect(spawnNpcValidate).toContain("action: 'place',");
+    expect(spawnNpcValidate).toContain('if (!placeDecision.allowed)');
+    expect(spawnNpcValidate).toContain('throw new SenderError(placeDecision.code)');
     expect(writer).toContain('plannedSelectedConsumption < plannedPlaceableSpawns + plannedItemSpawns');
     expect(writer).toContain("throw new SenderError('behaviour_spawn_requires_selected_item')");
   });

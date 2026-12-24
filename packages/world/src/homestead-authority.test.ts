@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import * as sim from '@orchard/sim';
 
 const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 
@@ -64,23 +65,46 @@ describe('homestead gate, mount, and mutation authority', () => {
 
   it('lets workers light the fires in the house, where there is no soil', () => {
     const helper = ts.transpileModule(sourceBetween('function fireAuthorized(', '/** What holds for everybody who changes something'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-    const may = (spaceId: number, role: string | null, soil: boolean) => (new Function('homesteadForSpace', 'homesteadRoleAtLeast', 'homesteadRoleFor', 'mutableFarmTileAuthorized', `${helper}\nreturn fireAuthorized;`)(
-      () => (spaceId === 0 ? null : { spaceId: 10_000 }), (has: string | null) => has === 'worker' || has === 'owner', () => role, () => soil) as (...args: unknown[]) => boolean)({}, { spaceId, identity: 1 }, 5, 5);
+    const registry = sim.bootstrapContentRegistry();
+    const may = (spaceId: number, role: string | null, soil: boolean) => {
+      const deps: Record<string, unknown> = {
+        ...sim,
+        contentRegistry: () => registry,
+        homesteadForSpace: () => (spaceId === 0 ? null : { spaceId: 10_000, residenceSpaceId: 30_001 }),
+        activeSpaceDefinition: (_ctx: unknown, id: number) => ({ generator: id === 30_001 ? 'residence' : 'homestead' }),
+        homesteadRoleFor: () => (role === 'visitor' ? null : role),
+        mutableFarmTileAuthorized: () => soil,
+      };
+      return (new Function(...Object.keys(deps), `${helper}\nreturn fireAuthorized;`)(...Object.values(deps)) as (...args: unknown[]) => boolean)({}, { spaceId, identity: 1 }, 5, 5);
+    };
     expect([may(30_001, 'worker', false), may(30_001, 'owner', false), may(30_001, 'visitor', true), may(30_001, null, true)]).toEqual([true, true, false, false]);
     expect([may(10_000, 'owner', false), may(10_000, 'worker', true), may(0, null, true)]).toEqual([false, true, true]);
   });
   it('opens the ground of the garden and of the cellar, but not of the house or the foot of the ladder', () => {
     const helper = ts.transpileModule(sourceBetween('function mutableFarmTileAuthorized(', '/** Fires stand on the farm'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    const registry = sim.bootstrapContentRegistry();
     const entry = { tileX: 512, tileY: 499 }, spaces: Record<number, string> = { 10_000: 'homestead', 30_001: 'residence', 30_002: 'cellar' };
-    const may = (spaceId: number, tileX: number, tileY: number, role = 'worker') => (new Function('TOPSIDE_SPACE_ID', 'CELLAR_ENTRY_TILE', 'homesteadForSpace', 'homesteadRoleAtLeast', 'homesteadRoleFor', 'activeSpaceDefinition', 'homesteadPlayableTile', `${helper}\nreturn mutableFarmTileAuthorized;`)(
-      0, entry, () => ({ spaceId: 10_000 }), (has: string) => has === 'worker', () => role, (_ctx: unknown, id: number) => ({ generator: spaces[id], sizeTiles: 40 }),
-      (x: number, y: number, size: number) => x < size && y < size) as (...args: unknown[]) => boolean)({}, { spaceId, identity: 1 }, tileX, tileY);
+    const may = (spaceId: number, tileX: number, tileY: number, role = 'worker') => {
+      const deps: Record<string, unknown> = {
+        ...sim,
+        TOPSIDE_SPACE_ID: 0,
+        CELLAR_ENTRY_TILE: entry,
+        contentRegistry: () => registry,
+        homesteadForSpace: () => ({ spaceId: 10_000, residenceSpaceId: 30_001 }),
+        homesteadRoleFor: () => (role === 'visitor' ? null : role),
+        activeSpaceDefinition: (_ctx: unknown, id: number) => ({ generator: spaces[id], sizeTiles: 40 }),
+        homesteadPlayableTile: (x: number, y: number, size: number) => x < size && y < size,
+        activeWildlifeFeedReservedAt: () => false,
+        farmPlotAt: () => false,
+      };
+      return (new Function(...Object.keys(deps), `${helper}\nreturn mutableFarmTileAuthorized;`)(...Object.values(deps)) as (...args: unknown[]) => boolean)({}, { spaceId, identity: 1 }, tileX, tileY);
+    };
     expect([may(10_000, 5, 5), may(10_000, 50, 5), may(30_002, 520, 499), may(30_002, 512, 499), may(30_001, 5, 5), may(30_002, 520, 499, 'visitor')])
       .toEqual([true, false, true, false, false, false]);
   });
   it('allows workers to farm while keeping build authority role-tiered', () => {
     const helper = sourceBetween('function mutableFarmTileAuthorized(', 'function nextResidenceSpacePair(');
-    expect(helper).toContain("homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')");
+    expect(helper).toContain('checkSpaceLandAction(registry, {');
     expect(helper).toContain('homesteadPlayableTile(');
     expect(helper).toContain("throw new SenderError('homestead_owner_required')");
     expect(sourceBetween('function validateFarmToolLifecycleAction(', 'function applyFarmToolLifecycleAction('))

@@ -60,4 +60,23 @@ describe('what lies on a hill, in the order of the world', () => {
       }
     }
   });
+
+  it('draws tracks, belts, and trains in front of cliff-edge rocks standing north of their row (BUG-210)', () => {
+    const row = BACK + 2;
+    const things = lying(row);
+    // A cliff-edge rock standing on the row north of the track and belt.
+    const rockNorth: WorldDepthItem = {
+      tie: '0-painted:3:stand:north',
+      footY: (row - 1) * 16 + 12 - 48,
+      mapY: (row - 1) * 16 + 12,
+      elevationLayer: 3,
+      depthPhase: 'entity',
+      draw: () => {},
+    };
+    const order = sortWorldDepthItems<WorldDepthItem>([rockNorth, ...things, ...ground]);
+    const at = (item: WorldDepthItem) => order.findIndex(({ tie }) => tie === item.tie);
+    for (const thing of things) {
+      expect(at(thing), `${thing.tie} in front of rockNorth`).toBeGreaterThan(at(rockNorth));
+    }
+  });
 });

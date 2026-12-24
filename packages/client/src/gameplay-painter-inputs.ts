@@ -9,7 +9,7 @@ import type { GroundChunkCache } from '@orchard/engine/ground-cache';
 import type { PointLight, UnifiedLightReceiver } from '@orchard/engine/lighting';
 import type { WindTreeSource } from '@orchard/engine/weather-effects';
 import type { TerrainArray } from '@orchard/engine/terrain-sampling';
-import type { LocalProjectilePrediction } from './overworld-prediction.js';
+import type { LocalProjectileHitEvent, LocalProjectileStart, LocalProjectileTracker } from './local-projectile-flight.js';
 import type { SelectedEntityTarget, TargetableWorldEntity } from './entity-targeting.js';
 import type { LiveObjectPresentationCache } from './content/object-presentation.js';
 import type { AuthoredActionArt } from './content/action-art.js';
@@ -19,14 +19,7 @@ import type { FarmNeighbours } from './farm-neighbours.js';
 import type { LoadedAsset } from '@orchard/ui';
 import type { TopsideMapRecords } from '@orchard/engine/chunk-map-records';
 
-export interface PendingBowProjectile extends LocalProjectilePrediction {
-  readonly token: number;
-  /** What flies: an arrow, or the stone of a sling. */
-  readonly ammunitionItemKind: string;
-  readonly mounted: boolean;
-  readonly ownerProjectileIdsAtRelease: ReadonlySet<bigint>;
-  readonly releasedAtAuthorityTick: bigint;
-}
+export type PendingBowProjectile = LocalProjectileStart;
 
 export interface RuntimeSurvivalDecoration extends GeneratedSurvivalDecoration {
   readonly landmark?: MapLandmarkInstance;
@@ -92,7 +85,7 @@ export interface GameplayPainterInputs {
   readonly visualTickClock: VisualTickClock;
   readonly frameLightingModel: "classic" | "unified";
   readonly drawSouthFacingReceiver: (footX: number, footY: number, draw: () => void, face?: UnifiedLightReceiver) => void;
-  readonly nameplates: { x: number; y: number; name: string; offline?: boolean; }[];
+  readonly nameplates: { id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; }[];
   readonly worldResourcesIncludingPersonalQuest: (snapshot: OverworldView) => readonly WorldResource[];
   readonly homesteadSurroundingResources: (seed: number) => readonly RenderWorldResource[];
   readonly liveMapSuppressesGeneratedResource: (snapshot: OverworldView, id: bigint) => boolean;
@@ -112,7 +105,9 @@ export interface GameplayPainterInputs {
   readonly projectileFlightTicks: Map<bigint, number>;
   readonly projectileHitProgress: Map<bigint, number>;
   readonly renderTickClock: RenderTickClock;
-  readonly pendingBowProjectile: PendingBowProjectile | null;
+  readonly localProjectiles: LocalProjectileTracker;
+  readonly localProjectileNowMs?: number;
+  readonly onLocalProjectileHit?: (event: LocalProjectileHitEvent) => void;
   readonly projectileCollision: CollisionMap;
   readonly animatedOpenChestId: bigint | null;
   readonly closingChestId: bigint | null;

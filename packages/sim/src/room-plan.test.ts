@@ -131,6 +131,86 @@ describe('the ground floor of the mage tower', () => {
   });
 });
 
+describe("the Farmers' Union hall", () => {
+  const UNION_HALL = 65_506;
+  const registry = bootstrapContentRegistry();
+  const space = registry.spaces.get('space:farmers_union_hall')!;
+  const plan = roomPlanForSpace(registry, UNION_HALL)!.plan;
+  const map = roomPlanCollisionForSpace(registry, UNION_HALL)!;
+  const middle = ([x, y]: readonly [number, number]) => [x * 16 + 8, y * 16 + 8] as const;
+
+  it('has a valid plan and lets a visitor walk into all three rooms and back to the door', () => {
+    expect(roomPlanProblems(plan, space.sizeTiles)).toEqual([]);
+    const result = walk(map, ...middle(plan.arrival));
+    expect(result.outside).toBe(false);
+    expect(result.reached(...middle(plan.exit))).toBe(true);
+    for (const entry of plan.rooms) {
+      for (const shape of entry.shapes) {
+        const [x, y] = shape.length === 3 ? shape : [Math.round((shape[0] + shape[2]) / 2), Math.round((shape[1] + shape[3]) / 2)];
+        const near = Array.from({ length: 49 }, (_, i) => [x + (i % 7 - 3) * 12, y + (Math.floor(i / 7) - 3) * 12] as const).filter(([a, b]) => roomShapeDistance(shape, a, b) < 0);
+        expect(near.some(([a, b]) => result.reached(a, b)), `${entry.id}:${shape.join(',')}`).toBe(true);
+      }
+    }
+    const shapes = roomPlanShapes(plan);
+    for (const [x, y] of result.rim) for (const [dx, dy] of FOOT)
+      expect(Math.min(...shapes.map(shape => roomShapeDistance(shape, x + dx, y + dy)))).toBeLessThanOrEqual(2.05);
+  });
+
+  it('is open to every visitor from the island gateway and exits onto the doorstep', () => {
+    expect(space.ownerOnly).not.toBe(true);
+    const enter = space.portals?.find(portal => portal.portalKind === 'farmers_union_enter');
+    const exit = space.portals?.find(portal => portal.portalKind === 'farmers_union_exit');
+    expect(enter).toMatchObject({ fromSpace: 'space:island', fromTileX: 374, fromTileY: 410, toSpace: 'space:farmers_union_hall', toTileX: 16, toTileY: 17 });
+    expect(exit).toMatchObject({ fromSpace: 'space:farmers_union_hall', fromTileX: 16, fromTileY: 18, toSpace: 'space:island', toTileX: 374, toTileY: 411 });
+  });
+
+  it('brings somebody saved inside a wall back to the hall arrival tile', () => {
+    const at = (x: number, y: number) => ({ spaceId: UNION_HALL, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL });
+    expect(roomPlanRescueTile(registry, at(20, 20))).toEqual({ tileX: 16, tileY: 17 });
+    expect(roomPlanRescueTile(registry, at(260, 260))).toBeNull();
+  });
+});
+
+describe("the Ashguard hall", () => {
+  const ASHGUARD_HALL = 65_507;
+  const registry = bootstrapContentRegistry();
+  const space = registry.spaces.get('space:ashguard_hall')!;
+  const plan = roomPlanForSpace(registry, ASHGUARD_HALL)!.plan;
+  const map = roomPlanCollisionForSpace(registry, ASHGUARD_HALL)!;
+  const middle = ([x, y]: readonly [number, number]) => [x * 16 + 8, y * 16 + 8] as const;
+
+  it('has a valid plan and lets a visitor walk into all three rooms and back to the door', () => {
+    expect(roomPlanProblems(plan, space.sizeTiles)).toEqual([]);
+    const result = walk(map, ...middle(plan.arrival));
+    expect(result.outside).toBe(false);
+    expect(result.reached(...middle(plan.exit))).toBe(true);
+    for (const entry of plan.rooms) {
+      for (const shape of entry.shapes) {
+        const [x, y] = shape.length === 3 ? shape : [Math.round((shape[0] + shape[2]) / 2), Math.round((shape[1] + shape[3]) / 2)];
+        const near = Array.from({ length: 49 }, (_, i) => [x + (i % 7 - 3) * 12, y + (Math.floor(i / 7) - 3) * 12] as const).filter(([a, b]) => roomShapeDistance(shape, a, b) < 0);
+        expect(near.some(([a, b]) => result.reached(a, b)), `${entry.id}:${shape.join(',')}`).toBe(true);
+      }
+    }
+    const shapes = roomPlanShapes(plan);
+    for (const [x, y] of result.rim) for (const [dx, dy] of FOOT)
+      expect(Math.min(...shapes.map(shape => roomShapeDistance(shape, x + dx, y + dy)))).toBeLessThanOrEqual(2.05);
+  });
+
+  it('is open to every visitor from its yard in Quench and exits onto the doorstep', () => {
+    expect(space.ownerOnly).not.toBe(true);
+    const enter = space.portals?.find(portal => portal.portalKind === 'ashguard_hall_enter');
+    const exit = space.portals?.find(portal => portal.portalKind === 'ashguard_hall_exit');
+    expect(enter).toMatchObject({ fromSpace: 'space:island', fromTileX: 671, fromTileY: 171, toSpace: 'space:ashguard_hall', toTileX: 16, toTileY: 17 });
+    expect(exit).toMatchObject({ fromSpace: 'space:ashguard_hall', fromTileX: 16, fromTileY: 18, toSpace: 'space:island', toTileX: 671, toTileY: 172 });
+  });
+
+  it('brings somebody saved inside a wall back to the hall arrival tile', () => {
+    const at = (x: number, y: number) => ({ spaceId: ASHGUARD_HALL, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL });
+    expect(roomPlanRescueTile(registry, at(20, 20))).toEqual({ tileX: 16, tileY: 17 });
+    expect(roomPlanRescueTile(registry, at(264, 270))).toBeNull();
+  });
+});
+
 describe('solid parts and posts', () => {
   const inside = (boxes: ReturnType<typeof roomPlanWallBoxes>, x: number, y: number) => boxes.some(([left, top, right, bottom]) => x >= left && x < right && y >= top && y < bottom);
   const room = { id: 'room', shapes: [[32, 80, 160, 208]] as const, solid: [[64, 128, 128, 144]] as const, height: 48, wall: 'stone', floor: 'slate' } as const;

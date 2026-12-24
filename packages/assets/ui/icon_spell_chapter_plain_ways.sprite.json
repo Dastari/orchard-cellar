@@ -1,0 +1,62 @@
+{
+  "name": "icon_spell_chapter_plain_ways",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........444...",
+        "..444444448184..",
+        "..711000001182..",
+        ".79111000000032.",
+        "..4111100000032.",
+        "..4111105500032.",
+        "..4101155550032.",
+        "..4111155550032.",
+        ".79111000000032.",
+        "..7110000000032.",
+        "..4110066660032.",
+        ".79100010000032.",
+        "..7110066660032.",
+        "..4433333333332.",
+        "....2222222222..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#f3deb0",
+    "1": "#dfbe8a",
+    "2": "#2a1626",
+    "3": "#3b2230",
+    "4": "#38201c",
+    "5": "#46303c",
+    "6": "#6a4a4c",
+    "7": "#26071f",
+    "8": "#fff3d2",
+    "9": "#ffb39a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_chapter_plain_ways.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_chapter_plain_ways.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.chapter"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 33,
-  "bundleSha256": "366fdf5185c4a963de141c0e9c2ca9d47c43a717921b663744c73bb18da4a9f2",
+  "revision": 34,
+  "bundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -27,6 +27,15 @@
       "event": "onUse",
       "id": "item.apple-seed.on-use",
       "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:apprentice_bookbinders_press",
+      "event": "onUse",
+      "id": "item:apprentice_bookbinders_press.place",
+      "prompt": "PLACE APPRENTICE'S BOOKBINDING PRESS",
       "triggers": [
         "place"
       ]

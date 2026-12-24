@@ -15,7 +15,7 @@ export interface Game {
   connection(): DbConnection | null;
   view(): OverworldView;
   suspend(): void;
-  notice(words: string): void;
+  notice(words: string, kind?: 'info' | 'failure'): void;
 }
 
 // The merchant row carries the runtime slug. Studio indexes the full definition id.
@@ -51,7 +51,10 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
     if (!session || closing) return;
     const connection = session;
     closing = true;
-    try { await leaveTrial(connection); }
+    try {
+      await leaveTrial(connection);
+      if ([...connection.db.ownScene.iter()].some(({ tries }) => tries)) game.notice('You are trying a scene. F4 goes back to Studio.', 'info');
+    }
     catch { game.notice('Could not return. Reconnect to the world.'); }
     finally { if (session === connection) reset(); }
   }
@@ -123,7 +126,10 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
       if (event.repeat) return;
       if (session) { editor?.back(); return; }
       const connection = game.connection();
-      if (connection) void open(connection, event.shiftKey);
+      if (connection) {
+        const trying = [...connection.db.ownScene.iter()].some(({ tries }) => tries);
+        void open(connection, event.shiftKey || (trying && import.meta.env.VITE_DEVELOPER_MAP === 'true'));
+      }
     } else if (session && event.target !== editor?.input) {
       event.stopImmediatePropagation();
       if (editor?.key(event)) event.preventDefault();

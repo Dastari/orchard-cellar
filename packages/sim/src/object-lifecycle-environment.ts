@@ -1,5 +1,12 @@
-import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON, calendarAtTick, dayProgressAtClockTime } from './time.js';
-import { rainForWeatherMode, type WeatherMode } from './weather.js';
+import {
+  AUTHORITY_TICKS_PER_DAY,
+  DAYS_PER_SEASON,
+  LEGACY_AUTHORITY_TICKS_PER_DAY,
+  LEGACY_DAYS_PER_SEASON,
+  SEASONS,
+  dayProgressAtClockTime,
+} from './time.js';
+import { legacyRainForWeatherMode, rainForWeatherMode, type WeatherMode } from './weather.js';
 import type { GrowthEnvironment } from './content/stateful-components.js';
 export interface ObjectEnvironmentEpoch {
   readonly atTick: bigint;
@@ -10,20 +17,34 @@ export interface ObjectEnvironmentInterval {
   readonly throughTick: bigint;
   readonly environment: GrowthEnvironment;
 }
-const DAY = BigInt(AUTHORITY_TICKS_PER_DAY);
-const YEAR = DAY * BigInt(DAYS_PER_SEASON * 4);
-const WEATHER_BOUNDARIES = [0, 9 * 60, 9 * 60 + 36, 10 * 60 + 24, 14 * 60 + 24, 15 * 60 + 36, 17 * 60]
-  .flatMap(minutes => {
-    const tick = BigInt(Math.round(dayProgressAtClockTime(Math.floor(minutes / 60), minutes % 60) * AUTHORITY_TICKS_PER_DAY));
-    return [tick, tick + 1n];
-  }).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+const WEATHER_MINUTES = [0, 9 * 60, 9 * 60 + 36, 10 * 60 + 24, 14 * 60 + 24, 15 * 60 + 36, 17 * 60] as const;
 
-/** Bounded historical intervals. The authority persists throughTick and resumes
- * long offline catch-up in later per-object transactions. Weather is sampled at
- * the completed growth sweep, matching the kernel's discrete growth contract. */
-export function objectEnvironmentIntervals(
-  epochs: readonly ObjectEnvironmentEpoch[], from: bigint, through: bigint,
-  local: GrowthEnvironment = {}, limit = 512,
+function weatherBoundaries(ticksPerDay: number): readonly bigint[] {
+  return WEATHER_MINUTES
+    .flatMap(minutes => {
+      const tick = BigInt(Math.round(dayProgressAtClockTime(Math.floor(minutes / 60), minutes % 60) * ticksPerDay));
+      return [tick, tick + 1n];
+    }).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+}
+
+const DAY = BigInt(AUTHORITY_TICKS_PER_DAY);
+const SEASON = DAY * BigInt(DAYS_PER_SEASON);
+const WEATHER_BOUNDARIES = weatherBoundaries(AUTHORITY_TICKS_PER_DAY);
+
+const LEGACY_DAY = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY);
+const LEGACY_SEASON = LEGACY_DAY * BigInt(LEGACY_DAYS_PER_SEASON);
+const LEGACY_WEATHER_BOUNDARIES = weatherBoundaries(LEGACY_AUTHORITY_TICKS_PER_DAY);
+
+function resolveIntervals(
+  epochs: readonly ObjectEnvironmentEpoch[],
+  from: bigint,
+  through: bigint,
+  local: GrowthEnvironment,
+  limit: number,
+  dayTicks: bigint,
+  seasonTicks: bigint,
+  boundaries: readonly bigint[],
+  rainFn: (mode: WeatherMode, calendarTick: bigint) => boolean,
 ): readonly ObjectEnvironmentInterval[] {
   if (through <= from) return [];
   if (epochs.length === 0) throw new Error('object_environment_history_missing');
@@ -36,15 +57,34 @@ export function objectEnvironmentIntervals(
     if (epoch === undefined) throw new Error('object_environment_history_missing');
     const calendar = sampleTick + epoch.calendarOffset;
     const safeCalendar = calendar < 0n ? 0n : calendar;
-    const dayStart = safeCalendar / DAY * DAY;
-    const boundary = WEATHER_BOUNDARIES.map(tick => dayStart + tick).find(tick => tick > safeCalendar) ?? dayStart + DAY;
+    const dayStart = safeCalendar / dayTicks * dayTicks;
+    const boundary = boundaries.map(tick => dayStart + tick).find(tick => tick > safeCalendar) ?? dayStart + dayTicks;
     const nextEpoch = ordered.find(row => row.atTick > sampleTick)?.atTick ?? through + 1n;
     const weatherEnd = sampleTick + (boundary - safeCalendar);
     const end = [through, nextEpoch - 1n, weatherEnd - 1n].reduce((a, b) => a < b ? a : b);
     result.push({ throughTick: end, environment: { ...local,
-      season: calendarAtTick(Number(safeCalendar % YEAR)).season,
-      raining: rainForWeatherMode(epoch.weatherMode, safeCalendar) } });
+      season: SEASONS[Number((safeCalendar / seasonTicks) % BigInt(SEASONS.length))]!,
+      raining: rainFn(epoch.weatherMode, safeCalendar) } });
     cursor = end;
   }
   return result;
+}
+
+/** Bounded historical intervals. The authority persists throughTick and resumes
+ * long offline catch-up in later per-object transactions. Weather is sampled at
+ * the completed growth sweep, matching the kernel's discrete growth contract. */
+export function objectEnvironmentIntervals(
+  epochs: readonly ObjectEnvironmentEpoch[], from: bigint, through: bigint,
+  local: GrowthEnvironment = {}, limit = 512,
+): readonly ObjectEnvironmentInterval[] {
+  return resolveIntervals(epochs, from, through, local, limit, DAY, SEASON, WEATHER_BOUNDARIES, rainForWeatherMode);
+}
+
+/** Legacy 15-minute / 7-day-season historical intervals, used once during World-D4 migration to settle objects before
+ * closing legacy epochs and switching the calendar. */
+export function legacyObjectEnvironmentIntervals(
+  epochs: readonly ObjectEnvironmentEpoch[], from: bigint, through: bigint,
+  local: GrowthEnvironment = {}, limit = 512,
+): readonly ObjectEnvironmentInterval[] {
+  return resolveIntervals(epochs, from, through, local, limit, LEGACY_DAY, LEGACY_SEASON, LEGACY_WEATHER_BOUNDARIES, legacyRainForWeatherMode);
 }

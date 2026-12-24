@@ -108,6 +108,7 @@ export function tickResidentEconomy(
     raining,
     ...(climate && { climate }),
     ...(enterpriseTarget && { enterpriseTarget }),
+    ...(stop && carrier ? { delivering: BigInt(carrier.runtimeId) } : {}),
     ...residentCare(
       registry,
       () => state,

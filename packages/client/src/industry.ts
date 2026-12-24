@@ -310,6 +310,8 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     syncMenus();
     machines.clear();
     tracks.clear();
+    occupiedCache = EMPTY_TILES;
+    occupiedDirty = false;
     passengerPositions.clear();
     latestRevision = -1;
     if (!art) loading = false;
@@ -428,6 +430,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       railJson = railway.snapshotJson;
       view = JSON.parse(railJson) as RailProjection;
       tracks = new Set(view.rails.map(key));
+      occupiedDirty = true;
       passengerPositions.clear();
       for (const car of view.cars)
         for (const seat of car.seats) {
@@ -441,6 +444,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       rail.clear();
       view = undefined;
       tracks.clear();
+      occupiedDirty = true;
       passengerPositions.clear();
       railJson = '';
       latestRevision = -1;
@@ -481,6 +485,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       if (current?.works !== workshop.works || current.site.machines !== catalogue) {
         const { works } = workshop;
         machines = new Set(works.machines.flatMap((m) => footprint(m, catalogue).map(key)));
+        occupiedDirty = true;
         const claim = {
           owner: works.owner,
           id: String(spaceId),
@@ -692,9 +697,40 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     return labels.read(current.works, current.site.machines, current.skills, control.target ?? pointed,
       { tileX: standing.x / TILE_SIZE_FIXED, tileY: standing.y / TILE_SIZE_FIXED }, tick, hills?.heights);
   }
+  const EMPTY_TILES: readonly { readonly tileX: number; readonly tileY: number }[] = [];
+  let occupiedCache: readonly { readonly tileX: number; readonly tileY: number }[] = EMPTY_TILES;
+  let occupiedDirty = false;
+  /** Tiles occupied by machines or tracks in the active space, so overhanging cliff-edge rocks leave them clear. */
+  function occupiedTiles(): readonly { readonly tileX: number; readonly tileY: number }[] {
+    if (!occupiedDirty) return occupiedCache;
+    occupiedDirty = false;
+    const spaceId = camera?.spaceId;
+    if (spaceId === undefined) return occupiedCache = EMPTY_TILES;
+    const seen = new Set<string>();
+    const result: { readonly tileX: number; readonly tileY: number }[] = [];
+    const add = (tileX: number, tileY: number) => {
+      const k = `${tileX},${tileY}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      result.push({ tileX, tileY });
+    };
+    if (current) {
+      for (const m of current.works.machines) {
+        if (m.spaceId !== spaceId) continue;
+        for (const t of footprint(m, current.site.machines)) add(t.tileX, t.tileY);
+      }
+    }
+    if (view) {
+      for (const r of view.rails) {
+        if (r.spaceId === spaceId) add(r.tileX, r.tileY);
+      }
+    }
+    return occupiedCache = result.length === 0 ? EMPTY_TILES : result;
+  }
   return {
     sync,
     machinesOnGround,
+    occupiedTiles,
     get audibleMachines() { return current?.works.machines; },
     label,
     clear,

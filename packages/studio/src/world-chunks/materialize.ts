@@ -31,6 +31,7 @@ import { WORLD_CHUNK_AUTHORITY_SCHEMA_V2, type WorldChunkAuthoritySchema } from 
 import { authorityObstacleKey, composeAuthorityObstacles } from '@orchard/sim/chunk-runtime';
 import { WORLD_CHUNK_DOCUMENT_LIST_RECORDS, WORLD_CHUNK_DOCUMENT_METADATA_KEYS, manifestCarriesAuthoredDocument, rebuildWorldChunkDocument, worldChunkAuthoredDocument, worldChunkDocumentCellsByChunk } from '@orchard/sim/world-chunk-document';
 import { cellFlags } from '@orchard/sim/cell-flags';
+import { mapHouses } from '@orchard/sim/map-houses';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { withMapPictures, type MapPictureFit } from './map-pictures.js';
 import { chunkTerrainAssetIds, chunkDecorationAssetIds, chunkResourceAssetIds } from './assets.js';
@@ -344,9 +345,19 @@ export function materializeWorldChunks(snapshot: WorldChunkSnapshot, row: LiveMa
     const key = `${Math.floor(record.tileX / WORLD_CHUNK_SIZE)}:${Math.floor(record.tileY / WORLD_CHUNK_SIZE)}`;
     const list = byChunk.get(key) ?? []; list.push(record); byChunk.set(key, list);
   }
+  // Painted houses derive their roof, gable and part sheets from the whole house topology, not only the base prefab placement.
+  const houseSheetsByChunk = new Map<string, Set<string>>();
+  for (const piece of mapHouses(snapshot.document).pieces) {
+    const key = `${Math.floor(piece.tileX / WORLD_CHUNK_SIZE)}:${Math.floor(piece.tileY / WORLD_CHUNK_SIZE)}`;
+    let set = houseSheetsByChunk.get(key);
+    if (set === undefined) { set = new Set(); houseSheetsByChunk.set(key, set); }
+    set.add(piece.sheet);
+  }
   for (let cy = 0; cy < Math.ceil(height / WORLD_CHUNK_SIZE); cy++) for (let cx = 0; cx < Math.ceil(width / WORLD_CHUNK_SIZE); cx++) {
     const records = byChunk.get(`${cx}:${cy}`) ?? [];
     const assets = new Set(commonAssets);
+    const houseSheets = houseSheetsByChunk.get(`${cx}:${cy}`);
+    if (houseSheets !== undefined) for (const sheet of houseSheets) assets.add(sheet);
     for (const record of records) {
       assetStrings(record.value, assets);
       const value = record.value as Record<string, ChunkJson>;

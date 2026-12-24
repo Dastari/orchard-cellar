@@ -4,8 +4,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { tables } from '@orchard/world-bindings';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
 import {
-  CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, bootstrapContentRegistry, cargoAddress, isWindDirectionMode, runtimeHearthFerryNetwork,
-  windVectorForMode, type CollisionMap, type Vec2Fixed,
+  CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, boatLanding, bootstrapContentRegistry, cargoAddress, dockTiles, landingKind, positionCollides, isWindDirectionMode, runtimeHearthFerryNetwork,
+  windVectorForMode, type CollisionMap, type Shore, type Vec2Fixed,
 } from '@orchard/sim';
 import { DEFAULT_FREIGHT_PORTS } from '@orchard/sim/living/freight';
 import { keptOpen, sailingShip, shipClear } from '@orchard/sim/sailing';
@@ -25,6 +25,8 @@ const port = Number(process.argv[2]), mapPath = process.argv[3]!;
 assert(Number.isInteger(port) && port > 3000 && port <= 65535, 'Expected valid loopback port');
 const target = { host: `http://127.0.0.1:${port}`, database: `orchard-freight-voyage-${port}` };
 const registry = bootstrapContentRegistry(), ship = sailingShip('orchard_sloop')!, keepOpen = keptOpen(runtimeHearthFerryNetwork(registry), TOPSIDE_SPACE_ID);
+interface Tile { readonly tileX: number; readonly tileY: number }
+const began = performance.now();
 const QUAY = DEFAULT_FREIGHT_PORTS['orchard:quay']!, START = [[222, 401], [223, 403], [221, 403]] as const;
 const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -59,7 +61,7 @@ class Sailor {
     connection.db.shipHelm.onUpdate((_, _old, row) => hear(row));
     await withTimeout(`sailing_subscription_${this.index}`, new Promise<void>((resolve, reject) => {
       connection.subscriptionBuilder().onApplied(() => resolve()).onError(() => reject(Error('subscription failed'))).subscribe([
-        tables.worldNpc.where(row => row.kind.eq('orchard_sloop')), tables.shipHelm, tables.playerPosition, tables.ownPlayerContainerCells, tables.ownShipHolds,
+        tables.worldNpc.where(row => row.kind.eq('orchard_sloop')), tables.worldNpc.where(row => row.kind.eq('boat')), tables.shipHelm, tables.playerPosition, tables.ownPlayerContainerCells, tables.ownShipHolds,
         tables.worldClock, tables.worldWind, tables.contentHead, tables.ownAdminMutationPreviews,
       ]);
     }), 60_000);
@@ -83,11 +85,44 @@ class Sailor {
     }, 8);
   }
   ashore(): void { clearInterval(this.clock); }
+  private input = BigInt(Date.now()); private tick = 0n;
+  private async go(direction: string): Promise<void> {
+    this.input += 1n; const due = BigInt(Math.floor((performance.now() - began) * .06)) + 1n; this.tick = due > this.tick ? due : this.tick + 1n;
+    await this.reducers.setInput({ direction, sequence: this.input, clientTick: this.tick, sprinting: false });
+  }
+  /** Rows to the middle of a tile beside this one, as a player holds a key down. */
+  async row1({ tileX, tileY }: Tile): Promise<void> {
+    const goal = tileCenterFixed(tileX, tileY), end = Date.now() + 15_000, near = 40;
+    for (;;) {
+      const dx = goal.x - this.place.x, dy = goal.y - this.place.y;
+      if (Math.abs(dx) <= near && Math.abs(dy) <= near) break;
+      if (Date.now() > end) throw Error(`Timeout rowing to ${tileX},${tileY} from ${JSON.stringify(tileOfFixed(this.place))}`);
+      await this.go(Math.abs(dx) > near ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'); await sleep(50);
+    }
+    await this.go('idle'); await sleep(120);
+  }
+  /** Takes the helm for one order: the anchor. */
+  async sendAnchor(): Promise<void> {
+    const sequence = (this.db.shipHelm.boatId.find(this.boatId)?.sequence ?? 0) + 1;
+    await this.reducers.steerShip({ boatId: this.boatId, sequence, throttle: ship.neutral, steer: 0, pole: 0, anchor: 1 });
+  }
   summary() {
     const sorted = [...this.corrections].sort((a, b) => a - b), at = (part: number) => round(sorted[Math.floor((sorted.length - 1) * part)] ?? 0);
     return { reports: 'corrected ' + sorted.length, half: at(.5), most95: at(.95), most: at(1), sent: this.sent, seconds: round(this.steps / 60), backedOff: this.pilot?.backed };
   }
 }
+/** The shortest way over water for a rowing boat, without the first tile, until `there`. */
+function overWater(shore: Shore, from: Tile, there: (tile: Tile) => boolean): Tile[] {
+  const key = ({ tileX, tileY }: Tile) => `${tileX},${tileY}`, came = new Map<string, Tile | null>([[key(from), null]]), queue = [from];
+  for (const tile of queue) {
+    if (there(tile)) { const way: Tile[] = []; for (let at: Tile | null = tile; at !== null && at !== from; at = came.get(key(at)) ?? null) way.unshift(at); return way; }
+    if (queue.length > 20_000) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const next = { tileX: tile.tileX + dx, tileY: tile.tileY + dy }; if (!came.has(key(next)) && !positionCollides(tileCenterFixed(next.tileX, next.tileY), shore.water)) { came.set(key(next), tile); queue.push(next); } }
+  }
+  throw Error(`Expected a way over water from ${key(from)}`);
+}
+const wayToLanding = (shore: Shore, from: Tile): Tile[] => overWater(shore, from, ({ tileX, tileY }) => typeof boatLanding(tileCenterFixed(tileX, tileY), 'down', shore) !== 'string');
+const wayBetween = (shore: Shore, from: Tile, to: Tile, near: number): Tile[] => overWater(shore, from, ({ tileX, tileY }) => Math.hypot(tileX - to.tileX, tileY - to.tileY) <= near);
 const owner = new Sailor(0, 'good line', 8, 4), guest = new Sailor(1, 'slow line', 125, 50);
 
 let serial = 0;
@@ -198,23 +233,47 @@ async function run(): Promise<void> {
     console.log(`PASS ${who.name} arrived:`, { tileX: round(x / TILE_SIZE_FIXED), tileY: round(y / TILE_SIZE_FIXED), ...who.summary() });
   }
 
-  // --- Anchor, stepping off and boarding again -------------------------------------------------------------------------------
+  // --- Anchor, going ashore in the rowing boat, and boarding again -----------------------------------------------------------
   assert.equal(guest.helm.anchor(), null, 'The anchor must hold at the Orchard quay');
   await until('the anchor', () => guest.row?.anchor === 'down', 10_000);
   const lying = { x: guest.row!.x, y: guest.row!.y };
   guest.pilot = null; guest.ashore();
+  // There is no dock at this quay, so the ship puts out its boat.
+  const rowed = (who: Sailor) => [...who.db.worldNpc.iter()].find(({ kind, rider }) => kind === 'boat' && rider?.toHexString() === who.world.identityHex);
   await guest.reducers.interactHorse({ horseId: guest.boatId });
-  await until('the guest on the quay', () => guest.boat?.rider === undefined);
+  await until('the guest in the boat of the ship', () => guest.boat?.rider === undefined && rowed(guest) !== undefined);
   await until('the empty helm', () => seen().pilot === undefined, 10_000); assert.equal(seen().anchor, 'down');
-  assert.notDeepEqual({ x: guest.place.x, y: guest.place.y }, lying);
+  const boatId = rowed(guest)!.id; assert.notDeepEqual({ x: guest.place.x, y: guest.place.y }, lying);
+  console.log('PASS the ship at anchor puts out its boat:', tileOfFixed(guest.place));
+  const docks = dockTiles(island.staticView), shore: Shore = { ground: composeChunkIslandCollision(island, 'ground'), water, docks, biomeAt: (x, y) => island.staticView.biomeAt(x, y) };
+  const lies = tileOfFixed(guest.place), way = wayToLanding(shore, lies); console.log('Rowing', way.length, 'tiles to', way.at(-1) ?? lies);
+  for (const tile of way) await guest.row1(tile);
+  const beached = { x: guest.place.x, y: guest.place.y };
+  await guest.reducers.interactHorse({ horseId: boatId });
+  await until('the guest ashore', () => rowed(guest) === undefined && (guest.place.x !== beached.x || guest.place.y !== beached.y));
+  const stands = tileOfFixed(guest.place); assert.notEqual(landingKind(shore, stands.tileX, stands.tileY), null, 'Nobody gets off but at a landing');
+  assert.deepEqual({ x: guest.boat!.x, y: guest.boat!.y }, lying, 'The ship waits at its anchor');
+  console.log('PASS ashore at a landing:', { ...stands, kind: landingKind(shore, stands.tileX, stands.tileY) });
+  // Somebody else may take neither the boat nor the ship.
+  owner.pilot = null; owner.ashore(); assert.equal(owner.helm.anchor(), null);
+  owner.leave(); await owner.join(); await until('the other captain again', () => owner.boat !== undefined && owner.boat !== null); await owner.sendAnchor();
+  await until('the other anchor', () => owner.db.shipHelm.boatId.find(owner.boatId)?.anchor === 'down', 15_000);
+  await owner.reducers.interactHorse({ horseId: owner.boatId }); await until('the other captain in a boat', () => rowed(owner) !== undefined);
+  const beside = guest.boat!; for (const tile of wayBetween(shore, tileOfFixed(owner.place), tileOfFixed(beside), 3)) await owner.row1(tile);
+  await assert.rejects(owner.reducers.interactHorse({ horseId: guest.boatId }), /crew_is_ashore/); console.log('PASS nobody else boards the waiting ship');
+  // Back the same way.
+  await guest.reducers.interactHorse({ horseId: boatId }); await until('the guest in the boat again', () => rowed(guest)?.id === boatId);
+  for (const tile of [...way.slice(0, -1).reverse(), lies]) await guest.row1(tile);
   await guest.reducers.interactHorse({ horseId: guest.boatId });
   await until('the guest aboard again', () => guest.boat?.rider?.toHexString() === guest.world.identityHex);
+  await until('the boat aboard too', () => guest.db.worldNpc.id.find(boatId) == null, 10_000);
+  console.log('PASS back aboard, and the boat with them');
   guest.helm.update(null); guest.aboard(water);
   await until('the helm again', () => guest.helm.state?.anchor === 'down', 10_000);
   assert.equal(guest.helm.anchor(), null);
   await until('the anchor up', () => guest.row?.anchor === 'up', 10_000);
   assert.deepEqual({ x: guest.boat!.x, y: guest.boat!.y }, lying);
   assert.equal(guest.cargo, cargo, 'The hold must be as before the voyage');
-  console.log('PASS anchor, stepping off, boarding again, and the hold as it was');
+  console.log('PASS anchor, a trip ashore, boarding again, and the hold as it was');
 }
 try { await run(); } finally { for (const who of [owner, guest]) { try { who.leave(); } catch { /* It never joined. */ } } }

@@ -201,3 +201,12 @@ it('keeps the purse and shortcuts clear of every hotbar slot', () => {
     expect(hotbar.x + hotbar.width + 4).toBeLessThanOrEqual(currency.x);
   }
 });
+
+it('hides minimap, hotbar, vitals and target effects while a scene requests HUD hidden, and restores them automatically', () => {
+  const f = fixture();
+  expect([f.ui.retainedHudVisible('zoneMinimap'), f.ui.retainedHudVisible('hotbarVitals'), f.ui.retainedHudVisible('targetEffects')]).toEqual([true, true, true]);
+  f.update({ sceneHidesHud: true });
+  expect([f.ui.retainedHudVisible('zoneMinimap'), f.ui.retainedHudVisible('hotbarVitals'), f.ui.retainedHudVisible('targetEffects')]).toEqual([false, false, false]);
+  f.update({ sceneHidesHud: false });
+  expect([f.ui.retainedHudVisible('zoneMinimap'), f.ui.retainedHudVisible('hotbarVitals'), f.ui.retainedHudVisible('targetEffects')]).toEqual([true, true, true]);
+});

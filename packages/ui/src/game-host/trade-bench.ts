@@ -1,4 +1,9 @@
-import type { CarriedContainers, ContentRegistry } from '@orchard/sim';
+import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry } from '@orchard/sim';
+import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
+import {
+  EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled,
+  pageMendMaterials, spellTrailProgress, trailBindTicks,
+} from '@orchard/sim/grimoire';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { recipeKnowledgeRequirementText } from '@orchard/sim/content/runtime';
@@ -7,6 +12,9 @@ import { benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES, tradeB
 import type { LoadedAsset } from '../assets.js';
 import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
 import type { UiKitArt } from '../kit/components/art.js';
+import {
+  uiBookbinding, type UiBookbindingElement, type UiBookbindingJob, type UiBookbindingModel, type UiBookbindingTrail,
+} from '../kit/components/bookbinding.js';
 import { uiFlex } from '../kit/components/layout.js';
 import { UI_BLOWS, uiForge, type UiForgeElement, type UiForgeModel } from '../kit/components/forge.js';
 import { uiTradeBench, type UiTradeBenchElement, type UiTradeBenchModel, type UiTradeBenchPiece } from '../kit/components/trade-bench.js';
@@ -26,6 +34,19 @@ export interface TradeBenchFacts {
   /** Smithing: whether a Forge Hearth and a Quench Trough stand near enough. */ readonly hearth?: boolean; readonly trough?: boolean;
   /** The piece this character has on the anvil, and the heats left in the fuel on the hearth. */
   readonly hot?: { readonly piece: HotPiece; readonly fuelHeats: number } | null;
+  /** Bookbinder's Bench mending/binding data when `balance:grimoire_spell_pages_enabled` is on. */
+  readonly bookbinding?: {
+    readonly placeableId: bigint;
+    readonly record: CharacterGrimoireRecord;
+    readonly job: {
+      readonly kind: 'mend' | 'bind';
+      readonly trailSlug: string;
+      readonly pageNumber: number;
+      readonly outputItemKind: string;
+      readonly startTick: bigint;
+      readonly endsTick: bigint;
+    } | null;
+  } | null;
 }
 /** The tab of a piece, from what kind of thing it is. */
 function groupOf(tags: readonly string[], slot: string | undefined): string {
@@ -78,6 +99,10 @@ export interface TradeBenchCommands {
   readonly key: (code: string) => boolean;
   readonly forge?: (recipeId: string) => void; readonly pump?: () => void; readonly strike?: (blow: Blow) => void;
   readonly quench?: () => void; readonly putDown?: () => void;
+  readonly mendPage?: (placeableId: bigint, trailSlug: string, pageNumber: number) => void;
+  readonly bindChapter?: (placeableId: bigint, trailSlug: string) => void;
+  readonly collectBinding?: (placeableId: bigint) => void;
+  readonly cancelBinding?: (placeableId: bigint) => void;
 }
 /** `tick` is the newest tick of the world the client knows. */
 export interface TradeBenchScreen { readonly width: number; readonly height: number; readonly touch: boolean; readonly tick?: bigint }
@@ -99,6 +124,9 @@ export class TradeBenchWindow {
   readonly root: UiRoot;
   private bench: UiTradeBenchElement | null = null;
   private forge: UiForgeElement | null = null;
+  private bookbinding: UiBookbindingElement | null = null;
+  private bindingMode = false;
+  private selectedTrail: string | null = null;
   private forgeKey = '';
   /** When the list last took the place of the anvil. */
   private listed = Number.NEGATIVE_INFINITY;
@@ -112,7 +140,7 @@ export class TradeBenchWindow {
   private readonly selected = new Map<string, string>();
   constructor(art: UiKitArt, private readonly commands: TradeBenchCommands,
     private readonly artwork?: Readonly<Record<string, LoadedAsset>>, private readonly now: () => number = () => performance.now()) { this.root = new UiRoot({ art, scale: 1, label: 'Trade bench' }); }
-  get active(): boolean { return this.bench !== null || this.forge !== null; }
+  get active(): boolean { return this.bench !== null || this.forge !== null || this.bookbinding !== null; }
   update(facts: TradeBenchFacts | null, screen: TradeBenchScreen): void {
     if (screen.tick !== undefined) this.clock.sync(screen.tick, this.now());
     const before = this.facts, parts = facts === null ? [] : Object.keys(facts) as (keyof TradeBenchFacts)[];
@@ -120,7 +148,11 @@ export class TradeBenchWindow {
     if (facts !== null && (before === null || parts.some((key) => key !== 'hot' && facts[key] !== before[key]))) this.pieces = tradeBenchPieces(facts);
     this.facts = facts;
     const forging = this.forgeModel();
-    if (facts === null || facts.station !== before?.station || (forging !== null) !== (this.forge !== null)) {
+    const bindingAvailable = facts !== null && facts.station === 'bookbinding' && grimoireSpellPagesEnabled(facts.registry) && facts.bookbinding != null;
+    if (!bindingAvailable) this.bindingMode = false;
+    else if (facts.bookbinding?.job != null) this.bindingMode = true;
+    const showBinding = bindingAvailable && this.bindingMode && forging === null;
+    if (facts === null || facts.station !== before?.station || (forging !== null) !== (this.forge !== null) || showBinding !== (this.bookbinding !== null)) {
       if (this.forge !== null && facts !== null) this.listed = this.now();
       this.clear();
     }
@@ -135,13 +167,34 @@ export class TradeBenchWindow {
         this.mount(this.forge);
       }
       this.step();
+    } else if (showBinding) {
+      const bindModel = this.bookbindingModel(facts);
+      const placeableId = facts.bookbinding!.placeableId;
+      if (this.bookbinding === null) {
+        this.bookbinding = uiBookbinding({
+          model: bindModel,
+          artwork: this.artwork,
+          iconAnimation,
+          onSelect: (slug) => { this.selectedTrail = slug; },
+          onMend: (slug, pageNumber) => this.commands.mendPage?.(placeableId, slug, pageNumber),
+          onBind: (slug) => this.commands.bindChapter?.(placeableId, slug),
+          onCollect: () => this.commands.collectBinding?.(placeableId),
+          onCancel: () => this.commands.cancelBinding?.(placeableId),
+          onShowGoods: () => { if (!facts.bookbinding?.job) { this.bindingMode = false; this.update(this.facts, screen); } },
+          onClose: this.commands.close,
+        });
+        this.mount(this.bookbinding);
+      } else this.bookbinding.updateBookbinding(bindModel);
     } else if (this.bench === null) {
-      this.bench = uiTradeBench({ model: this.model(facts), artwork: this.artwork, iconAnimation,
-        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: (id, pieces) => { if (this.settled()) this.commands.make(id, pieces); }, onForge: (id) => { if (this.settled()) this.commands.forge?.(id); }, onClose: this.commands.close });
+      this.bench = uiTradeBench({ model: this.model(facts, bindingAvailable), artwork: this.artwork, iconAnimation,
+        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: (id, pieces) => { if (this.settled()) this.commands.make(id, pieces); }, onForge: (id) => { if (this.settled()) this.commands.forge?.(id); },
+        onOpenBinding: () => { this.bindingMode = true; this.update(this.facts, screen); }, onClose: this.commands.close });
       this.mount(this.bench);
-    } else this.bench.updateBench(this.model(facts));
+    } else this.bench.updateBench(this.model(facts, bindingAvailable));
     const { width, height } = this.root.viewport;
-    this.bench?.arrangeBench(width, height, screen.touch); this.forge?.arrangeForge(width, height, screen.touch);
+    this.bench?.arrangeBench(width, height, screen.touch);
+    this.forge?.arrangeForge(width, height, screen.touch);
+    this.bookbinding?.arrangeBookbinding(width, height, screen.touch);
     this.root.arrange();
   }
   private settled(): boolean { return this.now() - this.listed >= SETTLE_MS; }
@@ -149,7 +202,7 @@ export class TradeBenchWindow {
     if (!this.active) return;
     this.root.input.cancelPointers(); this.root.focus.set(null);
     for (const child of [...this.root.tree.children]) child.dispose();
-    this.bench = null; this.forge = null; this.forgeKey = ''; this.struck = null; this.next = null;
+    this.bench = null; this.forge = null; this.bookbinding = null; this.forgeKey = ''; this.struck = null; this.next = null;
   }
   private mount(view: UiElement): void {
     this.root.mount(new UiElement({ id: 'game.trade-bench-host', style: { display: 'stack', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { singlePointer: true, touchScroll: true },
@@ -162,11 +215,102 @@ export class TradeBenchWindow {
       },
       onKey: (event) => { if (event.key !== 'Escape') return false; if (!event.repeat) this.commands.close(); return true; } }));
   }
-  private model(facts: TradeBenchFacts): UiTradeBenchModel {
+  private model(facts: TradeBenchFacts, showBinding = false): UiTradeBenchModel {
     const last = this.selected.get(facts.station);
     const selected = this.pieces.find(({ id }) => id === last) ?? this.pieces.find(({ pieces, locked }) => pieces > 0 && !locked) ?? this.pieces[0];
     if (selected !== undefined && last === undefined) this.selected.set(facts.station, selected.id);
-    return { id: 'trade-bench', title: facts.title, pieces: this.pieces, selected: selected?.id ?? null };
+    return { id: 'trade-bench', title: facts.title, pieces: this.pieces, selected: selected?.id ?? null, ...(showBinding ? { showBinding: true } : {}) };
+  }
+
+  private bookbindingModel(facts: TradeBenchFacts): UiBookbindingModel {
+    const { registry, carried } = facts;
+    const record = facts.bookbinding?.record ?? EMPTY_GRIMOIRE_RECORD;
+    const carriedCounts = new Map<string, number>();
+    for (const container of [carried.hotbar, carried.backpack, ...(carried.pouches ?? [])]) {
+      for (const stack of container.slots) {
+        if (stack !== null && stack.quantity > 0) carriedCounts.set(stack.itemKind, (carriedCounts.get(stack.itemKind) ?? 0) + stack.quantity);
+      }
+    }
+    const countOf = (itemKind: string) => carriedCounts.get(itemKind) ?? 0;
+    const nameOf = (itemKind: string) => registry.items.get(`item:${itemKind}`)?.displayName ?? sentenceCase(itemKind.replaceAll('_', ' '));
+    const trails: UiBookbindingTrail[] = [];
+    for (const [slug, trail] of grimoireCatalogue(registry).trails) {
+      const progress = spellTrailProgress(trail, record, countOf);
+      const anySeen = progress.foundCount > 0 || progress.bound || progress.pages.some((p) => p.status !== 'missing');
+      if (!anySeen) continue;
+      const spell = registry.spells.get(trail.spell);
+      const chapterKind = trail.chapter.slice('item:'.length);
+      const road = spell?.road ?? 'fire';
+      trails.push({
+        slug,
+        spellName: spell?.name ?? sentenceCase(slug.replaceAll('_', ' ')),
+        road: sentenceCase(road),
+        chapter: { itemKind: chapterKind, quantity: 1 },
+        chapterName: nameOf(chapterKind),
+        looseIconItem: { itemKind: trail.pages[0]!.item.slice('item:'.length), quantity: progress.foundCount },
+        pageCount: trail.pageCount,
+        foundCount: progress.foundCount,
+        readyCount: progress.readyCount,
+        bound: progress.bound,
+        bindSeconds: trailBindTicks(trail) / AUTHORITY_HZ,
+        pages: progress.pages.map((entry) => {
+          const itemKind = entry.status === 'ready'
+            ? entry.page.item.slice('item:'.length)
+            : entry.status === 'faded' && entry.page.fadedItem !== undefined
+              ? entry.page.fadedItem.slice('item:'.length)
+              : entry.status === 'sealed' && entry.page.sealedItem !== undefined
+                ? entry.page.sealedItem.slice('item:'.length)
+                : (entry.status === 'half_only' || entry.status === 'torn_ready') && entry.page.halves !== undefined
+                  ? entry.page.halves[0].slice('item:'.length)
+                  : entry.page.item.slice('item:'.length);
+          const mendMat = pageMendMaterials(entry.page)[0];
+          const hint = entry.status === 'sealed' && !entry.readable
+            ? entry.page.seal?.kind === 'road'
+              ? `Sealed with ${entry.page.seal.road} wax. Cast a spell of that road nearby.`
+              : entry.page.seal?.kind === 'flame'
+                ? 'Sealed with flame wax. Hold close to a lamp or fire.'
+                : 'Sealed with moon wax. Open under the night sky.'
+            : entry.status === 'faded'
+              ? `Faded: restore with ${mendMat ? `${mendMat.count} ${nameOf(mendMat.item.slice('item:'.length))}` : '1 Ink'}`
+              : entry.status === 'half_only'
+                ? 'One half of a torn page — find the other half.'
+                : entry.status === 'torn_ready'
+                  ? `Torn halves ready — join with ${mendMat ? `${mendMat.count} ${nameOf(mendMat.item.slice('item:'.length))}` : '1 Glue'}`
+                  : entry.earnedHint;
+          return {
+            number: entry.page.number,
+            itemKind,
+            status: entry.status,
+            hint,
+            canMend: entry.canMend,
+            mendLabel: entry.page.state === 'torn' ? 'Join halves' : 'Restore ink',
+          };
+        }),
+        materials: trail.binding.materials.map(({ item, count }) => {
+          const itemKind = item.slice('item:'.length);
+          return { itemKind, name: nameOf(itemKind), needed: count, carried: countOf(itemKind) };
+        }),
+        canBind: progress.canBind,
+      });
+    }
+    const activeJob = facts.bookbinding?.job ?? null;
+    let job: UiBookbindingJob | null = null;
+    if (activeJob !== null) {
+      const nowTick = this.clock.at(this.now());
+      const span = Math.max(1, Number(activeJob.endsTick - activeJob.startTick));
+      const done = Math.max(0, Number(nowTick - activeJob.startTick));
+      const remainingTicks = Math.max(0, Number(activeJob.endsTick - nowTick));
+      job = {
+        kind: activeJob.kind,
+        label: activeJob.kind === 'mend' ? `Mending ${nameOf(activeJob.outputItemKind)}` : `Binding ${nameOf(activeJob.outputItemKind)}`,
+        outputItemKind: activeJob.outputItemKind,
+        progress: Math.min(1, done / span),
+        remainingSeconds: remainingTicks / AUTHORITY_HZ,
+        ready: nowTick >= activeJob.endsTick,
+      };
+    }
+    const chosen = trails.find((t) => t.slug === this.selectedTrail)?.slug ?? trails[0]?.slug ?? null;
+    return { id: 'bookbinding', title: `${facts.title} · Binding`, trails, selected: chosen, job };
   }
 
   /** The piece on the anvil as it is now, or null when none lies on this one. */
@@ -214,5 +358,5 @@ export class TradeBenchWindow {
     return true;
   }
   draw(context: CanvasRenderingContext2D): void { if (!this.active) return; this.step(); this.root.drawInContext(context); }
-  dispose(): void { this.root.dispose(); this.bench = null; this.forge = null; }
+  dispose(): void { this.root.dispose(); this.bench = null; this.forge = null; this.bookbinding = null; }
 }

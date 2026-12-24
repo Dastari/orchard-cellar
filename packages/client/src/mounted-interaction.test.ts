@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { boatStep } from './boat-landing.js';
 import ts from 'typescript';
 import { worldActionPrompt } from './world-action-prompt.js';
 import { expect, it, vi } from 'vitest';
@@ -37,8 +38,8 @@ function boatFixture(kind: string) {
   const snapshot = { content: { registry: bootstrapContentRegistry() }, npcs: [npc] };
   const localMount = vi.fn<() => typeof npc | null>(() => null);
   const { targetBoat, interactionPrompt } = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach',
-    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', 'touchControls', 'shipHelm', code)(
-    { position: { x: 0, y: 0 } }, localMount, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection, touchControls, { state: null },
+    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', 'touchControls', 'shipHelm', 'boatStepNow', code)(
+    { position: { x: 0, y: 0 } }, localMount, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection, touchControls, { state: null }, () => boatStep({ by: 'foot', at: npc }, null),
   );
   return { targetBoat, interactionPrompt, npc, snapshot, touchControls, localMount };
 }

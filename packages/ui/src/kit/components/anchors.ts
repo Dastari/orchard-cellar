@@ -6,31 +6,35 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
 import { UI_TONE_FACES, UI_TONE_FILLS } from '../skin/contrast.js';
-import { paintUiSkin } from './art.js';
+import { paintUiSkin, type UiKitArt } from './art.js';
+import type { UiRect } from '../../geometry.js';
 import { uiText } from './text.js';
 import { uiButton } from './button.js';
 export interface UiSpeechBubbleOptions {
   readonly id?: string; readonly text: string; readonly name?: string; readonly nameplate?: boolean;
   readonly tone?: UiTone; readonly tail?: 'up' | 'down' | 'left' | 'right' | 'none'; readonly maxWidth?: ReturnType<typeof uiFixed>; readonly layout?: UiStyle;
 }
+type UiBubbleTail = NonNullable<UiSpeechBubbleOptions['tail']>;
+/** The paper of a bubble with its tail. The tail stands on the last eight pixels of its side. */
+export function paintUiBubble(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, tail: UiBubbleTail = 'down', tone: UiTone = 'neutral'): void {
+  const body = { x: r.x + (tail === 'left' ? 8 : 0), y: r.y + (tail === 'up' ? 8 : 0), width: Math.max(0, r.width - (tail === 'left' || tail === 'right' ? 8 : 0)), height: Math.max(0, r.height - (tail === 'up' || tail === 'down' ? 8 : 0)) };
+  paintUiSkin(context, art.skin.frame, `${tone}.idle`, body); if (tail === 'none') return;
+  // The tail is a corner of the same paper: rim, then face, in half-pixel rows.
+  context.save();
+  if (tail === 'down') context.translate(body.x + Math.floor(body.width / 2) - 5, body.y + body.height - 8);
+  else if (tail === 'up') context.transform(-1, 0, 0, -1, body.x + Math.floor(body.width / 2) + 5, body.y + 8);
+  else if (tail === 'right') context.transform(0, -1, 1, 0, body.x + body.width - 8, body.y + Math.floor(body.height / 2) + 5);
+  else context.transform(0, 1, -1, 0, body.x + 8, body.y + Math.floor(body.height / 2) - 5);
+  const rim = tone === 'neutral' ? '#6b3a2a' : tone === 'primary' ? '#a56a45' : tone === 'muted' ? '#8a5434' : UI_TONE_FILLS[tone], face = UI_TONE_FACES[tone].frame.face;
+  for (let step = 0; step < 10; step++) { const half = 5 - step / 2, y = 6 + step / 2; context.fillStyle = rim; context.fillRect(5 - half, y, half * 2, .5); if (half > 1) { context.fillStyle = face; context.fillRect(5 - half + 1, y, half * 2 - 2, .5); } }
+  context.restore();
+}
 export function uiSpeechBubble(options: UiSpeechBubbleOptions): UiElement {
   const tone = options.tone ?? 'neutral', tail = options.nameplate ? 'none' : options.tail ?? 'down';
   return new UiElement({ id: options.id, kind: 'speech-bubble', props: { tone },
     style: { display: 'flex', direction: 'column', gap: 4, width: 'fit', maxWidth: options.maxWidth ?? uiFixed(240), padding: { left: tail === 'left' ? 16 : 8, right: tail === 'right' ? 16 : 8, top: tail === 'up' ? 16 : 8, bottom: tail === 'down' ? 16 : 8 }, ...options.layout },
     children: [...(options.name ? [uiText(options.name, { role: 'label' })] : []), uiText(options.text)],
-    paint(element, { context, art }) {
-      if (!art) return; const r = element.rect, body = { x: r.x + (tail === 'left' ? 8 : 0), y: r.y + (tail === 'up' ? 8 : 0), width: Math.max(0, r.width - (tail === 'left' || tail === 'right' ? 8 : 0)), height: Math.max(0, r.height - (tail === 'up' || tail === 'down' ? 8 : 0)) };
-      paintUiSkin(context, art.skin.frame, `${tone}.idle`, body); if (tail === 'none') return;
-      // The tail is a corner of the same paper: rim, then face, in half-pixel rows.
-      context.save();
-      if (tail === 'down') context.translate(body.x + Math.floor(body.width / 2) - 5, body.y + body.height - 8);
-      else if (tail === 'up') context.transform(-1, 0, 0, -1, body.x + Math.floor(body.width / 2) + 5, body.y + 8);
-      else if (tail === 'right') context.transform(0, -1, 1, 0, body.x + body.width - 8, body.y + Math.floor(body.height / 2) + 5);
-      else context.transform(0, 1, -1, 0, body.x + 8, body.y + Math.floor(body.height / 2) - 5);
-      const rim = tone === 'neutral' ? '#6b3a2a' : tone === 'primary' ? '#a56a45' : tone === 'muted' ? '#8a5434' : UI_TONE_FILLS[tone], face = UI_TONE_FACES[tone].frame.face;
-      for (let step = 0; step < 10; step++) { const half = 5 - step / 2, y = 6 + step / 2; context.fillStyle = rim; context.fillRect(5 - half, y, half * 2, .5); if (half > 1) { context.fillStyle = face; context.fillRect(5 - half + 1, y, half * 2 - 2, .5); } }
-      context.restore();
-    },
+    paint(element, { context, art }) { if (art) paintUiBubble(context, art, element.rect, tail, tone); },
   });
 }
 export interface UiRibbonOptions { readonly id?: string; readonly label: string; readonly subtitle?: string; readonly tone?: UiTone; readonly overflow?: 'grow' | 'ellipsis' | 'clip'; readonly layout?: UiStyle }

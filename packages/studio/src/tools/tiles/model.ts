@@ -87,9 +87,28 @@ function definitionsWith(
   return [...definitions.filter(({ id }) => id !== next.id), next];
 }
 
+function faceProfileRows(
+  definition: TilesetContentDefinition,
+  definitions: readonly SupportedContentDefinition[],
+): readonly TilesetContentDefinition['faceProfiles'][number]['rows'][number][] {
+  const rowsOf = (tileset: TilesetContentDefinition) => {
+    const profile = tileset.faceProfiles.find(({ id }) => id === 'tall');
+    return profile === undefined ? [] : [...profile.rows, ...profile.repeatRows];
+  };
+  const own = rowsOf(definition);
+  if (own.length > 0) return own;
+  const fallback = definitions.find((entry): entry is TilesetContentDefinition => (
+    entry.kind === 'tileset' && entry.id === 'tileset:stone_1' && rowsOf(entry).length > 0
+  )) ?? definitions.find((entry): entry is TilesetContentDefinition => (
+    entry.kind === 'tileset' && rowsOf(entry).length > 0
+  ));
+  return fallback === undefined ? [] : rowsOf(fallback);
+}
+
 function semanticFrame(
   definition: TilesetContentDefinition,
   semanticRole: string,
+  definitions: readonly SupportedContentDefinition[],
 ): Pick<TileFixtureLayer, 'assetId' | 'frame'> {
   const edge = /^contour\.edge\.(.+)$/u.exec(semanticRole);
   if (edge !== null) {
@@ -103,8 +122,7 @@ function semanticFrame(
   }
   const face = /^contour\.face\.(?:[^.]+\.)?(.+)$/u.exec(semanticRole);
   if (face !== null) {
-    const profile = definition.faceProfiles.find(({ id }) => id === 'tall');
-    const rows = profile === undefined ? [] : [...profile.rows, ...profile.repeatRows];
+    const rows = faceProfileRows(definition, definitions);
     const row = rows.find(({ id }) => semanticRole.includes(id)) ?? rows[0];
     const frameIndex = face[1] === 'left' ? 0 : face[1] === 'right' ? 2 : 1;
     return row === undefined ? {} : { assetId: row.assetId, frame: row.frames[frameIndex] };
@@ -112,7 +130,10 @@ function semanticFrame(
   return {};
 }
 
-function fixturePreviews(definition: TilesetContentDefinition): readonly TileFixturePreview[] {
+function fixturePreviews(
+  definition: TilesetContentDefinition,
+  definitions: readonly SupportedContentDefinition[],
+): readonly TileFixturePreview[] {
   return Object.entries(TERRAIN_LAB_GOLDEN_SAMPLES).map(([id, point]) => {
     const trace = semanticTerrainTraceAt(
       FIXTURE_DOCUMENT,
@@ -126,7 +147,7 @@ function fixturePreviews(definition: TilesetContentDefinition): readonly TileFix
       tileY: point.tileY,
       layers: Object.freeze(trace.layers.map(({ role }) => Object.freeze({
         semanticRole: role,
-        ...semanticFrame(definition, role),
+        ...semanticFrame(definition, role, definitions),
       }))),
     });
   });
@@ -223,7 +244,7 @@ export class TileEditorModel {
       canPublish: this.#baseRevision === this.#headRevision && this.#access === 'write' && this.#adapter !== null && dirty && validation.valid,
       assetChoices: Object.freeze(assetChoices),
       auditions: auditions(this.#definition),
-      fixtures: fixturePreviews(this.#definition),
+      fixtures: fixturePreviews(this.#definition, definitions),
     });
   }
 

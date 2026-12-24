@@ -1,0 +1,83 @@
+{
+  "name": "prop_apprentice_bookbinders_press",
+  "category": "props",
+  "size": [
+    24,
+    20
+  ],
+  "anchor": [
+    12,
+    18
+  ],
+  "frames": {
+    "base": [
+      [
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "..............00000.....",
+        "...0000..00000444440....",
+        "..0c44400c444067740.....",
+        "...0c60..0c600677d0.....",
+        "...0clbbbbcl00677d0.....",
+        "...04653e54600677d0.....",
+        "...bggeeeeggb0677d0.....",
+        "...be3333333b0677d0ff...",
+        "...15hhhhq3511611d6mmf..",
+        "..185aaaaaa588iiii8nof..",
+        "..1833333333828aaa8nof..",
+        "..1j555555558k8jj88ppf..",
+        "..1kkj2222222222222221..",
+        "..12222222999999999991..",
+        "...111111111111111111...",
+        "........................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "station.bookbinding",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": true,
+    "blocksMovement": true
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#150a14",
+    "2": "#7a3f2c",
+    "3": "#763f38",
+    "4": "#d9ac6d",
+    "5": "#1e0d1c",
+    "6": "#b3804f",
+    "7": "#392a38",
+    "8": "#1c0d18",
+    "9": "#58291f",
+    "a": "#dfbe8a",
+    "b": "#160916",
+    "c": "#fff0c4",
+    "d": "#f0d093",
+    "e": "#995a44",
+    "f": "#0c0c18",
+    "g": "#bd7d58",
+    "h": "#552a30",
+    "i": "#fff3d2",
+    "j": "#ecbc88",
+    "k": "#a05e3e",
+    "l": "#4d2a2a",
+    "m": "#dfe2de",
+    "n": "#535968",
+    "o": "#363a48",
+    "p": "#c98a5a",
+    "q": "#f3deb0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_apprentice_bookbinders_press.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/prop_apprentice_bookbinders_press.hd2.png"
+}

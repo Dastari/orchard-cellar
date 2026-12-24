@@ -41,6 +41,7 @@ export { changeInterfaceSize, createAutoInterfaceScale, interfacePercent, interf
 export { changeSmoothLetters, DEFAULT_SMOOTH_LETTERS, onSmoothLetters, readSmoothLetters, SMOOTH_LETTERS_KEY, SMOOTH_LETTERS_MODES, type SmoothLetters } from './smooth-letters-setting.js';
 export { changeTwoBars, readTwoBars } from './bars-setting.js';
 export { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+export { changeReducedMotion, readReducedMotion } from './reduced-motion-setting.js';
 export { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
 export { changeShipSteering, readShipSteering } from './ship-steering-setting.js';
 export * from './player-cells.js';
@@ -73,3 +74,10 @@ export * from './player-rig-assets.js';
 
 export { drawTimingPane, drawTimingTooltip, timingLabels, withoutTimeLeft } from './kit/components/timing-canvas.js';
 export { uiGamepadPagingKeys } from './kit/components/inventory-panel.js';
+export {
+  uiBookbinding, type UiBookbindingElement, type UiBookbindingJob, type UiBookbindingModel, type UiBookbindingOptions, type UiBookbindingPage, type UiBookbindingTrail,
+} from './kit/components/bookbinding.js';
+export {
+  uiGrimoireWindow, type UiGrimoireChapter, type UiGrimoirePageEntry, type UiGrimoirePageStatus, type UiGrimoirePocketTrail,
+  type UiGrimoireSelection, type UiGrimoireWindowElement, type UiGrimoireWindowModel, type UiGrimoireWindowOptions,
+} from './kit/components/grimoire-window.js';

@@ -6,6 +6,98 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.109.0 / Game 0.81.0 / World 0.56.0 / Sim 0.59.0 / Engine 0.50.0 / Assets 0.48.0 / UI 0.73.0 / Studio 0.35.0 — A longer day, recorded music, and houses to visit
+
+### New places on the main island
+
+- Farmer Bob's farmstead on the main island is rebuilt with its farmhouse, barn on the raised northern shelf, fenced orchard and garden, root cellar, well, hen house, beehives, washing line, mug table, milk cart and timber entrance gate.
+- Fisherman Fin's camp by the lake gets its timber dock stretching out over the water with bollards and quay lamps, Fin's hut and lake finds, fish racks, upturned boat, ferry bell and moored ferry, a terraced ruin overlooking the lake with its bell frame, lily pads and cattails, and the ruined tower out in the lake.
+- Dense woods stand behind Bob's farm, beside its road and around Fin's lake, up to the beach. Nobody walks through them; the roads and the way behind the lake stay open.
+- Carts have worn their tracks into the roads to the farm and the dock, old stones lie under the water of the lake, and at night the farmhouse and the barn light the ground before their doors.
+- The Farmers' Union hall, stone yard, public weighbridge, fenced trial garden and cart road now stand south-west of the Middle Stone on the main island, with lit windows and lanterns at night.
+- The hall gateway opens into the Farmers' Union hall, office and seed room for every visitor and returns them to the doorstep outside.
+- The woods of the main island no longer hide wild trees and stones inside them.
+- White picket fences are white on their sides too: the posts no longer shade one another.
+- Added the country house grounds east of the river on the main island: tall dark stone walls with an open iron gate and gatehouse, a winding cobble drive through dark pine woods, the country house and forecourt, stables, chapel, kitchen garden and pond.
+- Opened the country house on the main island: Entrance Hall, Great Hall, Dining Room, Library, Music Room, and Winter Garden, connected through the front door and interior doorways.
+- Quench on Cinderwake has its first building: the Ashguard Hall. A dark basalt hall with a watch fire on its tower, a paved yard with braziers, a notice board, straw men and a grindstone, and a training ring with stone seats behind it. Go in through the front door: the contract board, the ember pit and the long table, beds on the left, the store on the right. At night the fires and lamps burn.
+- The safe ground of Cinderwake's landing now covers the town as well. It ends at the torches of the upper gate; from the first tile of the bridge on you are on your own again.
+- Ore no longer stands or comes back on paved yards and other ground that people have built on.
+
+### The longer day
+
+- A game day now lasts 46 real minutes, a season lasts 3 days (12 days a year), and the lunar cycle lasts 9.5 days.
+- More daylight in spring, autumn (05:00–20:00) and winter (07:00–19:00); summer stays 05:00–21:00, and nights remain just as dark. Streetlamps, lit windows, and campfires follow seasonal sunrise and sunset.
+- Everything that grows, brews, regrows, cools down, or was limited "once a day" for players keeps its real-time duration (15 real minutes, 5 minutes for wild Moonwort and Graveroot); skill, help, and refusal wording now states real time. Harvest Moon still lasts a full season.
+- Villagers live by the slower day: one night's sleep, three inn meals a day (breakfast, midday, and supper), three daily pay tranches up to 24 bronze a day, three village farm jobs a day, and shops open from 07:00 to 21:00.
+- The wind now turns three times a day (06:00, 14:00, 22:00) and the Weather Glass shows all three turns; the rain calendar switches smoothly to 5 rain days per 12-day year.
+
+### Music
+
+- Ten recorded pieces play on the title screen, in the camp, in Willowharbour, outdoors by day and by night, on the farm, in houses, in the Delve, under full sail on the open sea and in the fight with the cavern guardian. They fade softly into one another. If a recording cannot load, the earlier music plays.
+
+### Boats
+
+- You get off a boat only where a boat can land: at a beach, a flat bank or a dock right beside it. Nobody climbs from a boat onto rocks or cliffs any more. Before you press E the game shows whether you can get off, and if not, why.
+- Large ships land people at docks. Everywhere else you drop anchor and press E: the ship puts out its rowing boat and waits for you. Row back to it and press E to climb aboard. Nobody else can take the ship or the boat while you are ashore.
+- A boat goes into the water from a landing too, if you can walk to one. If your boat sinks, you come ashore at the nearest landing. If it was the boat of your ship, you are pulled back aboard.
+- The map editor shows landings in green in the collision view.
+
+### Scenes
+
+- A stage of a quest can have a scene. It begins when its player comes near, and each way it ends can lead the quest somewhere else.
+- Private quest scenes can now fade or wipe the screen, show black bars, change colour tone, soften or blur the picture, add a soft flash, shake the ground, pan or zoom the camera, show title words, and hold the player safely still.
+- The map, tool bar and health bars hide automatically while a scene holds the player, covers the screen or shows black bars, and return on their own as soon as it ends, breaks off or disconnects.
+- Scenes that hold the player cannot be skipped on the first viewing, can always be skipped on a second viewing, never hold for more than 30 seconds without a question, do not start while an enemy is nearby, and keep the player safe from harm while held or in the dark.
+- Added a **Reduced motion** toggle in Accessibility settings that turns off screen shaking, flashing, sudden camera sweeps and wipes.
+
+### Made ready, not switched on yet
+
+- Guilds: the world can keep membership, ranks and standing for each character, and quests can ask for them. No guild has opened yet.
+- Spell pages: the grimoire window, finding, mending and binding pages, and casting from a carried grimoire. Until the first pages lie in the world, grimoires and pouches open as before.
+- Gathered the rules for what a player may do on the island, in villages, on farms, in houses, in cellars, in caves and indoors into one data table; nothing changes for players yet.
+
+### Mended
+
+- You climb the ladder of a cellar also when you stand right against its wall.
+- Farms keep the natural ramps and side trails of the island instead of plain stairs.
+- Press E before the closed door in the cellar of the mage tower and you read that it is shut.
+- E opens the door, calls the ferry or talks to the person in front of you, also when another player stands beside it, instead of offering a trade.
+- The first change to Dynamic lighting no longer makes the picture stand still for a moment.
+- Shadows of things lying on the ground stay dark in the light of a lamp.
+- A double click while quenching at the anvil no longer shows a false error, and the numbers of Chain Lightning appear one after the other.
+- The orc peon, chief and grunt and the skeleton swordsman are cut from their sheets at the right size, so their moves look right.
+- Patches of rocky cave floor have the right corners.
+- A swimming capybara no longer stands in a blue square, and it has its icon.
+
+### Studio and tools
+
+- Studio's map editor gains the Houses job: paint stone walls and slate roofs from corner to corner or freely, hang doors, windows, gables and chimneys, place either ready-made house whole, erase cleanly, and undo each stroke in one step.
+- Studio gains the Rooms page for planned indoor spaces: preview rooms by day and by night, edit outlines, wall and floor patterns, furniture, lamps, doors and dark rooms, with live plain-word checks before publishing.
+- Studio: a page for the scenes of a quest. The real place, a line of moments under it, and everything about what is chosen beside it. Scenes play in Studio with every answer and with silence.
+- Studio inside the game (F4) has the Quests page. "Try it in the game" plays a scene at its real place from the chosen moment, only for whoever wrote it, and brings them back to where they stood. Nothing of a trial counts.
+- Things that an admin put into the world belong to the world, not to a player, and can be dragged on the map.
+- The groups of things on the map editor show a real picture; loading and missing pictures look different, and a picture that failed to load is tried again.
+- For whoever publishes a map: a step of a release map is made again only when something it plans around has changed, no longer because an animal took a step or a crop grew.
+- Pictures in the Tile Editor stay inside their buttons, the Quest Editor shows the whole quest giver, and bees no longer show as orange squares.
+- Admins can start a quest for a player who does not have it yet.
+- No fine lines on the shelf of Cinderwake at zoom levels in between.
+- The trial player of a new map walks through the open middle of bridges and waits longer before it says it is stuck.
+- The world takes maps with a larger list of pieces: the limit of the chunk manifest is now 4 MiB in one place, and the trial run of a release map says how full it is.
+- Publishing a new map waits two minutes for people and horses to walk on before it makes the map again around them.
+- The undo of a release map in the folder of its publication brings the pictures back too; it stopped before them.
+- Publishing a map with new woods no longer stops at a wild tree that stands where a trunk at the edge of a wood is painted: that tree goes, like those inside the wood.
+
+### Found while playing on 25 December
+
+- Arrows and sling stones are as dark at night as the ground around them, and lamps light them. You can lose them in the dark now. A burning arrow still glows.
+- An arrow leaves the bow once and flies in one smooth line to where it lands. It no longer jumps back to the bow and starts again.
+- The dark edge of what you can see glides with you while you walk. It used to jump in steps of twelve screen pixels.
+- Animals that notice you show no golden question mark any more. It looked like a quest to hand in. They still lift their heads and turn to you.
+- The names over people who stand together no longer cover each other. Your own name stays nearest to you.
+- Rocks on the edge of a cliff are no longer drawn over tracks, carts and belts beside them.
+- The light of the lamps on the terrace of the mage tower no longer ends in hard black edges at flowers and planters.
+
 ## Root 0.108.0 / Game 0.80.0 / World 0.55.0 / Sim 0.58.0 / Engine 0.49.0 / Assets 0.47.0 / UI 0.72.0 / Studio 0.34.0 — The mage tower, dense woods and black shores
 
 ### New places on the islands

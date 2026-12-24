@@ -44,16 +44,27 @@ import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
 import { residentGround } from './resident-route.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
-import { checkManifest, freightAction, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
+import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
 import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
-  character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
+  character_spell, ensureBoundSpellRow, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
+import {
+  bookbinding_job, cancelBookbinding, claimSpellPageSpot, collectBookbinding, deleteTrailSecret,
+  grantEnemySpellPageDrops, grimoireCastCheck, ownBookbindingJobRow, ownBookbindingJobRows,
+  ownGrimoireRow, ownGrimoireRows, ownNearbySpellPageRow, ownNearbySpellPageRows,
+  player_grimoire, setFollowedTrail, spell_page_spot, spell_trail_secret, startBookbindingChapter, startBookbindingMend,
+  studioSpellTrailSecretRows, syncCarriedGrimoireState, unsealSpellPage as unsealOwnSpellPage, upsertTrailSecret,
+  type GrimoireServices,
+} from './grimoire.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
-import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
+import {
+  advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
+} from './guilds.js';
+import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
@@ -81,10 +92,11 @@ import {
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
 import {
-  containerClaims, filledCellsInSight, loadPouch, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
+  containerClaims, containerHoldsSpellChapter, filledCellsInSight, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
-import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
+import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
+import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, sailingOf, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
@@ -92,7 +104,22 @@ import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim'
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
-import { objectEnvironmentIntervals, type ObjectEnvironmentEpoch, effectsResult, type AnyHandlerRegistration, type ExternalStateTransitionEvent } from '@orchard/sim';
+import {
+  legacyObjectEnvironmentIntervals,
+  objectEnvironmentIntervals,
+  type ObjectEnvironmentEpoch,
+  effectsResult,
+  type AnyHandlerRegistration,
+  type ExternalStateTransitionEvent,
+} from '@orchard/sim';
+import {
+  LONGER_DAY_MIGRATION_VERSION,
+  migrateEnterpriseStateForLongerDay,
+  migrateInnStateForLongerDay,
+  migrateRoutineStateForLongerDay,
+  migrateTownPackageForLongerDay,
+  migrateTownPayrollForLongerDay,
+} from './longer-day-migration.js';
 import {
   ChunkBlobReadLimiter, planChunkStage, shadowPublicationRefusalCode, validateShadowBlob, validateShadowPublication, ShadowChunkCollisionCache,
 } from './content/chunk-shadow-runtime.js';
@@ -176,6 +203,13 @@ import {
   CAMPFIRE_INTERACTION_REACH_FIXED,
   CHEST_STORAGE_CAPACITY,
   DAYS_PER_SEASON,
+  LEGACY_AUTHORITY_TICKS_PER_DAY,
+  LEGACY_DAYS_PER_SEASON,
+  REAL_QUARTER_TICKS,
+  SEASONS,
+  legacyCropGrowthAt,
+  legacyRainForWeatherMode,
+  mapLegacyCalendarTick,
   FIXED_UNITS_PER_PIXEL,
   HOTBAR_SLOT_COUNT,
   INVENTORY_SLOT_COUNT,
@@ -256,6 +290,14 @@ import {
   runtimeTaggedLootTotals,
   runtimeIsRecoverableProjectileItem,
   restAfterFightSeconds,
+  GRIMOIRE_BOOK_TAG,
+  GRIMOIRE_CHAPTER_TAG,
+  GRIMOIRE_PAGE_TAG,
+  grimoireCatalogue,
+  grimoirePartRanges,
+  grimoireSpellPagesEnabled,
+  isGrimoireRecipeOutput,
+  runtimeItemHolds,
   runtimeItemContainerSize,
   runtimeItemInventoryCapacity,
   contentsOf,
@@ -329,6 +371,9 @@ import {
   wildHiveHoneycombs,
   homesteadRoleAtLeast,
   isHomesteadMemberRole,
+  checkSpaceLandAction,
+  isProtectedPlace,
+  type LandAction,
   type HomesteadEffectiveRole,
   type HomesteadUpgradeMechanic,
   estateVintageTier,
@@ -375,7 +420,12 @@ import {
   BOAT_LAST_NPC_ID,
   boatFacingForDirection, cargoChanges, cargoContainer,
   boatProjectileBounds,
-  findBoatDismountPosition,
+  dockTiles,
+  launchesFrom,
+  nearestLanding,
+  walksToLanding,
+  wayOff,
+  type Shore,
   projectileTraversalCollision,
   generatePlayerAppearance,
   isPlayerAppearanceSelection,
@@ -459,6 +509,7 @@ import {
   hungerCostAfterMeal,
   resolveFishingLoot,
   statelessRoll,
+  oreFreeTile,
   surfaceOreRespawnCandidates,
   surfaceOreResourceAtSite,
   fishPoolRespawnCandidates,
@@ -656,7 +707,7 @@ import {
   productionAuthEnabled,
 } from './auth-policy.js';
 import {
-  accountOf, accountOnly, actAs, characterOf, playAsCharacters, playedCharacter, sameAccount, type ActiveCharacterDb,
+  accountOf, accountOnly, actAs, characterOf, playAsCharacters, playedCharacter, sameAccount, whileTrying, type ActiveCharacterDb,
 } from './account-characters.js';
 import { homesteadMembersFor } from './homestead-members.js';
 import { adminRoleCanMutate, adminRoleCanRead, resolveAdminEffectiveRole } from './admin/auth-policy.js';
@@ -925,7 +976,7 @@ import { raiseSystemLifecycleEvent } from './behaviour/system-events.js';
 const DEFAULT_BACKPACK_CAPACITY = BASE_BACKPACK_CAPACITY;
 const STARTING_CURRENCY_BRONZE = BRONZE_PER_GOLD;
 const MAX_WORLD_CALENDAR_TICK = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON * 4 * 999);
-const HIVE_PRODUCTION_INTERVAL_TICKS = BigInt(Math.max(1, Math.floor(AUTHORITY_TICKS_PER_DAY / 20)));
+const HIVE_PRODUCTION_INTERVAL_TICKS = BigInt(Math.max(1, Math.floor(REAL_QUARTER_TICKS / 20)));
 const WORLD_OCEAN_EXPANSION_VERSION = 22;
 const WORLD_OCEAN_SHIFT_FIXED = SURVIVAL_ISLAND_OFFSET_TILES * TILE_SIZE_FIXED;
 const DEBUG_PORTAL_TOPSIDE_TILE = { x: SURVIVAL_ISLAND_OFFSET_TILES + 20, y: SURVIVAL_ISLAND_OFFSET_TILES + 20 } as const;
@@ -3469,6 +3520,8 @@ const world_scalability_migration = table(
     privateStateVersion: t.u8().default(0),
     /** T11 one-shot cutover from the parallel farm/inventory prototype. */
     legacyFarmVersion: t.u8().default(0),
+    /** World-D4 one-shot cutover from 15-minute / 7-day-season days to 46-minute / 3-day-season days. */
+    longerDayVersion: t.u8().default(0),
   },
 );
 
@@ -3757,6 +3810,8 @@ const spacetimedb = schema({
   player_quest,
   player_quest_baseline,
   player_quest_run,
+  player_guild,
+  guild_clock,
   inn_supply,
   player_village_order_receipt,
   player_village_order_progress,
@@ -3773,6 +3828,8 @@ const spacetimedb = schema({
   player_quest_reach_presence,
   player_quest_flag,
   player_scene,
+  player_scene_seen,
+  scene_trial,
   player_thought,
   world_resource,
   hearth_resource_depletion,
@@ -3781,7 +3838,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, spell_state, player_cover, npc_doubt, enemy_alarm,
+  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
   world_projectile,
   projectile_charge,
@@ -3814,6 +3871,7 @@ const spacetimedb = schema({
   world_npc,
   ship_hold,
   ship_helm,
+  ship_boat,
   world_wildlife_profile,
   rogue_enemy_profile,
   outdoor_encounter,
@@ -3838,7 +3896,7 @@ const spacetimedb = schema({
 });
 
 // Everything declared below acts as the character being played, unless it is declared `accountOnly`.
-playAsCharacters(spacetimedb);
+playAsCharacters(spacetimedb, ctx => { if (triesScene(ctx as unknown as WorldReducerContext, ctx.sender)) throw new SenderError('scene_trial_runs'); });
 
 export default spacetimedb;
 
@@ -4405,12 +4463,26 @@ function installMarlowTent(ctx: WorldReducerContext): void {
   }
 }
 
-/** Objects may take more ground after a release; nobody should wake up closed in between two of them. */
+/** Objects may take more ground after a release; nobody should wake up closed in between two of them, or stranded in open water without a boat. */
 function rescueBoxedInPlayer(ctx: WorldReducerContext): void {
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null || ctx.db.player_seat.identity.find(ctx.sender) !== null || mountedNpcFor(ctx, ctx.sender) !== null) return;
-  const next = standingRoomRescue(position, collisionForSpace(ctx, position.spaceId));
-  if (next !== null) teleportPlayer(ctx, position, position.spaceId, next.x, next.y);
+  const ground = collisionForSpace(ctx, position.spaceId);
+  const next = standingRoomRescue(position, ground);
+  if (next !== null) {
+    teleportPlayer(ctx, position, position.spaceId, next.x, next.y);
+    return;
+  }
+  const water = waterCollisionForSpace(ctx, position.spaceId);
+  if (!positionCollides(position, water)) {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    const feet = runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
+      effects: [...ctx.db.player_effect.by_identity.filter(position.identity)] }, tick, traversalSolidGeometry(ground, water));
+    if (positionCollides(position, feet)) {
+      const ashore = nearestLanding(position, shoreForSpace(ctx, position.spaceId, ground, water), feet);
+      if (ashore !== null) teleportPlayer(ctx, position, position.spaceId, ashore.x, ashore.y);
+    }
+  }
 }
 
 function teleportPlayer(
@@ -4424,7 +4496,7 @@ function teleportPlayer(
   ctx.db.player_seat.identity.delete(position.identity);
   // In the house and the cellar one is still on the farm. Everywhere else the place where one came in is forgotten.
   const entry = ctx.db.farm_entry.identity.find(position.identity);
-  if (entry !== null && homesteadForSpace(ctx, spaceId)?.spaceId !== entry.spaceId) ctx.db.farm_entry.identity.delete(position.identity);
+  if (entry !== null && !triesScene(ctx, position.identity) && homesteadForSpace(ctx, spaceId)?.spaceId !== entry.spaceId) ctx.db.farm_entry.identity.delete(position.identity);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? position.authorityTick;
   const defense = ctx.db.player_combat_state.identity.find(position.identity);
   if (defense !== null) {
@@ -4601,8 +4673,14 @@ function usePortalRow(
     throw new SenderError('no_horses_underground');
   }
   if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId
-    && homesteadRoleFor(ctx, destinationHomestead, position.identity) === null
-    && !destinationHomestead.gateOpen) {
+    && !destinationHomestead.gateOpen
+    && !checkSpaceLandAction(registry, {
+      spaceId: destinationHomestead.spaceId,
+      generator: destination.generator,
+      home: destinationHomestead,
+      role: homesteadRoleFor(ctx, destinationHomestead, position.identity),
+      action: 'enter_closed_farm',
+    }).allowed) {
     throw new SenderError('homestead_private');
   }
   if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId && !isFarmLand(destinationHomestead)) {
@@ -4653,7 +4731,13 @@ export const enterFarm = spacetimedb.reducer({ spaceId: t.u16() }, (ctx, { space
   const feet = farmFeetTile(position);
   if (position.spaceId !== TOPSIDE_SPACE_ID || farmPlotOver([farmPlotOfMarker(home)], feet.tileX, feet.tileY) === null) throw new SenderError('farm_out_of_range');
   if (runtimeNpcMount(contentRegistry(ctx), mountedNpcFor(ctx, ctx.sender))?.adapter === 'boat') throw new SenderError('boat_cannot_use_portal');
-  if (homesteadRoleFor(ctx, home, ctx.sender) === null && !home.gateOpen) throw new SenderError('homestead_private');
+  if (!home.gateOpen && !checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: home.spaceId,
+    generator: 'homestead',
+    home,
+    role: homesteadRoleFor(ctx, home, ctx.sender),
+    action: 'enter_closed_farm',
+  }).allowed) throw new SenderError('homestead_private');
   const elevations = liveIslandCollisionRuntime(ctx)?.ground;
   const spot = farmArrival(collisionForSpace(ctx, spaceId), farmPlotOfMarker(home), position, elevations?.elevations?.[feet.tileY * elevations.width + feet.tileX] ?? null);
   if (spot === null) throw new SenderError('farm_no_room');
@@ -4836,29 +4920,61 @@ function requireBoatPlacementTile(
     x: tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
     y: tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
   };
-  if (!boatPlacementClear(center, water, contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length))) throw new SenderError('boat_requires_water');
+  const kind = contentRegistry(ctx).npcs.get(definitionId)?.runtimeKind ?? definitionId.slice('npc:'.length);
+  if (!boatPlacementClear(center, water, kind)) throw new SenderError('boat_requires_water');
   for (const npc of ctx.db.world_npc.by_chunk.filter(position.spaceId)) {
     if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat' && Math.floor(npc.x / TILE_SIZE_FIXED) === tileX
       && Math.floor(npc.y / TILE_SIZE_FIXED) === tileY) throw new SenderError('boat_tile_occupied');
   }
+  // Into the water as out of it: from a landing. Whoever cannot walk to one launches where they stand.
+  const shore = shoreForSpace(ctx, position.spaceId, collisionForSpace(ctx, position.spaceId), water), boat = { ...center, kind };
+  if (!launchesFrom(position, boat, shore) && walksToLanding(position, boat, shore)) throw new SenderError('boat_needs_landing');
+}
+
+/** Land and water as somebody in a boat meets them (`landing.ts`). */
+function shoreForSpace(ctx: WorldReducerContext, spaceId: number, ground: CollisionMap, water: CollisionMap): Shore {
+  const island = spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx)?.staticView : undefined;
+  const source = island ?? homesteadIslandSource(ctx, spaceId);
+  return { ground, water, docks: island === undefined ? undefined : dockTiles(island), biomeAt: (tileX, tileY) => source?.biomeAt(tileX, tileY) };
+}
+
+/** From a rowing boat one climbs aboard a ship, and changes no other mount for another. */
+const climbsAboard = (ctx: WorldReducerContext, from: WorldNpcRow, to: WorldNpcRow): boolean =>
+  sailingShip(to.kind) !== null && sailingShip(from.kind) === null && runtimeNpcMount(contentRegistry(ctx), from)?.adapter === 'boat';
+
+/** The boat of a ship comes aboard, with what lies in it. False while somebody else sits in it. */
+function takeUpShipBoat(ctx: WorldReducerContext, shipId: bigint, authorityTick: bigint): boolean {
+  const boatId = boatToTakeUp(ctx.db, shipId, ctx.sender);
+  if (boatId === 'out') return false;
+  if (boatId === null) return true;
+  moveManifest(ctx.db, boatId, shipId, withSenderErrors(() => stowBoatCargo(ctx.db, boatId, shipId)));
+  recoverManifest(ctx.db, boatId, authorityTick);
+  forgetOuting(ctx.db, boatId);
+  ctx.db.world_npc.id.delete(boatId);
+  return true;
+}
+
+/** Where people come ashore whose boat has sunk: the nearest landing they can walk on from, or else where the boat was launched. */
+function landingAfterWreck(ctx: WorldReducerContext, boat: WorldNpcRow, rider: PlayerPositionRow, authorityTick: bigint): { readonly x: number; readonly y: number } {
+  const ground = collisionForSpace(ctx, rider.spaceId), water = waterCollisionForSpace(ctx, rider.spaceId);
+  return nearestLanding(boat, shoreForSpace(ctx, rider.spaceId, ground, water), runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
+    effects: [...ctx.db.player_effect.by_identity.filter(rider.identity)] }, authorityTick, traversalSolidGeometry(ground, water)))
+    ?? { x: boat.homeX, y: boat.homeY };
 }
 
 function sinkBoat(
   ctx: WorldReducerContext,
   boat: WorldNpcRow,
   authorityTick: bigint,
-  ground: CollisionMap,
 ): void {
   if (boat.rider !== undefined) {
     const rider = ctx.db.player_position.identity.find(boat.rider);
     if (rider !== null) {
-      const landing = findBoatDismountPosition(
-        boat,
-        boatFacingForDirection(parseDirection(boat.facing) ?? 'right'),
-        runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
-          effects: [...ctx.db.player_effect.by_identity.filter(rider.identity)] }, authorityTick,
-          traversalSolidGeometry(ground, waterCollisionForSpace(ctx, rider.spaceId))),
-      ) ?? { x: boat.homeX, y: boat.homeY };
+      // Whoever loses the boat of their ship is pulled back aboard: the ship is their way home, and they could not swim to it from a shore.
+      const outing = ctx.db.ship_boat.boatId.find(boat.id), ship = outing === null ? null : ctx.db.world_npc.id.find(outing.shipId);
+      const aboard = ship !== null && ship.health > 0 && ship.rider === undefined && ship.spaceId === rider.spaceId;
+      if (aboard) updateWorldNpc(ctx, { ...ship, rider: boat.rider, authorityTick });
+      const landing = aboard ? ship : landingAfterWreck(ctx, boat, rider, authorityTick);
       ctx.db.player_position.identity.update({
         ...rider,
         x: landing.x,
@@ -4873,6 +4989,7 @@ function sinkBoat(
     }
   }
   recoverManifest(ctx.db, boat.id, authorityTick);
+  forgetOuting(ctx.db, boat.id);
   ctx.db.ship_helm.boatId.delete(boat.id);
   ctx.db.world_npc.id.delete(boat.id);
 }
@@ -4981,7 +5098,7 @@ function requireInventoryProtocol(ctx: WorldReducerContext): void {
 
 export const acknowledgeInventoryProtocol = spacetimedb.reducer(
   { version: t.u16() },
-  (ctx, { version }) => {
+  whileTrying((ctx, { version }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (version !== CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION || ctx.connectionId === null) {
       throw new SenderError('inventory_client_update_required');
@@ -4990,7 +5107,7 @@ export const acknowledgeInventoryProtocol = spacetimedb.reducer(
     const existing = ctx.db.inventory_protocol.connectionId.find(ctx.connectionId);
     if (existing === null) ctx.db.inventory_protocol.insert(row);
     else ctx.db.inventory_protocol.connectionId.update(row);
-  },
+  }),
 );
 
 function requirePersistentInventoryAvailable(
@@ -5229,6 +5346,7 @@ function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow, fall: RogueR
   for (const upgrade of boons) ctx.db.rogue_run_upgrade.id.delete(upgrade.id);
   ctx.db.rogue_run_tally.runId.delete(run.id);
   for (const member of [...ctx.db.rogue_run_member.by_run.filter(run.id)]) {
+    pauseScenesFor(ctx, magicServices, questServices, member.identity, authorityTick);
     const before = ctx.db.delve_record.identity.find(member.identity);
     const wonBefore = victorious && delveCompletionTotal(
       ctx.db.player_quest_flag.id.find(`${member.identity.toHexString()}:${DELVE_COMPLETION_FLAG}`)?.flag) > 0n;
@@ -5543,6 +5661,7 @@ function ensureSoilDecayTimers(ctx: WorldReducerContext, currentTick: bigint): v
     miningVersion: migration?.miningVersion ?? 0,
     privateStateVersion: migration?.privateStateVersion ?? 0,
     legacyFarmVersion: migration?.legacyFarmVersion ?? 0,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
@@ -5567,13 +5686,24 @@ function mutableFarmTileAuthorized(
   position: PlayerPositionRow,
   tileX: number,
   tileY: number,
+  action: LandAction = 'till',
 ): boolean {
+  const registry = contentRegistry(ctx);
+  const home = position.spaceId === TOPSIDE_SPACE_ID ? null : homesteadForSpace(ctx, position.spaceId);
+  const space = home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home);
+  const decision = checkSpaceLandAction(registry, {
+    spaceId: position.spaceId,
+    generator: space?.generator,
+    home,
+    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(registry, position.spaceId, tileX, tileY),
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, position.identity),
+    action,
+  });
+  if (!decision.allowed) return false;
   if (position.spaceId === TOPSIDE_SPACE_ID) {
     return !activeWildlifeFeedReservedAt(ctx, tileX, tileY) && !farmPlotAt(ctx, tileX, tileY);
   }
-  const home = homesteadForSpace(ctx, position.spaceId);
-  if (home === null || !homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')) return false;
-  const space = activeSpaceDefinition(ctx, position.spaceId, home);
+  if (home === null) return false;
   // In the cellar the walls decide; only the foot of the ladder stays clear.
   return home.spaceId === position.spaceId ? homesteadPlayableTile(tileX, tileY, space?.sizeTiles)
     : space?.generator === 'cellar' && (tileX !== CELLAR_ENTRY_TILE.tileX || tileY !== CELLAR_ENTRY_TILE.tileY);
@@ -5581,10 +5711,18 @@ function mutableFarmTileAuthorized(
 
 /** Fires stand on the farm and in its house, where there is no soil to ask for. */
 function fireAuthorized(ctx: WorldReducerContext, position: PlayerPositionRow, tileX: number, tileY: number): boolean {
+  const registry = contentRegistry(ctx);
   const home = homesteadForSpace(ctx, position.spaceId);
-  return home !== null && home.spaceId !== position.spaceId
-    ? homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')
-    : mutableFarmTileAuthorized(ctx, position, tileX, tileY);
+  if (home !== null && home.spaceId !== position.spaceId) {
+    return checkSpaceLandAction(registry, {
+      spaceId: position.spaceId,
+      generator: activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+      home,
+      role: homesteadRoleFor(ctx, home, position.identity),
+      action: 'light_fire',
+    }).allowed;
+  }
+  return mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'light_fire');
 }
 
 /** What holds for everybody who changes something, whoever the land belongs to. */
@@ -5646,11 +5784,25 @@ function requireWorldModificationAuthorized(
   visitorGate?: WorldPlaceableRow,
 ): void {
   requireWorldModificationReady(ctx, position);
-  if (position.spaceId === TOPSIDE_SPACE_ID) return;
+  const registry = contentRegistry(ctx);
   const home = homesteadForSpace(ctx, position.spaceId);
-  if (home !== null && homesteadRoleAtLeast(homesteadRoleFor(ctx, home, position.identity), 'worker')) return;
+  const decision = checkSpaceLandAction(registry, {
+    spaceId: position.spaceId,
+    generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+    home,
+    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
+      registry,
+      position.spaceId,
+      Math.floor(position.x / TILE_SIZE_FIXED),
+      Math.floor(position.y / TILE_SIZE_FIXED),
+    ),
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, position.identity),
+    action: 'use',
+  });
+  if (decision.allowed) return;
   if (home !== null && visitorGate !== undefined && visitorMayUseGate(ctx, home, position, visitorGate)) return;
-  throw new SenderError('homestead_owner_required');
+  if (decision.code === 'homestead_owner_required') throw new SenderError('homestead_owner_required');
+  throw new SenderError(decision.code);
 }
 
 function spaceAdminFlags(ctx: Pick<WorldReducerContext, 'db'>, spaceId: number): AdminJsonObject {
@@ -5849,6 +6001,7 @@ function recoverLegacyDismountHorses(ctx: WorldReducerContext, authorityTick: bi
     miningVersion: migration?.miningVersion ?? 0,
     privateStateVersion: migration?.privateStateVersion ?? 0,
     legacyFarmVersion: migration?.legacyFarmVersion ?? 0,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
@@ -5993,7 +6146,7 @@ function recordPlayerStatistic(
   if (!statisticSubjectIsValidForDefinition(definition, subjectKind)) {
     throw new Error(`invalid_statistic_subject:${kind}`);
   }
-  if (input === 0n) return;
+  if (input === 0n || triesScene(ctx, identity)) return;
   const identityHex = identity.toHexString();
   const id = playerStatisticRowId(identityHex, kind, subjectKind);
   const existing = ctx.db.player_statistic.id.find(id);
@@ -6168,6 +6321,7 @@ const questServices: QuestServices = {
     if (home !== null && home.sizeTier < sizeTier) ctx.db.homestead.spaceId.update({ ...home, sizeTier });
     return home !== null;
   },
+  staged: (ctx, identity, tick) => offerScenes(ctx, questServices, identity, tick),
   learnSpell: (ctx, identity, spell) => learnSpells(ctx.db, identity, [spell.replace('spell:', '')]),
   learnRecipe: (ctx, identity, recipe, learnedAtTick) => {
     const recipeId = recipe.replace('recipe:', ''), id = `${identity.toHexString()}:${recipeId}`;
@@ -6179,6 +6333,42 @@ const questServices: QuestServices = {
     const thought = { identity, body, tone, issuedTick, expiresTick: issuedTick + BigInt(durationTicks) };
     if (ctx.db.player_thought.identity.find(identity) === null) ctx.db.player_thought.insert(thought);
     else ctx.db.player_thought.identity.update(thought);
+  },
+  guildFacts: (ctx, identity) => playerGuildFacts(ctx, contentRegistry(ctx), identity),
+  joinGuild: (ctx, identity, guildId, tick, throwOnRefusal) => {
+    if (joinPlayerGuild(ctx, contentRegistry(ctx), identity, guildId, throwOnRefusal)
+      && ctx.db.player_stats.identity.find(identity) !== null) {
+      advancePlayerStats(ctx, identity, tick);
+    }
+  },
+  leaveGuild: (ctx, identity, guildId, tick, throwOnRefusal) => {
+    if (leavePlayerGuild(ctx, identity, guildId, throwOnRefusal)
+      && ctx.db.player_stats.identity.find(identity) !== null) {
+      advancePlayerStats(ctx, identity, tick);
+    }
+  },
+  setGuildRank: (ctx, identity, guildId, rank, tick, throwOnRefusal) => {
+    const registry = contentRegistry(ctx);
+    const guild = registry.guilds.get(guildId);
+    const trackExp = guild === undefined
+      ? 0n
+      : ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), guild.skillTrack))?.experience ?? 0n;
+    const skillLevel = skillLevelForExperience(trackExp, runtimeProgression(registry));
+    if (advancePlayerGuildRank(ctx, registry, identity, guildId, rank, {
+      skillLevel,
+      trialQuestDone: (questId) => ctx.db.player_quest.id.find(questRowId(identity, questId.replace(/^quest:/u, '')))?.state === 'turned_in',
+    }, throwOnRefusal) && ctx.db.player_stats.identity.find(identity) !== null) {
+      advancePlayerStats(ctx, identity, tick);
+    }
+  },
+  finishGuild: (ctx, identity, guildId, tick, throwOnRefusal) => {
+    if (finishPlayerGuild(ctx, contentRegistry(ctx), identity, guildId, throwOnRefusal)
+      && ctx.db.player_stats.identity.find(identity) !== null) {
+      advancePlayerStats(ctx, identity, tick);
+    }
+  },
+  changeStanding: (ctx, identity, holder, amount, duty, throwOnRefusal) => {
+    changePlayerGuildStanding(ctx, contentRegistry(ctx), identity, holder, amount, { duty, throwOnRefusal });
   },
 };
 
@@ -6465,6 +6655,7 @@ function activePlayerModifiers(
       runtimeEffectDefinition(registry, effectKind)
     ), run === null ? 1 : DELVE_COURSE_SHARE),
     ...rogueModifiers,
+    ...playerGuildModifiers(ctx, registry, identity),
   ];
 }
 
@@ -6488,6 +6679,8 @@ function spendPlayerHunger(
   identity: WorldReducerContext['sender'],
   amountCenti: number,
 ): void {
+  const hungerTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  if (triesScene(ctx, identity) || heldInScene(ctx, questServices, identity, hungerTick)) return;
   const row = ctx.db.player_survival.identity.find(identity);
   if (row === null) throw new SenderError('player_not_ready');
   const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, registry = contentRegistry(ctx);
@@ -8256,6 +8449,7 @@ function ensureMiningMigration(ctx: WorldReducerContext): void {
     miningVersion: MINING_MIGRATION_VERSION,
     privateStateVersion: migration?.privateStateVersion ?? 0,
     legacyFarmVersion: migration?.legacyFarmVersion ?? 0,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
@@ -8308,6 +8502,7 @@ function ensurePrivateStateMigration(ctx: WorldReducerContext): void {
     miningVersion: migration?.miningVersion ?? 0,
     privateStateVersion: PRIVATE_STATE_MIGRATION_VERSION,
     legacyFarmVersion: migration?.legacyFarmVersion ?? 0,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
@@ -8530,15 +8725,17 @@ function stepHearthResourceRespawns(ctx: WorldReducerContext, tick: bigint, play
 }
 
 /** Surface ore comes back at another of its places, and only where the published island (`ground`) has open ground. Ore
- * whose ground a new map has closed, under a painted wood for one, moves at once. Without a verified island it waits. */
-function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint, ground: CollisionMap | undefined): void {
+ * whose ground a new map has closed, under a painted wood for one, moves at once, and so does ore on a tile the map keeps
+ * free of it (`oreFreeTile` among its suppressions: a paved yard). Without a verified island it waits. */
+function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint, ground: CollisionMap | undefined,
+  suppressions: ReadonlySet<string> = new Set()): void {
   if (authorityTick % MINING_RESPAWN_SWEEP_TICKS !== 0n) return;
   const seed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
   const registry = contentRegistry(ctx);
   const standingSurfaceOres = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
     .filter((resource) => legacySurfaceOreSlot(resource, registry) !== null && !resource.depleted);
   const buriedSurfaceOres = new Set(ground === undefined ? []
-    : standingSurfaceOres.filter((ore) => !oreGroundOpen(ground, ore.tileX, ore.tileY)));
+    : standingSurfaceOres.filter((ore) => suppressions.has(oreFreeTile(ore.tileX, ore.tileY)) || !oreGroundOpen(ground, ore.tileX, ore.tileY)));
   const activeSurfaceOres = standingSurfaceOres.filter((ore) => !buriedSurfaceOres.has(ore));
   const activeFishPools = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
     .filter((resource) => runtimeResourceDefinition(registry, resource)?.respawn?.profile === 'fishing_pool'
@@ -8605,6 +8802,7 @@ function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint,
           candidate.tileX, candidate.tileY, activeSurfaceOres, occupiedSurfaceTiles,
         )
         && oreGroundOpen(ground, candidate.tileX, candidate.tileY)
+        && !suppressions.has(oreFreeTile(candidate.tileX, candidate.tileY))
       ));
       if (site === undefined) continue;
       const generated = surfaceOreResourceAtSite(site, slot, activationOrdinal);
@@ -8765,6 +8963,26 @@ export const ownSpells = spacetimedb.view(
 export const ownSpellCasts = spacetimedb.view(
   { name: 'own_spell_casts', public: true }, t.array(ownSpellCastsRow),
   (ctx) => ownSpellCastsRows(ctx.db, ctx.sender),
+);
+
+export const ownGrimoire = spacetimedb.view(
+  { name: 'own_grimoire', public: true }, t.array(ownGrimoireRow),
+  (ctx) => ownGrimoireRows(ctx.db, ctx.sender),
+);
+
+export const ownBookbindingJobs = spacetimedb.view(
+  { name: 'own_bookbinding_jobs', public: true }, t.array(ownBookbindingJobRow),
+  (ctx) => ownBookbindingJobRows(ctx.db, ctx.sender),
+);
+
+export const ownNearbySpellPages = spacetimedb.view(
+  { name: 'own_nearby_spell_pages', public: true }, t.array(ownNearbySpellPageRow),
+  (ctx) => ownNearbySpellPageRows(ctx.db, ctx.sender),
+);
+
+export const studioSpellTrailSecrets = spacetimedb.view(
+  { name: 'studio_spell_trail_secrets', public: true }, t.array(spell_trail_secret.rowType),
+  accountOnly((ctx) => studioSpellTrailSecretRows(ctx.db, scopesFor(ctx).includes('world_rules'))),
 );
 
 export const ownTravel = spacetimedb.view(
@@ -9096,7 +9314,7 @@ export const ownShown = spacetimedb.view(
 /** The step of the scene that plays for this player. One row while it plays. */
 export const ownScene = spacetimedb.view(
   { name: 'own_scene', public: true }, t.array(ownSceneRow),
-  (view) => ownSceneRows(view as unknown as WorldReducerContext),
+  (view) => ownSceneRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words: ({ db }) => questWordsOf(db) }),
 );
 /** The rooms the caller has been in, of places where rooms stay dark until then. */
 export const ownRoomsSeen = spacetimedb.view(
@@ -9109,6 +9327,13 @@ export const ownPlayerQuestRuns = spacetimedb.view(
   { name: 'own_player_quest_runs', public: true },
   t.array(player_quest_run.rowType),
   (ctx) => [...ctx.db.player_quest_run.by_identity.filter(ctx.sender)],
+);
+
+/** Guild memberships the calling character already has a record for, never a list of all guilds. */
+export const ownGuilds = spacetimedb.view(
+  { name: 'own_guilds', public: true },
+  t.array(ownGuildRow),
+  (view) => ownGuildRows(view as unknown as WorldReducerContext),
 );
 
 function villageOrderVintageRank(ctx:{readonly db:{
@@ -11421,8 +11646,8 @@ export const setDeveloperMode = spacetimedb.reducer({ enabled: t.bool() }, accou
   });
 }));
 
-export const beginDeveloperMode = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'narrative'));
-export const beginDeveloperMap = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'map'));
+export const beginDeveloperMode = spacetimedb.reducer({}, whileTrying(ctx => beginEditing(ctx, 'narrative')));
+export const beginDeveloperMap = spacetimedb.reducer({}, whileTrying(ctx => beginEditing(ctx, 'map')));
 
 function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void {
   if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
@@ -11432,6 +11657,8 @@ function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void
   const id = ctx.connectionId, notice = ctx.db.connection_notice.connectionId.find(id);
   const leases = [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)];
   if (notice?.kind !== 'motd') throw new SenderError('developer_mode_busy');
+  // Back to the desk in the middle of a trial: first home, then out of the world.
+  endTrial(ctx, magicServices, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender), policy = liveIslandCombatPolicy(ctx);
   const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
   requireCombatActionReady(ctx, ctx.sender, tick);
@@ -11454,7 +11681,7 @@ function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void
   ctx.db.connection_notice.connectionId.update({ ...notice, kind: CAMP_NOTICE, body: EDITOR_CAMP + ctx.sender.toHexString(), issuedAt: ctx.timestamp });
 }
 
-export const endDeveloperMode = spacetimedb.reducer({}, ctx => {
+export const endDeveloperMode = spacetimedb.reducer({}, whileTrying(ctx => {
   if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
   // Losing the right to edit must not prevent returning to play.
   const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
@@ -11465,7 +11692,7 @@ export const endDeveloperMode = spacetimedb.reducer({}, ctx => {
     throw new SenderError('developer_mode_session_changed');
   ctx.db.connection_notice.connectionId.update({ ...notice, kind: 'motd', body: ctx.db.world_motd.id.find(0)?.body ?? '', issuedAt: ctx.timestamp });
   enterWorld(ctx, { ...leaseConnection(ctx), firstLiveConnection: false });
-});
+}));
 
 /** The words of quests for somebody who may write them. Players are only ever sent what they are being told. */
 export const readQuestLetters = spacetimedb.procedure(
@@ -11678,9 +11905,11 @@ function objectGrowthTimeline(ctx: WorldReducerContext, definition: import('@orc
     if (!isWeatherMode(epoch.weatherMode)) throw new SenderError('object_environment_invalid');
     return { ...epoch, weatherMode: epoch.weatherMode };
   });
+  const safeNowCal = now + current.calendarOffset < 0n ? 0n : now + current.calendarOffset;
+  const seasonTicks = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
   return { intervals: objectEnvironmentIntervals(epochs, from ?? now, now, local),
-    environment: { ...local, season: calendarAtTick(Number(now + current.calendarOffset)).season,
-      raining: rainForWeatherMode(current.weatherMode, now + current.calendarOffset) } };
+    environment: { ...local, season: SEASONS[Number((safeNowCal / seasonTicks) % BigInt(SEASONS.length))]!,
+      raining: rainForWeatherMode(current.weatherMode, safeNowCal) } };
 }
 
 /** Only the authority owns lifecycle anchors. Existing subscribed stateJson
@@ -12306,6 +12535,7 @@ function raisePlayerSystemLifecycleEvent(
   handlers: BehaviourHandlerRegistry,
   registrySnapshot: ReturnType<typeof behaviourRegistrySnapshot>,
 ): void {
+  if (triesScene(ctx, identity)) return;
   const snapshot = playerBehaviourSnapshot(
     ctx, identity, position, target, undefined, undefined, registrySnapshot,
   );
@@ -12341,7 +12571,7 @@ function discoverPlayerRegion(
   /** Set for somebody in a boat: what the coast looks like. */
   biomeAt?: (tileX: number, tileY: number) => SurvivalBiome | undefined,
 ): void {
-  if (from.spaceId !== TOPSIDE_SPACE_ID) return;
+  if (from.spaceId !== TOPSIDE_SPACE_ID || triesScene(ctx, identity)) return;
   const region = discoveryRegionAt(Math.floor(to.x / TILE_SIZE_FIXED), Math.floor(to.y / TILE_SIZE_FIXED));
   if (region === null
     || region === discoveryRegionAt(Math.floor(from.x / TILE_SIZE_FIXED), Math.floor(from.y / TILE_SIZE_FIXED))) return;
@@ -12368,6 +12598,7 @@ function raisePlayerWalkOntoEvent(
   handlers: BehaviourHandlerRegistry,
   registrySnapshot: ReturnType<typeof behaviourRegistrySnapshot>,
 ): void {
+  if (triesScene(ctx, identity)) return;
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED);
   const tileY = Math.floor(position.y / TILE_SIZE_FIXED);
   const placeable = [...ctx.db.world_placeable.by_chunk.filter([
@@ -12689,9 +12920,16 @@ function worldBehaviourEffectWriter(
         throw new SenderError('mounted_action_forbidden');
       }
       const buildHome = homesteadForSpace(ctx, position.spaceId);
-      if (buildHome !== null
-        && !homesteadRoleAtLeast(homesteadRoleFor(ctx, buildHome, ctx.sender), 'builder')) {
-        throw new SenderError('homestead_builder_required');
+      const placeDecision = checkSpaceLandAction(contentRegistry(ctx), {
+        spaceId: position.spaceId,
+        generator: buildHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, buildHome)?.generator,
+        home: buildHome,
+        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        role: buildHome === null ? 'visitor' : homesteadRoleFor(ctx, buildHome, ctx.sender),
+        action: 'place',
+      });
+      if (!placeDecision.allowed) {
+        throw new SenderError(placeDecision.code);
       }
       const runtimeKind = definition.id.slice('object:'.length);
       if (hearthFurnitureShapeForPlaceable(
@@ -12737,9 +12975,16 @@ function worldBehaviourEffectWriter(
         throw new SenderError('mounted_action_forbidden');
       }
       const buildHome = homesteadForSpace(ctx, position.spaceId);
-      if (buildHome !== null
-        && !homesteadRoleAtLeast(homesteadRoleFor(ctx, buildHome, ctx.sender), 'builder')) {
-        throw new SenderError('homestead_builder_required');
+      const placeDecision = checkSpaceLandAction(contentRegistry(ctx), {
+        spaceId: position.spaceId,
+        generator: buildHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, buildHome)?.generator,
+        home: buildHome,
+        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        role: buildHome === null ? 'visitor' : homesteadRoleFor(ctx, buildHome, ctx.sender),
+        action: 'place',
+      });
+      if (!placeDecision.allowed) {
+        throw new SenderError(placeDecision.code);
       }
       plannedBoatId = validateBoatLaunch(ctx, position, tileX, tileY, effect.spawnNpc.definitionId);
       plannedItemSpawns += 1;
@@ -12771,7 +13016,17 @@ function worldBehaviourEffectWriter(
       if (plannedSeedPlant !== undefined) throw new SenderError('behaviour_effect_invalid');
       if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
       const { position, tileX, tileY } = requestedTile(effect.plantSeed);
-      if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
+      const plantHome = position.spaceId === TOPSIDE_SPACE_ID ? null : homesteadForSpace(ctx, position.spaceId);
+      const plantDecision = checkSpaceLandAction(contentRegistry(ctx), {
+        spaceId: position.spaceId,
+        generator: plantHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, plantHome)?.generator,
+        home: plantHome,
+        isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+        role: plantHome === null ? 'visitor' : homesteadRoleFor(ctx, plantHome, position.identity),
+        action: 'plant',
+      });
+      if (!plantDecision.allowed) throw new SenderError(plantDecision.code);
+      if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'plant')) {
         throw new SenderError('homestead_owner_required');
       }
       if (mountedNpcFor(ctx, ctx.sender) !== null) {
@@ -14765,7 +15020,7 @@ export const init = spacetimedb.init((ctx) => {
   ensureContentRegistrySeed(ctx);
   ctx.db.world_clock.insert({ id: 0, authorityTick: 0n });
   ctx.db.world_environment.insert({
-    id: 0, calendarTick: 0n, weatherMode: 'auto', cropCalendarOffset: 0n,
+    id: 0, calendarTick: 0n, weatherMode: 'auto_short', cropCalendarOffset: 0n,
   });
   ensureLandmarkCampfireStates(ctx, 0n);
   ensureLandmarkPlaceables(ctx);
@@ -14973,6 +15228,7 @@ function prepareConnection(ctx: WorldReducerContext, waiting: boolean): void {
       miningVersion: scalabilityMigration?.miningVersion ?? 0,
       privateStateVersion: scalabilityMigration?.privateStateVersion ?? 0,
       legacyFarmVersion: scalabilityMigration?.legacyFarmVersion ?? 0,
+      longerDayVersion: scalabilityMigration?.longerDayVersion ?? 0,
     };
     if (scalabilityMigration === null) ctx.db.world_scalability_migration.insert(nextScalabilityMigration);
     else ctx.db.world_scalability_migration.id.update(nextScalabilityMigration);
@@ -15161,7 +15417,9 @@ export const onConnect = spacetimedb.clientConnected((ctx) => {
  * never been there. Used on connecting and when an account changes character. */
 function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnection, firstStatisticSession }: WorldEntry): void {
   // The world may not have noticed yet that an earlier connection is dead.
-  pauseScenes(ctx, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  pauseScenes(ctx, magicServices, questServices, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, false);
+  // A quest may have got its scene since they were here.
+  offerScenes(ctx, questServices, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   const accountCharacter = ctx.db.account_character.identity.find(ctx.sender);
   if (accountCharacter !== null) ctx.db.account_character.identity.update({ ...accountCharacter, lastEnteredAt: ctx.timestamp });
   let survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -15509,7 +15767,7 @@ function settleLeavingCharacter(ctx: WorldReducerContext, connectionId: WorldCon
   }
   interruptMagic(ctx);
   interruptTravel(ctx);
-  pauseScenes(ctx, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  pauseScenes(ctx, magicServices, questServices, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, true);
   lowerGlass(ctx, ctx.sender);
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
@@ -15531,6 +15789,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
   if (ctx.connectionId === null) return;
   const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
   if ((notice?.kind === 'content_recovery' || notice?.kind === CAMP_NOTICE) && sameAccount(notice.identity, ctx.sender)) {
+    if (notice.kind === CAMP_NOTICE) endTrial(ctx, magicServices, ctx.sender);
     ctx.db.inventory_protocol.connectionId.delete(ctx.connectionId);
     ctx.db.player_defense_input.connectionId.delete(ctx.connectionId);
     deleteSessionChatNoticesForConnection(ctx, ctx.connectionId);
@@ -17652,7 +17911,7 @@ function writeAdminObjectPlan(ctx: WorldReducerContext, mutation: AdminObjectMut
   if (mutation.operation === 'spawn_entity') {
     const entity = plan.after.entities.find((candidate) => !plan.before.entities.includes(candidate))!;
     const spaceId = adminObjectSpaceId(entity.spaceId);
-    const owner = entity.ownerIdentity === null ? ctx.sender : parseAdminIdentity(entity.ownerIdentity);
+    const owner = entity.ownerIdentity === null ? ctx.databaseIdentity : parseAdminIdentity(entity.ownerIdentity);
     // It is not lost: somebody has packed it, and it still has its goods.
     if (ctx.db.container.number.find(BigInt(entity.entityId)) !== null) throw new SenderError('container_number_taken');
     {
@@ -20058,6 +20317,76 @@ export const abandonQuest = spacetimedb.reducer(
   },
 );
 
+/** Any guild member may leave their current guild at any moment. Rank and standing stay on the books. */
+export const leaveGuild = spacetimedb.reducer(
+  { guildId: t.string() },
+  (ctx, { guildId }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    leavePlayerGuild(ctx, ctx.sender, guildId, true);
+    if (ctx.db.player_stats.identity.find(ctx.sender) !== null) advancePlayerStats(ctx, ctx.sender, tick);
+  },
+);
+
+/** Authorised server-side guild management call. Joining, rank advancement, finishing, and standing cannot be forged by players. */
+export const adminGuildAction = spacetimedb.reducer(
+  {
+    action: t.string(),
+    targetIdentityHex: t.string(),
+    guildId: t.string(),
+    rank: t.string(),
+    amount: t.i32(),
+  },
+  accountOnly((ctx, { action, targetIdentityHex, guildId, rank, amount }) => {
+    requireStudioScope(ctx, 'operate.players');
+    let target: Identity;
+    try { target = Identity.fromString(targetIdentityHex); } catch { throw new SenderError('admin_payload_invalid'); }
+    const registry = contentRegistry(ctx);
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    switch (action) {
+      case 'join':
+        joinPlayerGuild(ctx, registry, target, guildId, true);
+        break;
+      case 'leave':
+        leavePlayerGuild(ctx, target, guildId, true);
+        break;
+      case 'set_rank': {
+        const guild = registry.guilds.get(guildId);
+        const trackExp = guild === undefined
+          ? 0n
+          : ctx.db.player_skill_track.id.find(playerSkillTrackId(target.toHexString(), guild.skillTrack))?.experience ?? 0n;
+        const skillLevel = skillLevelForExperience(trackExp, runtimeProgression(registry));
+        advancePlayerGuildRank(ctx, registry, target, guildId, rank, {
+          skillLevel,
+          trialQuestDone: (questId) => ctx.db.player_quest.id.find(questRowId(target, questId.replace(/^quest:/u, '')))?.state === 'turned_in',
+        }, true);
+        break;
+      }
+      case 'finish':
+        finishPlayerGuild(ctx, registry, target, guildId, true);
+        break;
+      case 'change_standing':
+        changePlayerGuildStanding(ctx, registry, target, guildId, amount, { duty: false, throwOnRefusal: true });
+        return;
+      case 'duty_standing':
+        changePlayerGuildStanding(ctx, registry, target, guildId, amount, { duty: true, throwOnRefusal: true });
+        return;
+      default:
+        throw new SenderError('admin_payload_invalid');
+    }
+    if (ctx.db.player_stats.identity.find(target) !== null) advancePlayerStats(ctx, target, tick);
+  }),
+);
+
+/** Authorised world-admin offset for real-day guild timers. Remains 0 on live worlds. */
+export const adminSetGuildClockOffset = spacetimedb.reducer(
+  { offsetMicros: t.i64() },
+  accountOnly((ctx, { offsetMicros }) => {
+    requireStudioScope(ctx, 'operate.world');
+    setGuildClockOffset(ctx, offsetMicros);
+  }),
+);
+
 
 /** A name written as the rules want it, that nobody else has. */
 function freeCharacterName(ctx: WorldReducerContext, displayName: string): string {
@@ -20358,7 +20687,7 @@ export const resetSkillTree = spacetimedb.reducer(
 );
 
 
-export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { active }) => {
+export const heartbeat = spacetimedb.reducer({ active: t.bool() }, whileTrying((ctx, { active }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
   if (ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.kind === 'content_recovery') {
@@ -20413,7 +20742,7 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { activ
       updatedAtMicros: ctx.timestamp.microsSinceUnixEpoch,
     });
   }
-});
+}));
 
 function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void {
   if (ctx.db.rail_rider?.identity.find(identity)) throw new SenderError('disembark_first');
@@ -20614,7 +20943,7 @@ interface MovementIntent { readonly direction: string; readonly sequence: bigint
 function acceptMovementIntent(ctx: WorldReducerContext, { direction: asked, sequence, clientTick, sprinting, low }: MovementIntent): void {
   if (low && sprinting) throw new SenderError('invalid_gait');
   parseDirection(asked);
-  const direction = steersBlind(ctx.db, ctx.sender) ? 'idle' : asked;
+  const direction = steersBlind(ctx.db, ctx.sender) || heldInScene(ctx, questServices, ctx.sender, sceneTick(ctx)) ? 'idle' : asked;
   const input = ctx.db.player_input.identity.find(ctx.sender);
   if (input === null) throw new SenderError('player_not_ready');
   if (sequence <= input.sequence) return;
@@ -20657,17 +20986,17 @@ function acceptMovementIntent(ctx: WorldReducerContext, { direction: asked, sequ
 /** For clients from before the low walk. */
 export const setInput = spacetimedb.reducer(
   { direction: t.string(), sequence: t.u64(), clientTick: t.u64(), sprinting: t.bool() },
-  (ctx, intent) => {
+  whileTrying((ctx, intent) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     acceptMovementIntent(ctx, { ...intent, low: false });
-  },
+  }),
 );
 export const setMovement = spacetimedb.reducer(
   { direction: t.string(), sequence: t.u64(), clientTick: t.u64(), sprinting: t.bool(), low: t.bool() },
-  (ctx, intent) => {
+  whileTrying((ctx, intent) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     acceptMovementIntent(ctx, intent);
-  },
+  }),
 );
 
 export const selectHotbar = spacetimedb.reducer(
@@ -21011,6 +21340,9 @@ export const distributeInventoryItem = spacetimedb.reducer(
 
 /** What a recipe asks besides its goods: knowledge, a skill, and the station it is made at within reach. */
 function requireRecipeAllowed(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition): void {
+  if (!grimoireSpellPagesEnabled(registry) && isGrimoireRecipeOutput(registry, recipe.output.itemKind)) {
+    throw new SenderError('grimoire_disabled');
+  }
   if (recipe.requiresKnowledge === true
     && ctx.db.player_known_recipe.id.find(`${ctx.sender.toHexString()}:${recipe.id}`) === null) {
     throw new SenderError('recipe_knowledge_required');
@@ -21760,7 +22092,13 @@ function validateHomesteadDeedPlacement(
   tileX: number,
   tileY: number,
 ): void {
-  if (position.spaceId !== TOPSIDE_SPACE_ID) throw new SenderError('homestead_topside_only');
+  const foundDecision = checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: position.spaceId,
+    isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(contentRegistry(ctx), position.spaceId, tileX, tileY),
+    role: 'owner',
+    action: 'found_farm',
+  });
+  if (!foundDecision.allowed) throw new SenderError(foundDecision.code === 'homestead_owner_required' ? 'homestead_topside_only' : foundDecision.code);
   if (homesteadForOwner(ctx, ctx.sender) !== null) {
     throw new SenderError('homestead_already_established');
   }
@@ -21854,6 +22192,7 @@ function launchBoatAt(
   const x = tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const y = tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
   const facing = boatFacingForDirection(parseDirection(position.facing) ?? 'right');
+  forgetOuting(ctx.db, boatId);
   ensureShipHold(ctx.db, boatId, definition.runtimeKind ?? definition.id.slice('npc:'.length), position.identity,
     sailingSkills(ctx, position.identity).stowage);
   ctx.db.world_npc.insert({
@@ -21899,8 +22238,15 @@ function requireHomesteadBuildPlacement(
     throw new SenderError('furniture_placement_required');
   }
   const home = homesteadForSpace(ctx, position.spaceId);
-  if (home === null || !homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) {
-    throw new SenderError('homestead_builder_required');
+  const buildDecision = checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: position.spaceId,
+    generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+    home,
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+    action: 'build',
+  });
+  if (home === null || !buildDecision.allowed) {
+    throw new SenderError(buildDecision.allowed ? 'homestead_builder_required' : buildDecision.code);
   }
   const build = runtimeHomesteadBuildDefinition(contentRegistry(ctx), itemKind);
   if (build === null) throw new SenderError('item_not_buildable');
@@ -21999,7 +22345,17 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
   const definition=authoredPlaceableDefinition(ctx,row),outdoors=definition?.components.seats!==undefined;
   // Whoever may walk about on a farm may sit down there; a chair in a house is for whoever is asked in.
   const home=homesteadForSpace(ctx,position.spaceId);
-  if(!outdoors&&(home===null||home.residenceSpaceId!==position.spaceId||homesteadRoleFor(ctx,home,ctx.sender)===null))throw new SenderError('furniture_requires_residence');
+  if(!outdoors){
+    const rawRole=home===null?null:homesteadRoleFor(ctx,home,ctx.sender);
+    const seatDecision=checkSpaceLandAction(contentRegistry(ctx),{
+      spaceId:position.spaceId,
+      generator:home!==null&&home.residenceSpaceId===position.spaceId?'residence':undefined,
+      home,
+      role:rawRole===null?'visitor':(rawRole==='owner'||isHomesteadMemberRole(rawRole)?rawRole:'guest'),
+      action:'sit_indoor',
+    });
+    if(!seatDecision.allowed)throw new SenderError(seatDecision.code);
+  }
   requireCombatActionReady(ctx,ctx.sender,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
   if(ctx.db.player_jump_state.identity.find(ctx.sender)!==null||ctx.db.bow_charge.identity.find(ctx.sender)!==null)throw new SenderError('action_in_progress');
   const movementInput=ctx.db.player_input.identity.find(ctx.sender);
@@ -22041,12 +22397,16 @@ function requireFurnitureBuilder(ctx: WorldReducerContext): PlayerPositionRow {
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   const home = homesteadForSpace(ctx, position.spaceId);
-  if (home === null || home.residenceSpaceId !== position.spaceId
-    || activeSpaceDefinition(ctx, position.spaceId, home)?.generator !== 'residence') {
-    throw new SenderError('furniture_requires_residence');
-  }
-  if (!homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) {
-    throw new SenderError('homestead_builder_required');
+  const generator = home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator;
+  const furnishDecision = checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: position.spaceId,
+    generator: home !== null && home.residenceSpaceId === position.spaceId ? generator : generator === 'residence' ? 'interior' : generator,
+    home,
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+    action: 'furnish',
+  });
+  if (!furnishDecision.allowed) {
+    throw new SenderError(furnishDecision.code);
   }
   return position;
 }
@@ -22276,8 +22636,15 @@ function requireFarmStairBuilder(ctx: WorldReducerContext): { readonly position:
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   requireWorldModificationAuthorized(ctx, position);
   const home = homesteadForSpace(ctx, position.spaceId);
-  if (home === null || home.spaceId !== position.spaceId || !isFarmLand(home)) throw new SenderError('farm_stair_needs_farm');
-  if (!homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) throw new SenderError('homestead_builder_required');
+  const stairDecision = checkSpaceLandAction(contentRegistry(ctx), {
+    spaceId: position.spaceId,
+    generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+    home,
+    role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+    action: 'build_stair',
+    farmLand: home !== null && home.spaceId === position.spaceId && isFarmLand(home),
+  });
+  if (home === null || !stairDecision.allowed) throw new SenderError(stairDecision.allowed ? 'farm_stair_needs_farm' : stairDecision.code);
   return { position, home, farm: farmGround(ctx, home.spaceId) };
 }
 /** Changes the stairs of a farm, unless somebody would then not get off it any more: people here, asleep or awake, and whoever comes out of the house or the cellar. */
@@ -22435,8 +22802,15 @@ export const removeHomesteadBuildable = spacetimedb.reducer(
     }
     requireWorldModificationAuthorized(ctx, position);
     const home = homesteadForSpace(ctx, position.spaceId);
-    if (home === null || !homesteadRoleAtLeast(homesteadRoleFor(ctx, home, ctx.sender), 'builder')) {
-      throw new SenderError('homestead_builder_required');
+    const removeDecision = checkSpaceLandAction(contentRegistry(ctx), {
+      spaceId: position.spaceId,
+      generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+      home,
+      role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+      action: 'build',
+    });
+    if (home === null || !removeDecision.allowed) {
+      throw new SenderError(removeDecision.allowed ? 'homestead_builder_required' : removeDecision.code);
     }
     if (hearthFurnitureShapeForPlaceable(contentRegistry(ctx), placeable) !== null
       || isAuthoredLandmarkPlaceable(ctx, placeable.id) || runtimeHomesteadBuildDefinition(contentRegistry(ctx), placeable) === null) {
@@ -23037,9 +23411,224 @@ function ensureLegacyFarmMigration(ctx: WorldReducerContext): void {
     miningVersion: migration?.miningVersion ?? 0,
     privateStateVersion: migration?.privateStateVersion ?? 0,
     legacyFarmVersion: LEGACY_FARM_MIGRATION_VERSION,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
+}
+
+/** World-D4 one-shot cutover from 15-minute / 7-day-season days to 46-minute / 3-day-season days.
+ * Runs once before the first tick under the new length: settles crops and stateful growth under
+ * legacy calendar rules, maps the calendar to the same year/season/time-of-day, preserves weather
+ * until the next morning, scales contract shift hours and day watermarks, and clears stale trips. */
+function ensureLongerDayMigration(ctx: WorldReducerContext, authorityTick: bigint): void {
+  const migration = ctx.db.world_scalability_migration.id.find(0);
+  if ((migration?.longerDayVersion ?? 0) >= LONGER_DAY_MIGRATION_VERSION) return;
+  const markDone = () => {
+    const current = ctx.db.world_scalability_migration.id.find(0);
+    const next = {
+      id: 0,
+      wildlifeProfileChunkVersion: current?.wildlifeProfileChunkVersion ?? 1,
+      horseDismountRecoveryVersion: current?.horseDismountRecoveryVersion ?? 0,
+      soilDecayTimerVersion: current?.soilDecayTimerVersion ?? 0,
+      miningVersion: current?.miningVersion ?? 0,
+      privateStateVersion: current?.privateStateVersion ?? 0,
+      legacyFarmVersion: current?.legacyFarmVersion ?? 0,
+      longerDayVersion: LONGER_DAY_MIGRATION_VERSION,
+    };
+    if (current === null) ctx.db.world_scalability_migration.insert(next);
+    else ctx.db.world_scalability_migration.id.update(next);
+  };
+  const environment = ctx.db.world_environment.id.find(0);
+  if (environment === null || (authorityTick === 0n && environment.calendarTick === 0n && environment.weatherMode === 'auto_short')) {
+    markDone();
+    return;
+  }
+  const registry = contentRegistry(ctx);
+  const oldOffset = environment.cropCalendarOffset ?? environment.calendarTick - authorityTick;
+  const oldCalendarTick = authorityTick + oldOffset;
+  const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto' as const;
+
+  // 1. Settle all growing crops up to authorityTick by the old 15-min / 7-day rules.
+  const greenhouses = new Map<number, boolean>();
+  const irrigators = new Map<number, readonly WorldPlaceableRow[]>();
+  for (const crop of [...ctx.db.world_crop.iter()]) {
+    const soil = ctx.db.world_soil.id.find(crop.id);
+    if (soil === null) continue;
+    const definition = cropDefinitionForHomestead(ctx, soil.spaceId, crop.cropKind, crop.owner);
+    if (definition === null) continue;
+    let protectedSeasons = greenhouses.get(soil.spaceId);
+    if (protectedSeasons === undefined) {
+      protectedSeasons = cropGreenhouseProtected(ctx, soil.spaceId);
+      greenhouses.set(soil.spaceId, protectedSeasons);
+    }
+    let spaceIrrigators = irrigators.get(soil.spaceId);
+    if (spaceIrrigators === undefined) {
+      spaceIrrigators = [...ctx.db.world_placeable.by_chunk.filter(soil.spaceId)]
+        .filter((placeable) => placeable.carriedBy === undefined);
+      irrigators.set(soil.spaceId, spaceIrrigators);
+    }
+    const autoWatered = spaceIrrigators.some((placeable) =>
+      runtimeObjectIrrigatesTile(registry, placeable, crop.tileX, crop.tileY),
+    );
+    const settledGrowth = legacyCropGrowthAt(
+      definition,
+      crop.growthTicks,
+      crop.growthUpdatedAtTick,
+      soil.wateredAtTick,
+      authorityTick,
+      soil.watered,
+      autoWatered,
+      oldOffset,
+      protectedSeasons,
+    );
+    ctx.db.world_crop.id.update({
+      ...crop,
+      growthTicks: settledGrowth,
+      growthUpdatedAtTick: authorityTick,
+    });
+  }
+
+  // 2. Settle all stateful growing objects up to authorityTick under legacy epochs.
+  const legacyEpochs: ObjectEnvironmentEpoch[] = [...ctx.db.object_environment_epoch.iter()].map((epoch) => ({
+    atTick: epoch.atTick,
+    calendarOffset: epoch.calendarOffset,
+    weatherMode: isWeatherMode(epoch.weatherMode) ? epoch.weatherMode : 'auto' as const,
+  }));
+  if (legacyEpochs.length === 0) {
+    legacyEpochs.push({ atTick: 0n, calendarOffset: oldOffset, weatherMode });
+  }
+  const legacySeasonTicks = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY * LEGACY_DAYS_PER_SEASON);
+  const safeOldCal = oldCalendarTick < 0n ? 0n : oldCalendarTick;
+  const legacySeason = SEASONS[Number((safeOldCal / legacySeasonTicks) % BigInt(SEASONS.length))]!;
+  const legacyRaining = legacyRainForWeatherMode(weatherMode, safeOldCal);
+  for (const row of [...ctx.db.object_lifecycle_state.iter()]) {
+    const placeable = ctx.db.world_placeable.id.find(row.placeableId);
+    if (placeable === null) continue;
+    const resolved = resolvePlaceableObject(registry, placeable);
+    const definition = resolved.definition;
+    if (definition === null || !resolved.stateJsonValid || definition.components.growth === undefined
+      || (definition.components.transitions?.length ?? 0) === 0) continue;
+    const view = placeable.spaceId === TOPSIDE_SPACE_ID && definition.components.growth.modifiers?.preferredBiomes !== undefined
+      ? liveIslandCollisionRuntime(ctx)?.staticView : undefined;
+    const local = {
+      watered: resolved.state.watered === true,
+      fertilised: resolved.state.fertilised === true,
+      ...(view === undefined ? {} : { biome: view.biomeAt(placeable.tileX, placeable.tileY) ?? LIVE_ISLAND_OUTSIDE_MAP_BIOME }),
+    };
+    let settledAt = row.settledAtTick;
+    let storedJson = row.definitionId === definition.id ? row.lifecycleJson : null;
+    let latestState = resolved.state;
+    while (settledAt < authorityTick) {
+      const intervals = legacyObjectEnvironmentIntervals(legacyEpochs, settledAt, authorityTick, local, 512);
+      if (intervals.length === 0) break;
+      const plan = planObjectStateSettlement({
+        definition,
+        stored: storedJson,
+        view: timerBehaviourSnapshot(ctx, behaviourObjectSnapshot(ctx, placeable)),
+        now: authorityTick,
+        intervals,
+        environment: { ...local, season: legacySeason, raining: legacyRaining },
+        callbacks: AUTHORED_LIFECYCLE_HOOKS,
+        authority: authoredHookAuthority(ctx),
+        engineVersion: ctx.db.content_head.packId.find(LIVE_CONTENT_PACK_ID)?.engineVersion ?? CONTENT_ENGINE_VERSION,
+      });
+      storedJson = plan.stored;
+      latestState = plan.state.values;
+      if (plan.throughTick <= settledAt) break;
+      settledAt = plan.throughTick;
+    }
+    if (storedJson !== null) {
+      ctx.db.object_lifecycle_state.placeableId.update({
+        placeableId: row.placeableId,
+        definitionId: definition.id,
+        lifecycleJson: storedJson,
+        settledAtTick: authorityTick,
+      });
+      const statePlan = planPlaceableStateEffect(registry, placeable, { setState: latestState });
+      if (statePlan.stateJson !== placeable.stateJson || statePlan.definitionId !== placeable.definitionId) {
+        ctx.db.world_placeable.id.update({ ...placeable, ...statePlan });
+      }
+    }
+  }
+
+  // 3. Map the running calendar to the same year, season, and time of day.
+  const { calendarTick: newCalendarTick, oldTotalDay, newTotalDay } = mapLegacyCalendarTick(oldCalendarTick);
+  const newOffset = newCalendarTick - authorityTick;
+  ctx.db.world_environment.id.update({
+    ...environment,
+    calendarTick: newCalendarTick,
+    cropCalendarOffset: newOffset,
+  });
+
+  // 4. Open a fresh epoch at authorityTick without deleting history rows.
+  const freshEpoch = { atTick: authorityTick, calendarOffset: newOffset, weatherMode };
+  if (ctx.db.object_environment_epoch.atTick.find(authorityTick) === null) {
+    ctx.db.object_environment_epoch.insert(freshEpoch);
+  } else {
+    ctx.db.object_environment_epoch.atTick.update(freshEpoch);
+  }
+  if (ctx.db.object_environment_head.id.find(0) === null) {
+    ctx.db.object_environment_head.insert({ id: 0, ...freshEpoch });
+  } else {
+    ctx.db.object_environment_head.id.update({ id: 0, ...freshEpoch });
+  }
+
+  const cutover = { authorityTick, oldTotalDay, newTotalDay, newCalendarTick };
+
+  // 5. Migrate Willowharbour economy (payroll, farm shifts, inn meal service).
+  for (const row of [...ctx.db.inn_supply.iter()]) {
+    try {
+      const parsed = JSON.parse(row.snapshot) as import('./inn-orders.js').InnState;
+      const migrated = migrateInnStateForLongerDay(parsed, cutover);
+      ctx.db.inn_supply.town.update({ ...row, snapshot: JSON.stringify(migrated) });
+    } catch { /* keep unparseable row intact */ }
+  }
+
+  // 6. Migrate player workshop enterprise contracts (scale shift hours & day watermarks).
+  for (const row of [...ctx.db.workshop_enterprise.iter()]) {
+    try {
+      const parsed = JSON.parse(row.stateJson) as import('../../sim/src/living/enterprise.js').EnterpriseState;
+      const migrated = migrateEnterpriseStateForLongerDay(parsed, cutover);
+      ctx.db.workshop_enterprise.spaceId.update({ ...row, stateJson: JSON.stringify(migrated) });
+    } catch { /* keep unparseable row intact */ }
+  }
+
+  // 7. Migrate resident routines (scale energy remainder, align calendarTick, clear stale trips).
+  for (const row of [...ctx.db.town_routine.iter()]) {
+    ctx.db.town_routine.key.update({
+      ...row,
+      calendarTick: newCalendarTick,
+      state: migrateRoutineStateForLongerDay(row.state),
+    });
+  }
+  for (const row of [...ctx.db.resident_routine.iter()]) {
+    ctx.db.resident_routine.role.update({
+      ...row,
+      calendarTick: newCalendarTick,
+      state: migrateRoutineStateForLongerDay(row.state),
+    });
+  }
+
+  // 8. Migrate additional town definitions and their payroll rows.
+  const migratedRevisions = new Map<string, string>();
+  for (const row of [...ctx.db.staged_town.iter()]) {
+    const next = migrateTownPackageForLongerDay(row.raw);
+    ctx.db.staged_town.town.update({ ...row, raw: next.raw });
+  }
+  for (const row of [...ctx.db.active_town.iter()]) {
+    const next = migrateTownPackageForLongerDay(row.raw);
+    ctx.db.active_town.slot.update({ ...row, raw: next.raw });
+    if (next.revision !== undefined) migratedRevisions.set(row.town, next.revision);
+  }
+  for (const row of [...ctx.db.town_payroll.iter()]) {
+    ctx.db.town_payroll.town.update({
+      ...row,
+      state: migrateTownPayrollForLongerDay(row.state, cutover, migratedRevisions.get(row.town)),
+    });
+  }
+
+  markDone();
 }
 
 function cancelPlayerTrade(ctx: WorldReducerContext, trade: PlayerTradeSessionRow): void {
@@ -23265,7 +23854,11 @@ export const setTradeOfferItem = spacetimedb.reducer(
     if (definition === null
       || runtimeItemHasTag(contentRegistry(ctx), source.itemKind, UNIQUE_QUEST_ITEM_TAG)
       || runtimeItemPurchaseGrant(contentRegistry(ctx), source.itemKind) !== null
-      || definition.tags.includes('container.backpack')) throw new SenderError('item_not_tradeable');
+      || definition.tags.includes('container.backpack')
+      || definition.tags.includes(GRIMOIRE_CHAPTER_TAG)) throw new SenderError('item_not_tradeable');
+    if (hasContents(source) && containerHoldsSpellChapter(ctx.db, contentRegistry(ctx), source.contents)) {
+      throw new SenderError('grimoire_has_chapter');
+    }
     if (definition.tags.includes('magic.marked_stone')) throw new SenderError('Wipe the memory stone at a lodestone first');
     const id = tradeOfferId(trade.id, ctx.sender.toHexString(), tradeSlot);
     if (ctx.db.player_trade_offer.id.find(id) !== null) throw new SenderError('trade_offer_slot_occupied');
@@ -23421,6 +24014,7 @@ function updateEquippedForIdentity(
       contentRegistry(ctx), selected.itemKind, 'gear.off_hand',
     ) ? undefined : selected);
   const equippedKind = visibleEquipment?.itemKind ?? 'empty';
+  syncCarriedGrimoireState(ctx.db, contentRegistry(ctx), identity, cellsInReach(ctx, identity));
   const equippedLit = storedLit(equippedKind, visibleEquipment?.lit);
   if (position.equippedKind === equippedKind && position.equippedLit === equippedLit) return;
   ctx.db.player_position.identity.update({
@@ -24090,7 +24684,7 @@ export const steerShip = spacetimedb.reducer(
     if (boat === null || ship === null || position === null || clock === null) return;
     const registry = contentRegistry(ctx);
     orderHelm(ctx.db, boat, ctx.sender, ship, { x: position.x, y: position.y, facing: parseDirection(boat.facing) ?? 'right', spaceId: position.spaceId }, sequence,
-      steersBlind(ctx.db, ctx.sender) ? keepCourse(ctx.db.ship_helm.boatId.find(boatId), ship)
+      steersBlind(ctx.db, ctx.sender) || heldInScene(ctx, questServices, ctx.sender, clock.authorityTick) ? keepCourse(ctx.db.ship_helm.boatId.find(boatId), ship)
         : { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
       waterCollisionForSpace(ctx, position.spaceId), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId),
       clock.authorityTick, ctx.timestamp.microsSinceUnixEpoch);
@@ -24117,8 +24711,10 @@ function applyMountLifecycle(
   }
   const currentMount = mountedNpcFor(ctx, ctx.sender);
   let landing: { readonly x: number; readonly y: number } | null = npc;
+  /** The rowing boat a ship puts out for whoever goes ashore from its anchor. */
+  let lowered: { readonly id: bigint; readonly definition: NpcContentDefinition } | null = null;
   if (action === 'mount') {
-    if (currentMount !== null) throw new SenderError('mounted_action_forbidden');
+    if (currentMount !== null && !climbsAboard(ctx, currentMount, npc)) throw new SenderError('mounted_action_forbidden');
     if (npc.health === 0) throw new SenderError('mount_not_ready');
     if (npc.rider !== undefined) throw new SenderError('mount_already_ridden');
     const ranks = playerSkillRanks(ctx, ctx.sender);
@@ -24127,6 +24723,7 @@ function applyMountLifecycle(
       throw new SenderError(`${mount.requiredSkill}_required`);
     }
     if (!isMountWithinReach(position, npc, mount)) throw new SenderError('mount_out_of_range');
+    if (!mayBoard(ctx.db, npc.id, ctx.sender)) throw new SenderError('crew_is_ashore');
   } else {
     if (currentMount?.id !== npc.id || npc.rider?.isEqual(ctx.sender) !== true) {
       throw new SenderError('mount_not_owned');
@@ -24134,12 +24731,22 @@ function applyMountLifecycle(
     const helm = mannedHelm(ctx.db, npc, ctx.sender), ship = sailingShip(npc.kind);
     if (helm !== null && ship !== null && Math.abs(helm.speed) > ship.poleSpeed) throw new SenderError('ship_under_way');
     const ground = collisionForSpace(ctx, position.spaceId);
+    const water = waterCollisionForSpace(ctx, position.spaceId);
     const collision = runtimeActorCollision(registry, ground, { kind: 'player',
       effects: [...ctx.db.player_effect.by_identity.filter(position.identity)] }, clock.authorityTick,
-      traversalSolidGeometry(ground, waterCollisionForSpace(ctx, position.spaceId)));
-    landing = mount.adapter === 'boat'
-      ? findBoatDismountPosition(npc, boatFacingForDirection(parseDirection(npc.facing) ?? 'right'), collision)
-      : findHorseDismountPosition(npc, parseNpcFacing(npc.facing), collision, mount);
+      traversalSolidGeometry(ground, water));
+    if (mount.adapter === 'boat') {
+      const way = wayOff(npc, boatFacingForDirection(parseDirection(npc.facing) ?? 'right'), helm === null ? null : sailingOf(helm),
+        shoreForSpace(ctx, position.spaceId, ground, water), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId), collision);
+      if (way.by === 'none') throw new SenderError(way.why === 'far' ? 'no_safe_dismount_position' : way.why === 'shallow' && ship?.boat === null ? 'landing_shallow_no_boat' : `landing_${way.why}`);
+      if (way.by === 'boat') {
+        const definition = registry.npcs.get(`npc:${way.kind}`);
+        if (definition === undefined) throw new SenderError('no_safe_dismount_position');
+        if (boatToTakeUp(ctx.db, npc.id, ctx.sender) === 'out') throw new SenderError('ship_boat_out');
+        lowered = { id: nextBoatNpcId(ctx), definition };
+      }
+      landing = way.at;
+    } else landing = findHorseDismountPosition(npc, parseNpcFacing(npc.facing), collision, mount);
     if (landing === null) throw new SenderError('no_safe_dismount_position');
   }
   if (mount.adapter === 'horse' && !horseAllowedInSpace(ctx, position.spaceId)) {
@@ -24155,8 +24762,23 @@ function applyMountLifecycle(
     actor: ctx.sender, action, adapter: mount.adapter, tick: clock.authorityTick, landing,
   });
   ctx.db.player_jump_state.identity.delete(ctx.sender);
+  // The rowing boat stays behind on the water, unless it belongs to this ship: then it comes aboard.
+  if (action === 'mount' && currentMount !== null) updateWorldNpc(ctx, { ...currentMount, rider: undefined, moving: false, authorityTick: clock.authorityTick });
+  if (action === 'mount' && sailingShip(npc.kind) !== null) takeUpShipBoat(ctx, npc.id, clock.authorityTick);
   updateWorldNpc(ctx, plan.npc);
   ctx.db.player_position.identity.update(plan.player);
+  if (lowered !== null) {
+    takeUpShipBoat(ctx, npc.id, clock.authorityTick);
+    // If all goes wrong its people come home to where the ship was launched.
+    launchBoatAt(ctx, { ...plan.player, x: npc.homeX, y: npc.homeY }, lowered.id,
+      Math.floor(plan.player.x / TILE_SIZE_FIXED), Math.floor(plan.player.y / TILE_SIZE_FIXED), lowered.definition);
+    const launched = ctx.db.world_npc.id.find(lowered.id)!;
+    ctx.db.ship_boat.insert({ boatId: lowered.id, shipId: npc.id, crew: ctx.sender });
+    updateWorldNpc(ctx, { ...launched, rider: ctx.sender });
+    if (launched.x !== plan.player.x || launched.y !== plan.player.y) {
+      ctx.db.player_position.identity.update({ ...plan.player, x: launched.x, y: launched.y, chunkX: launched.chunkX, chunkY: launched.chunkY });
+    }
+  }
   if (mount.adapter === 'horse') {
     recordPlayerStatistic(ctx, ctx.sender,
       action === 'mount' ? 'horse_mounts' : 'horse_dismounts', 1n, clock.authorityTick);
@@ -24614,6 +25236,16 @@ export const gatherWorldResource = spacetimedb.reducer(
       throw new SenderError('target_not_ready');
     }
     requireWorldModificationAuthorized(ctx, position);
+    if (position.spaceId === TOPSIDE_SPACE_ID) {
+      const pickDecision = checkSpaceLandAction(contentRegistry(ctx), {
+        spaceId: position.spaceId,
+        generator: 'island',
+        isProtected: isProtectedPlace(contentRegistry(ctx), position.spaceId, resource.tileX, resource.tileY),
+        role: 'visitor',
+        action: 'pick',
+      });
+      if (!pickDecision.allowed) throw new SenderError(pickDecision.code);
+    }
     if (handsOccupiedFor(ctx, ctx.sender)) {
       throw new SenderError('hands_occupied');
     }
@@ -24736,7 +25368,14 @@ function applyDigCellarTileLifecycle(
     if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
     const definition = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId));
-    if (definition?.generator !== 'cellar') throw new SenderError('cellar_only');
+    const excavateDecision = checkSpaceLandAction(contentRegistry(ctx), {
+      spaceId: position.spaceId,
+      generator: definition?.generator,
+      home: definition?.generator === 'cellar' ? { spaceId: position.spaceId } : null,
+      role: 'owner',
+      action: 'excavate',
+    });
+    if (!excavateDecision.allowed) throw new SenderError(excavateDecision.code);
     requireWorldModificationAuthorized(ctx, position);
     if (tileX <= 0 || tileY <= 0 || tileX >= CELLAR_SIZE_TILES - 1 || tileY >= CELLAR_SIZE_TILES - 1) {
       throw new SenderError('cellar_boundary_reached');
@@ -25188,6 +25827,7 @@ function outdoorRecoveryPosition(ctx:WorldReducerContext,policy:CombatRegionPoli
 function recoverOutdoorKnockout(ctx:WorldReducerContext,player:PlayerPositionRow,tick:bigint,policy:CombatRegionPolicy,collision:CollisionMap):void {
   const landing=outdoorRecoveryPosition(ctx,policy,collision);
   if(landing===null)return; // Damage preflight refuses impacts while recovery is blocked.
+  pauseScenesFor(ctx,magicServices,questServices,player.identity,tick);
   clearBowCharge(ctx,player.identity);
   teleportPlayer(ctx,player,TOPSIDE_SPACE_ID,landing.x,landing.y);
   const stats=advancePlayerStats(ctx,player.identity,tick),resolved=resolvedStatsForRow(ctx,stats,player.identity,tick);
@@ -25581,8 +26221,13 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   }
   noteFight(ctx,attacker,tick);
   recordPlayerStatistic(ctx,attacker,'damage_dealt',BigInt(applied*100),tick,profile.enemyKind);
-  if(health===0)recordDefeat(ctx,attacker,[...ctx.db.outdoor_encounter_contribution.by_encounter.filter(profile.encounterId)]
-    .filter(row=>row.generation===profile.generation&&row.damageCenti+row.supportCenti>0&&tick-row.lastUsefulTick<=RECENT_HELP_TICKS).map(row=>row.identity),profile.enemyKind,tick);
+  if(health===0){
+    const helpers=[...ctx.db.outdoor_encounter_contribution.by_encounter.filter(profile.encounterId)]
+      .filter(row=>row.generation===profile.generation&&row.damageCenti+row.supportCenti>0&&tick-row.lastUsefulTick<=RECENT_HELP_TICKS).map(row=>row.identity);
+    recordDefeat(ctx,attacker,helpers,profile.enemyKind,tick);
+    const recipients=[attacker,...helpers.filter(who=>!who.isEqual(attacker))];
+    for(const who of recipients)grantEnemySpellPageDrops(ctx,grimoireServices,who,`enemy:${profile.enemyKind}`);
+  }
   return applied;
 }
 
@@ -25829,7 +26474,7 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
     const health = npc.health - damage;
     if (health === 0 && runtimeNpcMount(registry, npc)?.adapter === 'boat') {
       clearTraversalHazards(ctx, key);
-      sinkBoat(ctx, npc, tick, collisionForSpace(ctx, npc.spaceId));
+      sinkBoat(ctx, npc, tick);
       continue;
     }
     updateWorldNpc(ctx, { ...npc, health, lastHitCritical: false, authorityTick: tick,
@@ -25928,7 +26573,7 @@ function stepCommittedRogueAttack(
       if(updated.hitIdentities.some(identity=>identity.isEqual(member.identity)))continue;
       const victim=ctx.db.player_position.identity.find(member.identity);
       const radius=(attack.pattern==='pulse'||attack.pattern==='burst'?0.9:0.6)*TILE_SIZE_FIXED;
-      if(victim===null||victim.spaceId!==attack.spaceId
+      if(victim===null||triesScene(ctx,victim.identity)||protectedInScene(ctx,questServices,victim.identity,authorityTick)||victim.spaceId!==attack.spaceId
         ||combatElevationAt(collision,victim.x,victim.y)!==attack.elevation
         ||!combatPointWithinSegment(victim,segment.from,segment.to,radius))continue;
       const contact=closestCombatPointOnSegment(victim,segment.from,segment.to);
@@ -26474,6 +27119,16 @@ function applyHarvestResourceLifecycle(
 
     const resourceDefinition = runtimeResourceDefinition(registry, resource);
     if (resourceDefinition === null) throw new SenderError('resource_definition_missing');
+    if (position.spaceId === TOPSIDE_SPACE_ID) {
+      const harvestDecision = checkSpaceLandAction(registry, {
+        spaceId: position.spaceId,
+        generator: 'island',
+        isProtected: isProtectedPlace(registry, position.spaceId, resource.tileX, resource.tileY),
+        role: 'visitor',
+        action: resourceDefinition.interaction.mode === 'mine' ? 'mine' : 'fell',
+      });
+      if (!harvestDecision.allowed) throw new SenderError(harvestDecision.code);
+    }
     if (resourceDefinition.interaction.mode === 'mine') {
       const nodeClass = miningClassForResource(registry, resource);
       const miningKind = resource.kind;
@@ -26773,6 +27428,16 @@ function applyFishingCastLifecycle(
       throw new SenderError('target_not_ready');
     }
     requireWorldModificationAuthorized(ctx, position);
+    if (position.spaceId === TOPSIDE_SPACE_ID) {
+      const fishDecision = checkSpaceLandAction(registry, {
+        spaceId: position.spaceId,
+        generator: 'island',
+        isProtected: isProtectedPlace(registry, position.spaceId, targetTileX, targetTileY),
+        role: 'visitor',
+        action: 'fish',
+      });
+      if (!fishDecision.allowed) throw new SenderError(fishDecision.code);
+    }
     if (pool !== null) {
       const result = resourceHarvestResult(
         position.x, position.y, selected.itemKind, pool, toolDefinition, registry,
@@ -27323,13 +27988,28 @@ function validateFarmToolLifecycleAction(
   if (position === null || survival === null || clock === null) {
     throw new SenderError('player_not_ready');
   }
-  if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
-    throw new SenderError('homestead_owner_required');
-  }
-  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
   const selectedItem = slot?.itemKind ?? 'empty';
   const registry = contentRegistry(ctx);
+  const toolLandAction: LandAction = runtimeItemHasTag(registry, selectedItem, 'tool.dig')
+    ? 'dig'
+    : runtimeItemHasTag(registry, selectedItem, 'tool.farming.water') ? 'water' : 'till';
+  const farmTileAllowed = toolLandAction === 'till'
+    ? mutableFarmTileAuthorized(ctx, position, tileX, tileY)
+    : mutableFarmTileAuthorized(ctx, position, tileX, tileY, toolLandAction);
+  if (!farmTileAllowed) {
+    const farmHome = position.spaceId === TOPSIDE_SPACE_ID ? null : homesteadForSpace(ctx, position.spaceId);
+    const farmDecision = checkSpaceLandAction(registry, {
+      spaceId: position.spaceId,
+      generator: farmHome === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, farmHome)?.generator,
+      home: farmHome,
+      isProtected: position.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(registry, position.spaceId, tileX, tileY),
+      role: farmHome === null ? 'visitor' : homesteadRoleFor(ctx, farmHome, position.identity),
+      action: toolLandAction,
+    });
+    throw new SenderError(farmDecision.allowed ? 'homestead_owner_required' : farmDecision.code);
+  }
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
   if (runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')) requireFarmLand(ctx, position.spaceId, [{ tileX, tileY }], 'plough');
   const farmToolDefinition = runtimeToolDefinition(registry, selectedItem);
   const farmMode = runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')
@@ -27421,15 +28101,18 @@ function applyFarmToolUse(
     if (position === null || survival === null || clock === null || seed === null) {
       throw new SenderError('player_not_ready');
     }
-    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
+    const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    const selectedItem = slot?.itemKind ?? 'empty';
+    const registry = contentRegistry(ctx);
+    const useLandAction: LandAction = runtimeItemHasTag(registry, selectedItem, 'tool.dig')
+      ? 'dig'
+      : runtimeItemHasTag(registry, selectedItem, 'tool.farming.water') ? 'water' : 'till';
+    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, useLandAction)) {
       throw new SenderError('homestead_owner_required');
     }
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
-    const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
-    const selectedItem = slot?.itemKind ?? 'empty';
-    const registry = contentRegistry(ctx);
     const farmToolDefinition = runtimeToolDefinition(registry, selectedItem);
     const actionKind = runtimeItemAvatarAction(registry, selectedItem);
     const farmMode = runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')
@@ -27594,15 +28277,18 @@ function applyFarmTileRestore(
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
     if (position === null || survival === null || clock === null) throw new SenderError('player_not_ready');
-    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
+    const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    const selectedItem = slot?.itemKind ?? 'empty';
+    const registry = contentRegistry(ctx);
+    const useLandAction: LandAction = runtimeItemHasTag(registry, selectedItem, 'tool.dig')
+      ? 'dig'
+      : runtimeItemHasTag(registry, selectedItem, 'tool.farming.water') ? 'water' : 'till';
+    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, useLandAction)) {
       throw new SenderError('homestead_owner_required');
     }
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
-    const slot = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
-    const selectedItem = slot?.itemKind ?? 'empty';
-    const registry = contentRegistry(ctx);
     const farmToolDefinition = runtimeToolDefinition(registry, selectedItem);
     const farmMode = runtimeItemHasTag(registry, selectedItem, 'tool.farming.cultivate')
       ? 'cultivate'
@@ -27646,7 +28332,7 @@ function compostCropPlan(
 ) {
   if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
-  if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) throw new SenderError('homestead_owner_required');
+  if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'water')) throw new SenderError('homestead_owner_required');
   if (!tileTargetWithinFixedReach(position.x, position.y, { tileX, tileY }, 3 * TILE_SIZE_FIXED)) {
     throw new SenderError('farm_tile_out_of_range');
   }
@@ -27685,7 +28371,7 @@ export const harvestCropTile = spacetimedb.reducer(
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const clock = ctx.db.world_clock.id.find(0);
     if (position === null || survival === null || clock === null) throw new SenderError('player_not_ready');
-    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY)) {
+    if (!mutableFarmTileAuthorized(ctx, position, tileX, tileY, 'harvest')) {
       throw new SenderError('homestead_owner_required');
     }
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
@@ -28002,12 +28688,14 @@ export const stepWorld = spacetimedb.reducer(
     ensurePrivateStateMigration(ctx);
     // T11 one-shot migration; its marker removes compatibility scans after cutover.
     ensureLegacyFarmMigration(ctx);
+    // World-D4 one-shot migration from 15-min / 7-day-season days to 46-min / 3-day-season days.
+    ensureLongerDayMigration(ctx, clock.authorityTick);
     let environment = ctx.db.world_environment.id.find(0);
     if (environment === null) {
       environment = ctx.db.world_environment.insert({
         id: 0,
         calendarTick: clock.authorityTick,
-        weatherMode: 'auto',
+        weatherMode: 'auto_short',
         cropCalendarOffset: 0n,
       });
     }
@@ -28078,15 +28766,16 @@ export const stepWorld = spacetimedb.reducer(
     const authorityTick = clock.authorityTick + 1n;
     ctx.db.world_clock.id.update({ ...clock, authorityTick });
     const calendarTick = authorityTick + calendarOffset;
-    if (environment.weatherMode === 'auto' && weatherModeAtTick('auto', calendarTick) !== 'auto') {
-      environment = ctx.db.world_environment.id.update({ ...environment, weatherMode: weatherModeAtTick('auto', calendarTick) });
+    if ((environment.weatherMode === 'auto' || environment.weatherMode === 'auto_varied')
+      && weatherModeAtTick(environment.weatherMode, calendarTick) !== environment.weatherMode) {
+      environment = ctx.db.world_environment.id.update({ ...environment, weatherMode: weatherModeAtTick(environment.weatherMode, calendarTick) });
       recordObjectEnvironment(ctx);
       recordTickRowTouch(updateCounters);
     }
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);
-    respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground);
+    respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground, tickLiveMapRuntime?.generatedSuppressions);
     stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
     if (authorityTick % BigInt(TREE_REGROWTH_SWEEP_TICKS) === 0n) {
       const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto';
@@ -28494,8 +29183,10 @@ export const stepWorld = spacetimedb.reducer(
       const jumpState = ctx.db.player_jump_state.identity.find(row.identity);
       const jumping = jumpState !== null && authorityTick <= jumpState.untilTick;
       if (jumpState !== null && !jumping) ctx.db.player_jump_state.identity.delete(row.identity);
+      const held = heldInScene(ctx, questServices, row.identity, authorityTick);
       // Whoever pushes against an edge or a wall for a while climbs there; from then on it is a jump that takes longer.
       const pushes = input !== null && !stale && !jumping && !mounted && defended === null && row.spaceId === TOPSIDE_SPACE_ID
+        && !triesScene(ctx, row.identity) && !held
         && isClimbDirection(input.direction) && ctx.db.fishing_cast.identity.find(row.identity) === null ? input.direction : null;
       // Down any wall, up only as far as the skill goes or a rope hangs.
       const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
@@ -28531,7 +29222,7 @@ export const stepWorld = spacetimedb.reducer(
         player = { ...player, position: { x: state.x, y: state.y }, 
           // On a ship that lies still the pilot may look and aim where they like.
           facing: defended === null && (state.speed !== 0 || state.heading !== helm.heading) ? headingFacing(state.heading) : player.facing };
-      } else if (input !== null && !stale && !jumpActive && defended === null) {
+      } else if (input !== null && !stale && !jumpActive && defended === null && !held) {
         const available = movementCreditAvailable(
           input.creditStartedAtMicros,
           input.creditedSteps,
@@ -28616,7 +29307,7 @@ export const stepWorld = spacetimedb.reducer(
             sprintCostCenti = nextSprintCost;
           }
         }
-        if (sprintStatsRow !== null && sprintCostCenti > 0) {
+        if (sprintStatsRow !== null && sprintCostCenti > 0 && !triesScene(ctx, row.identity)) {
           ctx.db.player_stats.identity.update({
             ...sprintStatsRow,
             vigourCenti: sprintStatsRow.vigourCenti - sprintCostCenti,
@@ -28776,7 +29467,7 @@ export const stepWorld = spacetimedb.reducer(
 
     stepMagic(ctx,magicServices,authorityTick);
     stepTravel(ctx,magicServices,authorityTick);
-    stepScenes(ctx,magicServices,authorityTick);
+    stepScenes(ctx,magicServices,questServices,authorityTick);
     stepSpyglasses(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
     const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
@@ -28853,13 +29544,13 @@ export const stepWorld = spacetimedb.reducer(
       // Hulls precede riders at an overlapping landing point so an arrow can
       // sink an occupied boat instead of being swallowed by the rider hitbox.
       for (const npc of flyingOn ? [] : npcsBySpace.get(projectile.spaceId) ?? []) {
-        if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true) continue;
+        if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true || waitsForCrew(ctx.db, npc)) continue;
         targets.push({ kind: 'npc', id: npc.id.toString(), ...boatProjectileBounds(npc) });
       }
       for (const previousPlayer of flyingOn ? [] : playersBySpace.get(projectile.spaceId) ?? []) {
         const player = ctx.db.player_position.identity.find(previousPlayer.identity);
         if (player === null || player.spaceId !== projectile.spaceId) continue;
-        if (player.identity.isEqual(projectile.owner)) continue;
+        if (player.identity.isEqual(projectile.owner) || triesScene(ctx, player.identity) || protectedInScene(ctx, questServices, player.identity, authorityTick)) continue;
         const online = [
           ...ctx.db.connection_presence_v2.by_identity.filter(player.identity),
         ].length > 0;
@@ -28960,8 +29651,7 @@ export const stepWorld = spacetimedb.reducer(
           if (npc !== null && npc.spaceId === projectile.spaceId && npc.health > 0) {
             if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat') {
               if (npc.health <= 1) {
-                const ground = collisionBySpace.get(npc.spaceId);
-                if (ground !== undefined) sinkBoat(ctx, npc, authorityTick, ground);
+                sinkBoat(ctx, npc, authorityTick);
               } else {
                 updateWorldNpc(ctx, {
                   ...npc,
@@ -29035,7 +29725,8 @@ export const stepWorld = spacetimedb.reducer(
       .map((player) => [player.chunkX, player.chunkY] as const);
     tickStageTiming(telemetryTimingSample, 'npc');
     const outdoorPlayers = onlinePlayers.map(player => ctx.db.player_position.identity.find(player.identity))
-      .filter((player): player is PlayerPositionRow => player !== null);
+      // Whoever only tries a scene, or is held/behind a dark screen in a scene, is no prey.
+      .filter((player): player is PlayerPositionRow => player !== null && !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick));
     const watch = watchTick(ctx, contentRegistry(ctx), authorityTick, outdoorPlayers, (spaceId): WatchedPlace | null => {
       const collision = collisionBySpace.get(spaceId), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
       if (collision === undefined || space === undefined) return null;
@@ -29587,7 +30278,7 @@ export const stepWorld = spacetimedb.reducer(
       if (npcUpdated) updateCounters.nonWildlifeNpcUpdates += 1;
       else updateCounters.nonWildlifeNpcNoopSkips += 1;
     }
-    stepTraversalHazards(ctx, authorityTick, onlinePlayers, occupiedNpcs, collisionBySpace);
+    stepTraversalHazards(ctx, authorityTick, onlinePlayers.filter(player => !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick)), occupiedNpcs, collisionBySpace);
     finishWonRogueRuns(ctx, authorityTick);
     tickStageTiming(telemetryTimingSample, 'npc', true);
     finishTickTelemetry(authorityTick, updateCounters, obstacleCount);
@@ -29851,6 +30542,8 @@ const magicServices = {
     return [...chunks].map(chunk => chunk.split(':').map(Number) as [number, number]).flatMap(([x, y]) => [...ctx.db.world_resource.by_chunk.filter([spaceId, x, y])])
       .filter(row => Math.abs(row.tileX - tileX) <= radius && Math.abs(row.tileY - tileY) <= radius);
   },
+  grimoireCastCheck: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string) =>
+    grimoireCastCheck(ctx, grimoireServices, identity, spell),
 };
 export type MagicServices = typeof magicServices;
 export type TravelServices = MagicServices;
@@ -29880,26 +30573,39 @@ export const leaveLodestone = spacetimedb.reducer({}, ctx => interruptTravel(ctx
 
 const sceneTick = (ctx: WorldReducerContext): bigint => ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
 /** Answers the question of the scene that plays for the caller. */
-export const answerScene = spacetimedb.reducer({ step: t.u32(), answer: t.string() }, (ctx, { step, answer }) => {
+export const answerScene = spacetimedb.reducer({ step: t.u32(), answer: t.string() }, whileTrying((ctx, { step, answer }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  answerOwnScene(ctx, step, answer, sceneTick(ctx));
-});
+  answerOwnScene(ctx, magicServices, questServices, step, answer, sceneTick(ctx));
+}));
 /** Takes the time limit off that question. */
-export const takeTimeInScene = spacetimedb.reducer({ step: t.u32() }, (ctx, { step }) => {
+export const takeTimeInScene = spacetimedb.reducer({ step: t.u32() }, whileTrying((ctx, { step }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  waitForSceneAnswer(ctx, step);
-});
+  waitForSceneAnswer(ctx, questServices, step);
+}));
 /** The caller's screen shows the game, so a scene that was broken off can go on. */
-export const lookAtScene = spacetimedb.reducer({}, (ctx) => {
+export const lookAtScene = spacetimedb.reducer({}, whileTrying((ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  lookAtOwnScene(ctx, magicServices, sceneTick(ctx));
-});
+  lookAtOwnScene(ctx, magicServices, questServices, sceneTick(ctx));
+}));
+/** Skips a scene that the caller has already finished once. Refused on the first viewing. */
+export const skipScene = spacetimedb.reducer({}, whileTrying((ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  skipOwnScene(ctx, magicServices, questServices, sceneTick(ctx));
+}));
+/** Plays the scene that lies on the caller's desk in Studio, at its real place, only for them, from any point of it. */
+export const tryScene = spacetimedb.reducer({ scene: t.string(), path: t.array(t.u16()) }, whileTrying((ctx, { scene, path }) => {
+  requireCurrentEditor(ctx);
+  requireStudioScope(ctx, 'narrative');
+  if (ctx.connectionId === null || ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.body !== EDITOR_CAMP + ctx.sender.toHexString()) throw new SenderError('developer_mode_disabled');
+  startTrial(ctx, magicServices, scene, path, sceneTick(ctx));
+}));
 /** Only for people who test the game. */
 export const playTestScene = spacetimedb.reducer({}, (ctx) => {
   requireStudioScope(ctx, 'operate.players');
   startTestScene(ctx, magicServices, sceneTick(ctx));
 });
 const ropeServices: RopeServices = {
+  registry: contentRegistry,
   requireReady: (ctx, position) => {
     requireWorldModificationAuthorized(ctx, position);
     if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
@@ -29955,8 +30661,179 @@ export const castSpellAt = spacetimedb.reducer(
 
 const spellBarServices = {
   loadPlayerInventory, writePlayerInventory, updateEquippedForIdentity, activeItemContainerContent, contentRegistry, playerSkillRanks,
+  hasBoundSpell: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string) => {
+    const registry = contentRegistry(ctx);
+    if (!grimoireSpellPagesEnabled(registry)) return false;
+    const entry = grimoireCatalogue(registry).bySpell.get(spell);
+    if (entry === undefined) return false;
+    return ctx.db.player_grimoire?.identity.find(identity)?.boundChapters.includes(entry.trailSlug) === true;
+  },
 };
 export type SpellBarServices = typeof spellBarServices;
+
+/** Puts a loose `spell.page` item into a carried grimoire's loose-page pocket if one has room. */
+function insertIntoCarriedGrimoirePocket(
+  ctx: WorldReducerContext, identity: WorldReducerContext['sender'], itemKind: string, quantity: number,
+): boolean {
+  const registry = contentRegistry(ctx);
+  if (!runtimeItemHasTag(registry, itemKind, GRIMOIRE_PAGE_TAG)) return false;
+  const maxStack = runtimeMaxStack(registry, itemKind) ?? 1;
+  for (const pouch of cellsInReach(ctx, identity)) {
+    if (pouch.quantity !== 1 || runtimeItemContainerSize(registry, pouch.itemKind) !== 'small') continue;
+    if (!runtimeItemHasTag(registry, pouch.itemKind, GRIMOIRE_BOOK_TAG)) continue;
+    const holds = runtimeItemHolds(registry, pouch.itemKind);
+    if (holds === null) continue;
+    const ranges = grimoirePartRanges(holds, GRIMOIRE_PAGE_TAG);
+    if (ranges.length === 0) continue;
+    const cells = pouch.contents === undefined ? [] : placeableCellRows(ctx.db, pouch.contents);
+    const byIndex = new Map(cells.map((cell) => [cell.index, cell] as const));
+    // Prefer stacking onto an existing matching page slot, then first empty slot in the pocket part.
+    let targetIndex: number | null = null;
+    for (const { first, end } of ranges) {
+      for (let index = first; index < end; index += 1) {
+        const existing = byIndex.get(index);
+        if (existing !== undefined && existing.itemKind === itemKind && existing.quantity + quantity <= maxStack) {
+          targetIndex = index;
+          break;
+        }
+      }
+      if (targetIndex !== null) break;
+    }
+    if (targetIndex === null) {
+      for (const { first, end } of ranges) {
+        for (let index = first; index < end; index += 1) {
+          if (!byIndex.has(index)) { targetIndex = index; break; }
+        }
+        if (targetIndex !== null) break;
+      }
+    }
+    if (targetIndex === null) continue;
+    const number = pouch.contents ?? withSenderErrors(() => newContainer(ctx.db, 'pouch', pouch.itemKind, identity));
+    if (pouch.contents === undefined) putInventoryCell(ctx, { ...pouch, contents: number });
+    const existing = byIndex.get(targetIndex);
+    putPlaceableCell(ctx.db, number, targetIndex, {
+      itemKind,
+      quantity: (existing?.quantity ?? 0) + quantity,
+      durability: existing?.durability ?? 0,
+      lit: existing?.lit ?? true,
+    });
+    return true;
+  }
+  return false;
+}
+
+const grimoireServices: GrimoireServices = {
+  contentRegistry,
+  skillLevel: (ctx, identity, track) => magicServices.skillLevel(ctx, identity, track),
+  cellsInReach: (ctx, identity) => cellsInReach(ctx, identity),
+  insertPageOrCarried: (ctx, identity, itemKind, quantity) =>
+    insertIntoCarriedGrimoirePocket(ctx, identity, itemKind, quantity)
+    || insertPlayerCarriedItem(ctx, itemKind, quantity, {}, identity),
+  insertCarriedOrOverflow: (ctx, identity, itemKind, quantity, preferPocket) => {
+    if (preferPocket && insertIntoCarriedGrimoirePocket(ctx, identity, itemKind, quantity)) return;
+    if (insertPlayerCarriedItem(ctx, itemKind, quantity, {}, identity)) return;
+    stashOverflow(ctx, identity, { itemKind, quantity });
+    drainPlayerOverflowSafely(ctx, identity);
+  },
+  consumeCarriedAndPouches: (ctx, identity, items) => {
+    const looseRows = [...hotbarAndBackpackCells(ctx, identity)].filter((row) => !hasContents(row));
+    for (const { itemKind, quantity } of items) {
+      const loose = looseRows.reduce((sum, row) => sum + (row.itemKind === itemKind ? row.quantity : 0), 0);
+      const inPouches = goodsInPouches(ctx, identity, itemKind).reduce((sum, { cell }) => sum + cell.quantity, 0);
+      if (loose + inPouches < quantity) return false;
+    }
+    for (const { itemKind, quantity } of items) {
+      let owed = quantity;
+      for (const row of [...hotbarAndBackpackCells(ctx, identity)].filter((cell) => !hasContents(cell) && cell.itemKind === itemKind && cell.quantity > 0)) {
+        const take = Math.min(owed, row.quantity);
+        if (take <= 0) break;
+        putInventoryCell(ctx, {
+          ...row,
+          itemKind: row.quantity === take ? 'empty' : row.itemKind,
+          quantity: row.quantity - take,
+          durability: row.quantity === take ? 0 : row.durability,
+          lit: row.quantity === take ? true : row.lit,
+        });
+        owed -= take;
+      }
+      if (owed > 0) takeFromPouches(ctx, identity, itemKind, owed);
+    }
+    updateEquippedForIdentity(ctx, identity);
+    return true;
+  },
+  bookbindingBenchInReach: (ctx, identity, placeableId) => {
+    const position = ctx.db.player_position.identity.find(identity);
+    const row = ctx.db.world_placeable.id.find(placeableId);
+    if (position === null || row === null || row.carriedBy !== undefined || row.spaceId !== position.spaceId) return null;
+    if (runtimePlaceableDefinition(contentRegistry(ctx), row)?.station !== 'bookbinding') return null;
+    const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
+    return craftingStationWithinReach(player, row, activeWorldPolicyBalance(ctx).craftingStationReachTiles) ? row : null;
+  },
+  benchMaxBindPages: (ctx, bench) => runtimeObjectDefinition(contentRegistry(ctx), bench)?.maxBindPages,
+  moonIsUp: (ctx) => magicServices.moonIsUp(ctx),
+  rainFallsIn: (ctx, spaceId) => magicServices.rainFallsIn(ctx, spaceId),
+  spaceIsOutdoor: (ctx, spaceId) => activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId))?.environment === 'outdoor',
+  flameNear: (ctx, identity, position) => {
+    const registry = contentRegistry(ctx);
+    const carriedLit = cellsInReach(ctx, identity).some((cell) => cell.quantity > 0 && cell.lit !== false
+      && runtimeItemHasTag(registry, cell.itemKind, 'emits.light'));
+    if (carriedLit) return true;
+    const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
+    return [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => row.carriedBy === undefined
+      && row.lit && runtimeObjectDefinition(registry, row)?.components.identity?.tags.includes('emits.light') === true
+      && craftingStationWithinReach(player, row, 3));
+  },
+  ensureBoundSpellSlot: (ctx, identity, spell) => ensureBoundSpellRow(ctx.db, identity, spell),
+};
+
+function grimoireReducer(ctx: WorldReducerContext, run: () => void): void {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  run();
+}
+
+export const claimSpellPage = spacetimedb.reducer(
+  { trailSlug: t.string(), spotId: t.string() },
+  (ctx, { trailSlug, spotId }) => grimoireReducer(ctx, () => claimSpellPageSpot(ctx, grimoireServices, trailSlug, spotId)),
+);
+export const unsealSpellPage = spacetimedb.reducer(
+  { trailSlug: t.string(), pageNumber: t.u16() },
+  (ctx, { trailSlug, pageNumber }) => grimoireReducer(ctx, () => unsealOwnSpellPage(ctx, grimoireServices, trailSlug, pageNumber)),
+);
+export const setFollowedSpellTrail = spacetimedb.reducer(
+  { trailSlug: t.string() },
+  (ctx, { trailSlug }) => grimoireReducer(ctx, () => setFollowedTrail(ctx, grimoireServices, trailSlug)),
+);
+export const startPageMend = spacetimedb.reducer(
+  { placeableId: t.u64(), trailSlug: t.string(), pageNumber: t.u16() },
+  (ctx, { placeableId, trailSlug, pageNumber }) => grimoireReducer(ctx, () => startBookbindingMend(ctx, grimoireServices, placeableId, trailSlug, pageNumber)),
+);
+export const startChapterBind = spacetimedb.reducer(
+  { placeableId: t.u64(), trailSlug: t.string() },
+  (ctx, { placeableId, trailSlug }) => grimoireReducer(ctx, () => startBookbindingChapter(ctx, grimoireServices, placeableId, trailSlug)),
+);
+export const cancelBookbindingJob = spacetimedb.reducer(
+  { placeableId: t.u64() },
+  (ctx, { placeableId }) => grimoireReducer(ctx, () => cancelBookbinding(ctx, grimoireServices, placeableId)),
+);
+export const collectBookbindingJob = spacetimedb.reducer(
+  { placeableId: t.u64() },
+  (ctx, { placeableId }) => grimoireReducer(ctx, () => collectBookbinding(ctx, grimoireServices, placeableId)),
+);
+export const upsertSpellTrailSecret = spacetimedb.reducer(
+  { trailId: t.string(), secretJson: t.string() },
+  (ctx, { trailId, secretJson }) => {
+    requireStudioScope(ctx, 'world_rules');
+    upsertTrailSecret(ctx, contentRegistry(ctx), accountOf(ctx.sender), trailId, secretJson);
+  },
+);
+export const deleteSpellTrailSecret = spacetimedb.reducer(
+  { trailId: t.string() },
+  (ctx, { trailId }) => {
+    requireStudioScope(ctx, 'world_rules');
+    deleteTrailSecret(ctx, trailId);
+  },
+);
 
 /** Puts a learned spell on a hotbar slot, or takes it off the bar with slot -1. */
 export const setSpellSlot = spacetimedb.reducer(

@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 953,
-    "lifecycleRevision": 33,
-    "lifecycleBundleSha256": "366fdf5185c4a963de141c0e9c2ca9d47c43a717921b663744c73bb18da4a9f2",
-    "authoredCallbackCount": 249,
-    "inertItemCount": 236,
+    "bootstrapItemCount": 955,
+    "lifecycleRevision": 34,
+    "lifecycleBundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
+    "authoredCallbackCount": 250,
+    "inertItemCount": 237,
     "dataGraphItemCount": 178,
     "transactionItemCount": 249
   },
@@ -394,6 +394,7 @@
       "advertisedCapabilities": [],
       "reason": "Opened as a small container beside the backpack; spells draw ingredients from carried pouches automatically.",
       "itemIds": [
+        "item:field_grimoire",
         "item:spell_pouch"
       ]
     }

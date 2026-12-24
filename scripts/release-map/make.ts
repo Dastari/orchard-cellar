@@ -2,7 +2,8 @@
  * Makes the map of the release: every step of `steps.ts` on the map of the day. Offline: reads and writes files, talks to no server.
  *   npx tsx scripts/release-map/make.ts <directory with live-state.json> --rows rows.json [--walkers-later]
  * Each step runs its own maker with its own checks in <directory>/steps/<step>, one lane for each island side by side. A step that was made from the
- * same map, rows, content, art and code is not made again, so a stopped run goes on where it was. Then the lanes are put together, and the whole is
+ * same map, rows, content, art and code is not made again, so a stopped run goes on where it was. With --walkers-later the rows are those of
+ * `quiet-rows.ts`: an animal that takes a step does not make the map again. Then the lanes are put together, and the whole is
  * looked over: the ground rules both ways, and that everything a step placed is there.
  * Writes candidate-map.json, candidate-delta.json, way-back-map.json and release-map.json (the steps, their numbers and seconds) beside live-state.json.
  */
@@ -13,15 +14,19 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
-import { wayBackFrom } from '../map-change-make.js';
+import { islandDoorTiles, wayBackFrom } from '../map-change-make.js';
+import type { RowTables } from '../map-change-rows.js';
 import { CHANGES } from '../willowharbour-village/publish.js';
 import { mergeLanes, words as wordsOf, type Delta } from './merge.js';
+import { quietRows } from './quiet-rows.js';
 import { LANES, leftOutSteps, type ReleaseStep } from './steps.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), words = process.argv.slice(2), directory = resolve(words[0] ?? ''), at = words.indexOf('--rows');
 if (at < 0 || words[at + 1] === undefined) throw new Error('--rows is missing');
-const rows = resolve(words[at + 1]!), walkersLater = words.includes('--walkers-later'), leftOut = leftOutSteps(process.env['RELEASE_MAP_LEAVE_OUT']);
+const given = resolve(words[at + 1]!), walkersLater = words.includes('--walkers-later'), leftOut = leftOutSteps(process.env['RELEASE_MAP_LEAVE_OUT']);
 const json = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T, sha = (...parts: (string | Buffer)[]) => { const hash = createHash('sha256'); for (const part of parts) hash.update(part).update('\0'); return hash.digest('hex'); };
+/** What the steps read. Who walks is looked at by the publisher, with the rows of that minute. */
+const rows = walkersLater ? join(directory, 'quiet-rows.json') : given; if (walkersLater) writeFileSync(rows, JSON.stringify({ tables: quietRows(json<{ tables: RowTables }>(given).tables) }), { mode: 0o600 });
 const state = json<{ mapRow: { mapId: string; revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] }>(join(directory, 'live-state.json'));
 const { registry, report } = buildContentRegistry([...state.contentRows]); if (!report.valid) throw new Error('the live content is not valid');
 const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), parse = (text: string): MapDocumentV3 => parseMapDocumentV3(text, landmarks), base = parse(state.mapRow.documentJson);
@@ -52,7 +57,7 @@ const lanes = await Promise.allSettled(LANES.map(async ({ island, steps }) => {
   return { name: island, made, delta: createMapDocumentDelta(base, parse(documentJson)) };
 }));
 const failed = lanes.flatMap(lane => lane.status === 'rejected' ? [lane.reason instanceof Error ? lane.reason.message : String(lane.reason)] : []); if (failed.length > 0) throw new Error(failed.join('; '));
-const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = mergeLanes(base, done, parse), back = wayBackFrom(target, base);
+const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = mergeLanes(base, done, parse), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces));
 
 for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parse(applyMapDocumentDelta(base, delta))) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');

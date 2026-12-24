@@ -227,7 +227,7 @@ function changedTiles(before: Land, after: Land): Readonly<Record<FarmPaintLayer
   for (let at = 0; at < after.width * after.height; at += 1) {
     if (before.biomes[at] !== after.biomes[at] || before.elevations[at] !== after.elevations[at] || (after.elevations[at]! > 0 && family(before, at) !== family(after, at))) ground.push([at % after.width, Math.floor(at / after.width)]);
   }
-  const named = (land: Land): ReadonlyMap<string, TerrainTransition> => new Map((land.terrainTransitions ?? []).map(stair => [[stair.contourLevel, stair.kind, stair.made, stair.direction, stair.lowerTileX, stair.lowerTileY].join(), stair]));
+  const named = (land: Land): ReadonlyMap<string, TerrainTransition> => new Map((land.terrainTransitions ?? []).map(stair => [[stair.contourLevel, stair.kind, stair.look, stair.long, stair.made, stair.direction, stair.lowerTileX, stair.lowerTileY].join(), stair]));
   const old = named(before), now = named(after);
   const stairs = [...[...old].filter(([name]) => !now.has(name)), ...[...now].filter(([name]) => !old.has(name))].map(([, { lowerTileX, lowerTileY }]) => [lowerTileX, lowerTileY] as const);
   return { ground, sea: ground, wood: ground, wall: [...ground, ...stairs] };

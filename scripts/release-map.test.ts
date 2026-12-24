@@ -3,6 +3,7 @@ import { bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumen
 import { CHUNK_MANIFEST_MAX_LENGTH } from '../packages/sim/src/chunk-runtime.js';
 import { manifestRoom } from './release-map/manifest-room.js';
 import { mergeLanes, words } from './release-map/merge.js';
+import { quietRows } from './release-map/quiet-rows.js';
 import { LANES, leftOutSteps, RELEASE_STEPS } from './release-map/steps.js';
 import { CHANGES, parseOptions } from './willowharbour-village/publish.js';
 
@@ -33,6 +34,18 @@ describe('the map of a release', () => {
     expect(() => leftOutSteps('ramps')).toThrow('names no step of this release: ramps');
     // Everything of 0.108 is live.
     expect(() => leftOutSteps('woods')).toThrow('woods');
+  });
+
+  it('is made again for whatever a step plans around, and not because somebody took a step', () => {
+    const npc = { id: 7, kind: 'cow', x: 900, y: 900, homeX: 512, homeY: 768, chunkX: 1, chunkY: 1, spaceId: 0, facing: 'left', authorityTick: 5, residentAction: '' }, day = {
+      world_npc: [npc, { ...npc, id: 8, kind: 'farmer_bob', residentAction: 'walking' }, { ...npc, id: 9, kind: 'horse' }, { ...npc, id: 10, kind: 'boat' }, { ...npc, id: 11, kind: 'horse', rider: [0, ['0xb']] }],
+      world_resource: [{ id: 1, kind: 'tree_oak', tileX: 4, tileY: 5, spaceId: 0, growthStage: 3, health: 9 }], world_crop: [{ id: 2, tileX: 8, tileY: 8, growthTicks: 1 }], player_position: [{ identity: ['0xa'], x: 40, y: 50, facing: 'up', authorityTick: 1, spaceId: 0 }] };
+    type Table = keyof typeof day;
+    const same = JSON.stringify(quietRows(day)), changed = (table: Table, nth: number, change: object) => JSON.stringify(quietRows({ ...day, [table]: day[table].map((row, i) => i === nth ? { ...row, ...change } : row) })) !== same;
+    for (const [table, nth, change] of [['world_npc', 0, { x: 1, y: 2, chunkX: 0, facing: 'up', authorityTick: 6 }], ['world_npc', 1, { x: 1, residentAction: 'talking' }], ['world_npc', 2, { x: 1, facing: 'up', authorityTick: 9 }], ['world_resource', 0, { health: 1 }], ['world_crop', 0, { growthTicks: 2 }], ['player_position', 0, { authorityTick: 2, facing: 'left' }]] as const) expect(changed(table, nth, change), `${table} ${JSON.stringify(change)}`).toBe(false);
+    for (const [table, nth, change] of [['world_npc', 0, { homeX: 1 }], ['world_npc', 2, { homeX: 1 }], ['world_npc', 4, { x: 1 }], ['world_npc', 3, { x: 1 }], ['world_npc', 3, { facing: 'up' }], ['world_resource', 0, { tileX: 5 }], ['world_resource', 0, { growthStage: 2 }], ['world_crop', 0, { tileX: 9 }], ['player_position', 0, { x: 41 }]] as const) expect(changed(table, nth, change), `${table} ${JSON.stringify(change)}`).toBe(true);
+    // The world names rows in any order; everybody is still there.
+    expect(JSON.stringify(quietRows({ ...day, world_npc: [...day.world_npc].reverse() }))).toBe(same); expect(quietRows(day).world_npc).toHaveLength(5);
   });
 
   it('says before the release how full the chunk manifest is, warns early and refuses what the world refuses', () => {
