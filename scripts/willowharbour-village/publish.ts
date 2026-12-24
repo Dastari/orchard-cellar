@@ -2,7 +2,7 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | marlow | plants | hides | regions | cinder-gate | cinder-woods] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | woods | marlow | plants | hides | regions | cinder-gate | cinder-woods] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
@@ -15,6 +15,7 @@
  * `--change ramps` and `--change willow-ramps` turn built stairs on open hills into natural ramps (scripts/main-island/ramps.ts), in any order with the others,
  * `--change quarry-wall` raises the cut wall of the quarry, four steps high (scripts/main-island/quarry-wall.ts), after `ramps`,
  * `--change moor-wall` raises the head of the moor, five steps high with one winding way up (scripts/main-island/moor-wall.ts), in any order with the others,
+ * `--change woods` with the dense woods of the main island (scripts/main-island/woods.ts), before `hides`. Its pictures have to follow at once, as with `cinder-woods`,
  * `--change marlow` with Marlow's camp, the first place of the story of the main island (scripts/main-island/place.ts),
  * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
  * `--change hides` with bushes and tall grass people can stand in (scripts/main-island/hides.ts),
@@ -48,9 +49,8 @@ import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
 import { ashShore, foundersGate } from '../cinderwake/places.js';
 import { savePublishedChunks } from '../ground-pictures/published.js';
-import { boatLine, boatsIn, isBoat, isWildAnimal, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
+import { boatLine, boatsIn, isBoat, isWildAnimal, NEEDS_NO_GROUND, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
-import { WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
 import { heroNews, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
@@ -58,7 +58,7 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'marlow' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-woods';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'woods' | 'marlow' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-woods';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation: id, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
@@ -83,6 +83,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   ramps: { place: MAIN_PLACE, make: ['scripts/main-island/ramps.ts', '--island', 'main'], mutation: 'ramps', pieces: async () => new Set() },
   'quarry-wall': { place: MAIN_PLACE, make: ['scripts/main-island/quarry-wall.ts'], mutation: 'quarry-wall', pieces: async () => new Set() },
   'moor-wall': { place: MAIN_PLACE, make: ['scripts/main-island/moor-wall.ts'], mutation: 'moor-wall', pieces: async () => new Set() },
+  woods: { place: MAIN_PLACE, make: ['scripts/main-island/woods.ts'], mutation: 'woods', pieces: async () => new Set() },
   marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
   plants: { place: MAIN_PLACE, make: ['scripts/main-island/plants.ts'], mutation: 'plants', pieces: async () => new Set() },
   hides: { place: MAIN_PLACE, make: ['scripts/main-island/hides.ts'], mutation: 'hides', pieces: async () => new Set() },
@@ -177,7 +178,7 @@ export function thingsKey(tables: RowTables, { minX, minY, maxX, maxY }: Place =
  * itself, the world allows every step out of a wall; on a whole island of animals one of them always stands at some edge. Water birds are at home on
  * water, the only solid ground that ever comes where they sit. Boats are too: `boatsUnderMapChange` asks what they need. */
 export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: ReadonlySet<string> = solid): string[] {
-  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !WATER_BIRDS.has(String(row.kind)) && !isBoat(row))
+  return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !NEEDS_NO_GROUND.has(String(row.kind)) && !isBoat(row))
     .map(row => ({ animal: isWildAnimal(row), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
 }
 class NeedsDecision extends Error {}

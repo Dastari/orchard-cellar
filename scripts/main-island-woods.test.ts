@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootstrapContentRows, buildContentRegistry, createLiveIslandMapDocument, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { bootstrapContentRows, buildContentRegistry, createLiveIslandMapDocument, TILE_SIZE_FIXED, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { WOOD_KINDS } from '@orchard/terrain-painter/wood';
 import { GroundPlan, key } from './main-island/ground.js';
 import { bent, GLADES, LEFT_OUT, plantWoods, planWoods, WAYS, WOODS, withWoods, type WoodPlan } from './main-island/woods.js';
@@ -59,6 +59,15 @@ describe('the first woods of the main island', () => {
     // The coast of the island as it began runs closer to it than today's.
     for (let y = 484; y <= 498; y += 1) for (let x = 512; x <= 528; x += 1) expect(is(x, y), `${x},${y}`).toBeDefined();
   });
+
+  it('leaves herds their clearing, and nobody without a way out', () => {
+    const feet = (at: number) => at * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, npc = (kind: string, x: number, y: number, home = [x, y] as const) => ({ kind, x: feet(x), y: feet(y), homeX: feet(home[0]), homeY: feet(home[1]), spaceId: 0 });
+    const lived = planWoods(map, { world_npc: [npc('pig', 437, 403), npc('cow', 521, 426, [531, 437]), npc('snail', 520, 492), npc('butterfly', 340, 439)] }), at = (x: number, y: number) => lived.cells.get(key(x, y));
+    for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]] as const) expect(at(437 + a, 403 + b)).toBeUndefined();
+    expect(is(521, 426)).toBe('pine'); expect([undefined, 'under']).toContain(at(521, 426));
+    // Nothing opens the closed wood, and what flutters needs no ground.
+    expect(is(520, 492)).toBeDefined(); expect(at(520, 492)).toBe(is(520, 492)); expect(at(340, 439)).toBe(is(340, 439));
+  }, 240_000);
 
   it('moves wild trees off the open ways and takes those off that a wood closes', () => {
     const { registry } = buildContentRegistry([...bootstrapContentRows()]), row = (id: string, kind: string, tileX: number, tileY: number) => ({ id, kind, tileX, tileY, spaceId: 0 });
