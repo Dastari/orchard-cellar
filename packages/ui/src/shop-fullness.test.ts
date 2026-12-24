@@ -80,6 +80,17 @@ describe('the Sell window when shops get full', () => {
       [{ ...goods[0]!, maximumQuantity: 12 }]).text).toBe('');
   });
 
+  it('shows at least four goods on a screen of 1280 by 720', () => {
+    const { ui, pick } = sellWindow({ width: 640, height: 360 });
+    for (const index of [0, 1, 2, 3, 4]) pick(index);
+    const at = (id: string) => ui.root.entries().find(entry => entry.element.id === id)!.element.rect;
+    const list = at('merchant.stock'), window = at('game.merchant'), rows = ui.root.entries().filter(({ element }) => element.kind === 'shop-row');
+    expect(rows).toHaveLength(5);
+    expect(rows.filter(({ element }) => element.rect.y >= list.y && element.rect.y + element.rect.height <= list.y + list.height).length).toBeGreaterThanOrEqual(4);
+    expect(window.y).toBeGreaterThanOrEqual(0); expect(window.y + window.height).toBeLessThanOrEqual(360);
+    ui.dispose();
+  });
+
   it('keeps the old prices when the world says nothing about full shops', () => {
     const { ui, pick } = sellWindow({ shopSale: undefined } as Partial<NpcInteractionModel>);
     pick(1);
@@ -96,7 +107,7 @@ describe('the Sell window when shops get full', () => {
   it.skipIf(process.env['DESIGN_RENDER'] !== '1')('draws the window', async () => {
     const out = process.env['DESIGN_RENDER_OUT'] ?? new URL('../../../output/ui-design/renders', import.meta.url).pathname;
     mkdirSync(out, { recursive: true });
-    for (const [name, width, height, picks, state] of [['sell-warm', 480, 270, [0], fresh], ['sell-full', 480, 270, [0, 1, 2], fresh], ['sell-room', 480, 270, [0], { ...fresh, meters: [{ group: 'shop_appetite_wine', sold: 13n, sinceMicros: now - 6n * HOUR }] }],
+    for (const [name, width, height, picks, state] of [['sell-warm', 480, 270, [0], fresh], ['sell-full', 480, 270, [0, 1, 2], fresh], ['sell-720p', 640, 360, [0, 1, 2, 3, 4], fresh], ['sell-room', 480, 270, [0], { ...fresh, meters: [{ group: 'shop_appetite_wine', sold: 13n, sinceMicros: now - 6n * HOUR }] }],
       ['sell-spared', 480, 270, [3, 1], { ...fresh, spared: { bottles: 6 }, meters: [{ group: 'shop_appetite_wine', sold: 24n, sinceMicros: now - 6n * HOUR }] }]] as const) {
       const { ui, pick } = sellWindow({ width, height, shopSale: state });
       for (const index of picks) pick(index);

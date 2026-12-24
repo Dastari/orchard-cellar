@@ -44,6 +44,8 @@ export interface UiMerchantModel {
     readonly filter: string;
     readonly title?: string;
     readonly compact?: boolean;
+    /** The height the window may use. Selling, a higher screen shows more goods and more of the bag. */
+    readonly height?: number;
     readonly touch?: boolean;
     readonly sealsAvailable?: boolean;
     readonly notice?: string;
@@ -90,10 +92,15 @@ export interface UiMerchantElement extends UiElement {
     updateMerchant(model: UiMerchantModel): void;
     readonly filterEditor: CanvasTextEditor;
 }
-const INK = '#3f2832', MUTED = '#7a4632', LIST_WIDTH = 300, SELL_LIST_WIDTH = 210, ROW_HEIGHT = 22, VISIBLE_ROWS = 7;
+const INK = '#3f2832', MUTED = '#7a4632', LIST_WIDTH = 300, SELL_LIST_WIDTH = 226, ROW_HEIGHT = 22, VISIBLE_ROWS = 7;
 /** Selling, a row is two lines (the name over its price) so whole names fit the narrow ledger; the list gives up some
  * height to the note under it, which says how full the shops are. */
 const SELL_ROW_HEIGHT = 28, SELL_LIST_HEIGHT = 60, SELL_NOTE_HEIGHT = 19;
+/** The bag's four rows fit a screen of 270. Every row more is as high as one slot, and the list grows with it. */
+const SELL_BAG_ROWS = 4, SELL_LOW_SCREEN = 270, BAG_ROW_HEIGHT = 33, SELL_MOST_ROWS = 6;
+export function uiMerchantBagRows(height: number | undefined): number {
+    return Math.max(SELL_BAG_ROWS, Math.min(SELL_MOST_ROWS, SELL_BAG_ROWS + Math.floor(((height ?? SELL_LOW_SCREEN) - SELL_LOW_SCREEN) / BAG_ROW_HEIGHT)));
+}
 /** A bare glyph stepper button: minus or plus ink, faded when it cannot step; keeps shift/ctrl modifiers. */
 function stepButton(id: string, glyph: string, label: string, size: number, onPress: (event: UiButtonModifiers) => void): UiElement {
     return uiButton({ id, label: '', ariaLabel: label, onPress, layout: { width: uiFixed(size), height: uiFixed(size), padding: 0, shrink: 0 },
@@ -166,7 +173,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
             iconAnimation: (item: ItemStack) => registry()?.items.get(`item:${item.itemKind}`)?.icon.animation ?? itemDefinition(item.itemKind)?.iconAnimation ?? 'base' };
         const pane = uiPlayerInventoryPane({ ...common, id: 'merchant.backpack', label: 'Backpack', container: 'backpack',
             // Every cell the bag opens (Uncapped Storage step 5); a capacity change rebuilds the pane.
-            cells: Array.from({ length: model.sell?.capacity ?? 0 }, (_, index) => ({ id: String(index), index })), columns: 5, rows: 4,
+            cells: Array.from({ length: model.sell?.capacity ?? 0 }, (_, index) => ({ id: String(index), index })), columns: 5, rows: uiMerchantBagRows(model.height),
             filterModel: sellFilter, capacity: () => model.sell?.capacity ?? 0, itemLabel: item => registry()?.items.get(`item:${item.itemKind}`)?.displayName ?? itemDefinition(item.itemKind)?.displayName ?? item.itemKind,
             stack: index => carried('backpack', index), onActivate: (index, event) => sellFrom('backpack', index, event.button === 2),
             cellState: index => sellState('backpack', index),
@@ -270,10 +277,10 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         footerHost.parent?.setStyle({ display: selling ? 'flex' : 'none' });
         // Selling, the ledger narrows so it and the pane fit side by side.
         panel.setStyle({ width: uiFixed(selling ? SELL_LIST_WIDTH : LIST_WIDTH), maxWidth: selling ? undefined : fit });
-        list.setStyle({ height: uiFixed(selling ? SELL_LIST_HEIGHT : VISIBLE_ROWS * ROW_HEIGHT) });
+        list.setStyle({ height: uiFixed(selling ? SELL_LIST_HEIGHT + (uiMerchantBagRows(next.height) - SELL_BAG_ROWS) * BAG_ROW_HEIGHT : VISIBLE_ROWS * ROW_HEIGHT) });
         for (const row of [notice, totals, buttons]) row.setStyle({ width: uiFixed(selling ? SELL_LIST_WIDTH : LIST_WIDTH), maxWidth: selling ? undefined : fit });
         if (selling) {
-            const structure = String(next.sell!.capacity);
+            const structure = `${next.sell!.capacity}:${uiMerchantBagRows(next.height)}`;
             if (structure !== sellStructure || !sellHost.children.length) { sellStructure = structure; buildSellInventory(); }
             refreshSellable(); for (const child of footerHost.children) child.invalidate();
         }
