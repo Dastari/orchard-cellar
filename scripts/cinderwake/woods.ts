@@ -2,16 +2,13 @@
  * Burnt forest at nine places of Cinderwake, as marks on the map of the day: a border nobody can cross. Pure: reads and writes nothing.
  * Each place is a rough shape with a ragged edge. The rules cut it back, so that no wood closes or covers what has to stay free.
  */
-import { solidPartFamily, type CellPart, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import type { MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { inIsland, ISLAND, key, PAVING, readCinderGround, type Tile, tileOf } from './ground.js';
 import { onFoot } from './on-foot.js';
 
-/**
- * Does the game draw the map part `forest`? Until it does, a map with this wood would only put up walls that nobody sees, and `place.ts` writes it as a draft only.
- * Whoever brings the painter into the game turns this on.
- */
-export const GAME_DRAWS_FOREST = false;
 export const KIND = 'charred';
+/** Why the ground behind a wood is closed. Not `forest`: the painter opens ground again that is closed for a forest and has no tree. */
+export const BEHIND = 'behind the forest';
 /** So many tiles of the picture a burnt pine covers to the north. */
 const TALL = 8;
 
@@ -111,9 +108,6 @@ const planned = (x: number, row: number) => WEST.rows.get(row)?.some(([from, to]
 /** Everything on the island that somebody on foot has to reach with the wood standing. */
 export const woodGoals = (wood: Wood): { readonly at: Tile; readonly what: string }[] => [...[...wood.under].map(at => ({ at: tileOf(at), what: 'the way below the crowns' })), ...[...wood.clearing].map(at => ({ at: tileOf(at), what: 'the hidden clearing' }))];
 
-type Quarters = readonly [string, string, string, string];
-/** What the painter closes at the edge of the wood, tile by tile: four rows of four quarters, `#` closed. A tree tile that is not listed is closed whole. */
-export type Edges = ReadonlyMap<string, Quarters>;
 export interface GrownWood extends Wood {
   readonly document: MapDocumentV3; readonly dropped: readonly string[];
   /** Strips between a wood and a cliff that the trees shut off, with the open quarters of the trees beside them. They are closed as well: nobody sees that, and nobody can be left standing there. */
@@ -132,20 +126,23 @@ function behindWood(before: MapDocumentV3, after: MapDocumentV3, { trees, under,
   }
   return shut;
 }
-export function growWood(map: MapDocumentV3, keep: KeepOff, edges: Edges = new Map()): GrownWood {
+/**
+ * Plants the wood. `close` closes the ground as the painter paints the trunks and answers with that map; without it a tree closes its whole tile.
+ * The ground behind the wood is judged after that, because a person walks round a trunk at the edge.
+ */
+export async function growWood(map: MapDocumentV3, keep: KeepOff, close: (planted: MapDocumentV3) => MapDocumentV3 | Promise<MapDocumentV3> = planted => planted): Promise<GrownWood> {
   if (Object.values(map.cells).some(({ parts }) => parts?.some(({ slot, family }) => slot === 'forest' && family === KIND))) throw new Error('the burnt forest is already on the map');
   const wood = woodOf(map, keep), { trees, under } = wood, cells = { ...map.cells };
-  for (const at of new Set([...trees.keys(), ...under, ...edges.keys()])) {
-    const tree = trees.has(at), rows = edges.get(at), cell = cells[at]; if (cell === undefined) throw new Error(`${at} is not on the map`);
+  for (const at of [...trees.keys(), ...under]) {
+    const tree = trees.has(at), cell = cells[at]; if (cell === undefined) throw new Error(`${at} is not on the map`);
     if (cell.parts?.some(({ slot }) => slot === 'solid')) throw new Error(`${at} is closed in part already`);
-    const marks: CellPart[] = []; if (tree || under.has(at)) marks.push({ slot: 'forest', family: tree ? KIND : 'under' }); if (rows?.join('').includes('#')) marks.push({ slot: 'solid', family: solidPartFamily(rows) });
-    if (marks.length > 0) cells[at] = { ...cell, ...(tree && rows === undefined ? { collision: 'force_block' as const, collisionReason: 'forest' } : {}), parts: [...cell.parts ?? [], ...marks] };
+    cells[at] = { ...cell, ...(tree ? { collision: 'force_block' as const, collisionReason: 'forest' } : {}), parts: [...cell.parts ?? [], { slot: 'forest', family: tree ? KIND : 'under' }] };
   }
   // What stands where the trees come goes, and so does what stands in the way below them. The ground stays as it is.
   const prefabs = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), dropped = map.objects.filter(({ layer, tileX, tileY }) => layer !== 'ground' && (trees.has(key(tileX, tileY)) || under.has(key(tileX, tileY))));
   const strange = dropped.filter(({ prefabId }) => !prefabs.get(prefabId)?.placements.every(({ assetName }) => /^prop_cf_(?:quay_(?:crown|sedge)|cinder_(?:blossom|column_cluster|detail)_?)/u.test(assetName))); if (strange.length > 0) throw new Error(`more than plants and stones would go: ${strange.map(({ id }) => id).join(', ')}`);
   const buried = map.landmarks.filter(({ tileX, tileY }) => trees.has(key(tileX, tileY))); if (buried.length > 0) throw new Error(`the wood would cover ${buried.map(({ id }) => id).join(', ')}`);
-  const gone = new Set(dropped.map(({ id }) => id)), document = { ...map, cells, objects: map.objects.filter(({ id }) => !gone.has(id)) }, behind = behindWood(map, document, wood);
+  const gone = new Set(dropped.map(({ id }) => id)), document = await close({ ...map, cells, objects: map.objects.filter(({ id }) => !gone.has(id)) }), behind = behindWood(map, document, wood);
   // A new list of cells, not a change of the old one: the walk remembers a map that it has seen.
-  return { ...wood, dropped: [...gone], behind, document: { ...document, cells: { ...cells, ...Object.fromEntries([...behind].map(at => [at, { ...cells[at]!, parts: cells[at]!.parts?.filter(({ slot }) => slot !== 'solid') ?? [], collision: 'force_block' as const, collisionReason: 'forest' }])) } } };
+  return { ...wood, dropped: [...gone], behind, document: { ...document, cells: { ...document.cells, ...Object.fromEntries([...behind].map(at => [at, { ...document.cells[at]!, collision: 'force_block' as const, collisionReason: BEHIND }])) } } };
 }

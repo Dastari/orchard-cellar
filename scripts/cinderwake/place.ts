@@ -1,24 +1,28 @@
 /**
  * Works out the Founders' gate, the ash shore and the burnt forest on the map of the day. Offline: reads and writes files, talks to no server.
- *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore,forest [--map map.json] [--art asset-registry.json] [--edges edges.json] [--draft] [--walkers-later]
+ *   npx tsx scripts/cinderwake/place.ts <directory with live-state.json> --rows rows.json --place gate,shore,forest [--map map.json] [--art asset-registry.json] [--draft] [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json beside it.
  * Refuses when the ground rules refuse the map or its undo, when the ground gets a fault, when anything of a player or of the world would be buried or cut
  * off, when a goal of the place cannot be reached, when the map reaches further than publishing allows, when a new pocket appears that nobody can get into, and when a fight
  * stands on ground of another height than the live content says (`--draft` only tells of that). `--draft` works before the pictures are in the game; such a map cannot be published.
- * The forest is a draft as long as the game does not draw it. `--edges` is what its painter closes at the edge, `[{ x, y, rows }]`; without it a tree closes its whole tile.
+ * The ground below the forest is closed as its painter paints the trunks; what the painter said is kept in <directory>/forest-edges.json, so a second run is quick.
+ * A map with a forest needs its pictures at once (`scripts/ground-pictures/paint.ts --map candidate-map.json`): without them its trees are walls that nobody sees.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, liveMapHeadSource, mapDocumentSemanticHash, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { assertMapRecordsReach } from '../../packages/studio/src/world-chunks/materialize.js';
 import { boatLine, boatsUnderMapChange } from '../map-change-room.js';
+import { groundToClose, readEdges, withCells, woodKinds, woodSets, writeEdges } from '../ground-pictures/forest.js';
+import { terrainOf } from '../ground-pictures/paint.js';
+import { woodPainter, woodSquares } from '../../packages/studio/src/world-chunks/wood-pictures.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { inIsland, ISLAND, readCinderGround, type Tile } from './ground.js';
 import type { ArtEntry } from './mend.js';
 import { misplacedFights, newPockets, onFoot } from './on-foot.js';
 import { ashShore, buildPlace, type CinderPlace, foundersGate } from './places.js';
 import { cliffSheet, surveyCinderwake } from './survey.js';
-import { type Edges, GAME_DRAWS_FOREST, growWood, woodGoals } from './woods.js';
+import { growWood, KIND, woodGoals } from './woods.js';
 
 const words = process.argv.slice(2), directory = resolve(words[0] ?? ''), option = (name: string) => { const at = words.indexOf(name); return at < 0 ? undefined : words[at + 1]; }, need = (name: string) => { const value = option(name); if (value === undefined) throw new Error(`${name} is missing`); return value; };
 const json = <T>(file: string | URL): T => JSON.parse(readFileSync(file, 'utf8')) as T, draft = words.includes('--draft');
@@ -30,16 +34,23 @@ const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = pa
 const landing = [ISLAND.arrival.tileX, ISLAND.arrival.tileY] as const, WALKERS: ReadonlySet<string> = new Set(['player_position', 'world_npc']);
 interface Built { readonly label: string; readonly document: MapDocumentV3; readonly cells: number; readonly things: number; readonly dropped: readonly string[]; readonly goals: CinderPlace['goals'] }
 const raise = (map: MapDocumentV3, place: CinderPlace): Built => ({ ...buildPlace(map, place, artOf, art.assets, art.revision), label: place.label, goals: place.goals });
+/** The cells that are not closed as the painter paints the trunks of the island's forest. */
+async function openGround(map: MapDocumentV3): Promise<ReturnType<typeof groundToClose>> {
+  const here = ({ squareX, squareY }: { readonly squareX: number; readonly squareY: number }) => squareX * 16 + 16 > ISLAND.minX && squareX * 16 <= ISLAND.maxX && squareY * 16 + 16 > ISLAND.minY - 16 && squareY * 16 <= ISLAND.maxY;
+  const terrain = terrainOf(map, state.contentRows), squares = woodSquares(terrain), edges = { ...readEdges(directory) }, missing = squares.filter(square => here(square) && edges[square.key] === undefined);
+  if (missing.length > 0) { const { square: paint } = woodPainter(await woodSets(woodKinds(terrain))); for (const square of missing) edges[square.key] = paint(square)?.edges ?? []; writeEdges(directory, edges); }
+  return groundToClose(map.cells, terrain, squares, edges, here);
+}
 /** The forest keeps away from what stands in the world today; who only walks past does not count. */
-function forest(map: MapDocumentV3): Built {
+async function forest(map: MapDocumentV3): Promise<Built> {
   const rows = rowsUnderMapChange(base, base, tables, ISLAND, landing).rows.filter(({ table }) => !WALKERS.has(table)), at = (wild: boolean) => rows.filter(({ table }) => (table === 'world_resource') === wild).map(({ tileX, tileY }): Tile => [tileX, tileY]);
-  const file = option('--edges'), edges: Edges = new Map(file === undefined ? [] : json<{ x: number; y: number; rows: [string, string, string, string] }[]>(resolve(file)).map(({ x, y, rows: quarters }) => [`${x},${y}`, quarters]));
-  const grown = growWood(map, { camps: [...registry.encounters.values()].filter(({ tileX, tileY }) => inIsland(tileX, tileY)), sites: at(true), rows: at(false) }, edges);
+  const grown = await growWood(map, { camps: [...registry.encounters.values()].filter(({ tileX, tileY }) => inIsland(tileX, tileY)), sites: at(true), rows: at(false) }, async planted => withCells(planted, await openGround(planted)));
   return { label: 'the burnt forest', document: grown.document, cells: grown.trees.size + grown.under.size + grown.behind.size, things: 0, dropped: grown.dropped, goals: woodGoals(grown) };
 }
-const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), forest }, names = need('--place').split(',');
-let document = base; const built = names.map(name => { const make = PLACES[name]; if (make === undefined) throw new Error(`unknown place ${name}`); const next = make(document); document = next.document; return next; }), target = parseMapDocumentV3(JSON.stringify(document), landmarks), wrong: string[] = [];
-if (names.includes('forest') && !GAME_DRAWS_FOREST) (draft ? console.log : (line: string) => wrong.push(line))('the game does not draw the forest yet: its trees would be walls that nobody sees');
+const PLACES: Readonly<Record<string, (map: MapDocumentV3) => Built | Promise<Built>>> = { gate: map => raise(map, foundersGate()), shore: map => raise(map, ashShore()), forest }, names = need('--place').split(',');
+let document = base; const built: Built[] = []; for (const name of names) { const make = PLACES[name]; if (make === undefined) throw new Error(`unknown place ${name}`); const next = await make(document); document = next.document; built.push(next); }
+const target = parseMapDocumentV3(JSON.stringify(document), landmarks), wrong: string[] = [];
+if (names.includes('forest')) { const open = await openGround(target); if (open.size > 0) wrong.push(`${open.size} tiles are not closed as the ${KIND} forest is painted, such as ${[...open.keys()].slice(0, 8).join('; ')}`); }
 for (const [from, to, what] of [[base, target, 'map'], [target, base, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) wrong.push(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 300)}`); }
 
 const across = ISLAND.maxX - ISLAND.minX + 1, every = Array.from({ length: across * (ISLAND.maxY - ISLAND.minY + 1) }, (_, i) => ({ id: `ground-${i}`, tileX: ISLAND.minX + i % across, tileY: ISLAND.minY + Math.floor(i / across) }));
