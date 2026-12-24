@@ -1,0 +1,1 @@
+- The main island can get its first dense woods, as a map change of its own: dark pines behind the tower hill and to its east, and five mixed woods, with thin paths below the crowns.

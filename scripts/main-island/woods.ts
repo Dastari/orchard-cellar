@@ -24,11 +24,11 @@ type Tile = readonly [x: number, y: number];
 export interface Wood { readonly name: string; /** Kinds of trees; several of them take turns in large patches. */ readonly kinds: readonly string[]; readonly outline: readonly Tile[] }
 export const WOODS: readonly Wood[] = [
   { name: 'behind the tower hill', kinds: ['pine'], outline: [[430, 376], [444, 377], [458, 376], [470, 379], [488, 376], [506, 380], [509, 394], [500, 399], [497, 390], [488, 384], [462, 383], [452, 390], [451, 405], [440, 409], [429, 403], [426, 390]] },
-  { name: 'east of the tower hill', kinds: ['pine'], outline: [[500, 397], [512, 396], [533, 394], [542, 402], [543, 418], [533, 428], [512, 429], [500, 425], [497, 412]] },
+  { name: 'east of the tower hill', kinds: ['pine'], outline: [[500, 397], [512, 396], [533, 394], [542, 402], [543, 418], [533, 428], [512, 429], [502, 427], [494, 419], [499, 412], [494, 405]] },
   { name: 'behind the quarry', kinds: ['birch', 'mixed'], outline: [[342, 303], [358, 299], [376, 303], [390, 307], [391, 316], [376, 317], [362, 316], [346, 320], [338, 313]] },
   { name: 'between lake and moor', kinds: ['ash', 'mixed'], outline: [[446, 306], [456, 312], [466, 322], [470, 336], [462, 344], [454, 338], [452, 326], [444, 316]] },
   { name: 'south of the meadows', kinds: ['oak', 'mixed'], outline: [[326, 427], [338, 424], [350, 428], [363, 427], [361, 436], [358, 451], [348, 449], [338, 442], [328, 436]] },
-  { name: 'south-west', kinds: ['mixed', 'oak'], outline: [[350, 497], [364, 500], [377, 505], [381, 516], [380, 527], [372, 533], [356, 532], [350, 519]] },
+  { name: 'south-west', kinds: ['mixed', 'oak'], outline: [[350, 497], [364, 500], [377, 505], [381, 516], [380, 527], [372, 533], [359, 533], [351, 527], [358, 520], [350, 512], [356, 504]] },
   { name: 'south-west, over the path', kinds: ['oak', 'mixed'], outline: [[384, 502], [398, 501], [404, 512], [404, 528], [396, 533], [385, 531], [382, 516]] },
 ];
 /** Lines people walk, or will. A thin path runs below the crowns; beside the wider ones the wood stands back. */
