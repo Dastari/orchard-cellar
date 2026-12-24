@@ -60,3 +60,8 @@ it('takes the longest name, at half a pixel too', () => {
     const f = shown({ ...rich, zone }, size); f.map.fit(right, 4, size); f.draw(); expect(() => f.map.fit(right, 4, size), `${size} ${zone} ${right}`).not.toThrow();
   }
 });
+it('gives a long name room without moving the glass', () => {
+  const zone = 'The Wood of the Far North', small = uiRoundMapSize('small', bare), wide = uiRoundMapSize('small', { ...bare, zone }); expect(wide.width).toBeGreaterThan(small.width); expect(wide.height).toBe(small.height);
+  const at = (size: typeof small, model: UiRoundMapModel) => uiRoundMapPlaces('small', { x: 296 - size.width, y: 4, ...size }, model), short = at(small, bare), long = at(wide, { ...bare, zone });
+  expect(long.glass).toEqual(short.glass); expect(long.name!.x + 2).toBeGreaterThanOrEqual(296 - wide.width); expect(long.name!.width).toBeGreaterThan(small.width);
+});

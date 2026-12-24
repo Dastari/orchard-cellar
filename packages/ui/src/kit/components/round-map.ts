@@ -26,6 +26,8 @@ interface Shape { readonly width: number; readonly radius: number; readonly hole
 const TOP = 6, SHAPES: Readonly<Record<Exclude<UiRoundMapSize, 'closed'>, Shape>> = { full: { width: 126, radius: 52, hole: 48 }, small: { width: 92, radius: 35.5, hole: 32 } };
 export const UI_ROUND_MAP_CLOSED = 26;
 const LINE = 11, GAP = 9, NAME_REACH = 6;
+/** A long name makes the map wider, to the left; the glass stays where it is. */
+const NAME_MOST = 150;
 
 interface Piece { readonly words: string; readonly ink: string; readonly people?: boolean }
 const CREAM = '#ffe8c4', WARNING = '#ffd35c';
@@ -40,11 +42,13 @@ function linesOf(model: UiRoundMapModel, full: boolean): readonly (readonly Piec
 const nameRows = (model: UiRoundMapModel): number => model.zone ? 1 : 0;
 const pieceWidth = (piece: Piece): number => measurePixelText(piece.words) + (piece.people ? 9 : 0);
 const lineWidth = (line: readonly Piece[]): number => line.reduce((sum, piece) => sum + pieceWidth(piece) + GAP, -GAP);
+/** The name stands under the middle of the glass, or ends with the map when it is longer. */
+const nameLeft = (r: UiRect, cx: number, wide: number): number => Math.min(cx - wide / 2, r.x + r.width - wide);
 const nameWidth = (name: string, room: number): number => { const bold = measurePixelText(name, 1, 'bold'); return bold <= room ? bold : measurePixelText(fitPixelText(name, room, 1, 'body')); };
 
 export function uiRoundMapSize(size: UiRoundMapSize, model: UiRoundMapModel): { readonly width: number; readonly height: number } {
   if (size === 'closed') return { width: UI_ROUND_MAP_CLOSED + (model.zone ? NAME_REACH + measurePixelText(model.zone, 1, 'bold') + 2 : 0), height: UI_ROUND_MAP_CLOSED };
-  const { width, radius } = SHAPES[size]; return { width, height: Math.ceil(TOP + radius * 2 + 3 + LINE * (nameRows(model) + linesOf(model, size === 'full').length)) };
+  const { width, radius } = SHAPES[size]; return { width: Math.max(width, Math.min(NAME_MOST, measurePixelText(model.zone, 1, 'bold') + 2)), height: Math.ceil(TOP + radius * 2 + 3 + LINE * (nameRows(model) + linesOf(model, size === 'full').length)) };
 }
 export interface UiRoundMapPlaces {
   readonly cx: number; readonly cy: number; readonly radius: number; readonly hole: number; readonly glass: UiRect; readonly name: UiRect | null;
@@ -52,11 +56,11 @@ export interface UiRoundMapPlaces {
 }
 /** Where everything sits round the glass, by the hours of a clock: moon at ten, large map at two, zoom at eight and four. */
 export function uiRoundMapPlaces(size: Exclude<UiRoundMapSize, 'closed'>, r: UiRect, model: UiRoundMapModel): UiRoundMapPlaces {
-  const { radius, hole } = SHAPES[size], cx = r.x + r.width / 2, cy = r.y + TOP + radius, full = size === 'full', foot = cy + radius + 3;
+  const { width, radius, hole } = SHAPES[size], cx = r.x + r.width - width / 2, cy = r.y + TOP + radius, full = size === 'full', foot = cy + radius + 3;
   const at = (x: number, y: number, side: number): UiRect => ({ x: cx + Math.round(x * radius) - side / 2, y: cy + Math.round(y * radius) - side / 2, width: side, height: side });
   const lines = linesOf(model, full), row = lines.findIndex(line => line.some(piece => piece.people)), line = lines[row], wide = nameWidth(model.zone, r.width), map = model.fieldMap;
   const people = line ? Math.round(cx + lineWidth(line) / 2) - pieceWidth(line.at(-1)!) : 0;
-  return { cx, cy, radius, hole, glass: { x: cx - hole, y: cy - hole, width: hole * 2, height: hole * 2 }, name: model.zone ? { x: Math.floor(cx - wide / 2) - 2, y: foot - 1, width: Math.ceil(wide) + 4, height: LINE + 1 } : null,
+  return { cx, cy, radius, hole, glass: { x: cx - hole, y: cy - hole, width: hole * 2, height: hole * 2 }, name: model.zone ? { x: Math.floor(nameLeft(r, cx, wide)) - 2, y: foot - 1, width: Math.ceil(wide) + 4, height: LINE + 1 } : null,
     moon: at(-.87, -.52, full ? 24 : 18), open: map ? at(.87, -.52, full ? 22 : 18) : null, out: map && full ? at(-.94, .36, 17) : null, in: map && full ? at(.94, .36, 17) : null,
     people: line ? { x: people - 3, y: foot + LINE * (row + nameRows(model)) - 2, width: pieceWidth(line.at(-1)!) + 6, height: LINE + 2 } : null };
 }
@@ -124,7 +128,7 @@ function paintOverLand(context: CanvasRenderingContext2D, art: UiKitArt, size: E
   disc(context, cx, cy, full ? 3 : 2.5, INK); disc(context, cx, cy, full ? 2 : 1.75, '#fff3be');
   // The land never turns, so the letter is no more than an ornament.
   if (model.compass) { paintUiUnitWords(context, art, 'N', cx - measurePixelText('N') / 2 + .25, cy - radius - 1.5, 9, { color: '#f0c890' }); paintMarks(context, size, places, model); }
-  const wide = nameWidth(model.zone, r.width), foot = cy + radius + 3; paintUiUnitWords(context, art, model.zone, Math.round((cx - wide / 2) * 2) / 2, foot, r.width, { font: 'bold', color: '#fff0d2' });
+  const wide = nameWidth(model.zone, r.width), foot = cy + radius + 3; paintUiUnitWords(context, art, model.zone, Math.round(nameLeft(r, cx, wide) * 2) / 2, foot, r.width, { font: 'bold', color: '#fff0d2' });
   linesOf(model, full).forEach((line, row) => { let x = Math.round((cx - lineWidth(line) / 2) * 2) / 2; const top = foot + LINE * (row + nameRows(model));
     line.forEach((piece, index) => {
       if (index) { fill(context, x - GAP / 2 - 1, top + 2.5, 2, 2, INK); fill(context, x - GAP / 2 - .5, top + 3, 1, 1, CREAM); }
