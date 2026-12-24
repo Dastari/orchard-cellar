@@ -1,8 +1,9 @@
 /**
  * The Farmers' Union on the main island, south-west of the Middle Stone (wiki: Roadmap/Guilds/Farmers' Union):
- * the long thatched hall with its cart gateway (374, 409; hall x 369-378), cobble yard, public weighbridge
- * (x 380-384 at y 413) with its steelyard, harvest table and bench, and the fenced trial garden (x 363-378, y 415-421)
- * with eight raised beds.
+ * the long thatched hall with its cart gateway (374, 409; hall x 369-378), loose grey stone yard, public weighbridge
+ * (x 380-384 at y 413) with its steelyard, harvest table and bench, the fenced trial garden (x 363-378, y 415-421)
+ * with eight raised beds and crisp packed-earth walks, shaded turf around the hall, seven framing trees, and the
+ * curving dirt cart road joining Marlow's road and the Middle Stone past the yard and on to the south.
  *
  * Offline: reads and writes files, talks to no server.
  *   npx tsx scripts/main-island/farmers-union.ts <directory with live-state.json> --rows rows.json [--walkers-later]
@@ -30,34 +31,119 @@ import { GroundPlan, key, MAIN_PLACE } from './ground.js';
 
 type Tile = readonly [x: number, y: number];
 
-export const FARMERS_UNION_FRAME = { minX: 361, minY: 394, maxX: 394, maxY: 423 } as const;
+export const FARMERS_UNION_FRAME = { minX: 353, minY: 372, maxX: 398, maxY: 425 } as const;
 export const FARMERS_UNION_GATEWAY: Tile = [374, 409];
 export const FARMERS_UNION_DOORSTEP: Tile = [374, 410];
 export const FARMERS_UNION_WEIGHBRIDGE: Tile = [382, 413];
 export const FARMERS_UNION_GARDEN_GATE: readonly Tile[] = [[373, 415], [374, 415]];
 
 const MARK = 'farmers-union-';
-const COBBLE: CellPart = { slot: 'surface', family: 'village_setts' };
+/** Irregular grey field stone laid with transparent edges over painted ground (`over` group on meadow). */
+const YARD_STONE: CellPart = { slot: 'surface', family: 'village_worn' };
+/** Crisp packed-earth walk laid over the garden lawn (`over` group on meadow, allowing single-tile walks). */
+const GARDEN_WALK: CellPart = { slot: 'surface', family: 'village_yard' };
+const TRODDEN: CellPart = { slot: 'path:trodden', family: 'any' };
 
 const ellipse = (x: number, y: number, cx: number, cy: number, rx: number, ry: number): boolean =>
   ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 < 1;
 const box = (x: number, y: number, x0: number, y0: number, x1: number, y1: number): boolean =>
   x >= x0 && y >= y0 && x <= x1 && y <= y1;
 
-/** Cobble forecourt in front of the hall and over to the weighbridge (`unionplace.mjs`). */
+/** Smooth Catmull-Rom curve for natural cart-road bends. */
+function sampleCurve(points: readonly (readonly [number, number])[], steps = 10): readonly (readonly [number, number])[] {
+  const out: (readonly [number, number])[] = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const p0 = points[Math.max(0, i - 1)]!, p1 = points[i]!, p2 = points[i + 1]!, p3 = points[Math.min(points.length - 1, i + 2)]!;
+    for (let s = 0; s < steps; s += 1) {
+      const t = s / steps, t2 = t * t, t3 = t2 * t;
+      const c = (a: number, b: number, d: number, e: number) =>
+        0.5 * (2 * b + (-a + d) * t + (2 * a - 5 * b + 4 * d - e) * t2 + (-a + 3 * b - 3 * d + e) * t3);
+      out.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(points.at(-1)!);
+  return out;
+}
+
+const distanceToPoints = (pts: readonly (readonly [number, number])[], x: number, y: number): number => {
+  let min = 99;
+  for (const [a, b] of pts) {
+    const d = Math.hypot(x + 0.5 - a, y + 0.5 - b);
+    if (d < min) min = d;
+  }
+  return min;
+};
+
+/** Cart road joining Marlow's road (355,374) to the Middle Stone (386,400), then running past the yard and weighbridge
+ * to the south road (394,424), with short spurs north and east from the Middle Stone. */
+const ROAD_CURVES: readonly (readonly (readonly [number, number])[])[] = [
+  // Marlow's road southeast to the Middle Stone, staying west of Farmer Bob's fence (x >= 371, y <= 389).
+  sampleCurve([[354.5, 373.5], [359, 377], [364, 383], [368, 390], [374, 395.5], [381, 398.5], [386, 400]]),
+  // South road past the east side of the Farmers' Union yard & weighbridge, west of the workbench at 391,412.
+  sampleCurve([[386, 400], [386.3, 404.5], [386.6, 409.5], [387.4, 414.5], [390, 419], [394, 424]]),
+  // East spur from the Middle Stone toward the river crossing at 399,402.
+  sampleCurve([[386, 400], [390.5, 400.5], [394.5, 401.5], [396.5, 402]]),
+  // North spur curving west of the Middle Stone (386,398) and clear of the rocks at 385,393 and 387,394.
+  sampleCurve([[385, 399.5], [383, 396.5], [383, 392.5], [386, 390.8], [392, 390.5], [396, 390.5]]),
+];
+
+const ROAD_WIDTH = 1.28;
+const roadDistance = (x: number, y: number): number => Math.min(...ROAD_CURVES.map(curve => distanceToPoints(curve, x, y)));
+
+/** Irregular grey field-stone forecourt before the hall and around the weighbridge (`unionplace.mjs`). */
 export const isUnionCobble = (x: number, y: number): boolean =>
-  ellipse(x, y, 374.5, 411.4, 8.9, 2.7) || box(x, y, 379, 411, 385, 413);
+  (ellipse(x, y, 374.5, 411.4, 8.9, 2.7) || box(x, y, 379, 411, 385, 413))
+  && !(x === 385 && y === 411)
+  && !(x === 366 && y === 410);
 
-/** Dirt walks inside the trial garden and into the cobble yard (`unionplace.mjs`, two tiles wide to satisfy ground rules). */
+/** Straight, crisp packed-earth walks inside the trial garden (`unionplace.mjs`: 2 tiles at gate, 1 tile cross walk). */
 export const isUnionGardenPath = (x: number, y: number): boolean =>
-  !isUnionCobble(x, y) && (box(x, y, 373, 414, 374, 420) || ((y === 418 || y === 419) && x > 363 && x < 378));
+  !isUnionCobble(x, y) && (box(x, y, 373, 414, 374, 420) || (y === 418 && x > 363 && x < 378));
 
-/** Active built site cleared of wild trees, loose stones and procedural tufts.
+/** Inside the fenced trial garden turf (`unionplace.mjs`). */
+export const isUnionGardenTurf = (x: number, y: number): boolean =>
+  box(x, y, 364, 416, 377, 420);
+
+/** Darker, kept grass around and behind the hall (`unionplace.mjs`). */
+export const isUnionShadeTurf = (x: number, y: number): boolean =>
+  !isUnionGardenTurf(x, y) && (ellipse(x, y, 374.5, 406.5, 9.4, 6.8) || box(x, y, 367, 400, 382, 411));
+
+/** Two-to-three-tile curved cart road around the Middle Stone and past the yard. */
+export const isUnionRoad = (x: number, y: number): boolean =>
+  !isUnionCobble(x, y)
+  && !isUnionGardenTurf(x, y)
+  && !box(x, y, 371, 368, 393, 389) // Farmer Bob's fenced farm
+  && !(x === 386 && y === 398) // Middle Stone foot
+  && !(x === 385 && y === 393) && !(x === 387 && y === 394) // existing rocks
+  && !(x === 391 && y === 412) // live roadside workbench
+  && roadDistance(x, y) <= ROAD_WIDTH;
+
+/** True when a road tile carries the grassy centre ridge between the two cart ruts. */
+export const isUnionRoadRutGrass = (x: number, y: number): boolean => {
+  if (!isUnionRoad(x, y)) return false;
+  if (roadDistance(x, y) >= 0.45) return false;
+  // Keep junctions and the yard turn-in solid dirt.
+  if (Math.hypot(x + 0.5 - 386, y + 0.5 - 400) < 2.2) return false;
+  if (Math.hypot(x + 0.5 - 386.5, y + 0.5 - 412.5) < 2.0) return false;
+  if (Math.hypot(x + 0.5 - 355, y + 0.5 - 374) < 2.0) return false;
+  const hash = ((x * 73 + y * 137) ^ (x * 19)) & 7;
+  return hash < 5;
+};
+
+/** Active built site where player settlements must be refused.
  * Keeps clear of the Middle Stone (386,398) and the existing roadside workbench at 391,412. */
 export const inUnionBuiltSite = (x: number, y: number): boolean =>
   box(x, y, 364, 405, 385, 414)
   || box(x, y, 363, 415, 378, 421)
   || box(x, y, 389, 414, 393, 415);
+
+/** Area cleared of loose stones, branches and procedural tufts so the hall, garden and cart road stay open. */
+const inUnionClearArea = (x: number, y: number): boolean =>
+  inUnionBuiltSite(x, y) || isUnionRoad(x, y);
+
+/** Open meadow clearing around the Farmers' Union where cluttering wild trees make way for the seven framing trees. */
+const inUnionTreeClearing = (x: number, y: number): boolean =>
+  inUnionClearArea(x, y) || box(x, y, 362, 393, 394, 424);
 
 /** Trial garden white picket fence perimeter (x 363..378, y 415..421), open at 373..374, 415. */
 export function trialGardenFenceCells(): readonly BoundaryCell[] {
@@ -90,7 +176,7 @@ export const FARMERS_UNION_THINGS: readonly PlacementSpec[] = [
   { art: 'prop_farmers_union_sacks_3', at: [380, 410] },
   { art: 'prop_farmers_union_long_table', at: [367, 413] },
   { art: 'prop_farmers_union_bench', at: [367, 414] },
-  // Trial garden: eight raised beds (seven healthy, one grey with black-dot tag at 371, 420).
+  // Trial garden: eight raised beds.
   { art: 'prop_farmers_union_bed_wheat', at: [365, 417] },
   { art: 'prop_farmers_union_bed_cabbage', at: [368, 417] },
   { art: 'prop_farmers_union_bed_vine', at: [371, 417] },
@@ -104,12 +190,15 @@ export const FARMERS_UNION_THINGS: readonly PlacementSpec[] = [
   { art: 'prop_farmers_union_bales_1', at: [392, 415] },
 ];
 
-/** Specimen wild trees placed around the yard from wild trees cleared inside the site. */
+/** Seven single framing trees around the hall, yard and road, moved from wild trees cleared inside the site and road. */
 export const SPECIMEN_TREES: readonly (readonly [kind: string, at: Tile])[] = [
-  ['tree_oak', [390, 407]],
-  ['tree_birch', [392, 417]],
-  ['tree_oak', [364, 398]],
-  ['tree_birch', [380, 394]],
+  ['tree_oak', [391, 407]],   // large oak east of the south road
+  ['tree_birch', [393, 417]], // birch south-east by the straw bales
+  ['tree_oak', [364, 398]],   // oak north-west of the hall
+  ['tree_birch', [380, 394]], // birch north of the hall, west of the road fork
+  ['tree_oak', [366, 405]],   // leaf tree west of the hall
+  ['tree_oak', [364, 408]],   // leaf tree south-west of the hall
+  ['tree_oak', [383, 405]],   // leaf tree between the hall and the road
 ];
 
 /** Every asset placed by this map step (for publish pre-flight validation). */
@@ -124,9 +213,10 @@ export const FARMERS_UNION_GOALS: readonly Tile[] = [
   [371, 411], // before the slate of prices
   [376, 411], // before the side door
   [367, 412], // north side of the harvest table
-  [364, 413], // west end of the cobble yard
+  [364, 413], // west end of the stone yard
   FARMERS_UNION_WEIGHBRIDGE, // on the weighbridge deck
   [383, 411], // beside the steelyard
+  [387, 412], // on the cart road beside the yard
   [373, 415], // trial garden gate, west tile
   [374, 415], // trial garden gate, east tile
   [368, 416], // inside trial garden (preserves existing player spawn)
@@ -134,6 +224,7 @@ export const FARMERS_UNION_GOALS: readonly Tile[] = [
   [376, 418], // trial garden cross path, east
   [374, 404], // behind the hall
   [386, 400], // Middle Stone arrival
+  [356, 375], // road joining Marlow's road
 ];
 
 /** Scenery prefab whose blocked cells match its feet in `object-bounds.json`. */
@@ -179,6 +270,7 @@ export interface FarmersUnionBuild {
   readonly plan: GroundPlan;
   readonly cobbleTiles: number;
   readonly pathTiles: number;
+  readonly roadTiles: number;
   readonly fenceTiles: number;
   readonly felled: readonly Row[];
   readonly moved: readonly MapResourcePlacement[];
@@ -204,25 +296,40 @@ export function buildFarmersUnion(
   }
 
   const plan = new GroundPlan(map);
-  let cobbleTiles = 0, pathTiles = 0;
-  for (let y = FARMERS_UNION_FRAME.minY; y <= FARMERS_UNION_FRAME.maxY; y += 1) {
-    for (let x = FARMERS_UNION_FRAME.minX; x <= FARMERS_UNION_FRAME.maxX; x += 1) {
-      if (isUnionCobble(x, y)) {
-        plan.set(x, y, 'paving', 0);
-        cobbleTiles += 1;
-      } else if (isUnionGardenPath(x, y)) {
-        plan.set(x, y, 'dirt_terrace', 0);
-        pathTiles += 1;
-      }
-    }
-  }
-
   const ground = plan.document();
   const cells: Record<string, MapDocumentV3CellOverride> = { ...ground.cells };
+  const addParts = (x: number, y: number, extra: Partial<MapDocumentV3CellOverride>, nextParts: readonly CellPart[]) => {
+    const at = key(x, y);
+    const { parts = [], ...rest } = cells[at] ?? {};
+    const replace = new Set(nextParts.map(({ slot }) => slot));
+    const merged = [...parts.filter(({ slot }) => !replace.has(slot)), ...nextParts];
+    cells[at] = { ...rest, ...extra, parts: merged };
+  };
+
+  let cobbleTiles = 0, pathTiles = 0, roadTiles = 0;
   for (let y = FARMERS_UNION_FRAME.minY; y <= FARMERS_UNION_FRAME.maxY; y += 1) {
     for (let x = FARMERS_UNION_FRAME.minX; x <= FARMERS_UNION_FRAME.maxX; x += 1) {
+      if (plan.level(x, y) !== 0 || plan.ground(x, y) === 'fresh_water' || plan.ground(x, y) === 'sea') continue;
       if (isUnionCobble(x, y)) {
-        cells[key(x, y)] = { ...cells[key(x, y)], elevation: 0, surface: 'stone', biome: 'paving', parts: [COBBLE] };
+        // Keep biome meadow so `village_worn` draws its transparent `over` edges directly over the shaded grass.
+        addParts(x, y, { elevation: 0, surface: 'stone' }, [{ slot: 'ground', family: 'shade' }, YARD_STONE]);
+        cobbleTiles += 1;
+      } else if (isUnionGardenPath(x, y)) {
+        // Crisp packed-earth garden walk over lawn without triggering the two-tile dirt biome rule.
+        addParts(x, y, { elevation: 0, surface: 'dirt' }, [{ slot: 'ground', family: isUnionGardenTurf(x, y) ? 'lawn' : 'shade' }, GARDEN_WALK]);
+        pathTiles += 1;
+      } else if (isUnionGardenTurf(x, y)) {
+        addParts(x, y, {}, [{ slot: 'ground', family: 'lawn' }]);
+      } else if (isUnionRoad(x, y)) {
+        if (plan.ground(x, y) === 'dirt') continue;
+        if (isUnionRoadRutGrass(x, y)) {
+          addParts(x, y, {}, [TRODDEN]);
+        } else {
+          addParts(x, y, { surface: 'dirt' }, [{ slot: 'ground', family: 'path' }]);
+        }
+        roadTiles += 1;
+      } else if (isUnionShadeTurf(x, y)) {
+        addParts(x, y, {}, [{ slot: 'ground', family: 'shade' }]);
       }
     }
   }
@@ -277,7 +384,7 @@ export function buildFarmersUnion(
     });
   }
 
-  // Wild trees, loose stones and branches inside the built site.
+  // Wild trees, loose stones and branches inside the built site or on the cart road.
   const hidden = new Set(map.generatedSuppressions);
   const placements = new Map((map.resourcePlacements ?? []).map(p => [p.id, p]));
   const worldResources = (tables.world_resource ?? []).filter(row => Number(row.spaceId ?? 0) === 0);
@@ -291,7 +398,8 @@ export function buildFarmersUnion(
     const id = String(row.id);
     if (hidden.has(`resource-${id}`)) continue;
     const [tx, ty] = effectivePos(row);
-    if (!inUnionBuiltSite(tx, ty)) continue;
+    const clearHere = isWildTree(row) ? inUnionTreeClearing(tx, ty) : inUnionClearArea(tx, ty);
+    if (!clearHere) continue;
     if (legacySurfaceOreSlot({ id: BigInt(id), spaceId: 0, kind: String(row.kind) }, registry) !== null) {
       ore.push(row);
       continue;
@@ -299,14 +407,44 @@ export function buildFarmersUnion(
     going.push(row);
   }
 
+  // Prefer oak/birch cleared from the site or road; if fewer oaks than spots were cleared inside the site,
+  // also allow relocating nearby wild oaks from within the frame (never outside the frame, never fruit trees).
+  const specimenSet = new Set(SPECIMEN_TREES.map(([, at]) => key(...at)));
   const occupied = new Set(takenTiles(tables, new Set(going.map(({ id }) => String(id)))));
   for (const { tileX, tileY } of objects) occupied.add(key(tileX, tileY));
   const moved: MapResourcePlacement[] = [];
+  const usedIds = new Set<string>();
+  const takeTree = (wantKind: string, target: Tile): Row | undefined => {
+    const byDist = (a: Row, b: Row) => {
+      const [ax, ay] = effectivePos(a), [bx, by] = effectivePos(b);
+      return Math.hypot(ax - target[0], ay - target[1]) - Math.hypot(bx - target[0], by - target[1]) || Number(a.id) - Number(b.id);
+    };
+    const fromGoing = going
+      .filter(row => !usedIds.has(String(row.id)) && String(row.kind) === wantKind)
+      .sort(byDist)[0];
+    if (fromGoing !== undefined) return fromGoing;
+    const nearby = worldResources
+      .filter(row => {
+        const id = String(row.id);
+        if (usedIds.has(id) || hidden.has(`resource-${id}`) || String(row.kind) !== wantKind) return false;
+        const [tx, ty] = effectivePos(row);
+        return tx >= FARMERS_UNION_FRAME.minX && tx <= FARMERS_UNION_FRAME.maxX
+          && ty >= 390 && ty <= FARMERS_UNION_FRAME.maxY
+          && !specimenSet.has(key(tx, ty));
+      })
+      .sort(byDist)[0];
+    if (nearby !== undefined) return nearby;
+    return going
+      .filter(row => !usedIds.has(String(row.id)) && isWildTree(row) && /^tree_(oak|birch|spruce)$/u.test(String(row.kind)))
+      .sort(byDist)[0];
+  };
+
   for (const [wantKind, [tileX, tileY]] of SPECIMEN_TREES) {
     if (occupied.has(key(tileX, tileY))) continue;
-    const tree = going.find(row => String(row.kind) === wantKind) ?? going.find(row => isWildTree(row) && /^tree_(oak|birch|spruce)$/u.test(String(row.kind)));
+    const tree = takeTree(wantKind, [tileX, tileY]);
     if (tree === undefined) continue;
     const id = String(tree.id);
+    usedIds.add(id);
     const first = placements.get(id);
     const placement: MapResourcePlacement = {
       ...first,
@@ -316,7 +454,8 @@ export function buildFarmersUnion(
       tileX,
       tileY,
     };
-    going.splice(going.indexOf(tree), 1);
+    const index = going.indexOf(tree);
+    if (index >= 0) going.splice(index, 1);
     placements.set(id, placement);
     occupied.add(key(tileX, tileY));
     moved.push(placement);
@@ -332,7 +471,7 @@ export function buildFarmersUnion(
   }
 
   for (const { id, tileX, tileY } of generateSurvivalProceduralDecorations(map.provenance.generatorSeed ?? SURVIVAL_WORLD_SEED, registry)) {
-    if (inUnionBuiltSite(tileX, tileY)) hidden.add(`decoration-${id}`);
+    if (inUnionClearArea(tileX, tileY)) hidden.add(`decoration-${id}`);
   }
 
   const prefabNames = new Map(map.prefabs.map(({ id, title, placements: shown }) => [id, shown[0]?.assetName ?? title]));
@@ -356,6 +495,7 @@ export function buildFarmersUnion(
     plan,
     cobbleTiles,
     pathTiles,
+    roadTiles,
     fenceTiles: fenceResolved.length,
     felled: going,
     moved,
@@ -389,7 +529,7 @@ export async function main(words: readonly string[]): Promise<void> {
     change: () => built.document,
     reaches: FARMERS_UNION_GOALS,
     says: () =>
-      `Farmers' Union: ${built.cobbleTiles} cobble tiles, ${built.pathTiles} garden path tiles, ${built.fenceTiles} picket fence tiles; `
+      `Farmers' Union: ${built.cobbleTiles} stone yard tiles, ${built.pathTiles} garden path tiles, ${built.roadTiles} cart road tiles, ${built.fenceTiles} picket fence tiles; `
       + `${built.felled.filter(isWildTree).length} wild trees, ${built.felled.length - built.felled.filter(isWildTree).length} stones/branches and ${built.rocks} drawn rocks cleared, ${built.moved.length} specimen trees placed; `
       + `ore relocated by the world: ${built.ore.map(({ kind, tileX, tileY }) => `${String(kind)} at ${String(tileX)},${String(tileY)}`).join('; ') || 'none'}`,
   });

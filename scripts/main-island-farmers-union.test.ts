@@ -51,6 +51,11 @@ describe('the Farmers\' Union map step', () => {
     expect(target.objects.some(o => o.id === `farmers-union-weighbridge-${FARMERS_UNION_WEIGHBRIDGE[0]}-${FARMERS_UNION_WEIGHBRIDGE[1]}` && o.layer === 'ground')).toBe(true);
     expect(target.objects.filter(o => o.id.startsWith('farmers-union-bed-'))).toHaveLength(8);
     expect(target.objects.filter(o => o.id.startsWith('farmers-union-picket-'))).toHaveLength(trialGardenFenceCells().length);
+    expect(built.roadTiles).toBeGreaterThan(80);
+    // Stone yard uses irregular worn field stone (`village_worn`) on meadow, garden walk uses `village_yard` over `lawn`.
+    expect(target.cells['374,412']?.parts).toEqual(expect.arrayContaining([{ slot: 'surface', family: 'village_worn' }, { slot: 'ground', family: 'shade' }]));
+    expect(target.cells['370,418']?.parts).toEqual(expect.arrayContaining([{ slot: 'surface', family: 'village_yard' }, { slot: 'ground', family: 'lawn' }]));
+    expect(target.cells['374,404']?.parts).toEqual(expect.arrayContaining([{ slot: 'ground', family: 'shade' }]));
 
     // Gate tiles stay open (no picket fence on 373,415 or 374,415).
     for (const [gx, gy] of FARMERS_UNION_GARDEN_GATE) {
@@ -88,6 +93,15 @@ describe('the Farmers\' Union map step', () => {
     const known = new Set([...registry.objects.values()].map(({ components }) => components.sprite?.asset));
     expect(FARMERS_UNION_PIECES.filter(name => !known.has(name as never) && !/^prop_cf_willow_boundary_picket_/u.test(name))).toEqual([]);
     expect(['building_farmers_union_hall', 'prop_farmers_union_steelyard'].map(isClockLampAsset)).toEqual([true, true]);
+  });
+
+  it('connects the doorway portal to the gateway and returns visitors to the doorstep', () => {
+    const hall = registry.spaces.get('space:farmers_union_hall');
+    expect(hall?.name).toBe("The Farmers' Union");
+    const enter = hall?.portals?.find(portal => portal.portalKind === 'farmers_union_enter');
+    const exit = hall?.portals?.find(portal => portal.portalKind === 'farmers_union_exit');
+    expect([enter?.fromTileX, enter?.fromTileY]).toEqual(FARMERS_UNION_GATEWAY);
+    expect([exit?.toTileX, exit?.toTileY]).toEqual(FARMERS_UNION_DOORSTEP);
   });
 
   it('refuses if a player has settled inside the built site, if a fruit tree would be lost, or if built twice', () => {

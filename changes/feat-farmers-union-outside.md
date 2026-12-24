@@ -1,1 +1,2 @@
-- The Farmers' Union hall, weighbridge and trial garden now stand south-west of the Middle Stone on the main island, with lit windows and lanterns at night.
+- The Farmers' Union hall, stone yard, public weighbridge, fenced trial garden and cart road now stand south-west of the Middle Stone on the main island, with lit windows and lanterns at night.
+- The hall gateway opens into the Farmers' Union hall, office and seed room for every visitor and returns them to the doorstep outside.

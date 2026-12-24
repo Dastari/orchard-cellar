@@ -119,3 +119,10 @@ it('names the floor a stair leads to', () => {
   expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_ground_up'))).toEqual({ authored: true, prompt: 'Go to Mage Tower, First Floor' });
   expect(authoredSpacePortalPrompt(base, portalRow('mage_tower_first_down'))).toEqual({ authored: true, prompt: 'Go to Mage Tower, Ground Floor' });
 });
+
+it("labels the Farmers' Union entrance and exit", () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('farmers_union_enter')))
+    .toEqual({ authored: true, prompt: "Enter The Farmers' Union" });
+  expect(authoredSpacePortalPrompt(base, portalRow('farmers_union_exit')))
+    .toEqual({ authored: true, prompt: "Leave The Farmers' Union" });
+});
