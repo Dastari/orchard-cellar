@@ -15,8 +15,7 @@ import { AUTHORITY_TICKS_PER_DAY, applyMapDocumentDelta, bootstrapContentRegistr
 import { Identity } from 'spacetimedb';
 import { assertSoakTarget } from '../chunk-authority-live-rows.js';
 import { OwnerWorld, type AcceptanceOptions } from '../chunk-runtime-browser-acceptance.js';
-import { createIslandWalker } from '../native-island-validation.js';
-import { captureRowsSnapshot } from './play-helpers.js';
+import { captureRowsSnapshot, createPlayPathfinder, WALK_STALL_TIMEOUT_MS } from './play-helpers.js';
 
 const state = resolve(process.argv[2]!), steps = process.argv.slice(3), target = JSON.parse(readFileSync(join(state, 'target.json'), 'utf8')) as { host: string; database: string; client: string };
 assertSoakTarget(target);
@@ -78,30 +77,24 @@ async function player(kind: 'desktop' | 'phone', slot: string) {
 }
 
 /** Streets as corner points; `walk` drives the keys along them the way a player would. */
-let cachedWalk: ReturnType<typeof createIslandWalker>['walk'] | null = null;
-function open(x: number, y: number, dx: number, dy: number): boolean {
-  cachedWalk ??= createIslandWalker(parseMapDocumentV3(readFileSync(join(maps, 'candidate-map.json'), 'utf8'), landmarks)).walk;
-  return cachedWalk(x, y, dx, dy);
-}
+let cachedPathfinder: ReturnType<typeof createPlayPathfinder> | null = null;
 function path(from: [number, number], to: [number, number]): [number, number][] {
-  const seen = new Map<string, string | null>([[from.join(), null]]), queue = [from];
-  for (const [x, y] of queue) { if (x === to[0] && y === to[1]) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const k = `${x + dx},${y + dy}`; if (seen.has(k) || Math.abs(x + dx - from[0]) > 90 || Math.abs(y + dy - from[1]) > 90 || !open(x, y, dx, dy)) continue; seen.set(k, `${x},${y}`); queue.push([x + dx, y + dy]); } }
-  // Someone standing on the spot itself, a well or a lamp: the nearest tile beside it does.
-  if (!seen.has(to.join())) to = [...seen.keys()].map(k => k.split(',').map(Number) as [number, number]).sort((a, b) => Math.hypot(a[0] - to[0], a[1] - to[1]) - Math.hypot(b[0] - to[0], b[1] - to[1]))[0]!; const list: [number, number][] = []; for (let k: string | null = to.join(); k; k = seen.get(k) ?? null) list.unshift(k.split(',').map(Number) as [number, number]); return list;
+  cachedPathfinder ??= createPlayPathfinder(parseMapDocumentV3(readFileSync(join(maps, 'candidate-map.json'), 'utf8'), landmarks));
+  return cachedPathfinder.path(from, to);
 }
 const STREETS: [string, [number, number]][] = process.env.VILLAGE_WAY ? JSON.parse(process.env.VILLAGE_WAY) as [string, [number, number]][] : [['quay', [204, 400]], ['square', [172, 404]], ['guild', [179, 384]], ['store', [191, 404]], ['smith', [187, 427]], ['furnisher', [164, 424]], ['carpenter', [149, 407]], ['river hut', [151, 379]], ['garden cottage', [123, 381]],
   ['river cottage', [123, 414]], ['orchard cottage', [112, 429]], ['farmhouse', [120, 441]], ['barn', [117, 456]], ['court', [148, 446]], ['main street', [160, 406]], ['inn', [165, 392]], ['standing stone', [167, 350]], ['piers', [214, 400]]];
 const VIEWS: [string, [number, number]][] = process.env.VILLAGE_VIEWS ? JSON.parse(process.env.VILLAGE_VIEWS) as [string, [number, number]][] : [['square', [172, 404]], ['quay', [203, 401]], ['river-lanes', [131, 392]], ['river-hut', [151, 380]], ['river-cottage', [124, 414]], ['farmhouse', [121, 442]], ['workshops', [176, 416]], ['inn-garden', [164, 392]], ['shipyard', [196, 418]], ['farm-court', [146, 446]], ['standing-stone', [167, 350]], ['sawmill', [148, 396]]];
 
 /** Runs in the page: holds the arrow of the way until the feet stand in the middle of the next corner tile. */
-const DRIVE = ({ corners, slack = 0.06 }: { corners: [number, number][]; slack?: number }) => new Promise<string | null>(done => { let at = 0, held = '', best = Infinity, since = performance.now(), loose = false;
+const DRIVE = ({ corners, slack = 0.06, stallMs = 15_000 }: { corners: [number, number][]; slack?: number; stallMs?: number }) => new Promise<string | null>(done => { let at = 0, held = '', best = Infinity, since = performance.now(), loose = false;
   const key = (type: string, code: string) => code && window.dispatchEvent(new KeyboardEvent(type, { code, key: code.slice(3).toLowerCase(), bubbles: true })), hold = (code: string) => { if (code === held) return; key('keyup', held); key('keydown', code); held = code; };
   const tick = () => { const p = (window as unknown as { __orchardOverworld: { predictedPosition(): { x: number; y: number } } }).__orchardOverworld.predictedPosition(), [x, y] = corners[at]!, dx = x + 0.5 - p.x / 256, dy = y + 0.88 - p.y / 256;
     // At a low frame rate one step is wider than the corner: after a second on the spot, near enough will do.
     loose ||= performance.now() - since > 1000; const near = loose ? Math.max(slack, 0.25) : slack;
     if (Math.abs(dx) < near && Math.abs(dy) < Math.max(near, 0.1)) { at++; best = Infinity; since = performance.now(); loose = false; if (at === corners.length) { hold(''); done(null); return; } requestAnimationFrame(tick); return; }
     const last = at > 0 ? corners[at - 1]! : null, sideways = last && last[0] === x ? Math.abs(dx) >= near : last ? Math.abs(dy) < Math.max(near, 0.1) : Math.abs(dx) >= near; hold(sideways ? dx > 0 ? 'KeyD' : 'KeyA' : dy > 0 ? 'KeyS' : 'KeyW');
-    const far = Math.abs(dx) + Math.abs(dy); if (far < best - 0.05) { best = far; since = performance.now(); } if (performance.now() - since > 5000) { hold(''); done(`before ${x},${y} at ${(p.x / 256).toFixed(2)},${(p.y / 256).toFixed(2)}`); return; } requestAnimationFrame(tick); }; tick(); });
+    const far = Math.abs(dx) + Math.abs(dy); if (far < best - 0.05) { best = far; since = performance.now(); } if (performance.now() - since > stallMs) { hold(''); done(`before ${x},${y} at ${(p.x / 256).toFixed(2)},${(p.y / 256).toFixed(2)}`); return; } requestAnimationFrame(tick); }; tick(); });
 
 for (const step of steps) {
   const began = Date.now();
@@ -122,13 +115,13 @@ for (const step of steps) {
     for (const [name, to] of STREETS.slice(1)) { const end = path(from, to).at(-1)!; let stuck: string | null = null;
       // Somebody or a cart may stand in the way for a while: wait, then go on from there. What still blocks the third time is a fault.
       for (let turn = 0; turn < 3; turn += 1) { const way = path(from, end), corners = way.filter((p, i) => i === way.length - 1 || i > 0 && (way[i + 1]![0] - p[0] !== p[0] - way[i - 1]![0] || way[i + 1]![1] - p[1] !== p[1] - way[i - 1]![1]));
-        stuck = await me.page.evaluate(DRIVE, { corners }) as string | null; if (!stuck) { tiles += way.length - 1; break; }
+        stuck = await me.page.evaluate(DRIVE, { corners, stallMs: WALK_STALL_TIMEOUT_MS }) as string | null; if (!stuck) { tiles += way.length - 1; break; }
         say('held up on the way to', name, stuck); await me.page.screenshot({ path: join(shots, `held-up-${name.replaceAll(' ', '-')}-${turn}.png`) }); await sleep(12_000); const at = (await me.look())!; from = [Math.floor(at.x), Math.floor(at.y)]; }
       if (stuck) { say('FAULT', `stuck on the way to ${name}: ${stuck}`); process.exitCode = 1; for (const down of [0, 1, 2]) if (await me.go(end[0], end[1] + down).then(() => true, () => false)) break; } else say('walked to', name, `${end}`, tiles, 'tiles'); from = end; }
     say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
   else if (step === 'day' || step === 'night' || step === 'phone' || step === 'phone-night') { await clock(/night/.test(step) ? 22 : 11); const me = await player(/phone/.test(step) ? 'phone' : 'desktop', step.replace('-', '')); for (const [name, at] of VIEWS) { await me.go(...at); await me.shot(`${step}-${name}`, 1800); } say('page errors:', me.errors.length, me.errors.slice(0, 5)); await me.close(); }
   else if (step === 'row') { await clock(12); const me = await player('desktop', 'row'), aboard = async () => await me.page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(), hex = v => v?.toHexString?.() ?? String(v); return [...s.npcs].some(n => n.kind === 'boat' && n.rider && hex(n.rider) === s.identityHex); })()`) as boolean;
-    const drive = async (what: string, slack: number, ...corners: [number, number][]) => { const stuck = await me.page.evaluate(DRIVE, { corners, slack }) as string | null; if (stuck) { await me.shot('row-stuck'); throw new Error(`${what}: stuck ${stuck}`); } say('ok', what, corners.at(-1)!.join(',')); };
+    const drive = async (what: string, slack: number, ...corners: [number, number][]) => { const stuck = await me.page.evaluate(DRIVE, { corners, slack, stallMs: WALK_STALL_TIMEOUT_MS }) as string | null; if (stuck) { await me.shot('row-stuck'); throw new Error(`${what}: stuck ${stuck}`); } say('ok', what, corners.at(-1)!.join(',')); };
     const board = async (on: boolean, what: string) => { await me.until(what, async () => { if (await aboard() === on) return true; await me.page.keyboard.press('KeyE'); await sleep(1500); return await aboard() === on; }, 15_000); const at = (await me.look())!; say('ok', what, `${at.x.toFixed(1)},${at.y.toFixed(1)}`); return at; };
     await me.go(220, 394); await launch(me, 'ArrowRight'); await board(true, 'aboard at the head of the pier'); await drive('rowed in', 0.2, [226, 395], [226, 397], [218, 397]); await me.shot('row-tied-up');
     const ashore = await board(false, 'ashore'); if (Math.floor(ashore.y) > 395 || Math.floor(ashore.x) < 212) throw new Error(`landed at ${ashore.x},${ashore.y}, not on the pier`); await drive('walked on the pier', 0.06, [Math.floor(ashore.x), 394], [214, 394], [218, 394], [218, 395]); await me.shot('row-ashore');
